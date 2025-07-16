@@ -1,7 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db, postFeedbackTable, eq, and } from "@squib/db"
+import { db, postFeedbackTable, postFeedbackDisplayTable, eq, and } from "@squib/db"
 
 type GeneratedFeedback = {
   [key: string]: {
@@ -20,6 +20,57 @@ type GeneratedFeedback = {
   }[]
 }
 
+type GeneratedDisplayPost = {
+  id: string
+  adjective: string
+  topic: string
+  post: string
+  thought: string
+  replyingTo?: string
+}
+
+// New function to fetch display posts (for initial curation view)
+export async function fetchDisplayPosts(type: "post" | "reply") {
+  try {
+    const { data: user, error } = await getUserInfo()
+    if (error || !user) {
+      return { data: null, error: "Not authenticated" }
+    }
+
+    // Fetch posts from postFeedbackDisplayTable
+    const displayItems = await db.query.postFeedbackDisplayTable.findMany({
+      where: and(
+        eq(postFeedbackDisplayTable.userId, user.id),
+        eq(postFeedbackDisplayTable.type, type),
+      ),
+    })
+
+    // Transform database results into the expected format
+    const grouped: { [key: string]: GeneratedDisplayPost[] } = {}
+
+    displayItems.forEach((item) => {
+      if (!grouped[item.topic]) {
+        grouped[item.topic] = []
+      }
+
+      grouped[item.topic].push({
+        id: item.id,
+        adjective: item.selectedAdjective,
+        topic: item.topic,
+        post: item.post,
+        thought: item.thought,
+        ...(type === "reply" && { replyingTo: item.replyingTo || undefined }),
+      })
+    })
+
+    return { data: grouped, error: null }
+  } catch (error) {
+    console.error("Error fetching display posts:", error)
+    return { data: null, error: "Failed to fetch display posts" }
+  }
+}
+
+// Existing function for fetching user feedback posts (for post-feedback review)
 export async function fetchGeneratedPosts(type: "post" | "reply") {
   try {
     const { data: user, error } = await getUserInfo()
@@ -29,10 +80,7 @@ export async function fetchGeneratedPosts(type: "post" | "reply") {
 
     // Fetch posts from database
     const feedbackItems = await db.query.postFeedbackTable.findMany({
-      where: and(
-        eq(postFeedbackTable.userId, user.id),
-        eq(postFeedbackTable.type, type)
-      ),
+      where: and(eq(postFeedbackTable.userId, user.id), eq(postFeedbackTable.type, type)),
     })
 
     // Transform database results into the expected format

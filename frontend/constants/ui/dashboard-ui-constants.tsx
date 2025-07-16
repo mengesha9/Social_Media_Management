@@ -34,13 +34,13 @@ export const DASHBOARD_NAV_LINKS = [
 export const BUILD_NEW_AGENT_DROPDOWN_LINKS = [
   {
     label: "Twitter",
-    href: "/build-agent/twitter",
+    href: "/build-agent/twitter/setup",
     icon: <TwitterIcon className="h-10 w-10" />,
     isDisabled: false,
   },
   {
     label: "LinkedIn",
-    href: "/build-agent/linkedin",
+    href: "/build-agent/linkedin/setup",
     icon: <LinkedInIcon className="h-10 w-10" />,
     isDisabled: false,
   },

@@ -22,7 +22,7 @@ import { useRouter } from "next/navigation"
 
 export default function ReviewResearch() {
   const [isTrainingLoading, setIsTrainingLoading] = useState(false)
-  const { fullFormData, handleSetFormStep } = useResearch()
+  const { fullFormData, handleSetFormStep, platform } = useResearch()
   const router = useRouter()
 
   const handleBeginTraining = async () => {
@@ -40,7 +40,7 @@ export default function ReviewResearch() {
         console.error(error)
         return
       }
-      router.push("/build-agent/twitter/curation")
+      router.push(`/build-agent/${platform}/curation`)
     } catch (error) {
       toast({
         title: "Error",

@@ -1,25 +1,256 @@
 "use client"
 
 import { UserInfoWithOnboarding } from "@/types/user"
-import { useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useEffect, useState, createContext, useContext } from "react"
 import GenerationCheckClient from "@/features/agent-onboarding/curation/generating/generation-check-client"
-import CurationClient from "@/features/agent-onboarding/curation/curation-client"
-import { fetchGeneratedPosts } from "@/actions/onboarding/fetchGeneratedPosts"
+import { fetchDisplayPosts } from "@/actions/onboarding/fetchGeneratedPosts"
+import { InferSelectModel, postFeedbackDisplayTable } from "@squib/db"
 import {
-  GeneratedPosts,
-  GeneratedReplies,
-} from "@/features/agent-onboarding/curation/curation-client"
+  feedbackPostSchema,
+  feedbackReplySchema,
+  fullFeedbackSchema,
+} from "@/schemas/onboarding/feedback-schemas"
+import z from "zod"
+import { Button } from "@/components/ui/button"
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  UserIcon,
+  CheckCircle2Icon,
+  MessageSquare,
+  MessagesSquare,
+} from "lucide-react"
+import { Separator } from "@/components/ui/separator"
+import { Input } from "@/components/ui/input"
+import { Progress } from "@/components/ui/progress"
+import SquibIcon from "@/components/interface/squib-icon"
+import Link from "next/link"
+import HoverArrow from "@/components/custom/hover-arrow"
+import SignoutButton from "@/components/custom/sign-out-button"
+import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
+import startFeedbackRefinement from "@/mutations/onboarding/startFeedbackRefinement"
+import { toast } from "@/utils/toast"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
+import FeedbackDialogContent from "@/features/agent-onboarding/feedback/feedback-dialog-content"
 
 interface CurationPageClientProps {
   user: UserInfoWithOnboarding
   platform: "twitter" | "linkedin"
 }
 
-export default function CurationPageClient({ user, platform }: CurationPageClientProps) {
+// Custom feedback context for build-agent
+const FeedbackContext = createContext<{
+  fullFeedbackState: z.infer<typeof fullFeedbackSchema>
+  setFullFeedbackState: (state: z.infer<typeof fullFeedbackSchema>) => void
+  isRefining: boolean
+  setIsRefining: (isRefining: boolean) => void
+  didValuesLoad: boolean
+  isAnimatingStepChange: boolean
+  formStep: number | null
+  handleSetFormStep: (step: number) => void
+  handleItemStateChange: (
+    approvalState: boolean | null,
+    feedback: string | null,
+    id: string,
+  ) => void
+  user: UserInfoWithOnboarding
+  refinementCount: number
+  setRefinementCount: (count: number) => void
+}>({
+  fullFeedbackState: [],
+  setFullFeedbackState: () => {},
+  isRefining: false,
+  setIsRefining: () => {},
+  didValuesLoad: false,
+  isAnimatingStepChange: false,
+  formStep: null,
+  handleSetFormStep: () => {},
+  handleItemStateChange: () => {},
+  user: {} as UserInfoWithOnboarding,
+  refinementCount: 0,
+  setRefinementCount: () => {},
+})
+
+const stepMap = {
+  posts: 0,
+  replies: 1,
+  review: 2,
+}
+
+function CurationFeedbackProvider({
+  user,
+  postFeedbackDisplay,
+  platform,
+  children,
+}: {
+  user: UserInfoWithOnboarding
+  postFeedbackDisplay: InferSelectModel<typeof postFeedbackDisplayTable>[]
+  platform: "twitter" | "linkedin"
+  children: React.ReactNode
+}) {
+  const [fullFeedbackState, setFullFeedbackState] = useState<z.infer<typeof fullFeedbackSchema>>([])
+  const [didValuesLoad, setDidValuesLoad] = useState(false)
+  const [isAnimatingStepChange, setIsAnimatingStepChange] = useState(false)
+  const [formStep, setFormStep] = useState<number | null>(null)
+  const [isRefining, setIsRefining] = useState(user.onboarding.generationStatus === "refining")
+  const [refinementCount, setRefinementCount] = useState(user.onboarding.refinementCount)
+  const params = useSearchParams()
   const router = useRouter()
-  const [posts, setPosts] = useState<GeneratedPosts[] | null>(null)
-  const [replies, setReplies] = useState<GeneratedReplies[] | null>(null)
+  const step = params?.get("step")
+
+  useEffect(() => {
+    const loadValuesFromLocalStorage = () => {
+      setDidValuesLoad(false)
+      const storedData = localStorage.getItem("feedback-form-data")
+      if (storedData) {
+        try {
+          const parsedData = fullFeedbackSchema.safeParse(JSON.parse(storedData))
+          if (parsedData.success) {
+            // check if we have new values
+            if (postFeedbackDisplay.length > 0) {
+              // check if any of the ids have changed
+              const newIds = postFeedbackDisplay.map((post) => post.id)
+              const oldIds = parsedData.data.map((post) => post.id)
+              const idsChanged = !newIds.every((id, index) => id === oldIds[index])
+              if (idsChanged) {
+                // remove the old values from localstorage
+                localStorage.removeItem("feedback-form-data")
+                loadFromDb()
+                return
+              }
+            }
+            setFullFeedbackState(parsedData.data)
+            setDidValuesLoad(true)
+          }
+        } catch (error) {
+          console.error(error)
+          localStorage.removeItem("feedback-form-data")
+          loadFromDb()
+        }
+      } else {
+        loadFromDb()
+      }
+    }
+
+    const loadFromDb = () => {
+      setDidValuesLoad(false)
+      const userPosts: z.infer<typeof feedbackPostSchema>[] = []
+      const userReplies: z.infer<typeof feedbackReplySchema>[] = []
+      postFeedbackDisplay.forEach((post) => {
+        if (post.type === "post") {
+          userPosts.push({
+            id: post.id,
+            type: "post",
+            post: post.post,
+            thought: post.thought,
+            selectedAdjective: post.selectedAdjective,
+            topic: post.topic,
+            isRejected: null,
+            feedback: null,
+          })
+        } else {
+          userReplies.push({
+            id: post.id,
+            type: "reply",
+            post: post.post,
+            replyingTo: post.replyingTo!,
+            thought: post.thought,
+            selectedAdjective: post.selectedAdjective,
+            topic: post.topic,
+            isRejected: null,
+            feedback: null,
+          })
+        }
+      })
+      setFullFeedbackState([...userPosts, ...userReplies])
+      setDidValuesLoad(true)
+    }
+
+    loadValuesFromLocalStorage()
+  }, [postFeedbackDisplay])
+
+  useEffect(() => {
+    if (step) {
+      const goToStep = stepMap[step as keyof typeof stepMap]
+
+      if (goToStep !== undefined) {
+        setFormStep(goToStep)
+      } else {
+        if (formStep === null) {
+          setFormStep(0)
+        }
+      }
+    } else {
+      setFormStep(0)
+    }
+  }, [step, formStep])
+
+  const handleSetFormStep = (step: number) => {
+    setIsAnimatingStepChange(true)
+    setTimeout(() => {
+      setFormStep(step)
+      setIsAnimatingStepChange(false)
+      const stepName = Object.keys(stepMap).find(
+        (key) => stepMap[key as keyof typeof stepMap] === step,
+      )
+      if (stepName) {
+        router.push(`/build-agent/${platform}/curation?step=${stepName}`)
+      }
+    }, 50)
+  }
+
+  const handleItemStateChange = (
+    approvalState: boolean | null,
+    feedback: string | null,
+    id: string,
+  ) => {
+    const newState = fullFeedbackState.map((item) => {
+      if (item.id === id) {
+        return { ...item, isRejected: approvalState, feedback: feedback }
+      }
+      return item
+    })
+    localStorage.setItem("feedback-form-data", JSON.stringify(newState))
+    setFullFeedbackState(newState)
+  }
+
+  return (
+    <FeedbackContext.Provider
+      value={{
+        fullFeedbackState,
+        setFullFeedbackState,
+        isRefining,
+        setIsRefining,
+        didValuesLoad,
+        isAnimatingStepChange,
+        formStep,
+        handleSetFormStep,
+        handleItemStateChange,
+        user,
+        refinementCount,
+        setRefinementCount,
+      }}
+    >
+      {children}
+    </FeedbackContext.Provider>
+  )
+}
+
+// Custom hook for the build-agent feedback context
+function useFeedback() {
+  const context = useContext(FeedbackContext)
+  if (!context) {
+    throw new Error("useFeedback must be used within a CurationFeedbackProvider")
+  }
+  return context
+}
+
+export default function CurationPageClient({ user, platform }: CurationPageClientProps) {
+  const [postFeedbackDisplay, setPostFeedbackDisplay] = useState<
+    InferSelectModel<typeof postFeedbackDisplayTable>[] | null
+  >(null)
   const [isLoadingPosts, setIsLoadingPosts] = useState(false)
 
   // Move useEffect to top before any conditional logic
@@ -30,64 +261,70 @@ export default function CurationPageClient({ user, platform }: CurationPageClien
     }
 
     const loadPostsAndReplies = async () => {
-      if (posts && replies) return // Already loaded
+      if (postFeedbackDisplay) return // Already loaded
 
       setIsLoadingPosts(true)
       try {
         const [postsResult, repliesResult] = await Promise.all([
-          fetchGeneratedPosts("post"),
-          fetchGeneratedPosts("reply"),
+          fetchDisplayPosts("post"),
+          fetchDisplayPosts("reply"),
         ])
 
         if (!postsResult.error && !repliesResult.error) {
-          // Transform the data structure to match expected format
+          // Transform the data structure to match postFeedbackDisplayTable format
           const transformedPosts = Object.values(postsResult.data || {})
             .flat()
             .map((item) => ({
               id: item.id,
-              adjectiveExamples: item.style.post,
-              selectedAdjective: item.adjective,
-              topic: item.topic,
+              userId: user.id,
+              characterId: user.onboarding.characterId!,
+              type: "post" as const,
+              replyingTo: null,
               post: item.post,
               thought: item.thought,
-              type: "post" as const,
-              feedback: item.feedback,
-              approved: item.approved,
+              selectedAdjective: item.adjective,
+              topic: item.topic,
+              createdAt: new Date(),
             }))
 
           const transformedReplies = Object.values(repliesResult.data || {})
             .flat()
             .map((item) => ({
               id: item.id,
-              adjectiveExamples: item.style.post,
-              selectedAdjective: item.adjective,
-              topic: item.topic,
+              userId: user.id,
+              characterId: user.onboarding.characterId!,
+              type: "reply" as const,
               replyingTo: item.replyingTo || "",
               post: item.post,
               thought: item.thought,
-              type: "reply" as const,
-              feedback: item.feedback,
-              approved: item.approved,
+              selectedAdjective: item.adjective,
+              topic: item.topic,
+              createdAt: new Date(),
             }))
 
-          setPosts([transformedPosts])
-          setReplies([transformedReplies])
+          // Check if we have any posts/replies at all
+          if (transformedPosts.length === 0 && transformedReplies.length === 0) {
+            console.error("No posts or replies found in postFeedbackDisplayTable")
+            setPostFeedbackDisplay([])
+            return
+          }
+
+          // Combine posts and replies
+          setPostFeedbackDisplay([...transformedPosts, ...transformedReplies])
         } else {
           console.error("Failed to load posts or replies", postsResult.error, repliesResult.error)
-          setPosts([])
-          setReplies([])
+          setPostFeedbackDisplay([])
         }
       } catch (error) {
         console.error("Error loading posts and replies:", error)
-        setPosts([])
-        setReplies([])
+        setPostFeedbackDisplay([])
       } finally {
         setIsLoadingPosts(false)
       }
     }
 
     loadPostsAndReplies()
-  }, [posts, replies, user.onboarding.generationStatus])
+  }, [postFeedbackDisplay, user.onboarding.generationStatus, user.id, user.onboarding.characterId])
 
   // If generation is not completed, show the generation check
   if (user.onboarding.generationStatus !== "completed") {
@@ -95,7 +332,7 @@ export default function CurationPageClient({ user, platform }: CurationPageClien
   }
 
   // Show loading state while posts are being fetched
-  if (isLoadingPosts || posts === null || replies === null) {
+  if (isLoadingPosts || postFeedbackDisplay === null) {
     return (
       <div className="flex h-screen items-center justify-center">
         <div className="text-center">
@@ -106,5 +343,527 @@ export default function CurationPageClient({ user, platform }: CurationPageClien
     )
   }
 
-  return <CurationClient posts={posts} replies={replies} />
+  return (
+    <CurationFeedbackProvider
+      user={user}
+      postFeedbackDisplay={postFeedbackDisplay}
+      platform={platform}
+    >
+      <CurationFeedbackUI />
+    </CurationFeedbackProvider>
+  )
+}
+
+// Main UI Component
+function CurationFeedbackUI() {
+  const { formStep, isAnimatingStepChange, didValuesLoad, isRefining, user } = useFeedback()
+
+  if (!didValuesLoad) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="text-center">
+          <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-gray-900"></div>
+          <p className="text-muted-foreground">Loading your content...</p>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="bg-accent-background flex min-h-screen gap-4 px-4 py-6 lg:gap-8 lg:px-8 lg:py-8">
+      <div className="group sticky top-6 flex max-h-[calc(100vh-4rem)] w-48 flex-shrink-0 flex-col gap-2 lg:top-8 lg:w-72 lg:gap-4 xl:w-82">
+        <Link href="/" className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2">
+          <HoverArrow
+            className="text-muted-foreground/50 group-hover/arrow:text-muted-foreground rotate-180"
+            overrideGroupName
+          />
+          <SquibIcon className="w-26" />
+        </Link>
+
+        <CurationFeedbackMenu />
+        <CurationFeedbackProgress />
+
+        <div className="flex gap-2">
+          <SignoutButton className="flex-grow" />
+          <DarkModeToggle />
+        </div>
+      </div>
+      <div className="bg-background flex-grow rounded-lg border px-4 py-3 lg:px-6 lg:py-5">
+        <CurationFeedbackContent />
+      </div>
+    </div>
+  )
+}
+
+// Custom Menu Component
+function CurationFeedbackMenu() {
+  const { didValuesLoad, formStep, handleSetFormStep, isRefining, refinementCount } = useFeedback()
+
+  return (
+    <nav className={`${isRefining ? "pointer-events-none opacity-50" : ""}`}>
+      <ul
+        className={`flex flex-col gap-2 transition-opacity duration-100 ${didValuesLoad ? "" : "pointer-events-none opacity-50"}`}
+      >
+        <FormMenuItem
+          isActive={isRefining ? false : formStep === 0}
+          onClick={() => handleSetFormStep(0)}
+          label="Posts"
+          description="Provide feedback on the posts generated by your character."
+          icon={<MessageSquare className="size-5 lg:size-6" />}
+        />
+        <FormMenuItem
+          isActive={isRefining ? false : formStep === 1}
+          onClick={() => handleSetFormStep(1)}
+          label="Replies"
+          description="Provide feedback on the replies generated by your character."
+          icon={<MessagesSquare className="size-5 lg:size-6" />}
+        />
+        <FormMenuItem
+          isActive={isRefining ? false : formStep === 2}
+          onClick={() => handleSetFormStep(2)}
+          label="Review"
+          description="Review the feedback you have provided and apply it to your character."
+          icon={<CheckCircle2Icon className="size-5 lg:size-6" />}
+        />
+        {refinementCount > 0 && (
+          <Dialog>
+            <DialogTrigger asChild>
+              <li
+                className={`hover:bg-accent flex cursor-pointer items-start gap-1.5 rounded-md border p-2 transition-colors duration-100 max-lg:px-3 lg:gap-2`}
+              >
+                <div
+                  className={`text-primary/85 rounded-md border p-2 transition-colors duration-100 max-lg:hidden`}
+                >
+                  <CheckCircle2Icon className="size-5 lg:size-6" />
+                </div>
+
+                <div className="flex flex-col">
+                  <h4 className={`text-foreground/85 font-medium transition-colors duration-100`}>
+                    Complete Refinement
+                  </h4>
+                  <p className={`text-muted-foreground/85 text-sm transition-colors duration-100`}>
+                    Complete the refinement process and move to the final step.
+                  </p>
+                </div>
+              </li>
+            </DialogTrigger>
+            <DialogContent className="max-w-lg">
+              <FeedbackDialogContent />
+            </DialogContent>
+          </Dialog>
+        )}
+      </ul>
+    </nav>
+  )
+}
+
+const FormMenuItem = ({
+  onClick,
+  label,
+  description,
+  icon,
+  isActive,
+}: {
+  onClick: () => void
+  label: string
+  description: string
+  icon: React.ReactNode
+  isActive: boolean
+}) => {
+  return (
+    <li
+      onClick={isActive ? undefined : onClick}
+      className={`${isActive ? "bg-accent shadow-sm" : "hover:bg-accent cursor-pointer"} flex items-start gap-1.5 rounded-md border p-2 transition-colors duration-100 max-lg:px-3 lg:gap-2`}
+    >
+      <div
+        className={`${isActive ? "bg-muted text-primary" : "text-foreground/85"} rounded-md border p-2 transition-colors duration-100 max-lg:hidden`}
+      >
+        {icon}
+      </div>
+
+      <div className="flex flex-col">
+        <h4
+          className={`${isActive ? "text-foreground" : "text-foreground/85"} font-medium transition-colors duration-100`}
+        >
+          {label}
+        </h4>
+        <p
+          className={`${isActive ? "text-muted-foreground" : "text-muted-foreground/85"} text-sm transition-colors duration-100`}
+        >
+          {description}
+        </p>
+      </div>
+    </li>
+  )
+}
+
+// Custom Progress Component
+function CurationFeedbackProgress() {
+  const { fullFeedbackState, isRefining } = useFeedback()
+  const completedStepCount = fullFeedbackState.reduce((acc, curr) => {
+    if (curr.isRejected !== null) {
+      return acc + 1
+    }
+    return acc
+  }, 0)
+  const progressPercentage = isRefining ? 0 : (completedStepCount / fullFeedbackState.length) * 100
+  return (
+    <div className={`${isRefining ? "opacity-50" : ""} mt-auto flex flex-col gap-2`}>
+      <div className="flex items-center justify-between">
+        <span className="text-muted-foreground flex items-center gap-1">
+          <h3 className="text-sm font-medium">Completion</h3>
+        </span>
+        <span className="text-muted-foreground text-xs">{progressPercentage.toFixed(0)}%</span>
+      </div>
+      <Progress value={progressPercentage} />
+    </div>
+  )
+}
+
+// Custom Content Component
+function CurationFeedbackContent() {
+  const { formStep, isAnimatingStepChange } = useFeedback()
+
+  return (
+    <>
+      {formStep === 0 && (
+        <div className={isAnimatingStepChange ? "animate-menu-fade-out" : "animate-menu-fade-in"}>
+          <CurationFeedbackForm type="post" />
+        </div>
+      )}
+      {formStep === 1 && (
+        <div className={isAnimatingStepChange ? "animate-menu-fade-out" : "animate-menu-fade-in"}>
+          <CurationFeedbackForm type="reply" />
+        </div>
+      )}
+      {formStep === 2 && (
+        <div className={isAnimatingStepChange ? "animate-menu-fade-out" : "animate-menu-fade-in"}>
+          <CurationFeedbackReview />
+        </div>
+      )}
+    </>
+  )
+}
+
+// Custom Form Component
+function CurationFeedbackForm({ type }: { type: "post" | "reply" }) {
+  const { handleSetFormStep, fullFeedbackState } = useFeedback()
+
+  const data = fullFeedbackState.filter((item) => item.type === type)
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-col gap-2">
+          <h2 className="text-2xl font-medium">{type === "post" ? "Post" : "Reply"} feedback</h2>
+          <p className="text-muted-foreground text-sm">
+            Please provide feedback for the
+            {type === "post" ? " posts " : " replies "}generated by your persona. The more specific
+            feedback you give the better your Persona will be.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {type === "reply" && (
+            <Button variant="outline" onClick={() => handleSetFormStep(0)}>
+              <ChevronLeftIcon className="size-4" />
+              Back
+            </Button>
+          )}
+          <Button onClick={() => handleSetFormStep(type === "post" ? 1 : 2)}>
+            Save & Continue
+            <ChevronRightIcon className="size-4" />
+          </Button>
+        </div>
+      </div>
+      <Separator className="my-4" />
+      <div className="grid gap-2 rounded-lg md:grid-cols-1 lg:grid-cols-2 lg:gap-4 xl:grid-cols-3">
+        {data.map((item) => (
+          <CurationFeedbackItem key={item.id} post={item} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+const CurationFeedbackItem = ({
+  post,
+}: {
+  post: z.infer<typeof feedbackPostSchema> | z.infer<typeof feedbackReplySchema>
+}) => {
+  const { handleItemStateChange } = useFeedback()
+  const [isRejecting, setIsRejecting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [feedbackValue, setFeedbackValue] = useState("")
+
+  const handleApprove = () => {
+    setError(null)
+    handleItemStateChange(false, null, post.id)
+  }
+
+  const handleSubmitRejection = () => {
+    if (feedbackValue.trim().length === 0) {
+      setError("Please provide feedback")
+      return
+    }
+    setError(null)
+    setIsRejecting(false)
+    handleItemStateChange(true, feedbackValue, post.id)
+  }
+
+  const handleResetRejectionState = () => {
+    setIsRejecting(false)
+    setError(null)
+    setFeedbackValue("")
+    handleItemStateChange(null, null, post.id)
+  }
+
+  return (
+    <div
+      className={`flex flex-col justify-between rounded-lg border p-2 shadow-xs transition-colors duration-100 ${
+        post.isRejected === null ? "bg-background-elevated" : "bg-background"
+      }`}
+    >
+      <div className="mb-4 flex flex-col">
+        <div className="flex flex-col gap-2">
+          {post.type === "reply" && (
+            <div className="bg-background text-muted-foreground flex flex-col gap-2 rounded-md border px-2 py-2 text-sm text-[15px] sm:px-3">
+              <div className="flex items-center gap-2">
+                <div className="bg-accent text-muted-foreground rounded-full p-1">
+                  <UserIcon className="h-4 w-4" />
+                </div>
+                <p className="text-[15px] font-medium">Other user</p>
+              </div>
+              <p className="whitespace-pre-wrap">{post.replyingTo?.replace(/\\n/g, "\n")}</p>
+            </div>
+          )}
+          <div
+            className={`bg-background flex flex-col gap-2 rounded-md border px-2 py-2 text-sm text-[15px] sm:px-3`}
+          >
+            <div className="flex items-center gap-2">
+              <div className="bg-accent text-muted-foreground rounded-full p-1">
+                <UserIcon className="h-4 w-4" />
+              </div>
+              <p className="text-[15px] font-medium">You</p>
+            </div>
+            <p className="whitespace-pre-wrap">{post.post.replace(/\\n/g, "\n")}</p>
+          </div>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center gap-1">
+          <span className="text-muted-foreground rounded border px-2 py-0.5 text-xs">
+            {post.selectedAdjective}
+          </span>
+        </div>
+        <p className="text-muted-foreground mt-1 text-sm leading-tight whitespace-pre-wrap">
+          {post.thought}
+        </p>
+      </div>
+      {post.isRejected === null && (
+        <div className="flex flex-col gap-2">
+          <Input
+            value={feedbackValue}
+            onChange={(e) => setFeedbackValue(e.target.value)}
+            maxLength={500}
+            placeholder="Enter feedback"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault()
+                handleSubmitRejection()
+              }
+            }}
+            className={`w-full ${isRejecting ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-1.5 opacity-0"} transition-all duration-75`}
+          />
+          {error && <p className="text-destructive text-sm">{error}</p>}
+          <div className="flex items-center justify-end gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setError(null)
+                setIsRejecting(!isRejecting)
+              }}
+            >
+              {isRejecting ? "Cancel" : "Reject"}
+            </Button>
+            <Button
+              variant={isRejecting ? "destructive-outline" : "outline-primary"}
+              onClick={isRejecting ? handleSubmitRejection : handleApprove}
+            >
+              {isRejecting ? "Reject" : "Approve"}
+            </Button>
+          </div>
+        </div>
+      )}
+      {post.isRejected === true && (
+        <div className="bg-destructive-background border-destructive-border flex items-center justify-between gap-2 rounded-sm border px-2 py-1">
+          <div className="flex flex-col">
+            <p className="text-destructive-foreground text-sm font-medium">
+              This post was rejected
+            </p>
+            <p className="text-muted-foreground text-sm">{post.feedback}</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={handleResetRejectionState}>
+            Cancel
+          </Button>
+        </div>
+      )}
+      {post.isRejected === false && (
+        <div className="bg-success-background border-success-border flex items-center justify-between gap-2 rounded-sm border px-2 py-1">
+          <div className="flex flex-col">
+            <p className="text-success-foreground text-sm font-medium">This post was approved</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={handleResetRejectionState}>
+            Cancel
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// Custom Review Component
+function CurationFeedbackReview() {
+  const [isRefiningLoading, setIsRefiningLoading] = useState(false)
+  const { fullFeedbackState, setIsRefining, handleSetFormStep, refinementCount } = useFeedback()
+
+  const handleBeginRefining = async () => {
+    setIsRefiningLoading(true)
+
+    const validateFullFeedbackState = fullFeedbackSchema.safeParse(fullFeedbackState)
+    if (!validateFullFeedbackState.success) {
+      toast({
+        title: "Error",
+        description: "Invalid feedback state",
+      })
+      setIsRefiningLoading(false)
+      return
+    }
+
+    const { error } = await startFeedbackRefinement(validateFullFeedbackState.data)
+    if (error) {
+      toast({
+        title: "Error",
+        description: "Failed to start feedback refinement",
+        variant: "destructive",
+      })
+    } else {
+      setIsRefining(true)
+    }
+
+    setIsRefiningLoading(false)
+  }
+
+  const itemsAccepted = fullFeedbackState.filter((item) => item.isRejected === false)
+  const itemsRejected = fullFeedbackState.filter((item) => item.isRejected === true)
+  const itemsPending = fullFeedbackState.filter((item) => item.isRejected === null)
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-col gap-2">
+          <h2 className="text-2xl font-medium">Review</h2>
+          <p className="text-muted-foreground text-sm">
+            Please review the feedback you have provided.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => handleSetFormStep(1)}>
+            <ChevronLeftIcon className="size-4" />
+            Back
+          </Button>
+          {itemsPending.length === 0 ? (
+            itemsRejected.length === 0 ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div>
+                    <Button disabled>Refine Persona</Button>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>You must reject a post or reply to refine the persona.</p>
+                </TooltipContent>
+              </Tooltip>
+            ) : (
+              <Button onClick={handleBeginRefining} loading={isRefiningLoading}>
+                Refine Persona
+              </Button>
+            )
+          ) : (
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div>
+                  <Button disabled>Refine Persona</Button>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>You must give feedback to all items before you can continue.</p>
+              </TooltipContent>
+            </Tooltip>
+          )}
+          {(refinementCount > 0 || (itemsPending.length === 0 && itemsRejected.length === 0)) && (
+            <Dialog>
+              <DialogTrigger asChild>
+                <Button>Complete Refinement</Button>
+              </DialogTrigger>
+              <DialogContent>
+                <FeedbackDialogContent />
+              </DialogContent>
+            </Dialog>
+          )}
+        </div>
+      </div>
+      <Separator className="my-4" />
+      <div className="flex flex-col gap-4">
+        <div className="grid grid-cols-3 gap-4">
+          <div className="h-fit rounded-lg border p-2">
+            <div className="flex flex-col gap-3 rounded-md border p-3">
+              <p className="text-2xl font-bold">{itemsAccepted.length}</p>
+              <div className="flex items-center gap-2">
+                <CheckCircle2Icon className="size-4" />
+                <p className="text-muted-foreground text-sm">Accepted</p>
+              </div>
+            </div>
+            <div className="mt-2 flex flex-col gap-2">
+              {itemsAccepted.map((item) => (
+                <div key={item.id} className="flex items-center gap-2 rounded-md border p-2">
+                  <p className="text-muted-foreground text-[13px]">{item.post}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="h-fit rounded-lg border p-2">
+            <div className="flex flex-col gap-3 rounded-md border p-3">
+              <p className="text-2xl font-bold">{itemsRejected.length}</p>
+              <div className="flex items-center gap-2">
+                <CheckCircle2Icon className="size-4" />
+                <p className="text-muted-foreground text-sm">Rejected</p>
+              </div>
+            </div>
+            <div className="mt-2 flex flex-col gap-2">
+              {itemsRejected.map((item) => (
+                <div key={item.id} className="flex flex-col gap-2 rounded-md border p-2">
+                  <p className="text-muted-foreground text-[13px]">{item.post}</p>
+                  {item.feedback && <p className="text-foreground text-[13px]">{item.feedback}</p>}
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="h-fit rounded-lg border p-2">
+            <div className="flex flex-col gap-3 rounded-md border p-3">
+              <p className="text-2xl font-bold">{itemsPending.length}</p>
+              <div className="flex items-center gap-2">
+                <CheckCircle2Icon className="size-4" />
+                <p className="text-muted-foreground text-sm">Pending</p>
+              </div>
+            </div>
+            <div className="mt-2 flex flex-col gap-2">
+              {itemsPending.map((item) => (
+                <div key={item.id} className="flex items-center gap-2 rounded-md border p-2">
+                  <p className="text-muted-foreground text-[13px]">{item.post}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
 }

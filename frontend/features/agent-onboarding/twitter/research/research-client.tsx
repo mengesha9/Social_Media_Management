@@ -27,7 +27,7 @@ export default function ResearchClient({
   const pathname = usePathname()
 
   // Determine back link based on current path
-  const backHref = pathname?.startsWith("/build-agent/twitter") ? "/dashboard/agents" : "/"
+  const backHref = pathname?.startsWith("/build-agent/") ? "/dashboard/agents" : "/"
 
   const SidebarContent = () => (
     <div className="flex h-full flex-col justify-between gap-2">
