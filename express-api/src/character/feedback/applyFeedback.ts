@@ -13,6 +13,7 @@ import {
 } from "@squib/db"
 import z from "zod"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
 import { callManagerGenerateOnboardingPosts, callManagerGenerateOnboardingReplies } from "../NEW_generation/utils/callManager"
 import { CharacterFile } from "../NEW_generation/character-file/initial/createInitialCharacterFile"
 import updateDbProgress from "../NEW_generation/utils/updateDbProgress"
@@ -486,7 +487,7 @@ export default async function applyFeedback(
   oldFeedback: InferSelectModel<typeof agentFeedbackTable>[],
 ): Promise<CharacterFile | null> {
   try {
-    console.log(`[Apply Feedback] Starting feedback application for user ${user.id}`)
+    logger.info(`[Apply Feedback] Starting feedback application for user ${user.id}`)
     
     const progressObject: RefinementProgressObject = {
       postsFeedback: {
@@ -513,7 +514,7 @@ export default async function applyFeedback(
       })
       .where(eq(onboardingTable.id, user.onboarding.id))
     
-    console.log(`[Apply Feedback] Progress object initialized and database updated:`, progressObject)
+    logger.info(`[Apply Feedback] Progress object initialized and database updated:`, progressObject)
 
     // Find the agent for this user and character to create memories
     const agent = await db.query.agentsTable.findFirst({
@@ -521,7 +522,7 @@ export default async function applyFeedback(
     })
 
     if (agent) {
-      console.log(`[Apply Feedback] Processing feedback for ${postsWithFeedback.length} items via Sigma Engine`)
+      logger.info(`[Apply Feedback] Processing feedback for ${postsWithFeedback.length} items via Sigma Engine`)
       
       // Retry logic for Sigma Engine calls (handles restarts)
       let retryCount = 0
@@ -601,10 +602,21 @@ export default async function applyFeedback(
     // Initialize progress - posts feedback starts at 10% to show work has begun
     await updateProgress('postsFeedback', 0.1)
     
-    const instructionsResult = await convertFeedbackToInstructions(
-      postsWithFeedback,
-      character,
-    )
+    let instructionsResult
+    try {
+      instructionsResult = await Promise.race([
+        convertFeedbackToInstructions(
+          postsWithFeedback,
+          character,
+        ),
+        new Promise<null>((_, reject) => 
+          setTimeout(() => reject(new Error('Instructions conversion timeout')), 120000) // 2 minute timeout
+        )
+      ])
+    } catch (error) {
+      console.error(`[Apply Feedback] Instructions conversion timeout:`, error)
+      return null
+    }
 
     if (!instructionsResult) {
       console.error(`[Apply Feedback] Failed to process feedback into instructions`)
@@ -620,10 +632,21 @@ export default async function applyFeedback(
     // Replies feedback starts at 5% to show work has begun
     await updateProgress('repliesFeedback', 0.05)
 
-    const initialUpdateResult = await applyInstructionsToCharacter(
-      character,
-      instructionsResult.instructions,
-    )
+    let initialUpdateResult
+    try {
+      initialUpdateResult = await Promise.race([
+        applyInstructionsToCharacter(
+          character,
+          instructionsResult.instructions,
+        ),
+        new Promise<null>((_, reject) => 
+          setTimeout(() => reject(new Error('Initial character update timeout')), 120000) // 2 minute timeout
+        )
+      ])
+    } catch (error) {
+      console.error(`[Apply Feedback] Initial character update timeout:`, error)
+      return null
+    }
 
     if (!initialUpdateResult) {
       console.error(`[Apply Feedback] Failed to apply instructions to character`)
@@ -648,9 +671,10 @@ export default async function applyFeedback(
       const iterationStartProgress = 0.2 + (iteration - 1) * 0.25
       await updateProgress('repliesFeedback', iterationStartProgress)
 
-      // Generate test posts and replies
-      const testPosts = await callManagerGenerateOnboardingPosts(currentCharacter, 20)
-      const testReplies = await callManagerGenerateOnboardingReplies(currentCharacter, 10)
+      // Generate test posts and replies (for validation only - don't save as memories)
+      // Explicitly pass undefined for agentId to prevent memory storage per memories.md spec
+      const testPosts = await callManagerGenerateOnboardingPosts(currentCharacter, 20, undefined, undefined)
+      const testReplies = await callManagerGenerateOnboardingReplies(currentCharacter, 10, undefined, undefined)
 
       // Update progress after generation
       const generationProgress = iterationStartProgress + 0.1
@@ -665,13 +689,24 @@ export default async function applyFeedback(
         `[Apply Feedback] Generated ${testPosts.length} posts and ${testReplies.length} replies for validation`,
       )
 
-      // Validate against instructions (including old feedback)
-      const validationResult = await validatePostsAgainstFeedback(
-        testPosts,
-        testReplies,
-        instructionsResult.instructions,
-        oldFeedback,
-      )
+      // Validate against instructions (including old feedback) with timeout
+      let validationResult
+      try {
+        validationResult = await Promise.race([
+          validatePostsAgainstFeedback(
+            testPosts,
+            testReplies,
+            instructionsResult.instructions,
+            oldFeedback,
+          ),
+          new Promise<null>((_, reject) => 
+            setTimeout(() => reject(new Error('Validation timeout')), 120000) // 2 minute timeout
+          )
+        ])
+      } catch (error) {
+        console.error(`[Apply Feedback] Validation timeout for iteration ${iteration}:`, error)
+        break
+      }
 
       if (!validationResult) {
         console.error(`[Apply Feedback] Failed to validate content for iteration ${iteration}`)
@@ -704,13 +739,24 @@ export default async function applyFeedback(
         break
       }
 
-      // Refine character based on violations
-      const refinementResult = await refineCharacterBasedOnViolations(
-        currentCharacter,
-        validationResult.violations,
-        instructionsResult.instructions,
-        oldFeedback,
-      )
+      // Refine character based on violations (with timeout to prevent hanging)
+      let refinementResult
+      try {
+        refinementResult = await Promise.race([
+          refineCharacterBasedOnViolations(
+            currentCharacter,
+            validationResult.violations,
+            instructionsResult.instructions,
+            oldFeedback,
+          ),
+          new Promise<null>((_, reject) => 
+            setTimeout(() => reject(new Error('Character refinement timeout')), 120000) // 2 minute timeout
+          )
+        ])
+      } catch (error) {
+        console.error(`[Apply Feedback] Character refinement timeout for iteration ${iteration}:`, error)
+        break
+      }
 
       // Update progress after refinement
       const refinementProgress = validationProgress + 0.05
@@ -731,13 +777,14 @@ export default async function applyFeedback(
     await updateProgress('repliesFeedback', 1.0)
 
     // Step 4: Generate final display posts
-    console.log(`[Apply Feedback] Generating final display posts and replies`)
+    logger.info(`[Apply Feedback] Generating final display posts and replies`)
     
     // Optimization starts at 5%
     await updateProgress('optimization', 0.05)
 
-    const finalPosts = await callManagerGenerateOnboardingPosts(currentCharacter, 4)
-    const finalReplies = await callManagerGenerateOnboardingReplies(currentCharacter, 6)
+    // Generate final posts and replies with agent ID to save as memories (per memories.md spec)
+    const finalPosts = await callManagerGenerateOnboardingPosts(currentCharacter, 4, undefined, agent?.id)
+    const finalReplies = await callManagerGenerateOnboardingReplies(currentCharacter, 6, undefined, agent?.id)
 
     // Update progress after generation
     await updateProgress('optimization', 0.4)
@@ -783,7 +830,7 @@ export default async function applyFeedback(
       })
       .where(eq(onboardingTable.id, user.onboarding.id))
 
-    console.log(
+    logger.info(
       `[Apply Feedback] Successfully completed feedback application after ${iteration} iterations with ${(passRate * 100).toFixed(1)}% pass rate`,
     )
 
@@ -799,11 +846,11 @@ export default async function applyFeedback(
       })
       .where(eq(onboardingTable.id, user.onboarding.id))
     
-    console.log(`[Apply Feedback] Successfully marked as completed in database`)
+    logger.info(`[Apply Feedback] Successfully marked as completed in database`)
 
     return currentCharacter
   } catch (error) {
-    console.error(`[Apply Feedback] Error applying feedback:`, error)
+    logger.error(`[Apply Feedback] Error applying feedback:`, error)
     
     // Update database status to failed on error
     try {
@@ -815,7 +862,7 @@ export default async function applyFeedback(
         })
         .where(eq(onboardingTable.id, user.onboarding.id))
     } catch (dbError) {
-      console.error(`[Apply Feedback] Failed to update database status:`, dbError)
+      logger.error(`[Apply Feedback] Failed to update database status:`, dbError)
     }
     
     return null

@@ -99,44 +99,67 @@ export class OnboardingMemoryService {
     item: OnboardingFeedbackItem,
   ) {
     try {
-      // Search for existing memory with matching content
+      // First try exact text match with semantic search
       const searchResults = await this.memoryAdapter.searchMemories({
         agentId,
         query: item.post,
         type: item.type === "post" ? "post" : "interaction",
-        limit: 1,
+        limit: 5, // Get more results to check matches
         orderBy: "relevance",
       })
 
-      if (searchResults.memories.length > 0) {
-        const memory = searchResults.memories[0]
-        
-        // Verify this is actually the same content (not just similar)
+      // Check for exact text match in top results
+      for (const memory of searchResults.memories) {
         if (memory.content.text === item.post) {
+          logger.debug(`[OnboardingMemoryService] Found exact text match for item ${item.id}`)
           return memory
         }
       }
 
-      // If no exact match found, try searching by metadata
+      // If no exact text match, try comprehensive metadata search
       const allMemories = await this.memoryAdapter.searchMemories({
         agentId,
         type: item.type === "post" ? "post" : "interaction",
-        limit: 50, // Get more results to check metadata
+        limit: 100, // Get more results to check metadata thoroughly
       })
 
       for (const memory of allMemories.memories) {
-        // Check if metadata matches (this is more reliable for onboarding content)
         const metadata = memory.content.metadata || {}
-        if (
+        const contextualData = memory.metadata?.contextualData || {}
+        
+        // Multiple matching strategies for robustness
+        const strategies = [
+          // Strategy 1: Direct metadata match
           metadata.source === "onboarding_generation" &&
           metadata.selectedTopic === item.topic &&
           metadata.selectedAdjective === item.selectedAdjective &&
-          metadata.thought === item.thought
-        ) {
+          metadata.thought === item.thought,
+          
+          // Strategy 2: Contextual data match (from comprehensive metadata)
+          contextualData.thoughtProcess === item.thought &&
+          contextualData.topicContext === item.topic &&
+          contextualData.adjectiveContext === item.selectedAdjective &&
+          contextualData.platform === "twitter" &&
+          contextualData.phase === "onboarding",
+          
+          // Strategy 3: Pattern tags match
+          memory.metadata?.patternTags?.includes("onboarding") &&
+          memory.metadata?.patternTags?.includes(item.topic) &&
+          memory.metadata?.patternTags?.includes(item.selectedAdjective) &&
+          memory.metadata?.contextualData?.thoughtProcess === item.thought,
+          
+          // Strategy 4: Action signature match
+          memory.metadata?.actionSignature === `${item.type}_${item.topic}_${item.selectedAdjective}_${item.post.length}`,
+        ]
+        
+        // If any strategy matches, return the memory
+        if (strategies.some(match => match)) {
+          logger.debug(`[OnboardingMemoryService] Found metadata match for item ${item.id} using strategy ${strategies.findIndex(s => s) + 1}`)
           return memory
         }
       }
 
+      logger.warn(`[OnboardingMemoryService] No existing memory found for item ${item.id} (post: "${item.post.substring(0, 50)}...")`)
       return null
     } catch (error) {
       logger.error(`[OnboardingMemoryService] Error finding existing memory for item ${item.id}:`, error)

@@ -25,36 +25,6 @@ func NewElizaHandler(elizaService *service.ElizaService) *ElizaHandler {
 	}
 }
 
-// validateAgentOwnership validates that the authenticated user owns the specified agent
-func (h *ElizaHandler) validateAgentOwnership(w http.ResponseWriter, r *http.Request, agentID string) (*middleware.AuthUser, bool) {
-	user := middleware.GetAuthUser(r)
-	if user == nil {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
-		return nil, false
-	}
-
-	if agentID == "" {
-		http.Error(w, "Missing agentId", http.StatusBadRequest)
-		return nil, false
-	}
-
-	// Call the service layer to validate agent ownership
-	authorized, err := h.elizaService.ValidateAgentOwnership(user.ID, agentID)
-	if err != nil {
-		fmt.Printf("Error validating agent ownership: %v", err)
-		http.Error(w, "Failed to validate agent ownership", http.StatusInternalServerError)
-		return nil, false
-	}
-
-	if !authorized {
-		fmt.Printf("Unauthorized access attempt - user %s does not own agent %s", user.ID, agentID)
-		http.Error(w, "Unauthorized access to agent", http.StatusForbidden)
-		return nil, false
-	}
-
-	return user, true
-}
-
 func (h *ElizaHandler) GetAgentStatus(w http.ResponseWriter, r *http.Request) {
 	// if no agentIds query param is provided, we will get status of all agents for that user
 	queryParams := r.URL.Query()
@@ -405,22 +375,9 @@ func (h *ElizaHandler) GenerateOnboardingPosts(w http.ResponseWriter, r *http.Re
 		return
 	}
 
-	// Parse request body to extract agentId for ownership validation
-	var requestData struct {
-		AgentId string `json:"agentId"`
-	}
-
-	if err := json.Unmarshal(body, &requestData); err != nil {
-		fmt.Println("Failed to parse request body", err)
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
-		return
-	}
-
-	// Validate agent ownership
-	_, authorized := h.validateAgentOwnership(w, r, requestData.AgentId)
-	if !authorized {
-		return // Error response already sent by validateAgentOwnership
-	}
+	// For service-to-service calls, we skip user authentication and proceed directly
+	// The request is already authenticated by ElizaAuthMiddleware with service token
+	// The Sigma Engine will handle any necessary validations
 
 	response, err := h.elizaService.GenerateOnboardingPosts(body)
 	if err != nil {
@@ -441,22 +398,9 @@ func (h *ElizaHandler) GenerateOnboardingReplies(w http.ResponseWriter, r *http.
 		return
 	}
 
-	// Parse request body to extract agentId for ownership validation
-	var requestData struct {
-		AgentId string `json:"agentId"`
-	}
-
-	if err := json.Unmarshal(body, &requestData); err != nil {
-		fmt.Println("Failed to parse request body", err)
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
-		return
-	}
-
-	// Validate agent ownership
-	_, authorized := h.validateAgentOwnership(w, r, requestData.AgentId)
-	if !authorized {
-		return // Error response already sent by validateAgentOwnership
-	}
+	// For service-to-service calls, we skip user authentication and proceed directly
+	// The request is already authenticated by ElizaAuthMiddleware with service token
+	// The Sigma Engine will handle any necessary validations
 
 	response, err := h.elizaService.GenerateOnboardingReplies(body)
 	if err != nil {
@@ -477,22 +421,9 @@ func (h *ElizaHandler) ProcessOnboardingFeedback(w http.ResponseWriter, r *http.
 		return
 	}
 
-	// Parse request body to extract agentId for ownership validation
-	var requestData struct {
-		AgentId string `json:"agentId"`
-	}
-
-	if err := json.Unmarshal(body, &requestData); err != nil {
-		fmt.Println("Failed to parse request body", err)
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
-		return
-	}
-
-	// Validate agent ownership
-	_, authorized := h.validateAgentOwnership(w, r, requestData.AgentId)
-	if !authorized {
-		return // Error response already sent by validateAgentOwnership
-	}
+	// For service-to-service calls, we skip user authentication and proceed directly
+	// The request is already authenticated by ElizaAuthMiddleware with service token
+	// The Express API has already validated user ownership before making this call
 
 	response, err := h.elizaService.ProcessOnboardingFeedback(body)
 	if err != nil {

@@ -221,8 +221,8 @@ const FeedbackRefiningLoader = ({ user }: { user: UserInfoWithOnboarding }) => {
               hoverArrow
               onClick={() => {
                 localStorage.removeItem("feedback-form-data")
-                setIsRefining(false)
-                handleSetFormStep(0)
+                // Navigate to the posts step to show the new refined posts
+                window.location.href = "/onboarding/curation/feedback?step=posts"
               }}
             >
               See new posts

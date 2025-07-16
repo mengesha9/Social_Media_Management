@@ -1,4 +1,5 @@
 import { CharacterFile } from "../character-file/initial/createInitialCharacterFile"
+import logger from "@squib/logger"
 
 const MANAGER_URL = process.env.NEXT_PUBLIC_GO_API_URL || "http://manager:8080"
 const SIGMA_SECRET = process.env.SIGMA_SECRET
@@ -52,7 +53,7 @@ export async function callManagerGenerateOnboardingPosts(
 
     return data.posts
   } catch (error) {
-    console.error("Error calling Manager for onboarding post generation:", error)
+    logger.error("Error calling Manager for onboarding post generation:", error)
     throw error
   }
 }
@@ -90,7 +91,7 @@ export async function callManagerGenerateOnboardingReplies(
 
     return data.replies
   } catch (error) {
-    console.error("Error calling Manager for onboarding reply generation:", error)
+    logger.error("Error calling Manager for onboarding reply generation:", error)
     throw error
   }
 } 
