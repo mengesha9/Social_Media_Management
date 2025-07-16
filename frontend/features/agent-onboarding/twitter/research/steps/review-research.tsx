@@ -29,7 +29,7 @@ export default function ReviewResearch() {
     try {
       setIsTrainingLoading(true)
       const { error } = await startTrainingNewCharacter(
-        fullFormData as z.infer<typeof researchFullSchema>
+        fullFormData as z.infer<typeof researchFullSchema>,
       )
       if (error) {
         toast({
@@ -40,7 +40,7 @@ export default function ReviewResearch() {
         console.error(error)
         return
       }
-      router.push("/onboarding/curation")
+      router.push("/build-agent/twitter/curation")
     } catch (error) {
       toast({
         title: "Error",
@@ -111,15 +111,14 @@ export default function ReviewResearch() {
                   {fullFormData.shortDescription}
                 </p>
               )}
-              {fullFormData.background &&
-                fullFormData.personalOrBrand === "brand" && (
-                  <>
-                    <Separator />
-                    <p className="text-muted-foreground line-clamp-3 text-sm leading-tight">
-                      {fullFormData.background}
-                    </p>
-                  </>
-                )}
+              {fullFormData.background && fullFormData.personalOrBrand === "brand" && (
+                <>
+                  <Separator />
+                  <p className="text-muted-foreground line-clamp-3 text-sm leading-tight">
+                    {fullFormData.background}
+                  </p>
+                </>
+              )}
               <Separator />
               {fullFormData.serviceDescription && (
                 <p className="text-muted-foreground line-clamp-3 text-sm leading-tight">
@@ -131,9 +130,7 @@ export default function ReviewResearch() {
           <div className="h-fit rounded-lg border p-4">
             <h3 className="text-lg font-medium">Personality</h3>
             <div className="flex flex-col gap-1">
-              <span className="text-muted-foreground text-right text-xs">
-                (0-100)
-              </span>
+              <span className="text-muted-foreground text-right text-xs">(0-100)</span>
               <Separator />
               <div className="grid grid-cols-2 gap-2">
                 <div className="text-muted-foreground flex w-fit flex-col gap-1 text-sm">
@@ -186,9 +183,7 @@ export default function ReviewResearch() {
           <div className="mt-2 flex flex-col gap-2">
             <span className="flex flex-col gap-1">
               {fullFormData.overallGoals.map((goal) => {
-                const goalItem = researchGoalsCheckboxItems.find(
-                  (item) => item.value === goal
-                )
+                const goalItem = researchGoalsCheckboxItems.find((item) => item.value === goal)
                 return (
                   <span
                     key={goal}
@@ -296,20 +291,13 @@ export default function ReviewResearch() {
             <Separator />
 
             <div className="flex flex-col gap-1">
-              <span className="text-muted-foreground text-sm leading-tight">
-                Phrases
-              </span>
+              <span className="text-muted-foreground text-sm leading-tight">Phrases</span>
               <Separator />
               {fullFormData.phrases.length > 0 ? (
                 <div className="text-muted-foreground flex flex-col gap-1 text-sm">
                   {fullFormData.phrases.map((phrase, index) => (
-                    <span
-                      key={`${phrase}-${index}`}
-                      className="flex items-start gap-2"
-                    >
-                      <span className="text-muted-foreground flex-shrink-0">
-                        -
-                      </span>
+                    <span key={`${phrase}-${index}`} className="flex items-start gap-2">
+                      <span className="text-muted-foreground flex-shrink-0">-</span>
                       <li className="line-clamp-2 leading-tight">{phrase}</li>
                     </span>
                   ))}
@@ -340,20 +328,13 @@ export default function ReviewResearch() {
               </span>
             )}
             <div className="flex flex-col gap-1">
-              <span className="text-muted-foreground text-sm leading-tight">
-                Other X Accounts
-              </span>
+              <span className="text-muted-foreground text-sm leading-tight">Other X Accounts</span>
               <Separator />
               {fullFormData.otherTwitterAccounts.length > 0 ? (
                 <div className="text-muted-foreground flex flex-col gap-1 text-sm">
                   {fullFormData.otherTwitterAccounts.map((account, index) => (
-                    <span
-                      key={`${account}-${index}`}
-                      className="flex items-start gap-2"
-                    >
-                      <span className="text-muted-foreground flex-shrink-0">
-                        -
-                      </span>
+                    <span key={`${account}-${index}`} className="flex items-start gap-2">
+                      <span className="text-muted-foreground flex-shrink-0">-</span>
                       <li className="line-clamp-1 leading-tight">@{account}</li>
                     </span>
                   ))}
@@ -366,20 +347,13 @@ export default function ReviewResearch() {
               )}
             </div>
             <div className="flex flex-col gap-1">
-              <span className="text-muted-foreground text-sm leading-tight">
-                Websites
-              </span>
+              <span className="text-muted-foreground text-sm leading-tight">Websites</span>
               <Separator />
               {fullFormData.websites.length > 0 ? (
                 <div className="text-muted-foreground flex flex-col gap-1 text-sm">
                   {fullFormData.websites.map((website, index) => (
-                    <span
-                      key={`${website}-${index}`}
-                      className="flex items-start gap-2"
-                    >
-                      <span className="text-muted-foreground flex-shrink-0">
-                        -
-                      </span>
+                    <span key={`${website}-${index}`} className="flex items-start gap-2">
+                      <span className="text-muted-foreground flex-shrink-0">-</span>
                       <li className="line-clamp-1 leading-tight">{website}</li>
                     </span>
                   ))}

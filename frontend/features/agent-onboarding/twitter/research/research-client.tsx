@@ -14,14 +14,22 @@ import AnimatedHamburger from "@/components/custom/animated-hamburger"
 import SupportButton from "@/components/custom/support-button"
 import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
+import { usePathname } from "next/navigation"
 
 export default function ResearchClient({ user }: { user: UserInfoWithOnboarding }) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
+  const pathname = usePathname()
+
+  // Determine back link based on current path
+  const backHref = pathname?.startsWith("/build-agent/twitter") ? "/dashboard/agents" : "/"
 
   const SidebarContent = () => (
     <div className="flex h-full flex-col justify-between gap-2">
       <div className="flex flex-col gap-2">
-        <Link href="/" className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2">
+        <Link
+          href={backHref}
+          className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2"
+        >
           <HoverArrow
             className="text-muted-foreground/50 group-hover/arrow:text-muted-foreground rotate-180"
             overrideGroupName

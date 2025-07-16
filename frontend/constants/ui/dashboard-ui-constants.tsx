@@ -34,7 +34,7 @@ export const DASHBOARD_NAV_LINKS = [
 export const BUILD_NEW_AGENT_DROPDOWN_LINKS = [
   {
     label: "X (formerly Twitter)",
-    href: "/dashboard/agents",
+    href: "/build-agent/twitter/setup",
     icon: <TwitterIcon className="h-5 w-5" />,
     isDisabled: false,
   },

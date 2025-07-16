@@ -1,6 +1,5 @@
 "use client"
 
-import Loading from "@/app/onboarding/curation/loading"
 import HoverArrow from "@/components/custom/hover-arrow"
 import SignoutButton from "@/components/custom/sign-out-button"
 import SquibIcon from "@/components/interface/squib-icon"
@@ -16,12 +15,13 @@ import setNotifyUserOnComplete from "@/mutations/onboarding/setNotifyUserOnCompl
 import { UserInfoWithOnboarding } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { GenerationStepData } from "@squib/db"
-import {
-  AlertTriangleIcon,
-  CheckCircle2Icon,
-  CircleHelpIcon,
-  Loader2Icon,
-} from "lucide-react"
+import { AlertTriangleIcon, CheckCircle2Icon, CircleHelpIcon, Loader2Icon } from "lucide-react"
+
+const Loading = () => (
+  <div className="flex h-screen items-center justify-center">
+    <Loader2Icon className="text-muted-foreground size-14 animate-spin" />
+  </div>
+)
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import React, { useEffect, useRef, useState } from "react"
@@ -44,42 +44,39 @@ const getStepToOpen = (generationData: GenerationData) => {
 
   const twitterProgressSum = generationData.data.scrapingTwitter.data.reduce(
     (acc, user) => acc + user.progress,
-    0
+    0,
   )
   const websiteProgressSum = generationData.data.scrapingWebsite.data.reduce(
     (acc, user) => acc + user.progress,
-    0
+    0,
   )
   const linkedInProgressSum = generationData.data.scrapingLinkedIn.data.reduce(
     (acc, user) => acc + user.progress,
-    0
+    0,
   )
   const generationProgressSum = generationData.data.generation.data.reduce(
     (acc, user) => acc + user.progress,
-    0
+    0,
   )
   const fineTuningProgressSum = generationData.data.fineTuning.data.reduce(
     (acc, user) => acc + user.progress,
-    0
+    0,
   )
   if (generationData.status !== "running") return undefined
-  if (twitterProgressSum !== 0 && twitterProgressSum !== 1)
-    return "scrapingTwitter"
-  if (websiteProgressSum !== 0 && websiteProgressSum !== 1)
-    return "scrapingWebsite"
-  if (linkedInProgressSum !== 0 && linkedInProgressSum !== 1)
-    return "scrapingLinkedIn"
-  if (generationProgressSum !== 0 && generationProgressSum !== 1)
-    return "generation"
-  if (fineTuningProgressSum !== 0 && fineTuningProgressSum !== 1)
-    return "fineTuning"
+  if (twitterProgressSum !== 0 && twitterProgressSum !== 1) return "scrapingTwitter"
+  if (websiteProgressSum !== 0 && websiteProgressSum !== 1) return "scrapingWebsite"
+  if (linkedInProgressSum !== 0 && linkedInProgressSum !== 1) return "scrapingLinkedIn"
+  if (generationProgressSum !== 0 && generationProgressSum !== 1) return "generation"
+  if (fineTuningProgressSum !== 0 && fineTuningProgressSum !== 1) return "fineTuning"
   return undefined
 }
 
 export default function GenerationCheckClient({
   user,
+  platform = "twitter",
 }: {
   user: UserInfoWithOnboarding
+  platform?: "twitter" | "linkedin"
 }) {
   const router = useRouter()
   const [generationData, setGenerationData] = useState<GenerationData>({
@@ -89,9 +86,7 @@ export default function GenerationCheckClient({
     finishedAt: user.onboarding.generationCompletedAt,
   })
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
-  const [openItem, setOpenItem] = useState<string | undefined>(
-    getStepToOpen(generationData)
-  )
+  const [openItem, setOpenItem] = useState<string | undefined>(getStepToOpen(generationData))
   const [generationFailed, setGenerationFailed] = useState(false)
   const [resetIsLoading, setResetIsLoading] = useState(false)
 
@@ -114,7 +109,8 @@ export default function GenerationCheckClient({
       const data = await response.json()
       const fixedData = {
         ...data,
-        finishedAt: typeof data.finishedAt === "string" ? new Date(data.finishedAt) : data.finishedAt,
+        finishedAt:
+          typeof data.finishedAt === "string" ? new Date(data.finishedAt) : data.finishedAt,
         startedAt: typeof data.startedAt === "string" ? new Date(data.startedAt) : data.startedAt,
       }
       setGenerationData(fixedData)
@@ -122,7 +118,7 @@ export default function GenerationCheckClient({
       if (newOpenItem !== openItem) {
         setOpenItem(newOpenItem)
       }
-      
+
       // Check for insufficient data error and redirect
       if (data.status === "failed" && data.errorType === "insufficient_data") {
         setGenerationFailed(true)
@@ -152,7 +148,7 @@ export default function GenerationCheckClient({
 
   const handleGenerationReset = async () => {
     setResetIsLoading(true)
-    const {error} = await resetOnboarding(user.id)
+    const { error } = await resetOnboarding(user.id)
     if (error) {
       console.error("Failed to reset onboarding status")
       toast({
@@ -169,10 +165,7 @@ export default function GenerationCheckClient({
   return (
     <main className="min-h-screen px-8 py-4">
       <nav className="mx-auto flex max-w-screen-xl items-center justify-between">
-        <Link
-          href="/"
-          className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2"
-        >
+        <Link href="/" className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2">
           <HoverArrow
             className="text-muted-foreground/50 group-hover/arrow:text-muted-foreground rotate-180"
             overrideGroupName
@@ -180,11 +173,7 @@ export default function GenerationCheckClient({
           <SquibIcon className="xs:w-26 w-22" />
         </Link>
         <div className="flex items-center gap-2">
-          <Link
-            href="https://cal.com/team/squib/support"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <Link href="https://cal.com/team/squib/support" target="_blank" rel="noopener noreferrer">
             <Button variant="ghost">
               Help <CircleHelpIcon className="size-4" />
             </Button>
@@ -193,11 +182,10 @@ export default function GenerationCheckClient({
         </div>
       </nav>
       <section className="mt-12 text-center sm:mt-24">
-        <h1 className="mb-2 text-2xl font-medium">
-          We are currently building your Persona
-        </h1>
+        <h1 className="mb-2 text-2xl font-medium">We are currently building your Persona</h1>
         <p className="text-muted-foreground mb-8 text-sm">
-          This step may take up to an hour to complete. Feel free to leave this page and come back later.
+          This step may take up to an hour to complete. Feel free to leave this page and come back
+          later.
         </p>
         <Accordion
           type="single"
@@ -289,18 +277,17 @@ export default function GenerationCheckClient({
           )}
         </Accordion>
         {generationFailed && (
-         <div className="border-destructive-border bg-destructive-background/60 mx-auto mt-8 flex w-full max-w-screen-md items-center justify-start gap-2 rounded-lg border p-1">
-         <div className="bg-destructive-background border-destructive-border rounded-md border p-2">
-           <AlertTriangleIcon className="text-destructive-foreground size-5" />
-         </div>
-         <p className="text-sm text-left font-normal pr-10">
-           We need more information to create your persona. Please provide additional details.
-         </p>
-           <Button hoverArrow variant="outline" onClick={handleGenerationReset}>
-             Add more information
-           </Button>
-         
-       </div>
+          <div className="border-destructive-border bg-destructive-background/60 mx-auto mt-8 flex w-full max-w-screen-md items-center justify-start gap-2 rounded-lg border p-1">
+            <div className="bg-destructive-background border-destructive-border rounded-md border p-2">
+              <AlertTriangleIcon className="text-destructive-foreground size-5" />
+            </div>
+            <p className="pr-10 text-left text-sm font-normal">
+              We need more information to create your persona. Please provide additional details.
+            </p>
+            <Button hoverArrow variant="outline" onClick={handleGenerationReset}>
+              Add more information
+            </Button>
+          </div>
         )}
         {generationData.status === "completed" && (
           <>
@@ -308,7 +295,9 @@ export default function GenerationCheckClient({
               <div className="mx-auto mt-1 flex w-full max-w-screen-md items-center justify-between">
                 <span className="text-muted-foreground text-xs">
                   Finished at:{" "}
-                  {generationData.finishedAt ? format(generationData.finishedAt, "MMM d, yyyy h:mm a") : "Unknown time"}
+                  {generationData.finishedAt
+                    ? format(generationData.finishedAt, "MMM d, yyyy h:mm a")
+                    : "Unknown time"}
                 </span>
               </div>
             )}
@@ -316,10 +305,8 @@ export default function GenerationCheckClient({
               <div className="bg-primary-background border-primary-border rounded-md border p-2">
                 <CheckCircle2Icon className="text-primary-foreground size-5" />
               </div>
-              <p className="text-sm font-normal">
-                Your Persona was successfully created!
-              </p>
-              <Link href="/onboarding/curation/feedback" className="ml-auto">
+              <p className="text-sm font-normal">Your Persona was successfully created!</p>
+              <Link href={`/build-agent/${platform}/curation`} className="ml-auto">
                 <Button hoverArrow variant="outline">
                   See your Persona
                 </Button>
@@ -327,8 +314,7 @@ export default function GenerationCheckClient({
             </div>
           </>
         )}
-        {(generationData.status === "pending" ||
-          generationData.status === "running") && (
+        {(generationData.status === "pending" || generationData.status === "running") && (
           <SendEmailButton user={user} />
         )}
       </section>
@@ -393,17 +379,13 @@ const ListStepDisplay = ({
   finished: string
 }) => {
   const progress =
-    generationData.data[property].data.reduce(
-      (acc, user) => acc + user.progress,
-      0
-    ) / generationData.data[property].data.length
+    generationData.data[property].data.reduce((acc, user) => acc + user.progress, 0) /
+    generationData.data[property].data.length
   const isRunning = progress !== 1 && progress !== 0
   const isDone = isRunning ? false : progress === 1
   const errorSum = generationData.data[property].data.reduce(
-    (acc, user) =>
-      acc +
-      (user.error ? (Array.isArray(user.error) ? user.error.length : 1) : 0),
-    0
+    (acc, user) => acc + (user.error ? (Array.isArray(user.error) ? user.error.length : 1) : 0),
+    0,
   )
   const hasError = errorSum > 0
 
@@ -426,7 +408,7 @@ const ListStepDisplay = ({
             generationFailed ? (
               <AlertTriangleIcon className="text-destructive-foreground size-5" />
             ) : (
-            <Loader2Icon className="text-muted-foreground size-5 animate-spin" />
+              <Loader2Icon className="text-muted-foreground size-5 animate-spin" />
             )
           ) : (
             <div className="size-5 rounded-full border" />
@@ -453,15 +435,11 @@ const ListStepDisplay = ({
         <div className="flex flex-col gap-1">
           {generationData.data[property].data.map((d) => (
             <div key={d.name} className={`flex items-center`}>
-              <div
-                className={`mr-2 flex w-4 justify-center ${hasError && "mt-1.5 mb-auto"}`}
-              >
+              <div className={`mr-2 flex w-4 justify-center ${hasError && "mt-1.5 mb-auto"}`}>
                 {d.progress !== 0 && d.progress !== 1 && (
                   <Loader2Icon className="size-3 animate-spin" />
                 )}
-                {d.progress === 0 && (
-                  <div className="bg-muted size-2.5 rounded-full border" />
-                )}
+                {d.progress === 0 && <div className="bg-muted size-2.5 rounded-full border" />}
                 {d.progress === 1 &&
                   (hasError ? (
                     <div className="bg-destructive-background border-destructive-border size-2.5 rounded-full border" />
@@ -480,10 +458,7 @@ const ListStepDisplay = ({
                     {Array.isArray(d.error) ? (
                       <div className="flex flex-col">
                         {d.error.map((e) => (
-                          <span
-                            key={e}
-                            className="text-destructive flex items-center gap-1"
-                          >
+                          <span key={e} className="text-destructive flex items-center gap-1">
                             <AlertTriangleIcon className="size-2.5" />
                             {e}
                           </span>

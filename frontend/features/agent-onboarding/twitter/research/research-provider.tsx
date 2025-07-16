@@ -63,9 +63,7 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
   }[],
 }
 
-const formObjectFromOnboardingData = (
-  onboarding: UserInfoWithOnboarding["onboarding"]
-) => {
+const formObjectFromOnboardingData = (onboarding: UserInfoWithOnboarding["onboarding"]) => {
   const obj: z.infer<typeof researchLocalStorageSchema> = {
     userId: onboarding?.userId || "",
     personalOrBrand: onboarding?.personalOrBrand || "",
@@ -122,7 +120,7 @@ const ResearchContext = createContext({
           path: string
           size: number
         }[],
-    name: keyof z.infer<typeof researchLocalStorageSchema>
+    name: keyof z.infer<typeof researchLocalStorageSchema>,
   ) => {},
   setFullFormData: (data: z.infer<typeof researchLocalStorageSchema>) => {},
   formStep: null as number | null,
@@ -163,7 +161,7 @@ export function ResearchProvider({
     "name",
     "shortDescription",
     "background",
-    "overallGoals"
+    "overallGoals",
   ]
 
   useEffect(() => {
@@ -191,10 +189,7 @@ export function ResearchProvider({
           const parsedData = JSON.parse(storedData)
           const validatedData = researchLocalStorageSchema.safeParse(parsedData)
           if (validatedData.success) {
-            if (
-              !validatedData.data.userId ||
-              validatedData.data.userId === ""
-            ) {
+            if (!validatedData.data.userId || validatedData.data.userId === "") {
               loadValuesFromUserOnboarding()
               return
             }
@@ -232,21 +227,19 @@ export function ResearchProvider({
       })
     }
 
-    const checkIfReviewAvailable = (
-      data: z.infer<typeof researchLocalStorageSchema>
-    ) => {
+    const checkIfReviewAvailable = (data: z.infer<typeof researchLocalStorageSchema>) => {
       let filteredRequiredFields = [...requiredFields]
-      
+
       if (data.personalOrBrand === "brand") {
-        filteredRequiredFields = filteredRequiredFields.filter(field => field !== "background")
+        filteredRequiredFields = filteredRequiredFields.filter((field) => field !== "background")
       }
-      
+
       const missingFields = filteredRequiredFields.filter(
         (field) =>
           !data[field as keyof z.infer<typeof researchLocalStorageSchema>] ||
-          (field === "overallGoals" && data.overallGoals.length === 0)
+          (field === "overallGoals" && data.overallGoals.length === 0),
       )
-      
+
       setIsReviewAvailable(missingFields.length === 0)
       setDidValuesLoad(true)
     }
@@ -260,11 +253,8 @@ export function ResearchProvider({
       setFormStep(step)
       setIsAnimatingStepChange(false)
       const stepName = Object.keys(stepMap).find(
-        (key) => stepMap[key as keyof typeof stepMap] === step
+        (key) => stepMap[key as keyof typeof stepMap] === step,
       )
-      if (stepName) {
-        router.push(`/onboarding/research?step=${stepName}`)
-      }
     }, 50)
   }
 
@@ -279,7 +269,7 @@ export function ResearchProvider({
           path: string
           size: number
         }[],
-    name: keyof z.infer<typeof researchLocalStorageSchema>
+    name: keyof z.infer<typeof researchLocalStorageSchema>,
   ) => {
     try {
       const fieldSchema = researchLocalStorageSchema.shape[name]
@@ -292,17 +282,17 @@ export function ResearchProvider({
       const newData = { ...fullFormData, [name]: validatedData.data }
 
       localStorage.setItem("research-form-data", JSON.stringify(newData))
-      
+
       let filteredRequiredFields = [...requiredFields]
-      
+
       if (newData.personalOrBrand === "brand") {
-        filteredRequiredFields = filteredRequiredFields.filter(field => field !== "background")
+        filteredRequiredFields = filteredRequiredFields.filter((field) => field !== "background")
       }
-      
+
       const missingFields = filteredRequiredFields.filter(
         (field) =>
           !newData[field as keyof z.infer<typeof researchLocalStorageSchema>] ||
-          (field === "overallGoals" && newData.overallGoals.length === 0)
+          (field === "overallGoals" && newData.overallGoals.length === 0),
       )
       setIsReviewAvailable(missingFields.length === 0)
       setFullFormData(newData)
@@ -318,7 +308,7 @@ export function ResearchProvider({
         name: file.name,
         size: file.size,
         type: file.type,
-      }))
+      })),
     )
     if (error.length > 0 || data.length === 0) {
       console.error("Error validating files:", error)
@@ -327,11 +317,7 @@ export function ResearchProvider({
         description: "Please try again.",
         variant: "destructive",
       })
-      setUploadingFiles(
-        uploadingFiles.filter(
-          (file) => !files.map((f) => f.name).includes(file)
-        )
-      )
+      setUploadingFiles(uploadingFiles.filter((file) => !files.map((f) => f.name).includes(file)))
       return
     }
     const errors = []
@@ -343,9 +329,7 @@ export function ResearchProvider({
           name: toUpload.name,
           error: "File not found",
         })
-        setUploadingFiles(
-          uploadingFiles.filter((file) => file !== toUpload.name)
-        )
+        setUploadingFiles(uploadingFiles.filter((file) => file !== toUpload.name))
         continue
       }
       const uploadRes = await fetch(toUpload.signedUrl, {
@@ -361,9 +345,7 @@ export function ResearchProvider({
           name: toUpload.name,
           error: "Failed to upload file",
         })
-        setUploadingFiles(
-          uploadingFiles.filter((file) => file !== toUpload.name)
-        )
+        setUploadingFiles(uploadingFiles.filter((file) => file !== toUpload.name))
         continue
       }
       uploadedFiles.push({
@@ -381,32 +363,32 @@ export function ResearchProvider({
         variant: "destructive",
       })
     }
-    handleInputChange(
-      [...fullFormData.referenceFiles, ...uploadedFiles] as any,
-      "referenceFiles"
-    )
+    handleInputChange([...fullFormData.referenceFiles, ...uploadedFiles] as any, "referenceFiles")
   }
 
   const isPersonal = fullFormData.personalOrBrand === "personal"
 
   const markFieldAsTouched = (fieldName: string) => {
-    setTouchedFields(prev => new Set(prev).add(fieldName))
+    setTouchedFields((prev) => new Set(prev).add(fieldName))
   }
 
   const shouldHighlightField = (fieldName: string) => {
     if (!touchedFields.has(fieldName)) return false
-    
+
     // Check if this field is currently required based on personalOrBrand
     let filteredRequiredFields = [...requiredFields]
     if (fullFormData.personalOrBrand === "brand") {
-      filteredRequiredFields = filteredRequiredFields.filter(field => field !== "background")
+      filteredRequiredFields = filteredRequiredFields.filter((field) => field !== "background")
     }
-    
+
     if (!filteredRequiredFields.includes(fieldName)) return false
-    
+
     // Check if the field is empty
     const fieldValue = fullFormData[fieldName as keyof z.infer<typeof researchLocalStorageSchema>]
-    return !fieldValue || (fieldName === "overallGoals" && Array.isArray(fieldValue) && fieldValue.length === 0)
+    return (
+      !fieldValue ||
+      (fieldName === "overallGoals" && Array.isArray(fieldValue) && fieldValue.length === 0)
+    )
   }
 
   return (
