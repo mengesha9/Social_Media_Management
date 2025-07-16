@@ -67,77 +67,27 @@ func (s *CharacterService) CreateCharacter(userId string, formValues json.RawMes
 }
 
 func (s *CharacterService) GeneratePosts(userId string) ([]byte, error) {
+	// Delegate to eliza service which has proper sigma-engine integration
 	body, err := json.Marshal(map[string]interface{}{
 		"userId": userId,
 	})
-
 	if err != nil {
 		return nil, err
 	}
 
-	req, err := http.NewRequest("POST", s.expressApiUrl+"/character/generate-posts", bytes.NewBuffer(body))
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Set("X-Express-Secret", s.expressSecret)
-	req.Header.Set("Content-Type", "application/json")
-
-	client := &http.Client{}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("failed to generate posts: %s", resp.Status)
-	}
-
-	body, err = io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-
-	return body, nil
+	return s.elizaService.GenerateOnboardingPosts(body)
 }
 
 func (s *CharacterService) GenerateReplies(userId string) ([]byte, error) {
-	body, err := json.Marshal(map[string]string{
+	// Delegate to eliza service which has proper sigma-engine integration
+	body, err := json.Marshal(map[string]interface{}{
 		"userId": userId,
 	})
-
 	if err != nil {
 		return nil, err
 	}
 
-	req, err := http.NewRequest("POST", s.expressApiUrl+"/character/generate-replies", bytes.NewBuffer(body))
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Set("X-Express-Secret", s.expressSecret)
-	req.Header.Set("Content-Type", "application/json")
-
-	client := &http.Client{}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("failed to generate replies: %s", resp.Status)
-	}
-
-	body, err = io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-
-	return body, nil
+	return s.elizaService.GenerateOnboardingReplies(body)
 }
 
 func (s *CharacterService) GenerateFeedback(userId string, formValues json.RawMessage) ([]byte, error) {

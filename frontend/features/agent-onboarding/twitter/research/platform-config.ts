@@ -150,7 +150,7 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
       fields: {
         phrases: { show: true },
         humorScale: { show: true },
-        sarcasmScale: { show: false }, // Less appropriate for LinkedIn
+        sarcasmScale: { show: false },
         imaginationScale: { show: true },
         optimismScale: { show: true },
         empathyScale: { show: true },
@@ -158,7 +158,7 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         languageFormalityScale: { show: true },
         languageConcisionScale: { show: true },
         languageComplexityScale: { show: true },
-        languageEmojiScale: { show: false }, // LinkedIn is more professional
+        languageEmojiScale: { show: false },
         typicalPostLength: { show: true, label: "Typical Post Length" },
         typicalReplyLength: { show: true, label: "Typical Comment Length" },
         additionalVoiceInfo: { show: true },
@@ -168,8 +168,8 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
       title: "References",
       description: "Provide some references and context for your LinkedIn persona.",
       fields: {
-        mainTwitterAccount: { show: false }, // Not relevant for LinkedIn
-        otherTwitterAccounts: { show: false }, // Not relevant for LinkedIn
+        mainTwitterAccount: { show: false },
+        otherTwitterAccounts: { show: false },
         linkedinUrl: {
           show: true,
           label: "Your LinkedIn Profile",
