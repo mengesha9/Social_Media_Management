@@ -250,9 +250,11 @@ Your response should ONLY contain the XML block.`
         generatedReplies.push(...successfulReplies)
       }
 
-      // Save replies as memories if agentId is provided
-      if (agentId) {
+      // Save replies as memories if agentId is provided (per memories.md spec)
+      if (agentId && agentId.trim() !== '') {
         await this.saveRepliesAsMemories(generatedReplies, agentId)
+      } else {
+        logger.info(`Skipping memory storage - no agentId provided (test generation)`)
       }
 
       logger.info(
