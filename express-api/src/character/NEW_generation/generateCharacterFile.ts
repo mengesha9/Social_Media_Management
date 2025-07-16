@@ -320,6 +320,11 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     `[Generate Character File] Created agent ${agentRow.id} for character ${characterRow.id}`,
   )
 
+  await db
+    .update(charactersTable)
+    .set({ agentId: agentRow.id })
+    .where(eq(charactersTable.id, characterRow.id))
+
   // Generate sample posts and replies for user review (independent of training)
   console.log("[Generate Character File] Generating sample posts and replies for user review")
   progressObject.fineTuning.data[5].progress = 0.02

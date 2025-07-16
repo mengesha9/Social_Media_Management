@@ -39,12 +39,20 @@ const TweetClassificationSchema = z.object({
       z.object({
         tweetIndex: z.number(),
         isReal: z.boolean(),
-        confidence: z.number().min(0).max(100).transform((val) => val > 1 ? val / 100 : val),
+        confidence: z
+          .number()
+          .min(0)
+          .max(100)
+          .transform((val) => (val > 1 ? val / 100 : val)),
         reasoning: z.string(),
       }),
     )
     .length(20),
-  overallAccuracy: z.number().min(0).max(100).transform((val) => val > 1 ? val / 100 : val),
+  overallAccuracy: z
+    .number()
+    .min(0)
+    .max(100)
+    .transform((val) => (val > 1 ? val / 100 : val)),
   patterns: z.object({
     realTweetPatterns: z.array(z.string()),
     generatedTweetPatterns: z.array(z.string()),
@@ -538,13 +546,16 @@ Be specific and actionable in your improvements.`
       const agentExists = await db.query.agentsTable.findFirst({
         where: eq(agentsTable.id, agentId),
       })
-      
+
       if (!agentExists) {
         logger.info(`Agent ${agentId} does not exist yet, skipping memory creation during training`)
         return 0
       }
     } catch (error) {
-      logger.warn(`Could not verify agent existence for ${agentId}, skipping memory creation:`, error)
+      logger.warn(
+        `Could not verify agent existence for ${agentId}, skipping memory creation:`,
+        error,
+      )
       return 0
     }
 
@@ -564,12 +575,6 @@ Be specific and actionable in your improvements.`
         type: "post",
         content: {
           text: tweet,
-          metadata: {
-            source: "training",
-            iteration,
-            quality: "high",
-            purpose: "example",
-          },
         },
         importance: 1.5,
         context: {
@@ -580,6 +585,11 @@ Be specific and actionable in your improvements.`
             training: true,
             iteration,
           },
+        },
+        metadata: {
+          source: "training_improvements",
+          iteration,
+          improvements: improvements?.improvements,
         },
       })
       memoriesCreated++
@@ -592,11 +602,6 @@ Be specific and actionable in your improvements.`
         type: "knowledge",
         content: {
           text: `Writing patterns to emulate: ${classification.patterns.realTweetPatterns.join("; ")}`,
-          metadata: {
-            source: "training_analysis",
-            iteration,
-            type: "style_patterns",
-          },
         },
         importance: 2.0,
         context: {
@@ -609,6 +614,11 @@ Be specific and actionable in your improvements.`
             patternType: "style_patterns",
           },
         },
+        metadata: {
+          source: "training_improvements",
+          iteration,
+          improvements: improvements?.improvements,
+        },
       })
       memoriesCreated++
     }
@@ -620,11 +630,6 @@ Be specific and actionable in your improvements.`
         type: "system",
         content: {
           text: `Character improvements applied: ${improvements.reasoning}`,
-          metadata: {
-            source: "training_improvements",
-            iteration,
-            improvements: improvements.improvements,
-          },
         },
         importance: 1.8,
         context: {
@@ -636,6 +641,11 @@ Be specific and actionable in your improvements.`
             iteration,
             improvementType: "character_refinement",
           },
+        },
+        metadata: {
+          source: "training_improvements",
+          iteration,
+          improvements: improvements.improvements,
         },
       })
       memoriesCreated++

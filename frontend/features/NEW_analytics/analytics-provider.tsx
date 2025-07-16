@@ -30,25 +30,27 @@ export type SortType = {
   postAt: "asc" | "desc"
 }
 
+type AnalyticsAgentInfo = AgentInfo<{
+  withSettings: true
+  withCredentials: true
+  withLogs: true
+  withCharacter: true
+}>
+type AnalyticsUserInfo = UserInfo<{
+  withPreferences: true
+  withCredentials: true
+  withCharacters: true
+}>
+
 const agentAnalyticsContext = createContext({
-  agentData: {} as AgentInfo<{ withSettings: true; withCredentials: true; withLogs: true }>,
+  agentData: {} as AnalyticsAgentInfo,
   setAgentData: (
-    updater:
-      | AgentInfo<{ withSettings: true; withCredentials: true; withLogs: true }>
-      | ((
-          prev: AgentInfo<{ withSettings: true; withCredentials: true; withLogs: true }>,
-        ) => AgentInfo<{ withSettings: true; withCredentials: true; withLogs: true }>),
+    updater: AnalyticsAgentInfo | ((prev: AnalyticsAgentInfo) => AnalyticsAgentInfo),
   ) => {},
   actions: [] as ActionInfo[],
   setActions: (actions: ActionInfo[] | ((prev: ActionInfo[]) => ActionInfo[])) => {},
-  user: {} as UserInfo<{ withPreferences: true; withCredentials: true }>,
-  setUser: (
-    user:
-      | UserInfo<{ withPreferences: true; withCredentials: true }>
-      | ((
-          prev: UserInfo<{ withPreferences: true; withCredentials: true }>,
-        ) => UserInfo<{ withPreferences: true; withCredentials: true }>),
-  ) => {},
+  user: {} as AnalyticsUserInfo,
+  setUser: (user: AnalyticsUserInfo | ((prev: AnalyticsUserInfo) => AnalyticsUserInfo)) => {},
   activeTab: "actions" as AgentTab,
   setActiveTab: (tab: AgentTab | ((prev: AgentTab) => AgentTab)) => {},
   filters: {} as AgentActionFilters,
@@ -96,13 +98,12 @@ export default function AnalyticsProvider({
   initialCharacters,
 }: {
   children: React.ReactNode
-  userInfo: UserInfo<{ withPreferences: true; withCredentials: true }>
-  agentInfo: AgentInfo<{ withSettings: true; withCredentials: true; withLogs: true }>
+  userInfo: AnalyticsUserInfo
+  agentInfo: AnalyticsAgentInfo
   initialCharacters: Character[]
 }) {
   const [actions, setActions] = useState<ActionInfo[]>([])
-  const [agentData, setAgentData] =
-    useState<AgentInfo<{ withSettings: true; withCredentials: true; withLogs: true }>>(agentInfo)
+  const [agentData, setAgentData] = useState<AnalyticsAgentInfo>(agentInfo)
   const [activeTab, setActiveTab] = useState<AgentTab>("actions")
   const [errors, setErrors] = useState<AgentErrorInfo[]>([])
   const [errorData, setErrorData] = useState<AgentErrorData>({
@@ -116,8 +117,7 @@ export default function AnalyticsProvider({
     startDate: undefined,
     endDate: undefined,
   })
-  const [user, setUser] =
-    useState<UserInfo<{ withPreferences: true; withCredentials: true }>>(userInfo)
+  const [user, setUser] = useState<AnalyticsUserInfo>(userInfo)
   const [actionData, setActionData] = useState<ActionOverviewData>({
     totalCount: undefined,
     countWithFilters: undefined,

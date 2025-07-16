@@ -49,7 +49,7 @@ export class AgentManager {
   ]
 
   constructor() {
-    this.temporalLearningService = new TemporalLearningService()
+    this.temporalLearningService = new TemporalLearningService(this)
 
     setInterval(() => {
       this.healthCheckAllAgents()

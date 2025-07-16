@@ -167,6 +167,62 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
   // Check if the root schema itself is an array
   const isRootArray = zodSchema?._def.typeName === "ZodArray"
 
+  // Function to get expected type at a given path
+  function getExpectedTypeAtPath(schema: z.ZodTypeAny, targetPath: string): string | null {
+    if (!schema) return null
+
+    function traverse(currentSchema: z.ZodTypeAny, currentPath: string): string | null {
+      // Clean up the path for comparison (remove array indices)
+      const cleanCurrentPath = currentPath.replace(/\[\d+\]/g, "").replace(/\[item\]/g, "")
+      const cleanTargetPath = targetPath.replace(/\[\d+\]/g, "").replace(/\[item\]/g, "")
+
+      if (cleanCurrentPath === cleanTargetPath) {
+        return currentSchema._def.typeName
+      }
+
+      if (currentSchema._def.typeName === "ZodObject") {
+        const shape = currentSchema._def.shape()
+        for (const [key, fieldSchema] of Object.entries(shape)) {
+          const fieldPath = currentPath ? `${currentPath}.${key}` : key
+          const result = traverse(fieldSchema as z.ZodTypeAny, fieldPath)
+          if (result) return result
+        }
+      }
+
+      if (currentSchema._def.typeName === "ZodArray") {
+        const itemSchema = currentSchema._def.type
+        // Handle array element access like [0].confidence
+        const arrayIndexMatch = targetPath.match(/^\[\d+\]\.(.+)$/)
+        if (arrayIndexMatch) {
+          const remainingPath = arrayIndexMatch[1]
+          return traverse(itemSchema, remainingPath)
+        }
+        // Handle nested paths that go through this array
+        if (targetPath.includes(currentPath) && currentPath !== "") {
+          const remainingPath = targetPath.replace(currentPath, "").replace(/^\./, "")
+          if (remainingPath) {
+            return traverse(itemSchema, remainingPath)
+          }
+        }
+        // If we're at the root and it's an array, check the item schema
+        if (currentPath === "" && targetPath !== "") {
+          return traverse(itemSchema, targetPath)
+        }
+      }
+
+      if (
+        currentSchema._def.typeName === "ZodOptional" ||
+        currentSchema._def.typeName === "ZodNullable"
+      ) {
+        return traverse(currentSchema._def.innerType, currentPath)
+      }
+
+      return null
+    }
+
+    return traverse(schema, "")
+  }
+
   // Function to check if a schema at a given path is an array of arrays
   function isNestedArrayAtPath(schema: z.ZodTypeAny, targetPath: string): boolean {
     function traverse(currentSchema: z.ZodTypeAny, currentPath: string): boolean {
@@ -225,26 +281,45 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
       if (typeof value === "string") {
         const trimmedValue = value.trim()
 
-        // Try to parse as JSON first
-        if (trimmedValue.startsWith("{") && trimmedValue.endsWith("}")) {
-          try {
-            return JSON.parse(trimmedValue)
-          } catch (e) {
-            // Continue with other parsing attempts
+        // Get expected type from schema
+        const expectedType = zodSchema ? getExpectedTypeAtPath(zodSchema, path) : null
+
+        // Try to parse as number if schema expects number OR if it's a numeric string
+        if (!isNaN(Number(trimmedValue)) && trimmedValue !== "") {
+          if (
+            expectedType === "ZodNumber" ||
+            (expectedType === null && /^\d*\.?\d+$/.test(trimmedValue))
+          ) {
+            return Number(trimmedValue)
           }
         }
 
-        // Try to parse as number
-        if (!isNaN(Number(trimmedValue)) && trimmedValue !== "") {
-          return Number(trimmedValue)
+        // Only parse as JSON if the schema expects an object/record type
+        if (trimmedValue.startsWith("{") && trimmedValue.endsWith("}")) {
+          if (expectedType === "ZodRecord" || expectedType === "ZodObject") {
+            try {
+              return JSON.parse(trimmedValue)
+            } catch (e) {
+              // If JSON parsing fails, keep as string
+              return trimmedValue
+            }
+          }
+          // If schema expects string, keep as string even if it looks like JSON
+          return trimmedValue
         }
 
-        // Try to parse as boolean
-        if (trimmedValue.toLowerCase() === "true") return true
-        if (trimmedValue.toLowerCase() === "false") return false
+        // Try to parse as boolean only if schema expects boolean
+        if (expectedType === "ZodBoolean") {
+          if (trimmedValue.toLowerCase() === "true") return true
+          if (trimmedValue.toLowerCase() === "false") return false
+        }
 
-        // Try to parse as date (ISO format)
-        if (trimmedValue.includes("T") && trimmedValue.includes("Z")) {
+        // Try to parse as date (ISO format) only if schema expects date
+        if (
+          expectedType === "ZodDate" &&
+          trimmedValue.includes("T") &&
+          trimmedValue.includes("Z")
+        ) {
           const date = new Date(trimmedValue)
           if (!isNaN(date.getTime())) {
             return trimmedValue
@@ -255,7 +330,7 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
       }
 
       if (Array.isArray(value)) {
-        return value.map((item, index) => processValue(item, `${path}[${index}]`))
+        return value.map((item, index) => processValue(item, `[${index}]`))
       }
 
       if (typeof value === "object" && value !== null) {
@@ -272,7 +347,9 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
             if (arrayPaths.has(currentPath) && "item" in objValue) {
               const itemValue = (objValue as any).item
               if (Array.isArray(itemValue)) {
-                let processedArray = processValue(itemValue, currentPath)
+                let processedArray = itemValue.map((item, index) =>
+                  processValue(item, `${currentPath}[${index}]`),
+                )
 
                 // Check if this should be a nested array (array of arrays)
                 if (zodSchema && isNestedArrayAtPath(zodSchema, currentPath)) {
@@ -291,7 +368,7 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
 
                 processed[objKey] = processedArray
               } else {
-                processed[objKey] = processValue([itemValue], currentPath)
+                processed[objKey] = [processValue(itemValue, `${currentPath}[0]`)]
               }
               continue
             }
@@ -300,7 +377,9 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
             if (keys.length === 1 && keys[0] === "item") {
               const itemValue = (objValue as any).item
               if (Array.isArray(itemValue)) {
-                let processedArray = processValue(itemValue, currentPath)
+                let processedArray = itemValue.map((item, index) =>
+                  processValue(item, `${currentPath}[${index}]`),
+                )
 
                 // Check if this should be a nested array (array of arrays)
                 if (zodSchema && isNestedArrayAtPath(zodSchema, currentPath)) {
@@ -320,7 +399,7 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
                 processed[objKey] = processedArray
               } else {
                 // Single item, convert to array for consistency
-                processed[objKey] = processValue([itemValue], currentPath)
+                processed[objKey] = [processValue(itemValue, `${currentPath}[0]`)]
               }
               continue
             }
