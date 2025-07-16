@@ -109,6 +109,7 @@ const ResearchContext = createContext({
   didValuesLoad: false,
   fullFormData: baseDefaultValues,
   user: null as UserInfoWithOnboarding | null,
+  platform: "twitter" as "twitter" | "linkedin",
   handleInputChange: (
     data:
       | string
@@ -140,9 +141,11 @@ const ResearchContext = createContext({
 export function ResearchProvider({
   children,
   user,
+  platform = "twitter",
 }: {
   children: React.ReactNode
   user: UserInfoWithOnboarding
+  platform?: "twitter" | "linkedin"
 }) {
   const [fullFormData, setFullFormData] =
     useState<z.infer<typeof researchLocalStorageSchema>>(baseDefaultValues)
@@ -395,6 +398,7 @@ export function ResearchProvider({
     <ResearchContext.Provider
       value={{
         user,
+        platform,
         isPersonal,
         didValuesLoad,
         fullFormData,

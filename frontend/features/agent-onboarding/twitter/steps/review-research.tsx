@@ -1,5 +1,5 @@
 import React, { useState } from "react"
-import { useResearch } from "../research-provider"
+import { useResearch } from "../research/research-provider"
 import { Separator } from "@/components/ui/separator"
 import {
   BriefcaseIcon,

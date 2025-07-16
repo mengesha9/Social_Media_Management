@@ -1,30 +1,27 @@
 "use client"
 import { useForm, UseFormReturn } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import {
-  Form,
-  FormLabel,
-  FormItem,
-  FormField,
-  FormMessage,
-} from "@/components/ui/form"
+import { Form, FormLabel, FormItem, FormField, FormMessage } from "@/components/ui/form"
 import { z } from "zod"
 import { Separator } from "@/components/ui/separator"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
-import { useResearch } from "../research-provider"
+import { useResearch } from "../research/research-provider"
 import { researchVoiceAndToneSchema } from "@/schemas/onboarding/research-schemas"
 import ArrayInput from "@/components/ui/array-input"
 import PersonalitySliders from "./personality-sliders"
 import { Button } from "@/components/ui/button"
 import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { Slider } from "@/components/ui/slider"
+import PlatformFieldWrapper from "../research/platform-field-wrapper"
+import { getPlatformConfig } from "../research/platform-config"
 
 export default function VoiceResearch({
   defaultValues,
 }: {
   defaultValues: z.infer<typeof researchVoiceAndToneSchema>
 }) {
-  const { handleInputChange, isPersonal, handleSetFormStep } = useResearch()
+  const { handleInputChange, isPersonal, handleSetFormStep, platform } = useResearch()
+  const config = getPlatformConfig(platform)
   const form = useForm({
     defaultValues,
     resolver: zodResolver(researchVoiceAndToneSchema),
@@ -38,21 +35,15 @@ export default function VoiceResearch({
     <div className="flex flex-col gap-2">
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-2">
-          <h2 className="text-2xl font-medium">Voice & Personality</h2>
-          <p className="text-muted-foreground text-sm">
-            Please provide some voice and personality for your persona.
-          </p>
+          <h2 className="text-2xl font-medium">{config.voice.title}</h2>
+          <p className="text-muted-foreground text-sm">{config.voice.description}</p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => handleSetFormStep(1)}>
             <ChevronLeftIcon className="size-4" />
             Back
           </Button>
-          <Button
-            type="submit"
-            form="target-form"
-            loading={form.formState.isSubmitting}
-          >
+          <Button type="submit" form="target-form" loading={form.formState.isSubmitting}>
             Save & Continue
             <ChevronRightIcon className="size-4" />
           </Button>
@@ -79,8 +70,8 @@ export default function VoiceResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Do{isPersonal ? " you " : "es your company "} have any
-                    phrases or mottos your agent should use?
+                    Do{isPersonal ? " you " : "es your company "} have any phrases or mottos your
+                    agent should use?
                   </FormLabel>
                   <ArrayInput
                     placeholder="Building AI to model humans at scale..."
@@ -102,17 +93,27 @@ export default function VoiceResearch({
             <Separator className="my-4" />
 
             <div className="grid grid-cols-2 gap-4 lg:gap-6">
-              <SliderInputWithPreview
-                label="How long should your persona's posts be?"
-                name="typicalPostLength"
-                form={form}
-              />
+              <PlatformFieldWrapper fieldName="typicalPostLength" stepName="voice">
+                <SliderInputWithPreview
+                  label={
+                    config.voice.fields.typicalPostLength.label ||
+                    "How long should your persona's posts be?"
+                  }
+                  name="typicalPostLength"
+                  form={form}
+                />
+              </PlatformFieldWrapper>
 
-              <SliderInputWithPreview
-                label="How long should your persona's replies be?"
-                name="typicalReplyLength"
-                form={form}
-              />
+              <PlatformFieldWrapper fieldName="typicalReplyLength" stepName="voice">
+                <SliderInputWithPreview
+                  label={
+                    config.voice.fields.typicalReplyLength.label ||
+                    "How long should your persona's replies be?"
+                  }
+                  name="typicalReplyLength"
+                  form={form}
+                />
+              </PlatformFieldWrapper>
             </div>
 
             <FormField
@@ -144,14 +145,14 @@ export default function VoiceResearch({
 // has 283 total characters
 const loremArray =
   "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate".split(
-    " "
+    " ",
   )
 
 const loremIpsumRunningCharacterCount = loremArray.reduce(
   (acc, curr, index) => {
     return [...acc, acc[index] + curr.length + (index === 0 ? 0 : 1)]
   },
-  [0] as number[]
+  [0] as number[],
 )
 
 const loremIpsumUpTo = (minChars: number, maxChars: number) => {
@@ -159,19 +160,17 @@ const loremIpsumUpTo = (minChars: number, maxChars: number) => {
   const totalMaxChars = maxChars * 4
 
   const indexBeforeTooLargeMin = loremIpsumRunningCharacterCount.findIndex(
-    (count) => count > totalMinChars
+    (count) => count > totalMinChars,
   )
   const indexBeforeTooLargeMax = loremIpsumRunningCharacterCount.findIndex(
-    (count) => count > totalMaxChars
+    (count) => count > totalMaxChars,
   )
 
   return (
     <span className="text-foreground absolute top-0">
       {loremArray.slice(0, indexBeforeTooLargeMin).join(" ")}{" "}
       <span className="text-muted-foreground/75">
-        {loremArray
-          .slice(indexBeforeTooLargeMin, indexBeforeTooLargeMax)
-          .join(" ")}
+        {loremArray.slice(indexBeforeTooLargeMin, indexBeforeTooLargeMax).join(" ")}
       </span>
     </span>
   )
@@ -217,8 +216,7 @@ const SliderInputWithPreview = ({
               </p>
               <div className="flex items-center gap-4 text-sm">
                 <span className="text-muted-foreground/75 flex items-center gap-1.5">
-                  <div className="bg-muted-foreground/75 h-2 w-2 rounded-full" />{" "}
-                  Maximum
+                  <div className="bg-muted-foreground/75 h-2 w-2 rounded-full" /> Maximum
                 </span>
                 <span className="flex items-center gap-1.5">
                   <div className="bg-foreground h-2 w-2 rounded-full" /> Minimum
@@ -229,11 +227,10 @@ const SliderInputWithPreview = ({
             {/* for box positioning */}
             <div className="relative">
               <p className="pointer-events-none opacity-0 select-none">
-                Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do
-                eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut
-                enim ad minim veniam, quis nostrud exercitation ullamco laboris
-                nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor
-                in reprehenderit in voluptate
+                Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
+                incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
+                exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute
+                irure dolor in reprehenderit in voluptate
               </p>
               {loremIpsumUpTo(field.value[0], field.value[1])}
             </div>

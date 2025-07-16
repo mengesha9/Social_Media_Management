@@ -13,6 +13,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { getPlatformConfig } from "./platform-config"
 
 export default function ResearchFormMenu() {
   const {
@@ -21,7 +22,10 @@ export default function ResearchFormMenu() {
     didValuesLoad,
     isReviewAvailable,
     uploadingFiles,
+    platform,
   } = useResearch()
+
+  const config = getPlatformConfig(platform)
 
   return (
     <nav>
@@ -31,29 +35,29 @@ export default function ResearchFormMenu() {
         <FormMenuItem
           isActive={formStep === 0}
           onClick={() => handleSetFormStep(0)}
-          label="Basic Information"
-          description="Provide some basic information about yourself and your brand."
+          label={config.basicInformation.title}
+          description={config.basicInformation.description}
           icon={<UserIcon className="size-5 lg:size-6" />}
         />
         <FormMenuItem
           isActive={formStep === 1}
           onClick={() => handleSetFormStep(1)}
-          label="Goals"
-          description="Tell us what you want to achieve with your Persona."
+          label={config.goals.title}
+          description={config.goals.description}
           icon={<TargetIcon className="size-5 lg:size-6" />}
         />
         <FormMenuItem
           isActive={formStep === 2}
           onClick={() => handleSetFormStep(2)}
-          label="Voice & Personality"
-          description="Specify the voice and personality of your Persona."
+          label={config.voice.title}
+          description={config.voice.description}
           icon={<Volume2Icon className="size-5 lg:size-6" />}
         />
         <FormMenuItem
           isActive={formStep === 3}
           onClick={() => handleSetFormStep(3)}
-          label="References"
-          description="Provide some references and context for your Persona."
+          label={config.references.title}
+          description={config.references.description}
           icon={<BookIcon className="size-5 lg:size-6" />}
         />
         {isReviewAvailable ? (

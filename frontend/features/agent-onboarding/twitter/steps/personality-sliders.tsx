@@ -1,16 +1,19 @@
 import { researchVoiceAndToneSchema } from "@/schemas/onboarding/research-schemas"
 import { UseFormReturn } from "react-hook-form"
 import z from "zod"
-import { useResearch } from "../research-provider"
+import { useResearch } from "../research/research-provider"
 import { FormField, FormItem, FormLabel } from "@/components/ui/form"
 import { Slider } from "@/components/ui/slider"
+import PlatformFieldWrapper from "../research/platform-field-wrapper"
+import { getPlatformConfig } from "../research/platform-config"
 
 const PersonalitySliders = ({
   form,
 }: {
   form: UseFormReturn<z.infer<typeof researchVoiceAndToneSchema>>
 }) => {
-  const { handleInputChange } = useResearch()
+  const { handleInputChange, platform } = useResearch()
+  const config = getPlatformConfig(platform)
 
   return (
     <>
@@ -40,31 +43,33 @@ const PersonalitySliders = ({
             </FormItem>
           )}
         />
-        <FormField
-          control={form.control}
-          name="sarcasmScale"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="flex items-center justify-between gap-2">
-                <span>No sarcasm</span>
-                <span>Sarcastic</span>
-              </FormLabel>
-              <Slider
-                min={0}
-                max={100}
-                step={5}
-                previewValues={true}
-                value={[field.value]}
-                onValueChange={(value) => {
-                  field.onChange(value[0])
-                }}
-                onBlur={() => {
-                  handleInputChange(field.value, "sarcasmScale")
-                }}
-              />
-            </FormItem>
-          )}
-        />
+        <PlatformFieldWrapper fieldName="sarcasmScale" stepName="voice">
+          <FormField
+            control={form.control}
+            name="sarcasmScale"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel className="flex items-center justify-between gap-2">
+                  <span>No sarcasm</span>
+                  <span>Sarcastic</span>
+                </FormLabel>
+                <Slider
+                  min={0}
+                  max={100}
+                  step={5}
+                  previewValues={true}
+                  value={[field.value]}
+                  onValueChange={(value) => {
+                    field.onChange(value[0])
+                  }}
+                  onBlur={() => {
+                    handleInputChange(field.value, "sarcasmScale")
+                  }}
+                />
+              </FormItem>
+            )}
+          />
+        </PlatformFieldWrapper>
         <FormField
           control={form.control}
           name="imaginationScale"

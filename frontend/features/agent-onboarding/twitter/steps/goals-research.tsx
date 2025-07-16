@@ -20,7 +20,7 @@ import {
   ShoppingBagIcon,
 } from "lucide-react"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
-import { useResearch } from "../research-provider"
+import { useResearch } from "../research/research-provider"
 import { Checkbox } from "@/components/ui/checkbox"
 import { LightBulbIcon } from "@heroicons/react/24/outline"
 import { Button } from "@/components/ui/button"
@@ -56,11 +56,7 @@ export default function GoalsResearch({
             <ChevronLeftIcon className="size-4" />
             Back
           </Button>
-          <Button
-            type="submit"
-            form="target-form"
-            loading={form.formState.isSubmitting}
-          >
+          <Button type="submit" form="target-form" loading={form.formState.isSubmitting}>
             Save & Continue
             <ChevronRightIcon className="size-4" />
           </Button>
@@ -103,9 +99,7 @@ export default function GoalsResearch({
                                 onCheckedChange={(checked) => {
                                   const newValues = checked
                                     ? [...field.value, item.value]
-                                    : field.value?.filter(
-                                        (value) => value !== item.value
-                                      )
+                                    : field.value?.filter((value) => value !== item.value)
                                   field.onChange(newValues)
                                   handleInputChange(newValues, "overallGoals")
                                 }}
@@ -160,8 +154,7 @@ export default function GoalsResearch({
                   <FormItem>
                     <FormLabel className="flex items-center gap-2">
                       <LightBulbIcon className="size-3" />
-                      What aspects of your brand are you looking to bring
-                      awareness to?
+                      What aspects of your brand are you looking to bring awareness to?
                     </FormLabel>
                     <TextareaWithLimit
                       {...field}
@@ -169,10 +162,7 @@ export default function GoalsResearch({
                       placeholder="I want to highlight our brands commitment to sustainability..."
                       maxLength={400}
                       onBlur={(e) => {
-                        handleInputChange(
-                          e.target.value,
-                          "brandAwarenessFeatures"
-                        )
+                        handleInputChange(e.target.value, "brandAwarenessFeatures")
                       }}
                     />
                     <FormMessage />
@@ -189,8 +179,7 @@ export default function GoalsResearch({
                     <FormItem>
                       <FormLabel className="flex items-center gap-2">
                         <ShoppingBagIcon className="size-3" />
-                        How would you describe the product or service you are
-                        selling?
+                        How would you describe the product or service you are selling?
                       </FormLabel>
                       <TextareaWithLimit
                         {...field}
@@ -198,10 +187,7 @@ export default function GoalsResearch({
                         placeholder="Our product is a high-quality drone that is easy to use and has a long battery life..."
                         maxLength={400}
                         onBlur={(e) => {
-                          handleInputChange(
-                            e.target.value,
-                            "productDescription"
-                          )
+                          handleInputChange(e.target.value, "productDescription")
                         }}
                       />
                       <FormMessage />
@@ -215,8 +201,7 @@ export default function GoalsResearch({
                     <FormItem>
                       <FormLabel className="flex items-center gap-2">
                         <ShoppingBagIcon className="size-3" />
-                        What is the value proposition of your product or
-                        service?
+                        What is the value proposition of your product or service?
                       </FormLabel>
                       <TextareaWithLimit
                         {...field}
@@ -224,10 +209,7 @@ export default function GoalsResearch({
                         placeholder="Our drone can be flown autonomously..."
                         maxLength={400}
                         onBlur={(e) => {
-                          handleInputChange(
-                            e.target.value,
-                            "productValueProposition"
-                          )
+                          handleInputChange(e.target.value, "productValueProposition")
                         }}
                       />
                       <FormMessage />
@@ -244,8 +226,8 @@ export default function GoalsResearch({
                   <FormItem>
                     <FormLabel className="flex items-center gap-2">
                       <ChartLineIcon className="size-3" />
-                      What is the target funnel you are looking to drive users
-                      to through your socials?
+                      What is the target funnel you are looking to drive users to through your
+                      socials?
                     </FormLabel>
                     <TextareaWithLimit
                       {...field}
@@ -290,9 +272,7 @@ export default function GoalsResearch({
               name="additionalGoals"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
-                    Any additional goals or KPIs you would like to add?
-                  </FormLabel>
+                  <FormLabel>Any additional goals or KPIs you would like to add?</FormLabel>
                   <TextareaWithLimit
                     {...field}
                     className="h-24"

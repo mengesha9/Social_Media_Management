@@ -14,5 +14,5 @@ export default async function TwitterAgentSetupPage() {
     notFound()
   }
 
-  return <ResearchClient user={user} />
+  return <ResearchClient user={user} platform="twitter" />
 }

@@ -22,32 +22,36 @@ import {
 import { Input } from "@/components/ui/input"
 import { Building2Icon, ChevronRightIcon, UserIcon } from "lucide-react"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
-import { useResearch } from "../research-provider"
+import { useResearch } from "../research/research-provider"
 import { Button } from "@/components/ui/button"
+import PlatformFieldWrapper from "../research/platform-field-wrapper"
+import { getPlatformConfig } from "../research/platform-config"
 
 export default function BasicInformationResearch({
   defaultValues,
 }: {
-  defaultValues: Omit<
-    z.infer<typeof researchBasicInformationSchema>,
-    "personalOrBrand"
-  > & { personalOrBrand: "personal" | "brand" | "" }
+  defaultValues: Omit<z.infer<typeof researchBasicInformationSchema>, "personalOrBrand"> & {
+    personalOrBrand: "personal" | "brand" | ""
+  }
 }) {
-  const { handleInputChange, handleSetFormStep, markFieldAsTouched, shouldHighlightField } = useResearch()
+  const {
+    handleInputChange,
+    handleSetFormStep,
+    markFieldAsTouched,
+    shouldHighlightField,
+    platform,
+  } = useResearch()
+
+  const config = getPlatformConfig(platform)
 
   const form = useForm({
     defaultValues,
     resolver: zodResolver(researchBasicInformationSchema),
   })
-  const personalOrBrand = form.watch("personalOrBrand") as
-    | "personal"
-    | "brand"
-    | ""
+  const personalOrBrand = form.watch("personalOrBrand") as "personal" | "brand" | ""
   const isPersonal = personalOrBrand === "personal"
 
-  const onSubmit = async (
-    data: z.infer<typeof researchBasicInformationSchema>
-  ) => {
+  const onSubmit = async (data: z.infer<typeof researchBasicInformationSchema>) => {
     handleSetFormStep(1)
   }
 
@@ -55,18 +59,11 @@ export default function BasicInformationResearch({
     <div className="flex flex-col gap-2">
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-2">
-          <h2 className="text-2xl font-medium">Basic Information</h2>
-          <p className="text-muted-foreground text-sm">
-            Please provide some basic information about yourself and your
-            company.
-          </p>
+          <h2 className="text-2xl font-medium">{config.basicInformation.title}</h2>
+          <p className="text-muted-foreground text-sm">{config.basicInformation.description}</p>
         </div>
         <div className="flex items-center gap-2">
-          <Button
-            type="submit"
-            form="target-form"
-            loading={form.formState.isSubmitting}
-          >
+          <Button type="submit" form="target-form" loading={form.formState.isSubmitting}>
             Save & Continue
             <ChevronRightIcon className="size-4" />
           </Button>
@@ -94,9 +91,7 @@ export default function BasicInformationResearch({
                 name="personalOrBrand"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>
-                      Is this agent for your personal or your company brand?
-                    </FormLabel>
+                    <FormLabel>Is this agent for your personal or your company brand?</FormLabel>
                     <Select
                       onValueChange={(value) => {
                         field.onChange(value)
@@ -133,8 +128,7 @@ export default function BasicInformationResearch({
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>
-                      What is the name{" "}
-                      {isPersonal ? "of the person" : "of the business"}?
+                      What is the name {isPersonal ? "of the person" : "of the business"}?
                     </FormLabel>
                     <FormControl>
                       <Input
@@ -146,8 +140,8 @@ export default function BasicInformationResearch({
                         }}
                         placeholder={isPersonal ? "John Doe..." : "Acme Inc..."}
                         className={
-                          shouldHighlightField("name") 
-                            ? "border-destructive focus:ring-destructive" 
+                          shouldHighlightField("name")
+                            ? "border-destructive focus:ring-destructive"
                             : ""
                         }
                       />
@@ -157,100 +151,121 @@ export default function BasicInformationResearch({
                 )}
               />
             </div>
-            <FormField
-              control={form.control}
-              name="shortDescription"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    In 1-3 sentences, what do
-                    {isPersonal ? " you" : "es your business"} do?
-                  </FormLabel>
-                  <FormControl>
-                    <TextareaWithLimit
-                      {...field}
-                      className={`h-32 ${
-                        shouldHighlightField("shortDescription") 
-                          ? "border-destructive focus:ring-destructive" 
-                          : ""
-                      }`}
-                      maxLength={400}
-                      placeholder={
-                        isPersonal
-                          ? "I'm a software engineer..."
-                          : "We build software for small businesses..."
-                      }
-                      onBlur={(e) => {
-                        markFieldAsTouched("shortDescription")
-                        handleInputChange(e.target.value, "shortDescription")
-                      }}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            {isPersonal && (
+            <PlatformFieldWrapper fieldName="shortDescription" stepName="basicInformation">
               <FormField
                 control={form.control}
-                name="background"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Briefly, what is your background?</FormLabel>
-                    <FormControl>
-                      <TextareaWithLimit
-                        {...field}
-                        className={`h-32 ${
-                          shouldHighlightField("background") 
-                            ? "border-destructive focus:ring-destructive" 
-                            : ""
-                        }`}
-                        maxLength={400}
-                        placeholder={
-                          "I grew up in San Francisco and went to Stanford..."
-                        }
-                        onBlur={(e) => {
-                          markFieldAsTouched("background")
-                          handleInputChange(e.target.value, "background")
-                        }}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                name="shortDescription"
+                render={({ field }) => {
+                  const fieldConfig = config.basicInformation.fields.shortDescription
+                  return (
+                    <FormItem>
+                      <FormLabel>
+                        {fieldConfig?.label ||
+                          `In 1-3 sentences, what do${isPersonal ? " you" : "es your business"} do?`}
+                      </FormLabel>
+                      <FormControl>
+                        <TextareaWithLimit
+                          {...field}
+                          className={`h-32 ${
+                            shouldHighlightField("shortDescription")
+                              ? "border-destructive focus:ring-destructive"
+                              : ""
+                          }`}
+                          maxLength={400}
+                          placeholder={
+                            fieldConfig?.placeholder ||
+                            (isPersonal
+                              ? "I'm a software engineer..."
+                              : "We build software for small businesses...")
+                          }
+                          onBlur={(e) => {
+                            markFieldAsTouched("shortDescription")
+                            handleInputChange(e.target.value, "shortDescription")
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )
+                }}
               />
+            </PlatformFieldWrapper>
+
+            {isPersonal && (
+              <PlatformFieldWrapper fieldName="background" stepName="basicInformation">
+                <FormField
+                  control={form.control}
+                  name="background"
+                  render={({ field }) => {
+                    const fieldConfig = config.basicInformation.fields.background
+                    return (
+                      <FormItem>
+                        <FormLabel>
+                          {fieldConfig?.label || "Briefly, what is your background?"}
+                        </FormLabel>
+                        <FormControl>
+                          <TextareaWithLimit
+                            {...field}
+                            className={`h-32 ${
+                              shouldHighlightField("background")
+                                ? "border-destructive focus:ring-destructive"
+                                : ""
+                            }`}
+                            maxLength={400}
+                            placeholder={
+                              fieldConfig?.placeholder ||
+                              "I grew up in San Francisco and went to Stanford..."
+                            }
+                            onBlur={(e) => {
+                              markFieldAsTouched("background")
+                              handleInputChange(e.target.value, "background")
+                            }}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )
+                  }}
+                />
+              </PlatformFieldWrapper>
             )}
 
-            <FormField
-              control={form.control}
-              name="serviceDescription"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>
-                    {isPersonal
-                      ? "If applicable, what is the main service or value you offer?"
-                      : "What is the main service or value your business offers?"}
-                  </FormLabel>
-                  <FormControl>
-                    <TextareaWithLimit
-                      {...field}
-                      className="h-32"
-                      maxLength={400}
-                      placeholder={
-                        isPersonal
-                          ? "I help people with their personal branding..."
-                          : "We help small businesses with their marketing..."
-                      }
-                      onBlur={(e) => {
-                        handleInputChange(e.target.value, "serviceDescription")
-                      }}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <PlatformFieldWrapper fieldName="serviceDescription" stepName="basicInformation">
+              <FormField
+                control={form.control}
+                name="serviceDescription"
+                render={({ field }) => {
+                  const fieldConfig = config.basicInformation.fields.serviceDescription
+                  return (
+                    <FormItem>
+                      <FormLabel>
+                        {fieldConfig?.label ||
+                          (isPersonal
+                            ? "If applicable, what is the main service or value you offer?"
+                            : "What is the main service or value your business offers?")}
+                      </FormLabel>
+                      <FormControl>
+                        <TextareaWithLimit
+                          {...field}
+                          className="h-32"
+                          maxLength={400}
+                          placeholder={
+                            fieldConfig?.placeholder ||
+                            (isPersonal
+                              ? "I help people with their personal branding..."
+                              : "We help small businesses with their marketing...")
+                          }
+                          onBlur={(e) => {
+                            handleInputChange(e.target.value, "serviceDescription")
+                          }}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )
+                }}
+              />
+            </PlatformFieldWrapper>
             <div className="grid grid-cols-2 items-start gap-6">
               <FormField
                 control={form.control}

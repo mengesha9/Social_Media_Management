@@ -9,15 +9,9 @@ import {
 import { z } from "zod"
 import { toast } from "@/utils/toast"
 import { FileRejection, useDropzone } from "react-dropzone"
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form"
+import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import FilePreview from "@/components/custom/file-preview"
-import { useResearch } from "../research-provider"
+import { useResearch } from "../research/research-provider"
 import deleteOnboardingFile from "@/mutations/onboarding/deleteOnboardingFile"
 
 interface ResearchFileUploadProps {
@@ -45,12 +39,8 @@ const formatFileName = (name: string, cutoff: number = 25) => {
 }
 
 export default function ResearchFileUpload({ form }: ResearchFileUploadProps) {
-  const {
-    handleUploadFileToSupabase,
-    uploadingFiles,
-    fullFormData,
-    handleInputChange,
-  } = useResearch()
+  const { handleUploadFileToSupabase, uploadingFiles, fullFormData, handleInputChange } =
+    useResearch()
   const files = form.watch("referenceFiles")
 
   const onDrop = (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
@@ -87,7 +77,7 @@ export default function ResearchFileUpload({ form }: ResearchFileUploadProps) {
             const fName = typeof f === "string" ? f : "name" in f ? f.name : ""
             const fSize = typeof f === "string" ? 0 : "size" in f ? f.size : 0
             return fName === file.name && fSize === file.size
-          })
+          }),
       )
 
       if (newFiles.length === 0) {
@@ -105,10 +95,7 @@ export default function ResearchFileUpload({ form }: ResearchFileUploadProps) {
         shouldDirty: true,
       })
     }
-    const errorCountSum = Object.values(errorCounts).reduce(
-      (acc, curr) => acc + curr,
-      0
-    )
+    const errorCountSum = Object.values(errorCounts).reduce((acc, curr) => acc + curr, 0)
     if (errorCountSum > 0) {
       toast({
         title: "File upload error",
@@ -118,9 +105,7 @@ export default function ResearchFileUpload({ form }: ResearchFileUploadProps) {
             {errorCounts["file-too-large"] > 0 && (
               <span>
                 {errorCounts["file-too-large"]} file
-                {errorCounts["file-too-large"] === 1
-                  ? " was too large"
-                  : " s were too large"}
+                {errorCounts["file-too-large"] === 1 ? " was too large" : " s were too large"}
               </span>
             )}
             {errorCounts["file-not-supported"] > 0 && (
@@ -134,9 +119,7 @@ export default function ResearchFileUpload({ form }: ResearchFileUploadProps) {
             {errorCounts["duplicates"] > 0 && (
               <span>
                 {errorCounts["duplicates"]} file
-                {errorCounts["duplicates"] === 1
-                  ? " was a duplicate"
-                  : " s were duplicates"}
+                {errorCounts["duplicates"] === 1 ? " was a duplicate" : " s were duplicates"}
               </span>
             )}
             {errorCounts["other"] > 0 && (
@@ -155,9 +138,7 @@ export default function ResearchFileUpload({ form }: ResearchFileUploadProps) {
 
   const handleRemoveFile = async (idx: number) => {
     const file = files[idx]
-    const fileInFullData = fullFormData.referenceFiles.find(
-      (f) => f.name === file.name
-    )
+    const fileInFullData = fullFormData.referenceFiles.find((f) => f.name === file.name)
 
     if (fileInFullData && !(fileInFullData instanceof File)) {
       const { error } = await deleteOnboardingFile(fileInFullData.path)
@@ -170,7 +151,7 @@ export default function ResearchFileUpload({ form }: ResearchFileUploadProps) {
       }
       handleInputChange(
         fullFormData.referenceFiles.filter((_, i) => i !== idx) as any,
-        "referenceFiles"
+        "referenceFiles",
       )
     }
 
@@ -195,9 +176,7 @@ export default function ResearchFileUpload({ form }: ResearchFileUploadProps) {
         name="referenceFiles"
         render={() => (
           <FormItem>
-            <FormLabel>
-              Upload any files that you want your Persona to know about.
-            </FormLabel>
+            <FormLabel>Upload any files that you want your Persona to know about.</FormLabel>
             <FormControl>
               <div
                 {...getRootProps()}
@@ -215,9 +194,8 @@ export default function ResearchFileUpload({ form }: ResearchFileUploadProps) {
                       : "Drag & drop files here, or click to select files"}
                   </p>
                   <p className="text-muted-foreground text-xs">
-                    Accepted files: PDF, TXT, DOCX (max{" "}
-                    {(MAX_FILE_SIZE / 1024 / 1024).toFixed(0)}MB each, up to{" "}
-                    {MAX_FILE_COUNT} files)
+                    Accepted files: PDF, TXT, DOCX (max {(MAX_FILE_SIZE / 1024 / 1024).toFixed(0)}MB
+                    each, up to {MAX_FILE_COUNT} files)
                   </p>
                 </div>
               </div>
@@ -228,12 +206,9 @@ export default function ResearchFileUpload({ form }: ResearchFileUploadProps) {
       />
       <div className="flex flex-col gap-2">
         {files?.map((file, idx) => {
-          const fileName =
-            typeof file === "string" ? file : "name" in file ? file.name : ""
-          const fileSize =
-            typeof file === "string" ? 0 : "size" in file ? file.size : 0
-          const filePath =
-            typeof file === "string" ? "" : "path" in file ? file.path : ""
+          const fileName = typeof file === "string" ? file : "name" in file ? file.name : ""
+          const fileSize = typeof file === "string" ? 0 : "size" in file ? file.size : 0
+          const filePath = typeof file === "string" ? "" : "path" in file ? file.path : ""
           return (
             <FilePreview
               key={`${fileName}_${idx}`}

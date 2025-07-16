@@ -97,7 +97,7 @@ export default function MobileDashboardNav({
                 <SquibIcon className="w-22" isOpen={isOpen} />
               </Link>
             </DrawerTitle>
-            {/* <MobileAgentDropdown /> */}
+            <MobileAgentDropdown />
           </div>
           <MobileDrawerLinks setIsOpen={setIsOpen} />
         </DrawerHeader>
