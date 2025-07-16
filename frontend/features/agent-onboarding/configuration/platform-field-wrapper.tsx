@@ -27,7 +27,7 @@ export default function PlatformFieldWrapper({
       fieldConfig,
       platformLabel: fieldConfig.label,
       platformPlaceholder: fieldConfig.placeholder,
-    })
+    } as any)
     return enhancedChild
   }
 

@@ -356,7 +356,7 @@ export default function CurationPageClient({ user, platform }: CurationPageClien
 
 // Main UI Component
 function CurationFeedbackUI() {
-  const { formStep, isAnimatingStepChange, didValuesLoad, isRefining, user } = useFeedback()
+  const { didValuesLoad } = useFeedback()
 
   if (!didValuesLoad) {
     return (
