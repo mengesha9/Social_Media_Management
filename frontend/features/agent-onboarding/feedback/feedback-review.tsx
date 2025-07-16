@@ -10,6 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { fullFeedbackSchema } from "@/schemas/onboarding/feedback-schemas"
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 import FeedbackDialogContent from "./feedback-dialog-content"
+import Link from "next/link"
 
 export default function FeedbackReview() {
   const [isRefiningLoading, setIsRefiningLoading] = useState(false)
@@ -46,6 +47,11 @@ export default function FeedbackReview() {
   const itemsRejected = fullFeedbackState.filter((item) => item.isRejected === true)
 
   const itemsPending = fullFeedbackState.filter((item) => item.isRejected === null)
+
+  // Check if user has 4+ rejections and this is their first time (refinementCount = 0)
+  const hasRequiredRejections = itemsRejected.length >= 4
+  const isFirstRefinement = refinementCount === 0
+  const mustRefine = hasRequiredRejections && isFirstRefinement
 
   return (
     <div className="flex flex-col gap-2">
@@ -89,6 +95,11 @@ export default function FeedbackReview() {
                 <p>You must give feedback to all items before you can continue.</p>
               </TooltipContent>
             </Tooltip>
+          )}
+          {refinementCount > 0 && (
+            <Link href="/dashboard/overview">
+              <Button variant="outline">Go to Dashboard</Button>
+            </Link>
           )}
           {(refinementCount > 0 || (itemsPending.length === 0 && itemsRejected.length === 0)) && (
             <Dialog>

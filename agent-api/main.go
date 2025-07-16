@@ -110,8 +110,7 @@ func main() {
 	elizaAuth.HandleFunc("/sigma/onboarding/generate-posts", elizaHandler.GenerateOnboardingPosts).Methods("POST")
 	elizaAuth.HandleFunc("/sigma/onboarding/generate-replies", elizaHandler.GenerateOnboardingReplies).Methods("POST")
 	
-	// Internal service calls for onboarding feedback processing
-	elizaAuth.HandleFunc("/sigma/onboarding/process-feedback", elizaHandler.ProcessOnboardingFeedback).Methods("POST")
+	userAuth.HandleFunc("/sigma/onboarding/process-feedback", elizaHandler.ProcessOnboardingFeedback).Methods("POST")
 
 	userAuth.HandleFunc("/delta/create", characterHandler.CreateCharacter).Methods("POST")
 

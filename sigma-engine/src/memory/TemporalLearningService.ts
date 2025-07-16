@@ -258,13 +258,6 @@ export class TemporalLearningService {
     },
   ): Promise<void> {
     try {
-      logger.info(`Processing ${feedback.type} feedback for memory ${memoryId}`, {
-        agentId,
-        hasText: !!feedback.feedbackText,
-        score: feedback.score,
-        characterId: feedback.characterId,
-        userId: feedback.userId,
-      })
 
       const memory = await this.memoryAdapter.getMemory(memoryId, agentId)
       if (!memory) {
