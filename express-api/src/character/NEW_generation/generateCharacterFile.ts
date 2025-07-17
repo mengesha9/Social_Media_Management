@@ -313,6 +313,7 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
       characterId: characterRow.id,
       client: "twitter",
       status: "stopped",
+      isDraft: true,
     })
     .returning({ id: agentsTable.id })
   console.log(

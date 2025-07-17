@@ -97,15 +97,30 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
     }
 
     // start feedback refinement
-    const res = await fetchWithAuthServer(AGENT_START_FEEDBACK_REFINEMENT_URL, {
-      method: "POST",
-      body: JSON.stringify(requestBody),
-    })
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), 10 * 60 * 1000) // 10 minute timeout
 
-    if (!res.ok) {
-      const errorText = await res.text()
-      console.error(`Failed to tell go api to start feedback refinement: ${errorText}`)
-      return { error: "Failed to start feedback refinement" }
+    try {
+      const res = await fetchWithAuthServer(AGENT_START_FEEDBACK_REFINEMENT_URL, {
+        method: "POST",
+        body: JSON.stringify(requestBody),
+        signal: controller.signal,
+      })
+
+      clearTimeout(timeoutId)
+
+      if (!res.ok) {
+        const errorText = await res.text()
+        console.error(`Failed to tell go api to start feedback refinement: ${errorText}`)
+        return { error: "Failed to start feedback refinement" }
+      }
+    } catch (error: any) {
+      clearTimeout(timeoutId)
+      if (error.name === "AbortError") {
+        console.error("Feedback refinement request timed out after 10 minutes")
+        return { error: "Feedback refinement is taking longer than expected. Please try again." }
+      }
+      throw error
     }
 
     // generate new posts and replies with the refined character

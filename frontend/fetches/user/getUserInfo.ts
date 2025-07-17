@@ -48,12 +48,14 @@ export async function getUserInfo(
     withPostFeedbackDisplay?: boolean
     withPreferences?: boolean
     withAgents?: boolean
+    withIsDraft?: boolean
   } = {
     withOnboarding: false,
     withCredentials: false,
     withPostFeedbackDisplay: false,
     withPreferences: false,
     withAgents: false,
+    withIsDraft: false,
   },
 ) {
   const client = await createClient()

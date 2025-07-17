@@ -29,9 +29,10 @@ export default function AgentCard({
   agent,
   user,
 }: {
-  agent: AgentInfo<{ withCredentials: true }>
+  agent: AgentInfo<{ withCredentials: true; withIsDraft: true }>
   user: UserInfo
 }) {
+  console.log("agent", agent)
   const { agentStatus, handleStartAgent, handleStopAgent } = useAgentStatus()
   const router = useRouter()
 
@@ -64,7 +65,9 @@ export default function AgentCard({
   }
 
   return (
-    <div className="bg-background-elevated flex flex-col rounded-md border p-3.5 xl:p-4">
+    <div
+      className={`bg-background-elevated flex flex-col rounded-md border p-3.5 xl:p-4 ${agent.isDraft ? "border-dashed opacity-60 grayscale" : ""}`}
+    >
       <div className="flex flex-row items-start justify-between">
         <div className="flex flex-col gap-1.5 xl:gap-2">
           <div className="bg-background dark:bg-background-secondary flex w-fit items-center justify-center rounded-md border p-1.5 xl:p-2">
@@ -92,6 +95,7 @@ export default function AgentCard({
               isRunning={status === "running"}
               handleStartAgent={() => handleStartAgent(agent.id)}
               handleStopAgent={() => handleStopAgent(agent.id)}
+              isDraft={agent.isDraft}
             />
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
@@ -129,11 +133,13 @@ const FunctionalDropdownStartStopButtons = ({
   isRunning,
   handleStartAgent,
   handleStopAgent,
+  isDraft,
 }: {
   statusLoading: boolean
   isRunning: boolean
   handleStartAgent: () => void
   handleStopAgent: () => void
+  isDraft: boolean
 }) => {
   const router = useRouter()
 
@@ -155,6 +161,17 @@ const FunctionalDropdownStartStopButtons = ({
 
     handleStartAgent()
   }
+
+  if (isDraft) {
+    return (
+      <DropdownMenuItem asChild>
+        <span className="!text-muted-foreground pointer-events-none flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm opacity-50 transition-colors duration-75">
+          Draft agent
+        </span>
+      </DropdownMenuItem>
+    )
+  }
+
   if (statusLoading) {
     return (
       <DropdownMenuItem asChild>
