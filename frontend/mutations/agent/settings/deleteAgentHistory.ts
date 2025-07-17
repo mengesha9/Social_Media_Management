@@ -1,6 +1,8 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { AgentInfo } from "@/types/agent"
+import { UserInfo } from "@/types/user"
 import { db, cacheTable, memoriesTable, agentLogsTable, eq, and, ne } from "@squib/db"
 
 export default async function deleteAgentHistory(agentId: string) {
@@ -10,6 +12,8 @@ export default async function deleteAgentHistory(agentId: string) {
     })
     if (error || !user) {
       return { error: "Could not get user info" }
+    }
+    if (!user.agents) {
     }
 
     const agent = user.agents.find((agent) => agent.id === agentId)
@@ -24,8 +28,8 @@ export default async function deleteAgentHistory(agentId: string) {
         .where(
           and(
             eq(cacheTable.agentId, agentId),
-            ne(cacheTable.key, "twitter_guest_token"),
-            ne(cacheTable.key, "twitter_cookies"),
+            ne(cacheTable.key, `twitter_guest_token_${agent.client}`),
+            ne(cacheTable.key, `twitter_cookies_${agent.client}`),
           ),
         )
       await tx.delete(agentLogsTable).where(eq(agentLogsTable.agentId, agentId))
