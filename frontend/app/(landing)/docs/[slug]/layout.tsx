@@ -29,7 +29,7 @@ export default async function DocLayout({ children, params }: DocLayoutProps) {
   return (
     <div className="flex min-h-[calc(100vh-4rem)]">
       {/* Left Sidebar */}
-      <aside className="border-border mt-16 flex-shrink-0 hidden w-64 border-r md:block">
+      <aside className="border-border mt-16 hidden w-64 flex-shrink-0 border-r md:block">
         <Suspense fallback={<SidebarSkeleton />}>
           <DocsSidebar currentSlug={slug} />
         </Suspense>

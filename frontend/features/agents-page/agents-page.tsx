@@ -6,6 +6,7 @@ import NoAgentsView from "./no-agents-view"
 import AgentListClient from "./agent-list-client"
 import AgentCardSkeleton from "../agent/agent-card/agent-card-skeleton"
 import { UserInfo } from "@/types/user"
+import { AgentLimitBanner } from "./agent-limit-banner"
 
 export default async function AgentsPage() {
   return (
@@ -22,10 +23,28 @@ async function AgentsPageInner() {
   }
 
   if (data.agents.length === 0) {
-    return <NoAgentsView />
+    return (
+      <>
+        <AgentLimitBanner 
+          currentCount={0} 
+          limit={data.agentLimit} 
+          plan={data.plan} 
+        />
+        <NoAgentsView />
+      </>
+    )
   }
 
-  return <AgentListClient user={data as UserInfo<{ withAgents: true }>} />
+  return (
+    <>
+      <AgentLimitBanner 
+        currentCount={data.agents.length} 
+        limit={data.agentLimit} 
+        plan={data.plan} 
+      />
+      <AgentListClient user={data as UserInfo<{ withAgents: true }>} />
+    </>
+  )
 }
 
 export function AgentsPageSkeleton() {

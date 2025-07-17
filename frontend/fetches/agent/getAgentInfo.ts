@@ -6,11 +6,13 @@ export const getAgentInfo = async (
   {
     withActions = false,
     withSettings = false,
+    withCharacter = false,
     withCredentials = false,
     withLogs = false,
   }: {
     withActions?: boolean
     withSettings?: boolean
+    withCharacter?: boolean
     withCredentials?: boolean
     withLogs?: boolean
   } = {},
@@ -35,6 +37,7 @@ export const getAgentInfo = async (
       settings: withSettings ? true : undefined,
       credentials: withCredentials ? true : undefined,
       logs: withLogs ? true : undefined,
+      character: withCharacter ? true : undefined,
     },
   })
   if (!agent) {

@@ -12,7 +12,7 @@ import { UserIcon } from "@heroicons/react/24/outline"
 import {
   BookIcon,
   BotIcon,
-  ChevronUpIcon,
+  ChevronRightIcon,
   CreditCardIcon,
   GlobeIcon,
   LayoutGridIcon,
@@ -111,7 +111,7 @@ export default function DashboardNavLinks() {
                 >
                   Settings
                 </span>
-                <ChevronUpIcon className="h-4 w-4 transition-transform duration-200 group-data-[state=open]/accordion:rotate-180" />
+                <ChevronRightIcon className="h-4 w-4 transition-transform duration-150 group-data-[state=open]/accordion:rotate-90" />
               </div>
             </div>
           </AccordionTrigger>
@@ -189,7 +189,7 @@ const DashboardNavLink = ({
       key={label}
       className={`group z-10 flex items-center gap-2 ${overrideActive ? "rounded-md p-0.5" : "rounded-lg p-1"} border transition-colors duration-75 select-none ${
         isActive
-          ? `${overrideActive ? "bg-muted" : ""} border-border pointer-events-none`
+          ? `${overrideActive ? "bg-muted" : ""} border-border`
           : "hover:bg-muted border-transparent"
       }`}
     >

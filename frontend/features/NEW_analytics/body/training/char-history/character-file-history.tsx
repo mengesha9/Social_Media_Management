@@ -11,9 +11,9 @@ export default function CharacterFileHistory() {
       <div className="border-b p-4">
         <div className="flex items-center justify-between">
           <div className="flex flex-col">
-            <h3 className="text-lg leading-tight font-semibold">Persona History</h3>
+            <h3 className="text-lg leading-tight font-semibold">Persona Evolution</h3>
             <p className="text-muted-foreground mt-1 text-sm leading-tight">
-              Track the evolution of your Persona
+              Track the evolution of your Persona.
             </p>
           </div>
           {/* <div className="flex items-center gap-2">

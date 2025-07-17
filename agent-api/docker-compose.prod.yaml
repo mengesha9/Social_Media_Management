@@ -17,7 +17,6 @@ services:
       - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
       - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
       - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET}
-      - ELIZA_SECRET=${ELIZA_SECRET}
       - EXPRESS_SECRET=${EXPRESS_SECRET}
       - EXPRESS_URL_FOR_GO=${EXPRESS_URL_FOR_GO}
       - SIGMA_URL=http://sigma-engine:3000
@@ -101,11 +100,11 @@ services:
           cpus: "2.5"
           memory: 4.5G
         reservations:
-          cpus: "1"
-          memory: 2G
-      # Ensure sigma-engine only runs on worker node (prod-linode-2)
+          cpus: "2"
+          memory: 4G
+      # Ensure sigma-engine only runs on manager node (prod-linode-1)
       placement:
-        constraints: [node.role == worker]
+        constraints: [node.role == manager]
     healthcheck:
       test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/health', (res) => process.exit(res.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
       interval: 30s

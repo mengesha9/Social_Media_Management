@@ -308,6 +308,20 @@ app.post("/actions/reject/:id", async (req, res) => {
         const memoryId = await agent.getCache<string>(cacheKey)
         if (memoryId) {
           const agentData = agent.getAgentData()
+
+          // CRITICAL FIX: Update the memory to mark the action as rejected
+          // This ensures rejected actions are not treated as successful examples
+          const memoryAdapter = temporalService.getMemoryAdapter()
+          await memoryAdapter.updateMemory(memoryId, action.agentId, {
+            metadata: {
+              executed: false,
+              rejectedAt: new Date().toISOString(),
+              actionId: id,
+              status: "rejected",
+              rejectionReason: rejectionReason || "Action rejected without specific reason",
+            },
+          })
+
           await temporalService.processFeedback(memoryId, action.agentId, {
             type: rejectionReason ? "user_feedback" : "rejection",
             feedbackText: rejectionReason,
@@ -317,6 +331,7 @@ app.post("/actions/reject/:id", async (req, res) => {
           logger.info(`Processed rejection feedback for action ${id}, memory ${memoryId}`, {
             characterId: agentData.characterId,
             feedbackType: rejectionReason ? "user_feedback" : "rejection",
+            memoryUpdated: true,
           })
         } else {
           logger.warn(`No memory ID found for rejected action ${id}`)

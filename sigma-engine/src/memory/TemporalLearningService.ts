@@ -9,6 +9,27 @@ import { Memory } from "./types"
 import callLLM from "@squib/llm"
 import { z } from "zod"
 import { ANTHROPIC_KEY } from "../index"
+import { applyImmediateCharacterUpdates } from "./utils"
+import { AgentManager } from "../core/AgentManager"
+import { InferSelectModel } from "drizzle-orm"
+import { charactersTable } from "@squib/db"
+
+const shouldApplyImmediateInstructionsSchema = z.object({
+  shouldApply: z.boolean(),
+  reasoning: z.string(),
+})
+
+export const immediateFeedbackAnalysisSchema = z.array(
+  z.object({
+    targetProperty: z
+      .enum(["style_all", "style_chat", "style_post", "topics", "knowledge", "lore", "bio"])
+      .optional(),
+    remove: z.array(z.string()).optional(),
+    add: z.array(z.string()).optional(),
+    confidence: z.number().min(0).max(1),
+    reasoning: z.string(),
+  }),
+)
 
 const feedbackAnalysisSchema = z.object({
   sentiment: z.enum(["positive", "negative", "neutral"]),
@@ -34,14 +55,16 @@ export class TemporalLearningService {
   private memoryAdapter: MemoryAdapter
   private temporalEngine: TemporalDecayEngine
   private feedbackEngine: FeedbackLearningEngine
+  private agentManager: AgentManager
   private clusteringService: MemoryClusteringService
   private evolutionService: CharacterEvolutionService
   private contextWeightingService: ContextWeightingService
   private maintenanceInterval: NodeJS.Timeout | null = null
   private isRunning: boolean = false
 
-  constructor() {
+  constructor(agentManager: AgentManager) {
     this.memoryAdapter = new MemoryAdapter()
+    this.agentManager = agentManager
 
     // Initialize temporal engine with config-based decay settings
     this.temporalEngine = new TemporalDecayEngine({
@@ -265,6 +288,61 @@ export class TemporalLearningService {
         return
       }
 
+      let immediateChangesApplied = false
+      if (feedback.type === "user_feedback" && feedback.feedbackText) {
+        logger.debug("Analyzing rejection feedback for immediate instructions")
+
+        const shouldAnalyze = await this.checkIfShouldApplyImmediateInstructions(
+          feedback.feedbackText,
+          memory,
+        )
+        logger.debug("Will do immediate instruction: ", shouldAnalyze.shouldApply)
+
+        if (shouldAnalyze.shouldApply) {
+          const immediateAnalysis = await this.analyzeForImmediateInstructions(
+            feedback.feedbackText,
+            memory,
+          )
+
+          const updateResult = await applyImmediateCharacterUpdates(
+            agentId,
+            immediateAnalysis.instructions,
+          )
+
+          if (updateResult.success && updateResult.appliedChanges.length > 0) {
+            immediateChangesApplied = true
+            logger.info(`Applied ${updateResult.appliedChanges.length} immediate changes:`, {
+              changes: updateResult.appliedChanges,
+            })
+
+            // Update memory with immediate changes applied
+            await this.memoryAdapter.updateMemory(memoryId, agentId, {
+              metadata: {
+                ...memory.metadata,
+                immediateChangesApplied: true,
+                immediateChanges: updateResult.appliedChanges,
+              },
+            })
+
+            // Early return - don't process through character evolution
+            logger.info(
+              "Feedback processed as immediate changes, restarting agent. skipping character evolution",
+            )
+
+            // restart the agent
+            await this.agentManager.restartAgent(agentId)
+
+            return
+          } else if (updateResult.error) {
+            logger.error("Failed to apply immediate changes:", updateResult.error)
+          }
+        } else {
+          logger.debug(
+            "No immediate instructions found in rejection feedback, proceeding with normal evolution",
+          )
+        }
+      }
+
       let importanceAdjustment = 0
       let feedbackScore = 0
       let feedbackType: "helpful" | "irrelevant" | "excellent" | "inaccurate" | "outdated" =
@@ -389,7 +467,7 @@ export class TemporalLearningService {
       }
 
       // NEW: Process feedback for character evolution if characterId is provided
-      if (feedback.characterId) {
+      if (feedback.characterId && !immediateChangesApplied) {
         try {
           await this.evolutionService.processFeedbackForEvolution(
             memory,
@@ -408,6 +486,8 @@ export class TemporalLearningService {
           logger.error(`Failed to process feedback for character evolution:`, evolutionError)
           // Don't fail the whole feedback process if evolution fails
         }
+      } else if (immediateChangesApplied) {
+        logger.info(`Immediate changes applied, skipping character evolution`)
       } else {
         logger.warn(
           `No characterId provided for feedback processing - character evolution skipped`,
@@ -419,17 +499,248 @@ export class TemporalLearningService {
         )
       }
 
-      logger.info(`Successfully processed ${feedback.type} feedback for memory ${memoryId}`, {
+      logger.debug(`Successfully processed ${feedback.type} feedback for memory ${memoryId}`, {
         oldImportance: oldImportance,
         newImportance,
         feedbackScore,
         feedbackType,
-        hasEvolution: !!feedback.characterId,
+        hasEvolution: !!feedback.characterId && !immediateChangesApplied,
         hasClustering: true,
+        immediateChangesApplied,
       })
     } catch (error) {
       logger.error(`Failed to process feedback for memory ${memoryId}:`, error)
       throw error
+    }
+  }
+
+  private async checkIfShouldApplyImmediateInstructions(
+    feedbackText: string,
+    memory?: Memory,
+  ): Promise<{
+    shouldApply: boolean
+    reasoning: string
+  }> {
+    try {
+      const memoryContext = memory
+        ? {
+            actionType: memory.metadata?.actionType,
+            platform: memory.metadata?.platform,
+            content: memory.content.text,
+            originalContent: memory.metadata?.postContent,
+            thought: memory.metadata?.thought,
+            selectedTopic: memory.metadata?.selectedTopic,
+            selectedAdjective: memory.metadata?.selectedAdjective,
+            characterName: memory.metadata?.characterName,
+          }
+        : null
+      const prompt = `You are analyzing user feedback to determine if it contains clear, immediate instructions about style or topics that should be directly applied to an AI character.
+
+${
+  memoryContext
+    ? `<context>
+Action Type: ${memoryContext.actionType || "unknown"}
+Platform: ${memoryContext.platform || "unknown"}
+Character: ${memoryContext.characterName || "unknown"}
+Content: "${memoryContext.originalContent || memoryContext.content || "unknown"}"
+${memoryContext.thought ? `${memoryContext.characterName || "Agent"}'s Thought Process: "${memoryContext.thought}"` : ""}
+${memoryContext.selectedTopic ? `Selected Topic: ${memoryContext.selectedTopic}` : ""}
+${memoryContext.selectedAdjective ? `Selected Adjective: ${memoryContext.selectedAdjective}` : ""}
+</context>`
+    : ""
+}
+
+<feedback>
+"${feedbackText}"
+</feedback>
+
+<task>
+    Analyze this feedback to determine if it contains clear, immediate instructions about style or topics that should be directly applied to an AI character.
+If it does, return true. If it does not, return false.
+If you are not sure, return false.
+
+Provide a short reasoning for your decision.
+</task>`
+
+      const response = await callLLM<z.infer<typeof shouldApplyImmediateInstructionsSchema>>(
+        prompt,
+        {
+          apiKey: ANTHROPIC_KEY,
+          provider: "anthropic",
+          modelSize: "small", // Use small model as requested
+          maxTokens: 1500,
+          temperature: 0.2, // Low temperature for precise analysis
+          zodSchema: shouldApplyImmediateInstructionsSchema,
+        },
+      )
+
+      if (!response) {
+        logger.warn("Failed to analyze feedback for immediate instructions, falling back to none")
+        return {
+          shouldApply: false,
+          reasoning: "LLM analysis failed",
+        }
+      }
+      return {
+        shouldApply: response.shouldApply,
+        reasoning: response.reasoning,
+      }
+    } catch (error) {
+      logger.error("Error in immediate feedback analysis:", error)
+      return {
+        shouldApply: false,
+        reasoning: "Analysis failed due to error",
+      }
+    }
+  }
+
+  /**
+   * NEW: Analyze feedback for immediate style/topic instructions
+   */
+  private async analyzeForImmediateInstructions(
+    feedbackText: string,
+    currentCharacter: Partial<InferSelectModel<typeof charactersTable>>,
+    memory?: Memory,
+  ): Promise<{
+    instructions: z.infer<typeof immediateFeedbackAnalysisSchema>
+  }> {
+    try {
+      // Get context from memory if available
+      const memoryContext = memory
+        ? {
+            actionType: memory.metadata?.actionType,
+            platform: memory.metadata?.platform,
+            content: memory.content.text,
+            originalContent: memory.metadata?.postContent,
+            thought: memory.metadata?.thought,
+            selectedTopic: memory.metadata?.selectedTopic,
+            selectedAdjective: memory.metadata?.selectedAdjective,
+            characterName: memory.metadata?.characterName,
+          }
+        : null
+
+      const prompt = `You are analyzing user feedback to determine changes that should be made to an AI character.
+
+${
+  memoryContext
+    ? `<context>
+Action Type: ${memoryContext.actionType || "unknown"}
+Platform: ${memoryContext.platform || "unknown"}
+Character Name: ${memoryContext.characterName || "unknown"}
+Content: "${memoryContext.originalContent || memoryContext.content || "unknown"}"
+${memoryContext.thought ? `${memoryContext.characterName || "Agent"}'s Thought Process: "${memoryContext.thought}"` : ""}
+${memoryContext.selectedTopic ? `Selected Topic: ${memoryContext.selectedTopic}` : ""}
+${memoryContext.selectedAdjective ? `Selected Adjective: ${memoryContext.selectedAdjective}` : ""}
+</context>`
+    : ""
+}
+
+<feedback>
+"${feedbackText}"
+</feedback>
+
+<task>
+
+<current_character>
+<style_all>
+${currentCharacter.style?.all.join(", ")}
+</style_all>
+<style_chat>
+${currentCharacter.style?.chat.join(", ")}
+</style_chat>
+<style_post>
+${currentCharacter.style?.post.join(", ")}
+</style_post>
+<topics>
+${currentCharacter.topics?.join(", ")}
+</topics>
+<knowledge>
+${currentCharacter.knowledge?.join(", ")}
+</knowledge>  
+<lore>
+${currentCharacter.lore?.join(", ")}
+</lore>
+<bio>
+${currentCharacter.bio?.join(", ")}
+</bio>
+</current_character>
+
+Analyze this feedback ONLY for clear, immediate instructions about:
+
+1. STYLE instructions (how the character should communicate):
+   - Format: "Don't use hashtags", "Use more emojis", "Be more professional", "Don't use caps"
+   - Target context: all communications, chat only, or posts only
+   - Action: add new rule, remove existing behavior, or both and and remove to replace items
+
+2. TOPICS instructions (what the character should talk about):
+   - Format: "Don't talk about farming", "Talk about C++", "Never mention politics", "Focus on AI"
+   - Action: add new topic or remove existing topic or both and and remove to replace items
+   
+3. KNOWLEDGE instructions (what the character should know):
+   - Format: "The iPhone 14 pro only has three cameras" - in response to a post about the iPhone 14 pro.
+   - Action: add new knowledge or remove existing knowledge or both and and remove to replace items
+   
+4. LORE instructions (what the characters backstory is):
+   - Format: "Talk more about how you were a software engineer in college", "Don't mention you were a farmer"
+   - Action: add new lore or remove existing lore or both and and remove to replace items
+  
+5. BIO instructions (what the character should say about themselves):
+   - Format: "You did not go to college at MIT" - in response to a post about you going to MIT. "You are a software engineer" - in response to a post about you working at a grocery store.
+   - Action: add new bio or remove existing bio or both and and remove to replace items
+
+CRITICAL: Only identify instructions that are:
+- Clear and specific (not vague suggestions)
+- Immediately actionable (can be directly applied to character config)
+- About concrete behavior changes (not general feedback)
+
+Examples of IMMEDIATE instructions:
+- "Don't use hashtags in posts" → Style instruction
+- "Never talk about politics" → Topic instruction  
+- "Use more emojis" → Style instruction
+- "Don't mention farming" → Topic instruction
+- "Be more professional in all communications" → Style instruction
+
+Examples of NOT immediate instructions:
+- "This post was bad" → General feedback, not immediate
+- "Try to be better" → Too vague
+- "I don't like this" → Not actionable
+- "Make it more interesting" → Too subjective
+
+For each clear instruction found, provide:
+- The exact instruction text
+- Target context (all/chat/post for style, N/A for topics)
+- Action type (add/remove/replace)
+- Confidence level (0-1)
+
+If no clear immediate instructions are found, set hasImmediateInstruction to false.
+</task>`
+
+      const response = await callLLM<z.infer<typeof immediateFeedbackAnalysisSchema>>(prompt, {
+        apiKey: ANTHROPIC_KEY,
+        provider: "anthropic",
+        modelSize: "large",
+        maxTokens: 3000,
+        temperature: 0.2, // Low temperature for precise analysis
+        zodSchema: immediateFeedbackAnalysisSchema,
+      })
+
+      if (!response) {
+        logger.warn("Failed to analyze feedback for immediate instructions, falling back to none")
+        return {
+          instructions: [],
+        }
+      }
+
+      logger.debug("Immediate feedback analysis completed with instructions: ", response.length)
+
+      return {
+        instructions: response,
+      }
+    } catch (error) {
+      logger.error("Error in immediate feedback analysis:", error)
+      return {
+        instructions: [],
+      }
     }
   }
 
@@ -455,7 +766,7 @@ export class TemporalLearningService {
             actionType: memory.metadata?.actionType,
             platform: memory.metadata?.platform,
             content: memory.content.text,
-            originalContent: memory.metadata?.postContent || memory.content.metadata?.postContent,
+            originalContent: memory.metadata?.postContent,
             thought: memory.metadata?.thought,
             selectedTopic: memory.metadata?.selectedTopic,
             selectedAdjective: memory.metadata?.selectedAdjective,
@@ -682,6 +993,13 @@ Consider:
    */
   getContextWeightingService(): ContextWeightingService {
     return this.contextWeightingService
+  }
+
+  /**
+   * Get memory adapter for external use
+   */
+  getMemoryAdapter(): MemoryAdapter {
+    return this.memoryAdapter
   }
 
   /**

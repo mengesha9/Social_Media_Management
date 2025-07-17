@@ -18,11 +18,16 @@ export async function GET(request: Request) {
     return NextResponse.json({ data: false, error: "User not found" }, { status: 401 })
   }
 
+  const validPlans = ["free", "trial", "standard", "pro"] as const
+  if (!validPlans.includes(target as any)) {
+    return NextResponse.json({ data: false, error: "Invalid plan type" }, { status: 400 })
+  }
+
   try {
     await db
       .update(usersTable)
       .set({
-        plan: target as "monthly" | "free",
+        plan: target as "free" | "trial" | "standard" | "pro",
       })
       .where(eq(usersTable.id, user.id))
 

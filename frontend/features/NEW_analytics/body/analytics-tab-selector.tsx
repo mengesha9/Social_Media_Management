@@ -7,9 +7,7 @@ import {
   BrainIcon,
   ChevronRightIcon,
   ListIcon,
-  Loader2Icon,
   LogsIcon,
-  PlayIcon,
   SettingsIcon,
 } from "lucide-react"
 import AgentSettings from "./settings/agent-settings"
@@ -25,7 +23,7 @@ import StartStopButton from "@/features/agent/start-stop-button"
 import MobileStatusBadge from "@/features/agent/agent-card/mobile-status-badge"
 
 export default function AnalyticsTabSelector() {
-  const { activeTab, setActiveTab, errorData, agentData } = useAgentAnalytics()
+  const { activeTab, setActiveTab, errorData } = useAgentAnalytics()
   const tabContainerRef = useRef<HTMLDivElement>(null)
   const tabIndicatorRef = useRef<HTMLDivElement>(null)
 
@@ -78,7 +76,7 @@ export default function AnalyticsTabSelector() {
         <Tabs.Trigger value="training" asChild>
           <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
             <BrainIcon className="size-5" />
-            Training
+            Evolution
           </span>
         </Tabs.Trigger>
         <Tabs.Trigger value="errors" asChild>

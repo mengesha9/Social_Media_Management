@@ -286,7 +286,7 @@ export class TwitterInteractionClient {
 
       // Filter for actually unprocessed tweets
       let tweetsToProcess = unprocessedTweets.memories.filter((memory) => {
-        const metadata = memory.content.metadata as any
+        const metadata = memory.metadata as any
         return (
           metadata?.platform === "twitter" && metadata?.processed === false && metadata?.tweet?.id
         )
@@ -310,7 +310,7 @@ export class TwitterInteractionClient {
             })
 
             const newTweetsToProcess = newTweets.memories.filter((memory) => {
-              const metadata = memory.content.metadata as any
+              const metadata = memory.metadata as any
               return (
                 metadata?.platform === "twitter" &&
                 metadata?.processed === false &&
@@ -358,7 +358,7 @@ export class TwitterInteractionClient {
   }
 
   private async processTweetForActions(memory: Memory): Promise<void> {
-    const tweetData = (memory.content.metadata as any)?.tweet as Tweet
+    const tweetData = (memory.metadata as any)?.tweet as Tweet
     if (!tweetData?.id) return
 
     // Skip if we've already processed this tweet recently
@@ -699,20 +699,6 @@ Your quote should provide additional value - analysis, context, or a different a
         type: "interaction",
         content: {
           text: action.content || `Decided to ${action.type} tweet: "${action.tweet.text}"`,
-          metadata: {
-            platform: "twitter",
-            actionType: action.type,
-            score: action.score,
-            reasoning: action.reasoning,
-            originalTweet: {
-              id: action.tweet.id,
-              text: action.tweet.text,
-              username: action.tweet.username,
-              userId: action.tweet.userId,
-            },
-            decisionMade: true,
-            executed: false, // Will be updated when action is executed
-          },
         },
         context: {
           platform: "twitter",
@@ -735,6 +721,16 @@ Your quote should provide additional value - analysis, context, or a different a
           tweetAuthor: action.tweet.username,
           queuedAt: action.queuedAt.toISOString(),
           status: "queued",
+          score: action.score,
+          reasoning: action.reasoning,
+          originalTweet: {
+            id: action.tweet.id,
+            text: action.tweet.text,
+            username: action.tweet.username,
+            userId: action.tweet.userId,
+          },
+          decisionMade: true,
+          executed: false, // Will be updated when action is executed
         },
       })
 

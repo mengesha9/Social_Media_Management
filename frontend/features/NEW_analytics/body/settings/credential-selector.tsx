@@ -3,18 +3,22 @@ import { useAgentAnalytics } from "../../analytics-provider"
 import { toast } from "@/utils/toast"
 import { updateAgentCredentials } from "@/mutations/credentials/updateAgentCredentials"
 import { MailIcon, UserIcon } from "lucide-react"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 
 export default function CredentialSelector() {
   const { agentData, user, setAgentData } = useAgentAnalytics()
+  const { agentStatus } = useAgentStatus()
   const platformCredentials = user.credentials.filter(
     (credential) => credential.client === agentData.client,
   )
   const [isLoading, setIsLoading] = useState(false)
+  
+  const isAgentRunning = agentStatus?.find((status) => status.id === agentData.id)?.status === "running"
 
   const handleCredentialSelect = async (credentialId: string) => {
     setIsLoading(true)
-    const { error } = await updateAgentCredentials(agentData.id, credentialId)
-    if (error) {
+    const { foundCredentials, error } = await updateAgentCredentials(agentData.id, credentialId)
+    if (error || !foundCredentials) {
       toast({
         title: "Error",
         description: "Failed to update agent credentials",
@@ -23,11 +27,16 @@ export default function CredentialSelector() {
     } else {
       toast({
         title: "Success",
-        description: "Agent credentials updated",
+        description: isAgentRunning 
+          ? "Agent credentials updated. Please restart the agent for changes to take effect." 
+          : "Agent credentials updated",
+        variant: isAgentRunning ? "default" : undefined,
       })
+
       setAgentData((prev) => ({
         ...prev,
         credentialsId: credentialId,
+        credentials: foundCredentials,
       }))
     }
     setIsLoading(false)

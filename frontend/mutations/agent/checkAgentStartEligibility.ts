@@ -10,7 +10,7 @@ export async function checkAgentStartEligibility() {
   }
 
   // Check if user has a paid plan or active trial
-  if (user.plan === "monthly" || user.plan === "trial") {
+  if (user.plan === "standard" || user.plan === "pro" || user.plan === "trial") {
     // If on trial, check if trial is still active
     if (user.plan === "trial" && user.trialEndsAt) {
       const now = new Date()

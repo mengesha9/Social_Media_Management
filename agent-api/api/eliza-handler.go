@@ -264,14 +264,24 @@ func (h *ElizaHandler) ApproveAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = h.elizaService.ApproveActionWithScheduling(actionID, timeType, scheduledTime)
+	finalScheduledTime, err := h.elizaService.ApproveActionWithScheduling(actionID, timeType, scheduledTime)
 	if err != nil {
 		fmt.Println("Failed to approve action with eliza: ", err)
 		http.Error(w, "Failed to approve action", http.StatusInternalServerError)
 		return
 	}
 
+	response := map[string]interface{}{
+		"success": true,
+	}
+
+	if finalScheduledTime != nil {
+		response["postAt"] = finalScheduledTime.Format(time.RFC3339)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(response)
 }
 
 func (h *ElizaHandler) RejectAction(w http.ResponseWriter, r *http.Request) {

@@ -61,6 +61,18 @@ func (h *StripeHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		url = h.expressUrl + "/stripe/update"
 	case "customer.subscription.deleted":
 		url = h.expressUrl + "/stripe/delete"
+	case "customer.subscription.trial_will_end":
+		// Sent 3 days before trial ends
+		url = h.expressUrl + "/stripe/trial-ending"
+	case "invoice.payment_failed":
+		// Payment failed, handle grace period or downgrade
+		url = h.expressUrl + "/stripe/payment-failed"
+	case "customer.subscription.paused":
+		// Subscription paused due to payment failure
+		url = h.expressUrl + "/stripe/subscription-paused"
+	case "invoice.payment_succeeded":
+		// Payment succeeded, send confirmation email
+		url = h.expressUrl + "/stripe/payment-succeeded"
 	default:
 		// we ignore all other events, but uncomment this to see what is happening
 		// log.Printf("Unhandled event type: %s", event.Type)
@@ -72,9 +84,25 @@ func (h *StripeHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// send a post request with body {subscription: event.Data.Object} to the url
-	body := map[string]interface{}{
-		"subscription": event.Data.Raw,
+	// send a post request with appropriate body based on event type
+	var body map[string]interface{}
+	
+	switch event.Type {
+	case "invoice.payment_failed", "invoice.payment_succeeded":
+		body = map[string]interface{}{
+			"invoice": event.Data.Raw,
+			"eventType": event.Type,
+		}
+	case "customer.subscription.trial_will_end":
+		body = map[string]interface{}{
+			"subscription": event.Data.Raw,
+			"eventType": event.Type,
+		}
+	default:
+		// Default to subscription for backward compatibility
+		body = map[string]interface{}{
+			"subscription": event.Data.Raw,
+		}
 	}
 
 	jsonBody, err := json.Marshal(body)

@@ -6,7 +6,7 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
-      - eliza-v2
+      - sigma-engine
     networks:
       - backend
     env_file:
@@ -17,7 +17,7 @@ services:
       - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
       - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
       - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET}
-      - ELIZA_SECRET=${ELIZA_SECRET}
+      - SIGMA_SECRET=${SIGMA_SECRET}
       - EXPRESS_SECRET=9MKmWV2uLeDrX90jZ9kr9zIaHlrT5gZg7kO+6yy1Yw4=
     deploy:
       resources:
@@ -32,20 +32,27 @@ services:
         max-size: "10m"
         max-file: "3"
     platform: linux/amd64
-  eliza-v2:
-    image: magacek/staging-eliza-v2:latest
-    stdin_open: true
-    tty: true
-    env_file:
-      - ../.env
-    environment:
-      - LOG_LEVEL=info
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - DATABASE_URL=${DATABASE_URL}
-      - MODELS_DIR=./eliza/models
-      - CACHE_DIR=./eliza/cache
+  sigma-engine:
+    image: magacek/staging-sigma-engine:latest
+    command: ["sh", "-c", "cd /app/sigma-engine && node ../dist/sigma-engine/src/index.js"]
     networks:
       - backend
+    environment:
+      - DATABASE_URL=${DATABASE_URL}
+      - PORT=3000
+      - LOG_LEVEL=info
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+      - LINKEDIN_CLIENT_ID=${LINKEDIN_CLIENT_ID}
+      - LINKEDIN_CLIENT_SECRET=${LINKEDIN_CLIENT_SECRET}
+      - TOGETHER_API_KEY=${TOGETHER_API_KEY}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - SIGMA_ANTHROPIC_KEY=${SIGMA_ANTHROPIC_KEY}
+      - SIGMA_SECRET=${SIGMA_SECRET}
+      - SUPABASE_URL=${SUPABASE_URL}
+      - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
+      - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
+      - NODE_ENV=${NODE_ENV}
+      - BRIGHTDATA_CUSTOMER_ID=${BRIGHTDATA_CUSTOMER_ID}
     deploy:
       resources:
         limits:
@@ -72,8 +79,6 @@ services:
       - SUPABASE_URL=${SUPABASE_URL}
       - DATABASE_URL=${DATABASE_URL}
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
-      - ELIZA_ANTHROPIC_KEY=${ELIZA_ANTHROPIC_KEY}
-      - ELIZA_TOGETHER_KEY=${ELIZA_TOGETHER_KEY}
       - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
       - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
       - EXPRESS_SECRET=${EXPRESS_SECRET}

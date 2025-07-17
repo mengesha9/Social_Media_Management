@@ -59,8 +59,7 @@ export class TwitterAuthClient {
   private credentials: TwitterCredentials
   private runtime: SigmaRuntime | null = null
   private proxyConfig: AgentProxyConfig
-  private bearerToken: string =
-    "AAAAAAAAAAAAAAAAAAAAAFQODgEAAAAAVHTp76lzh3rFzcHbmHVvQxYYpTw%3DckAlMINMjmCwxUcaXbAN4XqJVdgMJaHqNOFgPMK0zN1qLqLQCF"
+  private bearerToken: string = process.env.TWITTER_BEARER_TOKEN!
   private guestToken: string | null = null
   private isAuthenticated: boolean = false
 
@@ -219,8 +218,12 @@ export class TwitterAuthClient {
 
     try {
       // Load cookies from cache
-      const cachedCookies = await this.runtime.getCache<TwitterCookie[]>("twitter_cookies")
-      const cachedGuestToken = await this.runtime.getCache<string>("twitter_guest_token")
+      const cachedCookies = await this.runtime.getCache<TwitterCookie[]>(
+        `twitter_cookies_${this.credentials.username}`,
+      )
+      const cachedGuestToken = await this.runtime.getCache<string>(
+        `twitter_guest_token_${this.credentials.username}`,
+      )
 
       if (!cachedCookies || cachedCookies.length === 0) {
         return { success: false, error: "No cached cookies found" }
@@ -925,9 +928,12 @@ export class TwitterAuthClient {
         sameSite: cookie.sameSite as string,
       }))
 
-      await this.runtime.setCache("twitter_cookies", cookieData)
+      await this.runtime.setCache(`twitter_cookies_${this.credentials.username}`, cookieData)
       if (this.guestToken) {
-        await this.runtime.setCache("twitter_guest_token", this.guestToken)
+        await this.runtime.setCache(
+          `twitter_guest_token_${this.credentials.username}`,
+          this.guestToken,
+        )
       }
 
       logger.debug(`Saved ${cookieData.length} cookies to cache`)
@@ -973,8 +979,8 @@ export class TwitterAuthClient {
 
     if (this.runtime) {
       try {
-        await this.runtime.setCache("twitter_cookies", [])
-        await this.runtime.setCache("twitter_guest_token", null)
+        await this.runtime.setCache(`twitter_cookies_${this.credentials.username}`, [])
+        await this.runtime.setCache(`twitter_guest_token_${this.credentials.username}`, null)
       } catch (error) {
         logger.error("Failed to clear cached auth:", error)
       }

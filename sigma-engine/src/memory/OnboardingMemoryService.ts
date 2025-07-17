@@ -74,6 +74,103 @@ export class OnboardingMemoryService {
           }
         } else {
           logger.warn(`[OnboardingMemoryService] No existing memory found for item ${item.id}`)
+        if (isApproved) {
+          // Create memory for approved post - this is a good example to learn from
+          await this.memoryAdapter.createMemory({
+            agentId,
+            type: "post",
+            content: {
+              text: item.post,
+            },
+            importance: 2.0, // High importance for approved examples
+            context: {
+              platform: "twitter",
+              type: "topic",
+              id: `onboarding_feedback_${item.id}`,
+              metadata: {
+                onboarding: true,
+                feedbackType: "approval",
+                topic: item.topic,
+              },
+            },
+            metadata: {
+              source: "onboarding_feedback",
+              feedbackType: "approval",
+              topic: item.topic,
+              adjective: item.selectedAdjective,
+              thought: item.thought,
+              postType: item.type,
+              ...(item.type === "reply" && { replyingTo: item.replyingTo }),
+            },
+          })
+          memoriesCreated++
+
+          // Create additional memory for the positive feedback pattern
+          await this.memoryAdapter.createMemory({
+            agentId,
+            type: "knowledge",
+            content: {
+              text: `User approved ${item.type}: "${item.post}" - Topic: ${item.topic}, Style: ${item.selectedAdjective}. This represents the quality and style the user wants.`,
+            },
+            importance: 1.8,
+            context: {
+              platform: "twitter",
+              type: "topic",
+              id: `onboarding_pattern_${item.id}`,
+              metadata: {
+                onboarding: true,
+                feedbackType: "approval_pattern",
+                topic: item.topic,
+              },
+            },
+            metadata: {
+              source: "onboarding_feedback",
+              feedbackType: "approval_pattern",
+              topic: item.topic,
+              adjective: item.selectedAdjective,
+              postType: item.type,
+            },
+          })
+          memoriesCreated++
+
+          logger.debug(`[OnboardingMemoryService] Created approval memories for item ${item.id}`)
+        }
+
+        if (isRejected && item.feedback) {
+          // Create memory for rejected post with specific feedback
+          await this.memoryAdapter.createMemory({
+            agentId,
+            type: "knowledge",
+            content: {
+              text: `User rejected ${item.type}: "${item.post}" with feedback: "${item.feedback}". Topic: ${item.topic}, Style: ${item.selectedAdjective}. Avoid similar content and patterns.`,
+            },
+            importance: 2.2, // Higher importance for rejection feedback
+            context: {
+              platform: "twitter",
+              type: "topic",
+              id: `onboarding_rejection_${item.id}`,
+              metadata: {
+                onboarding: true,
+                feedbackType: "rejection",
+                topic: item.topic,
+                rejectionReason: item.feedback,
+              },
+            },
+            metadata: {
+              onboarding: true,
+              source: "onboarding_feedback",
+              feedbackType: "rejection",
+              topic: item.topic,
+              adjective: item.selectedAdjective,
+              thought: item.thought,
+              postType: item.type,
+              rejectionReason: item.feedback,
+              ...(item.type === "reply" && { replyingTo: item.replyingTo }),
+            },
+          })
+          memoriesCreated++
+
+          logger.debug(`[OnboardingMemoryService] Created rejection memory for item ${item.id}`)
         }
       }
 

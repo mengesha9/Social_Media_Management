@@ -59,7 +59,7 @@ export type AgentUserLog = {
   data?: { [key: string]: any }
 }
 
-export type CredentialsErrorLevel = "warn" | "error" | "notice"
+export type CredentialsErrorLevel = "error" | "warn" | "info" | "other"
 
 export type LinkedinCredentialsExpiredError = {
   type: "linkedin_credentials_expired"

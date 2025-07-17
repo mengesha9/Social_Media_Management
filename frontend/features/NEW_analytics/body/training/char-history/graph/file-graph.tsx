@@ -1,6 +1,6 @@
 import { Character, useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { Edge, Node, Position, ReactFlow } from "@xyflow/react"
-import React, { useCallback, useState, useMemo } from "react"
+import { Edge, Node, Position, ReactFlow, ReactFlowInstance, Viewport } from "@xyflow/react"
+import React, { useCallback, useState, useMemo, useRef, useEffect } from "react"
 import CustomNode from "./graph-node"
 import "@xyflow/react/dist/style.css"
 import "./flowstyles.css"
@@ -67,6 +67,7 @@ const buildTree = (characters: Character[]): TreeNode[] => {
   }
 
   roots.forEach(groupByLevel)
+  const totalHeight = levelNodes.size * nodeHeight
 
   levelNodes.forEach((nodes, level) => {
     const totalWidth = Math.max(0, (nodes.length - 1) * levelWidth)
@@ -83,7 +84,7 @@ const buildTree = (characters: Character[]): TreeNode[] => {
         node.prevId = parentNode.character.id
       }
       node.x = startX + index * levelWidth
-      node.y = level * nodeHeight
+      node.y = level * nodeHeight - totalHeight
     })
   })
 
@@ -109,6 +110,8 @@ const getPathToRoot = (characterId: string, characters: Character[]): string[] =
 
 export default function FileGraph() {
   const { agentData, isLoading, characters } = useAgentAnalytics()
+  const viewportRef = useRef<HTMLDivElement>(null)
+
   const [hoveredNodeId, setHoveredNodeId] = useState<string | null>(null)
 
   const handleNodeHover = useCallback((nodeId: string | null) => {
@@ -132,12 +135,16 @@ export default function FileGraph() {
         id: node.character.id,
         type: "customNode",
         position: { x: node.x, y: node.y },
+        zIndex: node.level,
+        style: {
+          cursor: "default",
+        },
         data: {
           id: node.character.id,
           character: node.character,
           isCurrent: isCurrent,
-          previousCharacterName: node.prevName,
-          previousCharacterId: node.prevId,
+          previousName: node.prevName,
+          previousId: node.prevId,
           x: node.x,
           y: node.y,
           prevX: node.prevX,
@@ -190,13 +197,20 @@ export default function FileGraph() {
   return (
     <div className="h-[75vh] w-full">
       <ReactFlow
+        ref={viewportRef}
         id="graph-viewport"
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
-        // edgeTypes={edgeTypes}
         fitView
-        fitViewOptions={{ padding: 0.1 }}
+        fitViewOptions={{
+          nodes: agentData.character?.previousId
+            ? [{ id: agentData.characterId }, { id: agentData.character.previousId }]
+            : [{ id: agentData.characterId }],
+          padding: 0.2,
+          maxZoom: 0.9,
+          minZoom: 0.5,
+        }}
         nodesDraggable={false}
         nodesConnectable={false}
         elementsSelectable={true}

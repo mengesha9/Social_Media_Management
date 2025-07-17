@@ -3,10 +3,11 @@ import { getAgentMetrics } from "@/fetches/agent/getAgentMetrics"
 import { getAgentTopTweets } from "@/fetches/agent/getAgentTopTweets"
 import {
   actionsTable,
-  agentErrorsTable,
   agentLogsTable,
   agentSettingsTable,
   agentsTable,
+  agentUserLogsTable,
+  charactersTable,
   credentialsTable,
   InferSelectModel,
 } from "@squib/db"
@@ -21,6 +22,7 @@ export interface AgentInfoParams {
   withCredentials?: boolean
   withLogs?: boolean
   withIsDraft?: boolean
+  withCharacter?: boolean
 }
 
 export type AgentInfo<T extends AgentInfoParams = {}> = BaseAgentInfo &
@@ -32,11 +34,14 @@ export type AgentInfo<T extends AgentInfoParams = {}> = BaseAgentInfo &
     ? { credentials: InferSelectModel<typeof credentialsTable> | null }
     : {}) &
   (T extends { withLogs: true } ? { logs: InferSelectModel<typeof agentLogsTable>[] } : {}) &
-  (T extends { withIsDraft: true } ? { isDraft: boolean } : {})
+  (T extends { withIsDraft: true } ? { isDraft: boolean } : {}) &
+  (T extends { withCharacter: true }
+    ? { character: InferSelectModel<typeof charactersTable> | null }
+    : {})
 
 export type ActionInfo = InferSelectModel<typeof actionsTable>
 
-export type AgentErrorInfo = InferSelectModel<typeof agentErrorsTable>
+export type AgentErrorInfo = InferSelectModel<typeof agentUserLogsTable>
 
 export type TopTweetsType = NonNullable<Awaited<ReturnType<typeof getAgentTopTweets>>["data"]>
 

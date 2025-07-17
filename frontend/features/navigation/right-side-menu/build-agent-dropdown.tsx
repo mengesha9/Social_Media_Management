@@ -4,7 +4,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { BUILD_NEW_AGENT_DROPDOWN_LINKS } from "@/constants/ui/dashboard-ui-constants"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { ChevronDownIcon } from "lucide-react"
+import { canCreateAgent } from "@/fetches/agent/canCreateAgent"
+import { ChevronDownIcon, AlertCircle } from "lucide-react"
 import { Suspense } from "react"
 import CreateButton from "./create-button"
 
@@ -27,6 +28,14 @@ async function BuildAgentDropdownInner() {
     return <EmailNotVerifiedBuild />
   }
 
+  // Check if user can create more agents
+  const agentCheck = await canCreateAgent()
+
+  // If user has reached their limit, show disabled button with tooltip
+  if (!agentCheck.canCreate) {
+    return <AgentLimitReached message={agentCheck.message} currentCount={agentCheck.currentCount} limit={agentCheck.limit} />
+  }
+
   // Split links into active and coming soon
   const activeLinks = BUILD_NEW_AGENT_DROPDOWN_LINKS.filter((link) => !link.isDisabled)
   const comingSoonLinks = BUILD_NEW_AGENT_DROPDOWN_LINKS.filter((link) => link.isDisabled)
@@ -44,7 +53,10 @@ async function BuildAgentDropdownInner() {
           {/* Active platforms in grid */}
           {/* {activeLinks.length > 0 && (
             <div className="grid grid-cols-2 gap-3">
-              {activeLinks.map((link) => (
+              <div className="px-2 py-1.5 text-xs text-muted-foreground">
+          Agents: {agentCheck.currentCount}/{agentCheck.limit}
+        </div>
+        {activeLinks.map((link) => (
                 <Link
                   key={link.label}
                   href={link.href}
@@ -115,5 +127,23 @@ const BuildAgentDropdownLoading = () => {
       Build new Agent
       <ChevronDownIcon className="h-4 w-4" />
     </Button>
+  )
+}
+
+const AgentLimitReached = ({ message, currentCount, limit }: { message: string; currentCount: number; limit: number }) => {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <div>
+          <Button disabled className="w-full" variant="outline">
+            <AlertCircle className="h-4 w-4 mr-1 text-orange-500" />
+            Agent Limit Reached ({currentCount}/{limit})
+          </Button>
+        </div>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-xs">
+        <p>{message}</p>
+      </TooltipContent>
+    </Tooltip>
   )
 }

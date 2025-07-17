@@ -14,7 +14,8 @@ export const users = authSchema.table("users", {
   id: uuid("id").primaryKey(),
 })
 
-export const userPlans = pgEnum("user_plans", ["free", "monthly", "trial"])
+export const userPlans = pgEnum("user_plans", ["free", "trial", "standard", "pro"])
+export const billingIntervals = pgEnum("billing_intervals", ["monthly", "yearly"])
 export const analyticsCardViewOptions = pgEnum("analytics_card_view_options", [
   "total_count",
   "count_with_filters",
@@ -40,6 +41,7 @@ export const usersTable = pgTable("users", {
   trialStartedAt: timestamp("trial_started_at"),
   trialEndsAt: timestamp("trial_ends_at"),
   hasUsedTrial: boolean("has_used_trial").notNull().default(false),
+  billingInterval: billingIntervals("billing_interval").notNull().default("monthly"),
 })
 
 // this will be a dump for tracking users data

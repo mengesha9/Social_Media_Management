@@ -24,7 +24,7 @@ const tooltipVariants = cva(
       variant: "default",
       size: "default",
     },
-  }
+  },
 )
 
 function TooltipProvider({
@@ -40,9 +40,7 @@ function TooltipProvider({
   )
 }
 
-function Tooltip({
-  ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Root>) {
+function Tooltip({ ...props }: React.ComponentProps<typeof TooltipPrimitive.Root>) {
   return (
     <TooltipProvider>
       <TooltipPrimitive.Root data-slot="tooltip" {...props} />
@@ -50,9 +48,7 @@ function Tooltip({
   )
 }
 
-function TooltipTrigger({
-  ...props
-}: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
+function TooltipTrigger({ ...props }: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
   return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />
 }
 
@@ -63,6 +59,7 @@ export interface TooltipContentProps
 function TooltipContent({
   className,
   sideOffset = 0,
+  collisionPadding = 16,
   children,
   variant,
   size,
@@ -72,6 +69,7 @@ function TooltipContent({
     <TooltipPrimitive.Portal>
       <TooltipPrimitive.Content
         data-slot="tooltip-content"
+        collisionPadding={collisionPadding}
         sideOffset={sideOffset}
         className={cn(tooltipVariants({ variant, size }), className)}
         {...props}
@@ -80,7 +78,7 @@ function TooltipContent({
         <TooltipPrimitive.Arrow
           className={cn(
             variant === "outline" && "fill-background stroke-border stroke-2",
-            variant === "default" && "fill-primary"
+            variant === "default" && "fill-primary",
           )}
         />
       </TooltipPrimitive.Content>

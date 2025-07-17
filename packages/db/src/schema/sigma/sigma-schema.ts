@@ -129,7 +129,6 @@ export type AgentCredentials = TwitterCredentials | LinkedInCredentials
 // Memory system types
 export type MemoryContent = {
   text: string
-  metadata?: Record<string, any>
 }
 
 export type MemoryFeedback = {
@@ -160,6 +159,7 @@ export const agentsTable = agentSchema.table("agents", {
   }),
   client: agentClientEnum("client").notNull(),
   status: agentStatusEnum("status").notNull().default("stopped"),
+  statusReason: text("status_reason"), // Reason for status change (e.g., "Stopped due to plan downgrade")
   lastActivity: timestamp("last_activity"),
   credentialsId: uuid("credentials_id").references(() => credentialsTable.id, {
     onDelete: "cascade",

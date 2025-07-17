@@ -136,6 +136,7 @@ export const {
   agentLocksTable,
   agentCoordinationTable,
   agentUserLogsTable,
+  webhookEventsTable,
 } = schema
 
 export type {

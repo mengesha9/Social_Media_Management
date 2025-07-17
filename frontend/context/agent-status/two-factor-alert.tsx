@@ -1,6 +1,4 @@
-import {
-  AlertDialogContent,
-} from "@/components/ui/alert-dialog"
+import { AlertDialogContent } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { RealtimeChannel } from "@supabase/supabase-js"
@@ -14,6 +12,7 @@ interface TwoFactorAlertProps {
 
 export default function TwoFactorAlert({ channelRef, twoFactorError }: TwoFactorAlertProps) {
   const [error, setError] = useState<string | null>(twoFactorError)
+  const [isLoading, setIsLoading] = useState(false)
   const twoFactorCodeRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -23,6 +22,7 @@ export default function TwoFactorAlert({ channelRef, twoFactorError }: TwoFactor
   const handleSubmit = async () => {
     if (!twoFactorCodeRef.current) return
     if (!channelRef.current) return
+
     const code = twoFactorCodeRef.current.value
     if (code.replace(" ", "").trim() === "") {
       setError("Please enter a valid 2FA code")
@@ -81,7 +81,7 @@ export default function TwoFactorAlert({ channelRef, twoFactorError }: TwoFactor
           </Button>
           <p
             onClick={handleCancelStart}
-            className="text-muted-foreground hover:text-foreground w-full cursor-pointer text-center text-sm hover:underline transition-colors"
+            className="text-muted-foreground hover:text-foreground w-full cursor-pointer text-center text-sm transition-colors hover:underline"
           >
             Cancel
           </p>

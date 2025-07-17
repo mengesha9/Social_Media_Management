@@ -5,7 +5,7 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 
 const stripe = new Stripe(process.env.STRIPE_SK!)
 
-export async function POST() {
+export async function POST(request: Request) {
   try {
     const {data, error} = await getUserInfo()
     
@@ -29,17 +29,31 @@ export async function POST() {
       )
     }
 
-    if (user.plan === "monthly") {
+    // Check if user already has a paid subscription
+    if (user.plan === "standard" || user.plan === "pro") {
       return NextResponse.json(
-        { error: "User already has an active monthly subscription." },
+        { error: `User already has an active ${user.plan} subscription.` },
         { status: 400 }
       )
     }
 
-    const monthlyPriceId = process.env.NEXT_PUBLIC_MONTHLY_PRICE_ID
-    if (!monthlyPriceId) {
+    const body = await request.json()
+    const { planType = "pro", billingInterval = "monthly" } = body
+
+    let priceId: string | undefined
+    if (planType === "standard") {
+      priceId = billingInterval === "yearly" 
+        ? process.env.NEXT_PUBLIC_STANDARD_YEARLY_PRICE_ID 
+        : process.env.NEXT_PUBLIC_STANDARD_PRICE_ID
+    } else if (planType === "pro") {
+      priceId = billingInterval === "yearly"
+        ? process.env.NEXT_PUBLIC_PRO_YEARLY_PRICE_ID
+        : process.env.NEXT_PUBLIC_PRO_PRICE_ID
+    }
+
+    if (!priceId) {
       return NextResponse.json(
-        { error: "Subscription configuration error. Monthly price ID not found." },
+        { error: `Subscription configuration error. ${planType} ${billingInterval} price ID not found.` },
         { status: 500 }
       )
     }
@@ -49,30 +63,28 @@ export async function POST() {
       customer: user.stripeCustomerId,
       items: [
         {
-          price: monthlyPriceId,
+          price: priceId,
         },
       ],
       payment_behavior: "default_incomplete",
       payment_settings: { save_default_payment_method: "on_subscription" },
+      expand: ["latest_invoice.payment_intent"],
     })
 
-    // Update user plan to monthly in database
-    await db
-      .update(usersTable)
-      .set({ plan: "monthly" })
-      .where(eq(usersTable.id, data.id))
+    const invoice = subscription.latest_invoice as Stripe.Invoice
+    const paymentIntent = invoice.payment_intent as Stripe.PaymentIntent
 
-    const paymentIntent = await stripe.paymentIntents.create({
-        amount: 50000,
-        currency: "usd",
-        automatic_payment_methods: {
-            enabled: true,
-        },
-    })
+    if (!paymentIntent || !paymentIntent.client_secret) {
+      await stripe.subscriptions.cancel(subscription.id)
+      return NextResponse.json(
+        { error: "Failed to initialize payment. Please try again." },
+        { status: 500 }
+      )
+    }
 
     return NextResponse.json({
       subscriptionId: subscription.id,
-      clientSecret: paymentIntent?.client_secret,
+      clientSecret: paymentIntent.client_secret,
       message: "Subscription created successfully"
     })
 

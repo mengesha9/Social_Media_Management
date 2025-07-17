@@ -68,19 +68,27 @@ const ContentClassificationSchema = z.object({
         contentIndex: z.number(),
         isReal: z.boolean(),
         confidence: z
+          
           .number()
+          
           .min(0)
+          
           .max(100)
-          .transform((val) => (val > 1 ? val / 100 : val)),
+          
+          .transform((val) => ((val > 1 ? val / 100 : val))),
         reasoning: z.string(),
       }),
     )
     .length(20),
   overallAccuracy: z
+    
     .number()
+    
     .min(0)
+    
     .max(100)
-    .transform((val) => (val > 1 ? val / 100 : val)),
+    
+    .transform((val) => ((val > 1 ? val / 100 : val))),
   patterns: z.object({
     realContentPatterns: z.array(z.string()),
     generatedContentPatterns: z.array(z.string()),

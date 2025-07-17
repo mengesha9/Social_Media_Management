@@ -21,7 +21,7 @@ export class TwitterFetchClient {
   private runtime: SigmaRuntime
   private isRunning: boolean = false
   private fetchInterval: NodeJS.Timeout | null = null
-  private periodicFetchEnabled: boolean = false
+  private periodicFetchEnabled: boolean
 
   // Cursor management for pagination
   private homeCursor: string | null = null
@@ -43,6 +43,9 @@ export class TwitterFetchClient {
     this.settings = agentData.settings.settings
     this.credentials = agentData.credentials.data
     this.runtime = runtime
+
+    // Use config to determine if passive timeline fetching is enabled
+    this.periodicFetchEnabled = CONFIG.twitter.passiveTimelineFetching
   }
 
   async initialize(): Promise<void> {
@@ -69,8 +72,10 @@ export class TwitterFetchClient {
     this.isRunning = true
     logger.info("Starting TwitterFetchClient...")
 
-    // Initial fetch (dont await it)
-    this.fetchTimelines()
+    if (this.periodicFetchEnabled) {
+      // Initial fetch (dont await it)
+      this.fetchTimelines()
+    }
 
     // Set up periodic fetching
     if (this.periodicFetchEnabled) {
@@ -357,12 +362,6 @@ export class TwitterFetchClient {
         type: "message",
         content: {
           text: tweet.text || "",
-          metadata: {
-            platform: "twitter",
-            tweet: tweet,
-            timelineType: timelineType,
-            processed: false, // Flag to track if interaction client has processed this
-          },
         },
         context: {
           platform: "twitter",
@@ -379,6 +378,8 @@ export class TwitterFetchClient {
         userId: tweet.userId,
         importance: this.calculateTweetImportance(tweet),
         metadata: {
+          tweet: tweet,
+          processed: false, // Flag to track if interaction client has processed this
           platform: "twitter",
           timelineType: timelineType,
           tweetId: tweet.id,
@@ -390,7 +391,6 @@ export class TwitterFetchClient {
             replies: tweet.replies || 0,
             views: tweet.views || 0,
           },
-          processed: false,
           fetchedAt: new Date().toISOString(),
         },
       })

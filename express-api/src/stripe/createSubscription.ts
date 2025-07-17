@@ -2,44 +2,115 @@ import { db, eq, usersTable } from "@squib/db"
 import { Request, Response } from "express"
 import Stripe from "stripe"
 import createClient from "../utils/createClient"
+import { sendWelcomeEmail } from "./utils/sendSubscriptionEmails"
+import { TEST_MODE_CONFIG, getTestPlanFromPrice } from "./utils/testModeConfig"
+import { getUserForWebhook } from "./utils/testUserHandler"
 
-const monthlyPriceId = process.env.NEXT_PUBLIC_MONTHLY_PRICE_ID
+const standardPriceId = process.env.NEXT_PUBLIC_STANDARD_PRICE_ID
+const proPriceId = process.env.NEXT_PUBLIC_PRO_PRICE_ID
+const standardYearlyPriceId = process.env.NEXT_PUBLIC_STANDARD_YEARLY_PRICE_ID
+const proYearlyPriceId = process.env.NEXT_PUBLIC_PRO_YEARLY_PRICE_ID
+const monthlyPriceId = process.env.NEXT_PUBLIC_MONTHLY_PRICE_ID // Legacy
 
-if (!monthlyPriceId) {
-  throw new Error("NEXT_PUBLIC_MONTHLY_PRICE_ID is not set")
+if (!standardPriceId || !proPriceId) {
+  throw new Error("Required monthly Stripe price IDs are not set")
+}
+
+// Yearly price IDs are optional during migration
+if (!standardYearlyPriceId || !proYearlyPriceId) {
+  console.warn("Yearly price IDs not set - yearly billing will not be available")
 }
 
 export default async function createSubscription(req: Request, res: Response) {
   console.log("Creating subscription! ")
   const { subscription } = req.body as { subscription: Stripe.Subscription }
-  console.log("Subscription: ", subscription.items.data[0].price.id)
-  switch (subscription.items.data[0].price.id) {
-    case monthlyPriceId:
-      console.log("Creating monthly subscription")
-      const { data, error } = await createMonthlySubscription(subscription)
-      if (error || !data) {
-        console.log("Error creating monthly subscription: ", error)
-        return res.status(500).send({ error: error, data: null })
-      }
-      console.log("Monthly subscription created")
-      return res.status(200).send({ data: data, error: null })
-    default:
-      console.log("Invalid price ID: ", subscription.items.data[0].price.id)
-      return res.status(400).send("Invalid price ID")
+  const priceId = subscription.items.data[0].price.id
+  console.log("Subscription price ID: ", priceId)
+  
+  let planType: "standard" | "pro" | "trial" | null = null
+  let billingInterval: "monthly" | "yearly" = "monthly"
+  
+  // Check if we're in test mode first
+  if (TEST_MODE_CONFIG.enableTestMode && priceId.startsWith("price_")) {
+    console.log("Test mode enabled - using default plan mapping")
+    const testPlan = getTestPlanFromPrice(priceId)
+    planType = testPlan.planType
+    billingInterval = testPlan.billingInterval
+  } else {
+    switch (priceId) {
+      case standardPriceId:
+        planType = "standard"
+        billingInterval = "monthly"
+        break
+      case proPriceId:
+        planType = "pro"
+        billingInterval = "monthly"
+        break
+      case standardYearlyPriceId:
+        planType = "standard"
+        billingInterval = "yearly"
+        break
+      case proYearlyPriceId:
+        planType = "pro"
+        billingInterval = "yearly"
+        break
+      case monthlyPriceId: // Legacy support
+        planType = "pro"
+        billingInterval = "monthly"
+        break
+      default:
+        console.log("Invalid price ID: ", priceId)
+        return res.status(400).send("Invalid price ID")
+    }
   }
+
+  console.log(`Creating ${planType} ${billingInterval} subscription`)
+  const { data, error } = await createPlanSubscription(subscription, planType, billingInterval)
+  if (error || !data) {
+    console.log(`Error creating ${planType} ${billingInterval} subscription: `, error)
+    return res.status(500).send({ error: error, data: null })
+  }
+  console.log(`${planType} ${billingInterval} subscription created`)
+  return res.status(200).send({ data: data, error: null })
 }
 
-const createMonthlySubscription = async (subscription: Stripe.Subscription) => {
+const createPlanSubscription = async (
+  subscription: Stripe.Subscription,
+  planType: "standard" | "pro" | "trial",
+  billingInterval: "monthly" | "yearly" = "monthly"
+) => {
   const stripeCustomerId =
     typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id
+
+  // Handle all possible subscription statuses
+  const allowedStatuses = ["active", "trialing", "incomplete"]
+  if (!allowedStatuses.includes(subscription.status)) {
+    console.warn(`Unexpected subscription status: ${subscription.status}`)
+    // Don't process subscriptions in unexpected states
+    if (["incomplete_expired", "canceled", "unpaid"].includes(subscription.status)) {
+      console.log(`Skipping subscription creation for status: ${subscription.status}`)
+      return { data: null, error: `Cannot create subscription with status: ${subscription.status}` }
+    }
+  }
 
   try {
     const supabase = createClient()
     console.log("Updating user with stripe customer id: ", stripeCustomerId)
+    
+    // In test mode, ensure we have a user to work with
+    if (TEST_MODE_CONFIG.enableTestMode) {
+      const testUser = await getUserForWebhook(stripeCustomerId)
+      if (!testUser) {
+        console.log("No user found for test webhook - skipping")
+        return { data: true, error: null } // Return success to acknowledge webhook
+      }
+    }
+    
     const isTrialSubscription = subscription.status === "trialing"
 
     const updateData: any = {
-      plan: isTrialSubscription ? "trial" : "monthly",
+      plan: isTrialSubscription ? "trial" : planType,
+      billingInterval: billingInterval,
     }
 
     if (isTrialSubscription) {
@@ -50,6 +121,13 @@ const createMonthlySubscription = async (subscription: Stripe.Subscription) => {
       updateData.hasUsedTrial = true
       updateData.trialStartedAt = trialStartDate
       updateData.trialEndsAt = trialEndDate
+    }
+
+    // Update agent limits based on plan type
+    if (planType === "standard") {
+      updateData.agentLimit = 5 // Standard plan allows 5 agents
+    } else if (planType === "pro") {
+      updateData.agentLimit = 10 // Pro plan allows 10 agents
     }
 
     const [updatedUser] = await db
@@ -76,6 +154,28 @@ const createMonthlySubscription = async (subscription: Stripe.Subscription) => {
       await supabase.auth.admin.updateUserById(updatedUser.id, {
         user_metadata: { pending_access: 1 },
       })
+    }
+
+    // Send welcome email based on plan type (don't let email failures break the flow)
+    try {
+      const isTrialing = subscription.status === "trialing"
+      if (isTrialing) {
+        console.log("Sending trial welcome email to user:", updatedUser.id)
+        const emailResult = await sendWelcomeEmail(updatedUser.id, "trial")
+        if (!emailResult.success) {
+          console.error("Failed to send trial welcome email:", emailResult.error)
+        }
+      } else {
+        // Use the planType we already determined above
+        console.log(`Sending ${planType} welcome email to user:`, updatedUser.id)
+        const emailResult = await sendWelcomeEmail(updatedUser.id, planType as "standard" | "pro")
+        if (!emailResult.success) {
+          console.error(`Failed to send ${planType} welcome email:`, emailResult.error)
+        }
+      }
+    } catch (emailError) {
+      console.error("Error sending welcome email:", emailError)
+      // Continue with the subscription process even if email fails
     }
 
     return { data: true, error: null }

@@ -73,7 +73,7 @@ type BlogPost = NonNullable<
   Awaited<ReturnType<typeof getBlogPostForEdit>>["data"]
 >
 
-interface EditBlogPostFormProps {
+type EditBlogPostFormProps = {
   post: BlogPost
 }
 

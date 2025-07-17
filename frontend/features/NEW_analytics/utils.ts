@@ -1,5 +1,4 @@
-import { actionsTable, agentErrorsTable, InferSelectModel } from "@squib/db"
-import { AgentActionFilters } from "./analytics-provider"
+import { actionsTable, agentUserLogsTable, InferSelectModel } from "@squib/db"
 
 type SupabaseActionInfo = InferSelectModel<typeof actionsTable> & {
   created_at: string
@@ -9,10 +8,8 @@ type SupabaseActionInfo = InferSelectModel<typeof actionsTable> & {
   post_at: string | null
 }
 
-type SupabaseErrorInfo = InferSelectModel<typeof agentErrorsTable> & {
+type SupabaseErrorInfo = InferSelectModel<typeof agentUserLogsTable> & {
   created_at: string
-  user_id: string
-  has_seen: boolean
   agent_id: string
 }
 
@@ -66,7 +63,7 @@ export const parseSupabasePayload = (payload: RealtimePayload) => {
     status: payload.new.status,
     rejectionReason: payload.new.rejection_reason || null,
     postAt: payload.new.post_at
-      ? new Date(new Date(payload.new.post_at + "Z").getTime() - 2000)
+      ? new Date(payload.new.post_at)
       : null,
   }
 }
@@ -75,10 +72,8 @@ export const parseSupabaseErrorPayload = (payload: RealtimeErrorPayload) => {
   return {
     id: payload.new.id,
     agentId: payload.new.agent_id,
-    userId: payload.new.user_id,
-    severity: payload.new.severity,
+    level: payload.new.level as "error" | "warn" | "info" | "other",
     data: payload.new.data,
-    hasSeen: payload.new.has_seen,
     createdAt: new Date(payload.new.created_at + "Z"),
   }
 }
