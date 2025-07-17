@@ -367,36 +367,21 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
           placeholder: "e.g., Simon Sinek, Brené Brown, Gary Vaynerchuk, Reid Hoffman",
           description: "LinkedIn thought leaders whose style or content you admire",
         },
-        professionalRoleModels: {
+        peopleToEmulate: {
           show: true,
           label: "Professional Role Models",
           placeholder: "e.g., Industry leaders, successful entrepreneurs, respected colleagues",
           description: "Professionals whose communication style or approach you respect",
         },
-        industryPublications: {
+        competitors: {
           show: true,
-          label: "Industry Publications & Resources",
-          placeholder:
-            "e.g., Harvard Business Review, TechCrunch, McKinsey Insights, Industry blogs",
-          description: "Publications or resources that influence your professional thinking",
+          label: "Competitors",
+          placeholder: "e.g., Other professionals in your space, competing companies, industry peers",
+          description: "Others in your professional space whose content or approach you want to differentiate from",
         },
-        professionalAssociations: {
+        otherWebsites: {
           show: true,
-          label: "Professional Associations",
-          placeholder: "e.g., IEEE, PMI, AMA, Industry-specific organizations",
-          description: "Professional organizations or associations you're part of",
-        },
-        competitorAnalysis: {
-          show: true,
-          label: "Competitor/Peer Analysis",
-          placeholder:
-            "e.g., Other professionals in your space, competing companies, industry peers",
-          description:
-            "Others in your professional space whose content or approach you want to differentiate from",
-        },
-        websites: {
-          show: true,
-          label: "Professional Websites & Portfolios",
+          label: "Other Websites & Portfolios",
           description:
             "Your website, company site, portfolio, or other professional online presence",
         },
