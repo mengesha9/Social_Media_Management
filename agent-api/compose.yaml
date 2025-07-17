@@ -182,7 +182,7 @@ services:
       - DATABASE_URL=postgresql://postgres:postgres@host.docker.internal:54322/postgres?sslmode=disable
       - EXPRESS_SECRET=PFdKgxZp06ZQmhRdCevZfJEGeJS/5lAK+6+NVhOjaqU=
       - EXPRESS_URL_FOR_GO=http://express-api:8081
-      - ELIZA_URL_FOR_GO=http://sigma-engine:3000
+      - SIGMA_URL_FOR_GO=http://sigma-engine:3000
       - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
       # - STRIPE_ENDPOINT_SECRET=whsec_lfvGLfOnv0HZsb7jI8AcyBm3YTC0DSna
       # - STRIPE_ENDPOINT_SECRET=whsec_82d84b3fad8b3e6db4189e779e2b357cbfa79265212e92c7f9349695d5ad9213
