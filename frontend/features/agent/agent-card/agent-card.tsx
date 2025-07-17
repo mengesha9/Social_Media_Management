@@ -32,9 +32,7 @@ export default function AgentCard({
   agent: AgentInfo<{ withCredentials: true; withIsDraft: true }>
   user: UserInfo
 }) {
-  console.log("agent", agent)
   const { agentStatus, handleStartAgent, handleStopAgent } = useAgentStatus()
-  const router = useRouter()
 
   const status =
     agentStatus?.find((agentStatus) => agentStatus.id === agent.id)?.status || "starting"
@@ -116,12 +114,18 @@ export default function AgentCard({
         </DropdownMenu>
       </div>
       <div className="mt-8 grid grid-cols-1 gap-2 xl:grid-cols-2">
-        <Link
-          className={buttonVariants({ variant: "outline" })}
-          href={`/dashboard/agents/${agent.id}/analytics`}
-        >
-          Manage <ChartBarIcon className="h-4 w-4" />
-        </Link>
+        {agent.isDraft ? (
+          <Button variant="outline" disabled className="pointer-events-none">
+            Manage <ChartBarIcon className="h-4 w-4" />
+          </Button>
+        ) : (
+          <Link
+            className={buttonVariants({ variant: "outline" })}
+            href={`/dashboard/agents/${agent.id}/analytics`}
+          >
+            Manage <ChartBarIcon className="h-4 w-4" />
+          </Link>
+        )}
         <StartStopButton agent={agent} />
       </div>
     </div>
