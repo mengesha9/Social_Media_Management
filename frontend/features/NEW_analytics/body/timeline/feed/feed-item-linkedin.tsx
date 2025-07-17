@@ -4,6 +4,7 @@ import React from "react"
 import { FeedItemHeader, FeedItemRejected, FeedItemScheduled } from "./feed-item-parts"
 import FeedItemFooter from "./feed-item-footer"
 import FeedItemContent from "./feed-item-content"
+import FeedItemContentWithVariationsLinkedIn from "./feed-item-content-with-variations-linkedin"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 
 export default function FeedItemLinkedin({
@@ -24,15 +25,36 @@ export default function FeedItemLinkedin({
         <div className="bg-muted-foreground/30 h-3/4 w-0.5 flex-grow rounded-full" />
       </div>
       <div className="flex flex-grow flex-col gap-2">
-        <FeedItemHeader agentName={agentData.name} action={action} />
-        <FeedItemContent action={action} />
-        {action.status === "pending" && !action.rejectionReason && (
-          <FeedItemFooter action={action} />
+        {action.data.type === "post" && (action.data.variations || action.data.originalVersion) ? (
+          <>
+            <FeedItemContentWithVariationsLinkedIn
+              agentName={agentData.name}
+              action={action}
+              content={action.data.content}
+              variations={action.data.variations}
+              originalVersion={action.data.originalVersion}
+            />
+            {action.status === "pending" && (
+              <FeedItemFooter action={action} />
+            )}
+            {action.status === "rejected" && (
+              <FeedItemRejected rejectionReason={action.rejectionReason} />
+            )}
+            {action.status === "scheduled" && <FeedItemScheduled action={action} />}
+          </>
+        ) : (
+          <>
+            <FeedItemHeader agentName={agentData.name} action={action} />
+            <FeedItemContent action={action} />
+            {action.status === "pending" && (
+              <FeedItemFooter action={action} />
+            )}
+            {action.status === "rejected" && (
+              <FeedItemRejected rejectionReason={action.rejectionReason} />
+            )}
+            {action.status === "scheduled" && <FeedItemScheduled action={action} />}
+          </>
         )}
-        {action.status === "rejected" && action.rejectionReason && (
-          <FeedItemRejected rejectionReason={action.rejectionReason} />
-        )}
-        {action.status === "scheduled" && <FeedItemScheduled action={action} />}
       </div>
     </div>
   )

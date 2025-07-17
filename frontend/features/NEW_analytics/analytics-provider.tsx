@@ -143,7 +143,13 @@ export default function AnalyticsProvider({
       const parsedPayload = parseSupabasePayload(payload)
       const index = prevCopy.findIndex((action) => action.id === payload.new.id)
 
-      prevCopy[index] = parsedPayload
+      if (index !== -1) {
+        // Merge the update with existing data to preserve any fields not in the update
+        prevCopy[index] = {
+          ...prevCopy[index],
+          ...parsedPayload,
+        }
+      }
 
       return prevCopy
     })
@@ -246,8 +252,8 @@ export default function AnalyticsProvider({
         "postgres_changes",
         {
           event: "UPDATE",
-          schema: "public",
-          table: "agent_errors",
+          schema: "agents",
+          table: "agent_user_logs",
           filter: `agent_id=eq.${agentInfo.id}`,
         },
         (payload: RealtimeErrorPayload) => handleRealtimeErrorUpdate(payload),
@@ -257,8 +263,8 @@ export default function AnalyticsProvider({
         "postgres_changes",
         {
           event: "INSERT",
-          schema: "public",
-          table: "agent_errors",
+          schema: "agents",
+          table: "agent_user_logs",
           filter: `agent_id=eq.${agentInfo.id}`,
         },
         (payload: RealtimeErrorPayload) => handleRealtimeErrorInsert(payload),
@@ -334,7 +340,7 @@ export default function AnalyticsProvider({
         }
         const fixedData = data.actions.map((data: InferSelectModel<typeof actionsTable>) => ({
           ...data,
-          postAt: typeof data.postAt === "string" ? new Date(data.postAt) : data.postAt,
+          postAt: data.postAt ? (typeof data.postAt === "string" ? new Date(data.postAt) : data.postAt) : null,
           createdAt: typeof data.createdAt === "string" ? new Date(data.createdAt) : data.createdAt,
           updatedAt: typeof data.updatedAt === "string" ? new Date(data.updatedAt) : data.updatedAt,
         }))
@@ -388,6 +394,8 @@ export default function AnalyticsProvider({
         if (errorFilters.endDate) {
           url.searchParams.set("endDate", errorFilters.endDate.toISOString())
         }
+        console.log("[AnalyticsProvider] fetchErrors URL:", url.toString())
+        console.log("[AnalyticsProvider] errorFilters:", errorFilters)
         if (errorData.errorCount === undefined) {
           url.searchParams.set("errorCount", "true")
         }
@@ -406,9 +414,16 @@ export default function AnalyticsProvider({
           throw new Error("Failed to fetch errors")
         }
         const { data, error } = await res.json()
+        console.log("[AnalyticsProvider] fetchErrors response:", { data, error })
         if (error || !data) {
           throw new Error("Failed to fetch errors")
         }
+        console.log("[AnalyticsProvider] Setting errors:", data.errors)
+        console.log("[AnalyticsProvider] Error data counts:", {
+          errorCount: data.errorCount,
+          warningCount: data.warningCount,
+          infoCount: data.infoCount
+        })
         setErrors(data.errors)
         setErrorData({
           errorCount: data.errorCount === undefined ? errorData.errorCount : data.errorCount,

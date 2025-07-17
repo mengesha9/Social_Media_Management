@@ -262,50 +262,61 @@ func (s *ElizaService) ApproveAction(actionID string) error {
 	return nil
 }
 
-func (s *ElizaService) ApproveActionWithScheduling(actionID string, timeType string, scheduledTime *time.Time) error {
+func (s *ElizaService) ApproveActionWithScheduling(actionID string, timeType string, scheduledTime *time.Time) (*time.Time, error) {
 	switch timeType {
 	case "instant":
-		return s.ApproveAction(actionID)
+		err := s.ApproveAction(actionID)
+		return nil, err
 
 	case "auto":
 		// Find optimal time using the auto-scheduling algorithm
 		// First, we need to extract the agent ID from the action
 		agentID, err := s.getAgentIDFromAction(actionID)
 		if err != nil {
-			return fmt.Errorf("failed to get agent ID for action: %v", err)
+			return nil, fmt.Errorf("failed to get agent ID for action: %v", err)
 		}
 
 		optimalTime, err := s.findOptimalPostTime(agentID)
 		if err != nil {
-			return fmt.Errorf("failed to find optimal post time: %v", err)
+			return nil, fmt.Errorf("failed to find optimal post time: %v", err)
 		}
 
 		// Update database to scheduled status with the calculated time
 		err = s.updateActionStatus(actionID, "scheduled", optimalTime)
 		if err != nil {
-			return fmt.Errorf("failed to update action status: %v", err)
+			return nil, fmt.Errorf("failed to update action status: %v", err)
 		}
 
 		// Schedule the action for the optimal time
-		return s.scheduleAction(actionID, optimalTime)
+		err = s.scheduleAction(actionID, optimalTime)
+		if err != nil {
+			return nil, err
+		}
+		
+		return &optimalTime, nil
 
 	case "schedule":
 		fmt.Println("scheduledTime", scheduledTime)
 		if scheduledTime == nil {
-			return errors.New("scheduled time is required for schedule type")
+			return nil, errors.New("scheduled time is required for schedule type")
 		}
 
 		// Update database to scheduled status
 		err := s.updateActionStatus(actionID, "scheduled", *scheduledTime)
 		if err != nil {
-			return fmt.Errorf("failed to update action status: %v", err)
+			return nil, fmt.Errorf("failed to update action status: %v", err)
 		}
 
 		// Schedule the action
-		return s.scheduleAction(actionID, *scheduledTime)
+		err = s.scheduleAction(actionID, *scheduledTime)
+		if err != nil {
+			return nil, err
+		}
+		
+		return scheduledTime, nil
 
 	default:
-		return errors.New("invalid time type")
+		return nil, errors.New("invalid time type")
 	}
 }
 

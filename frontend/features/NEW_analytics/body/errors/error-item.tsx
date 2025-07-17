@@ -61,6 +61,11 @@ const getDescription = (type: AgentError["type"], optionalData?: any) => {
 export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
   const { setErrors } = useAgentAnalytics()
   const [isDeleting, setIsDeleting] = useState(false)
+  
+  console.log("[ErrorItem] error:", error)
+  console.log("[ErrorItem] error.data:", error.data)
+  console.log("[ErrorItem] error.data.data:", error.data.data)
+  console.log("[ErrorItem] error type:", error.data.data?.type)
   const handleMarkAsSeen = async (errorId: string) => {
     setIsDeleting(true)
     await deleteAgentLog(errorId)

@@ -8,8 +8,21 @@ import {
   RepeatIcon,
   UserIcon,
   UsersIcon,
+  ChevronDownIcon,
 } from "lucide-react"
-import React from "react"
+import React, { useState } from "react"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Button } from "@/components/ui/button"
+import { EditableText } from "@/components/custom/editable-text"
+import { toast } from "@/utils/toast"
+import { updateActionContent } from "@/mutations/agent/updateActionContent"
 
 const formatNumber = (number: number) => {
   if (number >= 1000000) {
@@ -21,10 +34,128 @@ const formatNumber = (number: number) => {
   return number.toLocaleString()
 }
 
+export function PostWithVariations({ 
+  content, 
+  variations, 
+  originalVersion,
+  renderDropdown,
+  action,
+  onSave
+}: { 
+  content: string
+  variations?: any[]
+  originalVersion?: any
+  renderDropdown?: (dropdown: React.ReactNode) => void
+  action?: InferSelectModel<typeof actionsTable>
+  onSave?: (newValue: string) => Promise<void>
+}) {
+  const [selectedVariation, setSelectedVariation] = useState<number>(-1) // -1 means original
+  
+  const displayContent = selectedVariation === -1 
+    ? content 
+    : variations?.[selectedVariation]?.post || content
+    
+  const hasVariations = variations && variations.length > 0
+
+  const dropdown = hasVariations ? (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="sm" className="h-6 px-2 text-xs font-normal">
+          <span className="text-muted-foreground">Variation:</span>
+          <span className="ml-1 font-medium">
+            {selectedVariation === -1 ? "Original" : `Option ${selectedVariation + 2}`}
+          </span>
+          <ChevronDownIcon className="ml-1 h-3 w-3" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-80 antialiased">
+        <DropdownMenuLabel className="font-medium">Post Variations</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        
+        <DropdownMenuItem 
+          onClick={() => setSelectedVariation(-1)}
+          className="flex cursor-pointer flex-col items-start gap-1 py-3"
+        >
+          <div className="flex items-center gap-2">
+            <span className="font-medium text-sm">Original</span>
+            {originalVersion?.style && (
+              <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
+                {originalVersion.style}
+              </span>
+            )}
+          </div>
+          {originalVersion?.objectives && (
+            <span className="text-xs text-muted-foreground">
+              {originalVersion.objectives[0]}
+            </span>
+          )}
+        </DropdownMenuItem>
+        
+        {variations.map((variation, index) => (
+          <DropdownMenuItem 
+            key={index}
+            onClick={() => setSelectedVariation(index)}
+            className="flex cursor-pointer flex-col items-start gap-1 py-3"
+          >
+            <div className="flex items-center gap-2">
+              <span className="font-medium text-sm">Option {index + 2}</span>
+              {variation.lengthType && (
+                <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
+                  {variation.lengthType}
+                </span>
+              )}
+              {variation.style && (
+                <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
+                  {variation.style}
+                </span>
+              )}
+            </div>
+            {variation.objectives && variation.objectives[0] && (
+              <span className="text-xs text-muted-foreground">
+                {variation.objectives[0]}
+              </span>
+            )}
+            <span className="text-xs text-muted-foreground/70">
+              {variation.post.length} characters
+            </span>
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ) : null
+
+  // If renderDropdown is provided, use it to render the dropdown elsewhere
+  React.useEffect(() => {
+    if (renderDropdown && dropdown) {
+      renderDropdown(dropdown)
+    }
+  }, [dropdown, renderDropdown, selectedVariation])
+
+  return (
+    <div className="flex flex-col gap-2">
+      {!renderDropdown && dropdown && (
+        <div className="flex justify-end">{dropdown}</div>
+      )}
+      {onSave ? (
+        <EditableText
+          value={displayContent}
+          onSave={onSave}
+          className="w-full text-sm break-words whitespace-pre-wrap"
+          disabled={action?.status === "approved"}
+        />
+      ) : (
+        <p className="w-full text-sm break-words whitespace-pre-wrap">{displayContent}</p>
+      )}
+    </div>
+  )
+}
+
 export default function FeedItemContent({
   action,
+  excludePostContent = false
 }: {
   action: InferSelectModel<typeof actionsTable>
+  excludePostContent?: boolean
 }) {
   const { agentData } = useAgentAnalytics()
 
@@ -47,7 +178,30 @@ export default function FeedItemContent({
             {agentData.name}
           </span>
         </div>
-        <p className="w-full text-sm break-words whitespace-pre-wrap">{action.data.content}</p>
+        <EditableText
+          value={action.data.content}
+          onSave={async (newValue) => {
+            const { data, error } = await updateActionContent(
+              action.id,
+              newValue,
+              "post" // LinkedIn posts are always type "post"
+            )
+            if (error || !data) {
+              toast({
+                title: "Error",
+                description: error || "Failed to update content",
+                variant: "destructive",
+              })
+              throw new Error(error || "Failed to update content")
+            }
+            toast({
+              title: "Content updated",
+              description: "The post content has been updated successfully.",
+            })
+          }}
+          className="w-full text-sm break-words whitespace-pre-wrap"
+          disabled={action.status === "approved"}
+        />
         {action.data.url ? (
           <a
             href={action.data.url}
@@ -80,7 +234,30 @@ export default function FeedItemContent({
             <HoverArrow overrideGroupName />
           </span>
         </a>
-        <p className="w-full text-sm break-words whitespace-pre-wrap">{action.data.content.text}</p>
+        <EditableText
+          value={action.data.content.text}
+          onSave={async (newValue) => {
+            const { data, error } = await updateActionContent(
+              action.id,
+              newValue,
+              "post"
+            )
+            if (error || !data) {
+              toast({
+                title: "Error",
+                description: error || "Failed to update content",
+                variant: "destructive",
+              })
+              throw new Error(error || "Failed to update content")
+            }
+            toast({
+              title: "Content updated",
+              description: "The post content has been updated successfully.",
+            })
+          }}
+          className="w-full text-sm break-words whitespace-pre-wrap"
+          disabled={action.status === "approved"}
+        />
         {action.data.posted?.tweetId ? (
           <a
             href={
@@ -283,7 +460,30 @@ export default function FeedItemContent({
               <HoverArrow overrideGroupName />
             </span>
           </a>
-          <p className="w-full text-sm break-words whitespace-pre-wrap">{action.data.content}</p>
+          <EditableText
+            value={action.data.content}
+            onSave={async (newValue) => {
+              const { data, error } = await updateActionContent(
+                action.id,
+                newValue,
+                action.data.type as "reply" | "quote"
+              )
+              if (error || !data) {
+                toast({
+                  title: "Error",
+                  description: error || "Failed to update content",
+                  variant: "destructive",
+                })
+                throw new Error(error || "Failed to update content")
+              }
+              toast({
+                title: "Content updated",
+                description: "The post content has been updated successfully.",
+              })
+            }}
+            className="w-full text-sm break-words whitespace-pre-wrap"
+            disabled={action.status === "approved"}
+          />
           {action.data.posted?.tweetId ? (
             <a
               href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted?.tweetId}`}

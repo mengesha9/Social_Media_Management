@@ -12,6 +12,7 @@ export async function GET(request: NextRequest) {
     const errorCount = searchParams.get("errorCount")
     const warningCount = searchParams.get("warningCount")
     const infoCount = searchParams.get("infoCount")
+    
 
     if (!agentId) {
       console.error("[api/errors/GET] Agent ID is required")
@@ -24,9 +25,7 @@ export async function GET(request: NextRequest) {
     }
     if (!user.agents.some((agent) => agent.id === agentId)) {
       console.error(
-        "[api/errors/GET] User does not have access to this agent",
-        user.agents,
-        agentId,
+        "[api/errors/GET] User does not have access to this agent"
       )
       return NextResponse.json({ data: null, error: "Unauthorized" }, { status: 401 })
     }
@@ -71,18 +70,8 @@ export async function GET(request: NextRequest) {
       counts.infoCount = dbInfoCount.count || 0
     }
 
-    if (!severity) {
-      return NextResponse.json(
-        {
-          data: {
-            errors: [],
-            ...counts,
-          },
-          error: null,
-        },
-        { status: 200 },
-      )
-    }
+    // Remove the early return when no severity is provided
+    // The query should work with or without severity filters
 
     if (startDate && endDate) {
       const startDateObj = new Date(startDate)
@@ -101,12 +90,14 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    
     const errors = await db
       .select()
       .from(agentUserLogsTable)
       .where(and(...whereConditions))
       .orderBy(desc(agentUserLogsTable.createdAt))
       .limit(50)
+      
     return NextResponse.json({
       data: {
         errors,

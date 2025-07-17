@@ -50,7 +50,7 @@ export default function ErrorSeverityFilter() {
         />
         <ActionTypeToggle
           icon={<InfoIcon className="size-3.5" />}
-          label="Info"
+          label="Other"
           onClick={() => {
             setErrorFilters((prev) => ({
               ...prev,

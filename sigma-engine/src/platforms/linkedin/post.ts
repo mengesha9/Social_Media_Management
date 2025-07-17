@@ -78,16 +78,20 @@ export class LinkedInPostClient {
     try {
       logger.info("Creating LinkedIn post")
 
-      const content = await this.handleCreatePost()
+      const { post: content, variations, thought } = await this.handleCreatePost()
 
       // Store post decision as memory for learning purposes
       const memoryId = await this.storePostDecisionMemory(content)
 
       if (this.agentSettings.postBehavior === "auto") {
+        if (!this.credentials.accessToken || this.credentials.accessToken.trim() === '') {
+          throw new Error("LinkedIn access token is not configured")
+        }
+        
         const decryptedToken = decryptToken(this.credentials.accessToken)
 
-        if (!decryptedToken) {
-          throw new Error("Failed to decrypt LinkedIn access token")
+        if (!decryptedToken || decryptedToken.trim() === '') {
+          throw new Error("Failed to decrypt LinkedIn access token or token is empty")
         }
 
         const posted = await sendLinkedInTextPost(content, this.personSub, decryptedToken)
@@ -103,6 +107,13 @@ export class LinkedInPostClient {
               type: "post",
               content: content,
               url: posted.url,
+              variations: variations,
+              originalVersion: {
+                post: content,
+                thought: thought,
+                style: "original",
+                objectives: ["Primary version following character voice and guidelines"],
+              },
             },
           })
           .returning({ id: actionsTable.id })
@@ -125,6 +136,13 @@ export class LinkedInPostClient {
               client: "linkedin",
               type: "post",
               content: content,
+              variations: variations,
+              originalVersion: {
+                post: content,
+                thought: thought,
+                style: "original",
+                objectives: ["Primary version following character voice and guidelines"],
+              },
             },
           })
           .returning({ id: actionsTable.id })
@@ -158,7 +176,7 @@ export class LinkedInPostClient {
   /**
    * Generate post content using AI
    */
-  async handleCreatePost(userContent?: UserContentInput): Promise<string> {
+  async handleCreatePost(userContent?: UserContentInput): Promise<{ post: string; variations: any[]; thought: string }> {
     try {
       const character = this.agentData.character
       if (!character) {
@@ -168,7 +186,7 @@ export class LinkedInPostClient {
       // Handle non-string content types (not implemented yet)
       if (userContent && userContent.type !== "string") {
         logger.warn(`Content type "${userContent.type}" is not supported yet`)
-        return ""
+        return { post: "", variations: [], thought: "" }
       }
 
       // NEW: Get temporal learning service for enhanced memory retrieval
@@ -218,15 +236,34 @@ export class LinkedInPostClient {
         avoidedPatterns: z.array(z.string()).optional(),
       })
 
+      const variationsSchema = z.object({
+        original: z.object({
+          post: z.string(),
+          thought: z.string(),
+          rulesApplied: z.array(z.string()).optional(),
+          avoidedPatterns: z.array(z.string()).optional(),
+          style: z.string().optional(),
+          objectives: z.array(z.string()).optional(),
+        }),
+        variations: z.array(z.object({
+          post: z.string(),
+          thought: z.string(),
+          style: z.string().optional(),
+          objectives: z.array(z.string()).optional(),
+          lengthType: z.enum(["shorter", "standard", "longer"]).optional(),
+        })),
+      })
+
       let generatedPost: string = ""
       let thought: string = ""
       let rulesApplied: string[] = []
       let avoidedPatterns: string[] = []
+      let variations: any[] = []
       let retryCount = 0
       const maxRetries = 5
       let success = false
 
-      // Retry logic for length validation
+      // First generate the original post
       while (retryCount < maxRetries && !success) {
         try {
           // Create enhanced prompt with clustering insights
@@ -294,6 +331,36 @@ export class LinkedInPostClient {
         throw new Error("Failed to generate a valid post within retry limits")
       }
 
+      // Now generate variations
+      try {
+        const variationsPrompt = this.buildVariationsPrompt(
+          character,
+          generatedPost,
+          thought,
+          selectedTopic,
+          selectedAdjective,
+          minLength,
+          maxLength,
+        )
+
+        const variationsResponse = await callLLM<z.infer<typeof variationsSchema>>(variationsPrompt, {
+          apiKey: ANTHROPIC_KEY,
+          provider: "anthropic",
+          modelSize: "large",
+          maxTokens: 8000,
+          maxTimeout: 30000,
+          temperature: 0.9,
+          zodSchema: variationsSchema,
+        })
+
+        if (variationsResponse && variationsResponse.variations) {
+          variations = variationsResponse.variations
+          logger.debug(`Generated ${variations.length} variations for LinkedIn post`)
+        }
+      } catch (error) {
+        logger.warn("Failed to generate variations, continuing with original post only:", error)
+      }
+
       // Store the generated post in memory for future reference
       if (this.memoryAdapter) {
         try {
@@ -329,6 +396,20 @@ export class LinkedInPostClient {
               appliedRulesCount: contextMemories.applicableRules.length,
               memoryContextSize: contextMemories.memories.length,
               weightingInsights: contextMemories.weightingInsights,
+              // Store variations
+              variations: variations.map(v => ({
+                post: v.post,
+                thought: v.thought,
+                style: v.style,
+                objectives: v.objectives,
+                lengthType: v.lengthType,
+              })),
+              originalVersion: {
+                post: generatedPost,
+                thought: thought,
+                style: "original",
+                objectives: ["Primary version following character voice and guidelines"],
+              },
             },
           })
         } catch (error) {
@@ -347,11 +428,55 @@ export class LinkedInPostClient {
         avoidedPatterns: avoidedPatterns.length,
       })
 
-      return generatedPost
+      return { post: generatedPost, variations, thought }
     } catch (error) {
       logger.error("Failed to generate LinkedIn post:", error)
       throw error
     }
+  }
+
+  /**
+   * Build prompt for generating variations of the original post
+   */
+  private buildVariationsPrompt(
+    character: InferSelectModel<typeof charactersTable>,
+    originalPost: string,
+    originalThought: string,
+    selectedTopic: string | null,
+    selectedAdjective: string | null,
+    minLength: number,
+    maxLength: number,
+  ): string {
+    const characterName = character.name
+
+    return `You are ${characterName}. You've just created this LinkedIn post:
+
+<original_post>
+${originalPost}
+</original_post>
+
+<original_thought>
+${originalThought}
+</original_thought>
+
+Now create 4 variations of this post that maintain the same core message but offer different approaches:
+
+1. A shorter, more concise version (${Math.floor(minLength * 0.8)}-${Math.floor(maxLength * 0.5)} chars)
+2. A standard variation with slightly different wording and perspective
+3. A longer, more detailed version (up to ${maxLength} chars)
+4. An alternative angle or framing of the same topic
+
+<requirements>
+- Each variation must stay true to ${characterName}'s voice and character
+- Maintain the core message and intent of the original post
+- LinkedIn posts can be longer and more professional than Twitter
+- Ensure each variation feels natural and not forced
+- Include proper formatting (line breaks, paragraphs) for readability
+- Provide distinct value - not just minor word changes
+- Include metadata about the style and objectives of each variation
+</requirements>
+
+Create variations that give the user meaningful options to choose from.`
   }
 
   /**
@@ -480,9 +605,14 @@ Respond with your post, thought process, and metadata about rules applied and pa
    */
   async sendPost(content: string, memoryId?: string, actionId?: string): Promise<PlatformPost> {
     this.ensureAuthenticated()
+    // Validate token before decryption
+    if (!this.credentials.accessToken || this.credentials.accessToken.trim() === '') {
+      throw new Error("LinkedIn access token is not configured")
+    }
+    
     const decryptedToken = decryptToken(this.credentials.accessToken)
-    if (!decryptedToken) {
-      throw new Error("Failed to decrypt LinkedIn access token")
+    if (!decryptedToken || decryptedToken.trim() === '') {
+      throw new Error("Failed to decrypt LinkedIn access token or token is empty")
     }
 
     const postData = await sendLinkedInTextPost(content, this.personSub, decryptedToken)
@@ -504,10 +634,15 @@ Respond with your post, thought process, and metadata about rules applied and pa
     try {
       logger.info("Moving LinkedIn post to draft state:", postId)
 
+      // Validate token before decryption
+      if (!this.credentials.accessToken || this.credentials.accessToken.trim() === '') {
+        throw new Error("LinkedIn access token is not configured")
+      }
+      
       const decryptedToken = decryptToken(this.credentials.accessToken)
 
-      if (!decryptedToken) {
-        throw new Error("Failed to decrypt LinkedIn access token")
+      if (!decryptedToken || decryptedToken.trim() === '') {
+        throw new Error("Failed to decrypt LinkedIn access token or token is empty")
       }
 
       return draftLinkedInPost(postId, decryptedToken)

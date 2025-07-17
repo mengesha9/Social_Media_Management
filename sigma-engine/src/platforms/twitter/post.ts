@@ -55,7 +55,7 @@ export class TwitterPostClient {
   private memoryAdapter: MemoryAdapter | null = null
   private contextManager: ContextManager | null = null
   private proxyConfig: AgentProxyConfig
-  private bearerToken: string = process.env.TWITTER_BEARER_TOKEN!
+  private bearerToken: string
 
   constructor(agentData: FullTwitterAgent, runtime: SigmaRuntime, proxyConfig?: AgentProxyConfig) {
     this.agentData = agentData
@@ -64,9 +64,12 @@ export class TwitterPostClient {
     this.proxyConfig = proxyConfig || { enabled: false }
     this.runtime = runtime
 
-    if (!this.bearerToken) {
-      throw new Error("TWITTER_BEARER_TOKEN is not set")
+    // Validate bearer token from environment
+    const token = process.env.TWITTER_BEARER_TOKEN
+    if (!token || token.trim() === '') {
+      throw new Error("TWITTER_BEARER_TOKEN environment variable is not set or empty")
     }
+    this.bearerToken = token
   }
 
   /**
@@ -120,7 +123,7 @@ export class TwitterPostClient {
     try {
       logger.info("Creating Twitter post")
 
-      const { post, memoryId } = await this.handleCreatePost()
+      const { post, memoryId, variations, thought } = await this.handleCreatePost()
 
       if (this.agentSettings.postBehavior === "auto") {
         const posted = await this.sendPostToTwitter({
@@ -139,6 +142,13 @@ export class TwitterPostClient {
               type: "post",
               content: { type: "text", text: post },
               posted: posted,
+              variations: variations,
+              originalVersion: {
+                post: post,
+                thought: thought,
+                style: "original",
+                objectives: ["Primary version following character voice and guidelines"],
+              },
             },
           })
           .returning({ id: actionsTable.id })
@@ -161,6 +171,13 @@ export class TwitterPostClient {
               client: "twitter",
               type: "post",
               content: { type: "text", text: post },
+              variations: variations,
+              originalVersion: {
+                post: post,
+                thought: thought,
+                style: "original",
+                objectives: ["Primary version following character voice and guidelines"],
+              },
             },
           })
           .returning({ id: actionsTable.id })
@@ -195,6 +212,8 @@ export class TwitterPostClient {
   async handleCreatePost(userContent?: UserContentInput): Promise<{
     post: string
     memoryId: string
+    variations: any[]
+    thought: string
   }> {
     try {
       const character = this.agentData.character
@@ -208,6 +227,8 @@ export class TwitterPostClient {
         return {
           post: "",
           memoryId: "",
+          variations: [],
+          thought: "",
         }
       }
 
@@ -258,15 +279,34 @@ export class TwitterPostClient {
         avoidedPatterns: z.array(z.string()).optional(),
       })
 
+      const variationsSchema = z.object({
+        original: z.object({
+          post: z.string(),
+          thought: z.string(),
+          rulesApplied: z.array(z.string()).optional(),
+          avoidedPatterns: z.array(z.string()).optional(),
+          style: z.string().optional(),
+          objectives: z.array(z.string()).optional(),
+        }),
+        variations: z.array(z.object({
+          post: z.string(),
+          thought: z.string(),
+          style: z.string().optional(),
+          objectives: z.array(z.string()).optional(),
+          lengthType: z.enum(["shorter", "standard", "longer"]).optional(),
+        })),
+      })
+
       let generatedPost: string = ""
       let thought: string = ""
       let rulesApplied: string[] = []
       let avoidedPatterns: string[] = []
+      let variations: any[] = []
       let retryCount = 0
       const maxRetries = 5
       let success = false
 
-      // Retry logic for length validation
+      // First generate the original post
       while (retryCount < maxRetries && !success) {
         try {
           // Create enhanced prompt with multi-modal memories
@@ -337,6 +377,36 @@ export class TwitterPostClient {
         throw new Error("Failed to generate a valid post within retry limits")
       }
 
+      // Now generate variations
+      try {
+        const variationsPrompt = this.buildVariationsPrompt(
+          character,
+          generatedPost,
+          thought,
+          selectedTopic,
+          selectedAdjective,
+          minLength,
+          maxLength,
+        )
+
+        const variationsResponse = await callLLM<z.infer<typeof variationsSchema>>(variationsPrompt, {
+          apiKey: ANTHROPIC_KEY,
+          provider: "anthropic",
+          modelSize: "large",
+          maxTokens: 8000,
+          maxTimeout: 30000,
+          temperature: 0.9,
+          zodSchema: variationsSchema,
+        })
+
+        if (variationsResponse && variationsResponse.variations) {
+          variations = variationsResponse.variations
+          logger.debug(`Generated ${variations.length} variations for Twitter post`)
+        }
+      } catch (error) {
+        logger.warn("Failed to generate variations, continuing with original post only:", error)
+      }
+
       let memoryId = ""
 
       // Store the generated post in memory for future reference
@@ -390,6 +460,20 @@ export class TwitterPostClient {
               topicPreferencesCount: categorizedMemories.topicPreferences.length,
               styleGuidelinesCount: categorizedMemories.styleGuidelines.length,
               successfulExamplesCount: categorizedMemories.successfulExamples.length,
+              // Store variations
+              variations: variations.map(v => ({
+                post: v.post,
+                thought: v.thought,
+                style: v.style,
+                objectives: v.objectives,
+                lengthType: v.lengthType,
+              })),
+              originalVersion: {
+                post: generatedPost,
+                thought: thought,
+                style: "original",
+                objectives: ["Primary version following character voice and guidelines"],
+              },
             },
           })
         } catch (error) {
@@ -411,11 +495,57 @@ export class TwitterPostClient {
       return {
         post: generatedPost,
         memoryId,
+        variations,
+        thought,
       }
     } catch (error) {
       logger.error("Failed to generate Twitter post:", error)
       throw error
     }
+  }
+
+  /**
+   * Build prompt for generating variations of the original post
+   */
+  private buildVariationsPrompt(
+    character: InferSelectModel<typeof charactersTable>,
+    originalPost: string,
+    originalThought: string,
+    selectedTopic: string | null,
+    selectedAdjective: string | null,
+    minLength: number,
+    maxLength: number,
+  ): string {
+    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
+    const characterName = character.name
+
+    return `You are ${characterName}. You've just created this Twitter post:
+
+<original_post>
+${originalPost}
+</original_post>
+
+<original_thought>
+${originalThought}
+</original_thought>
+
+Now create 4 variations of this post that maintain the same core message but offer different approaches:
+
+1. A shorter, more concise version (${Math.floor(minLength * 0.8)}-${Math.floor(maxLength * 0.8)} chars)
+2. A standard variation with slightly different wording and perspective
+3. A longer, more detailed version (up to ${maxLength} chars)
+4. An alternative angle or framing of the same topic
+
+<requirements>
+- Each variation must stay true to ${characterName}'s voice and character
+- Maintain the core message and intent of the original post
+- Ensure each variation feels natural and not forced
+- Each must be within Twitter's character limits
+- Provide distinct value - not just minor word changes
+- Include metadata about the style and objectives of each variation
+</requirements>
+
+Create variations that give the user meaningful options to choose from.`
   }
 
   /**
@@ -524,6 +654,8 @@ ${focusInstruction}
 - Use insights from your bio, lore, and areas of expertise
 - Keep it concise and impactful for a social media audience
 - Length: ${minLength}-${maxLength} characters (Twitter has strict limits)
+- DO NOT copy or closely paraphrase the recent posts listed above
+- First think about what you want to communicate, then write the post
 - Make every character count - Twitter posts should be punchy and memorable
 - Apply the rules listed above and avoid the patterns mentioned
 - Track which rules you applied and which patterns you avoided

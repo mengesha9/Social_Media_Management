@@ -8,13 +8,19 @@ import { format, formatDistanceToNow } from "date-fns"
 import { ClockIcon, Loader2Icon, XCircle } from "lucide-react"
 import { useEffect, useState } from "react"
 
-export function FeedItemRejected({ rejectionReason }: { rejectionReason: string }) {
+export function FeedItemRejected({ rejectionReason }: { rejectionReason: string | null }) {
   return (
     <div className="border-warning-border/30 bg-warning-background/50 rounded-md border p-3">
       <div className="flex items-center gap-2">
         <XCircle className="text-warning/80 h-4 w-4" />
         <p className="text-warning/80 text-xs">
-          <span className="font-medium">Rejection Reason:</span> {rejectionReason}
+          {rejectionReason ? (
+            <>
+              <span className="font-medium">Rejection Reason:</span> {rejectionReason}
+            </>
+          ) : (
+            <span className="font-medium">Rejected</span>
+          )}
         </p>
       </div>
     </div>
@@ -26,29 +32,49 @@ export function FeedItemScheduled({ action }: { action: InferSelectModel<typeof 
   const [isLoading, setIsLoading] = useState(false)
 
   const handleCancel = async () => {
+    // Optimistically update the UI
+    setActions((prev) => 
+      prev.map((a) => 
+        a.id === action.id 
+          ? { ...a, status: "pending" as const, postAt: null }
+          : a
+      )
+    )
+    
     setIsLoading(true)
     try {
       const res = await fetchWithAuthClient(AGENT_ACTION_CANCEL_URL(action.id), {
         method: "POST",
       })
       if (!res.ok) {
+        // Revert on error
+        setActions((prev) => 
+          prev.map((a) => 
+            a.id === action.id 
+              ? { ...a, status: "scheduled" as const, postAt: action.postAt }
+              : a
+          )
+        )
         toast({
           title: "Error",
           description: "Failed to cancel pending action",
+          variant: "destructive",
         })
+        return
       }
       toast({
         title: "Success",
         description: "Pending action cancelled",
       })
-      setActions((prev) => {
-        const newActions = [...prev]
-        const index = newActions.findIndex((action) => action.id === action.id)
-        newActions[index].status = "pending"
-        newActions[index].postAt = null
-        return newActions
-      })
     } catch (error) {
+      // Revert on error
+      setActions((prev) => 
+        prev.map((a) => 
+          a.id === action.id 
+            ? { ...a, status: "scheduled" as const, postAt: action.postAt }
+            : a
+        )
+      )
       console.error(error)
       toast({
         title: "Error",
@@ -65,7 +91,7 @@ export function FeedItemScheduled({ action }: { action: InferSelectModel<typeof 
       <div className="flex items-center gap-2">
         <ClockIcon className="text-primary h-4 w-4 flex-shrink-0" />
 
-        {action.postAt && action.postAt.getTime() > 0 ? (
+        {action.postAt && action.postAt instanceof Date && !isNaN(action.postAt.getTime()) ? (
           <p className="text-primary flex-grow text-xs">
             <span className="font-medium">Scheduled for:</span>{" "}
             {format(action.postAt, "MM/dd/yyyy hh:mm a")}
