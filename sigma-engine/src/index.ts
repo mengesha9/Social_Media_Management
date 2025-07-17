@@ -471,40 +471,71 @@ app.post("/agents/restart/:id", async (req, res) => {
   }
 })
 
-// Training endpoint for character refinement
+// Training endpoint for character refinement (platform-agnostic)
 app.post("/train/loop", async (req, res) => {
   try {
-    const { characterId, userId, realTweets, agentId } = req.body
+    const { characterId, userId, agentId, platform = "twitter" } = req.body
 
-    if (!characterId || !userId || !realTweets) {
+    if (!characterId || !userId || !agentId) {
       return res.status(400).json({
         success: false,
-        error: "Missing required fields: characterId, userId, realTweets",
+        error: "Missing required fields: characterId, userId, agentId",
       })
     }
 
-    // Import TwitterTrainingClient dynamically to avoid circular dependencies
-    const { TwitterTrainingClient } = await import("./platforms/twitter/train")
-    const trainingClient = new TwitterTrainingClient()
+    // Support both new and legacy formats for backward compatibility
+    let platformContent
+    if (req.body.platformContent) {
+      // New format
+      platformContent = req.body.platformContent
+    } else if (req.body.realTweets) {
+      // Legacy Twitter format
+      platformContent = {
+        username: req.body.realTweets.username,
+        displayName: req.body.realTweets.twitterName,
+        bio: req.body.realTweets.bio,
+        selectedContent: req.body.realTweets.selectedTweets,
+        platform: "twitter",
+      }
+    } else if (req.body.realPosts) {
+      // Legacy LinkedIn format
+      platformContent = {
+        username: req.body.realPosts.username,
+        displayName: req.body.realPosts.linkedinName,
+        bio: req.body.realPosts.bio,
+        selectedContent: req.body.realPosts.selectedPosts,
+        platform: "linkedin",
+      }
+    } else {
+      return res.status(400).json({
+        success: false,
+        error: "Missing platform content: platformContent, realTweets, or realPosts",
+      })
+    }
 
-    logger.info(`Starting training loop for character ${characterId}`)
+    // Import training factory and create appropriate client
+    const { createTrainingClient } = await import("./platforms/twitter/train")
+    const trainingClient = createTrainingClient(platform as "twitter" | "linkedin")
+
+    logger.info(`Starting ${platform} training loop for character ${characterId}`)
 
     const result = await trainingClient.runTrainingLoop({
       characterId,
       userId,
-      realTweets,
-      agentId, // Optional - will use temporary ID if not provided
+      agentId,
+      platformContent,
     })
 
     if (result.success) {
       res.json({
         success: true,
-        message: `Training completed successfully`,
+        message: `${platform} training completed successfully`,
         data: {
           iterations: result.iterations.length,
           finalAccuracy: result.iterations[result.iterations.length - 1]?.accuracy,
           memoriesCreated: result.memoriesCreated,
           characterId,
+          platform,
         },
       })
     } else {
@@ -512,6 +543,7 @@ app.post("/train/loop", async (req, res) => {
         success: false,
         error: result.error || "Training failed",
         iterations: result.iterations.length,
+        platform,
       })
     }
   } catch (error) {

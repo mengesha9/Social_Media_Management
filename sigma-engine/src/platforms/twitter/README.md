@@ -1,101 +1,134 @@
-# Twitter Clients Proxy Implementation
+# Platform-Agnostic Training System
 
-This document outlines the standardized proxy implementation pattern used across all Twitter clients.
-
-## Architecture Overview
-
-All Twitter clients follow a consistent pattern for proxy support:
-
-1. **Shared Proxy Utility**: `createProxiedFetch()` from `../../utils/createProxiedFetch`
-2. **AgentProxyConfig**: Configuration object passed to all clients
-3. **Consistent Authentication**: Similar header management across clients
-4. **Independent Operation**: Each client can work independently with proxy support
-
-## Implementation Pattern
-
-### 1. Constructor Setup
-
-```typescript
-constructor(
-  agentData: FullTwitterAgent,
-  proxyConfig?: AgentProxyConfig,
-) {
-  this.proxyConfig = proxyConfig || { enabled: false }
-}
-```
-
-### 2. Proxy Fetch Creation
-
-```typescript
-private createProxiedFetch(): typeof undiciFetch {
-  return createProxiedFetch(this.proxyConfig)
-}
-```
-
-### 3. Authentication Headers
-
-```typescript
-private async installAuthHeaders(headers: UndiciHeaders): Promise<void> {
-  headers.set("authorization", `Bearer ${this.bearerToken}`)
-  headers.set("User-Agent", "...")
-  headers.set("x-twitter-auth-type", "OAuth2Client")
-  // ... other headers
-}
-```
-
-### 4. Authenticated Fetch Method
-
-```typescript
-async getAuthenticatedFetch(): Promise<
-  (input: UndiciRequestInfo, init?: UndiciRequestInit) => Promise<UndiciResponse>
-> {
-  return async (input, init) => {
-    const headers = new UndiciHeaders(init?.headers)
-    await this.installAuthHeaders(headers)
-    const proxiedFetch = this.createProxiedFetch()
-    return proxiedFetch(input, { ...init, headers: headers as any })
-  }
-}
-```
-
-## Implemented Clients
-
-- ✅ **TwitterAuthClient**: Full proxy support with cookie management
-- ✅ **TwitterPostClient**: Full proxy support for posting operations
-- 🚧 **TwitterFetchClient**: To be implemented
-- 🚧 **TwitterInteractionClient**: To be implemented
+This directory contains the platform-agnostic training system that supports both Twitter and LinkedIn content training.
 
 ## Usage
 
-All Twitter API requests automatically go through the proxy layer when enabled:
+### Basic Usage
 
 ```typescript
-const client = new TwitterPostClient(agentData, undefined, proxyConfig)
-await client.initialize()
+import { createTrainingClient, TrainingLoopInput } from './train'
 
-// All requests will use proxy if configured
-const result = await client.createPost()
+// Create a training client for Twitter
+const twitterClient = createTrainingClient('twitter')
+
+// Create a training client for LinkedIn
+const linkedinClient = createTrainingClient('linkedin')
+
+// Example training input
+const input: TrainingLoopInput = {
+  characterId: 'character-uuid',
+  userId: 'user-uuid',
+  agentId: 'agent-uuid',
+  platformContent: {
+    username: 'johndoe',
+    displayName: 'John Doe',
+    bio: 'Software engineer and tech enthusiast',
+    selectedContent: [
+      'Just shipped a new feature...',
+      'Loving the new React updates...',
+      // ... more content
+    ],
+    platform: 'twitter' // or 'linkedin'
+  }
+}
+
+// Run training
+const result = await twitterClient.runTrainingLoop(input)
+
+if (result.success) {
+  console.log(`Training completed with ${result.iterations.length} iterations`)
+  console.log(`Created ${result.memoriesCreated} memories`)
+} else {
+  console.error(`Training failed: ${result.error}`)
+}
 ```
 
-## Adding Proxy Support to New Clients
+### Platform-Specific Features
 
-1. Import required dependencies:
+#### Twitter Training
+- Focuses on concise, conversational content
+- Emphasizes personality and casual tone
+- Optimized for shorter content length
+- Considers Twitter-specific engagement patterns
 
-   ```typescript
-   import { createProxiedFetch } from "../../utils/createProxiedFetch"
-   import { AgentProxyConfig } from "../../utils/getAgentProxy"
-   import { UndiciHeaders, UndiciRequestInfo, UndiciRequestInit } from "undici"
-   ```
+#### LinkedIn Training
+- Emphasizes professional tone and industry expertise
+- Supports longer-form content generation
+- Focuses on professional networking language
+- Considers LinkedIn-specific formatting and engagement
 
-2. Add proxyConfig to constructor and implement the four core methods above
+### Backward Compatibility
 
-3. Use `this.createProxiedFetch()` for all API calls
+The system maintains backward compatibility with the original Twitter-only API:
 
-4. Ensure all requests go through the proxy layer
+```typescript
+import { runTwitterTrainingLoop } from './train'
 
-## Benefits
+// Legacy format still works
+const legacyResult = await runTwitterTrainingLoop({
+  characterId: 'character-uuid',
+  userId: 'user-uuid',
+  agentId: 'agent-uuid',
+  realTweets: {
+    username: 'johndoe',
+    twitterName: 'John Doe',
+    bio: 'Software engineer and tech enthusiast',
+    selectedTweets: ['tweet1', 'tweet2']
+  }
+})
+```
 
-- **Consistency**: All clients follow the same pattern
-- **Maintainability**: Shared utility reduces code duplication
-- **Flexibility**: Each client can work independently
-- **Extensibility**: Easy to add proxy support to new clients
+### Training Process
+
+The training loop follows these steps:
+
+1. **Content Generation**: Generate 10 pieces of content using the current character
+2. **Content Classification**: Mix real and generated content, then classify to test accuracy
+3. **Character Improvement**: If accuracy is too high, generate improvements to make content more authentic
+4. **Memory Creation**: Store successful patterns and improvements in the agent's memory
+5. **Iteration**: Repeat until target accuracy is reached or maximum iterations
+
+### Key Components
+
+- **`PlatformTrainingClient`**: Abstract base class for all platform implementations
+- **`TwitterTrainingClient`**: Twitter-specific implementation
+- **`LinkedInTrainingClient`**: LinkedIn-specific implementation
+- **`createTrainingClient()`**: Factory function for creating platform-specific clients
+
+### Configuration
+
+The training system is configured through several constants:
+
+- `MAX_ITERATIONS`: Maximum number of training iterations (default: 5)
+- `TARGET_ACCURACY`: Target classification accuracy (default: 0.6)
+- Minimum content required for training: 5 pieces
+
+### Memory Integration
+
+The system integrates with the Sigma Engine memory system to:
+
+- Store successful content examples
+- Save learned patterns and styles
+- Track character improvements over time
+- Enable continuous learning and adaptation
+
+### Error Handling
+
+The system includes comprehensive error handling for:
+
+- Insufficient training data
+- Character not found
+- LLM API failures
+- Database connection issues
+- Invalid input validation
+
+### Extending for New Platforms
+
+To add support for a new platform:
+
+1. Create a new class extending `PlatformTrainingClient`
+2. Implement the required abstract methods
+3. Add platform-specific prompts and quality criteria
+4. Update the factory function to include the new platform
+5. Update the platform enum in the schema
