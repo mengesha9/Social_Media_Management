@@ -415,6 +415,43 @@ function CurationFeedbackUI() {
 
 // Refinement Loading Screen Component
 function CurationRefinementLoader() {
+  const [generationProgress, setGenerationProgress] = useState(0.15)
+
+  useEffect(() => {
+    let interval: NodeJS.Timeout
+
+    const incrementProgress = () => {
+      setGenerationProgress((currentProgress) => {
+        // Stop incrementing if we've reached 88% or higher
+        if (currentProgress >= 0.88) {
+          return currentProgress
+        }
+
+        // Random increment between 3-8%
+        const increment = (Math.random() * 5 + 3) / 100 // 3-8% as decimal
+        const newProgress = Math.min(currentProgress + increment, 0.88)
+        return newProgress
+      })
+    }
+
+    // Set up interval with random timing between 1-10 seconds
+    const setRandomInterval = () => {
+      const randomDelay = Math.random() * 1000 + 6000 // 1-10 seconds in milliseconds
+      interval = setTimeout(() => {
+        incrementProgress()
+        setRandomInterval() // Schedule next increment
+      }, randomDelay)
+    }
+
+    setRandomInterval()
+
+    return () => {
+      if (interval) {
+        clearTimeout(interval)
+      }
+    }
+  }, [])
+
   return (
     <div className="bg-accent-background flex min-h-screen gap-4 px-4 py-6 lg:gap-8 lg:px-8 lg:py-8">
       <div className="group sticky top-6 flex max-h-[calc(100vh-4rem)] w-48 flex-shrink-0 flex-col gap-2 lg:top-8 lg:w-72 lg:gap-4 xl:w-82">
@@ -425,6 +462,9 @@ function CurationRefinementLoader() {
           />
           <SquibIcon className="w-26" />
         </Link>
+
+        <CurationFeedbackMenu />
+        <CurationFeedbackProgress />
 
         <div className="flex gap-2">
           <SignoutButton className="flex-grow" />
@@ -447,7 +487,7 @@ function CurationRefinementLoader() {
                 text="Processing your feedback"
               />
               <RefinementItem
-                progress={0.5}
+                progress={generationProgress}
                 isRunning={true}
                 isDone={false}
                 text="Generating new posts and replies..."
@@ -854,6 +894,10 @@ function CurationFeedbackReview() {
       return
     }
 
+    // Set refining state immediately to show loading screen
+    setIsRefining(true)
+    setIsRefiningLoading(false)
+
     const { error } = await startFeedbackRefinement(validateFullFeedbackState.data)
     if (error) {
       toast({
@@ -861,12 +905,9 @@ function CurationFeedbackReview() {
         description: "Failed to start feedback refinement",
         variant: "destructive",
       })
-      setIsRefiningLoading(false)
+      // Reset refining state on error
+      setIsRefining(false)
     } else {
-      // Set refining state first, then stop button loading
-      setIsRefining(true)
-      setIsRefiningLoading(false)
-
       // Wait a moment for the backend to complete the generation and storage
       setTimeout(() => {
         refreshPostsAndReplies()
@@ -927,7 +968,7 @@ function CurationFeedbackReview() {
               </TooltipContent>
             </Tooltip>
           )}
-          {(refinementCount > 4 || (itemsPending.length === 0 && itemsRejected.length < 4)) && (
+          {(refinementCount > 4 || (itemsPending.length === 0 && itemsRejected.length <= 4)) && (
             <Dialog>
               <DialogTrigger asChild>
                 <Button>Complete Refinement</Button>
