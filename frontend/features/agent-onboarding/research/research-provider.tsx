@@ -14,6 +14,9 @@ import {
   getResearchData,
   setResearchData,
   clearResearchData,
+  getAgentResearchData,
+  setAgentResearchData,
+  clearAgentResearchData,
   PlatformType,
 } from "@/utils/local-storage"
 
@@ -70,43 +73,51 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
 }
 
 const formObjectFromOnboardingData = (onboarding: UserInfoWithOnboarding["onboarding"]) => {
+  // Handle the case where onboarding is an array (multiple onboarding records)
+  let onboardingData = null
+  if (Array.isArray(onboarding)) {
+    onboardingData = onboarding[0] || null // Use the first onboarding record for now
+  } else {
+    onboardingData = onboarding
+  }
+
   const obj: z.infer<typeof researchLocalStorageSchema> = {
-    userId: onboarding?.userId || "",
-    personalOrBrand: onboarding?.personalOrBrand || "",
-    name: onboarding?.name || "",
-    shortDescription: onboarding?.shortDescription || "",
-    background: onboarding?.background || "",
-    serviceDescription: onboarding?.serviceDescription || "",
-    location: onboarding?.location || "",
-    industry: onboarding?.industry || "",
-    overallGoals: onboarding?.overallGoals || [],
-    audienceTarget: onboarding?.audienceTarget || "",
-    targetFunnel: onboarding?.targetFunnel || "",
-    productDescription: onboarding?.productDescription || "",
-    productValueProposition: onboarding?.productValueProposition || "",
-    accountGrowthGoals: onboarding?.accountGrowthGoals || "",
-    brandAwarenessFeatures: onboarding?.brandAwarenessFeatures || "",
-    additionalGoals: onboarding?.additionalGoals || "",
-    phrases: onboarding?.phrases || [],
-    humorScale: onboarding?.humorScale || 50,
-    sarcasmScale: onboarding?.sarcasmScale || 50,
-    imaginationScale: onboarding?.imaginationScale || 50,
-    optimismScale: onboarding?.optimismScale || 50,
-    empathyScale: onboarding?.empathyScale || 50,
-    humilityScale: onboarding?.humilityScale || 50,
-    languageFormalityScale: onboarding?.languageFormalityScale || 50,
-    languageConcisionScale: onboarding?.languageConcisionScale || 50,
-    languageComplexityScale: onboarding?.languageComplexityScale || 50,
-    languageEmojiScale: onboarding?.languageEmojiScale || 50,
-    typicalPostLength: onboarding?.typicalPostLength || [15, 50],
-    typicalReplyLength: onboarding?.typicalReplyLength || [15, 50],
-    additionalVoiceInfo: onboarding?.additionalVoiceInfo || "",
-    mainTwitterAccount: onboarding?.mainTwitterAccount || "",
-    otherTwitterAccounts: onboarding?.otherTwitterAccounts || [],
-    websites: onboarding?.websites || [],
-    linkedinUrl: onboarding?.linkedinUrl || "",
-    additionalReferencesInfo: onboarding?.additionalReferencesInfo || "",
-    referenceFiles: onboarding?.referenceFiles || [],
+    userId: onboardingData?.userId || "",
+    personalOrBrand: onboardingData?.personalOrBrand || "",
+    name: onboardingData?.name || "",
+    shortDescription: onboardingData?.shortDescription || "",
+    background: onboardingData?.background || "",
+    serviceDescription: onboardingData?.serviceDescription || "",
+    location: onboardingData?.location || "",
+    industry: onboardingData?.industry || "",
+    overallGoals: onboardingData?.overallGoals || [],
+    audienceTarget: onboardingData?.audienceTarget || "",
+    targetFunnel: onboardingData?.targetFunnel || "",
+    productDescription: onboardingData?.productDescription || "",
+    productValueProposition: onboardingData?.productValueProposition || "",
+    accountGrowthGoals: onboardingData?.accountGrowthGoals || "",
+    brandAwarenessFeatures: onboardingData?.brandAwarenessFeatures || "",
+    additionalGoals: onboardingData?.additionalGoals || "",
+    phrases: onboardingData?.phrases || [],
+    humorScale: onboardingData?.humorScale || 50,
+    sarcasmScale: onboardingData?.sarcasmScale || 50,
+    imaginationScale: onboardingData?.imaginationScale || 50,
+    optimismScale: onboardingData?.optimismScale || 50,
+    empathyScale: onboardingData?.empathyScale || 50,
+    humilityScale: onboardingData?.humilityScale || 50,
+    languageFormalityScale: onboardingData?.languageFormalityScale || 50,
+    languageConcisionScale: onboardingData?.languageConcisionScale || 50,
+    languageComplexityScale: onboardingData?.languageComplexityScale || 50,
+    languageEmojiScale: onboardingData?.languageEmojiScale || 50,
+    typicalPostLength: onboardingData?.typicalPostLength || [15, 50],
+    typicalReplyLength: onboardingData?.typicalReplyLength || [15, 50],
+    additionalVoiceInfo: onboardingData?.additionalVoiceInfo || "",
+    mainTwitterAccount: onboardingData?.mainTwitterAccount || "",
+    otherTwitterAccounts: onboardingData?.otherTwitterAccounts || [],
+    websites: onboardingData?.websites || [],
+    linkedinUrl: onboardingData?.linkedinUrl || "",
+    additionalReferencesInfo: onboardingData?.additionalReferencesInfo || "",
+    referenceFiles: onboardingData?.referenceFiles || [],
   }
   return obj
 }
@@ -116,6 +127,7 @@ const ResearchContext = createContext({
   fullFormData: baseDefaultValues,
   user: null as UserInfoWithOnboarding | null,
   platform: "twitter" as "twitter" | "linkedin",
+  agentId: null as string | null,
   handleInputChange: (
     data:
       | string
@@ -142,16 +154,19 @@ const ResearchContext = createContext({
   touchedFields: new Set<string>(),
   markFieldAsTouched: (fieldName: string) => {},
   shouldHighlightField: (fieldName: string) => false as boolean,
+  clearResearchData: () => {},
 })
 
 export function ResearchProvider({
   children,
   user,
   platform = "twitter",
+  agentId = null,
 }: {
   children: React.ReactNode
   user: UserInfoWithOnboarding
   platform?: "twitter" | "linkedin"
+  agentId?: string | null
 }) {
   // Platform-specific default values
   const platformDefaults = {
@@ -197,8 +212,9 @@ export function ResearchProvider({
   // load data from local storage if it exists and is valid, otherwise use the default values from user.onboarding
   useEffect(() => {
     const loadValuesFromLocalStorage = () => {
+      // Use agent-specific storage if agentId is available, otherwise use platform-specific
+      const storedData = agentId ? getAgentResearchData(agentId) : getResearchData(platform)
 
-      const storedData = getResearchData(platform)
       if (storedData) {
         try {
           const validatedData = researchLocalStorageSchema.safeParse(storedData)
@@ -229,7 +245,11 @@ export function ResearchProvider({
     }
 
     const loadValuesFromUserOnboarding = () => {
-      const defVals = formObjectFromOnboardingData(user.onboarding)
+      // If agentId is provided, we're resuming an existing draft - use onboarding data
+      // If no agentId, we're creating a new agent - use empty defaults
+      const defVals = agentId
+        ? formObjectFromOnboardingData(user.onboarding)
+        : { ...baseDefaultValues, userId: user.id }
 
       setFullFormData({
         ...defVals,
@@ -261,7 +281,7 @@ export function ResearchProvider({
     }
 
     loadValuesFromLocalStorage()
-  }, [platform])
+  }, [platform, agentId])
 
   const handleSetFormStep = (step: number) => {
     setIsAnimatingStepChange(true)
@@ -298,7 +318,12 @@ export function ResearchProvider({
 
       const newData = { ...fullFormData, [name]: validatedData.data }
 
-      setResearchData(platform, newData)
+      // Use agent-specific storage if agentId is available, otherwise use platform-specific
+      if (agentId) {
+        setAgentResearchData(agentId, newData)
+      } else {
+        setResearchData(platform, newData)
+      }
 
       let filteredRequiredFields = [...requiredFields]
 
@@ -408,11 +433,20 @@ export function ResearchProvider({
     )
   }
 
+  const handleClearResearchData = () => {
+    if (agentId) {
+      clearAgentResearchData(agentId)
+    } else {
+      clearResearchData(platform)
+    }
+  }
+
   return (
     <ResearchContext.Provider
       value={{
         user,
         platform,
+        agentId,
         isPersonal,
         didValuesLoad,
         fullFormData,
@@ -429,6 +463,7 @@ export function ResearchProvider({
         touchedFields,
         markFieldAsTouched,
         shouldHighlightField,
+        clearResearchData: handleClearResearchData,
       }}
     >
       {children}
@@ -437,7 +472,7 @@ export function ResearchProvider({
   )
 }
 
-export function useResearch() {
+export const useResearch = () => {
   const context = useContext(ResearchContext)
   if (!context) {
     throw new Error("useResearch must be used within a ResearchProvider")

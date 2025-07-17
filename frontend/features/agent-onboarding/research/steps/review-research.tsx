@@ -20,11 +20,10 @@ import { toast } from "@/utils/toast"
 import ReviewModal from "./review-modal"
 import { useRouter } from "next/navigation"
 import { getPlatformConfig } from "../../configuration/platform-config"
-import { clearResearchData } from "@/utils/local-storage"
 
 export default function ReviewResearch() {
   const [isTrainingLoading, setIsTrainingLoading] = useState(false)
-  const { fullFormData, handleSetFormStep, platform } = useResearch()
+  const { fullFormData, handleSetFormStep, platform, clearResearchData } = useResearch()
   const router = useRouter()
   const config = getPlatformConfig(platform)
 
@@ -33,6 +32,7 @@ export default function ReviewResearch() {
       setIsTrainingLoading(true)
       const { error } = await startTrainingNewCharacter(
         fullFormData as z.infer<typeof researchFullSchema>,
+        platform,
       )
       if (error) {
         toast({
@@ -43,8 +43,8 @@ export default function ReviewResearch() {
         console.error(error)
         return
       }
-      // Clear research data for this platform when training starts successfully
-      clearResearchData(platform)
+      // Clear research data for this platform/agent when training starts successfully
+      clearResearchData()
       router.push(`/build-agent/${platform}/curation`)
     } catch (error) {
       toast({

@@ -8,12 +8,7 @@ import { UserInfoWithOnboarding } from "@/types/user"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createContext, useContext, useEffect, useState } from "react"
 import z from "zod"
-import { 
-  getConfigData, 
-  setConfigData, 
-  clearConfigData, 
-  PlatformType 
-} from "@/utils/local-storage"
+import { getConfigData, setConfigData, clearConfigData, PlatformType } from "@/utils/local-storage"
 
 const stepMap = {
   login: 0,
@@ -30,7 +25,7 @@ const ConfigContext = createContext<{
   handleSetFormStep: (step: number) => void
   handleInputChange: (
     value: string | number | object,
-    key: keyof z.infer<typeof configLocalStorageSchema> | "login"
+    key: keyof z.infer<typeof configLocalStorageSchema> | "login",
   ) => void
   isSubmitting: boolean
   setIsSubmitting: (isSubmitting: boolean) => void
@@ -57,9 +52,9 @@ export default function ConfigProvider({
   children: React.ReactNode
   platform?: PlatformType
 }) {
-  const [fullConfigState, setFullConfigState] = useState<
-    z.infer<typeof configLocalStorageSchema>
-  >({} as z.infer<typeof configLocalStorageSchema>)
+  const [fullConfigState, setFullConfigState] = useState<z.infer<typeof configLocalStorageSchema>>(
+    {} as z.infer<typeof configLocalStorageSchema>,
+  )
   const [didValuesLoad, setDidValuesLoad] = useState(false)
   const [isAnimatingStepChange, setIsAnimatingStepChange] = useState(false)
   const [formStep, setFormStep] = useState<number | null>(null)
@@ -82,7 +77,7 @@ export default function ConfigProvider({
           } else {
             console.error(
               `Invalid config-form-data with value ${JSON.stringify(storedData)}:`,
-              parsedData.error.issues
+              parsedData.error.issues,
             )
             clearConfigData(platform)
             loadFromDb()
@@ -100,26 +95,11 @@ export default function ConfigProvider({
       setDidValuesLoad(false)
 
       setFullConfigState({
-        quoteBehavior: user.onboarding.quoteBehavior as
-          | "auto"
-          | "approval"
-          | "disabled",
-        postBehavior: user.onboarding.postBehavior as
-          | "auto"
-          | "approval"
-          | "disabled",
-        likeBehavior: user.onboarding.likeBehavior as
-          | "auto"
-          | "approval"
-          | "disabled",
-        repostBehavior: user.onboarding.repostBehavior as
-          | "auto"
-          | "approval"
-          | "disabled",
-        replyBehavior: user.onboarding.replyBehavior as
-          | "auto"
-          | "approval"
-          | "disabled",
+        quoteBehavior: user.onboarding.quoteBehavior as "auto" | "approval" | "disabled",
+        postBehavior: user.onboarding.postBehavior as "auto" | "approval" | "disabled",
+        likeBehavior: user.onboarding.likeBehavior as "auto" | "approval" | "disabled",
+        repostBehavior: user.onboarding.repostBehavior as "auto" | "approval" | "disabled",
+        replyBehavior: user.onboarding.replyBehavior as "auto" | "approval" | "disabled",
         quoteFrequency: user.onboarding.quoteFrequency,
         postFrequency: user.onboarding.postFrequency,
         likeFrequency: user.onboarding.likeFrequency,
@@ -156,7 +136,7 @@ export default function ConfigProvider({
       setFormStep(step)
       setIsAnimatingStepChange(false)
       const stepName = Object.keys(stepMap).find(
-        (key) => stepMap[key as keyof typeof stepMap] === step
+        (key) => stepMap[key as keyof typeof stepMap] === step,
       )
       if (stepName) {
         router.push(`/dashboard/overview`)
@@ -166,30 +146,20 @@ export default function ConfigProvider({
 
   const handleInputChange = (
     value: string | number | object,
-    key: keyof z.infer<typeof fullConfigSchema> | "login"
+    key: keyof z.infer<typeof fullConfigSchema> | "login",
   ) => {
     if (key === "login") {
       if (typeof value === "object") {
         const newData = { ...fullConfigState, ...value }
-        const validatedUsername = configLoginSchema.shape.username.safeParse(
-          newData.username
-        )
-        const validatedPassword = configLoginSchema.shape.password.safeParse(
-          newData.password
-        )
-        const validatedEmail = configLoginSchema.shape.email.safeParse(
-          newData.email
-        )
-        if (
-          !validatedUsername.success ||
-          !validatedPassword.success ||
-          !validatedEmail.success
-        ) {
+        const validatedUsername = configLoginSchema.shape.username.safeParse(newData.username)
+        const validatedPassword = configLoginSchema.shape.password.safeParse(newData.password)
+        const validatedEmail = configLoginSchema.shape.email.safeParse(newData.email)
+        if (!validatedUsername.success || !validatedPassword.success || !validatedEmail.success) {
           console.error(
             `Invalid login data:`,
             validatedUsername.error?.issues,
             validatedPassword.error?.issues,
-            validatedEmail.error?.issues
+            validatedEmail.error?.issues,
           )
           return
         }
@@ -204,10 +174,7 @@ export default function ConfigProvider({
     const fieldSchema = fullConfigSchema.shape[key]
     const validatedData = fieldSchema.safeParse(value)
     if (!validatedData.success) {
-      console.error(
-        `Invalid ${key} with value ${value}:`,
-        validatedData.error.issues
-      )
+      console.error(`Invalid ${key} with value ${value}:`, validatedData.error.issues)
       return
     }
     const newData = { ...fullConfigState, [key]: validatedData.data }

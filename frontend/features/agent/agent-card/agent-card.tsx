@@ -15,7 +15,7 @@ import { AgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { PlayIcon, StopIcon } from "@heroicons/react/24/outline"
-import { ChartBarIcon, EllipsisVerticalIcon, Loader2, TrashIcon } from "lucide-react"
+import { ChartBarIcon, EllipsisVerticalIcon, Loader2, TrashIcon, EditIcon } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import StatusBadge from "./status-badge"
@@ -25,6 +25,18 @@ import AgentCardSkeleton from "./agent-card-skeleton"
 import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
 import { checkAgentStartEligibility } from "@/mutations/agent/checkAgentStartEligibility"
 
+// Helper function to determine which onboarding step to resume from
+const getResumeStep = (agent: AgentInfo<{ withCredentials: true; withIsDraft: true }>) => {
+  // If the agent has no character, they need to go through research
+  if (!agent.characterId) {
+    return "setup"
+  }
+
+  // If the agent has a character, they can go to curation
+  // (we'll skip configuration for now since that route doesn't exist)
+  return "curation"
+}
+
 export default function AgentCard({
   agent,
   user,
@@ -33,6 +45,7 @@ export default function AgentCard({
   user: UserInfo
 }) {
   const { agentStatus, handleStartAgent, handleStopAgent } = useAgentStatus()
+  const router = useRouter()
 
   const status =
     agentStatus?.find((agentStatus) => agentStatus.id === agent.id)?.status || "starting"
@@ -56,6 +69,18 @@ export default function AgentCard({
     })
 
     window.location.reload()
+  }
+
+  const handleResumeBuild = () => {
+    const step = getResumeStep(agent)
+    const platform = agent.client // Use the agent's client as the platform
+
+    // Navigate to the appropriate step with agentId as query parameter
+    if (step === "setup") {
+      router.push(`/build-agent/${platform}/setup?agentId=${agent.id}`)
+    } else if (step === "curation") {
+      router.push(`/build-agent/${platform}/curation?agentId=${agent.id}`)
+    }
   }
 
   if (!agentStatus) {
@@ -115,8 +140,8 @@ export default function AgentCard({
       </div>
       <div className="mt-8 grid grid-cols-1 gap-2 xl:grid-cols-2">
         {agent.isDraft ? (
-          <Button variant="outline" disabled className="pointer-events-none">
-            Manage <ChartBarIcon className="h-4 w-4" />
+          <Button variant="outline" onClick={handleResumeBuild}>
+            Resume Building <EditIcon className="h-4 w-4" />
           </Button>
         ) : (
           <Link

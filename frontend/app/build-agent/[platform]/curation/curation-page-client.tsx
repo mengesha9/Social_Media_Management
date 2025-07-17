@@ -2,7 +2,7 @@
 
 import { UserInfoWithOnboarding } from "@/types/user"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useEffect, useState, createContext, useContext } from "react"
+import { useEffect, useState, createContext, useContext, useCallback } from "react"
 import GenerationCheckClient from "@/features/agent-onboarding/curation/generation-check-client"
 import { fetchDisplayPosts } from "@/actions/onboarding/fetchGeneratedPosts"
 import { InferSelectModel, postFeedbackDisplayTable } from "@squib/db"
@@ -39,6 +39,7 @@ import FeedbackDialogContent from "@/features/agent-onboarding/feedback/feedback
 interface CurationPageClientProps {
   user: UserInfoWithOnboarding
   platform: "twitter" | "linkedin"
+  agentId?: string
 }
 
 // Custom feedback context for build-agent
@@ -86,21 +87,30 @@ function CurationFeedbackProvider({
   user,
   postFeedbackDisplay,
   platform,
+  agentId,
   refreshPostsAndReplies,
   children,
 }: {
   user: UserInfoWithOnboarding
   postFeedbackDisplay: InferSelectModel<typeof postFeedbackDisplayTable>[]
   platform: "twitter" | "linkedin"
+  agentId?: string
   refreshPostsAndReplies: () => void
   children: React.ReactNode
 }) {
+  // Get the appropriate onboarding record
+  const onboarding = Array.isArray(user.onboarding)
+    ? agentId
+      ? user.onboarding.find((o) => o.agentId === agentId)
+      : user.onboarding.find((o) => o.platform === platform) || user.onboarding[0]
+    : user.onboarding
+
   const [fullFeedbackState, setFullFeedbackState] = useState<z.infer<typeof fullFeedbackSchema>>([])
   const [didValuesLoad, setDidValuesLoad] = useState(false)
   const [isAnimatingStepChange, setIsAnimatingStepChange] = useState(false)
   const [formStep, setFormStep] = useState<number | null>(null)
-  const [isRefining, setIsRefining] = useState(user.onboarding.generationStatus === "refining")
-  const [refinementCount, setRefinementCount] = useState(user.onboarding.refinementCount)
+  const [isRefining, setIsRefining] = useState(onboarding?.generationStatus === "refining")
+  const [refinementCount, setRefinementCount] = useState(onboarding?.refinementCount || 0)
   const params = useSearchParams()
   const router = useRouter()
   const step = params?.get("step")
@@ -174,7 +184,7 @@ function CurationFeedbackProvider({
     }
 
     loadValuesFromLocalStorage()
-  }, [postFeedbackDisplay])
+  }, [postFeedbackDisplay, platform])
 
   useEffect(() => {
     if (step) {
@@ -258,75 +268,85 @@ function useFeedback() {
   return context
 }
 
-export default function CurationPageClient({ user, platform }: CurationPageClientProps) {
+export default function CurationPageClient({ user, platform, agentId }: CurationPageClientProps) {
   const [postFeedbackDisplay, setPostFeedbackDisplay] = useState<
     InferSelectModel<typeof postFeedbackDisplayTable>[] | null
   >(null)
   const [isLoadingPosts, setIsLoadingPosts] = useState(false)
 
+  // Get the appropriate onboarding record
+  const onboarding = Array.isArray(user.onboarding)
+    ? agentId
+      ? user.onboarding.find((o) => o.agentId === agentId)
+      : user.onboarding.find((o) => o.platform === platform) || user.onboarding[0]
+    : user.onboarding
+
   // Function to load posts and replies
-  const loadPostsAndReplies = async (forceRefresh = false) => {
-    if (postFeedbackDisplay && !forceRefresh) return
+  const loadPostsAndReplies = useCallback(
+    async (forceRefresh = false) => {
+      if (postFeedbackDisplay && !forceRefresh) return
 
-    setIsLoadingPosts(true)
-    try {
-      const [postsResult, repliesResult] = await Promise.all([
-        fetchDisplayPosts("post"),
-        fetchDisplayPosts("reply"),
-      ])
+      setIsLoadingPosts(true)
+      try {
+        const [postsResult, repliesResult] = await Promise.all([
+          fetchDisplayPosts("post", onboarding?.characterId || undefined),
+          fetchDisplayPosts("reply", onboarding?.characterId || undefined),
+        ])
 
-      if (!postsResult.error && !repliesResult.error) {
-        // Transform the data structure to match postFeedbackDisplayTable format
-        const transformedPosts = Object.values(postsResult.data || {})
-          .flat()
-          .map((item) => ({
-            id: item.id,
-            userId: user.id,
-            characterId: user.onboarding.characterId!,
-            type: "post" as const,
-            replyingTo: null,
-            post: item.post,
-            thought: item.thought,
-            selectedAdjective: item.adjective,
-            topic: item.topic,
-            createdAt: new Date(),
-          }))
+        if (!postsResult.error && !repliesResult.error) {
+          // Transform the data structure to match postFeedbackDisplayTable format
+          const transformedPosts = Object.values(postsResult.data || {})
+            .flat()
+            .map((item) => ({
+              id: item.id,
+              userId: user.id,
+              characterId: onboarding?.characterId || "",
+              type: "post" as const,
+              replyingTo: null,
+              post: item.post,
+              thought: item.thought,
+              selectedAdjective: item.adjective,
+              topic: item.topic,
+              createdAt: new Date(),
+            }))
 
-        const transformedReplies = Object.values(repliesResult.data || {})
-          .flat()
-          .map((item) => ({
-            id: item.id,
-            userId: user.id,
-            characterId: user.onboarding.characterId!,
-            type: "reply" as const,
-            replyingTo: item.replyingTo || "",
-            post: item.post,
-            thought: item.thought,
-            selectedAdjective: item.adjective,
-            topic: item.topic,
-            createdAt: new Date(),
-          }))
+          const transformedReplies = Object.values(repliesResult.data || {})
+            .flat()
+            .map((item) => ({
+              id: item.id,
+              userId: user.id,
+              characterId: onboarding?.characterId || "",
+              type: "reply" as const,
+              replyingTo: item.replyingTo || "",
+              post: item.post,
+              thought: item.thought,
+              selectedAdjective: item.adjective,
+              topic: item.topic,
+              createdAt: new Date(),
+            }))
 
-        // Check if we have any posts/replies at all
-        if (transformedPosts.length === 0 && transformedReplies.length === 0) {
-          console.error("No posts or replies found in postFeedbackDisplayTable")
+          // Check if we have any posts/replies at all
+          if (transformedPosts.length === 0 && transformedReplies.length === 0) {
+            console.error("No posts or replies found in postFeedbackDisplayTable")
+            setPostFeedbackDisplay([])
+            return
+          }
+
+          // Combine posts and replies
+          setPostFeedbackDisplay([...transformedPosts, ...transformedReplies])
+        } else {
+          console.error("Failed to load posts or replies", postsResult.error, repliesResult.error)
           setPostFeedbackDisplay([])
-          return
         }
-
-        // Combine posts and replies
-        setPostFeedbackDisplay([...transformedPosts, ...transformedReplies])
-      } else {
-        console.error("Failed to load posts or replies", postsResult.error, repliesResult.error)
+      } catch (error) {
+        console.error("Error loading posts and replies:", error)
         setPostFeedbackDisplay([])
+      } finally {
+        setIsLoadingPosts(false)
       }
-    } catch (error) {
-      console.error("Error loading posts and replies:", error)
-      setPostFeedbackDisplay([])
-    } finally {
-      setIsLoadingPosts(false)
-    }
-  }
+    },
+    [postFeedbackDisplay, onboarding?.characterId, user.id],
+  )
 
   // Refresh function that can be called from context
   const refreshPostsAndReplies = () => {
@@ -336,15 +356,15 @@ export default function CurationPageClient({ user, platform }: CurationPageClien
   // Move useEffect to top before any conditional logic
   useEffect(() => {
     // Only run if generation is completed
-    if (user.onboarding.generationStatus !== "completed") {
+    if (onboarding?.generationStatus !== "completed") {
       return
     }
 
     loadPostsAndReplies()
-  }, [user.onboarding.generationStatus, user.id, user.onboarding.characterId])
+  }, [onboarding?.generationStatus, user.id, onboarding?.characterId, loadPostsAndReplies])
 
   // If generation is not completed, show the generation check
-  if (user.onboarding.generationStatus !== "completed") {
+  if (onboarding?.generationStatus !== "completed") {
     return <GenerationCheckClient user={user} platform={platform} />
   }
 
@@ -365,6 +385,7 @@ export default function CurationPageClient({ user, platform }: CurationPageClien
       user={user}
       postFeedbackDisplay={postFeedbackDisplay}
       platform={platform}
+      agentId={agentId}
       refreshPostsAndReplies={refreshPostsAndReplies}
     >
       <CurationFeedbackUI />
@@ -395,7 +416,10 @@ function CurationFeedbackUI() {
   return (
     <div className="bg-accent-background flex min-h-screen gap-4 px-4 py-6 lg:gap-8 lg:px-8 lg:py-8">
       <div className="group sticky top-6 flex max-h-[calc(100vh-4rem)] w-48 flex-shrink-0 flex-col gap-2 lg:top-8 lg:w-72 lg:gap-4 xl:w-82">
-        <Link href="/" className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2">
+        <Link
+          href="/dashboard/overview"
+          className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2"
+        >
           <HoverArrow
             className="text-muted-foreground/50 group-hover/arrow:text-muted-foreground rotate-180"
             overrideGroupName

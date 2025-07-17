@@ -51,17 +51,29 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
       return { error: "Invalid data" }
     }
 
-    if (!user.onboarding) {
+    if (!user.onboarding || user.onboarding.length === 0) {
       console.error("No onboarding found")
       return { error: "No onboarding found" }
     }
 
-    if (user.onboarding.generationStatus === "refining") {
+    // Find the most recent onboarding record that has a characterId
+    // This supports both old single-agent and new multi-agent flows
+    const currentOnboarding = Array.isArray(user.onboarding)
+      ? user.onboarding.find((o) => o.characterId && o.generationStatus !== "completed") ||
+        user.onboarding[0]
+      : user.onboarding
+
+    if (!currentOnboarding) {
+      console.error("No valid onboarding record found")
+      return { error: "No valid onboarding record found" }
+    }
+
+    if (currentOnboarding.generationStatus === "refining") {
       console.error("Already refining, returning true but skipping")
       return { error: null }
     }
 
-    if (!user.onboarding.characterId) {
+    if (!currentOnboarding.characterId) {
       console.error("No character found for onboarding")
       return { error: "No character found for onboarding" }
     }
@@ -70,7 +82,7 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
     const agent = await db.query.agentsTable.findFirst({
       where: and(
         eq(agentsTable.userId, user.id),
-        eq(agentsTable.characterId, user.onboarding.characterId),
+        eq(agentsTable.characterId, currentOnboarding.characterId),
       ),
     })
 
@@ -81,7 +93,7 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
 
     // get the character file for generating new content
     const character = await db.query.charactersTable.findFirst({
-      where: eq(charactersTable.id, user.onboarding.characterId),
+      where: eq(charactersTable.id, currentOnboarding.characterId),
     })
 
     if (!character) {
@@ -93,7 +105,7 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
     const requestBody = {
       agentId: agent.id,
       feedbackItems: validatedData.data,
-      characterId: user.onboarding.characterId,
+      characterId: currentOnboarding.characterId,
     }
 
     // start feedback refinement
@@ -158,7 +170,7 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
         body: JSON.stringify({
           characterFile,
           n: 4,
-          typicalPostLength: user.onboarding.typicalPostLength,
+          typicalPostLength: currentOnboarding.typicalPostLength,
           agentId: agent.id,
         }),
       }),
@@ -171,7 +183,7 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
         body: JSON.stringify({
           characterFile,
           n: 6,
-          typicalReplyLength: user.onboarding.typicalReplyLength,
+          typicalReplyLength: currentOnboarding.typicalReplyLength,
           agentId: agent.id,
         }),
       }),
@@ -201,10 +213,10 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
         const generatedPosts: GeneratedPost[] = postsData.posts || []
         const generatedReplies: GeneratedReply[] = repliesData.replies || []
 
-        // Clear old display items and insert new ones
+        // Clear old display items for this specific character and insert new ones
         await db
           .delete(postFeedbackDisplayTable)
-          .where(eq(postFeedbackDisplayTable.userId, user.id))
+          .where(eq(postFeedbackDisplayTable.characterId, currentOnboarding.characterId))
 
         const newPosts = generatedPosts.map((post) => ({
           userId: user.id,
