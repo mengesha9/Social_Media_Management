@@ -19,7 +19,10 @@ import createInitialCharacterFile, {
 import refineCharacterFile from "./character-file/refine/refineCharacterFile"
 import ensureCharacterFile from "./character-file/ensureCharacterFile"
 import removeRedundancy from "./character-file/removeRedundancy"
-import { callManagerGenerateOnboardingPosts, callManagerGenerateOnboardingReplies } from "./utils/callManager"
+import {
+  callManagerGenerateOnboardingPosts,
+  callManagerGenerateOnboardingReplies,
+} from "./utils/callManager"
 import sendEmailOnCompletion from "../utils/sendEmailOnCompletion"
 import parseFiles, { GenerationStepDataWithArrayErrors } from "./data_processing/parseFiles"
 
@@ -305,26 +308,18 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
   console.log("[Generate Character File] Created character in database")
 
   // Create agent record for this character
-  // Determine primary client based on available data
-  let primaryClient: "twitter" | "linkedin" = "twitter" // default
-  const linkedinPostCount = Array.isArray(linkedinResults) ? linkedinResults.reduce((sum: number, result: any) => sum + result.selectedPosts.length, 0) : 0
-  const twitterPostCount = Array.isArray(twitterResults) ? twitterResults.reduce((sum: number, result: any) => sum + result.selectedTweets.length, 0) : 0
-  
-  if (Array.isArray(linkedinResults) && linkedinPostCount >= 5) {
-    primaryClient = "linkedin"
-    console.log(
-      `[Generate Character File] Selected LinkedIn as primary client (${linkedinPostCount} posts ≥ 5)`,
-    )
-  } else if (Array.isArray(twitterResults) && twitterPostCount >= 5) {
-    primaryClient = "twitter"
-    console.log(
-      `[Generate Character File] Selected Twitter as primary client (${twitterPostCount} tweets ≥ 5, LinkedIn: ${linkedinPostCount} posts)`,
-    )
-  } else {
-    console.log(
-      `[Generate Character File] Defaulting to Twitter client (insufficient data: LinkedIn: ${linkedinPostCount} posts, Twitter: ${twitterPostCount} tweets)`,
-    )
-  }
+  // Use the platform from the onboarding record
+  const primaryClient = user.onboarding.platform || "twitter"
+  const linkedinPostCount = Array.isArray(linkedinResults)
+    ? linkedinResults.reduce((sum: number, result: any) => sum + result.selectedPosts.length, 0)
+    : 0
+  const twitterPostCount = Array.isArray(twitterResults)
+    ? twitterResults.reduce((sum: number, result: any) => sum + result.selectedTweets.length, 0)
+    : 0
+
+  console.log(
+    `[Generate Character File] Using platform ${primaryClient} from onboarding record (LinkedIn: ${linkedinPostCount} posts, Twitter: ${twitterPostCount} tweets)`,
+  )
 
   const [agentRow] = await db
     .insert(agentsTable)
@@ -339,6 +334,17 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     .returning({ id: agentsTable.id })
   console.log(
     `[Generate Character File] Created ${primaryClient} agent ${agentRow.id} for character ${characterRow.id}`,
+  )
+
+  // Link the agent to the onboarding record
+  await db
+    .update(onboardingTable)
+    .set({
+      agentId: agentRow.id,
+    })
+    .where(eq(onboardingTable.id, user.onboarding.id))
+  console.log(
+    `[Generate Character File] Linked agent ${agentRow.id} to onboarding record ${user.onboarding.id}`,
   )
 
   // Generate sample posts and replies for user review (independent of training)
@@ -392,8 +398,8 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
   //   })
   //   .returning({ id: charactersTable.id })
 
-  // delete all existing posts and replies for the user
-  await db.delete(postFeedbackDisplayTable).where(eq(postFeedbackDisplayTable.userId, user.id))
+  // delete all existing posts and replies for this specific character
+  await db.delete(postFeedbackDisplayTable).where(eq(postFeedbackDisplayTable.characterId, characterRow.id))
 
   await new Promise((resolve) => setTimeout(resolve, 500))
 
@@ -412,16 +418,24 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
   // Only insert replies if we have any
   if (repliesForGrading.length > 0) {
     await db.insert(postFeedbackDisplayTable).values(
-      repliesForGrading.map((item: { reply: string; originalPost: string; thought: string; selectedAdjective: string; selectedTopic: string }) => ({
-        userId: user.id,
-        characterId: characterRow.id,
-        type: "reply" as const,
-        post: item.reply,
-        replyingTo: item.originalPost,
-        thought: item.thought,
-        selectedAdjective: item.selectedAdjective,
-        topic: item.selectedTopic,
-      })),
+      repliesForGrading.map(
+        (item: {
+          reply: string
+          originalPost: string
+          thought: string
+          selectedAdjective: string
+          selectedTopic: string
+        }) => ({
+          userId: user.id,
+          characterId: characterRow.id,
+          type: "reply" as const,
+          post: item.reply,
+          replyingTo: item.originalPost,
+          thought: item.thought,
+          selectedAdjective: item.selectedAdjective,
+          topic: item.selectedTopic,
+        }),
+      ),
     )
   }
 
@@ -433,8 +447,12 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
   // }
 
   // Run training loop if we have sufficient platform data (≥5 tweets or LinkedIn posts)
-  const totalTweets = Array.isArray(twitterResults) ? twitterResults.flatMap((userResult: any) => userResult.selectedTweets).length : 0
-  const totalLinkedInPosts = Array.isArray(linkedinResults) ? linkedinResults.flatMap((userResult: any) => userResult.selectedPosts).length : 0
+  const totalTweets = Array.isArray(twitterResults)
+    ? twitterResults.flatMap((userResult: any) => userResult.selectedTweets).length
+    : 0
+  const totalLinkedInPosts = Array.isArray(linkedinResults)
+    ? linkedinResults.flatMap((userResult: any) => userResult.selectedPosts).length
+    : 0
 
   console.log(
     `[Generate Character File] Twitter users: ${Array.isArray(twitterResults) ? twitterResults.length : 0}, Total tweets: ${totalTweets}`,
@@ -457,7 +475,9 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
       username: user.onboarding.linkedinUrl || "unknown",
       displayName: user.onboarding.name,
       bio: user.onboarding.shortDescription || null,
-      selectedContent: linkedinResults.flatMap((userResult: any) => userResult.selectedPosts).slice(0, 50),
+      selectedContent: linkedinResults
+        .flatMap((userResult: any) => userResult.selectedPosts)
+        .slice(0, 50),
       platform: "linkedin",
     }
     console.log(
@@ -469,7 +489,9 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
       username: user.onboarding.mainTwitterAccount || "unknown",
       displayName: user.onboarding.name,
       bio: user.onboarding.shortDescription || null,
-      selectedContent: twitterResults.flatMap((userResult: any) => userResult.selectedTweets).slice(0, 50),
+      selectedContent: twitterResults
+        .flatMap((userResult: any) => userResult.selectedTweets)
+        .slice(0, 50),
       platform: "twitter",
     }
     console.log(
@@ -482,7 +504,9 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
   }
 
   if (trainingPlatform && trainingContent) {
-    console.log(`[Generate Character File] Starting ${trainingPlatform} training loop for character refinement`)
+    console.log(
+      `[Generate Character File] Starting ${trainingPlatform} training loop for character refinement`,
+    )
     progressObject.fineTuning.data[0].progress = 0.1 // Starting training
     await updateDbProgress(progressObject, user.onboarding.id)
 

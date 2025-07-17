@@ -9,15 +9,21 @@ export async function GET() {
       return NextResponse.json({ error: "User not found" }, { status: 404 })
     }
 
+    // Handle the case where onboarding is an array
+    const onboarding = Array.isArray(data.onboarding)
+      ? data.onboarding[0] // Get the first onboarding record
+      : data.onboarding
+
+    if (!onboarding) {
+      return NextResponse.json({ error: "No onboarding data found" }, { status: 404 })
+    }
+
     return NextResponse.json({
-      status: data.onboarding.generationStatus,
-      data: data.onboarding.generationStepData as RefinementProgressObject,
+      status: onboarding.generationStatus,
+      data: onboarding.generationStepData as RefinementProgressObject,
     })
   } catch (error) {
     console.error(error)
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }

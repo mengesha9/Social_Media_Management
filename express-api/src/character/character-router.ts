@@ -124,10 +124,11 @@ router.post("/get-for-generation", async (req, res) => {
 })
 
 router.post("/create", async (req, res) => {
-  const { userId, formValues } = req.body // values have already been validated by the frontend server
+  const { userId, formValues, platform = "twitter" } = req.body // values have already been validated by the frontend server
   if (!userId || !formValues) {
     return res.status(400).json({ error: "Missing userId or formValues" })
   }
+  
   const { data: user, error: userError } = await getUserInfo(userId, {
     withOnboarding: true,
   })
@@ -137,24 +138,15 @@ router.post("/create", async (req, res) => {
     return res.status(404).json({ error: "User not found" })
   }
 
-  let newOnboarding
-  if (user.onboarding) {
-    const [newOnboardingReturned] = await db
-      .update(onboardingTable)
-      .set(formValues)
-      .where(eq(onboardingTable.userId, user.id))
-      .returning()
-    newOnboarding = newOnboardingReturned
-  } else {
-    const [newOnboardingReturned] = await db
-      .insert(onboardingTable)
-      .values({
-        ...formValues,
-        userId: user.id,
-      })
-      .returning()
-    newOnboarding = newOnboardingReturned
-  }
+  // Always create a new onboarding record for each agent
+  const [newOnboarding] = await db
+    .insert(onboardingTable)
+    .values({
+      ...formValues,
+      userId: user.id,
+      platform: platform,
+    })
+    .returning()
 
   const supabase = createClient()
 

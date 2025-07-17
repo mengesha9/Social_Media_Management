@@ -30,19 +30,27 @@ type GeneratedDisplayPost = {
 }
 
 // New function to fetch display posts (for initial curation view)
-export async function fetchDisplayPosts(type: "post" | "reply") {
+export async function fetchDisplayPosts(type: "post" | "reply", characterId?: string) {
   try {
     const { data: user, error } = await getUserInfo()
     if (error || !user) {
       return { data: null, error: "Not authenticated" }
     }
 
+    // Build the where conditions
+    const whereConditions = [
+      eq(postFeedbackDisplayTable.userId, user.id),
+      eq(postFeedbackDisplayTable.type, type),
+    ]
+
+    // If characterId is provided, filter by it to get posts for specific agent
+    if (characterId) {
+      whereConditions.push(eq(postFeedbackDisplayTable.characterId, characterId))
+    }
+
     // Fetch posts from postFeedbackDisplayTable
     const displayItems = await db.query.postFeedbackDisplayTable.findMany({
-      where: and(
-        eq(postFeedbackDisplayTable.userId, user.id),
-        eq(postFeedbackDisplayTable.type, type),
-      ),
+      where: and(...whereConditions),
     })
 
     // Transform database results into the expected format

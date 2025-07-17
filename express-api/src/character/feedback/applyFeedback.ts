@@ -860,8 +860,8 @@ export default async function applyFeedback(
     // Update progress after generation
     await updateProgress('optimization', 0.4)
 
-    // delete old display items
-    await db.delete(postFeedbackDisplayTable).where(eq(postFeedbackDisplayTable.userId, user.id))
+    // delete old display items for this specific character
+    await db.delete(postFeedbackDisplayTable).where(eq(postFeedbackDisplayTable.characterId, character.id))
 
     // Process posts and replies separately to avoid type conflicts
     const newPosts = finalPosts.map((post) => ({

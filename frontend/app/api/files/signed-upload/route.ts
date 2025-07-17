@@ -28,9 +28,7 @@ export async function POST(req: NextRequest) {
     const { data: existing } = await supabase.storage
       .from("onboarding-context")
       .list(user.onboarding.id)
-    const existingNames = new Set(
-      (existing || []).map((f) => f.name.toLowerCase())
-    )
+    const existingNames = new Set((existing || []).map((f) => f.name.toLowerCase()))
 
     const signedUrls: {
       url: string
@@ -53,7 +51,7 @@ export async function POST(req: NextRequest) {
       if (error || !data) {
         return NextResponse.json(
           { error: error?.message || "Failed to create signed url" },
-          { status: 500 }
+          { status: 500 },
         )
       }
       signedUrls.push({
