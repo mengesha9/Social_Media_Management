@@ -36,10 +36,12 @@ func (s *Scheduler) runScheduler() {
 	firefliesTicker := time.NewTicker(5 * time.Minute)   // every 5 minutes
 	crmTicker := time.NewTicker(5 * time.Minute)         // every 5 mins
 	hubspotSyncTicker := time.NewTicker(5 * time.Minute) // every 5 mins
+	trialExpirationTicker := time.NewTicker(1 * time.Hour) // check hourly for expired trials
 	defer analyticsTicker.Stop()
 	defer firefliesTicker.Stop()
 	defer crmTicker.Stop()
 	defer hubspotSyncTicker.Stop()
+	defer trialExpirationTicker.Stop()
 
 	for {
 		select {
@@ -51,6 +53,8 @@ func (s *Scheduler) runScheduler() {
 			s.triggerCRMTaskCheck()
 		case <-hubspotSyncTicker.C:
 			s.syncHubspotData()
+		case <-trialExpirationTicker.C:
+			s.checkExpiredTrials()
 		case <-s.stopChan:
 			return
 		}
@@ -166,5 +170,35 @@ func (s *Scheduler) syncHubspotData() {
 
 	if resp.StatusCode != 200 {
 		log.Printf("❌ HubSpot sync failed with status %d: %s", resp.StatusCode, bodyString)
+	}
+}
+
+func (s *Scheduler) checkExpiredTrials() {
+	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
+	endpoint := "/stripe/check-expired-trials"
+	fullUrl := baseUrl + endpoint
+
+	req, err := http.NewRequest("POST", fullUrl, nil)
+	if err != nil {
+		log.Printf("Error creating expired trials check request: %v", err)
+		return
+	}
+	req.Header.Set("X-Express-Secret", s.expressSecret)
+
+	client := &http.Client{Timeout: 5 * time.Minute}
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Printf("Error checking expired trials: %v", err)
+		return
+	}
+	defer resp.Body.Close()
+
+	bodyBytes, _ := io.ReadAll(resp.Body)
+	bodyString := string(bodyBytes)
+
+	if resp.StatusCode == 200 {
+		log.Printf("✅ Expired trials check completed: %s", bodyString)
+	} else {
+		log.Printf("❌ Expired trials check failed with status %d: %s", resp.StatusCode, bodyString)
 	}
 }

@@ -21,6 +21,10 @@ export default function PayPage() {
           headers: {
             "Content-Type": "application/json",
           },
+          body: JSON.stringify({
+            planType: "pro",  // This page is for Pro plan ($500/month)
+            billingInterval: "monthly"
+          }),
         })
 
         const data = await response.json()
@@ -45,7 +49,7 @@ export default function PayPage() {
     return (
       <div className="flex flex-grow flex-col gap-3">
         <div className="flex flex-col mb-6">
-          <h2 className="text-2xl font-medium">Upgrade to Monthly Plan</h2>
+          <h2 className="text-2xl font-medium">Upgrade to Pro Plan</h2>
           <p className="text-muted-foreground text-sm">
             Setting up your payment...
           </p>
@@ -118,9 +122,9 @@ export default function PayPage() {
       
       <Card>
         <CardHeader>
-          <CardTitle>Monthly Subscription</CardTitle>
+          <CardTitle>Pro Plan - Monthly</CardTitle>
           <CardDescription>
-            $500.00 / month - Unlock unlimited agents and premium features
+            $500.00 / month - Get 10 agents and premium features
           </CardDescription>
         </CardHeader>
         <CardContent>

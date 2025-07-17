@@ -7,7 +7,10 @@ import { headers } from "next/headers"
 import Stripe from "stripe"
 import { db, eq, usersTable } from "@squib/db"
 
-export const createTrialCheckout = async () => {
+export const createTrialCheckout = async (
+  planType: "standard" | "pro" = "pro",
+  billingInterval: "monthly" | "yearly" = "monthly",
+) => {
   const headersList = await headers()
   const APP_URL = headersList.get("X-App-Url")
 
@@ -27,7 +30,7 @@ export const createTrialCheckout = async () => {
   }
 
   // Check if user already has a paid plan
-  if (user.plan === "monthly" || user.plan === "trial") {
+  if (user.plan === "standard" || user.plan === "pro" || user.plan === "trial") {
     return { error: "You already have an active subscription" }
   }
 
@@ -51,7 +54,14 @@ export const createTrialCheckout = async () => {
       },
       line_items: [
         {
-          price: PRICE_IDS.MONTHLY,
+          price:
+            planType === "standard"
+              ? billingInterval === "yearly"
+                ? PRICE_IDS.STANDARD_YEARLY
+                : PRICE_IDS.STANDARD
+              : billingInterval === "yearly"
+                ? PRICE_IDS.PRO_YEARLY
+                : PRICE_IDS.PRO,
           quantity: 1,
         },
       ],

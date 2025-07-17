@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from "react"
 
-interface TableOfContentsProps {
+type TableOfContentsProps = {
   content: string
 }
 
-interface Heading {
+type Heading = {
   id: string
   text: string
   level: number
@@ -67,9 +67,7 @@ export function TableOfContents({ content }: TableOfContentsProps) {
 
         // Find the most visible among intersecting entries - extremely vibe coded
         const mostVisibleEntry = visibleEntries.reduce((prev, current) => {
-          return current.intersectionRatio > prev.intersectionRatio
-            ? current
-            : prev
+          return current.intersectionRatio > prev.intersectionRatio ? current : prev
         })
 
         setActiveId(mostVisibleEntry.target.id)
@@ -77,7 +75,7 @@ export function TableOfContents({ content }: TableOfContentsProps) {
       {
         rootMargin: "-100px 0px -66% 0px",
         threshold: [0, 0.25, 0.5, 0.75, 1],
-      }
+      },
     )
 
     // Observe all headings
@@ -108,8 +106,7 @@ export function TableOfContents({ content }: TableOfContentsProps) {
 
       if (isLargeScreen) {
         // Calculate position with 20px offset for large screens
-        const elementPosition =
-          element.getBoundingClientRect().top + window.scrollY
+        const elementPosition = element.getBoundingClientRect().top + window.scrollY
         const offsetPosition = elementPosition - 100
 
         window.scrollTo({

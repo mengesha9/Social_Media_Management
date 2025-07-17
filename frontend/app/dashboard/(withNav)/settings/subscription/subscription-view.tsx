@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import {
   Card,
   CardContent,
@@ -19,13 +20,14 @@ import {
 } from "@/components/ui/table"
 import { toast } from "@/utils/toast"
 import { UserInfo } from "@/types/user"
-import { createMonthlyCheckout } from "@/mutations/stripe/stripe-client"
+import { createStandardCheckout, createProCheckout, createStandardYearlyCheckout, createProYearlyCheckout } from "@/mutations/stripe/stripe-client"
 import { renewUserPlan } from "@/mutations/stripe/renewUserPlan"
 import { suspendUserPlan } from "@/mutations/stripe/suspendUserPlan"
 import { getSubscriptionInfo } from "@/fetches/user/getSubscriptionInfo"
 import { Download } from "lucide-react"
 import Stripe from "stripe"
 import { VisaIcon, MastercardIcon, AmexIcon, DiscoverIcon, GenericCardIcon } from "./payment-icons"
+import { cn } from "@/utils/ui/utils"
 
 interface SubscriptionViewProps {
   user: UserInfo
@@ -38,6 +40,7 @@ interface SubscriptionInfo {
   cancelAt: number | null
   invoices: Stripe.Invoice[]
   charges: Stripe.Charge[]
+  trialEnd?: number | null
 }
 
 export default function SubscriptionView({ user }: SubscriptionViewProps) {
@@ -48,18 +51,22 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
   const [subscriptionInfo, setSubscriptionInfo] =
     useState<SubscriptionInfo | null>(null)
   const [isLoadingSubscription, setIsLoadingSubscription] = useState(true)
+  const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("yearly")
 
   useEffect(() => {
     const fetchSubscriptionInfo = async () => {
-      if (user.plan !== "free") {
+      if (user.plan !== "free" && user.stripeCustomerId) {
         setIsLoadingSubscription(true)
         const { data, error } = await getSubscriptionInfo()
         if (error) {
-          toast({
-            title: "Error",
-            description: "Could not load subscription details.",
-            variant: "destructive",
-          })
+          // Only show error if not on trial plan without Stripe subscription
+          if (user.plan !== "trial") {
+            toast({
+              title: "Error",
+              description: "Could not load subscription details.",
+              variant: "destructive",
+            })
+          }
         } else if (data) {
           setSubscriptionInfo(data)
         }
@@ -70,12 +77,18 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
     }
 
     fetchSubscriptionInfo()
-  }, [user.plan])
+  }, [user.plan, user.stripeCustomerId])
 
-  const handleStripeCheckout = async () => {
+  const handleStripeCheckout = async (planType: "STANDARD" | "PRO") => {
     try {
       setIsCheckoutLoading(true)
-      const { error } = await createMonthlyCheckout(
+      let checkoutFn
+      if (billingInterval === "yearly") {
+        checkoutFn = planType === "STANDARD" ? createStandardYearlyCheckout : createProYearlyCheckout
+      } else {
+        checkoutFn = planType === "STANDARD" ? createStandardCheckout : createProCheckout
+      }
+      const { error } = await checkoutFn(
         "/dashboard/settings/subscription/success"
       )
       if (error) {
@@ -145,14 +158,34 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
     setIsRenewingSubscription(false)
   }
 
-  const getSubscriptionType = (plan: Stripe.Plan | null) => {
-    if (!plan) return "Monthly"
+  const getSubscriptionType = (invoice: Stripe.Invoice) => {
+    // Check invoice metadata or description for plan type
+    const lineItem = invoice.lines?.data?.[0]
+    const description = lineItem?.description?.toLowerCase() || ''
+    const priceId = lineItem?.price?.id || ''
+    
+    // Check for trial
+    if (invoice.total === 0 && description.includes('trial')) {
+      return "Free Trial"
+    }
+    
+    // Check for specific plan types based on description or price
+    if (description.includes('pro') || priceId.includes('pro')) {
+      return "Pro Plan"
+    }
+    if (description.includes('standard') || priceId.includes('standard')) {
+      return "Standard Plan"
+    }
+    
+    // Default to monthly if can't determine
+    const plan = lineItem?.plan
+    if (!plan) return "Subscription"
     const interval = plan.interval || "month"
     const intervalCount = plan.interval_count || 1
     if (intervalCount === 1) {
-      return interval.charAt(0).toUpperCase() + interval.slice(1)
+      return interval.charAt(0).toUpperCase() + interval.slice(1) + " Plan"
     }
-    return `${intervalCount} ${interval}s`
+    return `${intervalCount} ${interval}s Plan`
   }
 
   const formatAmount = (amount: number, currency: string = 'usd') => {
@@ -162,8 +195,16 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
     }).format(amount / 100)
   }
 
-  const getPaymentMethod = (charge: Stripe.Charge | undefined) => {
-    if (!charge?.payment_method_details?.card) return "N/A"
+  const getPaymentMethod = (charge: Stripe.Charge | undefined, invoice: Stripe.Invoice) => {
+    // Check if this is a trial invoice (zero amount)
+    if (invoice.total === 0) {
+      return <span className="text-sm text-muted-foreground">Trial (No charge)</span>
+    }
+    
+    if (!charge?.payment_method_details?.card) {
+      return <span className="text-sm text-muted-foreground">Processing...</span>
+    }
+    
     const card = charge.payment_method_details.card
     
     const getCardIcon = (brand: string) => {
@@ -214,35 +255,123 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="text-muted-foreground text-sm">
-            Upgrade to monthly plan to unlock additional features and agents.
+            Upgrade to unlock additional features and agents.
           </div>
-          <Button
-            loading={isCheckoutLoading}
-            onClick={handleStripeCheckout}
-            className="w-full"
-          >
-            Upgrade to Monthly Plan
-          </Button>
+          
+          <div className="flex justify-center mb-4">
+            <div className="inline-flex rounded-lg bg-muted p-1">
+              <button
+                onClick={() => setBillingInterval("monthly")}
+                className={cn(
+                  "px-4 py-2 rounded-md text-sm font-medium transition-all",
+                  billingInterval === "monthly"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                Monthly
+              </button>
+              <button
+                onClick={() => setBillingInterval("yearly")}
+                className={cn(
+                  "px-4 py-2 rounded-md text-sm font-medium transition-all",
+                  billingInterval === "yearly"
+                    ? "bg-background text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                Yearly
+                <Badge variant="secondary" className="ml-2 -my-1">Save 20%</Badge>
+              </button>
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="border rounded-lg p-4 space-y-3">
+              <h4 className="font-semibold">Standard Plan</h4>
+              <p className="text-sm text-muted-foreground">Up to 5 agents</p>
+              <p className="text-2xl font-bold">
+                {billingInterval === "monthly" ? "$250" : "$2,400"}
+                <span className="text-sm font-normal text-muted-foreground">/{billingInterval === "monthly" ? "month" : "year"}</span>
+              </p>
+              {billingInterval === "yearly" && (
+                <p className="text-sm text-green-600">Save $600/year</p>
+              )}
+              <Button
+                loading={isCheckoutLoading}
+                onClick={() => handleStripeCheckout("STANDARD")}
+                className="w-full"
+                variant="outline"
+              >
+                Upgrade to Standard
+              </Button>
+            </div>
+            <div className="border rounded-lg p-4 space-y-3">
+              <h4 className="font-semibold">Pro Plan</h4>
+              <p className="text-sm text-muted-foreground">Up to 10 agents</p>
+              <p className="text-2xl font-bold">
+                {billingInterval === "monthly" ? "$500" : "$4,800"}
+                <span className="text-sm font-normal text-muted-foreground">/{billingInterval === "monthly" ? "month" : "year"}</span>
+              </p>
+              {billingInterval === "yearly" && (
+                <p className="text-sm text-green-600">Save $1,200/year</p>
+              )}
+              <Button
+                loading={isCheckoutLoading}
+                onClick={() => handleStripeCheckout("PRO")}
+                className="w-full"
+              >
+                Upgrade to Pro
+              </Button>
+            </div>
+          </div>
         </CardContent>
       </Card>
     )
   }
 
   const isCancelled = subscriptionInfo?.cancelAtPeriodEnd
+  const isTrialing = subscriptionInfo?.status === "trialing" || user.plan === "trial"
 
   const periodEndDate = subscriptionInfo?.currentPeriodEnd
     ? new Date(subscriptionInfo.currentPeriodEnd * 1000).toLocaleDateString()
+    : user.trialEndsAt
+    ? new Date(user.trialEndsAt).toLocaleDateString()
     : ""
+
+  const getPlanDisplayName = () => {
+    if (isTrialing) return "Free Trial"
+    if (user.plan === "standard") return "Standard Plan"
+    if (user.plan === "pro") return "Pro Plan"
+    return "Monthly Plan"
+  }
+
+  const handlePlanChange = async (newPlan: "STANDARD" | "PRO") => {
+    // If user is on a paid plan, they need to change their subscription
+    if (user.plan === "standard" || user.plan === "pro") {
+      // TODO: Implement plan change logic
+      toast({
+        title: "Plan Change",
+        description: "Please contact support to change your plan.",
+        variant: "default",
+      })
+    } else {
+      // Otherwise, redirect to checkout
+      await handleStripeCheckout(newPlan)
+    }
+  }
 
   return (
     <div>
       <Card>
         <CardHeader>
-          <CardTitle>Monthly Plan</CardTitle>
+          <CardTitle>{getPlanDisplayName()}</CardTitle>
           <CardDescription>
-            {isCancelled 
+            {isTrialing
+              ? `Your free trial gives you access to ${user.agentLimit} agents and ends on ${periodEndDate}.`
+              : isCancelled 
               ? "Your subscription has been cancelled and will expire at the end of your current billing period."
-              : "You're currently subscribed to the monthly plan."
+              : `You're currently subscribed to the ${user.plan} plan with access to ${user.agentLimit} agents.`
             }
           </CardDescription>
         </CardHeader>
@@ -251,14 +380,16 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
             <div className="space-y-2">
               <h4 className="text-sm font-medium">Plan Details</h4>
               <div className="text-muted-foreground text-sm">
-                <div>Plan: Monthly Subscription</div>
+                <div>Plan: {getPlanDisplayName()}</div>
+                <div>Agent Limit: {user.agentLimit}</div>
+                <div>Billing: {user.billingInterval === "yearly" ? "Yearly" : "Monthly"}</div>
                 {isLoadingSubscription ? (
                   <div>Status: Loading...</div>
                 ) : (
                   <>
-                    <div>Status: {subscriptionInfo?.status ?? "Active"}</div>
-                    {isCancelled && periodEndDate && (
-                      <div>Expires on: {periodEndDate}</div>
+                    <div>Status: {isTrialing ? "Trial" : (subscriptionInfo?.status ?? "Active")}</div>
+                    {(isCancelled || isTrialing) && periodEndDate && (
+                      <div>{isTrialing ? "Trial ends" : "Expires"} on: {periodEndDate}</div>
                     )}
                   </>
                 )}
@@ -277,7 +408,79 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
           </div>
 
           <div className="border-t pt-4">
-            {isCancelled ? (
+            {isTrialing ? (
+              <div className="space-y-4">
+                <div className="flex justify-center mb-4">
+                  <div className="inline-flex rounded-lg bg-muted p-1">
+                    <button
+                      onClick={() => setBillingInterval("monthly")}
+                      className={cn(
+                        "px-4 py-2 rounded-md text-sm font-medium transition-all",
+                        billingInterval === "monthly"
+                          ? "bg-background text-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      Monthly
+                    </button>
+                    <button
+                      onClick={() => setBillingInterval("yearly")}
+                      className={cn(
+                        "px-4 py-2 rounded-md text-sm font-medium transition-all",
+                        billingInterval === "yearly"
+                          ? "bg-background text-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      Yearly
+                      <Badge variant="secondary" className="ml-2 -my-1">Save 20%</Badge>
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="border rounded-lg p-4 space-y-3">
+                    <h4 className="font-semibold">Standard Plan</h4>
+                    <p className="text-sm text-muted-foreground">Up to 5 agents</p>
+                    <p className="text-2xl font-bold">
+                      {billingInterval === "monthly" ? "$250" : "$2,400"}
+                      <span className="text-sm font-normal text-muted-foreground">/{billingInterval === "monthly" ? "month" : "year"}</span>
+                    </p>
+                    {billingInterval === "yearly" && (
+                      <p className="text-sm text-green-600">Save $600/year</p>
+                    )}
+                    <Button
+                      loading={isCheckoutLoading}
+                      onClick={() => handleStripeCheckout("STANDARD")}
+                      className="w-full"
+                      variant="outline"
+                    >
+                      Upgrade to Standard
+                    </Button>
+                  </div>
+                  <div className="border rounded-lg p-4 space-y-3">
+                    <h4 className="font-semibold">Pro Plan</h4>
+                    <p className="text-sm text-muted-foreground">Up to 10 agents</p>
+                    <p className="text-2xl font-bold">
+                      {billingInterval === "monthly" ? "$500" : "$4,800"}
+                      <span className="text-sm font-normal text-muted-foreground">/{billingInterval === "monthly" ? "month" : "year"}</span>
+                    </p>
+                    {billingInterval === "yearly" && (
+                      <p className="text-sm text-green-600">Save $1,200/year</p>
+                    )}
+                    <Button
+                      loading={isCheckoutLoading}
+                      onClick={() => handleStripeCheckout("PRO")}
+                      className="w-full"
+                    >
+                      Upgrade to Pro
+                    </Button>
+                  </div>
+                </div>
+                <p className="text-muted-foreground text-xs text-center">
+                  Your trial ends on {periodEndDate}. Upgrade anytime to keep your agents.
+                </p>
+              </div>
+            ) : isCancelled ? (
               <div className="space-y-3">
                 <Button
                   onClick={handleRenewSubscription}
@@ -291,7 +494,43 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                 </p>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-4">
+                {/* Show plan change options for paid users */}
+                {(user.plan === "standard" || user.plan === "pro") && !isLoadingSubscription && (
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-medium">Change Plan</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {user.plan === "standard" && (
+                        <div className="border rounded-lg p-3 space-y-2">
+                          <h5 className="font-medium text-sm">Upgrade to Pro</h5>
+                          <p className="text-xs text-muted-foreground">Get up to 10 agents</p>
+                          <Button
+                            onClick={() => handlePlanChange("PRO")}
+                            size="sm"
+                            className="w-full"
+                          >
+                            Upgrade to Pro
+                          </Button>
+                        </div>
+                      )}
+                      {user.plan === "pro" && (
+                        <div className="border rounded-lg p-3 space-y-2">
+                          <h5 className="font-medium text-sm">Downgrade to Standard</h5>
+                          <p className="text-xs text-muted-foreground">Limited to 5 agents</p>
+                          <Button
+                            onClick={() => handlePlanChange("STANDARD")}
+                            variant="outline"
+                            size="sm"
+                            className="w-full"
+                          >
+                            Downgrade to Standard
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+                
                 <Button
                   onClick={handleCancelSubscription}
                   loading={isCancellingSubscription || isLoadingSubscription}
@@ -334,8 +573,6 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
               ) : subscriptionInfo?.invoices && subscriptionInfo.invoices.length > 0 ? (
                 subscriptionInfo.invoices.map((invoice) => {
                   const charge = subscriptionInfo.charges?.find(c => c.invoice === invoice.id)
-                  const lineItem = invoice.lines?.data?.[0]
-                  const plan = lineItem?.plan
                   
                   return (
                     <TableRow key={invoice.id}>
@@ -343,13 +580,13 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                         {new Date(invoice.created * 1000).toLocaleDateString()}
                       </TableCell>
                       <TableCell>
-                        {getSubscriptionType(plan)}
+                        {getSubscriptionType(invoice)}
                       </TableCell>
                       <TableCell>
                         {formatAmount(invoice.total, invoice.currency)}
                       </TableCell>
                       <TableCell>
-                        {getPaymentMethod(charge)}
+                        {getPaymentMethod(charge, invoice)}
                       </TableCell>
                       <TableCell>
                         <Button

@@ -1,0 +1,1 @@
+ALTER TABLE "agents"."agents" ADD COLUMN "status_reason" text;

@@ -70,49 +70,49 @@ export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
   return (
     <div className="flex flex-col gap-2 rounded-lg border p-4">
       <div className="flex items-center gap-2">
-        {error.severity === "error" && (
+        {error.level === "error" && (
           <div className="bg-destructive-background border-destructive-border size-5 rounded-full border" />
         )}
-        {error.severity === "warning" && (
+        {error.level === "warn" && (
           <div className="bg-warning-background border-warning-border size-5 rounded-full border" />
         )}
-        {error.severity === "info" && (
+        {error.level === "info" && (
           <div className="bg-muted-background border-muted-border size-5 rounded-full border" />
         )}
-        <span className="font-medium">{getTitle(error.data.type)}</span>
+        <span className="font-medium">{getTitle(error.data.data?.type as any)}</span>
       </div>
-      <p className="text-muted-foreground text-sm">{getDescription(error.data.type)}</p>
-      {(error.data.type === "like" || error.data.type === "repost") && (
+      <p className="text-muted-foreground text-sm">{getDescription(error.data.data?.type as any)}</p>
+      {(error.data.data?.type === "like" || error.data.data?.type === "repost") && (
         <div className="bg-muted/50 border-border/75 rounded-md border p-2">
-          <p className="text-muted-foreground text-sm">{error.data.originalContent}</p>
+          <p className="text-muted-foreground text-sm">{error.data.data?.originalContent}</p>
         </div>
       )}
-      {error.data.type === "post" && (
+      {error.data.data?.type === "post" && (
         <div className="bg-muted/50 border-border/75 rounded-md border p-2">
-          <p className="text-muted-foreground text-sm">{error.data.content}</p>
+          <p className="text-muted-foreground text-sm">{error.data.data?.content}</p>
         </div>
       )}
-      {error.data.type === "reply" && (
+      {error.data.data?.type === "reply" && (
         <div className="flex flex-col">
           <span className="text-muted-foreground text-medium text-sm">Replying to..</span>
           <div className="bg-muted/50 border-border/75 rounded-md border p-2">
-            <p className="text-muted-foreground text-sm">{error.data.originalContent}</p>
+            <p className="text-muted-foreground text-sm">{error.data.data?.originalContent}</p>
           </div>
           <span className="text-muted-foreground text-medium text-sm">With...</span>
           <div className="bg-muted/50 border-border/75 rounded-md border p-2">
-            <p className="text-muted-foreground text-sm">{error.data.replyContent}</p>
+            <p className="text-muted-foreground text-sm">{error.data.data?.replyContent}</p>
           </div>
         </div>
       )}
-      {error.data.type === "quote" && (
+      {error.data.data?.type === "quote" && (
         <div className="flex flex-col">
           <span className="text-muted-foreground text-medium text-sm">Quoting..</span>
           <div className="bg-muted/50 border-border/75 rounded-md border p-2">
-            <p className="text-muted-foreground text-sm">{error.data.originalContent}</p>
+            <p className="text-muted-foreground text-sm">{error.data.data?.originalContent}</p>
           </div>
           <span className="text-muted-foreground text-medium text-sm">Saying...</span>
           <div className="bg-muted/50 border-border/75 rounded-md border p-2">
-            <p className="text-muted-foreground text-sm">{error.data.quoteContent}</p>
+            <p className="text-muted-foreground text-sm">{error.data.data?.quoteContent}</p>
           </div>
         </div>
       )}
@@ -130,7 +130,7 @@ export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
           }}
           loading={isDeleting}
         >
-          Clear {error.severity === "info" ? "message" : error.severity}
+          Clear {error.level === "info" ? "message" : error.level}
         </Button>
       </div>
     </div>

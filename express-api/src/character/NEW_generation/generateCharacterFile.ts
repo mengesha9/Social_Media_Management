@@ -305,6 +305,23 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     .returning({ id: charactersTable.id })
   console.log("[Generate Character File] Created character in database")
 
+  // Check agent limit before creating agent
+  const existingAgents = await db.query.agents.findMany({
+    where: eq(agentsTable.userId, user.id),
+  })
+  
+  console.log(`[Generate Character File] User ${user.id} has ${existingAgents.length} agents, limit is ${user.agentLimit}`)
+  
+  if (existingAgents.length >= user.agentLimit) {
+    console.error(`[Generate Character File] User ${user.id} has reached agent limit (${user.agentLimit})`)
+    // Delete the character we just created since we can't create an agent for it
+    await db.delete(charactersTable).where(eq(charactersTable.id, characterRow.id))
+    return { 
+      data: null, 
+      error: `You have reached your agent limit of ${user.agentLimit}. Please upgrade your plan to create more agents.` 
+    }
+  }
+
   // Create agent record for this character
   const [agentRow] = await db
     .insert(agentsTable)

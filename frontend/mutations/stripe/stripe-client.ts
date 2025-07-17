@@ -4,13 +4,17 @@ import { toast } from "@/utils/toast"
 import { createSubscriptionCheckout } from "./stripe-server"
 import { loadStripe } from "@stripe/stripe-js"
 
-export const createMonthlyCheckout = async (
+type PlanType = "STANDARD" | "PRO" | "STANDARD_YEARLY" | "PRO_YEARLY"
+type BillingInterval = "monthly" | "yearly"
+
+const createCheckout = async (
+  planType: PlanType,
   redirectBase = "/onboarding/checkout/success",
   rejectBase = "/dashboard/agents",
 ) => {
   try {
     const { data, error } = JSON.parse(
-      await createSubscriptionCheckout("MONTHLY", redirectBase, rejectBase),
+      await createSubscriptionCheckout(planType, redirectBase, rejectBase),
     )
     if (error || !data) {
       console.error("Failed to create stripe checkout session: ", error)
@@ -59,4 +63,42 @@ export const createMonthlyCheckout = async (
     })
     return { data: null, error: "Failed to checkout" }
   }
+}
+
+// Export specific checkout functions for each plan
+export const createStandardCheckout = async (
+  redirectBase = "/onboarding/checkout/success",
+  rejectBase = "/dashboard/agents",
+) => {
+  return createCheckout("STANDARD", redirectBase, rejectBase)
+}
+
+export const createProCheckout = async (
+  redirectBase = "/onboarding/checkout/success",
+  rejectBase = "/dashboard/agents",
+) => {
+  return createCheckout("PRO", redirectBase, rejectBase)
+}
+
+export const createStandardYearlyCheckout = async (
+  redirectBase = "/onboarding/checkout/success",
+  rejectBase = "/dashboard/agents",
+) => {
+  return createCheckout("STANDARD_YEARLY", redirectBase, rejectBase)
+}
+
+export const createProYearlyCheckout = async (
+  redirectBase = "/onboarding/checkout/success",
+  rejectBase = "/dashboard/agents",
+) => {
+  return createCheckout("PRO_YEARLY", redirectBase, rejectBase)
+}
+
+// Legacy function for backward compatibility
+export const createMonthlyCheckout = async (
+  redirectBase = "/onboarding/checkout/success",
+  rejectBase = "/dashboard/agents",
+) => {
+  // Default to PRO plan for legacy monthly subscriptions
+  return createCheckout("PRO", redirectBase, rejectBase)
 }

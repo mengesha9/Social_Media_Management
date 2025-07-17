@@ -2,23 +2,27 @@
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Loader2, Rocket, CheckCircle } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
+import { Loader2, Rocket, CheckCircle, X, Sparkles, Zap, Image, Calendar, Users, Brain, Building, Shield, Palette, HeadphonesIcon } from "lucide-react"
 import { toast } from "@/utils/toast"
 import { useState } from "react"
 import { createTrialCheckout } from "@/mutations/stripe/createTrialCheckout"
 import { UserInfo } from "@/types/user"
+import { cn } from "@/utils/ui/utils"
 
 interface AgentTrialCheckoutProps {
   user: UserInfo
 }
 
 export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
-  const [isLoading, setIsLoading] = useState(false)
+  const [isLoading, setIsLoading] = useState<"standard" | "pro" | "agency" | null>(null)
+  const [selectedPlan, setSelectedPlan] = useState<"standard" | "pro" | "agency">("pro")
+  const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("yearly")
 
-  const handleTrialCheckout = async () => {
+  const handleTrialCheckout = async (planType: "standard" | "pro") => {
     try {
-      setIsLoading(true)
-      const { data, error } = await createTrialCheckout()
+      setIsLoading(planType)
+      const { data, error } = await createTrialCheckout(planType, billingInterval)
 
       if (error) {
         toast({
@@ -41,63 +45,244 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
         variant: "destructive",
       })
     } finally {
-      setIsLoading(false)
+      setIsLoading(null)
     }
   }
 
+  const plans = [
+    {
+      id: "standard",
+      name: "Standard",
+      price: billingInterval === "monthly" ? "$250" : "$2,400",
+      yearlyPrice: "$2,400",
+      monthlyPrice: "$250",
+      description: "Perfect for getting started with AI automation",
+      features: [
+        { text: "1 Platform", included: true, icon: Rocket },
+        { text: "Limited Actions", included: true, icon: Zap },
+        { text: "5 Images/month", included: true, icon: Image },
+        { text: "Digital Twin with RL", included: true, icon: Brain },
+        { text: "Full Twin Customization", included: true, icon: Sparkles },
+        { text: "Email Support", included: true, icon: HeadphonesIcon },
+        { text: "AI Scheduling", included: false, icon: Calendar },
+        { text: "Action Customization", included: false, icon: Zap },
+        { text: "Slack Connect", included: false, icon: Users },
+        { text: "Additional Agents", included: false, icon: Users },
+      ],
+    },
+    {
+      id: "pro",
+      name: "Pro",
+      price: billingInterval === "monthly" ? "$500" : "$4,800",
+      yearlyPrice: "$4,800",
+      monthlyPrice: "$500",
+      badge: "Most Popular",
+      description: "Complete automation solution for professionals",
+      features: [
+        { text: "1 Platform", included: true, icon: Rocket },
+        { text: "Unlimited Actions", included: true, icon: Zap },
+        { text: "Unlimited Images", included: true, icon: Image },
+        { text: "Digital Twin with RL", included: true, icon: Brain },
+        { text: "Full Twin Customization", included: true, icon: Sparkles },
+        { text: "AI Scheduling", included: true, icon: Calendar },
+        { text: "Hands-off Mode", included: true, icon: Sparkles },
+        { text: "Slack Connect", included: true, icon: Users },
+        { text: "Additional Agents ($350/ea)", included: true, icon: Users },
+      ],
+    },
+    {
+      id: "agency",
+      name: "Agency",
+      price: "Custom",
+      badge: "Enterprise",
+      description: "White-label solution for agencies and enterprises",
+      features: [
+        { text: "Everything in Pro", included: true, icon: Sparkles },
+        { text: "Unlimited Platforms", included: true, icon: Rocket },
+        { text: "Uncapped Agents", included: true, icon: Users },
+        { text: "Admin Dashboard", included: true, icon: Shield },
+        { text: "White Labeling", included: true, icon: Palette },
+        { text: "Slack Priority Support", included: true, icon: HeadphonesIcon },
+        { text: "Custom Integrations", included: true, icon: Building },
+        { text: "Dedicated Account Manager", included: true, icon: Users },
+        { text: "SLA Guarantees", included: true, icon: Shield },
+      ],
+    },
+  ]
+
   return (
-    <Card className="w-full">
-      <CardHeader className="text-center">
-        <div className="bg-primary/10 mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full">
-          <Rocket className="text-primary h-6 w-6" />
-        </div>
-        <CardTitle className="text-xl">Start Your 3-Day Free Trial</CardTitle>
-        <CardDescription>
-          Get full access to your AI agent for 3 days, then $49/month. Cancel anytime.
-        </CardDescription>
-      </CardHeader>
+    <div className="w-full space-y-4 sm:space-y-6 px-4 sm:px-0">
+      <div className="text-center">
+        <h2 className="text-2xl sm:text-3xl font-bold">Choose Your Plan</h2>
+      </div>
 
-      <CardContent className="space-y-6">
-        <div className="space-y-3">
-          <div className="flex items-center gap-3">
-            <CheckCircle className="h-5 w-5 text-green-500" />
-            <span className="text-sm">Full AI agent functionality</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <CheckCircle className="h-5 w-5 text-green-500" />
-            <span className="text-sm">Unlimited posts and interactions</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <CheckCircle className="h-5 w-5 text-green-500" />
-            <span className="text-sm">Real-time analytics dashboard</span>
-          </div>
-          <div className="flex items-center gap-3">
-            <CheckCircle className="h-5 w-5 text-green-500" />
-            <span className="text-sm">Cancel anytime during trial</span>
-          </div>
-        </div>
-
-        <div className="border-t pt-4">
-          <div className="text-muted-foreground mb-4 text-center text-sm">
-            No charges for 3 days. After trial: $49/month
-          </div>
-
-          <Button onClick={handleTrialCheckout} disabled={isLoading} className="w-full" size="lg">
-            {isLoading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Processing...
-              </>
-            ) : (
-              "Start Free Trial"
+      <div className="flex justify-center mb-6">
+        <div className="inline-flex rounded-lg bg-muted p-1">
+          <button
+            onClick={() => setBillingInterval("monthly")}
+            className={cn(
+              "px-4 py-2 rounded-md text-sm font-medium transition-all",
+              billingInterval === "monthly"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
             )}
-          </Button>
+          >
+            Monthly
+          </button>
+          <button
+            onClick={() => setBillingInterval("yearly")}
+            className={cn(
+              "px-4 py-2 rounded-md text-sm font-medium transition-all",
+              billingInterval === "yearly"
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            Yearly
+            <Badge variant="secondary" className="ml-2 -my-1">Save 20%</Badge>
+          </button>
         </div>
+      </div>
 
-        <div className="text-muted-foreground text-center text-xs">
-          By starting your trial, you agree to our Terms of Service and Privacy Policy.
+      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
+        {plans.map((plan) => (
+          <Card
+            key={plan.id}
+            className={cn(
+              "relative cursor-pointer transition-all",
+              selectedPlan === plan.id && "ring-2 ring-primary",
+              plan.id === "pro" && "border-primary",
+              plan.id === "agency" && "border-gradient-to-r from-purple-500 to-pink-500"
+            )}
+            onClick={() => setSelectedPlan(plan.id as "standard" | "pro" | "agency")}
+          >
+            {plan.badge && (
+              <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 transform">
+                {plan.badge}
+              </Badge>
+            )}
+            
+            <CardHeader className="p-4 sm:p-6">
+              <CardTitle className="text-xl sm:text-2xl">{plan.name}</CardTitle>
+              <CardDescription className="text-sm sm:text-base">{plan.description}</CardDescription>
+              <div className="mt-3 sm:mt-4">
+                <span className="text-3xl sm:text-4xl font-bold">{plan.price}</span>
+                <span className="text-muted-foreground text-sm sm:text-base">/{billingInterval === "monthly" ? "month" : "year"}</span>
+                {billingInterval === "yearly" && plan.id !== "agency" && (
+                  <div className="text-sm text-muted-foreground mt-1">
+                    <span className="line-through">{plan.monthlyPrice} × 12</span>
+                    <span className="text-green-600 ml-2">Save $600/year</span>
+                  </div>
+                )}
+              </div>
+            </CardHeader>
+
+            <CardContent className="space-y-4 px-4 sm:px-6 pt-0 pb-3 sm:pb-4">
+              <div className="space-y-2">
+                {plan.features.map((feature, idx) => (
+                  <div key={idx} className="flex items-center gap-2 sm:gap-3">
+                    {feature.included ? (
+                      <CheckCircle className="h-4 w-4 sm:h-5 sm:w-5 text-green-500 flex-shrink-0" />
+                    ) : (
+                      <X className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground flex-shrink-0" />
+                    )}
+                    <span className={cn(
+                      "text-xs sm:text-sm",
+                      !feature.included && "text-muted-foreground"
+                    )}>
+                      {feature.text}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-2">
+                {plan.id === "agency" ? (
+                <Button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    window.open("https://cal.com/team/squib/agency", "_blank")
+                  }}
+                  disabled={isLoading !== null}
+                  className="w-full"
+                  size="lg"
+                  variant="outline"
+                >
+                  Contact Sales
+                </Button>
+              ) : (
+                <Button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    handleTrialCheckout(plan.id as "standard" | "pro")
+                  }}
+                  disabled={isLoading !== null}
+                  className="w-full"
+                  size="lg"
+                  variant={plan.id === "pro" ? "primary" : "outline"}
+                >
+                  {isLoading === plan.id ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Processing...
+                    </>
+                  ) : (
+                    "Start 3-Day Free Trial"
+                  )}
+                </Button>
+              )}
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      <div className="rounded-lg bg-muted/50 p-4">
+        <h3 className="mb-3 sm:mb-4 text-center text-base sm:text-lg font-semibold">What's Included in All Plans</h3>
+        <div className="flex justify-center">
+          <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 max-w-4xl">
+            <div className="flex items-start gap-3">
+              <Brain className="h-4 w-4 sm:h-5 sm:w-5 text-primary mt-0.5 flex-shrink-0" />
+              <div>
+                <p className="font-medium text-sm sm:text-base">Digital Twin Technology</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Proprietary reinforcement learning that creates your authentic AI persona
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3">
+              <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 text-primary mt-0.5 flex-shrink-0" />
+              <div>
+                <p className="font-medium text-sm sm:text-base">Full Customization</p>
+                <p className="text-xs sm:text-sm text-muted-foreground">
+                  Complete control over your digital twin's personality and behavior
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
-      </CardContent>
-    </Card>
+      </div>
+
+      <div className="text-muted-foreground text-center text-xs">
+        By starting your trial, you agree to our{" "}
+        <a 
+          href="https://www.heysquib.com/terms" 
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-2 hover:text-foreground"
+        >
+          Terms of Service
+        </a>{" "}
+        and{" "}
+        <a 
+          href="https://www.heysquib.com/privacy" 
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline underline-offset-2 hover:text-foreground"
+        >
+          Privacy Policy
+        </a>.
+      </div>
+    </div>
   )
 }

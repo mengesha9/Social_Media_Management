@@ -24,26 +24,39 @@ export const renewUserPlan = async () => {
   }
 
   try {
-    const subscriptions = await stripe.subscriptions.list({
+    // Get all subscriptions including canceled ones
+    const allSubscriptions = await stripe.subscriptions.list({
       customer: user.stripeCustomerId,
-      status: "active",
-      limit: 1,
+      limit: 10,
     })
 
-    if (subscriptions.data.length === 0) {
-      return { error: "No active subscription found to renew." }
+    // Find subscription that's either active, trialing, or set to cancel at period end
+    const subscription = allSubscriptions.data.find(
+      sub => (sub.status === "active" || sub.status === "trialing") || 
+             (sub.cancel_at_period_end && sub.status !== "incomplete" && sub.status !== "incomplete_expired")
+    )
+
+    if (!subscription) {
+      return { error: "No subscription found to renew." }
     }
 
-    const activeSubscription = subscriptions.data[0]
-
     const renewedSubscription = await stripe.subscriptions.update(
-      activeSubscription.id,
+      subscription.id,
       {
         cancel_at_period_end: false,
       }
     )
 
-    return { data: renewedSubscription, error: null }
+    // Return only serializable data
+    return { 
+      data: {
+        id: renewedSubscription.id,
+        status: renewedSubscription.status,
+        cancelAtPeriodEnd: renewedSubscription.cancel_at_period_end,
+        currentPeriodEnd: renewedSubscription.current_period_end,
+      }, 
+      error: null 
+    }
   } catch (error) {
     console.error("Stripe subscription renewal failed:", error)
     return {

@@ -23,18 +23,27 @@ export const suspendUserPlan = async () => {
     return { error: "User does not have an active subscription to cancel." }
   }
 
+  if (!user.stripeCustomerId) {
+    return { error: "No Stripe customer ID found." }
+  }
+
   try {
-    const subscriptions = await stripe.subscriptions.list({
+    // Get all subscriptions including trialing ones
+    const allSubscriptions = await stripe.subscriptions.list({
       customer: user.stripeCustomerId,
-      status: "active",
-      limit: 1,
+      limit: 10,
     })
 
-    if (subscriptions.data.length === 0) {
+    // Filter for active or trialing subscriptions
+    const activeSubscriptions = allSubscriptions.data.filter(
+      sub => sub.status === "active" || sub.status === "trialing"
+    )
+
+    if (activeSubscriptions.length === 0) {
       return { error: "No active subscription found to cancel." }
     }
 
-    const activeSubscription = subscriptions.data[0]
+    const activeSubscription = activeSubscriptions[0]
 
     const cancelledSubscription = await stripe.subscriptions.update(
       activeSubscription.id,
