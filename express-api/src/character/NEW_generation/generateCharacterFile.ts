@@ -306,7 +306,7 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
   console.log("[Generate Character File] Created character in database")
 
   // Check agent limit before creating agent
-  const existingAgents = await db.query.agents.findMany({
+  const existingAgents = await db.query.agentsTable.findMany({
     where: eq(agentsTable.userId, user.id),
   })
   
