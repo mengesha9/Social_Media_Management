@@ -26,7 +26,6 @@ export async function startTrainingNewCharacter(
     }
 
     // now we are going to kick off the refinement job
-
     const createCharacterResponse = await fetchWithAuthServer(
       CREATE_NEW_CHARACTER_URL,
       {

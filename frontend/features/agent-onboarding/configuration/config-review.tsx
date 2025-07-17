@@ -8,6 +8,7 @@ import { Separator } from "@/components/ui/separator"
 import { toast } from "@/utils/toast"
 import { useRouter } from "next/navigation"
 import { finishOnboarding } from "@/mutations/onboarding/finishOnboarding"
+import { clearAllOnboardingData } from "@/utils/local-storage"
 
 export default function ConfigReview() {
   const [isLoading, setIsLoading] = useState(false)
@@ -38,7 +39,8 @@ export default function ConfigReview() {
       setIsLoading(false)
       return
     }
-    localStorage.removeItem("config-form-data")
+    // Clear all onboarding data when onboarding is complete
+    clearAllOnboardingData()
 
     router.push("/dashboard/overview")
 

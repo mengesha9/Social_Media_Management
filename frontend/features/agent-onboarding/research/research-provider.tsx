@@ -10,6 +10,12 @@ import { createContext, useContext, useEffect, useState } from "react"
 import z from "zod"
 import validateFiles from "@/mutations/onboarding/validateFiles"
 import { toast } from "@/utils/toast"
+import {
+  getResearchData,
+  setResearchData,
+  clearResearchData,
+  PlatformType,
+} from "@/utils/local-storage"
 
 // i hate to DJ-esque this is
 const stepMap = {
@@ -149,8 +155,8 @@ export function ResearchProvider({
 }) {
   // Platform-specific default values
   const platformDefaults = {
-    typicalPostLength: platform === "linkedin" ? [150, 400] : [15, 50],
-    typicalReplyLength: platform === "linkedin" ? [50, 150] : [15, 50],
+    typicalPostLength: platform === "linkedin" ? [150, 300] : [15, 50],
+    typicalReplyLength: platform === "linkedin" ? [50, 100] : [15, 50],
   }
   const [fullFormData, setFullFormData] =
     useState<z.infer<typeof researchLocalStorageSchema>>(baseDefaultValues)
@@ -191,11 +197,11 @@ export function ResearchProvider({
   // load data from local storage if it exists and is valid, otherwise use the default values from user.onboarding
   useEffect(() => {
     const loadValuesFromLocalStorage = () => {
-      const storedData = localStorage.getItem("research-form-data")
+
+      const storedData = getResearchData(platform)
       if (storedData) {
         try {
-          const parsedData = JSON.parse(storedData)
-          const validatedData = researchLocalStorageSchema.safeParse(parsedData)
+          const validatedData = researchLocalStorageSchema.safeParse(storedData)
           if (validatedData.success) {
             if (!validatedData.data.userId || validatedData.data.userId === "") {
               loadValuesFromUserOnboarding()
@@ -255,7 +261,7 @@ export function ResearchProvider({
     }
 
     loadValuesFromLocalStorage()
-  }, [])
+  }, [platform])
 
   const handleSetFormStep = (step: number) => {
     setIsAnimatingStepChange(true)
@@ -282,6 +288,7 @@ export function ResearchProvider({
     name: keyof z.infer<typeof researchLocalStorageSchema>,
   ) => {
     try {
+      console.log("handleInputChange", name, data)
       const fieldSchema = researchLocalStorageSchema.shape[name]
       const validatedData = fieldSchema.safeParse(data)
       if (!validatedData.success) {
@@ -291,7 +298,7 @@ export function ResearchProvider({
 
       const newData = { ...fullFormData, [name]: validatedData.data }
 
-      localStorage.setItem("research-form-data", JSON.stringify(newData))
+      setResearchData(platform, newData)
 
       let filteredRequiredFields = [...requiredFields]
 

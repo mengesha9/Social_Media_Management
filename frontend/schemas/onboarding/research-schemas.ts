@@ -90,11 +90,11 @@ export const researchLocalStorageSchema = z.object({
   languageEmojiScale: z.number().min(0).max(100), // 0 = no emojis, 100 = emoji-heavy
 
   typicalPostLength: z
-    .array(z.number().min(8).max(70))
+    .array(z.number().min(1).max(500))
     .length(2, "Must provide a min and max post length")
     .refine(([min, max]) => min < max, "Minimum post length must be less than maximum"),
   typicalReplyLength: z
-    .array(z.number().min(8).max(70))
+    .array(z.number().min(1).max(500))
     .length(2, "Must provide a min and max reply length")
     .refine(([min, max]) => min < max, "Minimum reply length must be less than maximum"),
 
@@ -188,11 +188,11 @@ export const researchVoiceAndToneSchema = z.object({
   languageEmojiScale: z.number().min(0).max(100), // 0 = no emojis, 100 = emoji-heavy
 
   typicalPostLength: z
-    .array(z.number().min(8).max(70))
+    .array(z.number().min(1).max(500))
     .length(2, "Must provide a min and max post length")
     .refine(([min, max]) => min < max, "Minimum post length must be less than maximum"),
   typicalReplyLength: z
-    .array(z.number().min(8).max(70))
+    .array(z.number().min(1).max(500))
     .length(2, "Must provide a min and max reply length")
     .refine(([min, max]) => min < max, "Minimum reply length must be less than maximum"),
 

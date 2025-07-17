@@ -19,11 +19,14 @@ import { z } from "zod"
 import { toast } from "@/utils/toast"
 import ReviewModal from "./review-modal"
 import { useRouter } from "next/navigation"
+import { getPlatformConfig } from "../../configuration/platform-config"
+import { clearResearchData } from "@/utils/local-storage"
 
 export default function ReviewResearch() {
   const [isTrainingLoading, setIsTrainingLoading] = useState(false)
   const { fullFormData, handleSetFormStep, platform } = useResearch()
   const router = useRouter()
+  const config = getPlatformConfig(platform)
 
   const handleBeginTraining = async () => {
     try {
@@ -40,6 +43,8 @@ export default function ReviewResearch() {
         console.error(error)
         return
       }
+      // Clear research data for this platform when training starts successfully
+      clearResearchData(platform)
       router.push(`/build-agent/${platform}/curation`)
     } catch (error) {
       toast({
@@ -51,6 +56,36 @@ export default function ReviewResearch() {
     } finally {
       setIsTrainingLoading(false)
     }
+  }
+
+  // Get dynamic labels and settings from platform config
+  const getFieldConfig = (stepName: keyof typeof config, fieldName: string) => {
+    return config[stepName]?.fields?.[fieldName] || { show: true }
+  }
+
+  const getPostLabel = () => {
+    const postConfig = getFieldConfig("voice", "typicalPostLength")
+    return postConfig.label || (platform === "twitter" ? "Tweets" : "Posts")
+  }
+
+  const getReplyLabel = () => {
+    const replyConfig = getFieldConfig("voice", "typicalReplyLength")
+    return replyConfig.label || (platform === "twitter" ? "Replies" : "Comments")
+  }
+
+  const getMainAccountLabel = () => {
+    const mainAccountConfig = getFieldConfig("references", "mainTwitterAccount")
+    return mainAccountConfig.label || "Main Account"
+  }
+
+  const getOtherAccountsLabel = () => {
+    const otherAccountsConfig = getFieldConfig("references", "otherTwitterAccounts")
+    return otherAccountsConfig.label || "Other Accounts"
+  }
+
+  const shouldShowField = (stepName: keyof typeof config, fieldName: string) => {
+    const fieldConfig = getFieldConfig(stepName, fieldName)
+    return fieldConfig.show !== false
   }
 
   return (
@@ -134,44 +169,56 @@ export default function ReviewResearch() {
               <Separator />
               <div className="grid grid-cols-2 gap-2">
                 <div className="text-muted-foreground flex w-fit flex-col gap-1 text-sm">
-                  <span className="flex justify-between gap-4">
-                    Humor:{" "}
-                    <span className="text-muted-foreground font-medium">
-                      {fullFormData.humorScale}%
+                  {shouldShowField("voice", "humorScale") && (
+                    <span className="flex justify-between gap-4">
+                      Humor:{" "}
+                      <span className="text-muted-foreground font-medium">
+                        {fullFormData.humorScale}%
+                      </span>
                     </span>
-                  </span>
-                  <span className="flex justify-between gap-4">
-                    Sarcasm:{" "}
-                    <span className="text-muted-foreground font-medium">
-                      {fullFormData.sarcasmScale}%
+                  )}
+                  {shouldShowField("voice", "sarcasmScale") && (
+                    <span className="flex justify-between gap-4">
+                      Sarcasm:{" "}
+                      <span className="text-muted-foreground font-medium">
+                        {fullFormData.sarcasmScale}%
+                      </span>
                     </span>
-                  </span>
-                  <span className="flex justify-between gap-4">
-                    Imagination:{" "}
-                    <span className="text-muted-foreground font-medium">
-                      {fullFormData.imaginationScale}%
+                  )}
+                  {shouldShowField("voice", "imaginationScale") && (
+                    <span className="flex justify-between gap-4">
+                      Imagination:{" "}
+                      <span className="text-muted-foreground font-medium">
+                        {fullFormData.imaginationScale}%
+                      </span>
                     </span>
-                  </span>
+                  )}
                 </div>
                 <div className="ml-auto flex w-fit flex-col gap-1">
-                  <span className="text-muted-foreground flex justify-between gap-4 text-sm">
-                    Optimism:{" "}
-                    <span className="text-muted-foreground font-medium">
-                      {fullFormData.optimismScale}%
+                  {shouldShowField("voice", "optimismScale") && (
+                    <span className="text-muted-foreground flex justify-between gap-4 text-sm">
+                      Optimism:{" "}
+                      <span className="text-muted-foreground font-medium">
+                        {fullFormData.optimismScale}%
+                      </span>
                     </span>
-                  </span>
-                  <span className="text-muted-foreground flex justify-between gap-4 text-sm">
-                    Empathy:{" "}
-                    <span className="text-muted-foreground font-medium">
-                      {fullFormData.empathyScale}%
+                  )}
+                  {shouldShowField("voice", "empathyScale") && (
+                    <span className="text-muted-foreground flex justify-between gap-4 text-sm">
+                      Empathy:{" "}
+                      <span className="text-muted-foreground font-medium">
+                        {fullFormData.empathyScale}%
+                      </span>
                     </span>
-                  </span>
-                  <span className="text-muted-foreground flex justify-between gap-4 text-sm">
-                    Humility:{" "}
-                    <span className="text-muted-foreground font-medium">
-                      {fullFormData.humilityScale}%
+                  )}
+                  {shouldShowField("voice", "humilityScale") && (
+                    <span className="text-muted-foreground flex justify-between gap-4 text-sm">
+                      Humility:{" "}
+                      <span className="text-muted-foreground font-medium">
+                        {fullFormData.humilityScale}%
+                      </span>
                     </span>
-                  </span>
+                  )}
                 </div>
               </div>
             </div>
@@ -276,17 +323,21 @@ export default function ReviewResearch() {
             <span className="text-muted-foreground flex flex-col gap-1 text-sm leading-tight">
               <span className="flex items-center justify-between gap-1 text-xs">
                 <RulerIcon className="size-4 flex-shrink-0" />
-                <span>(Character count)</span>
+                <span>(Word count)</span>
               </span>
               <Separator />
-              <span className="flex items-center gap-1">
-                Posts: {fullFormData.typicalPostLength[0]} - {fullFormData.typicalPostLength[1]}{" "}
-                words
-              </span>
-              <span className="flex items-center gap-1">
-                Replies: {fullFormData.typicalReplyLength[0]} - {fullFormData.typicalReplyLength[1]}{" "}
-                words
-              </span>
+              {shouldShowField("voice", "typicalPostLength") && (
+                <span className="flex items-center gap-1">
+                  {getPostLabel()}: {fullFormData.typicalPostLength[0]} -{" "}
+                  {fullFormData.typicalPostLength[1]} words
+                </span>
+              )}
+              {shouldShowField("voice", "typicalReplyLength") && (
+                <span className="flex items-center gap-1">
+                  {getReplyLabel()}: {fullFormData.typicalReplyLength[0]} -{" "}
+                  {fullFormData.typicalReplyLength[1]} words
+                </span>
+              )}
             </span>
             <Separator />
 
@@ -322,30 +373,35 @@ export default function ReviewResearch() {
         <div className="h-fit rounded-lg border p-4">
           <h3 className="text-lg font-medium">Context & References</h3>
           <div className="mt-1 flex flex-col gap-2">
-            {fullFormData.mainTwitterAccount && (
-              <span className="text-muted-foreground text-sm">
-                Main X account: @{fullFormData.mainTwitterAccount}
-              </span>
-            )}
-            <div className="flex flex-col gap-1">
-              <span className="text-muted-foreground text-sm leading-tight">Other X Accounts</span>
-              <Separator />
-              {fullFormData.otherTwitterAccounts.length > 0 ? (
-                <div className="text-muted-foreground flex flex-col gap-1 text-sm">
-                  {fullFormData.otherTwitterAccounts.map((account, index) => (
-                    <span key={`${account}-${index}`} className="flex items-start gap-2">
-                      <span className="text-muted-foreground flex-shrink-0">-</span>
-                      <li className="line-clamp-1 leading-tight">@{account}</li>
-                    </span>
-                  ))}
-                </div>
-              ) : (
-                <span className="text-muted-foreground flex items-center gap-2 text-sm">
-                  <InfoIcon className="size-4" />
-                  No X accounts provided
+            {shouldShowField("references", "mainTwitterAccount") &&
+              fullFormData.mainTwitterAccount && (
+                <span className="text-muted-foreground text-sm">
+                  {getMainAccountLabel()}: @{fullFormData.mainTwitterAccount}
                 </span>
               )}
-            </div>
+            {shouldShowField("references", "otherTwitterAccounts") && (
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground text-sm leading-tight">
+                  {getOtherAccountsLabel()}
+                </span>
+                <Separator />
+                {fullFormData.otherTwitterAccounts.length > 0 ? (
+                  <div className="text-muted-foreground flex flex-col gap-1 text-sm">
+                    {fullFormData.otherTwitterAccounts.map((account, index) => (
+                      <span key={`${account}-${index}`} className="flex items-start gap-2">
+                        <span className="text-muted-foreground flex-shrink-0">-</span>
+                        <li className="line-clamp-1 leading-tight">@{account}</li>
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="text-muted-foreground flex items-center gap-2 text-sm">
+                    <InfoIcon className="size-4" />
+                    No {getOtherAccountsLabel().toLowerCase()} provided
+                  </span>
+                )}
+              </div>
+            )}
             <div className="flex flex-col gap-1">
               <span className="text-muted-foreground text-sm leading-tight">Websites</span>
               <Separator />

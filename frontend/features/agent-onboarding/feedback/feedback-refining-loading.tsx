@@ -6,6 +6,7 @@ import { toast } from "@/utils/toast"
 import { AlertTriangleIcon, CheckCircle2Icon, Loader2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import LogoSquare from "@/components/interface/logo/logo-square"
+import { clearAllOnboardingData } from "@/utils/local-storage"
 
 type RefinementData = {
   status: "running" | "completed" | "failed" | "pending" | "refining"
@@ -195,7 +196,8 @@ const FeedbackRefiningLoader = ({ user }: { user: UserInfoWithOnboarding }) => {
               className="ml-auto"
               hoverArrow
               onClick={() => {
-                localStorage.removeItem("feedback-form-data")
+                // Clear all onboarding data when refinement is complete
+                clearAllOnboardingData()
                 window.location.reload()
               }}
             >

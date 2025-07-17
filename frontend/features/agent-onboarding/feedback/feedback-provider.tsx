@@ -9,6 +9,12 @@ import { UserInfo, UserInfoWithOnboarding, UserInfoWithPostFeedbackDisplay } fro
 import { useRouter, useSearchParams } from "next/navigation"
 import React, { createContext, useContext, useState, useEffect } from "react"
 import z from "zod"
+import {
+  getFeedbackData,
+  setFeedbackData,
+  clearFeedbackData,
+  PlatformType,
+} from "@/utils/local-storage"
 
 const FeedbackContext = createContext<{
   fullFeedbackState: z.infer<typeof fullFeedbackSchema>
@@ -51,9 +57,11 @@ const stepMap = {
 export function FeedbackProvider({
   user,
   children,
+  platform = "twitter",
 }: {
   user: UserInfo<{ withOnboarding: true; withPostFeedbackDisplay: true }>
   children: React.ReactNode
+  platform?: PlatformType
 }) {
   const [fullFeedbackState, setFullFeedbackState] = useState<z.infer<typeof fullFeedbackSchema>>([])
   const [didValuesLoad, setDidValuesLoad] = useState(false)
@@ -68,10 +76,10 @@ export function FeedbackProvider({
   useEffect(() => {
     const loadValuesFromLocalStorage = () => {
       setDidValuesLoad(false)
-      const storedData = localStorage.getItem("feedback-form-data")
+      const storedData = getFeedbackData(platform)
       if (storedData) {
         try {
-          const parsedData = fullFeedbackSchema.safeParse(JSON.parse(storedData))
+          const parsedData = fullFeedbackSchema.safeParse(storedData)
           if (parsedData.success) {
             // check if we have new values
             if (user.postFeedbackDisplay.length > 0) {
@@ -81,7 +89,7 @@ export function FeedbackProvider({
               const idsChanged = !newIds.every((id, index) => id === oldIds[index])
               if (idsChanged) {
                 // remove the old values from localstorage
-                localStorage.removeItem("feedback-form-data")
+                clearFeedbackData(platform)
                 loadFromDb()
                 return
               }
@@ -91,7 +99,7 @@ export function FeedbackProvider({
           }
         } catch (error) {
           console.error(error)
-          localStorage.removeItem("feedback-form-data")
+          clearFeedbackData(platform)
           loadFromDb()
         }
       } else {
@@ -175,7 +183,7 @@ export function FeedbackProvider({
       }
       return item
     })
-    localStorage.setItem("feedback-form-data", JSON.stringify(newState))
+    setFeedbackData(platform, newState)
     setFullFeedbackState(newState)
   }
 

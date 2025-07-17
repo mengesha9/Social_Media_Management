@@ -11,6 +11,7 @@ import { fullFeedbackSchema } from "@/schemas/onboarding/feedback-schemas"
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 import FeedbackDialogContent from "./feedback-dialog-content"
 import Link from "next/link"
+import { clearAllOnboardingData } from "@/utils/local-storage"
 
 export default function FeedbackReview() {
   const [isRefiningLoading, setIsRefiningLoading] = useState(false)
@@ -39,7 +40,8 @@ export default function FeedbackReview() {
     } else {
       setIsRefining(true)
     }
-
+    // Clear all onboarding data when refinement starts successfully
+    clearAllOnboardingData()
     setIsRefiningLoading(false)
   }
 
@@ -47,11 +49,6 @@ export default function FeedbackReview() {
   const itemsRejected = fullFeedbackState.filter((item) => item.isRejected === true)
 
   const itemsPending = fullFeedbackState.filter((item) => item.isRejected === null)
-
-  // Check if user has 4+ rejections and this is their first time (refinementCount = 0)
-  const hasRequiredRejections = itemsRejected.length >= 4
-  const isFirstRefinement = refinementCount === 0
-  const mustRefine = hasRequiredRejections && isFirstRefinement
 
   return (
     <div className="flex flex-col gap-2">

@@ -145,7 +145,7 @@ export default function GenerationCheckClient({
   // Clear research localStorage when generation is completed
   useEffect(() => {
     if (generationData.status === "completed") {
-      localStorage.removeItem("research-form-data")
+      // Research data is already cleared when training starts
     }
   }, [generationData.status])
 

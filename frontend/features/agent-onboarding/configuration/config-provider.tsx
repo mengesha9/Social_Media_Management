@@ -8,6 +8,12 @@ import { UserInfoWithOnboarding } from "@/types/user"
 import { useRouter, useSearchParams } from "next/navigation"
 import { createContext, useContext, useEffect, useState } from "react"
 import z from "zod"
+import { 
+  getConfigData, 
+  setConfigData, 
+  clearConfigData, 
+  PlatformType 
+} from "@/utils/local-storage"
 
 const stepMap = {
   login: 0,
@@ -45,9 +51,11 @@ const ConfigContext = createContext<{
 export default function ConfigProvider({
   user,
   children,
+  platform = "twitter",
 }: {
   user: UserInfoWithOnboarding
   children: React.ReactNode
+  platform?: PlatformType
 }) {
   const [fullConfigState, setFullConfigState] = useState<
     z.infer<typeof configLocalStorageSchema>
@@ -64,26 +72,24 @@ export default function ConfigProvider({
   useEffect(() => {
     const loadValuesFromLocalStorage = () => {
       setDidValuesLoad(false)
-      const storedData = localStorage.getItem("config-form-data")
+      const storedData = getConfigData(platform)
       if (storedData) {
         try {
-          const parsedData = configLocalStorageSchema.safeParse(
-            JSON.parse(storedData)
-          )
+          const parsedData = configLocalStorageSchema.safeParse(storedData)
           if (parsedData.success) {
             setFullConfigState(parsedData.data)
             setDidValuesLoad(true)
           } else {
             console.error(
-              `Invalid config-form-data with value ${storedData}:`,
+              `Invalid config-form-data with value ${JSON.stringify(storedData)}:`,
               parsedData.error.issues
             )
-            localStorage.removeItem("config-form-data")
+            clearConfigData(platform)
             loadFromDb()
           }
         } catch (error) {
           console.error(error)
-          localStorage.removeItem("config-form-data")
+          clearConfigData(platform)
           loadFromDb()
         }
       } else {
@@ -188,7 +194,7 @@ export default function ConfigProvider({
           return
         }
 
-        localStorage.setItem("config-form-data", JSON.stringify(newData))
+        setConfigData(platform, newData)
         setFullConfigState(newData)
         return
       }
@@ -205,7 +211,7 @@ export default function ConfigProvider({
       return
     }
     const newData = { ...fullConfigState, [key]: validatedData.data }
-    localStorage.setItem("config-form-data", JSON.stringify(newData))
+    setConfigData(platform, newData)
     setFullConfigState(newData)
   }
 

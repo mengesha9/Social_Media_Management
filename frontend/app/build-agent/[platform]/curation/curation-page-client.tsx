@@ -108,7 +108,7 @@ function CurationFeedbackProvider({
   useEffect(() => {
     const loadValuesFromLocalStorage = () => {
       setDidValuesLoad(false)
-      const storedData = localStorage.getItem("feedback-form-data")
+      const storedData = localStorage.getItem(`feedback-form-data-${platform}`)
       if (storedData) {
         try {
           const parsedData = fullFeedbackSchema.safeParse(JSON.parse(storedData))
@@ -121,7 +121,7 @@ function CurationFeedbackProvider({
               const idsChanged = !newIds.every((id, index) => id === oldIds[index])
               if (idsChanged) {
                 // remove the old values from localstorage
-                localStorage.removeItem("feedback-form-data")
+                localStorage.removeItem(`feedback-form-data-${platform}`)
                 loadFromDb()
                 return
               }
@@ -131,7 +131,7 @@ function CurationFeedbackProvider({
           }
         } catch (error) {
           console.error(error)
-          localStorage.removeItem("feedback-form-data")
+          localStorage.removeItem(`feedback-form-data-${platform}`)
           loadFromDb()
         }
       } else {
@@ -217,7 +217,12 @@ function CurationFeedbackProvider({
       }
       return item
     })
-    localStorage.setItem("feedback-form-data", JSON.stringify(newState))
+    // Use platform-specific local storage for curation feedback
+    try {
+      localStorage.setItem(`feedback-form-data-${platform}`, JSON.stringify(newState))
+    } catch (error) {
+      console.error("Error saving feedback data:", error)
+    }
     setFullFeedbackState(newState)
   }
 
