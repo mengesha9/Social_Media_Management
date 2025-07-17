@@ -20,7 +20,6 @@ import {
 import { getPrivateEnv } from "@/utils/getPrivateEnv"
 import z from "zod"
 
-// Types for generated content
 type GeneratedPost = {
   post: string
   thought: string
@@ -67,7 +66,7 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
       return { error: "No character found for onboarding" }
     }
 
-    // Find the agent associated with this user and character
+    // find the agent associated with this user and character
     const agent = await db.query.agentsTable.findFirst({
       where: and(
         eq(agentsTable.userId, user.id),
@@ -80,7 +79,7 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
       return { error: "No agent found for user and character" }
     }
 
-    // Get the character file for generating new content
+    // get the character file for generating new content
     const character = await db.query.charactersTable.findFirst({
       where: eq(charactersTable.id, user.onboarding.characterId),
     })
@@ -90,14 +89,14 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
       return { error: "No character found" }
     }
 
-    // Format the data as expected by the sigma engine
+    // format the data as expected by the sigma engine
     const requestBody = {
       agentId: agent.id,
       feedbackItems: validatedData.data,
       characterId: user.onboarding.characterId,
     }
 
-    // Step 1: Start feedback refinement
+    // start feedback refinement
     const res = await fetchWithAuthServer(AGENT_START_FEEDBACK_REFINEMENT_URL, {
       method: "POST",
       body: JSON.stringify(requestBody),
@@ -109,17 +108,17 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
       return { error: "Failed to start feedback refinement" }
     }
 
-    // Step 2: Generate new posts and replies with the refined character
+    // generate new posts and replies with the refined character
     console.log("Feedback refinement successful, generating new posts and replies...")
 
-    // Get the SIGMA_SECRET for authentication
+    // get the SIGMA_SECRET for authentication
     const sigmaSecret = getPrivateEnv("SIGMA_SECRET")
     if (!sigmaSecret) {
       console.error("SIGMA_SECRET not found")
       return { error: "Configuration error" }
     }
 
-    // Create character file object from database character
+    // create character file object from database character
     const characterFile = {
       name: character.name,
       bio: character.bio,
@@ -133,7 +132,7 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
       system: character.system,
     }
 
-    // Generate posts and replies in parallel using direct fetch with SIGMA_SECRET
+    // generate posts and replies in parallel using direct fetch
     const [postsResponse, repliesResponse] = await Promise.all([
       fetch(AGENT_API_GENERATE_POSTS_URL, {
         method: "POST",
@@ -187,12 +186,11 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
         const generatedPosts: GeneratedPost[] = postsData.posts || []
         const generatedReplies: GeneratedReply[] = repliesData.replies || []
 
-        // Step 3: Clear old display items and insert new ones
+        // Clear old display items and insert new ones
         await db
           .delete(postFeedbackDisplayTable)
           .where(eq(postFeedbackDisplayTable.userId, user.id))
 
-        // Prepare new posts for insertion
         const newPosts = generatedPosts.map((post) => ({
           userId: user.id,
           characterId: character.id,
@@ -204,7 +202,6 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
           topic: post.selectedTopic,
         }))
 
-        // Prepare new replies for insertion
         const newReplies = generatedReplies.map((reply) => ({
           userId: user.id,
           characterId: character.id,
@@ -225,7 +222,6 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
         }
       } catch (parseError) {
         console.error("Failed to parse generated content or store in database:", parseError)
-        // Don't fail the whole operation
       }
     }
 

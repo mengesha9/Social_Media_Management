@@ -676,37 +676,7 @@ Be specific and actionable in your improvements, considering LinkedIn's professi
     const shuffled = [...posts].sort(() => Math.random() - 0.5)
     return shuffled.slice(0, count)
   }
-
-  /**
-   * Select best examples from generated posts using LLM evaluation
-   */
-  private async selectBestExamples(posts: string[], count: number): Promise<string[]> {
-    if (posts.length <= count) {
-      return posts
-    }
-
-    try {
-      const scores = await this.evaluatePostQuality(posts)
-
-      // Combine posts with their scores and sort by quality
-      const scoredPosts = posts.map((post, index) => ({
-        post,
-        score: scores[index] || 0,
-      }))
-
-      return scoredPosts
-        .sort((a, b) => b.score - a.score)
-        .slice(0, count)
-        .map((item) => item.post)
-    } catch (error) {
-      logger.warn(
-        "Failed to evaluate LinkedIn post quality with LLM, falling back to random selection",
-        error,
-      )
-      return this.samplePosts(posts, count)
-    }
-  }
-
+  
   /**
    * Evaluate LinkedIn post quality using Anthropic LLM
    */

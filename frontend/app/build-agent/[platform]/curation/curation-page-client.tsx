@@ -20,6 +20,7 @@ import {
   CheckCircle2Icon,
   MessageSquare,
   MessagesSquare,
+  Loader2Icon,
 } from "lucide-react"
 import { Separator } from "@/components/ui/separator"
 import { Input } from "@/components/ui/input"
@@ -368,7 +369,7 @@ export default function CurationPageClient({ user, platform }: CurationPageClien
 
 // Main UI Component
 function CurationFeedbackUI() {
-  const { didValuesLoad } = useFeedback()
+  const { didValuesLoad, isRefining } = useFeedback()
 
   if (!didValuesLoad) {
     return (
@@ -379,6 +380,11 @@ function CurationFeedbackUI() {
         </div>
       </div>
     )
+  }
+
+  // Show refinement loading screen when refining
+  if (isRefining) {
+    return <CurationRefinementLoader />
   }
 
   return (
@@ -403,6 +409,99 @@ function CurationFeedbackUI() {
       <div className="bg-background flex-grow rounded-lg border px-4 py-3 lg:px-6 lg:py-5">
         <CurationFeedbackContent />
       </div>
+    </div>
+  )
+}
+
+// Refinement Loading Screen Component
+function CurationRefinementLoader() {
+  return (
+    <div className="bg-accent-background flex min-h-screen gap-4 px-4 py-6 lg:gap-8 lg:px-8 lg:py-8">
+      <div className="group sticky top-6 flex max-h-[calc(100vh-4rem)] w-48 flex-shrink-0 flex-col gap-2 lg:top-8 lg:w-72 lg:gap-4 xl:w-82">
+        <Link href="/" className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2">
+          <HoverArrow
+            className="text-muted-foreground/50 group-hover/arrow:text-muted-foreground rotate-180"
+            overrideGroupName
+          />
+          <SquibIcon className="w-26" />
+        </Link>
+
+        <div className="flex gap-2">
+          <SignoutButton className="flex-grow" />
+          <DarkModeToggle />
+        </div>
+      </div>
+      <div className="bg-background flex-grow rounded-lg border px-4 py-3 lg:px-6 lg:py-5">
+        <div className="flex h-full flex-col items-center justify-center">
+          <section className="text-center">
+            <h1 className="mb-2 text-2xl font-medium">We are currently refining your Persona</h1>
+            <p className="text-muted-foreground mb-8 text-sm">
+              This should only take a couple minutes. Your new posts and replies are being generated
+              based on your feedback.
+            </p>
+            <div className="mx-auto flex max-w-lg flex-col gap-2">
+              <RefinementItem
+                progress={1}
+                isRunning={false}
+                isDone={true}
+                text="Processing your feedback"
+              />
+              <RefinementItem
+                progress={0.5}
+                isRunning={true}
+                isDone={false}
+                text="Generating new posts and replies..."
+              />
+              <RefinementItem
+                progress={0}
+                isRunning={false}
+                isDone={false}
+                text="Updating your Persona"
+              />
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// Refinement Item Component
+function RefinementItem({
+  progress,
+  isRunning,
+  isDone,
+  text,
+}: {
+  progress: number
+  isRunning: boolean
+  isDone: boolean
+  text: string
+}) {
+  return (
+    <div
+      className={`flex w-full items-center justify-start gap-2 rounded-lg border p-1 ${isRunning ? "" : "opacity-75"}`}
+    >
+      {isDone && (
+        <div className="bg-primary-background border-primary-border rounded-md border p-2">
+          <CheckCircle2Icon className="text-primary-foreground size-5" />
+        </div>
+      )}
+      {isRunning && (
+        <div className="rounded-md border p-2">
+          <Loader2Icon className="text-muted-foreground size-5 animate-spin" />
+        </div>
+      )}
+      {!isDone && !isRunning && (
+        <div className="rounded-md border p-2">
+          <div className="size-5 rounded-full border" />
+        </div>
+      )}
+
+      <p className={`${isRunning ? "font-medium" : ""} text-sm`}>{text}</p>
+      <span className="text-muted-foreground bg-muted mr-2 ml-auto rounded-md border px-1.5 py-0.5 text-xs">
+        {(progress * 100).toFixed(0)}%
+      </span>
     </div>
   )
 }
@@ -762,8 +861,11 @@ function CurationFeedbackReview() {
         description: "Failed to start feedback refinement",
         variant: "destructive",
       })
+      setIsRefiningLoading(false)
     } else {
+      // Set refining state first, then stop button loading
       setIsRefining(true)
+      setIsRefiningLoading(false)
 
       // Wait a moment for the backend to complete the generation and storage
       setTimeout(() => {
@@ -774,10 +876,8 @@ function CurationFeedbackReview() {
           description: "Feedback refinement completed! New posts and replies have been generated.",
           variant: "success",
         })
-      }, 3000) // Wait 3 seconds for the backend to finish
+      }, 10000) // Wait 10 seconds for the backend to finish (increased from 3s to be safe)
     }
-
-    setIsRefiningLoading(false)
   }
 
   const itemsAccepted = fullFeedbackState.filter((item) => item.isRejected === false)
@@ -827,7 +927,7 @@ function CurationFeedbackReview() {
               </TooltipContent>
             </Tooltip>
           )}
-          {(refinementCount > 0 || (itemsPending.length === 0 && itemsRejected.length === 0)) && (
+          {(refinementCount > 4 || (itemsPending.length === 0 && itemsRejected.length < 4)) && (
             <Dialog>
               <DialogTrigger asChild>
                 <Button>Complete Refinement</Button>
