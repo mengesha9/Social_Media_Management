@@ -280,12 +280,12 @@ export default function ReviewResearch() {
               </span>
               <Separator />
               <span className="flex items-center gap-1">
-                Posts: {fullFormData.typicalPostLength[0] * 4} -{" "}
-                {fullFormData.typicalPostLength[1] * 4}
+                Posts: {fullFormData.typicalPostLength[0]} - {fullFormData.typicalPostLength[1]}{" "}
+                words
               </span>
               <span className="flex items-center gap-1">
-                Replies: {fullFormData.typicalReplyLength[0] * 4} -{" "}
-                {fullFormData.typicalReplyLength[1] * 4}
+                Replies: {fullFormData.typicalReplyLength[0]} - {fullFormData.typicalReplyLength[1]}{" "}
+                words
               </span>
             </span>
             <Separator />

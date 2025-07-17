@@ -5,7 +5,7 @@ import { Form, FormLabel, FormItem, FormField, FormMessage } from "@/components/
 import { z } from "zod"
 import { Separator } from "@/components/ui/separator"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
-import { useResearch } from "../research/research-provider"
+import { useResearch } from "../../research/research-provider"
 import {
   researchReferencesSchema,
   twitterUsernameSchema,

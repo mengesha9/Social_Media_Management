@@ -5,6 +5,9 @@ export interface PlatformFieldConfig {
   label?: string
   placeholder?: string
   description?: string
+  min?: number
+  max?: number
+  step?: number
 }
 
 export interface PlatformStepConfig {
@@ -66,8 +69,22 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         languageConcisionScale: { show: true },
         languageComplexityScale: { show: true },
         languageEmojiScale: { show: true },
-        typicalPostLength: { show: true, label: "Typical Tweet Length" },
-        typicalReplyLength: { show: true, label: "Typical Reply Length" },
+        typicalPostLength: {
+          show: true,
+          label: "Typical Tweet Length",
+          description: "Length in words for your tweets (8-70 words, ~32-280 characters)",
+          min: 8,
+          max: 70,
+          step: 2,
+        },
+        typicalReplyLength: {
+          show: true,
+          label: "Typical Reply Length",
+          description: "Length in words for your replies (8-70 words, ~32-280 characters)",
+          min: 8,
+          max: 70,
+          step: 2,
+        },
         additionalVoiceInfo: { show: true },
       },
     },
@@ -104,8 +121,8 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         },
         serviceDescription: {
           show: true,
-          label: "Professional Offerings",
-          placeholder: "What specific services, products, or expertise do you offer?",
+          label: "What specific services, products, or expertise do you offer?",
+          placeholder: "I offer...",
           description: "Clear description of your professional offerings or areas of expertise",
         },
         location: {
@@ -114,26 +131,25 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         },
         industry: {
           show: true,
-          placeholder: "e.g., Technology, Finance, Healthcare, Marketing, Consulting",
+          placeholder: "Technology, Finance, Healthcare, Marketing, Consulting",
           description: "Your primary industry or field of expertise",
         },
-        // LinkedIn-specific fields
         professionalTitle: {
           show: true,
           label: "Current Professional Title",
-          placeholder: "e.g., Senior Product Manager, Founder & CEO, Marketing Director",
+          placeholder: "Senior Product Manager, Founder & CEO, Marketing Director",
           description: "Your current job title or professional role",
         },
         companyOrOrganization: {
           show: true,
           label: "Current Company/Organization",
-          placeholder: "e.g., Google, Microsoft, Self-employed, Freelancer",
+          placeholder: "Google, Microsoft, Self-employed, Freelancer",
           description: "Where you currently work or your professional affiliation",
         },
         yearsOfExperience: {
           show: true,
           label: "Years of Experience",
-          placeholder: "e.g., 5+ years, 10+ years, 15+ years",
+          placeholder: "5+ years, 10+ years, 15+ years",
           description: "Your level of professional experience in your field",
         },
       },
@@ -244,14 +260,13 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
           label: "Professional Phrases & Terminology",
           description: "Industry-specific terms, catchphrases, or professional expressions you use",
         },
-        // Adjusted personality scales for professional context
         humorScale: {
           show: true,
           label: "Professional Humor",
           description:
             "How much appropriate professional humor do you include? (0 = strictly serious, 100 = frequently uses professional humor)",
         },
-        sarcasmScale: { show: false }, // Generally not appropriate for LinkedIn
+        sarcasmScale: { show: false },
         imaginationScale: {
           show: true,
           label: "Creative Thinking",
@@ -295,15 +310,17 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
           description:
             "How technical or complex is your professional communication? (0 = simple/accessible, 100 = highly technical)",
         },
-        languageEmojiScale: { show: false }, // Professional LinkedIn posts typically use minimal emojis
-        // LinkedIn-specific length preferences (longer than Twitter)
+        languageEmojiScale: { show: false },
         typicalPostLength: {
           show: true,
           label: "Typical Post Length",
           description:
-            "Preferred length for your LinkedIn posts (words). LinkedIn supports much longer content than Twitter.",
+            "Preferred length for your LinkedIn posts (50-750 words, ~200-3000 characters). LinkedIn supports much longer content than Twitter.",
+          min: 50,
+          max: 750,
+          step: 10,
         },
-        typicalReplyLength: { show: false }, // LinkedIn uses comments, not replies like Twitter
+        typicalReplyLength: { show: false },
         commentStyle: {
           show: true,
           label: "Comment Engagement Style",
@@ -311,7 +328,6 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
             "e.g., Thoughtful responses, Brief acknowledgments, Detailed insights, Questions to spark discussion",
           description: "How do you prefer to engage in comments on others' posts?",
         },
-        // Professional storytelling and thought leadership
         storytellingApproach: {
           show: true,
           label: "Storytelling Approach",
@@ -341,7 +357,7 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         otherTwitterAccounts: { show: false },
         linkedinUrl: {
           show: true,
-          label: "Your Current LinkedIn Profile",
+          label: "What is your LinkedIn Profile URL?",
           placeholder: "https://linkedin.com/in/yourprofile",
           description: "Your existing LinkedIn profile URL for reference",
         },

@@ -147,6 +147,11 @@ export function ResearchProvider({
   user: UserInfoWithOnboarding
   platform?: "twitter" | "linkedin"
 }) {
+  // Platform-specific default values
+  const platformDefaults = {
+    typicalPostLength: platform === "linkedin" ? [150, 400] : [15, 50],
+    typicalReplyLength: platform === "linkedin" ? [50, 150] : [15, 50],
+  }
   const [fullFormData, setFullFormData] =
     useState<z.infer<typeof researchLocalStorageSchema>>(baseDefaultValues)
   const [formStep, setFormStep] = useState<number | null>(null)
@@ -223,10 +228,12 @@ export function ResearchProvider({
       setFullFormData({
         ...defVals,
         userId: user.id,
+        ...platformDefaults,
       })
       checkIfReviewAvailable({
         ...defVals,
         userId: user.id,
+        ...platformDefaults,
       })
     }
 

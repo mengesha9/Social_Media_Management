@@ -155,24 +155,27 @@ const loremIpsumRunningCharacterCount = loremArray.reduce(
   [0] as number[],
 )
 
-const loremIpsumUpTo = (minChars: number, maxChars: number) => {
-  const totalMinChars = minChars * 4
-  const totalMaxChars = maxChars * 4
+const loremIpsumUpTo = (minWords: number, maxWords: number) => {
+  // For LinkedIn, we might need more text, so let's repeat lorem if needed
+  const totalWordsNeeded = maxWords
+  const timesToRepeat = Math.ceil(totalWordsNeeded / loremArray.length)
+  const expandedLoremArray = Array.from({ length: timesToRepeat }, () => loremArray).flat()
 
-  const indexBeforeTooLargeMin = loremIpsumRunningCharacterCount.findIndex(
-    (count) => count > totalMinChars,
-  )
-  const indexBeforeTooLargeMax = loremIpsumRunningCharacterCount.findIndex(
-    (count) => count > totalMaxChars,
-  )
+  const minWordIndex = Math.min(minWords, expandedLoremArray.length)
+  const maxWordIndex = Math.min(maxWords, expandedLoremArray.length)
 
   return (
-    <span className="text-foreground absolute top-0">
-      {loremArray.slice(0, indexBeforeTooLargeMin).join(" ")}{" "}
-      <span className="text-muted-foreground/75">
-        {loremArray.slice(indexBeforeTooLargeMin, indexBeforeTooLargeMax).join(" ")}
-      </span>
-    </span>
+    <>
+      <span className="text-foreground">{expandedLoremArray.slice(0, minWordIndex).join(" ")}</span>
+      {minWordIndex < maxWordIndex && (
+        <>
+          {" "}
+          <span className="text-muted-foreground/75">
+            {expandedLoremArray.slice(minWordIndex, maxWordIndex).join(" ")}
+          </span>
+        </>
+      )}
+    </>
   )
 }
 
@@ -185,7 +188,14 @@ const SliderInputWithPreview = ({
   form: UseFormReturn<z.infer<typeof researchVoiceAndToneSchema>>
   name: keyof z.infer<typeof researchVoiceAndToneSchema>
 }) => {
-  const { handleInputChange } = useResearch()
+  const { handleInputChange, platform } = useResearch()
+  const config = getPlatformConfig(platform)
+  const fieldConfig = config.voice.fields[name as string]
+
+  // Use platform-specific values or defaults
+  const minValue = fieldConfig?.min ?? 8
+  const maxValue = fieldConfig?.max ?? 70
+  const stepValue = fieldConfig?.step ?? 2
 
   return (
     <FormField
@@ -195,9 +205,9 @@ const SliderInputWithPreview = ({
         <FormItem className="flex flex-col gap-4">
           <FormLabel>{label}</FormLabel>
           <Slider
-            min={8}
-            max={70}
-            step={2}
+            min={minValue}
+            max={maxValue}
+            step={stepValue}
             minStepsBetweenThumbs={1}
             twoThumbs
             value={[field.value[0], field.value[1]]}
@@ -225,14 +235,16 @@ const SliderInputWithPreview = ({
             </div>
             <Separator className="my-2" />
             {/* for box positioning */}
-            <div className="relative">
-              <p className="pointer-events-none opacity-0 select-none">
+            <div className="relative max-h-40 overflow-hidden">
+              <p className="pointer-events-none break-words whitespace-pre-wrap opacity-0 select-none">
                 Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
                 incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
                 exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute
                 irure dolor in reprehenderit in voluptate
               </p>
-              {loremIpsumUpTo(field.value[0], field.value[1])}
+              <div className="absolute top-0 right-0 left-0 break-words whitespace-pre-wrap">
+                {loremIpsumUpTo(field.value[0], field.value[1])}
+              </div>
             </div>
           </div>
         </FormItem>
