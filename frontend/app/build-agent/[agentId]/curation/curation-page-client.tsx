@@ -1,11 +1,11 @@
 "use client"
 
-import { UserInfoWithOnboarding } from "@/types/user"
+import { UserInfo, UserInfoWithOnboarding } from "@/types/user"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, createContext, useContext, useCallback } from "react"
 import GenerationCheckClient from "@/features/agent-onboarding/curation/generation-check-client"
 import { fetchDisplayPosts } from "@/actions/onboarding/fetchGeneratedPosts"
-import { InferSelectModel, postFeedbackDisplayTable } from "@squib/db"
+import { InferSelectModel, onboardingTable, postFeedbackDisplayTable } from "@squib/db"
 import {
   feedbackPostSchema,
   feedbackReplySchema,
@@ -37,9 +37,8 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 import FeedbackDialogContent from "@/features/agent-onboarding/feedback/feedback-dialog-content"
 
 interface CurationPageClientProps {
-  user: UserInfoWithOnboarding
-  platform: "twitter" | "linkedin"
-  agentId?: string
+  user: UserInfo
+  onboarding: InferSelectModel<typeof onboardingTable>
 }
 
 // Custom feedback context for build-agent
@@ -57,9 +56,10 @@ const FeedbackContext = createContext<{
     feedback: string | null,
     id: string,
   ) => void
-  user: UserInfoWithOnboarding
+  user: UserInfo
   refinementCount: number
   setRefinementCount: (count: number) => void
+  onboarding: InferSelectModel<typeof onboardingTable>
   refreshPostsAndReplies: () => void
 }>({
   fullFeedbackState: [],
@@ -75,6 +75,7 @@ const FeedbackContext = createContext<{
   refinementCount: 0,
   setRefinementCount: () => {},
   refreshPostsAndReplies: () => {},
+  onboarding: {} as InferSelectModel<typeof onboardingTable>,
 })
 
 const stepMap = {
@@ -85,26 +86,17 @@ const stepMap = {
 
 function CurationFeedbackProvider({
   user,
+  onboarding,
   postFeedbackDisplay,
-  platform,
-  agentId,
   refreshPostsAndReplies,
   children,
 }: {
-  user: UserInfoWithOnboarding
+  user: UserInfo
+  onboarding: InferSelectModel<typeof onboardingTable>
   postFeedbackDisplay: InferSelectModel<typeof postFeedbackDisplayTable>[]
-  platform: "twitter" | "linkedin"
-  agentId?: string
   refreshPostsAndReplies: () => void
   children: React.ReactNode
 }) {
-  // Get the appropriate onboarding record
-  const onboarding = Array.isArray(user.onboarding)
-    ? agentId
-      ? user.onboarding.find((o) => o.agentId === agentId)
-      : user.onboarding.find((o) => o.platform === platform) || user.onboarding[0]
-    : user.onboarding
-
   const [fullFeedbackState, setFullFeedbackState] = useState<z.infer<typeof fullFeedbackSchema>>([])
   const [didValuesLoad, setDidValuesLoad] = useState(false)
   const [isAnimatingStepChange, setIsAnimatingStepChange] = useState(false)
@@ -118,7 +110,7 @@ function CurationFeedbackProvider({
   useEffect(() => {
     const loadValuesFromLocalStorage = () => {
       setDidValuesLoad(false)
-      const storedData = localStorage.getItem(`feedback-form-data-${platform}`)
+      const storedData = localStorage.getItem(`feedback-form-data-${onboarding.agentId}`)
       if (storedData) {
         try {
           const parsedData = fullFeedbackSchema.safeParse(JSON.parse(storedData))
@@ -131,7 +123,7 @@ function CurationFeedbackProvider({
               const idsChanged = !newIds.every((id, index) => id === oldIds[index])
               if (idsChanged) {
                 // remove the old values from localstorage
-                localStorage.removeItem(`feedback-form-data-${platform}`)
+                localStorage.removeItem(`feedback-form-data-${onboarding.agentId}`)
                 loadFromDb()
                 return
               }
@@ -141,7 +133,7 @@ function CurationFeedbackProvider({
           }
         } catch (error) {
           console.error(error)
-          localStorage.removeItem(`feedback-form-data-${platform}`)
+          localStorage.removeItem(`feedback-form-data-${onboarding.agentId}`)
           loadFromDb()
         }
       } else {
@@ -184,7 +176,7 @@ function CurationFeedbackProvider({
     }
 
     loadValuesFromLocalStorage()
-  }, [postFeedbackDisplay, platform])
+  }, [postFeedbackDisplay, onboarding.agentId])
 
   useEffect(() => {
     if (step) {
@@ -211,7 +203,7 @@ function CurationFeedbackProvider({
         (key) => stepMap[key as keyof typeof stepMap] === step,
       )
       if (stepName) {
-        router.push(`/build-agent/${platform}/curation?step=${stepName}`)
+        router.push(`/build-agent/${onboarding.agentId}/curation?step=${stepName}`)
       }
     }, 50)
   }
@@ -229,7 +221,7 @@ function CurationFeedbackProvider({
     })
     // Use platform-specific local storage for curation feedback
     try {
-      localStorage.setItem(`feedback-form-data-${platform}`, JSON.stringify(newState))
+      localStorage.setItem(`feedback-form-data-${onboarding.agentId}`, JSON.stringify(newState))
     } catch (error) {
       console.error("Error saving feedback data:", error)
     }
@@ -252,6 +244,7 @@ function CurationFeedbackProvider({
         refinementCount,
         setRefinementCount,
         refreshPostsAndReplies,
+        onboarding,
       }}
     >
       {children}
@@ -268,18 +261,11 @@ function useFeedback() {
   return context
 }
 
-export default function CurationPageClient({ user, platform, agentId }: CurationPageClientProps) {
+export default function CurationPageClient({ user, onboarding }: CurationPageClientProps) {
   const [postFeedbackDisplay, setPostFeedbackDisplay] = useState<
     InferSelectModel<typeof postFeedbackDisplayTable>[] | null
   >(null)
   const [isLoadingPosts, setIsLoadingPosts] = useState(false)
-
-  // Get the appropriate onboarding record
-  const onboarding = Array.isArray(user.onboarding)
-    ? agentId
-      ? user.onboarding.find((o) => o.agentId === agentId)
-      : user.onboarding.find((o) => o.platform === platform) || user.onboarding[0]
-    : user.onboarding
 
   // Function to load posts and replies
   const loadPostsAndReplies = useCallback(
@@ -365,7 +351,7 @@ export default function CurationPageClient({ user, platform, agentId }: Curation
 
   // If generation is not completed, show the generation check
   if (onboarding?.generationStatus !== "completed") {
-    return <GenerationCheckClient user={user} platform={platform} />
+    return <GenerationCheckClient user={user} onboarding={onboarding!} />
   }
 
   // Show loading state while posts are being fetched
@@ -383,9 +369,8 @@ export default function CurationPageClient({ user, platform, agentId }: Curation
   return (
     <CurationFeedbackProvider
       user={user}
+      onboarding={onboarding}
       postFeedbackDisplay={postFeedbackDisplay}
-      platform={platform}
-      agentId={agentId}
       refreshPostsAndReplies={refreshPostsAndReplies}
     >
       <CurationFeedbackUI />
@@ -577,7 +562,8 @@ function RefinementItem({
 
 // Custom Menu Component
 function CurationFeedbackMenu() {
-  const { didValuesLoad, formStep, handleSetFormStep, isRefining, refinementCount } = useFeedback()
+  const { didValuesLoad, formStep, handleSetFormStep, isRefining, refinementCount, onboarding } =
+    useFeedback()
 
   return (
     <nav className={`${isRefining ? "pointer-events-none opacity-50" : ""}`}>
@@ -628,7 +614,7 @@ function CurationFeedbackMenu() {
               </li>
             </DialogTrigger>
             <DialogContent className="max-w-lg">
-              <FeedbackDialogContent />
+              <FeedbackDialogContent agentId={onboarding.agentId!} />
             </DialogContent>
           </Dialog>
         )}
@@ -702,25 +688,13 @@ function CurationFeedbackProgress() {
 
 // Custom Content Component
 function CurationFeedbackContent() {
-  const { formStep, isAnimatingStepChange } = useFeedback()
+  const { formStep } = useFeedback()
 
   return (
     <>
-      {formStep === 0 && (
-        <div className={isAnimatingStepChange ? "animate-menu-fade-out" : "animate-menu-fade-in"}>
-          <CurationFeedbackForm type="post" />
-        </div>
-      )}
-      {formStep === 1 && (
-        <div className={isAnimatingStepChange ? "animate-menu-fade-out" : "animate-menu-fade-in"}>
-          <CurationFeedbackForm type="reply" />
-        </div>
-      )}
-      {formStep === 2 && (
-        <div className={isAnimatingStepChange ? "animate-menu-fade-out" : "animate-menu-fade-in"}>
-          <CurationFeedbackReview />
-        </div>
-      )}
+      {formStep === 0 && <CurationFeedbackForm type="post" />}
+      {formStep === 1 && <CurationFeedbackForm type="reply" />}
+      {formStep === 2 && <CurationFeedbackReview />}
     </>
   )
 }
@@ -908,6 +882,7 @@ function CurationFeedbackReview() {
     handleSetFormStep,
     refinementCount,
     refreshPostsAndReplies,
+    onboarding,
   } = useFeedback()
 
   const handleBeginRefining = async () => {
@@ -1003,7 +978,7 @@ function CurationFeedbackReview() {
                 <Button>Complete Refinement</Button>
               </DialogTrigger>
               <DialogContent>
-                <FeedbackDialogContent />
+                <FeedbackDialogContent agentId={onboarding.agentId!} />
               </DialogContent>
             </Dialog>
           )}

@@ -19,6 +19,7 @@ import {
   clearAgentResearchData,
   PlatformType,
 } from "@/utils/local-storage"
+import { AgentInfo } from "@/types/agent"
 
 // i hate to DJ-esque this is
 const stepMap = {
@@ -127,7 +128,7 @@ const ResearchContext = createContext({
   fullFormData: baseDefaultValues,
   user: null as UserInfoWithOnboarding | null,
   platform: "twitter" as "twitter" | "linkedin",
-  agentId: null as string | null,
+  agentId: "" as string,
   handleInputChange: (
     data:
       | string
@@ -160,18 +161,16 @@ const ResearchContext = createContext({
 export function ResearchProvider({
   children,
   user,
-  platform = "twitter",
-  agentId = null,
+  agent,
 }: {
   children: React.ReactNode
   user: UserInfoWithOnboarding
-  platform?: "twitter" | "linkedin"
-  agentId?: string | null
+  agent: AgentInfo
 }) {
   // Platform-specific default values
   const platformDefaults = {
-    typicalPostLength: platform === "linkedin" ? [150, 300] : [15, 50],
-    typicalReplyLength: platform === "linkedin" ? [50, 100] : [15, 50],
+    typicalPostLength: agent.client === "linkedin" ? [150, 300] : [15, 50],
+    typicalReplyLength: agent.client === "linkedin" ? [50, 100] : [15, 50],
   }
   const [fullFormData, setFullFormData] =
     useState<z.infer<typeof researchLocalStorageSchema>>(baseDefaultValues)
@@ -182,7 +181,6 @@ export function ResearchProvider({
   const [uploadingFiles, setUploadingFiles] = useState<string[]>([])
   const [touchedFields, setTouchedFields] = useState<Set<string>>(new Set())
   const params = useSearchParams()
-  const router = useRouter()
   const step = params?.get("step")
 
   const requiredFields = [
@@ -213,7 +211,7 @@ export function ResearchProvider({
   useEffect(() => {
     const loadValuesFromLocalStorage = () => {
       // Use agent-specific storage if agentId is available, otherwise use platform-specific
-      const storedData = agentId ? getAgentResearchData(agentId) : getResearchData(platform)
+      const storedData = agent.id ? getAgentResearchData(agent.id) : getResearchData(agent.client)
 
       if (storedData) {
         try {
@@ -247,7 +245,7 @@ export function ResearchProvider({
     const loadValuesFromUserOnboarding = () => {
       // If agentId is provided, we're resuming an existing draft - use onboarding data
       // If no agentId, we're creating a new agent - use empty defaults
-      const defVals = agentId
+      const defVals = agent.id
         ? formObjectFromOnboardingData(user.onboarding)
         : { ...baseDefaultValues, userId: user.id }
 
@@ -281,7 +279,7 @@ export function ResearchProvider({
     }
 
     loadValuesFromLocalStorage()
-  }, [platform, agentId])
+  }, [agent.client, agent.id])
 
   const handleSetFormStep = (step: number) => {
     setIsAnimatingStepChange(true)
@@ -319,10 +317,10 @@ export function ResearchProvider({
       const newData = { ...fullFormData, [name]: validatedData.data }
 
       // Use agent-specific storage if agentId is available, otherwise use platform-specific
-      if (agentId) {
-        setAgentResearchData(agentId, newData)
+      if (agent.id) {
+        setAgentResearchData(agent.id, newData)
       } else {
-        setResearchData(platform, newData)
+        setResearchData(agent.client, newData)
       }
 
       let filteredRequiredFields = [...requiredFields]
@@ -434,10 +432,10 @@ export function ResearchProvider({
   }
 
   const handleClearResearchData = () => {
-    if (agentId) {
-      clearAgentResearchData(agentId)
+    if (agent.id) {
+      clearAgentResearchData(agent.id)
     } else {
-      clearResearchData(platform)
+      clearResearchData(agent.client)
     }
   }
 
@@ -445,8 +443,8 @@ export function ResearchProvider({
     <ResearchContext.Provider
       value={{
         user,
-        platform,
-        agentId,
+        platform: agent.client,
+        agentId: agent.id,
         isPersonal,
         didValuesLoad,
         fullFormData,

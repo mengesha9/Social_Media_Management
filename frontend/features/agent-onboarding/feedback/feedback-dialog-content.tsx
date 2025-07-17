@@ -12,13 +12,13 @@ import { toast } from "@/utils/toast"
 import { useRouter } from "next/navigation"
 import React, { useState } from "react"
 
-export default function FeedbackDialogContent() {
+export default function FeedbackDialogContent({ agentId }: { agentId: string }) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
 
   const handleContinue = async () => {
     setIsLoading(true)
-    const { error } = await moveUserToFinalOnboardingStep()
+    const { error } = await moveUserToFinalOnboardingStep(agentId)
     if (error) {
       toast({
         title: "Failed to complete refinement",

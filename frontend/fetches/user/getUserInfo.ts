@@ -49,15 +49,12 @@ export async function getUserInfo(
     withPostFeedbackDisplay?: boolean
     withPreferences?: boolean
     withAgents?: boolean
-    withIsDraft?: boolean
-    platform?: "twitter" | "linkedin"
   } = {
     withOnboarding: false,
     withCredentials: false,
     withPostFeedbackDisplay: false,
     withPreferences: false,
     withAgents: false,
-    withIsDraft: false,
   },
 ) {
   const client = await createClient()
@@ -118,44 +115,4 @@ export async function getUserInfo(
   }
 
   return { data: returnedUser, error: null }
-}
-
-// helper func for backward compatibility - returns a single onboarding record
-export async function getUserInfoWithSingleOnboarding(platform?: "twitter" | "linkedin"): Promise<{
-  data:
-    | (BaseUserInfo & {
-        onboarding: InferSelectModel<typeof onboardingTable> | null
-        supabaseMetadata: SupabaseUserMetadata
-      })
-    | null
-  error: string | null
-}> {
-  const result = await getUserInfo({ withOnboarding: true, platform })
-
-  if (result.error || !result.data) {
-    return { data: null, error: result.error }
-  }
-
-  // Handle multiple onboarding records
-  let selectedOnboarding: InferSelectModel<typeof onboardingTable> | null = null
-
-  if (result.data.onboarding && result.data.onboarding.length > 0) {
-    if (platform) {
-      // Find onboarding for specific platform
-      selectedOnboarding =
-        result.data.onboarding.find((onboarding) => onboarding.platform === platform) ||
-        result.data.onboarding[0]
-    } else {
-      // Return first onboarding if no platform specified
-      selectedOnboarding = result.data.onboarding[0]
-    }
-  }
-
-  return {
-    data: {
-      ...result.data,
-      onboarding: selectedOnboarding,
-    },
-    error: null,
-  }
 }

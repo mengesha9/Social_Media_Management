@@ -17,7 +17,7 @@ interface PlatformContent {
   displayName: string
   bio: string | null
   selectedContent: string[]
-  platform: 'twitter' | 'linkedin'
+  platform: "twitter" | "linkedin"
 }
 
 // Abstract training iteration interface
@@ -40,7 +40,7 @@ const PlatformContentSchema = z.object({
   displayName: z.string(),
   bio: z.string().nullable(),
   selectedContent: z.array(z.string()),
-  platform: z.enum(['twitter', 'linkedin']),
+  platform: z.enum(["twitter", "linkedin"]),
 })
 
 export type PlatformContentType = z.infer<typeof PlatformContentSchema>
@@ -67,12 +67,20 @@ const ContentClassificationSchema = z.object({
       z.object({
         contentIndex: z.number(),
         isReal: z.boolean(),
-        confidence: z.number().min(0).max(100).transform((val) => val > 1 ? val / 100 : val),
+        confidence: z
+          .number()
+          .min(0)
+          .max(100)
+          .transform((val) => (val > 1 ? val / 100 : val)),
         reasoning: z.string(),
       }),
     )
     .length(20),
-  overallAccuracy: z.number().min(0).max(100).transform((val) => val > 1 ? val / 100 : val),
+  overallAccuracy: z
+    .number()
+    .min(0)
+    .max(100)
+    .transform((val) => (val > 1 ? val / 100 : val)),
   patterns: z.object({
     realContentPatterns: z.array(z.string()),
     generatedContentPatterns: z.array(z.string()),
@@ -107,7 +115,7 @@ abstract class PlatformTrainingClient {
   protected memoryAdapter: MemoryAdapter
   protected contextManager: ContextManager
   protected iterations: TrainingIteration[] = []
-  
+
   protected abstract contentType: string // 'tweet' or 'post'
   protected abstract platformName: string // 'Twitter' or 'LinkedIn'
 
@@ -158,7 +166,9 @@ abstract class PlatformTrainingClient {
 
       // Initialize character if empty
       if (!character.bio || character.bio.length === 0) {
-        character.bio = [`AI assistant based on ${validatedInput.platformContent.displayName}${this.platformName === 'LinkedIn' ? ' (Professional)' : ''}`]
+        character.bio = [
+          `AI assistant based on ${validatedInput.platformContent.displayName}${this.platformName === "LinkedIn" ? " (Professional)" : ""}`,
+        ]
       }
 
       let currentCharacter = { ...character }
@@ -169,7 +179,9 @@ abstract class PlatformTrainingClient {
         throw new Error("Agent ID is required for training")
       }
 
-      logger.info(`Starting ${this.platformName} training loop for character ${validatedInput.characterId}`)
+      logger.info(
+        `Starting ${this.platformName} training loop for character ${validatedInput.characterId}`,
+      )
 
       // Run up to 5 iterations or until accuracy is low enough
       const MAX_ITERATIONS = 5
@@ -186,10 +198,15 @@ abstract class PlatformTrainingClient {
         )
 
         // Sample 10 real content pieces
-        const sampledRealContent = this.sampleContent(validatedInput.platformContent.selectedContent, 10)
+        const sampledRealContent = this.sampleContent(
+          validatedInput.platformContent.selectedContent,
+          10,
+        )
 
         // Mix and classify content
-        logger.info(`Iteration ${i + 1}: Mixing and classifying 20 ${this.contentType}s (10 real + 10 generated)`)
+        logger.info(
+          `Iteration ${i + 1}: Mixing and classifying 20 ${this.contentType}s (10 real + 10 generated)`,
+        )
         const classification = await this.classifyContent(
           generatedContent,
           sampledRealContent,
@@ -376,19 +393,26 @@ abstract class PlatformTrainingClient {
       const agentExists = await db.query.agentsTable.findFirst({
         where: eq(agentsTable.id, agentId),
       })
-      
+
       if (!agentExists) {
-        logger.info(`Agent ${agentId} does not exist yet, skipping memory creation during ${platform} training`)
+        logger.info(
+          `Agent ${agentId} does not exist yet, skipping memory creation during ${platform} training`,
+        )
         return 0
       }
     } catch (error) {
-      logger.warn(`Could not verify agent existence for ${agentId}, skipping memory creation:`, error)
+      logger.warn(
+        `Could not verify agent existence for ${agentId}, skipping memory creation:`,
+        error,
+      )
       return 0
     }
 
     // Store successful generated content as post examples
     const successfulContent = generatedContent.filter((_, i) => {
-      const classificationForContent = classification.classifications.find((c) => c.contentIndex === i)
+      const classificationForContent = classification.classifications.find(
+        (c) => c.contentIndex === i,
+      )
       return (
         classificationForContent &&
         !classificationForContent.isReal &&
@@ -549,8 +573,8 @@ Provide a quality score (0.0-1.0) for each ${this.contentType} in the same order
 // =================================================================
 
 export class TwitterTrainingClient extends PlatformTrainingClient {
-  protected contentType = 'tweet'
-  protected platformName = 'Twitter'
+  protected contentType = "tweet"
+  protected platformName = "Twitter"
 
   protected async generateContent(
     character: InferSelectModel<typeof charactersTable>,
@@ -599,7 +623,7 @@ Think carefully about what makes their tweets unique and replicate those pattern
     const response = await callLLM<z.infer<typeof ContentGenerationSchema>>(prompt, {
       provider: "anthropic",
       modelSize: "large",
-      maxTokens: 2000,
+      maxTokens: 5000,
       temperature: 0.8,
       apiKey: ANTHROPIC_KEY,
       zodSchema: ContentGenerationSchema,
@@ -777,8 +801,8 @@ Be specific and actionable in your improvements.`
 // =================================================================
 
 export class LinkedInTrainingClient extends PlatformTrainingClient {
-  protected contentType = 'post'
-  protected platformName = 'LinkedIn'
+  protected contentType = "post"
+  protected platformName = "LinkedIn"
 
   protected async generateContent(
     character: InferSelectModel<typeof charactersTable>,
@@ -1014,11 +1038,11 @@ Be specific and actionable in your improvements, considering LinkedIn's professi
 // Factory Pattern
 // =================================================================
 
-export function createTrainingClient(platform: 'twitter' | 'linkedin'): PlatformTrainingClient {
+export function createTrainingClient(platform: "twitter" | "linkedin"): PlatformTrainingClient {
   switch (platform) {
-    case 'twitter':
+    case "twitter":
       return new TwitterTrainingClient()
-    case 'linkedin':
+    case "linkedin":
       return new LinkedInTrainingClient()
     default:
       throw new Error(`Unsupported platform: ${platform}`)
@@ -1055,7 +1079,7 @@ export async function runTwitterTrainingLoop(input: TrainingLoopInput_Legacy): P
   error?: string
 }> {
   const client = new TwitterTrainingClient()
-  
+
   // Convert legacy input to new format
   const modernInput: TrainingLoopInput = {
     characterId: input.characterId,
@@ -1065,10 +1089,10 @@ export async function runTwitterTrainingLoop(input: TrainingLoopInput_Legacy): P
       displayName: input.realTweets.twitterName,
       bio: input.realTweets.bio,
       selectedContent: input.realTweets.selectedTweets,
-      platform: 'twitter' as const,
+      platform: "twitter" as const,
     },
     agentId: input.agentId,
   }
-  
+
   return await client.runTrainingLoop(modernInput)
 }

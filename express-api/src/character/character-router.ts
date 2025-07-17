@@ -124,18 +124,25 @@ router.post("/get-for-generation", async (req, res) => {
 })
 
 router.post("/create", async (req, res) => {
-  const { userId, formValues, platform = "twitter" } = req.body // values have already been validated by the frontend server
-  if (!userId || !formValues) {
-    return res.status(400).json({ error: "Missing userId or formValues" })
+  const { userId, agentId, formValues } = req.body // values have already been validated by the frontend server
+  if (!userId || !formValues || !agentId) {
+    return res.status(400).json({ error: "Missing userId or formValues or agentId" })
   }
-  
-  const { data: user, error: userError } = await getUserInfo(userId, {
-    withOnboarding: true,
-  })
+
+  const [userResult, agent] = await Promise.all([
+    getUserInfo(userId, { withOnboarding: true }),
+    db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, agentId),
+    }),
+  ])
+  const { data: user, error: userError } = userResult
 
   if (userError || !user) {
     console.error(`[Character Creation] Error getting user: ${userError ? userError : userId}`)
     return res.status(404).json({ error: "User not found" })
+  }
+  if (!agent) {
+    return res.status(404).json({ error: "Agent not found" })
   }
 
   // Always create a new onboarding record for each agent
@@ -144,7 +151,8 @@ router.post("/create", async (req, res) => {
     .values({
       ...formValues,
       userId: user.id,
-      platform: platform,
+      platform: agent.client,
+      agentId: agentId,
     })
     .returning()
 
@@ -164,7 +172,7 @@ router.post("/create", async (req, res) => {
     })
   }
 
-  generateCharacterFile({ ...user, onboarding: newOnboarding })
+  generateCharacterFile({ ...user, onboarding: newOnboarding }, agentId)
 
   return res.status(200).json({ message: "Character generation started" })
 })

@@ -15,6 +15,7 @@ import {
   clearFeedbackData,
   PlatformType,
 } from "@/utils/local-storage"
+import { InferSelectModel, onboardingTable } from "@squib/db"
 
 const FeedbackContext = createContext<{
   fullFeedbackState: z.infer<typeof fullFeedbackSchema>
@@ -33,6 +34,7 @@ const FeedbackContext = createContext<{
   user: UserInfoWithOnboarding
   refinementCount: number
   setRefinementCount: (count: number) => void
+  onboarding: InferSelectModel<typeof onboardingTable>
 }>({
   fullFeedbackState: [],
   setFullFeedbackState: () => {},
@@ -46,6 +48,7 @@ const FeedbackContext = createContext<{
   user: {} as UserInfoWithOnboarding,
   refinementCount: 0,
   setRefinementCount: () => {},
+  onboarding: {} as InferSelectModel<typeof onboardingTable>,
 })
 
 const stepMap = {
@@ -57,18 +60,19 @@ const stepMap = {
 export function FeedbackProvider({
   user,
   children,
-  platform = "twitter",
+  agentId,
 }: {
   user: UserInfo<{ withOnboarding: true; withPostFeedbackDisplay: true }>
   children: React.ReactNode
-  platform?: PlatformType
+  agentId: string
 }) {
+  const onboarding = user.onboarding.find((onboarding) => onboarding.agentId === agentId)
   const [fullFeedbackState, setFullFeedbackState] = useState<z.infer<typeof fullFeedbackSchema>>([])
   const [didValuesLoad, setDidValuesLoad] = useState(false)
   const [isAnimatingStepChange, setIsAnimatingStepChange] = useState(false)
   const [formStep, setFormStep] = useState<number | null>(null)
-  const [isRefining, setIsRefining] = useState(user.onboarding.generationStatus === "refining")
-  const [refinementCount, setRefinementCount] = useState(user.onboarding.refinementCount)
+  const [isRefining, setIsRefining] = useState(onboarding?.generationStatus === "refining")
+  const [refinementCount, setRefinementCount] = useState(onboarding?.refinementCount ?? 0)
   const params = useSearchParams()
   const router = useRouter()
   const step = params?.get("step")
@@ -76,7 +80,7 @@ export function FeedbackProvider({
   useEffect(() => {
     const loadValuesFromLocalStorage = () => {
       setDidValuesLoad(false)
-      const storedData = getFeedbackData(platform)
+      const storedData = getFeedbackData(onboarding?.platform!)
       if (storedData) {
         try {
           const parsedData = fullFeedbackSchema.safeParse(storedData)
@@ -89,7 +93,7 @@ export function FeedbackProvider({
               const idsChanged = !newIds.every((id, index) => id === oldIds[index])
               if (idsChanged) {
                 // remove the old values from localstorage
-                clearFeedbackData(platform)
+                clearFeedbackData(onboarding?.platform!)
                 loadFromDb()
                 return
               }
@@ -99,7 +103,7 @@ export function FeedbackProvider({
           }
         } catch (error) {
           console.error(error)
-          clearFeedbackData(platform)
+          clearFeedbackData(onboarding?.platform!)
           loadFromDb()
         }
       } else {
@@ -183,7 +187,7 @@ export function FeedbackProvider({
       }
       return item
     })
-    setFeedbackData(platform, newState)
+    setFeedbackData(onboarding?.platform!, newState)
     setFullFeedbackState(newState)
   }
 
@@ -202,6 +206,7 @@ export function FeedbackProvider({
         user,
         refinementCount,
         setRefinementCount,
+        onboarding: onboarding!,
       }}
     >
       {children}

@@ -15,7 +15,8 @@ import { clearAllOnboardingData } from "@/utils/local-storage"
 
 export default function FeedbackReview() {
   const [isRefiningLoading, setIsRefiningLoading] = useState(false)
-  const { fullFeedbackState, setIsRefining, handleSetFormStep, refinementCount } = useFeedback()
+  const { fullFeedbackState, setIsRefining, handleSetFormStep, refinementCount, onboarding } =
+    useFeedback()
 
   const handleBeginRefining = async () => {
     setIsRefiningLoading(true)
@@ -104,7 +105,7 @@ export default function FeedbackReview() {
                 <Button>Complete Refinement</Button>
               </DialogTrigger>
               <DialogContent>
-                <FeedbackDialogContent />
+                <FeedbackDialogContent agentId={onboarding.agentId!} />
               </DialogContent>
             </Dialog>
           )}

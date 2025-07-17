@@ -8,7 +8,7 @@ import { z } from "zod"
 
 export async function startTrainingNewCharacter(
   formData: z.infer<typeof researchFullSchema>,
-  platform: "twitter" | "linkedin" = "twitter",
+  agentId: string,
 ) {
   try {
     const parsed = researchFullSchema.safeParse(formData)
@@ -21,10 +21,12 @@ export async function startTrainingNewCharacter(
     if (userError || !user) {
       return { data: null, error: "User not found" }
     }
-
-    // Check if user has any onboarding in progress for this platform
-    // Note: This check may need to be updated based on the new multi-agent logic
-    if (user.onboarding && user.onboarding.generationStatus === "running") {
+    if (
+      user.onboarding.length > 0 &&
+      user.onboarding.some(
+        (onboarding) => onboarding.agentId === agentId && onboarding.generationStatus === "running",
+      )
+    ) {
       return { data: null, error: "You already have a character being trained" }
     }
 
@@ -34,7 +36,7 @@ export async function startTrainingNewCharacter(
       body: JSON.stringify({
         userId: user.id,
         formValues: parsed.data,
-        platform: platform,
+        agentId: agentId,
       }),
     })
 

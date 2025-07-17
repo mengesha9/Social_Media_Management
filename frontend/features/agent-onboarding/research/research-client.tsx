@@ -11,19 +11,17 @@ import ResearchContent from "./research-content"
 import ResearchFormProgress from "./research-form-progress"
 import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
 import AnimatedHamburger from "@/components/custom/animated-hamburger"
-import SupportButton from "@/components/custom/support-button"
 import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
 import { usePathname } from "next/navigation"
+import { AgentInfo } from "@/types/agent"
 
 export default function ResearchClient({
   user,
-  platform,
-  agentId,
+  agent,
 }: {
   user: UserInfoWithOnboarding
-  platform: "twitter" | "linkedin"
-  agentId?: string
+  agent: AgentInfo
 }) {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false)
   const pathname = usePathname()
@@ -59,7 +57,7 @@ export default function ResearchClient({
   )
 
   return (
-    <ResearchProvider user={user} platform={platform} agentId={agentId}>
+    <ResearchProvider user={user} agent={agent}>
       <div className="bg-accent-background flex min-h-screen gap-4 py-6 pr-4 sm:pt-8 md:pt-8 lg:gap-8 lg:px-8 lg:py-8">
         {/* Desktop Sidebar */}
         <div className="group sticky top-6 hidden max-h-[calc(100vh-4rem)] w-48 flex-shrink-0 flex-col lg:top-8 lg:flex lg:w-72 xl:w-82">

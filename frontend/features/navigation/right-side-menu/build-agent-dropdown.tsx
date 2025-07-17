@@ -5,8 +5,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { BUILD_NEW_AGENT_DROPDOWN_LINKS } from "@/constants/ui/dashboard-ui-constants"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { ChevronDownIcon } from "lucide-react"
-import Link from "next/link"
 import { Suspense } from "react"
+import CreateButton from "./create-button"
 
 export default function BuildAgentDropdown() {
   return (
@@ -42,7 +42,7 @@ async function BuildAgentDropdownInner() {
       <PopoverContent className="w-80 p-4">
         <div className="space-y-4">
           {/* Active platforms in grid */}
-          {activeLinks.length > 0 && (
+          {/* {activeLinks.length > 0 && (
             <div className="grid grid-cols-2 gap-3">
               {activeLinks.map((link) => (
                 <Link
@@ -55,7 +55,11 @@ async function BuildAgentDropdownInner() {
                 </Link>
               ))}
             </div>
-          )}
+          )} */}
+          <div className="grid grid-cols-2 gap-3">
+            <CreateButton client="twitter" />
+            <CreateButton client="linkedin" />
+          </div>
 
           {/* Coming soon platforms in stacked list */}
           {comingSoonLinks.length > 0 && (

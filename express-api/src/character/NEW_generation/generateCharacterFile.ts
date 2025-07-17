@@ -26,7 +26,7 @@ import {
 import sendEmailOnCompletion from "../utils/sendEmailOnCompletion"
 import parseFiles, { GenerationStepDataWithArrayErrors } from "./data_processing/parseFiles"
 
-export default async function generateCharacterFile(user: UserInfoWithOnboarding) {
+export default async function generateCharacterFile(user: UserInfoWithOnboarding, agentId: string) {
   const twitterAccountList = [
     user.onboarding.mainTwitterAccount
       ? {
@@ -321,30 +321,14 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     `[Generate Character File] Using platform ${primaryClient} from onboarding record (LinkedIn: ${linkedinPostCount} posts, Twitter: ${twitterPostCount} tweets)`,
   )
 
-  const [agentRow] = await db
-    .insert(agentsTable)
-    .values({
-      name: user.onboarding.name,
-      userId: user.id,
-      characterId: characterRow.id,
-      client: primaryClient,
-      status: "stopped",
-      isDraft: true,
-    })
-    .returning({ id: agentsTable.id })
-  console.log(
-    `[Generate Character File] Created ${primaryClient} agent ${agentRow.id} for character ${characterRow.id}`,
-  )
-
-  // Link the agent to the onboarding record
   await db
-    .update(onboardingTable)
+    .update(agentsTable)
     .set({
-      agentId: agentRow.id,
+      characterId: characterRow.id,
     })
-    .where(eq(onboardingTable.id, user.onboarding.id))
+    .where(eq(agentsTable.id, agentId))
   console.log(
-    `[Generate Character File] Linked agent ${agentRow.id} to onboarding record ${user.onboarding.id}`,
+    `[Generate Character File] Created ${primaryClient} agent ${agentId} for character ${characterRow.id}`,
   )
 
   // Generate sample posts and replies for user review (independent of training)
@@ -356,7 +340,7 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     refinedData.refinedCharacterFile,
     12,
     user.onboarding.typicalPostLength as [number, number],
-    agentRow.id,
+    agentId,
   )
   if (postsForGrading.length === 0) {
     console.error(`[Generate Character File] Error generating posts`)
@@ -369,7 +353,7 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     refinedData.refinedCharacterFile,
     6,
     user.onboarding.typicalReplyLength as [number, number],
-    agentRow.id,
+    agentId,
   )
 
   if (repliesForGrading.length === 0) {
@@ -399,7 +383,9 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
   //   .returning({ id: charactersTable.id })
 
   // delete all existing posts and replies for this specific character
-  await db.delete(postFeedbackDisplayTable).where(eq(postFeedbackDisplayTable.characterId, characterRow.id))
+  await db
+    .delete(postFeedbackDisplayTable)
+    .where(eq(postFeedbackDisplayTable.characterId, characterRow.id))
 
   await new Promise((resolve) => setTimeout(resolve, 500))
 
@@ -538,7 +524,7 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
               "X-Sigma-Secret": process.env.SIGMA_SECRET!,
             },
             body: JSON.stringify({
-              agentId: agentRow.id,
+              agentId: agentId,
               characterId: characterRow.id,
               userId: user.id,
               platform: trainingPlatform,

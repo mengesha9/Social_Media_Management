@@ -12,9 +12,9 @@ import {
 import { Button } from "@/components/ui/button"
 import { resetOnboarding } from "@/mutations/onboarding/resetOnboarding"
 import setNotifyUserOnComplete from "@/mutations/onboarding/setNotifyUserOnComplete"
-import { UserInfoWithOnboarding } from "@/types/user"
+import { UserInfo, UserInfoWithOnboarding } from "@/types/user"
 import { toast } from "@/utils/toast"
-import { GenerationStepData } from "@squib/db"
+import { GenerationStepData, onboardingTable, InferSelectModel } from "@squib/db"
 import { AlertTriangleIcon, CheckCircle2Icon, CircleHelpIcon, Loader2Icon } from "lucide-react"
 
 const Loading = () => (
@@ -73,17 +73,17 @@ const getStepToOpen = (generationData: GenerationData) => {
 
 export default function GenerationCheckClient({
   user,
-  platform = "twitter",
+  onboarding,
 }: {
-  user: UserInfoWithOnboarding
-  platform?: "twitter" | "linkedin"
+  user: UserInfo
+  onboarding: InferSelectModel<typeof onboardingTable>
 }) {
   const router = useRouter()
   const [generationData, setGenerationData] = useState<GenerationData>({
-    status: user.onboarding.generationStatus,
-    data: user.onboarding.generationStepData as GenerationStepData,
-    startedAt: user.onboarding.generationStartedAt,
-    finishedAt: user.onboarding.generationCompletedAt,
+    status: onboarding.generationStatus,
+    data: onboarding.generationStepData as GenerationStepData,
+    startedAt: onboarding.generationStartedAt,
+    finishedAt: onboarding.generationCompletedAt,
   })
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
   const [openItem, setOpenItem] = useState<string | undefined>(getStepToOpen(generationData))
@@ -92,7 +92,7 @@ export default function GenerationCheckClient({
 
   useEffect(() => {
     const checkIfGenerationExists = async () => {
-      const response = await fetch(`/api/generation/status`, {
+      const response = await fetch(`/api/generation/status?agentId=${onboarding.agentId}`, {
         method: "GET",
       })
       if (!response.ok) {
@@ -129,7 +129,7 @@ export default function GenerationCheckClient({
       timeoutRef.current = setTimeout(checkIfGenerationExists, 10000)
     }
 
-    if (user.onboarding.generationStatus === "completed") {
+    if (onboarding.generationStatus === "completed") {
       return
     }
 
@@ -313,7 +313,7 @@ export default function GenerationCheckClient({
                 <CheckCircle2Icon className="text-primary-foreground size-5" />
               </div>
               <p className="text-sm font-normal">Your Persona was successfully created!</p>
-              <Link href={`/build-agent/${platform}/curation`} className="ml-auto">
+              <Link href={`/build-agent/${onboarding.agentId}/curation`} className="ml-auto">
                 <Button hoverArrow variant="outline">
                   See your Persona
                 </Button>
@@ -322,15 +322,19 @@ export default function GenerationCheckClient({
           </>
         )}
         {(generationData.status === "pending" || generationData.status === "running") && (
-          <SendEmailButton user={user} />
+          <SendEmailButton onboarding={onboarding} />
         )}
       </section>
     </main>
   )
 }
 
-const SendEmailButton = ({ user }: { user: UserInfoWithOnboarding }) => {
-  const [willSend, setWillSend] = useState(user.onboarding.notifyUserOnComplete)
+const SendEmailButton = ({
+  onboarding,
+}: {
+  onboarding: InferSelectModel<typeof onboardingTable>
+}) => {
+  const [willSend, setWillSend] = useState(onboarding.notifyUserOnComplete)
   const [isLoading, setIsLoading] = useState(false)
 
   if (willSend) {
@@ -345,7 +349,7 @@ const SendEmailButton = ({ user }: { user: UserInfoWithOnboarding }) => {
 
   const handleSendEmail = async () => {
     setIsLoading(true)
-    const { success } = await setNotifyUserOnComplete(user.onboarding.id)
+    const { success } = await setNotifyUserOnComplete(onboarding.id)
     if (success) {
       setWillSend(true)
     } else {

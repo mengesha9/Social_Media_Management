@@ -77,9 +77,9 @@ export default function AgentCard({
 
     // Navigate to the appropriate step with agentId as query parameter
     if (step === "setup") {
-      router.push(`/build-agent/${platform}/setup?agentId=${agent.id}`)
+      router.push(`/build-agent/${agent.id}/setup`)
     } else if (step === "curation") {
-      router.push(`/build-agent/${platform}/curation?agentId=${agent.id}`)
+      router.push(`/build-agent/${agent.id}/curation`)
     }
   }
 

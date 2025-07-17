@@ -23,7 +23,7 @@ import { getPlatformConfig } from "../../configuration/platform-config"
 
 export default function ReviewResearch() {
   const [isTrainingLoading, setIsTrainingLoading] = useState(false)
-  const { fullFormData, handleSetFormStep, platform, clearResearchData } = useResearch()
+  const { fullFormData, handleSetFormStep, platform, agentId, clearResearchData } = useResearch()
   const router = useRouter()
   const config = getPlatformConfig(platform)
 
@@ -32,7 +32,7 @@ export default function ReviewResearch() {
       setIsTrainingLoading(true)
       const { error } = await startTrainingNewCharacter(
         fullFormData as z.infer<typeof researchFullSchema>,
-        platform,
+        agentId,
       )
       if (error) {
         toast({
@@ -45,7 +45,7 @@ export default function ReviewResearch() {
       }
       // Clear research data for this platform/agent when training starts successfully
       clearResearchData()
-      router.push(`/build-agent/${platform}/curation`)
+      router.push(`/build-agent/${agentId}/curation`)
     } catch (error) {
       toast({
         title: "Error",
