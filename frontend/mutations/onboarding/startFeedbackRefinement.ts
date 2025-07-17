@@ -1,11 +1,40 @@
 "use server"
 
-import { AGENT_START_FEEDBACK_REFINEMENT_URL } from "@/constants/api"
+import {
+  AGENT_START_FEEDBACK_REFINEMENT_URL,
+  AGENT_API_GENERATE_POSTS_URL,
+  AGENT_API_GENERATE_REPLIES_URL,
+} from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { fullFeedbackSchema } from "@/schemas/onboarding/feedback-schemas"
-import { charactersTable, db, eq, onboardingTable, agentsTable, and } from "@squib/db"
+import {
+  charactersTable,
+  db,
+  eq,
+  onboardingTable,
+  agentsTable,
+  and,
+  postFeedbackDisplayTable,
+} from "@squib/db"
+import { getPrivateEnv } from "@/utils/getPrivateEnv"
 import z from "zod"
+
+// Types for generated content
+type GeneratedPost = {
+  post: string
+  thought: string
+  selectedAdjective: string
+  selectedTopic: string
+}
+
+type GeneratedReply = {
+  originalPost: string
+  reply: string
+  thought: string
+  selectedAdjective: string
+  selectedTopic: string
+}
 
 export default async function startFeedbackRefinement(data: z.infer<typeof fullFeedbackSchema>) {
   try {
@@ -51,6 +80,16 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
       return { error: "No agent found for user and character" }
     }
 
+    // Get the character file for generating new content
+    const character = await db.query.charactersTable.findFirst({
+      where: eq(charactersTable.id, user.onboarding.characterId),
+    })
+
+    if (!character) {
+      console.error("No character found")
+      return { error: "No character found" }
+    }
+
     // Format the data as expected by the sigma engine
     const requestBody = {
       agentId: agent.id,
@@ -58,6 +97,7 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
       characterId: user.onboarding.characterId,
     }
 
+    // Step 1: Start feedback refinement
     const res = await fetchWithAuthServer(AGENT_START_FEEDBACK_REFINEMENT_URL, {
       method: "POST",
       body: JSON.stringify(requestBody),
@@ -67,6 +107,126 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
       const errorText = await res.text()
       console.error(`Failed to tell go api to start feedback refinement: ${errorText}`)
       return { error: "Failed to start feedback refinement" }
+    }
+
+    // Step 2: Generate new posts and replies with the refined character
+    console.log("Feedback refinement successful, generating new posts and replies...")
+
+    // Get the SIGMA_SECRET for authentication
+    const sigmaSecret = getPrivateEnv("SIGMA_SECRET")
+    if (!sigmaSecret) {
+      console.error("SIGMA_SECRET not found")
+      return { error: "Configuration error" }
+    }
+
+    // Create character file object from database character
+    const characterFile = {
+      name: character.name,
+      bio: character.bio,
+      lore: character.lore,
+      adjectives: character.adjectives,
+      knowledge: character.knowledge,
+      topics: character.topics,
+      postExamples: character.postExamples,
+      messageExamples: character.messageExamples,
+      style: character.style,
+      system: character.system,
+    }
+
+    // Generate posts and replies in parallel using direct fetch with SIGMA_SECRET
+    const [postsResponse, repliesResponse] = await Promise.all([
+      fetch(AGENT_API_GENERATE_POSTS_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sigmaSecret}`,
+        },
+        body: JSON.stringify({
+          characterFile,
+          n: 4,
+          typicalPostLength: user.onboarding.typicalPostLength,
+          agentId: agent.id,
+        }),
+      }),
+      fetch(AGENT_API_GENERATE_REPLIES_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${sigmaSecret}`,
+        },
+        body: JSON.stringify({
+          characterFile,
+          n: 6,
+          typicalReplyLength: user.onboarding.typicalReplyLength,
+          agentId: agent.id,
+        }),
+      }),
+    ])
+
+    if (!postsResponse.ok || !repliesResponse.ok) {
+      console.error("Failed to generate posts or replies")
+      console.error(
+        `Posts response: ${postsResponse.status}, Replies response: ${repliesResponse.status}`,
+      )
+
+      // for debugging
+      if (!postsResponse.ok) {
+        const postsErrorText = await postsResponse.text()
+        console.error(`Posts error: ${postsErrorText}`)
+      }
+      if (!repliesResponse.ok) {
+        const repliesErrorText = await repliesResponse.text()
+        console.error(`Replies error: ${repliesErrorText}`)
+      }
+    } else {
+      try {
+        // Parse the responses
+        const postsData = await postsResponse.json()
+        const repliesData = await repliesResponse.json()
+
+        const generatedPosts: GeneratedPost[] = postsData.posts || []
+        const generatedReplies: GeneratedReply[] = repliesData.replies || []
+
+        // Step 3: Clear old display items and insert new ones
+        await db
+          .delete(postFeedbackDisplayTable)
+          .where(eq(postFeedbackDisplayTable.userId, user.id))
+
+        // Prepare new posts for insertion
+        const newPosts = generatedPosts.map((post) => ({
+          userId: user.id,
+          characterId: character.id,
+          type: "post" as const,
+          replyingTo: null,
+          post: post.post,
+          thought: post.thought,
+          selectedAdjective: post.selectedAdjective,
+          topic: post.selectedTopic,
+        }))
+
+        // Prepare new replies for insertion
+        const newReplies = generatedReplies.map((reply) => ({
+          userId: user.id,
+          characterId: character.id,
+          type: "reply" as const,
+          replyingTo: reply.originalPost,
+          post: reply.reply,
+          thought: reply.thought,
+          selectedAdjective: reply.selectedAdjective,
+          topic: reply.selectedTopic,
+        }))
+
+        // Insert all new content
+        if (newPosts.length > 0 || newReplies.length > 0) {
+          await db.insert(postFeedbackDisplayTable).values([...newPosts, ...newReplies])
+          console.log(
+            `Successfully stored ${newPosts.length} posts and ${newReplies.length} replies`,
+          )
+        }
+      } catch (parseError) {
+        console.error("Failed to parse generated content or store in database:", parseError)
+        // Don't fail the whole operation
+      }
     }
 
     return { success: true }

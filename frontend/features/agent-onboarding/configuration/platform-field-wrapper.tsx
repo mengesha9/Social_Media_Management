@@ -1,5 +1,5 @@
 import React, { ReactElement, cloneElement } from "react"
-import { useResearch } from "../twitter/research/research-provider"
+import { useResearch } from "../research/research-provider"
 import { getPlatformConfig, PlatformFieldConfig } from "./platform-config"
 
 interface PlatformFieldWrapperProps {

@@ -1,6 +1,6 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { notFound, redirect } from "next/navigation"
-import ResearchClient from "@/features/agent-onboarding/twitter/research/research-client"
+import ResearchClient from "@/features/agent-onboarding/research/research-client"
 
 type SetupPageProps = {
   params: Promise<{
@@ -27,4 +27,4 @@ export default async function AgentSetupPage({ params }: SetupPageProps) {
   }
 
   return <ResearchClient user={user} platform={platform} />
-} 
+}

@@ -87,18 +87,7 @@ const SignInPage = () => {
         return
       }
 
-      // Default redirect logic based on pending access
-      if (data.user.user_metadata.pending_access === 4) {
-        router.push("/dashboard/overview")
-      } else if (data.user.user_metadata.pending_access === 3) {
-        router.push("/onboarding/curation")
-      } else if (data.user.user_metadata.pending_access === 2) {
-        router.push("/onboarding/curation")
-      } else if (data.user.user_metadata.pending_access === 1) {
-        router.push("/onboarding/research")
-      } else {
-        router.push("/dashboard/overview")
-      }
+      router.push("/dashboard/overview")
     } catch (error) {
       console.error(error)
       setError("An unexpected error occurred")

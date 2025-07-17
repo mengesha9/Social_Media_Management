@@ -58,6 +58,7 @@ const FeedbackContext = createContext<{
   user: UserInfoWithOnboarding
   refinementCount: number
   setRefinementCount: (count: number) => void
+  refreshPostsAndReplies: () => void
 }>({
   fullFeedbackState: [],
   setFullFeedbackState: () => {},
@@ -71,6 +72,7 @@ const FeedbackContext = createContext<{
   user: {} as UserInfoWithOnboarding,
   refinementCount: 0,
   setRefinementCount: () => {},
+  refreshPostsAndReplies: () => {},
 })
 
 const stepMap = {
@@ -83,11 +85,13 @@ function CurationFeedbackProvider({
   user,
   postFeedbackDisplay,
   platform,
+  refreshPostsAndReplies,
   children,
 }: {
   user: UserInfoWithOnboarding
   postFeedbackDisplay: InferSelectModel<typeof postFeedbackDisplayTable>[]
   platform: "twitter" | "linkedin"
+  refreshPostsAndReplies: () => void
   children: React.ReactNode
 }) {
   const [fullFeedbackState, setFullFeedbackState] = useState<z.infer<typeof fullFeedbackSchema>>([])
@@ -231,6 +235,7 @@ function CurationFeedbackProvider({
         user,
         refinementCount,
         setRefinementCount,
+        refreshPostsAndReplies,
       }}
     >
       {children}
@@ -253,6 +258,75 @@ export default function CurationPageClient({ user, platform }: CurationPageClien
   >(null)
   const [isLoadingPosts, setIsLoadingPosts] = useState(false)
 
+  // Function to load posts and replies
+  const loadPostsAndReplies = async (forceRefresh = false) => {
+    if (postFeedbackDisplay && !forceRefresh) return
+
+    setIsLoadingPosts(true)
+    try {
+      const [postsResult, repliesResult] = await Promise.all([
+        fetchDisplayPosts("post"),
+        fetchDisplayPosts("reply"),
+      ])
+
+      if (!postsResult.error && !repliesResult.error) {
+        // Transform the data structure to match postFeedbackDisplayTable format
+        const transformedPosts = Object.values(postsResult.data || {})
+          .flat()
+          .map((item) => ({
+            id: item.id,
+            userId: user.id,
+            characterId: user.onboarding.characterId!,
+            type: "post" as const,
+            replyingTo: null,
+            post: item.post,
+            thought: item.thought,
+            selectedAdjective: item.adjective,
+            topic: item.topic,
+            createdAt: new Date(),
+          }))
+
+        const transformedReplies = Object.values(repliesResult.data || {})
+          .flat()
+          .map((item) => ({
+            id: item.id,
+            userId: user.id,
+            characterId: user.onboarding.characterId!,
+            type: "reply" as const,
+            replyingTo: item.replyingTo || "",
+            post: item.post,
+            thought: item.thought,
+            selectedAdjective: item.adjective,
+            topic: item.topic,
+            createdAt: new Date(),
+          }))
+
+        // Check if we have any posts/replies at all
+        if (transformedPosts.length === 0 && transformedReplies.length === 0) {
+          console.error("No posts or replies found in postFeedbackDisplayTable")
+          setPostFeedbackDisplay([])
+          return
+        }
+
+        // Combine posts and replies
+        setPostFeedbackDisplay([...transformedPosts, ...transformedReplies])
+      } else {
+        console.error("Failed to load posts or replies", postsResult.error, repliesResult.error)
+        setPostFeedbackDisplay([])
+      }
+    } catch (error) {
+      console.error("Error loading posts and replies:", error)
+      setPostFeedbackDisplay([])
+    } finally {
+      setIsLoadingPosts(false)
+    }
+  }
+
+  // Refresh function that can be called from context
+  const refreshPostsAndReplies = () => {
+    loadPostsAndReplies(true)
+  }
+
   // Move useEffect to top before any conditional logic
   useEffect(() => {
     // Only run if generation is completed
@@ -260,71 +334,8 @@ export default function CurationPageClient({ user, platform }: CurationPageClien
       return
     }
 
-    const loadPostsAndReplies = async () => {
-      if (postFeedbackDisplay) return // Already loaded
-
-      setIsLoadingPosts(true)
-      try {
-        const [postsResult, repliesResult] = await Promise.all([
-          fetchDisplayPosts("post"),
-          fetchDisplayPosts("reply"),
-        ])
-
-        if (!postsResult.error && !repliesResult.error) {
-          // Transform the data structure to match postFeedbackDisplayTable format
-          const transformedPosts = Object.values(postsResult.data || {})
-            .flat()
-            .map((item) => ({
-              id: item.id,
-              userId: user.id,
-              characterId: user.onboarding.characterId!,
-              type: "post" as const,
-              replyingTo: null,
-              post: item.post,
-              thought: item.thought,
-              selectedAdjective: item.adjective,
-              topic: item.topic,
-              createdAt: new Date(),
-            }))
-
-          const transformedReplies = Object.values(repliesResult.data || {})
-            .flat()
-            .map((item) => ({
-              id: item.id,
-              userId: user.id,
-              characterId: user.onboarding.characterId!,
-              type: "reply" as const,
-              replyingTo: item.replyingTo || "",
-              post: item.post,
-              thought: item.thought,
-              selectedAdjective: item.adjective,
-              topic: item.topic,
-              createdAt: new Date(),
-            }))
-
-          // Check if we have any posts/replies at all
-          if (transformedPosts.length === 0 && transformedReplies.length === 0) {
-            console.error("No posts or replies found in postFeedbackDisplayTable")
-            setPostFeedbackDisplay([])
-            return
-          }
-
-          // Combine posts and replies
-          setPostFeedbackDisplay([...transformedPosts, ...transformedReplies])
-        } else {
-          console.error("Failed to load posts or replies", postsResult.error, repliesResult.error)
-          setPostFeedbackDisplay([])
-        }
-      } catch (error) {
-        console.error("Error loading posts and replies:", error)
-        setPostFeedbackDisplay([])
-      } finally {
-        setIsLoadingPosts(false)
-      }
-    }
-
     loadPostsAndReplies()
-  }, [postFeedbackDisplay, user.onboarding.generationStatus, user.id, user.onboarding.characterId])
+  }, [user.onboarding.generationStatus, user.id, user.onboarding.characterId])
 
   // If generation is not completed, show the generation check
   if (user.onboarding.generationStatus !== "completed") {
@@ -348,6 +359,7 @@ export default function CurationPageClient({ user, platform }: CurationPageClien
       user={user}
       postFeedbackDisplay={postFeedbackDisplay}
       platform={platform}
+      refreshPostsAndReplies={refreshPostsAndReplies}
     >
       <CurationFeedbackUI />
     </CurationFeedbackProvider>
@@ -722,7 +734,13 @@ const CurationFeedbackItem = ({
 // Custom Review Component
 function CurationFeedbackReview() {
   const [isRefiningLoading, setIsRefiningLoading] = useState(false)
-  const { fullFeedbackState, setIsRefining, handleSetFormStep, refinementCount } = useFeedback()
+  const {
+    fullFeedbackState,
+    setIsRefining,
+    handleSetFormStep,
+    refinementCount,
+    refreshPostsAndReplies,
+  } = useFeedback()
 
   const handleBeginRefining = async () => {
     setIsRefiningLoading(true)
@@ -746,6 +764,17 @@ function CurationFeedbackReview() {
       })
     } else {
       setIsRefining(true)
+
+      // Wait a moment for the backend to complete the generation and storage
+      setTimeout(() => {
+        refreshPostsAndReplies()
+        setIsRefining(false)
+        toast({
+          title: "Success",
+          description: "Feedback refinement completed! New posts and replies have been generated.",
+          variant: "success",
+        })
+      }, 3000) // Wait 3 seconds for the backend to finish
     }
 
     setIsRefiningLoading(false)
