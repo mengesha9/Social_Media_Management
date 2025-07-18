@@ -292,7 +292,7 @@ func (s *ElizaService) ApproveActionWithScheduling(actionID string, timeType str
 		if err != nil {
 			return nil, err
 		}
-		
+
 		return &optimalTime, nil
 
 	case "schedule":
@@ -312,7 +312,7 @@ func (s *ElizaService) ApproveActionWithScheduling(actionID string, timeType str
 		if err != nil {
 			return nil, err
 		}
-		
+
 		return scheduledTime, nil
 
 	default:
@@ -670,9 +670,95 @@ func (s *ElizaService) HandleLinkedInWebhook(body []byte, path string) error {
 	return nil
 }
 
+func (s *ElizaService) StartDirectChat(agentID string, userID string) ([]byte, error) {
+	url := fmt.Sprintf("%s/direct/start/%s", s.elizaApiUrl, agentID)
+	request, err := http.NewRequest("POST", url, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+	request.Header.Set("X-USER-ID", userID)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("failed to start direct chat: %s", string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+func (s *ElizaService) StopDirectChat(agentID string) ([]byte, error) {
+	url := fmt.Sprintf("%s/direct/stop/%s", s.elizaApiUrl, agentID)
+	request, err := http.NewRequest("POST", url, nil)
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
 func (s *ElizaService) GenerateOnboardingPosts(body []byte) ([]byte, error) {
 	url := fmt.Sprintf("%s/onboarding/generate-posts", s.elizaApiUrl)
 	request, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+func (s *ElizaService) GetDirectChatStatus(agentID string) ([]byte, error) {
+	url := fmt.Sprintf("%s/direct/status/%s", s.elizaApiUrl, agentID)
+	request, err := http.NewRequest("GET", url, nil)
 	if err != nil {
 		return nil, err
 	}

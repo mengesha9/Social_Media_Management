@@ -129,6 +129,11 @@ func main() {
 
 	userAuth.HandleFunc("/actions/{id}/cancel", elizaHandler.CancelScheduledAction).Methods("POST")
 
+	// Direct chat endpoints
+	userAuth.HandleFunc("/direct/start/{id}", elizaHandler.StartDirectChat).Methods("POST")
+	userAuth.HandleFunc("/direct/stop/{id}", elizaHandler.StopDirectChat).Methods("POST")
+	userAuth.HandleFunc("/direct/status/{id}", elizaHandler.GetDirectChatStatus).Methods("GET")
+
 	userAuth.HandleFunc("/users/verify", authHandler.VerifyUser).Methods("POST")
 
 	m.HandleFunc("/linkedin/webhook/profile", elizaHandler.HandleLinkedInWebhook).Methods("POST")

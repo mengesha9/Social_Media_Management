@@ -55,7 +55,9 @@ export default function AnalyticsTabSelector() {
     <Tabs.Root
       value={activeTab}
       className="bg-background-elevated rounded-lg border"
-      onValueChange={(value) => setActiveTab(value as "actions" | "settings")}
+      onValueChange={(value) =>
+        setActiveTab(value as "actions" | "settings" | "errors" | "training")
+      }
     >
       <Tabs.List
         ref={tabContainerRef}
@@ -99,12 +101,6 @@ export default function AnalyticsTabSelector() {
             ) : null}
           </span>
         </Tabs.Trigger>
-        {/* <Tabs.Trigger value="brigs" asChild>
-          <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
-            <SparklesIcon className="size-5" />
-            Brigs
-          </span>
-        </Tabs.Trigger> */}
       </Tabs.List>
       <MobileTabSelector />
       <Tabs.Content value="actions">
@@ -119,9 +115,6 @@ export default function AnalyticsTabSelector() {
       <Tabs.Content value="errors">
         <AnalyticsErrors />
       </Tabs.Content>
-      {/* <Tabs.Content value="brigs">
-        <AgentBrigs agentId={agentData?.id} />
-      </Tabs.Content> */}
     </Tabs.Root>
   )
 }

@@ -10,13 +10,7 @@ export const actionStatusEnum = pgEnum("status", [
   "failed",
 ])
 
-export const actionTypeEnum = pgEnum("action_type", [
-  "post",
-  "quote",
-  "reply",
-  "like",
-  "repost",
-])
+export const actionTypeEnum = pgEnum("action_type", ["post", "quote", "reply", "like", "repost"])
 
 export const memoryTypeEnum = pgEnum("memory_type", [
   "message",
@@ -33,8 +27,4 @@ export const agentUserLogsLevelEnum = pgEnum("agent_user_logs_level", [
   "other",
 ])
 
-export const agentStatusEnum = pgEnum("agent_status", [
-  "stopped",
-  "running",
-  "starting",
-])
+export const agentStatusEnum = pgEnum("agent_status", ["stopped", "running", "starting"])

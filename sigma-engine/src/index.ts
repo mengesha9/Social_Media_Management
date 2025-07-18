@@ -2,7 +2,9 @@ import express from "express"
 import cors from "cors"
 import logger from "@squib/logger"
 import { AgentManager } from "./core/AgentManager"
-import { actionsTable, db, eq, agentUserLogsTable } from "@squib/db"
+import { actionsTable, agentsTable, db, eq, agentUserLogsTable } from "@squib/db"
+import { DirectClient } from "./platforms/direct/client"
+import getAgentById from "./utils/getAgentById"
 import { config } from "dotenv"
 import { validateTwitterCredentials } from "./platforms/twitter/auth-checker"
 import fs from "fs"
@@ -68,6 +70,7 @@ const agentManager = new AgentManager()
 
 // Export for platform clients
 export { agentManager }
+const directClients: Map<string, DirectClient> = new Map()
 
 // Export API keys for services
 export const ANTHROPIC_KEY = process.env.SIGMA_ANTHROPIC_KEY || ""
@@ -586,6 +589,95 @@ app.post("/train/loop", async (req, res) => {
   }
 })
 
+
+// Start direct chat session
+app.post("/direct/start/:agentId", async (req, res) => {
+  const agentId = req.params.agentId
+  const userId = req.get("X-USER-ID")
+
+  if (!userId) {
+    return res.status(400).json({
+      success: false,
+      error: "User ID is required",
+      message: "X-USER-ID header is required",
+    })
+  }
+
+  try {
+    // Check if direct client is already running for this agent
+    if (directClients.has(agentId)) {
+      const existingClient = directClients.get(agentId)
+      if (existingClient?.isClientRunning()) {
+        return res.status(400).json({
+          success: false,
+          error: "Direct client already running",
+          message: "A direct chat session is already active for this agent",
+        })
+      } else {
+        // Clean up stale client
+        logger.warn(`Cleaning up stale DirectClient for agent ${agentId}`)
+        try {
+          await existingClient?.stop()
+        } catch (error) {
+          logger.error("Error stopping stale client:", error)
+        }
+        directClients.delete(agentId)
+      }
+    }
+
+    // Get agent data
+    const agentData = await getAgentById(agentId)
+    if (!agentData) {
+      return res.status(404).json({
+        success: false,
+        error: "Agent not found",
+        message: "Agent not found in database",
+      })
+    }
+
+    // Create SigmaRuntime for this agent
+    const runtime = new (await import("./core/SigmaRuntime")).SigmaRuntime(agentData)
+
+    // Create DirectClient
+    const directClient = new DirectClient(agentData, runtime)
+
+    // Start the direct client
+    await directClient.start(userId)
+
+    // Store in map
+    directClients.set(agentId, directClient)
+
+    logger.info(`Direct chat session started for agent ${agentId}`)
+
+    res.json({
+      success: true,
+      message: `Direct chat session started for agent ${agentId}`,
+      data: {
+        agentId,
+        sessionId: directClient.getSession()?.sessionId,
+        channelName: `${agentId}-realtime-chat`,
+      },
+    })
+  } catch (error) {
+    logger.error(`Failed to start direct chat for agent ${agentId}:`, error)
+
+    // Clean up if there was an error
+    if (directClients.has(agentId)) {
+      try {
+        await directClients.get(agentId)?.stop()
+        directClients.delete(agentId)
+      } catch (cleanupError) {
+        logger.error("Error during cleanup:", cleanupError)
+      }
+    }
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
 // LinkedIn webhook data storage for correlation
 const linkedinWebhookData = new Map<string, {
   profile?: any
@@ -593,6 +685,14 @@ const linkedinWebhookData = new Map<string, {
   profileUrl: string
   receivedAt: Date
 }>()
+
+// TODO: error handling for when brightdata returns an error
+app.post("/linkedin/webhook/profile", async (req, res) => {
+  const body = req.body as ScrapedLinkedInProfile
+  fs.writeFileSync(
+    `linkedin-webhook-profile-${new Date().getTime()}.json`,
+    JSON.stringify(req.body, null, 2),
+  )
 
 // Helper function to extract LinkedIn profile URL from webhook data
 function extractLinkedInProfileUrl(data: any): string | null {
@@ -930,6 +1030,199 @@ app.post("/linkedin/webhook/timeline", async (req, res) => {
     })
   }
 })
+// Stop direct chat session
+app.post("/direct/stop/:agentId", async (req, res) => {
+  const agentId = req.params.agentId
+  const force = req.query.force === "true"
+
+  try {
+    const directClient = directClients.get(agentId)
+
+    if (!directClient) {
+      if (force) {
+        logger.warn(
+          `Force stopping: No DirectClient found for agent ${agentId}, cleaning up anyway`,
+        )
+        directClients.delete(agentId)
+        return res.json({
+          success: true,
+          message: `Direct chat session force stopped for agent ${agentId}`,
+        })
+      }
+      return res.status(404).json({
+        success: false,
+        error: "Direct client not found",
+        message: "No direct chat session found for this agent",
+      })
+    }
+
+    // Stop the direct client
+    await directClient.stop()
+
+    // Remove from map
+    directClients.delete(agentId)
+
+    logger.info(`Direct chat session stopped for agent ${agentId}`)
+
+    res.json({
+      success: true,
+      message: `Direct chat session stopped for agent ${agentId}`,
+    })
+  } catch (error) {
+    logger.error(`Failed to stop direct chat for agent ${agentId}:`, error)
+
+    // Clean up even on error
+    directClients.delete(agentId)
+
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Get direct chat session status
+app.get("/direct/status/:agentId", async (req, res) => {
+  const agentId = req.params.agentId
+
+  try {
+    const directClient = directClients.get(agentId)
+
+    if (!directClient) {
+      return res.json({
+        success: true,
+        data: {
+          agentId,
+          isRunning: false,
+          session: null,
+        },
+      })
+    }
+
+    const session = directClient.getSession()
+
+    res.json({
+      success: true,
+      data: {
+        agentId,
+        isRunning: directClient.isClientRunning(),
+        session: session
+          ? {
+              sessionId: session.sessionId,
+              startedAt: session.startedAt,
+              lastActivity: session.lastActivity,
+              messageCount: session.messages.length,
+            }
+          : null,
+      },
+    })
+  } catch (error) {
+    logger.error(`Failed to get direct chat status for agent ${agentId}:`, error)
+
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+})
+// Stop direct chat session
+app.post("/direct/stop/:agentId", async (req, res) => {
+  const agentId = req.params.agentId
+  const force = req.query.force === "true"
+
+  try {
+    const directClient = directClients.get(agentId)
+
+    if (!directClient) {
+      if (force) {
+        logger.warn(
+          `Force stopping: No DirectClient found for agent ${agentId}, cleaning up anyway`,
+        )
+        directClients.delete(agentId)
+        return res.json({
+          success: true,
+          message: `Direct chat session force stopped for agent ${agentId}`,
+        })
+      }
+      return res.status(404).json({
+        success: false,
+        error: "Direct client not found",
+        message: "No direct chat session found for this agent",
+      })
+    }
+
+    // Stop the direct client
+    await directClient.stop()
+
+    // Remove from map
+    directClients.delete(agentId)
+
+    logger.info(`Direct chat session stopped for agent ${agentId}`)
+
+    res.json({
+      success: true,
+      message: `Direct chat session stopped for agent ${agentId}`,
+    })
+  } catch (error) {
+    logger.error(`Failed to stop direct chat for agent ${agentId}:`, error)
+
+    // Clean up even on error
+    directClients.delete(agentId)
+
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Get direct chat session status
+app.get("/direct/status/:agentId", async (req, res) => {
+  const agentId = req.params.agentId
+
+  try {
+    const directClient = directClients.get(agentId)
+
+    if (!directClient) {
+      return res.json({
+        success: true,
+        data: {
+          agentId,
+          isRunning: false,
+          session: null,
+        },
+      })
+    }
+
+    const session = directClient.getSession()
+
+    res.json({
+      success: true,
+      data: {
+        agentId,
+        isRunning: directClient.isClientRunning(),
+        session: session
+          ? {
+              sessionId: session.sessionId,
+              startedAt: session.startedAt,
+              lastActivity: session.lastActivity,
+              messageCount: session.messages.length,
+            }
+          : null,
+      },
+    })
+  } catch (error) {
+    logger.error(`Failed to get direct chat status for agent ${agentId}:`, error)
+
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
 
 // Onboarding post generation endpoints
 app.post("/onboarding/generate-posts", async (req, res) => {
@@ -1064,12 +1357,36 @@ app.use((error: Error, req: express.Request, res: express.Response, next: expres
 // Graceful shutdown
 process.on("SIGTERM", async () => {
   logger.info("SIGTERM received, shutting down gracefully")
+
+  // Stop all direct clients
+  for (const [agentId, directClient] of directClients) {
+    try {
+      await directClient.stop()
+      logger.info(`Direct client stopped for agent ${agentId}`)
+    } catch (error) {
+      logger.error(`Error stopping direct client for agent ${agentId}:`, error)
+    }
+  }
+  directClients.clear()
+
   await agentManager.shutdown()
   process.exit(0)
 })
 
 process.on("SIGINT", async () => {
   logger.info("SIGINT received, shutting down gracefully")
+
+  // Stop all direct clients
+  for (const [agentId, directClient] of directClients) {
+    try {
+      await directClient.stop()
+      logger.info(`Direct client stopped for agent ${agentId}`)
+    } catch (error) {
+      logger.error(`Error stopping direct client for agent ${agentId}:`, error)
+    }
+  }
+  directClients.clear()
+
   await agentManager.shutdown()
   process.exit(0)
 })
