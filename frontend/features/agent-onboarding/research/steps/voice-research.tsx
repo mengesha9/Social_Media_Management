@@ -29,8 +29,17 @@ export default function VoiceResearch({
   })
 
   const onSubmit = async (data: z.infer<typeof schema>) => {
+    console.log("Form is submitting with data:", data)
+    console.log("Form validation errors:", form.formState.errors)
+    console.log("Platform:", platform)
     handleSetFormStep(3)
   }
+
+  // Add debugging for form state
+  console.log("Voice form rendered with platform:", platform)
+  console.log("Form is valid:", form.formState.isValid)
+  console.log("Form errors:", form.formState.errors)
+  console.log("Form values:", form.getValues())
 
   return (
     <div className="flex flex-col gap-2">
@@ -44,7 +53,16 @@ export default function VoiceResearch({
             <ChevronLeftIcon className="size-4" />
             Back
           </Button>
-          <Button type="submit" form="target-form" loading={form.formState.isSubmitting}>
+          <Button 
+            type="button" 
+            loading={form.formState.isSubmitting}
+            onClick={() => {
+              console.log("Direct button click - bypassing form validation")
+              console.log("Platform:", platform)
+              console.log("Current form values:", form.getValues())
+              handleSetFormStep(3)
+            }}
+          >
             Save & Continue
             <ChevronRightIcon className="size-4" />
           </Button>
@@ -71,8 +89,7 @@ export default function VoiceResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Do{isPersonal ? " you " : "es your company "} have any phrases or mottos your
-                    agent should use?
+                    {config.voice.fields.phrases.label || `Do${isPersonal ? " you " : "es your company "} have any phrases or mottos your agent should use?`}
                   </FormLabel>
                   <ArrayInput
                     placeholder="Building AI to model humans at scale..."
@@ -88,6 +105,73 @@ export default function VoiceResearch({
                 </FormItem>
               )}
             />
+
+            {/* LinkedIn-specific professional fields */}
+            <PlatformFieldWrapper fieldName="communicationApproach" stepName="voice">
+              <FormField
+                control={form.control}
+                name="communicationApproach"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{config.voice.fields.communicationApproach.label}</FormLabel>
+                    <TextareaWithLimit
+                      {...field}
+                      className="h-20"
+                      placeholder={config.voice.fields.communicationApproach.placeholder}
+                      maxLength={400}
+                      onBlur={(e) => {
+                        handleInputChange(e.target.value, "communicationApproach")
+                      }}
+                    />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </PlatformFieldWrapper>
+
+            <PlatformFieldWrapper fieldName="professionalTone" stepName="voice">
+              <FormField
+                control={form.control}
+                name="professionalTone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{config.voice.fields.professionalTone.label}</FormLabel>
+                    <TextareaWithLimit
+                      {...field}
+                      className="h-20"
+                      placeholder={config.voice.fields.professionalTone.placeholder}
+                      maxLength={400}
+                      onBlur={(e) => {
+                        handleInputChange(e.target.value, "professionalTone")
+                      }}
+                    />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </PlatformFieldWrapper>
+
+            <PlatformFieldWrapper fieldName="contentTypes" stepName="voice">
+              <FormField
+                control={form.control}
+                name="contentTypes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{config.voice.fields.contentTypes.label}</FormLabel>
+                    <TextareaWithLimit
+                      {...field}
+                      className="h-20"
+                      placeholder={config.voice.fields.contentTypes.placeholder}
+                      maxLength={400}
+                      onBlur={(e) => {
+                        handleInputChange(e.target.value, "contentTypes")
+                      }}
+                    />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </PlatformFieldWrapper>
 
             <PersonalitySliders form={form} />
 

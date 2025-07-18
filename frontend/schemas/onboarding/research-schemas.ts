@@ -114,10 +114,10 @@ export const researchLocalStorageSchema = z.object({
     .string()
     .max(400, "Additional voice info must be less than 400 characters"),
     
-  // LinkedIn-specific voice fields
-  communicationApproach: z.string().max(400, "Communication approach must be less than 400 characters"),
-  professionalTone: z.string().max(400, "Professional tone must be less than 400 characters"),
-  contentTypes: z.string().max(400, "Content types must be less than 400 characters"),
+  // LinkedIn-specific voice fields (optional)
+  communicationApproach: z.string().max(400, "Communication approach must be less than 400 characters").optional(),
+  professionalTone: z.string().max(400, "Professional tone must be less than 400 characters").optional(),
+  contentTypes: z.string().max(400, "Content types must be less than 400 characters").optional(),
 
   // references
   mainTwitterAccount: z
@@ -233,10 +233,10 @@ const baseVoiceSchema = z.object({
     .string()
     .max(400, "Additional voice info must be less than 400 characters"),
     
-  // LinkedIn-specific voice fields
-  communicationApproach: z.string().max(400, "Communication approach must be less than 400 characters"),
-  professionalTone: z.string().max(400, "Professional tone must be less than 400 characters"),
-  contentTypes: z.string().max(400, "Content types must be less than 400 characters"),
+  // LinkedIn-specific voice fields (optional)
+  communicationApproach: z.string().max(400, "Communication approach must be less than 400 characters").optional(),
+  professionalTone: z.string().max(400, "Professional tone must be less than 400 characters").optional(),
+  contentTypes: z.string().max(400, "Content types must be less than 400 characters").optional(),
 })
 
 // Twitter-specific voice schema (includes reply length)
