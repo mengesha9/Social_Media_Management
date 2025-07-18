@@ -14,6 +14,12 @@ import fs from "fs"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { ContextManager } from "../../memory/context"
 import { Memory } from "../../memory/types"
+import { BaseMemoryContext, CategorizedMemories } from "../../memory/context-types"
+import {
+  createTwitterPostMetadata,
+  updateMetadataOnExecution,
+  extractMemoryContextMetrics,
+} from "../../memory/metadata-utils"
 import callLLM from "@squib/llm"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
 import z from "zod"
@@ -66,7 +72,7 @@ export class TwitterPostClient {
 
     // Validate bearer token from environment
     const token = process.env.TWITTER_BEARER_TOKEN
-    if (!token || token.trim() === '') {
+    if (!token || token.trim() === "") {
       throw new Error("TWITTER_BEARER_TOKEN environment variable is not set or empty")
     }
     this.bearerToken = token
@@ -232,40 +238,34 @@ export class TwitterPostClient {
         }
       }
 
-      // NEW: Get temporal learning service for enhanced memory retrieval
+      // Get temporal learning service and context-aware memory service
       const temporalService = agentManager.getTemporalLearningService()
+      const contextAwareMemoryService = temporalService.getContextAwareMemoryService()
 
-      // NEW: Get context-aware memories with clustering insights
-      const context = {
+      // Select topic and adjective for context
+      const selectedTopic = character.topics?.[Math.floor(Math.random() * character.topics.length)]
+      const selectedAdjective =
+        character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)]
+
+      // Build memory context for retrieval
+      const memoryContext: BaseMemoryContext = {
         platform: "twitter",
         actionType: "post",
-        topic: character.topics?.[Math.floor(Math.random() * character.topics.length)],
-        adjective: character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)],
+        agentId: this.agentData.id,
+        characterId: this.agentData.characterId ?? undefined,
+        topic: selectedTopic,
+        adjective: selectedAdjective,
         userContent: userContent?.content,
       }
 
-      // Use multi-modal memory retrieval for enhanced context
-      const categorizedMemories = await this.retrieveMultiModalMemories(
-        this.agentData.id,
-        context,
-        {
-          limit: 15,
-          includeRules: true,
-        },
-      )
+      // Get categorized memories using the new service
+      const memoryResponse = await contextAwareMemoryService.getDefaultMemoryContext(memoryContext)
 
-      // Select topic and adjective (either random or use all for user content)
-      let selectedTopic: string | null = null
-      let selectedAdjective: string | null = null
+      // Determine if we should use all topics and adjectives for user content
       let useAllTopicsAndAdjectives = false
-
       if (userContent?.type === "string") {
         // User provided content - use all topics and adjectives
         useAllTopicsAndAdjectives = true
-      } else {
-        // Use context-selected or random selection
-        selectedTopic = context.topic || null
-        selectedAdjective = context.adjective || null
       }
 
       // Get post length constraints (Twitter has 280 character limit)
@@ -288,13 +288,15 @@ export class TwitterPostClient {
           style: z.string().optional(),
           objectives: z.array(z.string()).optional(),
         }),
-        variations: z.array(z.object({
-          post: z.string(),
-          thought: z.string(),
-          style: z.string().optional(),
-          objectives: z.array(z.string()).optional(),
-          lengthType: z.enum(["shorter", "standard", "longer"]).optional(),
-        })),
+        variations: z.array(
+          z.object({
+            post: z.string(),
+            thought: z.string(),
+            style: z.string().optional(),
+            objectives: z.array(z.string()).optional(),
+            lengthType: z.enum(["shorter", "standard", "longer"]).optional(),
+          }),
+        ),
       })
 
       let generatedPost: string = ""
@@ -309,17 +311,17 @@ export class TwitterPostClient {
       // First generate the original post
       while (retryCount < maxRetries && !success) {
         try {
-          // Create enhanced prompt with multi-modal memories
+          // Create enhanced prompt with structured memory context
           const prompt = this.buildEnhancedPostGenerationPromptV2(
             character,
-            categorizedMemories,
+            memoryResponse.categorizedMemories,
             selectedTopic,
             selectedAdjective,
             useAllTopicsAndAdjectives,
             userContent?.content,
             minLength,
             maxLength,
-            context,
+            memoryContext,
           )
 
           // Generate post using LLM
@@ -389,15 +391,18 @@ export class TwitterPostClient {
           maxLength,
         )
 
-        const variationsResponse = await callLLM<z.infer<typeof variationsSchema>>(variationsPrompt, {
-          apiKey: ANTHROPIC_KEY,
-          provider: "anthropic",
-          modelSize: "large",
-          maxTokens: 8000,
-          maxTimeout: 30000,
-          temperature: 0.9,
-          zodSchema: variationsSchema,
-        })
+        const variationsResponse = await callLLM<z.infer<typeof variationsSchema>>(
+          variationsPrompt,
+          {
+            apiKey: ANTHROPIC_KEY,
+            provider: "anthropic",
+            modelSize: "large",
+            maxTokens: 8000,
+            maxTimeout: 30000,
+            temperature: 0.9,
+            zodSchema: variationsSchema,
+          },
+        )
 
         if (variationsResponse && variationsResponse.variations) {
           variations = variationsResponse.variations
@@ -412,6 +417,45 @@ export class TwitterPostClient {
       // Store the generated post in memory for future reference
       if (this.memoryAdapter) {
         try {
+          // Extract memory context metrics for metadata
+          const memoryMetrics = extractMemoryContextMetrics(memoryResponse.categorizedMemories)
+
+          // Create standardized Twitter post metadata
+          const postMetadata = createTwitterPostMetadata({
+            agentId: this.agentData.id,
+            characterId: this.agentData.characterId ?? undefined,
+            status: "queued",
+            thought: thought,
+            post: generatedPost,
+            selectedTopic: selectedTopic || undefined,
+            selectedAdjective: selectedAdjective || undefined,
+            userProvidedContent: userContent?.content,
+            memoryContextSize: memoryMetrics.memoryContextSize,
+            rulesApplied: rulesApplied,
+            avoidedPatterns: avoidedPatterns,
+            appliedRulesCount: memoryMetrics.appliedRulesCount,
+            recentActionsCount: memoryMetrics.recentActionsCount,
+            constraintsCount: memoryMetrics.constraintsCount,
+            topicPreferencesCount: memoryMetrics.topicPreferencesCount,
+            styleGuidelinesCount: memoryMetrics.styleGuidelinesCount,
+            successfulExamplesCount: memoryMetrics.successfulExamplesCount,
+            postBehavior: this.agentSettings.postBehavior,
+            retryCount: retryCount,
+            variations: variations.map((v) => ({
+              post: v.post,
+              thought: v.thought,
+              style: v.style,
+              objectives: v.objectives,
+              lengthType: v.lengthType,
+            })),
+            originalVersion: {
+              post: generatedPost,
+              thought: thought,
+              style: "original",
+              objectives: ["Primary version following character voice and guidelines"],
+            },
+          })
+
           memoryId = await this.memoryAdapter.createMemory({
             agentId: this.agentData.id,
             type: "interaction",
@@ -431,50 +475,7 @@ export class TwitterPostClient {
             platformId: `post_${Date.now()}`,
             userId: this.agentData.userId || undefined,
             importance: 1.0, // Posts are generally important actions
-            metadata: {
-              platform: "twitter",
-              postType: "original",
-              actionType: "post",
-              postLength: generatedPost.length,
-              postContent: generatedPost,
-              postBehavior: this.agentSettings.postBehavior,
-              queuedAt: new Date().toISOString(),
-              status: "queued",
-              characterName: character.name,
-              generatedAt: new Date().toISOString(),
-              selectedTopic: selectedTopic,
-              selectedAdjective: selectedAdjective,
-              userProvidedContent: userContent?.content || null,
-              decisionMade: true,
-              executed: false, // Will be updated when post is executed
-              thought: thought,
-              retryCount: retryCount,
-              finalLength: generatedPost.length,
-              // NEW: Store clustering insights
-              rulesApplied: rulesApplied,
-              avoidedPatterns: avoidedPatterns,
-              appliedRulesCount: categorizedMemories.applicableRules.length,
-              recentPostsCount: categorizedMemories.recentPosts.length,
-              memoryContextSize: categorizedMemories.allMemories.length,
-              constraintsCount: categorizedMemories.constraints.length,
-              topicPreferencesCount: categorizedMemories.topicPreferences.length,
-              styleGuidelinesCount: categorizedMemories.styleGuidelines.length,
-              successfulExamplesCount: categorizedMemories.successfulExamples.length,
-              // Store variations
-              variations: variations.map(v => ({
-                post: v.post,
-                thought: v.thought,
-                style: v.style,
-                objectives: v.objectives,
-                lengthType: v.lengthType,
-              })),
-              originalVersion: {
-                post: generatedPost,
-                thought: thought,
-                style: "original",
-                objectives: ["Primary version following character voice and guidelines"],
-              },
-            },
+            metadata: postMetadata,
           })
         } catch (error) {
           logger.warn("Failed to store post in memory:", error)
@@ -553,15 +554,7 @@ Create variations that give the user meaningful options to choose from.`
    */
   private buildEnhancedPostGenerationPromptV2(
     character: InferSelectModel<typeof charactersTable>,
-    categorizedMemories: {
-      successfulExamples: Memory[]
-      constraints: Memory[]
-      topicPreferences: Memory[]
-      styleGuidelines: Memory[]
-      recentPosts: Memory[]
-      applicableRules: any[]
-      allMemories: Memory[]
-    },
+    categorizedMemories: CategorizedMemories,
     selectedTopic: string | null,
     selectedAdjective: string | null,
     useAllTopicsAndAdjectives: boolean,
@@ -900,12 +893,24 @@ Respond with your post, thought process, and metadata about rules applied and pa
     if (!this.memoryAdapter) return
 
     try {
+      // Get existing memory to update metadata properly
+      const existingMemory = await this.memoryAdapter.getMemory(memoryId, this.agentData.id)
+      if (!existingMemory) {
+        logger.warn(`Memory ${memoryId} not found for metadata update`)
+        return
+      }
+
+      // Update metadata using standardized approach
+      const updatedMetadata = updateMetadataOnExecution(existingMemory.metadata as any, {
+        postId: postData?.tweetId,
+        postUrl: postData?.url,
+        executedAt: executed ? new Date().toISOString() : undefined,
+      })
+
       await this.memoryAdapter.updateMemory(memoryId, this.agentData.id, {
         metadata: {
-          executed: executed,
-          executedAt: executed ? new Date().toISOString() : undefined,
+          ...updatedMetadata,
           actionId: actionId,
-          status: executed ? "executed" : "pending",
           tweetId: postData?.tweetId,
           tweetUrl: postData?.url,
           postedAt: postData?.postedAt?.toISOString(),
@@ -928,396 +933,11 @@ Respond with your post, thought process, and metadata about rules applied and pa
   }
 
   /**
-   * Multi-modal memory retrieval for enhanced content generation
-   * Retrieves different types of memories and feedback to provide comprehensive context
-   */
-  private async retrieveMultiModalMemories(
-    agentId: string,
-    context: {
-      platform: string
-      actionType: string
-      topic?: string
-      adjective?: string
-      userContent?: string
-    },
-    options: {
-      limit?: number
-      includeRules?: boolean
-    } = {},
-  ): Promise<{
-    successfulExamples: Memory[]
-    constraints: Memory[]
-    topicPreferences: Memory[]
-    styleGuidelines: Memory[]
-    recentPosts: Memory[]
-    applicableRules: any[]
-    allMemories: Memory[]
-  }> {
-    try {
-      const temporalService = agentManager.getTemporalLearningService()
-      const baseLimit = options.limit || 15
-      const searchLimit = Math.max(10, Math.floor(baseLimit / 4)) // Distribute limit across search types
-
-      // Define search queries for different types of feedback and examples
-      const searchQueries = [
-        {
-          type: "successful_examples",
-          query: `successful ${context.platform} ${context.actionType}s${context.topic ? ` about ${context.topic}` : ""}`,
-          limit: searchLimit,
-        },
-        {
-          type: "constraints",
-          query: `things to avoid in ${context.platform} ${context.actionType}s, user feedback about restrictions and limitations`,
-          limit: searchLimit,
-        },
-        {
-          type: "recent_actions",
-          query: `recent ${context.platform} ${context.actionType}s, about ${context.topic}`,
-          limit: searchLimit,
-        },
-        {
-          type: "topic_preferences",
-          query: `preferred topics and themes for ${context.platform} content${context.topic ? `, topics related to ${context.topic}` : ""}`,
-          limit: searchLimit,
-        },
-        {
-          type: "style_guidelines",
-          query: `style preferences and formatting guidelines for ${context.platform} ${context.actionType}s`,
-          limit: searchLimit,
-        },
-      ]
-
-      // If user provided specific content, add a targeted search for that
-      if (context.userContent) {
-        searchQueries.push({
-          type: "user_content_related",
-          query: `feedback and examples related to: ${context.userContent}`,
-          limit: searchLimit,
-        })
-      }
-
-      // Execute all searches in parallel for performance
-      const searchPromises = searchQueries.map(async (search) => {
-        const searchContext = {
-          ...context,
-          query: search.query,
-        }
-
-        const result = await temporalService.getContextAwareMemories(agentId, searchContext, {
-          limit: search.limit,
-          includeRules: search.type === "constraints", // Get rules for constraints
-        })
-
-        return {
-          type: search.type,
-          memories: result.memories,
-          rules: result.applicableRules,
-        }
-      })
-
-      const searchResults = await Promise.all(searchPromises)
-
-      // Categorize memories by type and content
-      const categorizedMemories = await this.categorizeMemoriesByContent(searchResults)
-
-      // Get applicable rules from clustering service
-      const applicableRules = options.includeRules
-        ? await temporalService.getClusteringService().getApplicableRules(agentId, context)
-        : []
-
-      // Merge all memories for deduplication
-      const allMemories = Array.from(
-        new Map(
-          searchResults.flatMap((result) => result.memories).map((memory) => [memory.id, memory]),
-        ).values(),
-      )
-
-      logger.debug(
-        `Multi-modal memory retrieval completed for ${context.platform} ${context.actionType}`,
-        {
-          agentId,
-          totalMemories: allMemories.length,
-          successfulExamples: categorizedMemories.successfulExamples.length,
-          constraints: categorizedMemories.constraints.length,
-          topicPreferences: categorizedMemories.topicPreferences.length,
-          styleGuidelines: categorizedMemories.styleGuidelines.length,
-          recentPosts: categorizedMemories.recentPosts.length,
-          applicableRules: applicableRules.length,
-        },
-      )
-
-      return {
-        ...categorizedMemories,
-        applicableRules,
-        allMemories,
-      }
-    } catch (error) {
-      logger.error("Failed to retrieve multi-modal memories:", error)
-      // Fallback to basic memory retrieval
-      const temporalService = agentManager.getTemporalLearningService()
-      const fallbackResult = await temporalService.getContextAwareMemories(
-        agentId,
-        context,
-        options,
-      )
-
-      return {
-        successfulExamples: fallbackResult.memories,
-        constraints: [],
-        topicPreferences: [],
-        styleGuidelines: [],
-        recentPosts: [],
-        applicableRules: fallbackResult.applicableRules,
-        allMemories: fallbackResult.memories,
-      }
-    }
-  }
-
-  /**
-   * Categorize memories by their content type and feedback nature
-   * This method analyzes memory content to determine what type of guidance it provides
-   */
-  private async categorizeMemoriesByContent(
-    searchResults: Array<{
-      type: string
-      memories: Memory[]
-      rules: any[]
-    }>,
-  ): Promise<{
-    successfulExamples: Memory[]
-    constraints: Memory[]
-    topicPreferences: Memory[]
-    styleGuidelines: Memory[]
-    recentPosts: Memory[]
-  }> {
-    const categorized = {
-      successfulExamples: [] as Memory[],
-      constraints: [] as Memory[],
-      topicPreferences: [] as Memory[],
-      styleGuidelines: [] as Memory[],
-      recentPosts: [] as Memory[],
-    }
-
-    // Process each search result
-    for (const result of searchResults) {
-      const nonPendingMemories = result.memories.filter(
-        (memory) => memory.metadata?.status !== "queued",
-      )
-      const pendingMemories = result.memories.filter(
-        (memory) => memory.metadata?.status === "queued" && !memory.metadata?.executed,
-      )
-
-      if (pendingMemories.length > 0) {
-        categorized.recentPosts.push(...pendingMemories)
-      }
-
-      for (const memory of nonPendingMemories) {
-        // Determine category based on search type and memory content
-        const categories = await this.determineMemoryCategories(memory, result.type)
-
-        // Add memory to appropriate categories (memories can belong to multiple categories)
-        categories.forEach((category) => {
-          if (
-            category === "successful_examples" &&
-            memory.metadata?.executed &&
-            !categorized.successfulExamples.some((m) => m.id === memory.id)
-          ) {
-            categorized.successfulExamples.push(memory)
-          } else if (
-            category === "constraints" &&
-            !categorized.constraints.some((m) => m.id === memory.id)
-          ) {
-            categorized.constraints.push(memory)
-          } else if (
-            category === "topic_preferences" &&
-            !categorized.topicPreferences.some((m) => m.id === memory.id)
-          ) {
-            categorized.topicPreferences.push(memory)
-          } else if (
-            category === "style_guidelines" &&
-            !categorized.styleGuidelines.some((m) => m.id === memory.id)
-          ) {
-            categorized.styleGuidelines.push(memory)
-          }
-        })
-      }
-    }
-
-    return categorized
-  }
-
-  /**
-   * Determine what categories a memory belongs to based on its content and feedback
-   */
-  private async determineMemoryCategories(memory: Memory, searchType: string): Promise<string[]> {
-    const categories: string[] = []
-
-    // If memory has feedback, analyze it
-    if (memory.feedback) {
-      const feedbackText = memory.feedback.reason?.toLowerCase() || ""
-
-      // Check for constraint-type feedback
-      if (this.isConstraintFeedback(feedbackText)) {
-        categories.push("constraints")
-      }
-
-      // Check for topic-related feedback
-      if (this.isTopicFeedback(feedbackText)) {
-        categories.push("topic_preferences")
-      }
-
-      // Check for style-related feedback
-      if (this.isStyleFeedback(feedbackText)) {
-        categories.push("style_guidelines")
-      }
-
-      // If feedback is positive and about successful content AND it's not a rejected action
-      if (
-        !memory.metadata?.executed &&
-        (memory.feedback.type === "helpful" ||
-          (memory.feedback.score !== undefined && memory.feedback.score > 0))
-      ) {
-        categories.push("successful_examples")
-      }
-    }
-
-    // If no feedback, categorize based on search type and memory metadata
-    if (categories.length === 0) {
-      switch (searchType) {
-        case "successful_examples":
-          // Only categorize as successful if the action was executed
-          if (memory.metadata?.executed) {
-            categories.push("successful_examples")
-          }
-          break
-        case "constraints":
-          categories.push("constraints")
-          break
-        case "topic_preferences":
-          categories.push("topic_preferences")
-          break
-        case "style_guidelines":
-          categories.push("style_guidelines")
-          break
-        case "user_content_related":
-          // User content can belong to multiple categories, but not successful if rejected
-          categories.push("topic_preferences")
-          if (memory.metadata?.executed) {
-            categories.push("successful_examples")
-          }
-          break
-        default:
-          break
-      }
-    }
-
-    return categories
-  }
-
-  /**
-   * Check if feedback contains constraint-type instructions
-   */
-  private isConstraintFeedback(feedbackText: string): boolean {
-    const constraintKeywords = [
-      "don't",
-      "do not",
-      "avoid",
-      "never",
-      "stop",
-      "quit",
-      "remove",
-      "exclude",
-      "without",
-      "no more",
-      "less",
-      "reduce",
-      "eliminate",
-      "prevent",
-      "restrict",
-      "refrain",
-      "abstain",
-      "cease",
-      "discontinue",
-      "skip",
-      "omit",
-      "drop",
-    ]
-
-    return constraintKeywords.some((keyword) => feedbackText.includes(keyword))
-  }
-
-  /**
-   * Check if feedback contains topic-related instructions
-   */
-  private isTopicFeedback(feedbackText: string): boolean {
-    const topicKeywords = [
-      "talk about",
-      "discuss",
-      "focus on",
-      "mention",
-      "cover",
-      "address",
-      "explore",
-      "share about",
-      "post about",
-      "write about",
-      "include",
-      "add",
-      "incorporate",
-      "feature",
-      "highlight",
-      "emphasize",
-      "concentrate on",
-      "delve into",
-      "touch on",
-    ]
-
-    return topicKeywords.some((keyword) => feedbackText.includes(keyword))
-  }
-
-  /**
-   * Check if feedback contains style-related instructions
-   */
-  private isStyleFeedback(feedbackText: string): boolean {
-    const styleKeywords = [
-      "tone",
-      "style",
-      "format",
-      "hashtag",
-      "emoji",
-      "professional",
-      "casual",
-      "formal",
-      "informal",
-      "friendly",
-      "serious",
-      "humorous",
-      "length",
-      "short",
-      "long",
-      "structure",
-      "organization",
-      "voice",
-      "manner",
-      "approach",
-      "way",
-    ]
-
-    return styleKeywords.some((keyword) => feedbackText.includes(keyword))
-  }
-
-  /**
    * Build enhanced structured context from categorized memories
    * Creates well-organized sections for different types of guidance
    */
   private buildEnhancedStructuredContext(
-    categorizedMemories: {
-      successfulExamples: Memory[]
-      constraints: Memory[]
-      topicPreferences: Memory[]
-      styleGuidelines: Memory[]
-      recentPosts: Memory[]
-    },
+    categorizedMemories: CategorizedMemories,
     applicableRules: any[],
     context: {
       platform: string
@@ -1344,7 +964,7 @@ Respond with your post, thought process, and metadata about rules applied and pa
       hasTopicPreferences: categorizedMemories.topicPreferences.length > 0,
       hasStyleGuidelines: categorizedMemories.styleGuidelines.length > 0,
       hasApplicableRules: applicableRules.length > 0,
-      hasRecentPosts: categorizedMemories.recentPosts.length > 0,
+      hasRecentPosts: categorizedMemories.recentActions.length > 0,
     }
 
     // Build successful examples section
@@ -1365,7 +985,7 @@ ${examples}
     }
 
     if (summary.hasRecentPosts) {
-      const recentPosts = categorizedMemories.recentPosts
+      const recentPosts = categorizedMemories.recentActions
         .slice(0, 5)
         .map((memory) => memory.content.text || memory.metadata?.postContent)
         .join("\n")

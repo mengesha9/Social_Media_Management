@@ -14,6 +14,12 @@ import { draftLinkedInPost, sendLinkedInTextPost } from "./utils"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { ContextManager } from "../../memory/context"
 import { Memory } from "../../memory/types"
+import { BaseMemoryContext } from "../../memory/context-types"
+import {
+  createLinkedInPostMetadata,
+  updateMetadataOnExecution,
+  extractMemoryContextMetrics,
+} from "../../memory/metadata-utils"
 import callLLM from "@squib/llm"
 import z from "zod"
 import { ANTHROPIC_KEY, agentManager } from "../../index"
@@ -84,13 +90,13 @@ export class LinkedInPostClient {
       const memoryId = await this.storePostDecisionMemory(content)
 
       if (this.agentSettings.postBehavior === "auto") {
-        if (!this.credentials.accessToken || this.credentials.accessToken.trim() === '') {
+        if (!this.credentials.accessToken || this.credentials.accessToken.trim() === "") {
           throw new Error("LinkedIn access token is not configured")
         }
-        
+
         const decryptedToken = decryptToken(this.credentials.accessToken)
 
-        if (!decryptedToken || decryptedToken.trim() === '') {
+        if (!decryptedToken || decryptedToken.trim() === "") {
           throw new Error("Failed to decrypt LinkedIn access token or token is empty")
         }
 
@@ -176,7 +182,9 @@ export class LinkedInPostClient {
   /**
    * Generate post content using AI
    */
-  async handleCreatePost(userContent?: UserContentInput): Promise<{ post: string; variations: any[]; thought: string }> {
+  async handleCreatePost(
+    userContent?: UserContentInput,
+  ): Promise<{ post: string; variations: any[]; thought: string }> {
     try {
       const character = this.agentData.character
       if (!character) {
@@ -189,40 +197,35 @@ export class LinkedInPostClient {
         return { post: "", variations: [], thought: "" }
       }
 
-      // NEW: Get temporal learning service for enhanced memory retrieval
+      // Get temporal learning service and context-aware memory service
       const temporalService = agentManager.getTemporalLearningService()
+      const contextAwareMemoryService = temporalService.getContextAwareMemoryService()
 
-      // NEW: Get context-aware memories with clustering insights
-      const context = {
+      // Select topic and adjective for context
+      const selectedTopic =
+        character.topics?.[Math.floor(Math.random() * character.topics.length)] || undefined
+      const selectedAdjective =
+        character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)] || undefined
+
+      // Build memory context for retrieval
+      const memoryContext: BaseMemoryContext = {
         platform: "linkedin",
         actionType: "post",
-        topic: character.topics?.[Math.floor(Math.random() * character.topics.length)],
-        adjective: character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)],
-        query: userContent?.content || "recent successful posts",
+        agentId: this.agentData.id,
+        characterId: this.agentData.characterId ?? undefined,
+        topic: selectedTopic,
+        adjective: selectedAdjective,
+        userContent: userContent?.content,
       }
 
-      const contextMemories = await temporalService.getContextAwareMemories(
-        this.agentData.id,
-        context,
-        {
-          limit: 15,
-          includeRules: true,
-          includeStructuredContext: true,
-        },
-      )
+      // Get categorized memories using the new service
+      const memoryResponse = await contextAwareMemoryService.getDefaultMemoryContext(memoryContext)
 
-      // Select topic and adjective (either random or use all for user content)
-      let selectedTopic: string | null = null
-      let selectedAdjective: string | null = null
+      // Determine if we should use all topics and adjectives for user content
       let useAllTopicsAndAdjectives = false
-
       if (userContent?.type === "string") {
         // User provided content - use all topics and adjectives
         useAllTopicsAndAdjectives = true
-      } else {
-        // Use context-selected or random selection
-        selectedTopic = context.topic || null
-        selectedAdjective = context.adjective || null
       }
 
       // LinkedIn posts can be longer than Twitter
@@ -245,13 +248,15 @@ export class LinkedInPostClient {
           style: z.string().optional(),
           objectives: z.array(z.string()).optional(),
         }),
-        variations: z.array(z.object({
-          post: z.string(),
-          thought: z.string(),
-          style: z.string().optional(),
-          objectives: z.array(z.string()).optional(),
-          lengthType: z.enum(["shorter", "standard", "longer"]).optional(),
-        })),
+        variations: z.array(
+          z.object({
+            post: z.string(),
+            thought: z.string(),
+            style: z.string().optional(),
+            objectives: z.array(z.string()).optional(),
+            lengthType: z.enum(["shorter", "standard", "longer"]).optional(),
+          }),
+        ),
       })
 
       let generatedPost: string = ""
@@ -266,12 +271,12 @@ export class LinkedInPostClient {
       // First generate the original post
       while (retryCount < maxRetries && !success) {
         try {
-          // Create enhanced prompt with clustering insights
+          // Create enhanced prompt with structured memory context
           const prompt = this.buildEnhancedPostGenerationPrompt(
             character,
-            contextMemories,
-            selectedTopic,
-            selectedAdjective,
+            memoryResponse.categorizedMemories,
+            selectedTopic ?? null,
+            selectedAdjective ?? null,
             useAllTopicsAndAdjectives,
             userContent?.content,
             minLength,
@@ -337,21 +342,24 @@ export class LinkedInPostClient {
           character,
           generatedPost,
           thought,
-          selectedTopic,
-          selectedAdjective,
+          selectedTopic ?? null,
+          selectedAdjective ?? null,
           minLength,
           maxLength,
         )
 
-        const variationsResponse = await callLLM<z.infer<typeof variationsSchema>>(variationsPrompt, {
-          apiKey: ANTHROPIC_KEY,
-          provider: "anthropic",
-          modelSize: "large",
-          maxTokens: 8000,
-          maxTimeout: 30000,
-          temperature: 0.9,
-          zodSchema: variationsSchema,
-        })
+        const variationsResponse = await callLLM<z.infer<typeof variationsSchema>>(
+          variationsPrompt,
+          {
+            apiKey: ANTHROPIC_KEY,
+            provider: "anthropic",
+            modelSize: "large",
+            maxTokens: 8000,
+            maxTimeout: 30000,
+            temperature: 0.9,
+            zodSchema: variationsSchema,
+          },
+        )
 
         if (variationsResponse && variationsResponse.variations) {
           variations = variationsResponse.variations
@@ -393,11 +401,11 @@ export class LinkedInPostClient {
               // NEW: Store clustering insights
               rulesApplied: rulesApplied,
               avoidedPatterns: avoidedPatterns,
-              appliedRulesCount: contextMemories.applicableRules.length,
-              memoryContextSize: contextMemories.memories.length,
-              weightingInsights: contextMemories.weightingInsights,
+              appliedRulesCount: memoryResponse.contextMetrics.categoriesPopulated,
+              memoryContextSize: memoryResponse.contextMetrics.totalMemoriesRetrieved,
+              weightingInsights: memoryResponse.contextMetrics.retrievalTimeMs,
               // Store variations
-              variations: variations.map(v => ({
+              variations: variations.map((v) => ({
                 post: v.post,
                 thought: v.thought,
                 style: v.style,
@@ -480,16 +488,11 @@ Create variations that give the user meaningful options to choose from.`
   }
 
   /**
-   * Build enhanced prompt with clustering insights and context weighting
+   * Build enhanced prompt with structured memory context
    */
   private buildEnhancedPostGenerationPrompt(
     character: InferSelectModel<typeof charactersTable>,
-    contextMemories: {
-      memories: Memory[]
-      applicableRules: any[]
-      structuredContext?: any
-      weightingInsights: any
-    },
+    categorizedMemories: any,
     selectedTopic: string | null,
     selectedAdjective: string | null,
     useAllTopicsAndAdjectives: boolean,
@@ -524,7 +527,7 @@ Create variations that give the user meaningful options to choose from.`
     const stylePost = character.style?.post?.join(", ") || ""
 
     // Build context sections from structured context
-    const structuredContext = contextMemories.structuredContext
+    const structuredContext = categorizedMemories.structuredContext
     const contextSections = []
 
     if (structuredContext?.recentSuccesses?.length > 0) {
@@ -553,10 +556,10 @@ ${structuredContext.topicInsights.join("\n")}
 
     // Build applicable rules section
     const applicableRulesText =
-      contextMemories.applicableRules.length > 0
-        ? contextMemories.applicableRules
+      categorizedMemories.applicableRules.length > 0
+        ? categorizedMemories.applicableRules
             .slice(0, 5)
-            .map((rule) => `- ${rule.condition}: ${rule.action} (priority: ${rule.priority})`)
+            .map((rule: any) => `- ${rule.condition}: ${rule.action} (priority: ${rule.priority})`)
             .join("\n")
         : "No specific rules apply to this context"
 
@@ -606,12 +609,12 @@ Respond with your post, thought process, and metadata about rules applied and pa
   async sendPost(content: string, memoryId?: string, actionId?: string): Promise<PlatformPost> {
     this.ensureAuthenticated()
     // Validate token before decryption
-    if (!this.credentials.accessToken || this.credentials.accessToken.trim() === '') {
+    if (!this.credentials.accessToken || this.credentials.accessToken.trim() === "") {
       throw new Error("LinkedIn access token is not configured")
     }
-    
+
     const decryptedToken = decryptToken(this.credentials.accessToken)
-    if (!decryptedToken || decryptedToken.trim() === '') {
+    if (!decryptedToken || decryptedToken.trim() === "") {
       throw new Error("Failed to decrypt LinkedIn access token or token is empty")
     }
 
@@ -635,13 +638,13 @@ Respond with your post, thought process, and metadata about rules applied and pa
       logger.info("Moving LinkedIn post to draft state:", postId)
 
       // Validate token before decryption
-      if (!this.credentials.accessToken || this.credentials.accessToken.trim() === '') {
+      if (!this.credentials.accessToken || this.credentials.accessToken.trim() === "") {
         throw new Error("LinkedIn access token is not configured")
       }
-      
+
       const decryptedToken = decryptToken(this.credentials.accessToken)
 
-      if (!decryptedToken || decryptedToken.trim() === '') {
+      if (!decryptedToken || decryptedToken.trim() === "") {
         throw new Error("Failed to decrypt LinkedIn access token or token is empty")
       }
 

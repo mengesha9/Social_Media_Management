@@ -3,6 +3,7 @@ import { TemporalDecayEngine, FeedbackLearningEngine } from "./temporal"
 import { MemoryClusteringService } from "./clustering"
 import { CharacterEvolutionService } from "./character-evolution"
 import { ContextWeightingService } from "./context-weighting"
+import { ContextAwareMemoryService } from "./ContextAwareMemoryService"
 import { CONFIG } from "../config"
 import logger from "@squib/logger"
 import { Memory } from "./types"
@@ -58,6 +59,7 @@ export class TemporalLearningService {
   private clusteringService: MemoryClusteringService
   private evolutionService: CharacterEvolutionService
   private contextWeightingService: ContextWeightingService
+  private contextAwareMemoryService: ContextAwareMemoryService
   private maintenanceInterval: NodeJS.Timeout | null = null
   private isRunning: boolean = false
 
@@ -83,6 +85,7 @@ export class TemporalLearningService {
       this.clusteringService,
     )
     this.contextWeightingService = new ContextWeightingService(this.memoryAdapter)
+    this.contextAwareMemoryService = new ContextAwareMemoryService(this)
   }
 
   /**
@@ -998,6 +1001,13 @@ Consider:
    */
   getMemoryAdapter(): MemoryAdapter {
     return this.memoryAdapter
+  }
+
+  /**
+   * Get context aware memory service for external use
+   */
+  getContextAwareMemoryService(): ContextAwareMemoryService {
+    return this.contextAwareMemoryService
   }
 
   /**
