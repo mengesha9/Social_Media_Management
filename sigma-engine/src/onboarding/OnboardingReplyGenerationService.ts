@@ -85,6 +85,18 @@ export class OnboardingReplyGenerationService {
         throw new Error("Character file is required")
       }
 
+      // Check if this is a LinkedIn agent - LinkedIn agents don't generate replies
+      if (agentId && agentId.trim() !== "") {
+        const agentData = await db.query.agentsTable.findFirst({
+          where: eq(agentsTable.id, agentId),
+        })
+
+        if (agentData && agentData.client === "linkedin") {
+          logger.info(`Skipping reply generation for LinkedIn agent: ${agentId}`)
+          return []
+        }
+      }
+
       // Security: Validate input structure to prevent runtime errors
       const validationResult = CharacterFileSchema.safeParse(characterFile)
       if (!validationResult.success) {

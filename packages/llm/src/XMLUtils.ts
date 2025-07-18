@@ -201,10 +201,16 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
           const remainingPath = arrayIndexMatch[1]
           return traverse(itemSchema, remainingPath)
         }
-        // Handle nested paths that go through this array
+        // Handle nested paths that go through this array (like classifications[0].isReal)
         if (targetPath.includes(currentPath) && currentPath !== "") {
           const remainingPath = targetPath.replace(currentPath, "").replace(/^\./, "")
           if (remainingPath) {
+            // Check if remaining path starts with array index (e.g., "[0].isReal")
+            const arrayIndexInRemainingPath = remainingPath.match(/^\[\d+\]\.(.+)$/)
+            if (arrayIndexInRemainingPath) {
+              const fieldPath = arrayIndexInRemainingPath[1]
+              return traverse(itemSchema, fieldPath)
+            }
             return traverse(itemSchema, remainingPath)
           }
         }
@@ -288,6 +294,11 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
         // Get expected type from schema
         const expectedType = zodSchema ? getExpectedTypeAtPath(zodSchema, path) : null
 
+        // Handle empty strings that should be arrays
+        if (trimmedValue === "" && arrayPaths.has(path)) {
+          return []
+        }
+
         // Try to parse as number if schema expects number OR if it's a numeric string
         if (!isNaN(Number(trimmedValue)) && trimmedValue !== "") {
           if (
@@ -316,8 +327,8 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
           return trimmedValue
         }
 
-        // Try to parse as boolean only if schema expects boolean
-        if (expectedType === "ZodBoolean") {
+        // Try to parse as boolean only if schema expects boolean OR if it's a clear boolean value
+        if (expectedType === "ZodBoolean" || trimmedValue.toLowerCase() === "true" || trimmedValue.toLowerCase() === "false") {
           if (trimmedValue.toLowerCase() === "true") return true
           if (trimmedValue.toLowerCase() === "false") return false
         }
@@ -346,6 +357,12 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
 
         for (const [objKey, objValue] of Object.entries(value)) {
           const currentPath = path ? `${path}.${objKey}` : objKey
+
+          // Handle empty objects that should be arrays
+          if (arrayPaths.has(currentPath) && typeof objValue === "object" && objValue !== null && !Array.isArray(objValue) && Object.keys(objValue).length === 0) {
+            processed[objKey] = []
+            continue
+          }
 
           // Check for array flattening patterns
           if (typeof objValue === "object" && objValue !== null && !Array.isArray(objValue)) {

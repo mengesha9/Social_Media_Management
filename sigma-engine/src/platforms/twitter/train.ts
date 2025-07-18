@@ -1185,7 +1185,7 @@ export class TwitterTrainingClient extends PlatformTrainingClient {
       "- Unique expressions or patterns\n\n" +
       "Be thorough in your analysis and provide confidence scores for each classification.\n\n" +
       "IMPORTANT:\n" +
-      "- For isReal field: Use the string \"true\" if the content is REAL, or \"false\" if it's GENERATED. These MUST be string values, not boolean values.\n" +
+      "- For isReal field: Use the boolean value true if the content is REAL, or false if it's GENERATED. These MUST be boolean values, not string values.\n" +
       "- Confidence scores must be decimal values between 0 and 1 (e.g., 0.85 for 85% confidence, 0.92 for 92% confidence)\n" +
       "- Overall accuracy must also be a decimal between 0 and 1 (e.g., 0.75 for 75% accuracy)\n\n" +
       xmlInstructions
@@ -1419,6 +1419,7 @@ export class LinkedInTrainingClient extends PlatformTrainingClient {
       "- Engagement patterns (questions, replies, humor, etc.)\n\n" +
       "Be thorough in your analysis and provide confidence scores for each classification.\n\n" +
       "IMPORTANT:\n" +
+      "- For isReal field: Use the boolean value true if the content is REAL, or false if it's GENERATED. These MUST be boolean values, not string values.\n" +
       "- Confidence scores must be decimal values between 0 and 1 (e.g., 0.85 for 85% confidence, 0.92 for 92% confidence)\n" +
       "- Overall accuracy must also be a decimal between 0 and 1 (e.g., 0.75 for 75% accuracy)"
 

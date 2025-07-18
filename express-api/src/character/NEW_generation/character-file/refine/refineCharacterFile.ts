@@ -65,6 +65,10 @@ async function scoreGeneratedContent(
   user: UserInfoWithOnboarding,
   linkedinData?: LinkedInProfile,
 ): Promise<ScoringResults | null> {
+  const isLinkedIn = !!linkedinData
+  const platform = isLinkedIn ? "LinkedIn" : "Twitter"
+  const contentType = isLinkedIn ? "posts" : "tweets"
+  
   const prompt = `Evaluate how well the generated content matches the user's authentic voice and style.
 
 **USER CONTEXT:**
@@ -81,12 +85,11 @@ Personality Traits (0-100 scale):
 - Empathy: ${user.onboarding.empathyScale}/100
 - Humility: ${user.onboarding.humilityScale}/100
 
-Post Length Preference: ${user.onboarding.typicalPostLength[0] * 4}-${user.onboarding.typicalPostLength[1] * 4} characters
-Reply Length Preference: ${user.onboarding.typicalReplyLength[0] * 4}-${user.onboarding.typicalReplyLength[1] * 4} characters
+Post Length Preference: ${user.onboarding.typicalPostLength[0] * 4}-${user.onboarding.typicalPostLength[1] * 4} characters${!isLinkedIn ? `\nReply Length Preference: ${user.onboarding.typicalReplyLength[0] * 4}-${user.onboarding.typicalReplyLength[1] * 4} characters` : ""}
 
 ${linkedinData ? `LinkedIn Profile: ${linkedinData.headline}` : ""}
 
-**REAL TWEETS FROM USER:**
+**REAL ${contentType.toUpperCase()} FROM USER:**
 ${realTweets
   .slice(0, 15)
   .map((tweet, i) => `${i + 1}. ${tweet}`)
@@ -95,8 +98,8 @@ ${realTweets
 **GENERATED POSTS:**
 ${generatedPosts.map((post, i) => `${i + 1}. ${post}`).join("\n")}
 
-**GENERATED REPLIES:**
-${generatedReplies.map((reply, i) => `${i + 1}. ${reply}`).join("\n")}
+${!isLinkedIn ? `**GENERATED REPLIES:**
+${generatedReplies.map((reply, i) => `${i + 1}. ${reply}`).join("\n")}` : ""}
 
 Score the generated content on these factors (1-10 scale):
 
@@ -105,6 +108,8 @@ Score the generated content on these factors (1-10 scale):
 3. **Style Consistency** (1-10): Consistency with user's writing patterns and word choice
 4. **Personality Reflection** (1-10): How well the personality traits are reflected
 5. **Length Appropriateness** (1-10): Whether content length matches user preferences
+
+${isLinkedIn ? `**Note:** This is for ${platform} content. Focus only on evaluating the generated posts, as replies are not relevant for LinkedIn.` : ""}
 
 Provide detailed reasoning for each score, comparing specific examples.
 
@@ -138,7 +143,7 @@ Return only this JSON format:
     if (!response) return null
 
     // Calculate cosine similarity for semantic comparison
-    const allGeneratedContent = [...generatedPosts, ...generatedReplies]
+    const allGeneratedContent = isLinkedIn ? generatedPosts : [...generatedPosts, ...generatedReplies]
     const cosineSimilarity = await getCosineSimilarity(allGeneratedContent, realTweets)
 
     return {
@@ -158,7 +163,12 @@ async function generateImprovementSuggestions(
   realTweets: string[],
   user: UserInfoWithOnboarding,
   iterationType: "broad" | "focused" = "broad",
+  linkedinData?: LinkedInProfile,
 ): Promise<ImprovementSuggestion[]> {
+  const isLinkedIn = !!linkedinData
+  const platform = isLinkedIn ? "LinkedIn" : "Twitter"
+  const contentType = isLinkedIn ? "posts" : "tweets"
+  
   const prompt = `Based on the scoring results, generate specific improvements for the character file to make generated content more authentic.
 
 **CURRENT CHARACTER FILE:**
@@ -182,7 +192,7 @@ Overall: ${scoringResults.overall}/10
 
 Reasoning: ${scoringResults.reasoning}
 
-**REAL TWEETS FOR REFERENCE:**
+**REAL ${contentType.toUpperCase()} FOR REFERENCE:**
 ${realTweets
   .slice(0, 10)
   .map((tweet, i) => `${i + 1}. ${tweet}`)
@@ -191,6 +201,9 @@ ${realTweets
 **USER CONTEXT:**
 Name: ${user.onboarding.name}
 Personality scales: Humor(${user.onboarding.humorScale}), Sarcasm(${user.onboarding.sarcasmScale}), Imagination(${user.onboarding.imaginationScale}), Optimism(${user.onboarding.optimismScale}), Empathy(${user.onboarding.empathyScale}), Humility(${user.onboarding.humilityScale})
+
+**PLATFORM CONTEXT:** ${platform}
+${isLinkedIn ? `**Note:** This is for LinkedIn content. Focus on professional tone, thought leadership, and networking engagement. Do not suggest reply-related improvements as replies are not applicable to LinkedIn.` : ""}
 
 **ITERATION STRATEGY:** ${iterationType.toUpperCase()}
 ${
@@ -226,14 +239,14 @@ Return only this JSON format:
     "subcategory": "post",
     "action": "add",
     "items": ["Use more questions to engage audience", "Include personal anecdotes"],
-    "reasoning": "Real tweets show more engagement patterns and personal stories",
+    "reasoning": "Real ${contentType} show more engagement patterns and personal stories",
     "priority": 4
   },
   {
     "property": "adjectives", 
     "action": "modify",
     "items": ["Replace 'professional' with 'approachable'"],
-    "reasoning": "User's tweets show more casual, approachable tone than formal professional tone",
+    "reasoning": "User's ${contentType} show more casual, approachable tone than formal professional tone",
     "priority": 3
   }
 ]`
@@ -551,6 +564,7 @@ export default async function refineCharacterFile(
         iterationTweets,
         data.user,
         iterationType,
+        data.linkedinData,
       )
 
       data.progressObject.fineTuning.data[i].progress = Math.random() * 0.1 + 0.36 // random between 0.36 and 0.46

@@ -631,19 +631,13 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
   progressObject.fineTuning.data[5].progress = 0.59
   await updateDbProgress(progressObject, user.onboarding.id)
 
+  // Generate replies - LinkedIn agents will automatically skip reply generation in sigma engine
   const repliesForGrading = await callManagerGenerateOnboardingReplies(
     refinedData.refinedCharacterFile,
     6,
     user.onboarding.typicalReplyLength as [number, number],
     agentId,
   )
-
-  // if (repliesForGrading.length === 0) {
-  //   console.error(`[Generate Character File] Error generating replies`)
-  //   return { error: "Error generating replies" }
-  // }
-
-  console.log(`[Generate Character File] Skipping reply generation - onboarding replies disabled`)
 
   // Update progress after reply generation (successful or not)
   progressObject.fineTuning.data[5].progress = 1
@@ -750,6 +744,7 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     console.log(
       `[Generate Character File] Selected LinkedIn for training (LinkedIn onboarding flow with ${trainingContent.selectedContent.length} form-based posts)`,
     )
+    console.log(`[Generate Character File] Note: LinkedIn training uses form-based content, not scraped tweets`)
   }
   // Otherwise use scraped data - Priority: LinkedIn first, then Twitter
   else if (Array.isArray(linkedinResults) && totalLinkedInPosts >= 5) {
