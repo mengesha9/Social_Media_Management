@@ -408,6 +408,10 @@ func (h *ElizaHandler) StartDirectChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
 func (h *ElizaHandler) GenerateOnboardingPosts(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
@@ -489,6 +493,10 @@ func (h *ElizaHandler) GetDirectChatStatus(w http.ResponseWriter, r *http.Reques
 		http.Error(w, "Failed to get direct chat status", http.StatusInternalServerError)
 		return
 	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
 
 func (h *ElizaHandler) ProcessOnboardingFeedback(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
