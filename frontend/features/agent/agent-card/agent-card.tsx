@@ -102,7 +102,13 @@ export default function AgentCard({
           </div>
           <div className="flex flex-col items-start gap-1.5 xl:gap-2">
             <h3 className="animate-fade-in text-xl font-medium xl:text-2xl">{agent.name}</h3>
-            <StatusBadge status={status} />
+            {agent.isDraft ? (
+              <span className="text-muted-foreground text-xs bg-destructive-background border-destructive-border flex items-center gap-1 rounded-sm border px-1.25 py-0.5 md:rounded-md xl:px-1.75 xl:py-0.75">
+                Draft
+              </span>
+            ) : (
+              <StatusBadge status={status} />
+            )}
           </div>
         </div>
         <DropdownMenu>
