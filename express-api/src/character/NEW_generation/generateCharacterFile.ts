@@ -252,7 +252,6 @@ function createLinkedInTrainingContent(user: UserInfoWithOnboarding): any {
 }
 
 export default async function generateCharacterFile(user: UserInfoWithOnboarding, agentId: string) {
-export default async function generateCharacterFile(user: UserInfoWithOnboarding, agentId: string) {
   const twitterAccountList = [
     user.onboarding.mainTwitterAccount
       ? {
