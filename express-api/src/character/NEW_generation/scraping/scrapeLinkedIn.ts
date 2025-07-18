@@ -2,7 +2,7 @@ import logger from "@squib/logger"
 import { startGettingLinkedinProfile, startGettingLinkedinPosts } from "../../../../../sigma-engine/src/platforms/linkedin/utils"
 
 // LOG ON MODULE LOAD TO IDENTIFY WHICH VERSION IS BEING USED
-logger.info("[BrightData LinkedIn] LinkedIn scraper module loaded - BRIGHTDATA ONLY VERSION (NO RAPID API)")
+logger.info("[BrightData LinkedIn] LinkedIn scraper module loaded")
 
 /**
  * BRIGHTDATA ONLY - LinkedIn Profile and Posts Scraper

@@ -7,6 +7,7 @@ import { AlertTriangleIcon, CheckCircle2Icon, Loader2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import LogoSquare from "@/components/interface/logo/logo-square"
 import { clearAllOnboardingData } from "@/utils/local-storage"
+import { useRouter } from "next/navigation"
 
 type RefinementData = {
   status: "running" | "completed" | "failed" | "pending" | "refining"
@@ -43,7 +44,8 @@ const notStartedObject: RefinementProgressObject = {
 }
 
 const FeedbackRefiningLoader = ({ user }: { user: UserInfoWithOnboarding }) => {
-  const { setIsRefining } = useFeedback()
+  const { setIsRefining, agentPlatform, onboarding } = useFeedback()
+  const router = useRouter()
   const [generationData, setGenerationData] = useState<RefinementData | null>(null)
   const [error, setError] = useState<boolean>(false)
   const retryRef = useRef(0)
@@ -150,9 +152,9 @@ const FeedbackRefiningLoader = ({ user }: { user: UserInfoWithOnboarding }) => {
         <RefinementItem
           progress={generationData.data.repliesFeedback.totalProgress}
           errors={generationData.data.repliesFeedback.errors}
-          queued="Regenerate posts and replies"
-          running="Regenerating posts and replies..."
-          finished="Regenerated posts and replies"
+          queued={agentPlatform === "twitter" ? "Regenerate posts and replies" : "Regenerate posts"}
+          running={agentPlatform === "twitter" ? "Regenerating posts and replies..." : "Regenerating posts..."}
+          finished={agentPlatform === "twitter" ? "Regenerated posts and replies" : "Regenerated posts"}
         />
         <RefinementItem
           progress={generationData.data.optimization.totalProgress}
@@ -198,7 +200,11 @@ const FeedbackRefiningLoader = ({ user }: { user: UserInfoWithOnboarding }) => {
               onClick={() => {
                 // Clear all onboarding data when refinement is complete
                 clearAllOnboardingData()
-                window.location.reload()
+                // Navigate directly to the posts feedback section using router
+                console.log('Platform:', onboarding?.platform, 'AgentId:', onboarding?.agentId)
+                const targetUrl = `/build-agent/${onboarding?.agentId}/curation?step=posts`
+                console.log('Navigating to:', targetUrl)
+                router.push(targetUrl)
               }}
             >
               See new posts

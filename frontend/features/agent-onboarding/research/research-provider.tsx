@@ -98,7 +98,7 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
   }[],
 }
 
-const formObjectFromOnboardingData = (onboarding: UserInfoWithOnboarding["onboarding"]) => {
+const formObjectFromOnboardingData = (onboarding: UserInfoWithOnboarding["onboarding"], platform: "twitter" | "linkedin") => {
   // Handle the case where onboarding is an array (multiple onboarding records)
   let onboardingData = null
   if (Array.isArray(onboarding)) {
@@ -148,7 +148,7 @@ const formObjectFromOnboardingData = (onboarding: UserInfoWithOnboarding["onboar
     languageComplexityScale: onboardingData?.languageComplexityScale || 50,
     languageEmojiScale: onboardingData?.languageEmojiScale || 50,
     typicalPostLength: onboardingData?.typicalPostLength || [150, 400],
-    typicalReplyLength: onboardingData?.typicalReplyLength || [50, 200],
+    ...(platform === "twitter" && { typicalReplyLength: onboardingData?.typicalReplyLength || [50, 200] }),
     additionalVoiceInfo: onboardingData?.additionalVoiceInfo || "",
     
     // LinkedIn-specific voice fields
@@ -220,7 +220,7 @@ export function ResearchProvider({
   // Platform-specific default values
   const platformDefaults = {
     typicalPostLength: agent.client === "linkedin" ? [150, 300] : [15, 50],
-    typicalReplyLength: agent.client === "linkedin" ? [50, 100] : [15, 50],
+    ...(agent.client === "twitter" && { typicalReplyLength: [15, 50] }),
   }
   const [fullFormData, setFullFormData] =
     useState<z.infer<typeof researchLocalStorageSchema>>(baseDefaultValues)
@@ -296,7 +296,7 @@ export function ResearchProvider({
       // If agentId is provided, we're resuming an existing draft - use onboarding data
       // If no agentId, we're creating a new agent - use empty defaults
       const defVals = agent.id
-        ? formObjectFromOnboardingData(user.onboarding)
+        ? formObjectFromOnboardingData(user.onboarding, agent.client)
         : { ...baseDefaultValues, userId: user.id }
 
       setFullFormData({

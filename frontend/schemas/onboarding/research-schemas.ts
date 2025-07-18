@@ -202,7 +202,8 @@ export const researchGoalsSchema = z.object({
   contentStrategy: z.string().max(400, "Content strategy must be less than 400 characters"),
 })
 
-export const researchVoiceAndToneSchema = z.object({
+// Base voice schema with common fields
+const baseVoiceSchema = z.object({
   phrases: z.array(phraseSchema),
 
   // personality sliders
@@ -223,11 +224,6 @@ export const researchVoiceAndToneSchema = z.object({
     .array(z.number().min(1).max(3000))
     .length(2, "Must provide a min and max post length")
     .refine(([min, max]) => min < max, "Minimum post length must be less than maximum"),
-  typicalReplyLength: z
-    .array(z.number().min(1).max(3000))
-    .length(2, "Must provide a min and max reply length")
-    .refine(([min, max]) => min < max, "Minimum reply length must be less than maximum")
-    .optional(),
 
   additionalVoiceInfo: z
     .string()
@@ -238,6 +234,26 @@ export const researchVoiceAndToneSchema = z.object({
   professionalTone: z.string().max(400, "Professional tone must be less than 400 characters"),
   contentTypes: z.string().max(400, "Content types must be less than 400 characters"),
 })
+
+// Twitter-specific voice schema (includes reply length)
+const twitterVoiceSchema = baseVoiceSchema.extend({
+  typicalReplyLength: z
+    .array(z.number().min(1).max(3000))
+    .length(2, "Must provide a min and max reply length")
+    .refine(([min, max]) => min < max, "Minimum reply length must be less than maximum")
+    .optional(),
+})
+
+// LinkedIn-specific voice schema (excludes reply length)
+const linkedinVoiceSchema = baseVoiceSchema
+
+// Platform-agnostic schema for backward compatibility
+export const researchVoiceAndToneSchema = twitterVoiceSchema
+
+// Platform-specific schemas
+export const getVoiceSchemaForPlatform = (platform: "twitter" | "linkedin") => {
+  return platform === "twitter" ? twitterVoiceSchema : linkedinVoiceSchema
+}
 
 export const researchReferencesSchema = z.object({
   mainTwitterAccount: z

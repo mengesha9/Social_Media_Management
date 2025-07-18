@@ -43,7 +43,7 @@ function extractArrayPaths(schema: z.ZodTypeAny, path: string = ""): Set<string>
   return arrayPaths
 }
 
-export function zodToXML(schema: z.ZodTypeAny): string {
+export function zodToXML(schema: z.ZodTypeAny, options?: { excludeFields?: string[] }): string {
   function generateXMLStructure(
     schema: z.ZodTypeAny,
     elementName: string = "root",
@@ -87,6 +87,10 @@ export function zodToXML(schema: z.ZodTypeAny): string {
         const children: string[] = []
 
         for (const [key, fieldSchema] of Object.entries(shape)) {
+          // Skip excluded fields
+          if (options?.excludeFields?.includes(key)) {
+            continue
+          }
           children.push(generateXMLStructure(fieldSchema as z.ZodTypeAny, key, indent + 1))
         }
 
@@ -294,9 +298,13 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
           }
         }
 
-        // Only parse as JSON if the schema expects an object/record type
+        // Parse as JSON for known object fields or if schema expects object/record type
         if (trimmedValue.startsWith("{") && trimmedValue.endsWith("}")) {
-          if (expectedType === "ZodRecord" || expectedType === "ZodObject") {
+          // List of field names that should always be parsed as JSON objects
+          const jsonObjectFields = ["conditions", "metadata", "context", "parameters", "config", "settings"]
+          const isKnownJsonField = jsonObjectFields.some(fieldName => path.includes(fieldName))
+          
+          if (expectedType === "ZodRecord" || expectedType === "ZodObject" || isKnownJsonField) {
             try {
               return JSON.parse(trimmedValue)
             } catch (e) {
