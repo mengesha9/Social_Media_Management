@@ -78,7 +78,7 @@ export default function ResearchFormMenu() {
           />
         ) : (
           <Tooltip>
-            <TooltipTrigger asChild>
+            <TooltipTrigger>
               <li
                 data-target-hover={"true"}
                 className={`flex cursor-default items-start gap-1.5 rounded-md border p-1.5 opacity-50 max-lg:px-3 lg:gap-2 lg:p-2`}

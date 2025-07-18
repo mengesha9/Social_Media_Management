@@ -40,12 +40,12 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
   serviceDescription: "",
   location: "",
   industry: "",
-  
+
   // LinkedIn-specific professional fields
   professionalTitle: "",
   companyOrOrganization: "",
   yearsOfExperience: "",
-  
+
   overallGoals: [] as string[],
   audienceTarget: "",
   targetFunnel: "",
@@ -54,12 +54,12 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
   accountGrowthGoals: "",
   brandAwarenessFeatures: "",
   additionalGoals: "",
-  
+
   // LinkedIn-specific goals fields
   thoughtLeadershipFocus: "",
   professionalObjectives: "",
   contentStrategy: "",
-  
+
   phrases: [] as string[],
   humorScale: 50,
   sarcasmScale: 50,
@@ -74,23 +74,23 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
   typicalPostLength: [150, 400] as [number, number],
   typicalReplyLength: [50, 200] as [number, number],
   additionalVoiceInfo: "",
-  
+
   // LinkedIn-specific voice fields
   communicationApproach: "",
   professionalTone: "",
   contentTypes: "",
-  
+
   mainTwitterAccount: "",
   otherTwitterAccounts: [] as string[],
   websites: [] as string[],
   linkedinUrl: "",
   additionalReferencesInfo: "",
-  
+
   // LinkedIn-specific reference fields
   linkedinInfluencers: "",
   peopleToEmulate: "",
   competitors: "",
-  
+
   referenceFiles: [] as {
     name: string
     path: string
@@ -98,7 +98,10 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
   }[],
 }
 
-const formObjectFromOnboardingData = (onboarding: UserInfoWithOnboarding["onboarding"], platform: "twitter" | "linkedin") => {
+const formObjectFromOnboardingData = (
+  onboarding: UserInfoWithOnboarding["onboarding"],
+  platform: "twitter" | "linkedin",
+) => {
   // Handle the case where onboarding is an array (multiple onboarding records)
   let onboardingData = null
   if (Array.isArray(onboarding)) {
@@ -116,12 +119,12 @@ const formObjectFromOnboardingData = (onboarding: UserInfoWithOnboarding["onboar
     serviceDescription: onboardingData?.serviceDescription || "",
     location: onboardingData?.location || "",
     industry: onboardingData?.industry || "",
-    
-    // LinkedIn-specific professional fields
-    professionalTitle: onboardingData?.professionalTitle || "",
-    companyOrOrganization: onboardingData?.companyOrOrganization || "",
-    yearsOfExperience: onboardingData?.yearsOfExperience || "",
-    
+
+    // LinkedIn-specific professional fields (not yet in DB schema)
+    professionalTitle: (onboardingData as any)?.professionalTitle || "",
+    companyOrOrganization: (onboardingData as any)?.companyOrOrganization || "",
+    yearsOfExperience: (onboardingData as any)?.yearsOfExperience || "",
+
     overallGoals: onboardingData?.overallGoals || [],
     audienceTarget: onboardingData?.audienceTarget || "",
     targetFunnel: onboardingData?.targetFunnel || "",
@@ -130,12 +133,12 @@ const formObjectFromOnboardingData = (onboarding: UserInfoWithOnboarding["onboar
     accountGrowthGoals: onboardingData?.accountGrowthGoals || "",
     brandAwarenessFeatures: onboardingData?.brandAwarenessFeatures || "",
     additionalGoals: onboardingData?.additionalGoals || "",
-    
-    // LinkedIn-specific goals fields
-    thoughtLeadershipFocus: onboardingData?.thoughtLeadershipFocus || "",
-    professionalObjectives: onboardingData?.professionalObjectives || "",
-    contentStrategy: onboardingData?.contentStrategy || "",
-    
+
+    // LinkedIn-specific goals fields (not yet in DB schema)
+    thoughtLeadershipFocus: (onboardingData as any)?.thoughtLeadershipFocus || "",
+    professionalObjectives: (onboardingData as any)?.professionalObjectives || "",
+    contentStrategy: (onboardingData as any)?.contentStrategy || "",
+
     phrases: onboardingData?.phrases || [],
     humorScale: onboardingData?.humorScale || 50,
     sarcasmScale: onboardingData?.sarcasmScale || 50,
@@ -148,25 +151,27 @@ const formObjectFromOnboardingData = (onboarding: UserInfoWithOnboarding["onboar
     languageComplexityScale: onboardingData?.languageComplexityScale || 50,
     languageEmojiScale: onboardingData?.languageEmojiScale || 50,
     typicalPostLength: onboardingData?.typicalPostLength || [150, 400],
-    ...(platform === "twitter" && { typicalReplyLength: onboardingData?.typicalReplyLength || [50, 200] }),
+    ...(platform === "twitter" && {
+      typicalReplyLength: onboardingData?.typicalReplyLength || [50, 200],
+    }),
     additionalVoiceInfo: onboardingData?.additionalVoiceInfo || "",
-    
-    // LinkedIn-specific voice fields
-    communicationApproach: onboardingData?.communicationApproach || "",
-    professionalTone: onboardingData?.professionalTone || "",
-    contentTypes: onboardingData?.contentTypes || "",
-    
+
+    // LinkedIn-specific voice fields (not yet in DB schema)
+    communicationApproach: (onboardingData as any)?.communicationApproach || "",
+    professionalTone: (onboardingData as any)?.professionalTone || "",
+    contentTypes: (onboardingData as any)?.contentTypes || "",
+
     mainTwitterAccount: onboardingData?.mainTwitterAccount || "",
     otherTwitterAccounts: onboardingData?.otherTwitterAccounts || [],
     websites: onboardingData?.websites || [],
     linkedinUrl: onboardingData?.linkedinUrl || "",
     additionalReferencesInfo: onboardingData?.additionalReferencesInfo || "",
-    
-    // LinkedIn-specific reference fields
-    linkedinInfluencers: onboardingData?.linkedinInfluencers || "",
-    peopleToEmulate: onboardingData?.peopleToEmulate || "",
-    competitors: onboardingData?.competitors || "",
-    
+
+    // LinkedIn-specific reference fields (not yet in DB schema)
+    linkedinInfluencers: (onboardingData as any)?.linkedinInfluencers || "",
+    peopleToEmulate: (onboardingData as any)?.peopleToEmulate || "",
+    competitors: (onboardingData as any)?.competitors || "",
+
     referenceFiles: onboardingData?.referenceFiles || [],
   }
 

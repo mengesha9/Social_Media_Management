@@ -6,8 +6,15 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 import FeedbackDialogContent from "./feedback-dialog-content"
 
 export default function FeedbackMenu() {
-  const { didValuesLoad, formStep, handleSetFormStep, isRefining, refinementCount, onboarding, agentPlatform } =
-    useFeedback()
+  const {
+    didValuesLoad,
+    formStep,
+    handleSetFormStep,
+    isRefining,
+    refinementCount,
+    onboarding,
+    agentPlatform,
+  } = useFeedback()
 
   // Don't show replies step for LinkedIn agents
   const showRepliesStep = agentPlatform === "twitter"
@@ -34,7 +41,7 @@ export default function FeedbackMenu() {
           />
         )}
         <FormMenuItem
-          isActive={isRefining ? false : formStep === showRepliesStep ? 2 : 1}
+          isActive={isRefining ? false : formStep === (showRepliesStep ? 2 : 1)}
           onClick={() => handleSetFormStep(showRepliesStep ? 2 : 1)}
           label="Review"
           description="Review the feedback you have provided and apply it to your character."
@@ -42,7 +49,7 @@ export default function FeedbackMenu() {
         />
         {refinementCount > 0 && (
           <Dialog>
-            <DialogTrigger asChild>
+            <DialogTrigger>
               <li
                 className={`hover:bg-accent flex cursor-pointer items-start gap-1.5 rounded-md border p-2 transition-colors duration-100 max-lg:px-3 lg:gap-2`}
               >

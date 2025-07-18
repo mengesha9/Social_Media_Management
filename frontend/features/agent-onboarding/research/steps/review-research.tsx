@@ -109,7 +109,7 @@ export default function ReviewResearch() {
           </ReviewModal>
         </div>
       </div>
-      <Separator className="my-4" />
+      <Separator />
       <div className="grid grid-cols-2 gap-4 max-[900px]:grid-cols-1 xl:grid-cols-3 2xl:grid-cols-4">
         <div className="flex h-fit flex-col gap-4">
                       <div className="h-fit rounded-lg border p-4">

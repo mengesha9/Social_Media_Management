@@ -43,7 +43,7 @@ const notStartedObject: RefinementProgressObject = {
 }
 
 const FeedbackRefiningLoader = ({ user }: { user: UserInfoWithOnboarding }) => {
-  const { setIsRefining } = useFeedback()
+  const { setIsRefining, agentPlatform } = useFeedback()
   const [generationData, setGenerationData] = useState<RefinementData | null>(null)
   const [error, setError] = useState<boolean>(false)
   const retryRef = useRef(0)

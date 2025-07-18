@@ -71,7 +71,7 @@ export default function FeedbackReview() {
           {itemsPending.length === 0 ? (
             itemsRejected.length === 0 ? (
               <Tooltip>
-                <TooltipTrigger asChild>
+                <TooltipTrigger>
                   <div>
                     <Button disabled>Refine Persona</Button>
                   </div>
@@ -87,7 +87,7 @@ export default function FeedbackReview() {
             )
           ) : (
             <Tooltip>
-              <TooltipTrigger asChild>
+              <TooltipTrigger>
                 <div>
                   <Button disabled>Refine Persona</Button>
                 </div>
@@ -104,7 +104,7 @@ export default function FeedbackReview() {
           )}
           {(refinementCount > 0 || (itemsPending.length === 0 && itemsRejected.length === 0)) && (
             <Dialog>
-              <DialogTrigger asChild>
+              <DialogTrigger>
                 <Button>Complete Refinement</Button>
               </DialogTrigger>
               <DialogContent>
@@ -114,7 +114,7 @@ export default function FeedbackReview() {
           )}
         </div>
       </div>
-      <Separator className="my-4" />
+      <Separator />
       <div className="flex flex-col gap-4">
         <div className="grid grid-cols-3 gap-4">
           <div className="h-fit rounded-lg border p-2">

@@ -214,7 +214,7 @@ export function FeedbackProvider({
         refinementCount,
         setRefinementCount,
         onboarding: onboarding!,
-        agentPlatform: onboarding?.platform,
+        agentPlatform: onboarding?.platform as "twitter" | "linkedin" | null,
       }}
     >
       {children}
