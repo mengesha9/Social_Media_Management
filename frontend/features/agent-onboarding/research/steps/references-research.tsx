@@ -48,7 +48,12 @@ export default function ReferencesResearch({
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            onClick={() => handleSetFormStep(3)}
+            onClick={() => {
+              // For Twitter, go back to voice step (2) since post length step (3) is skipped
+              // For LinkedIn, go back to post length step (3)
+              const previousStep = platform === "twitter" ? 2 : 3
+              handleSetFormStep(previousStep)
+            }}
             disabled={uploadingFiles.length > 0}
           >
             <ChevronLeftIcon className="size-4" />

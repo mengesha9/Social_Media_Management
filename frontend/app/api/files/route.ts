@@ -191,8 +191,9 @@ const uploadFiles = async (
     `[${new Date().toISOString()}] [User: ${user.id}] Uploading ${files.length} files (${totalSize} bytes)`,
   )
 
-  // Get the first onboarding record since onboarding is an array
-  const onboarding = user.onboarding?.[0]
+  // Get the onboarding record for the specific agent
+  // Note: This function needs to be updated to accept agentId parameter
+  const onboarding = user.onboarding?.[0] // TODO: Fix this to use agent-specific lookup
 
   if (!onboarding || !onboarding.id) {
     console.error(
@@ -378,8 +379,9 @@ export async function POST(request: NextRequest) {
       `[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] User authenticated`,
     )
 
-    // Get the first onboarding record since onboarding is an array
-    const onboarding = user.onboarding?.[0]
+    // Get the onboarding record for the specific agent
+    // Note: This function needs to be updated to accept agentId parameter
+    const onboarding = user.onboarding?.[0] // TODO: Fix this to use agent-specific lookup
 
     if (!onboarding || !onboarding.id) {
       const duration = Date.now() - startTime

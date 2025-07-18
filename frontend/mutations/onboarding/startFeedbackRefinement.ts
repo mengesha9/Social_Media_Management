@@ -35,7 +35,10 @@ type GeneratedReply = {
   selectedTopic: string
 }
 
-export default async function startFeedbackRefinement(data: z.infer<typeof fullFeedbackSchema>) {
+export default async function startFeedbackRefinement(
+  data: z.infer<typeof fullFeedbackSchema>,
+  agentId?: string,
+) {
   try {
     const { data: user, error } = await getUserInfo({
       withOnboarding: true,
@@ -56,11 +59,12 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
       return { error: "No onboarding found" }
     }
 
-    // Find the most recent onboarding record that has a characterId
-    // This supports both old single-agent and new multi-agent flows
+    // Find the onboarding record for this specific agent
     const currentOnboarding = Array.isArray(user.onboarding)
-      ? user.onboarding.find((o) => o.characterId && o.generationStatus !== "completed") ||
-        user.onboarding[0]
+      ? agentId
+        ? user.onboarding.find((o) => o.agentId === agentId)
+        : user.onboarding.find((o) => o.characterId && o.generationStatus !== "completed") ||
+          user.onboarding[0]
       : user.onboarding
 
     if (!currentOnboarding) {
@@ -81,9 +85,7 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
     })
     if (!res.ok) {
       const errorText = await res.text()
-      console.error(
-        `Failed to tell go api to start feedback refinement: ${errorText}`
-      )
+      console.error(`Failed to tell go api to start feedback refinement: ${errorText}`)
       return { error: "Failed to start feedback refinement" }
     }
 

@@ -15,8 +15,14 @@ import { clearAllOnboardingData } from "@/utils/local-storage"
 
 export default function FeedbackReview() {
   const [isRefiningLoading, setIsRefiningLoading] = useState(false)
-  const { fullFeedbackState, setIsRefining, handleSetFormStep, refinementCount, onboarding, agentPlatform } =
-    useFeedback()
+  const {
+    fullFeedbackState,
+    setIsRefining,
+    handleSetFormStep,
+    refinementCount,
+    onboarding,
+    agentPlatform,
+  } = useFeedback()
 
   // Don't show replies step for LinkedIn agents
   const showRepliesStep = agentPlatform === "twitter"
@@ -34,7 +40,10 @@ export default function FeedbackReview() {
       return
     }
 
-    const { error } = await startFeedbackRefinement(validateFullFeedbackState.data)
+    const { error } = await startFeedbackRefinement(
+      validateFullFeedbackState.data,
+      onboarding.agentId!,
+    )
     if (error) {
       toast({
         title: "Error",

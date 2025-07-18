@@ -33,7 +33,13 @@ async function BuildAgentDropdownInner() {
 
   // If user has reached their limit, show disabled button with tooltip
   if (!agentCheck.canCreate) {
-    return <AgentLimitReached message={agentCheck.message} currentCount={agentCheck.currentCount} limit={agentCheck.limit} />
+    return (
+      <AgentLimitReached
+        message={agentCheck.message}
+        currentCount={agentCheck.currentCount}
+        limit={agentCheck.limit}
+      />
+    )
   }
 
   // Split links into active and coming soon
@@ -106,7 +112,7 @@ async function BuildAgentDropdownInner() {
 const EmailNotVerifiedBuild = () => {
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
+      <TooltipTrigger>
         <div>
           <Button disabled className="w-full">
             Build new Agent
@@ -130,13 +136,21 @@ const BuildAgentDropdownLoading = () => {
   )
 }
 
-const AgentLimitReached = ({ message, currentCount, limit }: { message: string; currentCount: number; limit: number }) => {
+const AgentLimitReached = ({
+  message,
+  currentCount,
+  limit,
+}: {
+  message: string
+  currentCount: number
+  limit: number
+}) => {
   return (
     <Tooltip>
-      <TooltipTrigger asChild>
+      <TooltipTrigger>
         <div>
           <Button disabled className="w-full" variant="outline">
-            <AlertCircle className="h-4 w-4 mr-1 text-orange-500" />
+            <AlertCircle className="mr-1 h-4 w-4 text-orange-500" />
             Agent Limit Reached ({currentCount}/{limit})
           </Button>
         </div>

@@ -54,13 +54,15 @@ export default function ResearchFormMenu() {
           description={config.voice.description}
           icon={<Volume2Icon className="size-5 lg:size-6" />}
         />
+        {platform === "linkedin" && (
         <FormMenuItem
           isActive={formStep === 3}
           onClick={() => handleSetFormStep(3)}
           label="Post Length"
-          description="Configure the typical length of your posts and replies"
-          icon={<RulerIcon className="size-5 lg:size-6" />}
-        />
+            description="Configure the typical length of your posts"
+            icon={<RulerIcon className="size-5 lg:size-6" />}
+          />
+        )}
         <FormMenuItem
           isActive={formStep === 4}
           onClick={() => handleSetFormStep(4)}

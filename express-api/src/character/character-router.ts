@@ -15,7 +15,7 @@ router.post("/create", async (req, res) => {
   }
 
   const [userResult, agent] = await Promise.all([
-    getUserInfo(userId, { withOnboarding: true }),
+    getUserInfo(userId, { withOnboarding: true, agentId }),
     db.query.agentsTable.findFirst({
       where: eq(agentsTable.id, agentId),
     }),

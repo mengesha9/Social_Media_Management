@@ -10,7 +10,7 @@ import ReviewResearch from "./steps/review-research"
 import { Loader2Icon } from "lucide-react"
 
 export default function ResearchContent() {
-  const { formStep, isAnimatingStepChange, fullFormData, didValuesLoad } = useResearch()
+  const { formStep, isAnimatingStepChange, fullFormData, didValuesLoad, platform } = useResearch()
 
   if (!didValuesLoad) {
     return (
@@ -37,7 +37,7 @@ export default function ResearchContent() {
           <VoiceResearch defaultValues={fullFormData} />
         </div>
       )}
-      {formStep === 3 && (
+      {formStep === 3 && platform === "linkedin" && (
         <div className={isAnimatingStepChange ? "animate-menu-fade-out" : "animate-menu-fade-in"}>
           <PostLengthResearch defaultValues={fullFormData} />
         </div>

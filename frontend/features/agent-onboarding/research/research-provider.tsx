@@ -101,11 +101,15 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
 const formObjectFromOnboardingData = (
   onboarding: UserInfoWithOnboarding["onboarding"],
   platform: "twitter" | "linkedin",
+  agentId?: string,
 ) => {
   // Handle the case where onboarding is an array (multiple onboarding records)
   let onboardingData = null
   if (Array.isArray(onboarding)) {
-    onboardingData = onboarding[0] || null // Use the first onboarding record for now
+    // Find the onboarding record for this specific agent
+    onboardingData = agentId
+      ? onboarding.find((o) => o.agentId === agentId) || null
+      : onboarding[0] || null // Fallback to first record if no agentId provided
   } else {
     onboardingData = onboarding
   }
@@ -301,7 +305,7 @@ export function ResearchProvider({
       // If agentId is provided, we're resuming an existing draft - use onboarding data
       // If no agentId, we're creating a new agent - use empty defaults
       const defVals = agent.id
-        ? formObjectFromOnboardingData(user.onboarding, agent.client)
+        ? formObjectFromOnboardingData(user.onboarding, agent.client, agent.id)
         : { ...baseDefaultValues, userId: user.id }
 
       setFullFormData({

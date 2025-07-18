@@ -6,7 +6,10 @@ import { z } from "zod"
 import { Separator } from "@/components/ui/separator"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
 import { useResearch } from "../research-provider"
-import { researchVoiceAndToneSchema, getVoiceSchemaForPlatform } from "@/schemas/onboarding/research-schemas"
+import {
+  researchVoiceAndToneSchema,
+  getVoiceSchemaForPlatform,
+} from "@/schemas/onboarding/research-schemas"
 import ArrayInput from "@/components/ui/array-input"
 import PersonalitySliders from "./personality-sliders"
 import { Button } from "@/components/ui/button"
@@ -29,10 +32,10 @@ export default function VoiceResearch({
   })
 
   const onSubmit = async (data: z.infer<typeof schema>) => {
-    console.log("Form is submitting with data:", data)
-    console.log("Form validation errors:", form.formState.errors)
-    console.log("Platform:", platform)
-    handleSetFormStep(3)
+    // For Twitter, skip post length step (3) and go directly to references (4)
+    // For LinkedIn, go to post length step (3)
+    const nextStep = platform === "twitter" ? 4 : 3
+    handleSetFormStep(nextStep)
   }
 
   // Add debugging for form state
@@ -53,14 +56,17 @@ export default function VoiceResearch({
             <ChevronLeftIcon className="size-4" />
             Back
           </Button>
-          <Button 
-            type="button" 
+          <Button
+            type="button"
             loading={form.formState.isSubmitting}
             onClick={() => {
               console.log("Direct button click - bypassing form validation")
               console.log("Platform:", platform)
               console.log("Current form values:", form.getValues())
-              handleSetFormStep(3)
+              // For Twitter, skip post length step (3) and go directly to references (4)
+              // For LinkedIn, go to post length step (3)
+              const nextStep = platform === "twitter" ? 4 : 3
+              handleSetFormStep(nextStep)
             }}
           >
             Save & Continue
@@ -89,7 +95,8 @@ export default function VoiceResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    {config.voice.fields.phrases.label || `Do${isPersonal ? " you " : "es your company "} have any phrases or mottos your agent should use?`}
+                    {config.voice.fields.phrases.label ||
+                      `Do${isPersonal ? " you " : "es your company "} have any phrases or mottos your agent should use?`}
                   </FormLabel>
                   <ArrayInput
                     placeholder="Building AI to model humans at scale..."
@@ -330,7 +337,9 @@ const SliderInputWithPreview = ({
                 irure dolor in reprehenderit in voluptate
               </p>
               <div className="absolute top-0 right-0 left-0 break-words whitespace-pre-wrap">
-                {field.value ? loremIpsumUpTo(field.value[0], field.value[1]) : loremIpsumUpTo(minValue, maxValue)}
+                {field.value
+                  ? loremIpsumUpTo(field.value[0], field.value[1])
+                  : loremIpsumUpTo(minValue, maxValue)}
               </div>
             </div>
           </div>
