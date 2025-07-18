@@ -270,16 +270,35 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
   // Function to load posts and replies
   const loadPostsAndReplies = useCallback(
     async (forceRefresh = false) => {
-      if (postFeedbackDisplay && !forceRefresh) return
+      console.log(`[Curation] loadPostsAndReplies called - forceRefresh: ${forceRefresh}, characterId: ${onboarding?.characterId}`)
+      
+      if (postFeedbackDisplay && !forceRefresh) {
+        console.log('[Curation] Skipping load - already have posts and not forcing refresh')
+        return
+      }
 
       setIsLoadingPosts(true)
       try {
-        const [postsResult, repliesResult] = await Promise.all([
+        // Only fetch replies for Twitter agents, not LinkedIn agents
+        const isLinkedInAgent = onboarding?.platform === "linkedin"
+        console.log(`[Curation] Loading posts for ${isLinkedInAgent ? 'LinkedIn' : 'Twitter'} agent`)
+        
+        const fetchPromises = [
           fetchDisplayPosts("post", onboarding?.characterId || undefined),
-          fetchDisplayPosts("reply", onboarding?.characterId || undefined),
-        ])
+        ]
+        
+        if (!isLinkedInAgent) {
+          fetchPromises.push(fetchDisplayPosts("reply", onboarding?.characterId || undefined))
+        }
+
+        const results = await Promise.all(fetchPromises)
+        const postsResult = results[0]
+        const repliesResult = results[1] || { data: {}, error: null }
 
         if (!postsResult.error && !repliesResult.error) {
+          console.log(`[Curation] Raw posts data:`, postsResult.data)
+          console.log(`[Curation] Raw replies data:`, repliesResult.data)
+          
           // Transform the data structure to match postFeedbackDisplayTable format
           const transformedPosts = Object.values(postsResult.data || {})
             .flat()
@@ -296,32 +315,45 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
               createdAt: new Date(),
             }))
 
-          const transformedReplies = Object.values(repliesResult.data || {})
-            .flat()
-            .map((item) => ({
-              id: item.id,
-              userId: user.id,
-              characterId: onboarding?.characterId || "",
-              type: "reply" as const,
-              replyingTo: item.replyingTo || "",
-              post: item.post,
-              thought: item.thought,
-              selectedAdjective: item.adjective,
-              topic: item.topic,
-              createdAt: new Date(),
-            }))
+          const transformedReplies = isLinkedInAgent 
+            ? [] 
+            : Object.values(repliesResult.data || {})
+                .flat()
+                .map((item) => ({
+                  id: item.id,
+                  userId: user.id,
+                  characterId: onboarding?.characterId || "",
+                  type: "reply" as const,
+                  replyingTo: item.replyingTo || "",
+                  post: item.post,
+                  thought: item.thought,
+                  selectedAdjective: item.adjective,
+                  topic: item.topic,
+                  createdAt: new Date(),
+                }))
 
-          // Check if we have any posts/replies at all
-          if (transformedPosts.length === 0 && transformedReplies.length === 0) {
-            console.error("No posts or replies found in postFeedbackDisplayTable")
+          console.log(`[Curation] Transformed posts:`, transformedPosts)
+          console.log(`[Curation] Transformed replies:`, transformedReplies)
+
+          // Check if we have any posts at all
+          if (transformedPosts.length === 0) {
+            console.error("[Curation] No posts found in postFeedbackDisplayTable")
             setPostFeedbackDisplay([])
             return
           }
 
-          // Combine posts and replies
-          setPostFeedbackDisplay([...transformedPosts, ...transformedReplies])
+          // Combine posts and replies (replies array will be empty for LinkedIn)
+          const allPosts = [...transformedPosts, ...transformedReplies]
+          console.log(`[Curation] Setting ${allPosts.length} posts/replies to display`)
+          setPostFeedbackDisplay(allPosts)
+          
+          if (isLinkedInAgent) {
+            console.log(`[Curation] Loaded ${transformedPosts.length} posts for LinkedIn agent (replies skipped)`)
+          } else {
+            console.log(`[Curation] Loaded ${transformedPosts.length} posts and ${transformedReplies.length} replies for Twitter agent`)
+          }
         } else {
-          console.error("Failed to load posts or replies", postsResult.error, repliesResult.error)
+          console.error("[Curation] Failed to load posts or replies", postsResult.error, repliesResult.error)
           setPostFeedbackDisplay([])
         }
       } catch (error) {
@@ -331,11 +363,13 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
         setIsLoadingPosts(false)
       }
     },
-    [postFeedbackDisplay, onboarding?.characterId, user.id],
+    [postFeedbackDisplay, onboarding?.characterId, onboarding?.platform, user.id],
   )
 
   // Refresh function that can be called from context
   const refreshPostsAndReplies = () => {
+    console.log('[Curation] refreshPostsAndReplies called - clearing existing posts and forcing refresh')
+    setPostFeedbackDisplay(null) // Clear existing posts to force reload
     loadPostsAndReplies(true)
   }
 
@@ -429,6 +463,7 @@ function CurationFeedbackUI() {
 
 // Refinement Loading Screen Component
 function CurationRefinementLoader() {
+  const { onboarding } = useFeedback()
   const [generationProgress, setGenerationProgress] = useState(0.15)
 
   useEffect(() => {
@@ -504,7 +539,7 @@ function CurationRefinementLoader() {
                 progress={generationProgress}
                 isRunning={true}
                 isDone={false}
-                text="Generating new posts and replies..."
+                text={onboarding.platform === "linkedin" ? "Generating new posts..." : "Generating new posts and replies..."}
               />
               <RefinementItem
                 progress={0}
@@ -924,15 +959,20 @@ function CurationFeedbackReview() {
       setIsRefining(false)
     } else {
       // Wait a moment for the backend to complete the generation and storage
-      setTimeout(() => {
-        refreshPostsAndReplies()
-        setIsRefining(false)
-        toast({
-          title: "Success",
-          description: "Feedback refinement completed! New posts and replies have been generated.",
-          variant: "success",
-        })
-      }, 10000) // Wait 10 seconds for the backend to finish (increased from 3s to be safe)
+              setTimeout(() => {
+          console.log('[Curation] Refreshing posts after refinement...')
+          // Clear localStorage to ensure new posts are displayed
+          localStorage.removeItem(`feedback-form-data-${onboarding.agentId}`)
+          refreshPostsAndReplies()
+          setIsRefining(false)
+          toast({
+            title: "Success",
+            description: onboarding.platform === "linkedin" 
+              ? "Feedback refinement completed! New posts have been generated."
+              : "Feedback refinement completed! New posts and replies have been generated.",
+            variant: "success",
+          })
+        }, 15000) // Wait 15 seconds for the backend to finish completely
     }
   }
 

@@ -79,8 +79,9 @@ export default async function startFeedbackRefinement(
     const res = await fetchWithAuthServer(AGENT_START_FEEDBACK_REFINEMENT_URL, {
       method: "POST",
       body: JSON.stringify({
-        userId: user.id,
-        formValues: validatedData.data,
+        agentId: currentOnboarding.agentId,
+        characterId: currentOnboarding.characterId,
+        feedbackItems: validatedData.data,
       }),
     })
     if (!res.ok) {

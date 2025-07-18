@@ -2,7 +2,7 @@ import express from "express"
 import cors from "cors"
 import logger from "@squib/logger"
 import { AgentManager } from "./core/AgentManager"
-import { actionsTable, agentsTable, db, eq, agentUserLogsTable } from "@squib/db"
+import { actionsTable, agentsTable, db, eq, agentUserLogsTable, onboardingTable, and } from "@squib/db"
 import { DirectClient } from "./platforms/direct/client"
 import getAgentById from "./utils/getAgentById"
 import { config } from "dotenv"
@@ -764,6 +764,84 @@ function cleanupOldWebhookData() {
   }
 }
 
+// Resume character generation when LinkedIn data becomes available
+async function resumeLinkedInCharacterGeneration(
+  profileData: any,
+  timelineData: any,
+  profileUrl: string,
+): Promise<void> {
+  try {
+    logger.info(`Checking for pending character generation for LinkedIn profile: ${profileUrl}`)
+    
+    // Find any pending character generation for this LinkedIn profile
+    const pendingOnboarding = await db.query.onboardingTable.findFirst({
+      where: and(
+        eq(onboardingTable.linkedinUrl, profileUrl),
+        eq(onboardingTable.generationStatus, "pending")
+      ),
+    })
+    
+    if (!pendingOnboarding) {
+      logger.info(`No pending character generation found for LinkedIn profile: ${profileUrl}`)
+      return
+    }
+    
+    logger.info(`Found pending character generation for user ${pendingOnboarding.userId}, resuming...`)
+    
+    // Extract posts from timeline data
+    let posts: string[] = []
+    if (timelineData?.data && Array.isArray(timelineData.data)) {
+      posts = timelineData.data
+        .map((post: any) => post?.post_text || post?.text || post?.content)
+        .filter((text: string) => text && text.trim().length > 0)
+    } else if (timelineData?.posts && Array.isArray(timelineData.posts)) {
+      posts = timelineData.posts
+        .map((post: any) => post?.text || post?.content || post?.post_text)
+        .filter((text: string) => text && text.trim().length > 0)
+    }
+    
+    if (posts.length === 0) {
+      logger.warn(`No posts found in LinkedIn timeline data for profile: ${profileUrl}`)
+      return
+    }
+    
+    logger.info(`Extracted ${posts.length} posts from LinkedIn timeline, resuming character generation`)
+    
+    // Make API call to resume character generation with LinkedIn data
+    const expressApiUrl = process.env.EXPRESS_API_URL || 'http://localhost:3001'
+    const response = await fetch(`${expressApiUrl}/character/resume-linkedin-generation`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        userId: pendingOnboarding.userId,
+        linkedinUrl: profileUrl,
+        linkedinPosts: posts,
+        profileData: profileData?.data || profileData,
+      }),
+    })
+    
+    if (!response.ok) {
+      const errorText = await response.text()
+      logger.error(`Failed to resume character generation: ${response.status} ${errorText}`)
+      return
+    }
+    
+    const result = await response.json()
+    logger.info(`Character generation resumed successfully for user ${pendingOnboarding.userId}:`, {
+      success: result.success,
+      postsCount: posts.length,
+    })
+    
+  } catch (error) {
+    logger.error(`Failed to resume LinkedIn character generation for ${profileUrl}:`, {
+      error: error instanceof Error ? error.message : String(error),
+      profileUrl,
+    })
+  }
+}
+
 // Helper function to process LinkedIn training when both profile and timeline data are available
 async function processLinkedInTrainingData(profileUrl: string, profileData: any, timelineData: any) {
   try {
@@ -781,6 +859,9 @@ async function processLinkedInTrainingData(profileUrl: string, profileData: any,
     
     // Process the training
     await processLinkedInWebhookData(profileData, timelineData, profileUrl)
+    
+    // Also check if there's any pending character generation waiting for this LinkedIn data
+    await resumeLinkedInCharacterGeneration(profileData, timelineData, profileUrl)
     
     logger.info(`LinkedIn training processing completed for profile: ${profileUrl}`)
     return true

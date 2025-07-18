@@ -472,40 +472,20 @@ abstract class PlatformTrainingClient {
         contentCount: validatedInput.platformContent.selectedContent.length
       })
 
-      // For LinkedIn, check if we need to scrape data first
+      // For LinkedIn, check if we have enough content for training
       if (validatedInput.platformContent.platform === "linkedin") {
-      // Check if we have enough content for training
         if (
           !validatedInput.platformContent.selectedContent ||
           validatedInput.platformContent.selectedContent.length < 5
         ) {
-          // If we have a LinkedIn profile URL, trigger BrightData scraping
-          if (validatedInput.linkedinProfileUrl) {
-            logger.info(`Insufficient LinkedIn content, triggering BrightData scraping for: ${validatedInput.linkedinProfileUrl}`)
-            
-            const result = await triggerLinkedInScraping(
-              validatedInput.linkedinProfileUrl,
-              validatedInput
-            )
-            
-            return {
-              success: false,
-              pending: true,
-              requestId: result.requestId,
-              iterations: [],
-              memoriesCreated: 0,
-              error: `LinkedIn scraping initiated. Training will resume when data is available.`
-            }
-          } else {
-            logger.warn(
-              `Insufficient LinkedIn content for training and no profile URL provided. Need at least 5 posts, got ${validatedInput.platformContent.selectedContent?.length || 0}`,
-            )
-            return {
-              success: false,
-              iterations: [],
-              memoriesCreated: 0,
-              error: `Insufficient LinkedIn content for training. Need at least 5 posts, got ${validatedInput.platformContent.selectedContent?.length || 0}. Please provide a LinkedIn profile URL for scraping.`,
-            }
+          logger.warn(
+            `Insufficient LinkedIn content for training. Need at least 5 posts, got ${validatedInput.platformContent.selectedContent?.length || 0}`,
+          )
+          return {
+            success: false,
+            iterations: [],
+            memoriesCreated: 0,
+            error: `Insufficient LinkedIn content for training. Need at least 5 posts, got ${validatedInput.platformContent.selectedContent?.length || 0}.`,
           }
         }
       }
@@ -1336,32 +1316,24 @@ export class LinkedInTrainingClient extends PlatformTrainingClient {
       2,
     )
 
-    const samplePosts = platformContent.selectedContent
-      .slice(0, 10)
-      .map((post, i) => (i + 1) + ". " + post)
-      .join("\n\n")
+    // Don't use hardcoded content - generate posts based on character
+    const prompt = `You are tasked with generating LinkedIn posts that match the style and voice of ${character.name}.
 
-    const prompt = "You are tasked with generating LinkedIn posts that match the style and voice of " + character.name + ".\n\n" +
-      "<character>\n" +
-      characterData + "\n" +
-      "</character>\n\n" +
-      "<target_user>\n" +
-      "Username: " + platformContent.username + "\n" +
-      "Display Name: " + platformContent.displayName + "\n" +
-      "Bio: " + (platformContent.bio || "No bio available") + "\n" +
-      "</target_user>\n\n" +
-      "<example_posts>\n" +
-      samplePosts + "\n" +
-      "</example_posts>\n\n" +
-      "Generate 10 LinkedIn posts that could have been written by this user. The posts should:\n" +
-      "1. Match their professional writing style, tone, and voice\n" +
-      "2. Cover similar topics to what they normally post about (industry insights, career advice, personal experiences, etc.)\n" +
-      "3. Use similar language patterns, expressions, and formatting\n" +
-      "4. Be appropriate length for LinkedIn (typically 150-300 words, but can be longer or shorter based on their style)\n" +
-      "5. Include professional insights, storytelling, or thought leadership elements typical of LinkedIn\n" +
-      "6. Feel authentic and natural, maintaining their unique professional voice\n" +
-      "7. Use appropriate LinkedIn formatting (line breaks, emojis if they use them, hashtags if relevant)\n\n" +
-      "Think carefully about what makes their LinkedIn presence unique - their industry focus, communication style, level of formality, use of storytelling, engagement with current events, etc."
+<character>
+${characterData}
+</character>
+
+Generate 10 LinkedIn posts that could have been written by this character. The posts should:
+1. Match their professional writing style, tone, and voice from their bio and lore
+2. Cover topics from their topics array: ${character.topics?.join(", ") || "general professional topics"}
+3. Use the adjectives to guide tone: ${character.adjectives?.join(", ") || "professional, thoughtful"}
+4. Follow the style guidelines: ${JSON.stringify(character.style?.post || [])}
+5. Be appropriate length for LinkedIn (typically 150-300 words)
+6. Include professional insights, storytelling, or thought leadership elements
+7. Feel authentic and natural, maintaining their unique professional voice
+8. Use appropriate LinkedIn formatting (line breaks, emojis if appropriate, hashtags if relevant)
+
+Focus on creating authentic professional content that reflects their expertise and personality.`
 
     const response = await callLLM<z.infer<typeof ContentGenerationSchema>>(prompt, {
       provider: "anthropic",
@@ -1398,30 +1370,35 @@ export class LinkedInTrainingClient extends PlatformTrainingClient {
       ;[mixedContent[i], mixedContent[j]] = [mixedContent[j], mixedContent[i]]
     }
 
-    const mixedPosts = mixedContent.map((item, i) => (i + 1) + ". " + item.content).join("\n\n---\n\n")
+    const mixedPosts = mixedContent.map((item, i) => `${i + 1}. ${item.content}`).join("\n\n---\n\n")
     
-    const prompt = "You are a detective trying to identify which Twitter posts are real and which are AI-generated.\n\n" +
-      "<character_info>\n" +
-      "The AI is trying to imitate Twitter posts from a user named " + character.name + ".\n" +
-      "</character_info>\n\n" +
-      "<mixed_posts>\n" +
-      mixedPosts + "\n" +
-      "</mixed_posts>\n\n" +
-      "For each post, determine if it's REAL (written by the actual user) or GENERATED (written by AI).\n" +
-      "Analyze patterns like:\n" +
-      "- Writing style and voice consistency\n" +
-      "- Topic authenticity and personal interests\n" +
-      "- Natural vs artificial language and expression\n" +
-      "- Typical Twitter post structure and formatting\n" +
-      "- Unique expressions, phrases, or personal perspectives\n" +
-      "- Authentic personal experiences vs generic content\n" +
-      "- Use of specific terminology, slang, and current events\n" +
-      "- Engagement patterns (questions, replies, humor, etc.)\n\n" +
-      "Be thorough in your analysis and provide confidence scores for each classification.\n\n" +
-      "IMPORTANT:\n" +
-      "- For isReal field: Use the boolean value true if the content is REAL, or false if it's GENERATED. These MUST be boolean values, not string values.\n" +
-      "- Confidence scores must be decimal values between 0 and 1 (e.g., 0.85 for 85% confidence, 0.92 for 92% confidence)\n" +
-      "- Overall accuracy must also be a decimal between 0 and 1 (e.g., 0.75 for 75% accuracy)"
+    const prompt = `You are a detective trying to identify which LinkedIn posts are real and which are AI-generated.
+
+<character_info>
+The AI is trying to imitate LinkedIn posts from a professional named ${character.name}.
+</character_info>
+
+<mixed_posts>
+${mixedPosts}
+</mixed_posts>
+
+For each post, determine if it's REAL (written by the actual user) or GENERATED (written by AI).
+Analyze patterns like:
+- Professional writing style and voice consistency
+- Topic authenticity and industry knowledge
+- Natural vs artificial language and expression
+- Typical LinkedIn post structure and formatting
+- Unique professional perspectives and experiences
+- Authentic personal insights vs generic content
+- Use of specific professional terminology and current industry trends
+- Engagement patterns (questions, calls to action, storytelling, etc.)
+
+Be thorough in your analysis and provide confidence scores for each classification.
+
+IMPORTANT:
+- For isReal field: Use the boolean value true if the content is REAL, or false if it's GENERATED. These MUST be boolean values, not string values.
+- Confidence scores must be decimal values between 0 and 1 (e.g., 0.85 for 85% confidence, 0.92 for 92% confidence)
+- Overall accuracy must also be a decimal between 0 and 1 (e.g., 0.75 for 75% accuracy)`
 
     const response = await callLLM<z.infer<typeof ContentClassificationSchema>>(prompt, {
       provider: "anthropic",
@@ -1475,39 +1452,51 @@ export class LinkedInTrainingClient extends PlatformTrainingClient {
     
     const samplePosts = platformContent.selectedContent
       .slice(0, 5)
-      .map((post, i) => (i + 1) + ". " + post)
+      .map((post, i) => `${i + 1}. ${post}`)
       .join("\n\n---\n\n")
     
-    const prompt = "You need to improve the AI character to better match the real user's Twitter posts.\n\n" +
-      "<current_character>\n" +
-      characterData + "\n" +
-      "</current_character>\n\n" +
-      "<classification_results>\n" +
-      "Accuracy: " + classification.overallAccuracy + " (The AI wants LOWER accuracy, meaning the detective can't tell the difference)\n\n" +
-      "Real Tweet Patterns:\n" +
-      realPatterns + "\n\n" +
-      "Generated Tweet Patterns:\n" +
-      generatedPatterns + "\n\n" +
-      "Suggestions from Analysis:\n" +
-      suggestions + "\n" +
-      "</classification_results>\n\n" +
-      "<real_user_info>\n" +
-      "Username: " + platformContent.username + "\n" +
-      "Display Name: " + platformContent.displayName + "\n" +
-      "Bio: " + (platformContent.bio || "No bio available") + "\n\n" +
-      "Sample Real Tweets:\n" +
-      samplePosts + "\n" +
-      "</real_user_info>\n\n" +
-      "Generate specific improvements to make the AI-generated Twitter posts indistinguishable from real ones.\n" +
-      "Focus on:\n" +
-      "1. Adding specific phrases, expressions, or patterns the real user uses\n" +
-      "2. Adjusting topics to match their interests and typical conversation topics\n" +
-      "3. Capturing their unique voice and personality\n" +
-      "4. Adding style guidelines that reflect their Twitter writing patterns\n" +
-      "5. Including example tweets that showcase their typical content\n" +
-      "6. Understanding their level of formality, use of humor, and engagement approach\n" +
-      "7. Identifying specific interests, opinions, and perspectives they bring\n\n" +
-      "Be specific and actionable in your improvements, considering Twitter's casual and conversational context."
+    const prompt = `You need to improve the AI character to better match the real user's LinkedIn posts.
+
+<current_character>
+${characterData}
+</current_character>
+
+<classification_results>
+Accuracy: ${classification.overallAccuracy} (The AI wants LOWER accuracy, meaning the detective can't tell the difference)
+
+Real Post Patterns:
+${realPatterns}
+
+Generated Post Patterns:
+${generatedPatterns}
+
+Suggestions from Analysis:
+${suggestions}
+</classification_results>
+
+<real_user_info>
+Username: ${platformContent.username}
+Display Name: ${platformContent.displayName}
+Bio: ${platformContent.bio || "No bio available"}
+
+Sample Real Posts:
+${samplePosts}
+</real_user_info>
+
+Generate specific improvements to make the AI-generated LinkedIn posts indistinguishable from real ones.
+Focus on:
+1. Adding specific phrases, expressions, or patterns the real user uses
+2. Adjusting topics to match their professional interests and expertise areas
+3. Capturing their unique professional voice and personality
+4. Adding style guidelines that reflect their LinkedIn writing patterns
+5. Including example posts that showcase their typical content
+6. Understanding their level of formality, industry knowledge, and engagement approach
+7. Identifying specific professional interests, opinions, and perspectives they bring
+8. Capturing their storytelling approach and how they share experiences
+9. Understanding their thought leadership style and expertise areas
+10. Matching their use of professional terminology and industry insights
+
+Be specific and actionable in your improvements, considering LinkedIn's professional context.`
 
     const response = await callLLM<z.infer<typeof CharacterImprovementSchema>>(prompt, {
       provider: "anthropic",
@@ -1520,7 +1509,7 @@ export class LinkedInTrainingClient extends PlatformTrainingClient {
     })
 
     if (!response) {
-      throw new Error("Failed to generate Twitter improvements")
+      throw new Error("Failed to generate LinkedIn improvements")
     }
 
     return response
@@ -1536,11 +1525,356 @@ export class LinkedInTrainingClient extends PlatformTrainingClient {
       "- Uses appropriate professional tone and industry knowledge\n" +
       "- Demonstrates thought leadership or valuable perspective\n" +
       "- Includes relevant professional experiences or insights\n" +
-      "- Shows understanding of Twitter's casual and conversational context"
+      "- Shows understanding of LinkedIn's professional context"
   }
 
   protected getContentSeparator(): string {
     return "\n\n---\n\n"
+  }
+
+  /**
+   * Main training loop entry point with comprehensive validation
+   * Overrides parent to implement proper LinkedIn refinement flow
+   */
+  async runTrainingLoop(input: TrainingLoopInput): Promise<{
+    success: boolean
+    pending?: boolean
+    requestId?: string
+    finalCharacter?: InferSelectModel<typeof charactersTable>
+    iterations: TrainingIteration[]
+    memoriesCreated: number
+    error?: string
+  }> {
+    try {
+      // Validate input with detailed error reporting
+      const validatedInput = TrainingLoopInputSchema.parse(input)
+
+      logger.info(`Starting LinkedIn training refinement loop for character ${validatedInput.characterId}:`, {
+        characterId: validatedInput.characterId,
+        userId: validatedInput.userId,
+        agentId: validatedInput.agentId,
+        platform: validatedInput.platformContent.platform,
+        contentCount: validatedInput.platformContent.selectedContent.length
+      })
+
+      // Check if we have enough content for training
+      if (
+        !validatedInput.platformContent.selectedContent ||
+        validatedInput.platformContent.selectedContent.length < 5
+      ) {
+        // If we have a LinkedIn profile URL, trigger BrightData scraping
+        if (validatedInput.linkedinProfileUrl) {
+          logger.info(`Insufficient LinkedIn content, triggering BrightData scraping for: ${validatedInput.linkedinProfileUrl}`)
+          
+          const result = await triggerLinkedInScraping(
+            validatedInput.linkedinProfileUrl,
+            validatedInput
+          )
+          
+          return {
+            success: false,
+            pending: true,
+            requestId: result.requestId,
+            iterations: [],
+            memoriesCreated: 0,
+            error: `LinkedIn scraping initiated. Training will resume when data is available.`
+          }
+        } else {
+          logger.warn(
+            `Insufficient LinkedIn content for training and no profile URL provided. Need at least 5 posts, got ${validatedInput.platformContent.selectedContent?.length || 0}`,
+          )
+          return {
+            success: false,
+            iterations: [],
+            memoriesCreated: 0,
+            error: `Insufficient LinkedIn content for training. Need at least 5 posts, got ${validatedInput.platformContent.selectedContent?.length || 0}. Please provide a LinkedIn profile URL for scraping.`,
+          }
+        }
+      }
+
+      // Fetch the character
+      const character = await db.query.charactersTable.findFirst({
+        where: eq(charactersTable.id, validatedInput.characterId),
+      })
+
+      if (!character) {
+        throw new Error(`Character ${validatedInput.characterId} not found`)
+      }
+
+      // Initialize character if empty - create initial character file
+      if (!character.bio || character.bio.length === 0) {
+        logger.info(`Initializing character ${validatedInput.characterId} with LinkedIn-specific content`)
+        
+        // Create initial character based on user's LinkedIn data
+        const initialCharacter = await this.createInitialCharacterFile(character, validatedInput.platformContent)
+        
+        // Update character in database
+        await db
+          .update(charactersTable)
+          .set({
+            bio: initialCharacter.bio,
+            lore: initialCharacter.lore,
+            topics: initialCharacter.topics,
+            adjectives: initialCharacter.adjectives,
+            style: initialCharacter.style,
+            postExamples: initialCharacter.postExamples,
+          })
+          .where(eq(charactersTable.id, validatedInput.characterId))
+          
+        logger.info(`Character ${validatedInput.characterId} initialized successfully`)
+      }
+
+      // Refetch updated character
+      const updatedCharacter = await db.query.charactersTable.findFirst({
+        where: eq(charactersTable.id, validatedInput.characterId),
+      })
+
+      if (!updatedCharacter) {
+        throw new Error(`Character ${validatedInput.characterId} not found after initialization`)
+      }
+
+      let currentCharacter = { ...updatedCharacter }
+      let memoriesCreated = 0
+
+      const agentId = validatedInput.agentId
+      if (!agentId) {
+        throw new Error("Agent ID is required for training")
+      }
+
+      logger.info(`Starting LinkedIn refinement loop for character ${validatedInput.characterId}`)
+
+      // Run up to 5 iterations or until accuracy is low enough
+      const MAX_ITERATIONS = 5
+      const TARGET_ACCURACY = 0.6 // We want the LLM to be only 60% accurate
+
+      // Prepare real content sampling strategy
+      const allRealPosts = validatedInput.platformContent.selectedContent
+      const totalRealPosts = allRealPosts.length
+      
+      logger.info(`Available real posts for training: ${totalRealPosts}`)
+      
+      // If we have fewer than 10 posts total, we'll need to use what we have
+      const postsPerIteration = Math.min(10, totalRealPosts)
+      
+      // Create rotation strategy - shuffle posts and divide into batches
+      const shuffledPosts = [...allRealPosts].sort(() => Math.random() - 0.5)
+      const postBatches: string[][] = []
+      
+      // Create enough batches for all iterations, rotating if necessary
+      for (let i = 0; i < MAX_ITERATIONS; i++) {
+        const startIndex = (i * postsPerIteration) % totalRealPosts
+        const batch: string[] = []
+        
+        // Fill batch with posts, wrapping around if necessary
+        for (let j = 0; j < postsPerIteration; j++) {
+          const postIndex = (startIndex + j) % totalRealPosts
+          batch.push(shuffledPosts[postIndex])
+        }
+        
+        postBatches.push(batch)
+        logger.info(`Iteration ${i + 1} will use ${batch.length} real posts (indices ${startIndex} to ${(startIndex + postsPerIteration - 1) % totalRealPosts})`)
+      }
+
+      for (let i = 0; i < MAX_ITERATIONS; i++) {
+        logger.info(`Running LinkedIn refinement iteration ${i + 1}/${MAX_ITERATIONS}`)
+
+        // Generate posts using current character (not hardcoded content)
+        logger.info(`Iteration ${i + 1}: Generating 10 LinkedIn posts using character file`)
+        const generatedContent = await this.generateContent(
+          currentCharacter,
+          validatedInput.platformContent, // This is only used for user info, not content generation
+        )
+
+        // Use rotated real posts for this iteration
+        const sampledRealContent = postBatches[i]
+        logger.info(`Iteration ${i + 1}: Using ${sampledRealContent.length} real posts for comparison`)
+
+        // Mix and classify posts
+        logger.info(`Iteration ${i + 1}: Mixing and classifying ${generatedContent.length + sampledRealContent.length} posts (${sampledRealContent.length} real + ${generatedContent.length} generated)`)
+        const classification = await this.classifyContent(
+          generatedContent,
+          sampledRealContent,
+          currentCharacter,
+        )
+
+        // Validate classification result
+        ContentClassificationSchema.parse(classification)
+
+        logger.info(`Iteration ${i + 1} accuracy: ${classification.overallAccuracy.toFixed(2)}`)
+
+        // Generate improvements if accuracy is too high
+        let improvements: z.infer<typeof CharacterImprovementSchema> | null = null
+        if (classification.overallAccuracy > TARGET_ACCURACY) {
+          logger.info(
+            `Iteration ${i + 1}: Accuracy too high (${classification.overallAccuracy.toFixed(2)}), generating improvements`,
+          )
+          improvements = await this.generateCharacterImprovements(
+            currentCharacter,
+            classification,
+            validatedInput.platformContent,
+          )
+
+          // Validate improvements
+          if (improvements) {
+            CharacterImprovementSchema.parse(improvements)
+          }
+
+          // Apply improvements
+          currentCharacter = this.applyImprovements(currentCharacter, improvements)
+        }
+
+        // Store iteration data
+        this.iterations.push({
+          iteration: i + 1,
+          generatedContent,
+          realContent: sampledRealContent,
+          accuracy: classification.overallAccuracy,
+          improvements: improvements || { 
+            reasoning: "No improvements needed", 
+            improvements: {} 
+          },
+          timestamp: new Date(),
+        })
+
+        // Create memories from this iteration
+        logger.info(`Iteration ${i + 1}: Creating memories from this iteration`)
+        if (agentId) {
+          const iterationMemories = await this.createIterationMemories(
+            agentId,
+            i + 1,
+            generatedContent,
+            sampledRealContent,
+            classification,
+            improvements,
+          )
+          memoriesCreated += iterationMemories
+          logger.info(`Iteration ${i + 1}: Created ${iterationMemories} memories`)
+        } else {
+          logger.info(`Iteration ${i + 1}: Skipping memory creation (no agent ID provided)`)
+        }
+
+        // Check if we've reached target accuracy
+        if (classification.overallAccuracy <= TARGET_ACCURACY) {
+          logger.info(
+            `Target accuracy reached at iteration ${i + 1} (${classification.overallAccuracy.toFixed(2)} <= ${TARGET_ACCURACY})`,
+          )
+          break
+        }
+      }
+
+      // Save final character to database
+      await db
+        .update(charactersTable)
+        .set({
+          bio: currentCharacter.bio,
+          lore: currentCharacter.lore,
+          topics: currentCharacter.topics,
+          adjectives: currentCharacter.adjectives,
+          style: currentCharacter.style,
+          postExamples: currentCharacter.postExamples,
+        })
+        .where(eq(charactersTable.id, validatedInput.characterId))
+
+      logger.info(
+        `LinkedIn training loop completed after ${this.iterations.length} iterations. Created ${memoriesCreated} memories.`,
+      )
+
+      return {
+        success: true,
+        finalCharacter: currentCharacter,
+        iterations: this.iterations,
+        memoriesCreated,
+      }
+    } catch (error) {
+      logger.error(`LinkedIn training loop failed:`, error)
+      return {
+        success: false,
+        iterations: this.iterations,
+        memoriesCreated: 0,
+        error: error instanceof Error ? error.message : "Unknown error",
+      }
+    }
+  }
+
+  /**
+   * Create initial character file based on user's LinkedIn data
+   */
+  private async createInitialCharacterFile(
+    character: InferSelectModel<typeof charactersTable>,
+    platformContent: PlatformContentType,
+  ): Promise<InferSelectModel<typeof charactersTable>> {
+    logger.info(`Creating initial character file for LinkedIn user: ${platformContent.displayName}`)
+
+    const samplePosts = platformContent.selectedContent
+      .slice(0, 10)
+      .map((post, i) => `${i + 1}. ${post}`)
+      .join("\n\n")
+
+    const InitialCharacterSchema = z.object({
+      bio: z.array(z.string()).min(1),
+      lore: z.array(z.string()).min(1),
+      topics: z.array(z.string()).min(3),
+      adjectives: z.array(z.string()).min(3),
+      style: z.object({
+        all: z.array(z.string()).min(1),
+        chat: z.array(z.string()).min(1),
+        post: z.array(z.string()).min(1),
+      }),
+      postExamples: z.array(z.string()).min(3),
+    })
+
+    const prompt = `Create an initial character file for a LinkedIn professional based on their posts.
+
+<user_info>
+Username: ${platformContent.username}
+Display Name: ${platformContent.displayName}
+Bio: ${platformContent.bio || "No bio available"}
+</user_info>
+
+<sample_posts>
+${samplePosts}
+</sample_posts>
+
+Analyze their posts and create a character file with:
+
+1. **Bio**: 2-3 sentences describing who they are professionally
+2. **Lore**: 3-5 background facts about their professional journey, expertise, and experiences
+3. **Topics**: 5-8 professional topics they care about and post about
+4. **Adjectives**: 5-7 adjectives that describe their professional personality and tone
+5. **Style**: Writing style guidelines for all content, chat responses, and posts
+6. **PostExamples**: 5-7 example posts that capture their typical content style
+
+Focus on:
+- Professional expertise and industry knowledge
+- Communication style and tone
+- Topics of interest and thought leadership areas
+- Level of formality and engagement approach
+- Storytelling patterns and content types
+- Professional values and perspectives`
+
+    const response = await callLLM<z.infer<typeof InitialCharacterSchema>>(prompt, {
+      provider: "anthropic",
+      modelSize: "large",
+      maxTokens: 2500,
+      temperature: 0.7,
+      apiKey: ANTHROPIC_KEY,
+      zodSchema: InitialCharacterSchema,
+      maxTimeout: 180000,
+    })
+
+    if (!response) {
+      throw new Error("Failed to create initial character file")
+    }
+
+    return {
+      ...character,
+      bio: response.bio,
+      lore: response.lore,
+      topics: response.topics,
+      adjectives: response.adjectives,
+      style: response.style,
+      postExamples: response.postExamples,
+    }
   }
 }
 

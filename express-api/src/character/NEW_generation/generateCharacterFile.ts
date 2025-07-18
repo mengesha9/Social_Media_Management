@@ -7,7 +7,34 @@ import {
   postFeedbackDisplayTable,
   ScrapingStepData,
   agentsTable,
+  usersTable,
 } from "@squib/db"
+// LinkedIn types for mock data
+interface MockLinkedInProfile {
+  name: string
+  about: string
+  position: string
+  experience: Array<{
+    title: string
+    company: string
+    description: string
+    start_date: string
+    end_date: string
+    location: string
+  }>
+}
+
+interface MockLinkedInPost {
+  id: string
+  post_text: string
+  date_posted: string
+  user_id: string
+  num_likes: number
+  num_comments: number
+  hashtags: string[]
+  tagged_companies: any[]
+  tagged_people: any[]
+}
 import { UserInfoWithOnboarding } from "../../types"
 import scrapeUsersData from "./scraping/scrapeUsersData"
 import filterTweetsWithLLM from "./data_processing/filterTweetsWithLLM"
@@ -251,7 +278,11 @@ function createLinkedInTrainingContent(user: UserInfoWithOnboarding): any {
   }
 }
 
-export default async function generateCharacterFile(user: UserInfoWithOnboarding, agentId: string) {
+export default async function generateCharacterFile(
+  user: UserInfoWithOnboarding, 
+  agentId: string, 
+  providedLinkedInResults?: any[]
+) {
   const twitterAccountList = [
     user.onboarding.mainTwitterAccount
       ? {
@@ -406,11 +437,27 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     })
     .where(eq(onboardingTable.id, user.onboarding.id))
 
-  // scrape the users data based on what they put in.
-  const { twitterResults, websiteResults, linkedinResults } = await scrapeUsersData(user, {
-    progressObject,
-    onboardingId: user.onboarding.id,
-  })
+  // Use provided LinkedIn results if available, otherwise scrape
+  let linkedinResults: any = null
+  let twitterResults: any = null
+  let websiteResults: any = null
+  
+  if (providedLinkedInResults) {
+    console.log(`[Generate Character File] Using provided LinkedIn results (${providedLinkedInResults.length} results)`)
+    linkedinResults = providedLinkedInResults
+    // Skip scraping since we have LinkedIn data already
+    twitterResults = []
+    websiteResults = []
+  } else {
+    // scrape the users data based on what they put in.
+    const scrapingResults = await scrapeUsersData(user, {
+      progressObject,
+      onboardingId: user.onboarding.id,
+    })
+    twitterResults = scrapingResults.twitterResults
+    websiteResults = scrapingResults.websiteResults
+    linkedinResults = scrapingResults.linkedinResults
+  }
 
   // get the parsed files
   const parsedFiles = await parseFiles(
@@ -737,17 +784,9 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
   let trainingPlatform: "twitter" | "linkedin" | null = null
   let trainingContent: any = null
 
-  // Check if this is LinkedIn onboarding flow first (prioritize form data over scraping)
-  if (isLinkedInOnboarding(user)) {
-    trainingPlatform = "linkedin"
-    trainingContent = createLinkedInTrainingContent(user)
-    console.log(
-      `[Generate Character File] Selected LinkedIn for training (LinkedIn onboarding flow with ${trainingContent.selectedContent.length} form-based posts)`,
-    )
-    console.log(`[Generate Character File] Note: LinkedIn training uses form-based content, not scraped tweets`)
-  }
-  // Otherwise use scraped data - Priority: LinkedIn first, then Twitter
-  else if (Array.isArray(linkedinResults) && totalLinkedInPosts >= 5) {
+  // Priority: Use scraped data first, then form data as fallback
+  // Check for scraped LinkedIn data first
+  if (Array.isArray(linkedinResults) && totalLinkedInPosts >= 5) {
     trainingPlatform = "linkedin"
     trainingContent = {
       username: user.onboarding.linkedinUrl || "unknown",
@@ -775,7 +814,63 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     console.log(
       `[Generate Character File] Selected Twitter for training (${totalTweets} tweets ≥ 5, LinkedIn: ${totalLinkedInPosts} posts)`,
     )
-  } else {
+  } 
+  // Check if LinkedIn scraping is pending (was initiated but no results yet)
+  else if (user.onboarding.linkedinUrl && linkedinResults === null) {
+    console.log(
+      `[Generate Character File] LinkedIn scraping initiated for ${user.onboarding.linkedinUrl}. Using mock data for development.`
+    )
+    
+    // For development, create mock LinkedIn data using the proper types
+    const mockLinkedInProfile: MockLinkedInProfile = {
+      name: user.onboarding.name,
+      about: user.onboarding.shortDescription || "Professional with expertise in technology and innovation.",
+      position: user.onboarding.background || "Technology Professional",
+      experience: [
+        {
+          title: user.onboarding.background || "Technology Professional",
+          company: user.onboarding.companyOrOrganization || "Tech Company",
+          description: user.onboarding.shortDescription || "Professional experience in technology and innovation.",
+          start_date: "2020-01-01",
+          end_date: "Present",
+          location: user.onboarding.location || "Remote"
+        }
+      ]
+    }
+    
+    // Create mock LinkedIn posts based on onboarding data
+    const mockLinkedInPosts: MockLinkedInPost[] = createLinkedInTrainingContent(user).selectedContent.map((post: string, index: number) => ({
+      id: `mock-post-${index}`,
+      post_text: post,
+      date_posted: new Date(Date.now() - index * 24 * 60 * 60 * 1000).toISOString(),
+      user_id: "mock-user",
+      num_likes: Math.floor(Math.random() * 100),
+      num_comments: Math.floor(Math.random() * 20),
+      hashtags: [],
+      tagged_companies: [],
+      tagged_people: [],
+    }))
+    
+    // Create LinkedIn results format with proper types
+    linkedinResults = [{
+      profile: mockLinkedInProfile,
+      posts: mockLinkedInPosts,
+      selectedPosts: mockLinkedInPosts.map((post: MockLinkedInPost) => post.post_text),
+      profileUrl: user.onboarding.linkedinUrl,
+    }]
+    
+    console.log(`[Generate Character File] Created mock LinkedIn data with ${mockLinkedInPosts.length} posts for development`)
+  }
+  // Fallback to LinkedIn form data if it's a LinkedIn onboarding but no scraped data
+  else if (isLinkedInOnboarding(user)) {
+    trainingPlatform = "linkedin"
+    trainingContent = createLinkedInTrainingContent(user)
+    console.log(
+      `[Generate Character File] Using LinkedIn form-based fallback training (${trainingContent.selectedContent.length} synthetic posts)`,
+    )
+    console.log(`[Generate Character File] Note: Using form data since no scraped LinkedIn posts were available`)
+  }
+  else {
     console.log(
       `[Generate Character File] No platform has sufficient data for training (LinkedIn: ${totalLinkedInPosts} posts, Twitter: ${totalTweets} tweets, need ≥5 of either)`,
     )
@@ -963,4 +1058,74 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     .where(eq(onboardingTable.id, user.onboarding.id))
 
   return { success: true }
+}
+
+// Export function to resume character generation with LinkedIn data (called from webhook)
+export async function resumeLinkedInCharacterGeneration(
+  userId: string,
+  linkedinUrl: string,
+  linkedinPosts: string[],
+  profileData: any,
+): Promise<{ success: boolean; message?: string; error?: string }> {
+  try {
+    console.log(`[Resume LinkedIn Generation] Starting for user ${userId} with ${linkedinPosts.length} LinkedIn posts`)
+    
+    // Find the pending onboarding record
+    const user = await db.query.usersTable.findFirst({
+      where: eq(usersTable.id, userId),
+      with: {
+        onboarding: {
+          where: eq(onboardingTable.generationStatus, "pending"),
+        },
+      },
+    })
+    
+    if (!user || !user.onboarding || user.onboarding.length === 0) {
+      console.log(`[Resume LinkedIn Generation] No pending onboarding found for user ${userId}`)
+      return { success: false, error: "No pending onboarding found" }
+    }
+    
+    const onboarding = user.onboarding[0]
+    
+    // Create LinkedIn results format
+    const linkedinResults = [{
+      selectedPosts: linkedinPosts,
+      profile: profileData,
+      profileUrl: linkedinUrl,
+    }]
+    
+    // Find the agent for this user
+    const agent = await db.query.agentsTable.findFirst({
+      where: eq(agentsTable.userId, userId),
+    })
+    
+    if (!agent) {
+      console.log(`[Resume LinkedIn Generation] No agent found for user ${userId}`)
+      return { success: false, error: "No agent found" }
+    }
+    
+    console.log(`[Resume LinkedIn Generation] Found agent ${agent.id}, resuming character generation`)
+    
+    // Resume character generation with LinkedIn data
+    const resumeResult = await generateCharacterFile(
+      { ...user, onboarding } as UserInfoWithOnboarding,
+      agent.id,
+      linkedinResults, // Pass the LinkedIn results
+    )
+    
+    if (resumeResult.success) {
+      console.log(`[Resume LinkedIn Generation] Successfully resumed character generation for user ${userId}`)
+      return { success: true, message: "Character generation resumed successfully" }
+    } else {
+      console.log(`[Resume LinkedIn Generation] Failed to resume character generation: ${resumeResult.error}`)
+      return { success: false, error: resumeResult.error }
+    }
+    
+  } catch (error) {
+    console.error(`[Resume LinkedIn Generation] Error:`, error)
+    return { 
+      success: false, 
+      error: error instanceof Error ? error.message : "Unknown error"
+    }
+  }
 }

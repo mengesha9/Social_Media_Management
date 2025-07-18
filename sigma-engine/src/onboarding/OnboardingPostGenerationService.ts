@@ -49,8 +49,24 @@ export class OnboardingPostGenerationService {
     agentId?: string,
   ): Promise<GeneratedPost[]> {
     try {
+      // Check if this is a LinkedIn agent to allow empty message examples
+      let isLinkedInAgent = false
+      if (agentId && agentId.trim() !== "") {
+        const agentData = await db.query.agentsTable.findFirst({
+          where: eq(agentsTable.id, agentId),
+        })
+        isLinkedInAgent = agentData?.client === "linkedin"
+      }
+
+      // Create dynamic schema based on agent type
+      const dynamicSchema = isLinkedInAgent 
+        ? CharacterFileSchema.omit({ messageExamples: true }).extend({
+            messageExamples: z.array(z.array(z.any())).min(0, "Message examples can be empty for LinkedIn agents"),
+          })
+        : CharacterFileSchema
+
       // Security: Validate input structure to prevent runtime errors
-      const validationResult = CharacterFileSchema.safeParse(characterFile)
+      const validationResult = dynamicSchema.safeParse(characterFile)
       if (!validationResult.success) {
         const errorMessages = validationResult.error.errors.map((e) => e.message).join(", ")
         throw new Error(`Invalid character file structure: ${errorMessages}`)

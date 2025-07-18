@@ -515,6 +515,9 @@ export default async function applyFeedback(
   try {
     logger.info(`[Apply Feedback] Starting feedback application for user ${user.id}`)
     
+    // Check if this is a LinkedIn agent to skip reply generation
+    const isLinkedInAgent = user.onboarding.platform === "linkedin"
+    
     const progressObject: RefinementProgressObject = {
       postsFeedback: {
         totalProgress: 0.04,
@@ -711,14 +714,19 @@ export default async function applyFeedback(
         user.onboarding.name.toLowerCase().replace(/\s+/g, '')
       )
 
-      // Generate test replies using Express (no Sigma Engine, no memories)
-      const testRepliesResult = await generateReplies(
-        expressCharacterFile,
-        10,
-        "anthropic" as LLMProvider,
-        user.onboarding.name,
-        user.onboarding.name.toLowerCase().replace(/\s+/g, '')
-      )
+      // Generate test replies using Express (no Sigma Engine, no memories) - skip for LinkedIn
+      let testRepliesResult: any = { data: [], error: null }
+      if (!isLinkedInAgent) {
+        testRepliesResult = await generateReplies(
+          expressCharacterFile,
+          10,
+          "anthropic" as LLMProvider,
+          user.onboarding.name,
+          user.onboarding.name.toLowerCase().replace(/\s+/g, '')
+        )
+      } else {
+        console.log(`[Apply Feedback] Skipping reply generation for LinkedIn agent in iteration ${iteration}`)
+      }
 
       // Update progress after generation
       const generationProgress = iterationStartProgress + 0.1
@@ -744,15 +752,15 @@ export default async function applyFeedback(
         selectedTopic: post.context.selectedTopic,
       }))
 
-      const testRepliesForValidation = testReplies.map(reply => ({
+      const testRepliesForValidation = testReplies.map((reply: any) => ({
         reply: reply.reply,
         thought: reply.thought,
         selectedAdjective: reply.context.selectedAdjective,
         selectedTopic: reply.context.selectedTopic,
       }))
 
-      if (testPostsForValidation.length === 0 && testRepliesForValidation.length === 0) {
-        console.error(`[Apply Feedback] Failed to generate test content for iteration ${iteration}`)
+      if (testPostsForValidation.length === 0) {
+        console.error(`[Apply Feedback] Failed to generate test posts for iteration ${iteration}`)
         break
       }
 
@@ -854,8 +862,16 @@ export default async function applyFeedback(
     await updateProgress('optimization', 0.05)
 
     // Generate final posts and replies with agent ID to save as memories (per memories.md spec)
-    const finalPosts = await callManagerGenerateOnboardingPosts(currentCharacter, 4, undefined, agent?.id)
-    const finalReplies = await callManagerGenerateOnboardingReplies(currentCharacter, 6, undefined, agent?.id)
+    const finalPosts = await callManagerGenerateOnboardingPosts(currentCharacter, 6, undefined, agent?.id)
+    
+    // Only generate final replies for Twitter agents, not LinkedIn
+    const finalReplies = isLinkedInAgent 
+      ? [] 
+      : await callManagerGenerateOnboardingReplies(currentCharacter, 6, undefined, agent?.id)
+    
+    if (isLinkedInAgent) {
+      console.log(`[Apply Feedback] Skipping final reply generation for LinkedIn agent`)
+    }
 
     // Update progress after generation
     await updateProgress('optimization', 0.4)

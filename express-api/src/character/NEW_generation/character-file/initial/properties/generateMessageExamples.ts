@@ -15,7 +15,28 @@ const messageExamplesResponseSchema = z.array(
   ),
 )
 
+// Helper function to detect LinkedIn onboarding from form data
+function isLinkedInOnboarding(user: any): boolean {
+  if (!user?.onboarding) return false
+  
+  const onboarding = user.onboarding
+  
+  // Check for LinkedIn-specific onboarding fields that indicate form-based LinkedIn flow
+  return !!(
+    (onboarding as any).linkedinInfluencers ||
+    (onboarding as any).linkedinContentTypes ||
+    (onboarding as any).linkedinPostingFrequency ||
+    // Also check for existing LinkedIn URL as a fallback
+    onboarding.linkedinUrl
+  )
+}
+
 export default async function generateMessageExamples(data: CharacterFileData) {
+  // Skip message examples for LinkedIn agents - they don't reply to posts
+  if (isLinkedInOnboarding(data.user)) {
+    console.log("[Generate Message Examples] Skipping message examples for LinkedIn agent - LinkedIn agents don't reply to posts")
+    return []
+  }
   const promptData = {
     name: data.user.onboarding.name,
     personalOrBrand: data.user.onboarding.personalOrBrand,

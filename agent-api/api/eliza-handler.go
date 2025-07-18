@@ -499,6 +499,10 @@ func (h *ElizaHandler) GetDirectChatStatus(w http.ResponseWriter, r *http.Reques
 	w.Write(response)
 }
 
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
 func (h *ElizaHandler) ProcessOnboardingFeedback(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
