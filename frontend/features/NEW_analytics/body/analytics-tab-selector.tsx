@@ -9,6 +9,7 @@ import {
   ListIcon,
   LogsIcon,
   SettingsIcon,
+  MenuIcon,
 } from "lucide-react"
 import AgentSettings from "./settings/agent-settings"
 import AgentTimeline from "./timeline/agent-timeline"
@@ -16,7 +17,14 @@ import AnalyticsErrors from "./errors/analytics-errors"
 // import AgentBrigs from "./brigs/brigs"
 import AgentTraining from "./training/agent-training"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import { Drawer, DrawerContent, DrawerTrigger } from "@/components/ui/drawer"
+import { 
+  Drawer, 
+  DrawerContent, 
+  DrawerTrigger,
+  DrawerHeader,
+  DrawerTitle,
+  DrawerDescription
+} from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
 import AnimatedHamburger from "@/components/custom/animated-hamburger"
 import StartStopButton from "@/features/agent/start-stop-button"
@@ -122,10 +130,11 @@ const tabMap = {
   actions: "Actions",
   settings: "Settings",
   errors: "Logs",
+  training: "Evolution",
 }
 
 const MobileTabSelector = () => {
-  const { agentData, activeTab } = useAgentAnalytics()
+  const { agentData, activeTab, setActiveTab, errorData } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
   const barRef = useRef<HTMLDivElement>(null)
   const lastTop = useRef(0)
@@ -168,44 +177,118 @@ const MobileTabSelector = () => {
           }`}
         >
           <div className="flex items-center gap-1">
-            <div
-              className={`${isExpanded ? "opacity-100" : "opacity-0"} mr-1 transition-opacity duration-200`}
-            >
-              <MobileStatusBadge status={status} />
-            </div>
-            <span
-              className={`text-muted-foreground text-sm transition-all duration-200 ${isExpanded ? "opacity-100 delay-50" : "translate-y-1 opacity-0"}`}
-            >
-              {agentData?.name || "Agent"}
-            </span>
-            <div className="flex items-center gap-1">
-              <ChevronRightIcon
-                className={`${isExpanded ? "opacity-100 delay-75" : "translate-y-1 opacity-0"} size-3 transition-all duration-200`}
-              />
-              <span
-                className={`text-foreground text-sm transition-all duration-200 ${isExpanded ? "opacity-100 delay-100" : "translate-y-1 opacity-0"}`}
-              >
-                {tabMap[activeTab as keyof typeof tabMap]}
-              </span>
-            </div>
+            {isExpanded ? (
+              <>
+                <div className="mr-1 transition-opacity duration-200">
+                  <MobileStatusBadge status={status} />
+                </div>
+                <span className="text-muted-foreground text-sm transition-all duration-200">
+                  {agentData?.name || "Agent"}
+                </span>
+                <ChevronRightIcon className="size-3 transition-all duration-200" />
+                <span className="text-foreground text-sm font-medium transition-all duration-200">
+                  {tabMap[activeTab as keyof typeof tabMap]}
+                </span>
+              </>
+            ) : null}
           </div>
           <div className="flex items-center gap-2">
-            <div
-              className={`${isExpanded ? "opacity-100 delay-150" : "translate-y-1 opacity-0"} transition-all duration-200`}
-            >
-              <StartStopButton agent={agentData} />
-            </div>
-            <Button
-              variant="outline"
-              size="icon"
-              className={`${isExpanded ? "opacity-100 delay-200" : "translate-y-1 opacity-0"} transition-all duration-200`}
-            >
-              <AnimatedHamburger isOpen={isDrawerOpen} className="size-4" />
-            </Button>
+            {isExpanded ? (
+              <>
+                <div className="transition-all duration-200">
+                  <StartStopButton agent={agentData} />
+                </div>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  className="transition-all duration-200"
+                >
+                  <AnimatedHamburger isOpen={isDrawerOpen} className="size-4" />
+                </Button>
+              </>
+            ) : (
+              <div className="flex items-center gap-1">
+                <span className="text-foreground text-sm font-medium">
+                  {tabMap[activeTab as keyof typeof tabMap]}
+                </span>
+                <MenuIcon className="size-4 text-muted-foreground" />
+              </div>
+            )}
           </div>
         </div>
       </DrawerTrigger>
-      <DrawerContent></DrawerContent>
+      <DrawerContent>
+        <DrawerHeader>
+          <DrawerTitle>Navigation</DrawerTitle>
+          <DrawerDescription className="sr-only">
+            Select a tab to navigate to different sections
+          </DrawerDescription>
+        </DrawerHeader>
+        <div className="flex flex-col p-4">
+          <button
+            onClick={() => {
+              setActiveTab("actions")
+              setIsDrawerOpen(false)
+            }}
+            className={`flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
+              activeTab === "actions"
+                ? "bg-muted text-foreground"
+                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            }`}
+          >
+            <ListIcon className="size-5" />
+            <span className="font-medium">Actions</span>
+          </button>
+          <button
+            onClick={() => {
+              setActiveTab("settings")
+              setIsDrawerOpen(false)
+            }}
+            className={`flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
+              activeTab === "settings"
+                ? "bg-muted text-foreground"
+                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            }`}
+          >
+            <SettingsIcon className="size-5" />
+            <span className="font-medium">Settings</span>
+          </button>
+          <button
+            onClick={() => {
+              setActiveTab("training")
+              setIsDrawerOpen(false)
+            }}
+            className={`flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
+              activeTab === "training"
+                ? "bg-muted text-foreground"
+                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            }`}
+          >
+            <BrainIcon className="size-5" />
+            <span className="font-medium">Evolution</span>
+          </button>
+          <button
+            onClick={() => {
+              setActiveTab("errors")
+              setIsDrawerOpen(false)
+            }}
+            className={`flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
+              activeTab === "errors"
+                ? "bg-muted text-foreground"
+                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            }`}
+          >
+            <LogsIcon className="size-5" />
+            <span className="font-medium">Logs</span>
+            {errorData && errorData.errorCount && errorData.errorCount > 0 ? (
+              <span className="bg-destructive-background text-destructive-foreground border-destructive-border ml-auto flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-medium">
+                <AlertTriangleIcon className="size-2.5" />
+                {errorData.errorCount}
+              </span>
+            ) : null}
+          </button>
+        </div>
+      </DrawerContent>
     </Drawer>
   )
 }

@@ -40,7 +40,7 @@ export default function ErrorFilters() {
   }
   
   return (
-    <div className="sticky top-4 mt-4 mr-4 flex h-fit w-125 flex-shrink-0 flex-col gap-4 rounded-lg border p-4">
+    <div className="mx-4 mt-4 flex h-fit flex-col gap-4 rounded-lg border p-4 lg:sticky lg:top-4 lg:mr-4 lg:w-125 lg:flex-shrink-0">
       <div className="flex flex-wrap gap-1">
         {errorData.errorCount === undefined ? (
           <Skeleton className="h-4 w-12" />
