@@ -4,9 +4,10 @@ import { agentsTable, charactersTable, db, eq, InferSelectModel, memoriesTable }
 import callLLM from "@squib/llm"
 import { z } from "zod"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
+import { TemporalLearningService } from "../../memory/TemporalLearningService"
 import { ContextManager } from "../../memory/context"
 import { ANTHROPIC_KEY } from "../../index"
-import { startGettingLinkedinPosts, startGettingLinkedinProfile } from "../linkedin/utils"
+import { startGettingLinkedinProfile, startGettingLinkedinPosts } from "../linkedin/utils"
 import { zodToXML, XMLTextToJSON } from "@squib/llm"
 
 // =================================================================
@@ -57,20 +58,16 @@ interface TrainingIteration {
   timestamp: Date
 }
 
-// =================================================================
-// Enhanced Platform-Agnostic Schemas with Proper Validation
-// =================================================================
-
-// Schema for refined platform content input
+// Input validation schemas
 const PlatformContentSchema = z.object({
-  username: z.string().min(1, "Username is required"),
-  displayName: z.string().min(1, "Display name is required"),
+  username: z.string().min(1, "Username cannot be empty"),
+  displayName: z.string().min(1, "Display name cannot be empty"),
   bio: z.string().nullable(),
-  selectedContent: z.array(z.string().min(1, "Content cannot be empty")).min(1, "At least one content item is required"),
+  selectedContent: z.array(z.string()).min(1, "Selected content cannot be empty"),
   platform: z.enum(["twitter", "linkedin"]),
 })
 
-export type PlatformContentType = z.infer<typeof PlatformContentSchema>
+type PlatformContentType = z.infer<typeof PlatformContentSchema>
 
 // Schema for training loop input
 const TrainingLoopInputSchema = z.object({
@@ -83,62 +80,46 @@ const TrainingLoopInputSchema = z.object({
 
 export type TrainingLoopInput = z.infer<typeof TrainingLoopInputSchema>
 
-// Export schema for external validation
-export { TrainingLoopInputSchema }
-
-// Enhanced Schema for LLM content generation responses
+// LLM response schemas following character.md structure
 const ContentGenerationSchema = z.object({
-  content: z.array(z.string().min(1, "Content cannot be empty")).length(10, "Must generate exactly 10 content items"),
-  reasoning: z.string().min(10, "Reasoning must be at least 10 characters"),
-  contentType: z.enum(["tweet", "post"]).optional(),
-  qualityScore: z.string().optional(), // Changed from number to string to match LLM response
+  content: z.array(z.string()).length(10),
+  reasoning: z.string(),
 })
 
-// Enhanced Schema for content classification
 const ContentClassificationSchema = z.object({
-  classifications: z
-    .array(
-      z.object({
-        contentIndex: z.number().min(1).max(20, "Content index must be between 1 and 20"),
-        isReal: z.string(), // Changed from boolean to string to match LLM response
-        confidence: z.number().min(0).max(1, "Confidence must be between 0 and 1"),
-        reasoning: z.string().min(5, "Reasoning must be at least 5 characters"),
-        qualityScore: z.number().min(0).max(1).optional(),
-      }),
-    )
-    .length(20, "Must classify exactly 20 content items"),
-  overallAccuracy: z.number().min(0).max(1, "Overall accuracy must be between 0 and 1"),
+  classifications: z.array(
+    z.object({
+      contentIndex: z.number(),
+      isReal: z.boolean(),
+      confidence: z.number().min(0).max(1),
+      reasoning: z.string(),
+    }),
+  ),
+  overallAccuracy: z.number().min(0).max(1),
   patterns: z.object({
-    realContentPatterns: z.array(z.string().min(1, "Pattern cannot be empty")),
-    generatedContentPatterns: z.array(z.string().min(1, "Pattern cannot be empty")),
-    suggestions: z.array(z.string().min(1, "Suggestion cannot be empty")),
+    realContentPatterns: z.array(z.string()),
+    generatedContentPatterns: z.array(z.string()),
+    suggestions: z.array(z.string()),
   }),
-  analysisMetrics: z.object({
-    averageConfidence: z.number().min(0).max(1),
-    patternCount: z.number().min(0),
-    suggestionCount: z.number().min(0),
-  }).optional(),
 })
 
-// Enhanced Schema for character improvements
+// Character improvement schema aligned with character.md structure
 const CharacterImprovementSchema = z.object({
+  reasoning: z.string(),
   improvements: z.object({
-    bio: z.array(z.string().min(1, "Bio item cannot be empty")).optional(),
-    lore: z.array(z.string().min(1, "Lore item cannot be empty")).optional(),
-    topics: z.array(z.string().min(1, "Topic cannot be empty")).optional(),
-    adjectives: z.array(z.string().min(1, "Adjective cannot be empty")).optional(),
-    style: z
-      .object({
-        all: z.array(z.string().min(1, "Style item cannot be empty")).optional(),
-        chat: z.array(z.string().min(1, "Style item cannot be empty")).optional(),
-        post: z.array(z.string().min(1, "Style item cannot be empty")).optional(),
-      })
-      .optional(),
-    postExamples: z.array(z.string().min(1, "Post example cannot be empty")).optional(),
+    bio: z.array(z.string()).optional(),
+    lore: z.array(z.string()).optional(),
+    adjectives: z.array(z.string()).optional(),
+    postExamples: z.array(z.string()).optional(),
+    topics: z.array(z.string()).optional(),
+    style: z.object({
+      all: z.array(z.string()).optional(),
+      chat: z.array(z.string()).optional(),
+      post: z.array(z.string()).optional(),
+    }).optional(),
   }),
-  reasoning: z.string().min(10, "Reasoning must be at least 10 characters"),
-  priority: z.number().min(1).max(10, "Priority must be between 1 and 10").optional(),
-  improvementType: z.enum(["style", "content", "structure", "voice", "comprehensive"]).optional(),
+  priority: z.number().min(1).max(10).optional(),
+  improvementType: z.enum(["style", "topics", "personality", "voice", "examples"]).optional(),
 })
 
 // =================================================================
@@ -179,40 +160,20 @@ async function triggerLinkedInScraping(
     const profileSuccess = profileResult.status === 'fulfilled' && profileResult.value.success
     const postsSuccess = postsResult.status === 'fulfilled' && postsResult.value.success
     
-    if (!profileSuccess || !postsSuccess) {
-      logger.error("Failed to start one or both BrightData scraping jobs:", {
-        profileUrl,
-        profileSuccess,
-        postsSuccess,
-        profileError: profileResult.status === 'rejected' ? profileResult.reason : null,
-        postsError: postsResult.status === 'rejected' ? postsResult.reason : null,
+    if (!profileSuccess && !postsSuccess) {
+      logger.error(`Failed to start both LinkedIn scraping jobs for ${profileUrl}:`, {
+        profileResult: profileResult.status === 'rejected' ? profileResult.reason : profileResult.value,
+        postsResult: postsResult.status === 'rejected' ? postsResult.reason : postsResult.value,
       })
-      
-      // Still continue with the request if at least one job started
-      if (!profileSuccess && !postsSuccess) {
-        throw new Error("Failed to start any BrightData scraping jobs")
-      }
-      
-      logger.warn("Continuing with partial scraping job success:", {
-        profileUrl,
-        profileSuccess,
-        postsSuccess,
-      })
+      throw new Error("Failed to start LinkedIn scraping jobs")
     }
     
-    // Log successful job initiations
-    if (profileSuccess && profileResult.status === 'fulfilled') {
-      logger.info("LinkedIn profile scraping job started:", {
-        profileUrl,
-        snapshotId: profileResult.value.snapshotId,
-      })
+    if (!profileSuccess) {
+      logger.warn(`Failed to start LinkedIn profile scraping for ${profileUrl}, but posts job started successfully`)
     }
     
-    if (postsSuccess && postsResult.status === 'fulfilled') {
-      logger.info("LinkedIn posts scraping job started:", {
-        profileUrl,
-        snapshotId: postsResult.value.snapshotId,
-      })
+    if (!postsSuccess) {
+      logger.warn(`Failed to start LinkedIn posts scraping for ${profileUrl}, but profile job started successfully`)
     }
     
     // Create pending training request with timeout
@@ -607,17 +568,17 @@ abstract class PlatformTrainingClient {
         logger.info(`Iteration ${i + 1}: Generating 10 ${this.contentType}s`)
         const generatedContent = await this.generateContent(
           currentCharacter,
-          validatedInput.realTweets,
+          validatedInput.platformContent,
         )
 
         // Sample 10 real tweets
-        const sampledRealTweets = this.sampleTweets(validatedInput.realTweets.selectedTweets, 10)
+        const sampledRealContent = validatedInput.platformContent.selectedContent.slice(0, 10)
 
         // Mix and classify tweets
         logger.info(`Iteration ${i + 1}: Mixing and classifying 20 tweets (10 real + 10 generated)`)
-        const classification = await this.classifyTweets(
-          generatedTweets,
-          sampledRealTweets,
+        const classification = await this.classifyContent(
+          generatedContent,
+          sampledRealContent,
           currentCharacter,
         )
 
@@ -635,7 +596,7 @@ abstract class PlatformTrainingClient {
           improvements = await this.generateCharacterImprovements(
             currentCharacter,
             classification,
-            validatedInput.realTweets,
+            validatedInput.platformContent,
           )
 
           // Validate improvements
@@ -650,10 +611,13 @@ abstract class PlatformTrainingClient {
         // Store iteration data
         this.iterations.push({
           iteration: i + 1,
-          generatedTweets,
-          realTweets: sampledRealTweets,
+          generatedContent,
+          realContent: sampledRealContent,
           accuracy: classification.overallAccuracy,
-          improvements: improvements || { improvements: {}, reasoning: "No improvements needed" },
+          improvements: improvements || { 
+            reasoning: "No improvements needed", 
+            improvements: {} 
+          },
           timestamp: new Date(),
         })
 
@@ -663,8 +627,8 @@ abstract class PlatformTrainingClient {
           const iterationMemories = await this.createIterationMemories(
             agentId,
             i + 1,
-            generatedTweets,
-            sampledRealTweets,
+            generatedContent,
+            sampledRealContent,
             classification,
             improvements,
           )
@@ -1127,45 +1091,44 @@ export class TwitterTrainingClient extends PlatformTrainingClient {
   ): Promise<string[]> {
     const xmlInstructions = zodToXML(ContentGenerationSchema)
     
-    const prompt = `You are tasked with generating tweets that match the style and voice of ${character.name}.
+    const characterData = JSON.stringify(
+      {
+        name: character.name,
+        bio: character.bio,
+        lore: character.lore,
+        topics: character.topics,
+        adjectives: character.adjectives,
+        style: character.style,
+        postExamples: character.postExamples,
+      },
+      null,
+      2,
+    )
 
-<character>
-${JSON.stringify(
-  {
-    name: character.name,
-    bio: character.bio,
-    lore: character.lore,
-    topics: character.topics,
-    adjectives: character.adjectives,
-    style: character.style,
-    postExamples: character.postExamples,
-  },
-  null,
-  2,
-)}
-</character>
+    const exampleTweets = platformContent.selectedContent
+      .slice(0, 10)
+      .map((tweet, i) => (i + 1) + ". " + tweet)
+      .join("\n")
 
-<target_user>
-Username: ${platformContent.username}
-Display Name: ${platformContent.displayName}
-Bio: ${platformContent.bio || "No bio available"}
-</target_user>
-
-<example_tweets>
-${platformContent.selectedContent
-  .slice(0, 10)
-  .map((tweet, i) => `${i + 1}. ${tweet}`)
-  .join("\n")}
-</example_tweets>
-
-Generate 10 tweets that could have been written by this user. The tweets should:
-1. Match their writing style, tone, and voice
-2. Cover similar topics to what they normally tweet about
-3. Use similar language patterns and expressions
-4. Be the appropriate length for their typical tweets
-5. Feel authentic and natural, not forced or artificial
-
-Think carefully about what makes their tweets unique and replicate those patterns.
+    const prompt = "You are tasked with generating tweets that match the style and voice of " + character.name + ".\n\n" +
+      "<character>\n" +
+      characterData + "\n" +
+      "</character>\n\n" +
+      "<target_user>\n" +
+      "Username: " + platformContent.username + "\n" +
+      "Display Name: " + platformContent.displayName + "\n" +
+      "Bio: " + (platformContent.bio || "No bio available") + "\n" +
+      "</target_user>\n\n" +
+      "<example_tweets>\n" +
+      exampleTweets + "\n" +
+      "</example_tweets>\n\n" +
+      "Generate 10 tweets that could have been written by this user. The tweets should:\n" +
+      "1. Match their writing style, tone, and voice\n" +
+      "2. Cover similar topics to what they normally tweet about\n" +
+      "3. Use similar language patterns and expressions\n" +
+      "4. Be the appropriate length for their typical tweets\n" +
+      "5. Feel authentic and natural, not forced or artificial\n\n" +
+      "Think carefully about what makes their tweets unique and replicate those patterns."
 
     const response = await callLLM<z.infer<typeof ContentGenerationSchema>>(prompt, {
       provider: "anthropic",
@@ -1204,30 +1167,28 @@ Think carefully about what makes their tweets unique and replicate those pattern
 
     const xmlInstructions = zodToXML(ContentClassificationSchema)
 
-    const prompt = `You are a detective trying to identify which tweets are real and which are AI-generated.
-
-<character_info>
-The AI is trying to imitate tweets from a user named ${character.name}.
-</character_info>
-
-<mixed_tweets>
-${mixedContent.map((item, i) => `${i + 1}. ${item.content}`).join("\n")}
-</mixed_tweets>
-
-For each tweet, determine if it's REAL (written by the actual user) or GENERATED (written by AI).
-Analyze patterns like:
-- Writing style and voice consistency
-- Topic authenticity
-- Natural vs artificial language
-- Typical tweet structure and length
-- Unique expressions or patterns
-
-Be thorough in your analysis and provide confidence scores for each classification.
-
-IMPORTANT: 
-- For isReal field: Use the string "true" if the content is REAL, or "false" if it's GENERATED. These MUST be string values, not boolean values.
-- Confidence scores must be decimal values between 0 and 1 (e.g., 0.85 for 85% confidence, 0.92 for 92% confidence)
-- Overall accuracy must also be a decimal between 0 and 1 (e.g., 0.75 for 75% accuracy)
+    const mixedTweets = mixedContent.map((item, i) => (i + 1) + ". " + item.content).join("\n")
+    
+    const prompt = "You are a detective trying to identify which tweets are real and which are AI-generated.\n\n" +
+      "<character_info>\n" +
+      "The AI is trying to imitate tweets from a user named " + character.name + ".\n" +
+      "</character_info>\n\n" +
+      "<mixed_tweets>\n" +
+      mixedTweets + "\n" +
+      "</mixed_tweets>\n\n" +
+      "For each tweet, determine if it's REAL (written by the actual user) or GENERATED (written by AI).\n" +
+      "Analyze patterns like:\n" +
+      "- Writing style and voice consistency\n" +
+      "- Topic authenticity\n" +
+      "- Natural vs artificial language\n" +
+      "- Typical tweet structure and length\n" +
+      "- Unique expressions or patterns\n\n" +
+      "Be thorough in your analysis and provide confidence scores for each classification.\n\n" +
+      "IMPORTANT:\n" +
+      "- For isReal field: Use the string \"true\" if the content is REAL, or \"false\" if it's GENERATED. These MUST be string values, not boolean values.\n" +
+      "- Confidence scores must be decimal values between 0 and 1 (e.g., 0.85 for 85% confidence, 0.92 for 92% confidence)\n" +
+      "- Overall accuracy must also be a decimal between 0 and 1 (e.g., 0.75 for 75% accuracy)\n\n" +
+      xmlInstructions
 
     const response = await callLLM<z.infer<typeof ContentClassificationSchema>>(prompt, {
       provider: "anthropic",
@@ -1242,10 +1203,6 @@ IMPORTANT:
     if (!response) {
       throw new Error("Failed to classify tweets")
     }
-
-    try {
-      const parsedResponse = XMLTextToJSON(response, ContentClassificationSchema)
-      const validatedResponse = ContentClassificationSchema.parse(parsedResponse)
 
     // Calculate actual accuracy
     let correct = 0
@@ -1267,85 +1224,85 @@ IMPORTANT:
   ): Promise<z.infer<typeof CharacterImprovementSchema>> {
     const xmlInstructions = zodToXML(CharacterImprovementSchema)
     
-    const prompt = `You need to improve the AI character to better match the real user's tweets.
+    const characterData = JSON.stringify(
+      {
+        name: character.name,
+        bio: character.bio,
+        lore: character.lore,
+        topics: character.topics,
+        adjectives: character.adjectives,
+        style: character.style,
+        postExamples: character.postExamples,
+      },
+      null,
+      2,
+    )
+    
+    const realPatterns = classification.patterns.realContentPatterns.join("\n- ")
+    const generatedPatterns = classification.patterns.generatedContentPatterns.join("\n- ")
+    const suggestions = classification.patterns.suggestions.join("\n- ")
+    
+    const sampleTweets = platformContent.selectedContent
+      .slice(0, 5)
+      .map((tweet, i) => (i + 1) + ". " + tweet)
+      .join("\n")
+    
+    const prompt = "You need to improve the AI character to better match the real user's tweets.\n\n" +
+      "<current_character>\n" +
+      characterData + "\n" +
+      "</current_character>\n\n" +
+      "<classification_results>\n" +
+      "Accuracy: " + classification.overallAccuracy + " (The AI wants LOWER accuracy, meaning the detective can't tell the difference)\n\n" +
+      "Real Tweet Patterns:\n" +
+      realPatterns + "\n\n" +
+      "Generated Tweet Patterns:\n" +
+      generatedPatterns + "\n\n" +
+      "Suggestions from Analysis:\n" +
+      suggestions + "\n" +
+      "</classification_results>\n\n" +
+      "<real_user_info>\n" +
+      "Username: " + platformContent.username + "\n" +
+      "Display Name: " + platformContent.displayName + "\n" +
+      "Bio: " + (platformContent.bio || "No bio available") + "\n\n" +
+      "Sample Real Tweets:\n" +
+      sampleTweets + "\n" +
+      "</real_user_info>\n\n" +
+      "Generate specific improvements to make the AI-generated tweets indistinguishable from real ones.\n" +
+      "Focus on:\n" +
+      "1. Adding specific phrases, expressions, or patterns the real user uses\n" +
+      "2. Adjusting topics to match what they actually tweet about\n" +
+      "3. Capturing their unique voice and personality\n" +
+      "4. Adding style guidelines that reflect their Twitter writing patterns\n" +
+      "5. Including example tweets that showcase their typical content\n" +
+      "6. Understanding their level of formality, use of humor, and engagement approach\n" +
+      "7. Identifying specific interests, opinions, and perspectives they bring\n\n" +
+      "Be specific and actionable in your improvements, considering Twitter's casual and conversational context."
 
-<current_character>
-${JSON.stringify(
-  {
-    name: character.name,
-    bio: character.bio,
-    lore: character.lore,
-    topics: character.topics,
-    adjectives: character.adjectives,
-    style: character.style,
-    postExamples: character.postExamples,
-  },
-  null,
-  2,
-)}
-</current_character>
-
-<classification_results>
-Accuracy: ${classification.overallAccuracy} (The AI wants LOWER accuracy, meaning the detective can't tell the difference)
-
-Real Tweet Patterns:
-${classification.patterns.realContentPatterns.join("\n- ")}
-
-Generated Tweet Patterns:
-${classification.patterns.generatedContentPatterns.join("\n- ")}
-
-Suggestions from Analysis:
-${classification.patterns.suggestions.join("\n- ")}
-</classification_results>
-
-<real_user_info>
-Username: ${platformContent.username}
-Display Name: ${platformContent.displayName}
-Bio: ${platformContent.bio || "No bio available"}
-
-Sample Real Tweets:
-${platformContent.selectedContent
-  .slice(0, 5)
-  .map((tweet, i) => `${i + 1}. ${tweet}`)
-  .join("\n")}
-</real_user_info>
-
-Generate specific improvements to make the AI-generated tweets indistinguishable from real ones.
-Focus on:
-1. Adding specific phrases, expressions, or patterns the real user uses
-2. Adjusting topics to match what they actually tweet about
-3. Capturing their unique voice and personality traits
-4. Adding style guidelines that reflect their writing patterns
-5. Including example posts that showcase their typical content
-
-Be specific and actionable in your improvements.
-
-
-
-    const response = await callLLM<string>(prompt, {
+    const response = await callLLM<z.infer<typeof CharacterImprovementSchema>>(prompt, {
       provider: "anthropic",
       modelSize: "large",
-      maxTokens: 2000,
+      maxTokens: 2500,
       temperature: 0.5,
       apiKey: ANTHROPIC_KEY,
-      maxTimeout: 180000,
+      zodSchema: CharacterImprovementSchema,
+      maxTimeout: 120000,
     })
 
     if (!response) {
-      throw new Error("Failed to generate improvements")
+      throw new Error("Failed to generate Twitter improvements")
     }
 
     return response
   }
 
   protected getQualityEvaluationCriteria(): string {
-    return `- Natural, authentic language that sounds human
-- Engaging content that would get likes/retweets
-- Appropriate length and structure
-- Clear, coherent messaging
-- Avoids spam, promotion, or artificial-sounding language
-- Shows personality and voice
-- Uses appropriate tone and style`
+    return "- Natural, authentic language that sounds human\n" +
+      "- Engaging content that would get likes/retweets\n" +
+      "- Appropriate length and structure\n" +
+      "- Clear, coherent messaging\n" +
+      "- Avoids spam, promotion, or artificial-sounding language\n" +
+      "- Shows personality and voice\n" +
+      "- Uses appropriate tone and style"
   }
 
   protected getContentSeparator(): string {
@@ -1365,47 +1322,46 @@ export class LinkedInTrainingClient extends PlatformTrainingClient {
     character: InferSelectModel<typeof charactersTable>,
     platformContent: PlatformContentType,
   ): Promise<string[]> {
-    const prompt = `You are tasked with generating LinkedIn posts that match the style and voice of ${character.name}.
+    const characterData = JSON.stringify(
+      {
+        name: character.name,
+        bio: character.bio,
+        lore: character.lore,
+        topics: character.topics,
+        adjectives: character.adjectives,
+        style: character.style,
+        postExamples: character.postExamples,
+      },
+      null,
+      2,
+    )
 
-<character>
-${JSON.stringify(
-  {
-    name: character.name,
-    bio: character.bio,
-    lore: character.lore,
-    topics: character.topics,
-    adjectives: character.adjectives,
-    style: character.style,
-    postExamples: character.postExamples,
-  },
-  null,
-  2,
-)}
-</character>
+    const samplePosts = platformContent.selectedContent
+      .slice(0, 10)
+      .map((post, i) => (i + 1) + ". " + post)
+      .join("\n\n")
 
-<target_user>
-Username: ${platformContent.username}
-Display Name: ${platformContent.displayName}
-Bio: ${platformContent.bio || "No bio available"}
-</target_user>
-
-<example_posts>
-${platformContent.selectedContent
-  .slice(0, 10)
-  .map((post, i) => `${i + 1}. ${post}`)
-  .join("\n\n")}
-</example_posts>
-
-Generate 10 LinkedIn posts that could have been written by this user. The posts should:
-1. Match their professional writing style, tone, and voice
-2. Cover similar topics to what they normally post about (industry insights, career advice, personal experiences, etc.)
-3. Use similar language patterns, expressions, and formatting
-4. Be appropriate length for LinkedIn (typically 150-300 words, but can be longer or shorter based on their style)
-5. Include professional insights, storytelling, or thought leadership elements typical of LinkedIn
-6. Feel authentic and natural, maintaining their unique professional voice
-7. Use appropriate LinkedIn formatting (line breaks, emojis if they use them, hashtags if relevant)
-
-Think carefully about what makes their LinkedIn presence unique - their industry focus, communication style, level of formality, use of storytelling, engagement with current events, etc.`
+    const prompt = "You are tasked with generating LinkedIn posts that match the style and voice of " + character.name + ".\n\n" +
+      "<character>\n" +
+      characterData + "\n" +
+      "</character>\n\n" +
+      "<target_user>\n" +
+      "Username: " + platformContent.username + "\n" +
+      "Display Name: " + platformContent.displayName + "\n" +
+      "Bio: " + (platformContent.bio || "No bio available") + "\n" +
+      "</target_user>\n\n" +
+      "<example_posts>\n" +
+      samplePosts + "\n" +
+      "</example_posts>\n\n" +
+      "Generate 10 LinkedIn posts that could have been written by this user. The posts should:\n" +
+      "1. Match their professional writing style, tone, and voice\n" +
+      "2. Cover similar topics to what they normally post about (industry insights, career advice, personal experiences, etc.)\n" +
+      "3. Use similar language patterns, expressions, and formatting\n" +
+      "4. Be appropriate length for LinkedIn (typically 150-300 words, but can be longer or shorter based on their style)\n" +
+      "5. Include professional insights, storytelling, or thought leadership elements typical of LinkedIn\n" +
+      "6. Feel authentic and natural, maintaining their unique professional voice\n" +
+      "7. Use appropriate LinkedIn formatting (line breaks, emojis if they use them, hashtags if relevant)\n\n" +
+      "Think carefully about what makes their LinkedIn presence unique - their industry focus, communication style, level of formality, use of storytelling, engagement with current events, etc."
 
     const response = await callLLM<z.infer<typeof ContentGenerationSchema>>(prompt, {
       provider: "anthropic",
@@ -1442,32 +1398,29 @@ Think carefully about what makes their LinkedIn presence unique - their industry
       ;[mixedContent[i], mixedContent[j]] = [mixedContent[j], mixedContent[i]]
     }
 
-    const prompt = `You are a detective trying to identify which LinkedIn posts are real and which are AI-generated.
-
-<character_info>
-The AI is trying to imitate LinkedIn posts from a user named ${character.name}.
-</character_info>
-
-<mixed_posts>
-${mixedContent.map((item, i) => `${i + 1}. ${item.content}`).join("\n\n---\n\n")}
-</mixed_posts>
-
-For each post, determine if it's REAL (written by the actual user) or GENERATED (written by AI).
-Analyze patterns like:
-- Professional writing style and voice consistency
-- Industry-specific knowledge and insights
-- Natural vs artificial language and storytelling
-- Typical LinkedIn post structure and formatting
-- Unique expressions, phrases, or professional perspectives
-- Authentic personal experiences vs generic content
-- Use of industry jargon, terminology, and current events
-- Engagement patterns (questions, calls to action, etc.)
-
-Be thorough in your analysis and provide confidence scores for each classification.
-
-IMPORTANT: 
-- Confidence scores must be decimal values between 0 and 1 (e.g., 0.85 for 85% confidence, 0.92 for 92% confidence)
-- Overall accuracy must also be a decimal between 0 and 1 (e.g., 0.75 for 75% accuracy)`
+    const mixedPosts = mixedContent.map((item, i) => (i + 1) + ". " + item.content).join("\n\n---\n\n")
+    
+    const prompt = "You are a detective trying to identify which Twitter posts are real and which are AI-generated.\n\n" +
+      "<character_info>\n" +
+      "The AI is trying to imitate Twitter posts from a user named " + character.name + ".\n" +
+      "</character_info>\n\n" +
+      "<mixed_posts>\n" +
+      mixedPosts + "\n" +
+      "</mixed_posts>\n\n" +
+      "For each post, determine if it's REAL (written by the actual user) or GENERATED (written by AI).\n" +
+      "Analyze patterns like:\n" +
+      "- Writing style and voice consistency\n" +
+      "- Topic authenticity and personal interests\n" +
+      "- Natural vs artificial language and expression\n" +
+      "- Typical Twitter post structure and formatting\n" +
+      "- Unique expressions, phrases, or personal perspectives\n" +
+      "- Authentic personal experiences vs generic content\n" +
+      "- Use of specific terminology, slang, and current events\n" +
+      "- Engagement patterns (questions, replies, humor, etc.)\n\n" +
+      "Be thorough in your analysis and provide confidence scores for each classification.\n\n" +
+      "IMPORTANT:\n" +
+      "- Confidence scores must be decimal values between 0 and 1 (e.g., 0.85 for 85% confidence, 0.92 for 92% confidence)\n" +
+      "- Overall accuracy must also be a decimal between 0 and 1 (e.g., 0.75 for 75% accuracy)"
 
     const response = await callLLM<z.infer<typeof ContentClassificationSchema>>(prompt, {
       provider: "anthropic",
@@ -1501,89 +1454,88 @@ IMPORTANT:
     classification: z.infer<typeof ContentClassificationSchema>,
     platformContent: PlatformContentType,
   ): Promise<z.infer<typeof CharacterImprovementSchema>> {
-    const prompt = `You need to improve the AI character to better match the real user's LinkedIn posts.
+    const characterData = JSON.stringify(
+      {
+        name: character.name,
+        bio: character.bio,
+        lore: character.lore,
+        topics: character.topics,
+        adjectives: character.adjectives,
+        style: character.style,
+        postExamples: character.postExamples,
+      },
+      null,
+      2,
+    )
+    
+    const realPatterns = classification.patterns.realContentPatterns.join("\n- ")
+    const generatedPatterns = classification.patterns.generatedContentPatterns.join("\n- ")
+    const suggestions = classification.patterns.suggestions.join("\n- ")
+    
+    const samplePosts = platformContent.selectedContent
+      .slice(0, 5)
+      .map((post, i) => (i + 1) + ". " + post)
+      .join("\n\n---\n\n")
+    
+    const prompt = "You need to improve the AI character to better match the real user's Twitter posts.\n\n" +
+      "<current_character>\n" +
+      characterData + "\n" +
+      "</current_character>\n\n" +
+      "<classification_results>\n" +
+      "Accuracy: " + classification.overallAccuracy + " (The AI wants LOWER accuracy, meaning the detective can't tell the difference)\n\n" +
+      "Real Tweet Patterns:\n" +
+      realPatterns + "\n\n" +
+      "Generated Tweet Patterns:\n" +
+      generatedPatterns + "\n\n" +
+      "Suggestions from Analysis:\n" +
+      suggestions + "\n" +
+      "</classification_results>\n\n" +
+      "<real_user_info>\n" +
+      "Username: " + platformContent.username + "\n" +
+      "Display Name: " + platformContent.displayName + "\n" +
+      "Bio: " + (platformContent.bio || "No bio available") + "\n\n" +
+      "Sample Real Tweets:\n" +
+      samplePosts + "\n" +
+      "</real_user_info>\n\n" +
+      "Generate specific improvements to make the AI-generated Twitter posts indistinguishable from real ones.\n" +
+      "Focus on:\n" +
+      "1. Adding specific phrases, expressions, or patterns the real user uses\n" +
+      "2. Adjusting topics to match their interests and typical conversation topics\n" +
+      "3. Capturing their unique voice and personality\n" +
+      "4. Adding style guidelines that reflect their Twitter writing patterns\n" +
+      "5. Including example tweets that showcase their typical content\n" +
+      "6. Understanding their level of formality, use of humor, and engagement approach\n" +
+      "7. Identifying specific interests, opinions, and perspectives they bring\n\n" +
+      "Be specific and actionable in your improvements, considering Twitter's casual and conversational context."
 
-<current_character>
-${JSON.stringify(
-  {
-    name: character.name,
-    bio: character.bio,
-    lore: character.lore,
-    topics: character.topics,
-    adjectives: character.adjectives,
-    style: character.style,
-    postExamples: character.postExamples,
-  },
-  null,
-  2,
-)}
-</current_character>
-
-<classification_results>
-Accuracy: ${classification.overallAccuracy} (The AI wants LOWER accuracy, meaning the detective can't tell the difference)
-
-Real Post Patterns:
-${classification.patterns.realContentPatterns.join("\n- ")}
-
-Generated Post Patterns:
-${classification.patterns.generatedContentPatterns.join("\n- ")}
-
-Suggestions from Analysis:
-${classification.patterns.suggestions.join("\n- ")}
-</classification_results>
-
-<real_user_info>
-Username: ${platformContent.username}
-Display Name: ${platformContent.displayName}
-Bio: ${platformContent.bio || "No bio available"}
-
-Sample Real Posts:
-${platformContent.selectedContent
-  .slice(0, 5)
-  .map((post, i) => `${i + 1}. ${post}`)
-  .join("\n\n---\n\n")}
-</real_user_info>
-
-Generate specific improvements to make the AI-generated LinkedIn posts indistinguishable from real ones.
-Focus on:
-1. Adding specific professional phrases, expressions, or patterns the real user uses
-2. Adjusting topics to match their industry focus and professional interests
-3. Capturing their unique professional voice and leadership style
-4. Adding style guidelines that reflect their LinkedIn writing patterns
-5. Including example posts that showcase their typical professional content
-6. Understanding their level of formality, use of storytelling, and engagement approach
-7. Identifying industry-specific knowledge and perspectives they bring
-
-Be specific and actionable in your improvements, considering LinkedIn's professional context.`
-
-    const response = await callLLM<z.infer<typeof ContentQualitySchema>>(prompt, {
+    const response = await callLLM<z.infer<typeof CharacterImprovementSchema>>(prompt, {
       provider: "anthropic",
       modelSize: "large",
       maxTokens: 2500,
       temperature: 0.5,
       apiKey: ANTHROPIC_KEY,
-      zodSchema: ContentQualitySchema,
+      zodSchema: CharacterImprovementSchema,
       maxTimeout: 120000,
     })
 
     if (!response) {
-      throw new Error("Failed to generate LinkedIn improvements")
+      throw new Error("Failed to generate Twitter improvements")
     }
 
     return response
   }
 
   protected getQualityEvaluationCriteria(): string {
-    return `- Professional, authentic language that sounds genuinely human
-- Engaging content that would get likes, comments, and shares
-- Appropriate length and professional structure
-- Clear, coherent messaging with valuable insights
-- Avoids generic advice, spam, or artificial-sounding content
-- Shows authentic professional personality and voice
-- Uses appropriate professional tone and industry knowledge
-- Demonstrates thought leadership or valuable perspective
-- Includes relevant professional experiences or insights
-- Shows understanding of LinkedIn's professional context`
+    return "- Professional, authentic language that sounds genuinely human\n" +
+      "- Engaging content that would get likes, comments, and shares\n" +
+      "- Appropriate length and professional structure\n" +
+      "- Clear, coherent messaging with valuable insights\n" +
+      "- Avoids generic advice, spam, or artificial-sounding content\n" +
+      "- Shows authentic professional personality and voice\n" +
+      "- Uses appropriate professional tone and industry knowledge\n" +
+      "- Demonstrates thought leadership or valuable perspective\n" +
+      "- Includes relevant professional experiences or insights\n" +
+      "- Shows understanding of Twitter's casual and conversational context"
   }
 
   protected getContentSeparator(): string {
@@ -1602,7 +1554,7 @@ export function createTrainingClient(platform: "twitter" | "linkedin"): Platform
     case "linkedin":
       return new LinkedInTrainingClient()
     default:
-      throw new Error(`Unsupported platform: ${platform}`)
+      throw new Error("Unsupported platform: " + platform)
   }
 }
 

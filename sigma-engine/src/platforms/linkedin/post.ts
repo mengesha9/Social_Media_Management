@@ -369,11 +369,6 @@ export class LinkedInPostClient {
             type: "interaction",
             content: {
               text: generatedPost,
-              metadata: {
-                postType: "original",
-                postLength: generatedPost.length,
-                characterName: character.name,
-              },
             },
             context: {
               platform: "linkedin",
@@ -397,6 +392,10 @@ export class LinkedInPostClient {
               },
             },
             metadata: {
+              // Basic metadata
+              postType: "original",
+              postLength: generatedPost.length,
+              characterName: character.name,
               // Standard metadata fields following memories.md
               platform: "linkedin",
               memorySystemVersion: "1.0.0",
@@ -410,8 +409,6 @@ export class LinkedInPostClient {
               dayOfWeek: new Date().getDay(),
               
               // Content metadata
-              postType: "original",
-              characterName: character.name,
               generatedAt: new Date().toISOString(),
               selectedTopic: selectedTopic,
               selectedAdjective: selectedAdjective,
@@ -870,11 +867,6 @@ Follow the applicable rules, avoid mentioned patterns, and track which professio
         type: "interaction",
         content: {
           text: `Decided to create LinkedIn post: "${content}"`,
-          metadata: {
-            actionType: "post",
-            postLength: content.length,
-            postBehavior: this.agentSettings.postBehavior,
-          },
         },
         context: {
           platform: "linkedin",
@@ -902,6 +894,10 @@ Follow the applicable rules, avoid mentioned patterns, and track which professio
         userId: this.agentData.userId || undefined,
         importance: 1.0, // Posts are generally important actions
         metadata: {
+          // Basic metadata
+          actionType: "post",
+          postLength: content.length,
+          postBehavior: this.agentSettings.postBehavior,
           // Standard metadata fields following memories.md
           platform: "linkedin",
           memorySystemVersion: "1.0.0",
@@ -915,13 +911,9 @@ Follow the applicable rules, avoid mentioned patterns, and track which professio
           dayOfWeek: new Date().getDay(),
           
           // Content metadata
-          actionType: "post",
           postContent: content,
-          characterName: character?.name,
-          postBehavior: this.agentSettings.postBehavior,
           decisionMade: true,
           executed: false, // Will be updated when post is executed
-          postLength: content.length,
           queuedAt: new Date().toISOString(),
           status: "queued",
           

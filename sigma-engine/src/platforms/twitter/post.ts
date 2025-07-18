@@ -417,11 +417,6 @@ export class TwitterPostClient {
             type: "interaction",
             content: {
               text: `Decided to create post: ${generatedPost}`,
-              metadata: {
-                actionType: "post",
-                postLength: generatedPost.length,
-                postBehavior: this.agentSettings.postBehavior,
-              },
             },
             context: {
               platform: "twitter",

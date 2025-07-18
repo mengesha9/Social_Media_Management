@@ -362,11 +362,6 @@ export class TwitterFetchClient {
         type: "message",
         content: {
           text: tweet.text || "",
-          metadata: {
-            tweetId: tweet.id,
-            authorId: tweet.userId,
-            authorUsername: tweet.username,
-          },
         },
         context: {
           platform: "twitter",
@@ -395,6 +390,10 @@ export class TwitterFetchClient {
         userId: tweet.userId,
         importance: this.calculateTweetImportance(tweet),
         metadata: {
+          // Basic metadata
+          tweetId: tweet.id,
+          authorId: tweet.userId,
+          authorUsername: tweet.username,
           // Standard metadata fields following memories.md
           platform: "twitter",
           memorySystemVersion: "1.0.0",
@@ -411,9 +410,6 @@ export class TwitterFetchClient {
           tweet: tweet,
           processed: false, // Flag to track if interaction client has processed this
           timelineType: timelineType,
-          tweetId: tweet.id,
-          authorId: tweet.userId,
-          authorUsername: tweet.username,
           engagement: {
             likes: tweet.likes || 0,
             retweets: tweet.retweets || 0,
