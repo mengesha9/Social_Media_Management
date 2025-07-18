@@ -693,6 +693,7 @@ app.post("/linkedin/webhook/profile", async (req, res) => {
     `linkedin-webhook-profile-${new Date().getTime()}.json`,
     JSON.stringify(req.body, null, 2),
   )
+})
 
 // Helper function to extract LinkedIn profile URL from webhook data
 function extractLinkedInProfileUrl(data: any): string | null {
@@ -1125,6 +1126,7 @@ app.get("/direct/status/:agentId", async (req, res) => {
       error: "Internal server error",
       message: error instanceof Error ? error.message : "Unknown error",
     })
+  }
 })
 // Stop direct chat session
 app.post("/direct/stop/:agentId", async (req, res) => {
