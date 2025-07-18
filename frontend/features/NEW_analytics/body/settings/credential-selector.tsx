@@ -55,22 +55,24 @@ export default function CredentialSelector() {
             <div
               key={credential.id}
               onClick={() => handleCredentialSelect(credential.id)}
-              className={`${isLoading ? "pointer-events-none opacity-50" : ""} flex w-full items-center gap-6 rounded-md border px-3 py-2 transition-all duration-75 ${isSelected ? "bg-muted pointer-events-none" : "hover:bg-muted bg-background-elevated cursor-pointer"}`}
+              className={`${isLoading ? "pointer-events-none opacity-50" : ""} flex w-full items-start gap-3 rounded-md border px-3 py-3 transition-all duration-75 ${isSelected ? "bg-muted pointer-events-none" : "hover:bg-muted bg-background-elevated cursor-pointer"}`}
             >
               <div
-                className={`${isSelected ? "bg-primary-background border-primary-border" : "bg-muted border-border"} h-3 w-3 rounded-full border`}
+                className={`${isSelected ? "bg-primary-background border-primary-border" : "bg-muted border-border"} mt-1 h-3 w-3 flex-shrink-0 rounded-full border`}
               />
-              <span className="flex items-center gap-1 text-sm">
-                <UserIcon className="size-4" />
-                {dataClient === "twitter" ? `@${credential.data.username}` : credential.data.name}
-              </span>
-              <span className="flex items-center gap-1 text-sm">
-                <MailIcon className="size-4" />
-                {dataClient === "twitter" ? credential.data.email : credential.data.email}
-              </span>
-              {isSelected && (
-                <span className="text-muted-foreground text-sm">(Currently selected)</span>
-              )}
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
+                <span className="flex items-center gap-1 text-sm">
+                  <UserIcon className="size-4 flex-shrink-0" />
+                  {dataClient === "twitter" ? `@${credential.data.username}` : credential.data.name}
+                </span>
+                <span className="flex items-center gap-1 text-sm text-muted-foreground">
+                  <MailIcon className="size-4 flex-shrink-0" />
+                  {dataClient === "twitter" ? credential.data.email : credential.data.email}
+                </span>
+                {isSelected && (
+                  <span className="text-muted-foreground text-xs sm:text-sm">(Currently selected)</span>
+                )}
+              </div>
             </div>
           )
         })}

@@ -8,8 +8,8 @@ export default function AnalyticsErrors() {
   const { isErrorLoading, errors } = useAgentAnalytics()
   
   return (
-    <div className="flex gap-4 pb-4">
-      <div className="flex flex-grow flex-col gap-4 px-4 pt-4">
+    <div className="flex flex-col gap-4 pb-4 lg:flex-row">
+      <div className="order-2 flex flex-grow flex-col gap-4 px-4 pt-4 lg:order-1">
         {isErrorLoading ? (
           <div className="flex w-full items-center justify-center py-12">
             <Loader2Icon className="text-muted-foreground size-10 animate-spin" />
@@ -20,7 +20,9 @@ export default function AnalyticsErrors() {
           <NoErrorsMessage />
         )}
       </div>
-      <ErrorFilters />
+      <div className="order-1 lg:order-2">
+        <ErrorFilters />
+      </div>
     </div>
   )
 }

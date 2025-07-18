@@ -26,9 +26,9 @@ export default function AgentDangerZoneForm() {
 
         <div className="flex flex-col gap-4">
           <div className="border-destructive/30 bg-destructive/5 rounded-lg border p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="bg-destructive/10 text-destructive flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3 sm:items-center">
+                <div className="bg-destructive/10 text-destructive mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full sm:mt-0">
                   <Trash2Icon className="h-4 w-4" />
                 </div>
                 <div>
@@ -41,7 +41,7 @@ export default function AgentDangerZoneForm() {
               </div>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="gap-2">
+                  <Button variant="outline" size="sm" className="mt-2 w-full gap-2 sm:mt-0 sm:w-auto">
                     Delete
                     <ChevronDownIcon className="h-4 w-4" />
                   </Button>
@@ -54,9 +54,9 @@ export default function AgentDangerZoneForm() {
           </div>
 
           <div className="border-destructive/30 bg-destructive/5 rounded-lg border p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="bg-destructive/20 text-destructive flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3 sm:items-center">
+                <div className="bg-destructive/20 text-destructive mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full sm:mt-0">
                   <Trash2Icon className="h-4 w-4" />
                 </div>
                 <div>
@@ -69,7 +69,7 @@ export default function AgentDangerZoneForm() {
               </div>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="gap-2">
+                  <Button variant="outline" size="sm" className="mt-2 w-full gap-2 sm:mt-0 sm:w-auto">
                     Delete
                     <ChevronDownIcon className="h-4 w-4" />
                   </Button>

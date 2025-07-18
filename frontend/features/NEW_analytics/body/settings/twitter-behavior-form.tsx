@@ -93,8 +93,8 @@ export const TwitterAgentBehaviorForm = () => {
   return (
     <Form {...form}>
       <form className="flex flex-col gap-4" onSubmit={form.handleSubmit(onSubmit)}>
-        <div className="grid grid-cols-3 gap-12">
-          <Accordion type="multiple" className="col-span-2 flex h-fit flex-col">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3 md:gap-12">
+          <Accordion type="multiple" className="flex h-fit flex-col md:col-span-2">
             <AgentSettingsItem
               form={form}
               name="postBehavior"
@@ -218,7 +218,7 @@ const AgentSettingsItem = ({
                   <RadioGroup
                     onValueChange={field.onChange}
                     defaultValue={field.value as string}
-                    className="grid grid-cols-3 gap-2"
+                    className="grid grid-cols-1 gap-2 sm:grid-cols-3"
                   >
                     <FormItem className="group">
                       <FormControl>
@@ -264,7 +264,10 @@ const AgentSettingsItem = ({
             name={sliderName}
             render={({ field }) => (
               <FormItem className="mt-2">
-                <FormLabel>Max {sliderLabel} per week</FormLabel>
+                <div className="flex items-center justify-between mb-2">
+                  <FormLabel>Max {sliderLabel}</FormLabel>
+                  <span className="text-muted-foreground text-sm">Per week</span>
+                </div>
                 <FormControl>
                   <Slider
                     min={1}
