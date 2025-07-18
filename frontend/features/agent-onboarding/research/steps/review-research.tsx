@@ -49,7 +49,7 @@ export default function ReviewResearch() {
     } catch (error) {
       toast({
         title: "Error",
-        description: "Something went wrong, please try again later.",
+        description: "Something went wrong, please try again later or contact support.",
         variant: "destructive",
       })
       console.error(error)

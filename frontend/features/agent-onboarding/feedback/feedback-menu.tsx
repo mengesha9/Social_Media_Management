@@ -1,5 +1,4 @@
 "use client"
-
 import React from "react"
 import useFeedback from "./feedback-provider"
 import { ArrowRightIcon, CheckCircle2Icon, MessageSquare, MessagesSquare } from "lucide-react"

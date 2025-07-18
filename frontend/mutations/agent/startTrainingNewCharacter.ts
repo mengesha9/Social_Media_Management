@@ -4,6 +4,7 @@ import { CREATE_NEW_CHARACTER_URL } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { researchFullSchema } from "@/schemas/onboarding/research-schemas"
+import { agentsTable, db, eq } from "@squib/db"
 import { z } from "zod"
 
 export async function startTrainingNewCharacter(
@@ -29,6 +30,13 @@ export async function startTrainingNewCharacter(
     ) {
       return { data: null, error: "You already have a character being trained" }
     }
+
+    await db
+      .update(agentsTable)
+      .set({
+        name: `${parsed.data.name}`,
+      })
+      .where(eq(agentsTable.id, agentId))
 
     // now we are going to kick off the refinement job
     const createCharacterResponse = await fetchWithAuthServer(CREATE_NEW_CHARACTER_URL, {

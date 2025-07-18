@@ -73,7 +73,6 @@ export default function AgentCard({
 
   const handleResumeBuild = () => {
     const step = getResumeStep(agent)
-    const platform = agent.client // Use the agent's client as the platform
 
     // Navigate to the appropriate step with agentId as query parameter
     if (step === "setup") {

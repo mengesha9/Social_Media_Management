@@ -5,7 +5,12 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, createContext, useContext, useCallback } from "react"
 import GenerationCheckClient from "@/features/agent-onboarding/curation/generation-check-client"
 import { fetchDisplayPosts } from "@/actions/onboarding/fetchGeneratedPosts"
-import { InferSelectModel, onboardingTable, postFeedbackDisplayTable } from "@squib/db"
+import {
+  agentClientEnum,
+  InferSelectModel,
+  onboardingTable,
+  postFeedbackDisplayTable,
+} from "@squib/db"
 import {
   feedbackPostSchema,
   feedbackReplySchema,

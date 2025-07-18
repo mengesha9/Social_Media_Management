@@ -28,7 +28,7 @@ export default function FeedbackDialogContent({ agentId }: { agentId: string }) 
     } else {
       toast({
         title: "Refinement complete",
-        description: "You can now continue to the final step.",
+        description: "You have sucessfully build your agent.",
       })
       router.push("/dashboard/overview")
     }
@@ -40,7 +40,7 @@ export default function FeedbackDialogContent({ agentId }: { agentId: string }) 
       <DialogHeader className="mb-4">
         <DialogTitle>Complete Refinement</DialogTitle>
         <DialogDescription>
-          Complete the refinement process and move to the final step.
+          Complete the refinement process and launch your agent.
         </DialogDescription>
       </DialogHeader>
       <DialogFooter>

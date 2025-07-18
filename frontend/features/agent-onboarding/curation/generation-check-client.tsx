@@ -172,7 +172,7 @@ export default function GenerationCheckClient({
   return (
     <main className="min-h-screen px-8 py-4">
       <nav className="mx-auto flex max-w-screen-xl items-center justify-between">
-        <Link href="/" className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2">
+        <Link href="/dashboard/overview" className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2">
           <HoverArrow
             className="text-muted-foreground/50 group-hover/arrow:text-muted-foreground rotate-180"
             overrideGroupName
