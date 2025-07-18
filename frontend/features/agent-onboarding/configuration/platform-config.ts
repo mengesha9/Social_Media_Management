@@ -71,7 +71,7 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         languageEmojiScale: { show: true },
         typicalPostLength: {
           show: true,
-          label: "Typical Tweet Length",
+          label: "Typical Post Length",
           description: "Length in words for your tweets (8-70 words, ~32-280 characters)",
           min: 8,
           max: 70,

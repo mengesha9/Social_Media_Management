@@ -20,6 +20,7 @@ import { toast } from "@/utils/toast"
 import ReviewModal from "./review-modal"
 import { useRouter } from "next/navigation"
 import { getPlatformConfig } from "../../configuration/platform-config"
+import { clearAgentResearchData } from "@/utils/local-storage"
 
 export default function ReviewResearch() {
   const [isTrainingLoading, setIsTrainingLoading] = useState(false)
@@ -45,6 +46,7 @@ export default function ReviewResearch() {
       }
       // Clear research data for this platform/agent when training starts successfully
       clearResearchData()
+      clearAgentResearchData(agentId)
       router.push(`/build-agent/${agentId}/curation`)
     } catch (error) {
       toast({
