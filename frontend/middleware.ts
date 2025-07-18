@@ -62,94 +62,46 @@ export async function middleware(request: NextRequest) {
 
   // if the route is public, allow access
 
-  // if (publicRoutes.includes(request.nextUrl.pathname.split("/")[1] || "")) {
-  //   redirectLog("public route, letting through", request)
+  if (publicRoutes.includes(request.nextUrl.pathname.split("/")[1] || "")) {
+    redirectLog("public route, letting through", request)
 
-  //   return response
-  // }
+    return response
+  }
 
-  // // if it is an api route, allow access only for authenticated users
-  // if (request.nextUrl.pathname.startsWith("/api/")) {
-  //   if (request.nextUrl.pathname.startsWith("/api/get-ip")) {
-  //     fullLog("api route, letting through", request)
-  //     return response
-  //   }
-  //   if (user.data.user === null) {
-  //     redirectLog("api route, user not signed in, returning 401", request)
+  // if it is an api route, allow access only for authenticated users
+  if (request.nextUrl.pathname.startsWith("/api/")) {
+    if (request.nextUrl.pathname.startsWith("/api/get-ip")) {
+      fullLog("api route, letting through", request)
+      return response
+    }
+    if (user.data.user === null) {
+      redirectLog("api route, user not signed in, returning 401", request)
 
-  //     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
-  //   }
-  //   fullLog("api route, letting through", request)
-  //   return response
-  // }
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
+    fullLog("api route, letting through", request)
+    return response
+  }
 
-  // if (user.data.user === null) {
-  //   if (signedOutRoutes.includes(request.nextUrl.pathname)) {
-  //     fullLog("signed out route, letting through", request)
-  //     return response
-  //   }
-  //   redirectLog("signed out route but user signed in, redirecting to sign in", request)
-  //   return NextResponse.redirect(
-  //     new URL("/accounts/sign-in?redirectTo=" + request.url, request.url),
-  //   )
-  // } else {
-  //   if (
-  //     user.data.user?.email?.endsWith("@heysquib.com") &&
-  //     user.data.user?.user_metadata?.we_verified_email === true
-  //   ) {
-  //     fullLog("Admin user, letting through", request)
-  //     return response
-  //   }
+  if (user.data.user === null) {
+    if (signedOutRoutes.includes(request.nextUrl.pathname)) {
+      fullLog("signed out route, letting through", request)
+      return response
+    }
+    redirectLog("signed out route but user signed in, redirecting to sign in", request)
+    return NextResponse.redirect(
+      new URL("/accounts/sign-in?redirectTo=" + request.url, request.url),
+    )
+  } else {
+    if (
+      user.data.user?.email?.endsWith("@heysquib.com") &&
+      user.data.user?.user_metadata?.we_verified_email === true
+    ) {
+      fullLog("Admin user, letting through", request)
+      return response
+    }
 
-  //   const pendingAccess = parseInt(user.data.user.user_metadata.pending_access)
-
-  //   // user is signed in and isnt on a public route, so first, lets check metadata
-  //   // if (pendingAccess === 1) {
-  //   //   if (
-  //   //     !request.nextUrl.pathname.startsWith("/onboarding/research") &&
-  //   //     !request.nextUrl.pathname.startsWith("/build-agent/")
-  //   //   ) {
-  //   //     redirectLog("User has pending access 1, redirecting to research", request)
-  //   //     return NextResponse.redirect(new URL("/onboarding/research", request.url))
-  //   //   } else {
-  //   //     fullLog("User has pending access 1, letting through", request)
-  //   //     return response
-  //   //   }
-  //   // }
-  //   // if (pendingAccess === 2) {
-  //   //   if (
-  //   //     !request.nextUrl.pathname.startsWith("/onboarding/curation") &&
-  //   //     !request.nextUrl.pathname.startsWith("/build-agent/")
-  //   //   ) {
-  //   //     redirectLog("User has pending access 2, redirecting to curation", request)
-  //   //     return NextResponse.redirect(new URL("/onboarding/curation", request.url))
-  //   //   } else {
-  //   //     fullLog("User has pending access 2, letting through", request)
-  //   //     return response
-  //   //   }
-  //   // }
-  //   // if (pendingAccess === 3) {
-  //   //   if (
-  //   //     !request.nextUrl.pathname.startsWith("/onboarding/configure") &&
-  //   //     !request.nextUrl.pathname.startsWith("/build-agent/")
-  //   //   ) {
-  //   //     redirectLog("User has pending access 3, redirecting to configure", request)
-  //   //     return NextResponse.redirect(new URL("/onboarding/configure", request.url))
-  //   //   } else {
-  //   //     fullLog("User has pending access 3, letting through", request)
-  //   //     return response
-  //   //   }
-  //   // }
-  //   // if (pendingAccess === 4) {
-  //   //   if (!request.nextUrl.pathname.startsWith("/dashboard")) {
-  //   //     redirectLog("User has pending access 4, redirecting to dashboard", request)
-  //   //     return NextResponse.redirect(new URL("/dashboard/overview", request.url))
-  //   //   } else {
-  //   //     fullLog("User has pending access 4, letting through", request)
-  //   //     return response
-  //   //   }
-  //   // }
-  // }
+  }
   fullLog("Base case, letting through", request)
   return response
 }
