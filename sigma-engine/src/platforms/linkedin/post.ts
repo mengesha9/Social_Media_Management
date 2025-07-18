@@ -13,13 +13,7 @@ import {
 import { draftLinkedInPost, sendLinkedInTextPost } from "./utils"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { ContextManager } from "../../memory/context"
-import { Memory } from "../../memory/types"
 import { BaseMemoryContext } from "../../memory/context-types"
-import {
-  createLinkedInPostMetadata,
-  updateMetadataOnExecution,
-  extractMemoryContextMetrics,
-} from "../../memory/metadata-utils"
 import callLLM from "@squib/llm"
 import z from "zod"
 import { ANTHROPIC_KEY, agentManager } from "../../index"

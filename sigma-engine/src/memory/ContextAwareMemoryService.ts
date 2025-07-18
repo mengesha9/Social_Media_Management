@@ -8,10 +8,7 @@ import {
   StructuredMemoryContext,
   MemoryContextRequest,
   MemoryContextResponse,
-  MemorySearchQueries,
   DEFAULT_MEMORY_CONFIGS,
-  PlatformType,
-  ActionType,
 } from "./context-types"
 import { TemporalLearningService } from "./TemporalLearningService"
 
