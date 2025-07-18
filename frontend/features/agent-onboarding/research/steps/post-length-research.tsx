@@ -80,7 +80,7 @@ export default function PostLengthResearch({
           >
             <div className="space-y-6 lg:space-y-8">
               <SliderInputWithPreview
-                label="How long should your persona's posts be?"
+                label="How long should your Persona's posts be?"
                 name="typicalPostLength"
                 form={form}
                 platform={platform}
@@ -491,7 +491,7 @@ const SliderInputWithPreview = ({
                   }
                 }}
                 minStepsBetweenThumbs={10}
-                className="touch-manipulation [&_[role=slider]]:h-5 [&_[role=slider]]:w-5 sm:[&_[role=slider]]:h-4 sm:[&_[role=slider]]:w-4"
+                // className="touch-manipulation [&_[role=slider]]:h-5 [&_[role=slider]]:w-5 sm:[&_[role=slider]]:h-4 sm:[&_[role=slider]]:w-4"
               />
             </div>
             <FormMessage />
