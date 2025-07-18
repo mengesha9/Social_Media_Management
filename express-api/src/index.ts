@@ -7,6 +7,7 @@ import analyticsRouter from "./analytics/analytics-router"
 import stripeRouter from "./stripe/stripe-router"
 import crmRouter from "./crm/crm-router"
 import calRouter from "./crm/cal/cal-router"
+import welcomeRouter from "./routes/welcome"
 import os from "os"
 
 config({
@@ -85,6 +86,7 @@ app.use("/analytics", analyticsRouter)
 app.use("/stripe", stripeRouter)
 app.use("/crm", crmRouter)
 app.use("/cal", calRouter)
+app.use("/welcome", welcomeRouter)
 
 // Error handling middleware
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {

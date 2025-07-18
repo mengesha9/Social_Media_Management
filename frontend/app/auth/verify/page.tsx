@@ -2,48 +2,44 @@
  * Email Verification Page
  *
  * This page handles the email verification process after a user clicks the verification link.
- * It verifies the token from the URL against the user's ID and provides appropriate feedback.
+ * It displays the result of the verification that was performed by the API route handler.
  */
 
 import { buttonVariants } from "@/components/ui/button"
-import { db, eq, usersTable } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
 import { CheckIcon, X } from "lucide-react"
 import Link from "next/link"
+import { redirect } from "next/navigation"
 
 export default async function page({
   searchParams,
 }: {
-  searchParams: Promise<{ token: string }>
+  searchParams: Promise<{ token?: string; success?: string; already?: string; error?: string }>
 }) {
-  // type was given, but not sure why its here so I removed it
-  const { token } = await searchParams
+  const params = await searchParams
+  
+  // If there's a token, redirect to the API route to process it
+  if (params.token) {
+    redirect(`/api/auth/verify?token=${params.token}`)
+  }
+
+  // Check if user is already signed in
   const supabase = await createClient()
-  const { data, error } = await supabase.auth.getUser()
-  if (error || !data.user) {
-    return <VerifyEmailFailed />
+  const { data: { user } } = await supabase.auth.getUser()
+
+  // Handle the result from the API route
+  if (params.success === "true") {
+    // If user is signed in and verification successful, redirect to dashboard
+    if (user) {
+      redirect("/dashboard/overview")
+    }
+    return <VerifyEmailSuccess alreadyVerified={params.already === "true"} />
   }
 
-  if (token !== data.user.id) {
-    return <VerifyEmailFailed />
-  }
+  return <VerifyEmailFailed error={params.error} />
+}
 
-  // we need to update our database that the users email is verified
-  try {
-    await db
-      .update(usersTable)
-      .set({ emailVerified: true })
-      .where(eq(usersTable.id, data.user.id))
-    await supabase.auth.updateUser({
-      data: {
-        we_verified_email: true,
-      },
-    })
-  } catch (_error) {
-    console.error("Exception during email verification:", _error)
-    return <VerifyEmailFailed />
-  }
-
+function VerifyEmailSuccess({ alreadyVerified }: { alreadyVerified: boolean }) {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-4">
       <div className="bg-background w-full max-w-md rounded-lg border p-8 shadow-md">
@@ -55,7 +51,10 @@ export default async function page({
             <CheckIcon className="h-6 w-6 text-green-600 dark:text-green-300" />
           </div>
           <p className="text-muted-foreground mb-4">
-            Your email has been successfully verified!
+            {alreadyVerified 
+              ? "Your email was already verified!" 
+              : "Your email has been successfully verified!"
+            }
           </p>
           <Link
             className={`${buttonVariants({ variant: "primary" })} mt-4 w-full`}
@@ -64,14 +63,22 @@ export default async function page({
             Go to Dashboard
           </Link>
         </div>
-
-        {/* <VerifyContent token={token} type={type} /> */}
       </div>
     </div>
   )
 }
 
-function VerifyEmailFailed() {
+function VerifyEmailFailed({ error }: { error?: string }) {
+  const errorMessages: Record<string, string> = {
+    "no-token": "No verification token provided.",
+    "invalid-token": "The verification link is invalid or expired.",
+    "failed": "Failed to verify email. Please try again.",
+  }
+
+  const errorMessage = error && errorMessages[error] 
+    ? errorMessages[error] 
+    : "Failed to verify email. The verification link may be invalid or expired."
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center p-4">
       <div className="bg-background w-full max-w-md rounded-lg border p-8 shadow-md">
@@ -82,10 +89,24 @@ function VerifyEmailFailed() {
           <div className="bg-destructive-background border-destructive-border mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border">
             <X className="text-destructive h-6 w-6" />
           </div>
-          <p className="text-muted-foreground mb-4">Failed to verify email</p>
+          <p className="text-muted-foreground mb-4">
+            {errorMessage}
+          </p>
+          <div className="space-y-2">
+            <Link
+              className={`${buttonVariants({ variant: "primary" })} w-full`}
+              href="/accounts/sign-in"
+            >
+              Sign In
+            </Link>
+            <Link
+              className={`${buttonVariants({ variant: "outline" })} w-full`}
+              href="/accounts/sign-up"
+            >
+              Create New Account
+            </Link>
+          </div>
         </div>
-
-        {/* <VerifyContent token={token} type={type} /> */}
       </div>
     </div>
   )
