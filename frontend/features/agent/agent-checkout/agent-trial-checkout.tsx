@@ -17,7 +17,7 @@ interface AgentTrialCheckoutProps {
 export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
   const [isLoading, setIsLoading] = useState<"standard" | "pro" | "agency" | null>(null)
   const [selectedPlan, setSelectedPlan] = useState<"standard" | "pro" | "agency">("pro")
-  const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("yearly")
+  const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly")
 
   const handleTrialCheckout = async (planType: "standard" | "pro") => {
     try {
