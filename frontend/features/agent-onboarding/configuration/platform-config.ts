@@ -312,13 +312,7 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         },
         languageEmojiScale: { show: false },
         typicalPostLength: {
-          show: false, // Shown in dedicated step for LinkedIn, hidden from voice form via step separation
-          label: "Typical Post Length",
-          description:
-            "Preferred length for your LinkedIn posts (50-300 words, ~200-1200 characters). LinkedIn supports much longer content than Twitter.",
-          min: 50,
-          max: 300,
-          step: 10,
+          show: false,
         },
         typicalReplyLength: { show: false },
         commentStyle: {

@@ -71,8 +71,8 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
   languageConcisionScale: 50,
   languageComplexityScale: 50,
   languageEmojiScale: 50,
-  typicalPostLength: [150, 400] as [number, number],
-  typicalReplyLength: [50, 200] as [number, number],
+  typicalPostLength: [15, 50] as [number, number],
+  typicalReplyLength: [10, 30] as [number, number],
   additionalVoiceInfo: "",
 
   // LinkedIn-specific voice fields
@@ -154,9 +154,10 @@ const formObjectFromOnboardingData = (
     languageConcisionScale: onboardingData?.languageConcisionScale || 50,
     languageComplexityScale: onboardingData?.languageComplexityScale || 50,
     languageEmojiScale: onboardingData?.languageEmojiScale || 50,
-    typicalPostLength: onboardingData?.typicalPostLength || [150, 400],
+    typicalPostLength:
+      onboardingData?.typicalPostLength || (platform === "linkedin" ? [150, 300] : [15, 50]),
     ...(platform === "twitter" && {
-      typicalReplyLength: onboardingData?.typicalReplyLength || [50, 200],
+      typicalReplyLength: onboardingData?.typicalReplyLength || [10, 30],
     }),
     additionalVoiceInfo: onboardingData?.additionalVoiceInfo || "",
 
@@ -229,7 +230,7 @@ export function ResearchProvider({
   // Platform-specific default values
   const platformDefaults = {
     typicalPostLength: agent.client === "linkedin" ? [150, 300] : [15, 50],
-    ...(agent.client === "twitter" && { typicalReplyLength: [15, 50] }),
+    ...(agent.client === "twitter" && { typicalReplyLength: [10, 30] }),
   }
   const [fullFormData, setFullFormData] =
     useState<z.infer<typeof researchLocalStorageSchema>>(baseDefaultValues)

@@ -58,12 +58,14 @@ export const researchLocalStorageSchema = z.object({
   serviceDescription: z.string().max(400, "Service description must be less than 400 characters"),
   location: z.string().max(100, "Location must be less than 100 characters"),
   industry: z.string().max(100, "Industry must be less than 100 characters"),
-  
+
   // LinkedIn-specific professional fields
   professionalTitle: z.string().max(200, "Professional title must be less than 200 characters"),
-  companyOrOrganization: z.string().max(200, "Company or organization must be less than 200 characters"),
+  companyOrOrganization: z
+    .string()
+    .max(200, "Company or organization must be less than 200 characters"),
   yearsOfExperience: z.string().max(100, "Years of experience must be less than 100 characters"),
-  
+
   overallGoals: z.array(
     z.enum(researchGoalsCheckboxItems.map((item) => item.value) as [string, ...string[]]),
   ),
@@ -80,8 +82,12 @@ export const researchLocalStorageSchema = z.object({
   additionalGoals: z.string().max(400, "Additional goals must be less than 400 characters"),
 
   // LinkedIn-specific goals fields
-  thoughtLeadershipFocus: z.string().max(400, "Thought leadership focus must be less than 400 characters"),
-  professionalObjectives: z.string().max(400, "Professional objectives must be less than 400 characters"),
+  thoughtLeadershipFocus: z
+    .string()
+    .max(400, "Thought leadership focus must be less than 400 characters"),
+  professionalObjectives: z
+    .string()
+    .max(400, "Professional objectives must be less than 400 characters"),
   contentStrategy: z.string().max(400, "Content strategy must be less than 400 characters"),
 
   phrases: z.array(phraseSchema),
@@ -101,11 +107,11 @@ export const researchLocalStorageSchema = z.object({
   languageEmojiScale: z.number().min(0).max(100), // 0 = no emojis, 100 = emoji-heavy
 
   typicalPostLength: z
-    .array(z.number().min(50).max(600))
+    .array(z.number().min(8).max(600))
     .length(2, "Must provide a min and max post length")
     .refine(([min, max]) => min < max, "Minimum post length must be less than maximum"),
   typicalReplyLength: z
-    .array(z.number().min(1).max(3000))
+    .array(z.number().min(8).max(500))
     .length(2, "Must provide a min and max reply length")
     .refine(([min, max]) => min < max, "Minimum reply length must be less than maximum")
     .optional(),
@@ -113,10 +119,16 @@ export const researchLocalStorageSchema = z.object({
   additionalVoiceInfo: z
     .string()
     .max(400, "Additional voice info must be less than 400 characters"),
-    
+
   // LinkedIn-specific voice fields (optional)
-  communicationApproach: z.string().max(400, "Communication approach must be less than 400 characters").optional(),
-  professionalTone: z.string().max(400, "Professional tone must be less than 400 characters").optional(),
+  communicationApproach: z
+    .string()
+    .max(400, "Communication approach must be less than 400 characters")
+    .optional(),
+  professionalTone: z
+    .string()
+    .max(400, "Professional tone must be less than 400 characters")
+    .optional(),
   contentTypes: z.string().max(400, "Content types must be less than 400 characters").optional(),
 
   // references
@@ -154,7 +166,7 @@ export const researchLocalStorageSchema = z.object({
   additionalReferencesInfo: z
     .string()
     .max(400, "Additional references info must be less than 400 characters"),
-  
+
   // LinkedIn-specific reference fields
   linkedinInfluencers: z.string().max(400, "LinkedIn influencers must be less than 400 characters"),
   peopleToEmulate: z.string().max(400, "People to emulate must be less than 400 characters"),
@@ -174,10 +186,12 @@ export const researchBasicInformationSchema = z.object({
 
   location: z.string().max(100, "Location must be less than 100 characters"),
   industry: z.string().max(100, "Industry must be less than 100 characters"),
-  
+
   // LinkedIn-specific professional fields
   professionalTitle: z.string().max(200, "Professional title must be less than 200 characters"),
-  companyOrOrganization: z.string().max(200, "Company or organization must be less than 200 characters"),
+  companyOrOrganization: z
+    .string()
+    .max(200, "Company or organization must be less than 200 characters"),
   yearsOfExperience: z.string().max(100, "Years of experience must be less than 100 characters"),
 })
 
@@ -195,10 +209,14 @@ export const researchGoalsSchema = z.object({
     .string()
     .max(400, "Brand awareness features must be less than 400 characters"),
   additionalGoals: z.string().max(400, "Additional goals must be less than 400 characters"),
-  
+
   // LinkedIn-specific goals fields
-  thoughtLeadershipFocus: z.string().max(400, "Thought leadership focus must be less than 400 characters"),
-  professionalObjectives: z.string().max(400, "Professional objectives must be less than 400 characters"),
+  thoughtLeadershipFocus: z
+    .string()
+    .max(400, "Thought leadership focus must be less than 400 characters"),
+  professionalObjectives: z
+    .string()
+    .max(400, "Professional objectives must be less than 400 characters"),
   contentStrategy: z.string().max(400, "Content strategy must be less than 400 characters"),
 })
 
@@ -221,28 +239,34 @@ const baseVoiceSchema = z.object({
   languageEmojiScale: z.number().min(0).max(100), // 0 = no emojis, 100 = emoji-heavy
 
   typicalPostLength: z
-    .array(z.number().min(1).max(3000))
+    .array(z.number().min(8).max(600))
     .length(2, "Must provide a min and max post length")
     .refine(([min, max]) => min < max, "Minimum post length must be less than maximum"),
   typicalReplyLength: z
-    .array(z.number().min(1).max(500))
+    .array(z.number().min(8).max(500))
     .length(2, "Must provide a min and max reply length")
     .refine(([min, max]) => min < max, "Minimum reply length must be less than maximum"),
 
   additionalVoiceInfo: z
     .string()
     .max(400, "Additional voice info must be less than 400 characters"),
-    
+
   // LinkedIn-specific voice fields (optional)
-  communicationApproach: z.string().max(400, "Communication approach must be less than 400 characters").optional(),
-  professionalTone: z.string().max(400, "Professional tone must be less than 400 characters").optional(),
+  communicationApproach: z
+    .string()
+    .max(400, "Communication approach must be less than 400 characters")
+    .optional(),
+  professionalTone: z
+    .string()
+    .max(400, "Professional tone must be less than 400 characters")
+    .optional(),
   contentTypes: z.string().max(400, "Content types must be less than 400 characters").optional(),
 })
 
 // Twitter-specific voice schema (includes reply length)
 const twitterVoiceSchema = baseVoiceSchema.extend({
   typicalReplyLength: z
-    .array(z.number().min(1).max(3000))
+    .array(z.number().min(8).max(500))
     .length(2, "Must provide a min and max reply length")
     .refine(([min, max]) => min < max, "Minimum reply length must be less than maximum")
     .optional(),
@@ -285,7 +309,7 @@ export const researchReferencesSchema = z.object({
   additionalReferencesInfo: z
     .string()
     .max(400, "Additional references info must be less than 400 characters"),
-  
+
   // LinkedIn-specific fields
   linkedinInfluencers: z.string().max(400, "LinkedIn influencers must be less than 400 characters"),
   peopleToEmulate: z.string().max(400, "People to emulate must be less than 400 characters"),
