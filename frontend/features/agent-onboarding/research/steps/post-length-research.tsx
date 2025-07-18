@@ -491,7 +491,6 @@ const SliderInputWithPreview = ({
                   }
                 }}
                 minStepsBetweenThumbs={10}
-                // className="touch-manipulation [&_[role=slider]]:h-5 [&_[role=slider]]:w-5 sm:[&_[role=slider]]:h-4 sm:[&_[role=slider]]:w-4"
               />
             </div>
             <FormMessage />
