@@ -126,6 +126,12 @@ export function zodToXML(schema: z.ZodTypeAny): string {
 
       case "ZodEffects":
         return generateXMLStructure(schema._def.schema, elementName, indent)
+      case "ZodDefault":
+        // Handle default values by using the inner type
+        return (
+          `${spaces}<!-- ${elementName} has default value -->\n` +
+          generateXMLStructure(schema._def.innerType, elementName, indent)
+        )
 
       default:
         return `${spaces}<${elementName}>unknown_${zodType}</${elementName}>`
