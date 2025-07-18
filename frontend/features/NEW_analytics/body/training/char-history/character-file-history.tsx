@@ -7,7 +7,7 @@ import FileGraph from "./graph/file-graph"
 export default function CharacterFileHistory() {
   // const [currentView, setCurrentView] = useState<"graph" | "list">("graph")
   return (
-    <div className="rounded-lg border">
+    <div className="rounded-lg border h-[700px] flex flex-col">
       <div className="border-b p-4">
         <div className="flex items-center justify-between">
           <div className="flex flex-col">
@@ -34,7 +34,9 @@ export default function CharacterFileHistory() {
           </div> */}
         </div>
       </div>
-      <FileGraph />
+      <div className="flex-1 overflow-hidden">
+        <FileGraph />
+      </div>
     </div>
   )
 }

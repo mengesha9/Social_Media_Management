@@ -1,0 +1,474 @@
+import logger from "@squib/logger"
+import { SigmaRuntime } from "../../core/SigmaRuntime"
+import { FullAgent } from "../../types/agent"
+import { MemoryAdapter } from "../../memory/MemoryAdapter"
+import { charactersTable, InferSelectModel } from "@squib/db"
+import callLLM from "@squib/llm"
+import { getSupabase } from "../../utils/getSupabase"
+import { z } from "zod"
+import { RealtimeChannel } from "@supabase/supabase-js"
+
+interface DirectChatMessage {
+  id: string
+  text: string
+  sender: "user" | "agent"
+  timestamp: Date
+  metadata?: Record<string, any>
+}
+
+interface DirectChatSession {
+  sessionId: string
+  agentId: string
+  userId: string
+  messages: DirectChatMessage[]
+  startedAt: Date
+  lastActivity: Date
+}
+
+interface MemorySearchResult {
+  type: "memory_search"
+  query: string
+  memories: Array<{
+    id: string
+    type: string
+    text: string
+    importance: number
+    createdAt: Date
+    similarity?: number
+  }>
+  summary: string
+}
+
+interface TextChatResult {
+  type: "text_chat"
+  response: string
+  reasoning: string
+  memoryContext: string[]
+}
+
+// Zod schemas for LLM responses
+const textChatSchema = z.object({
+  response: z.string(),
+  reasoning: z.string(),
+  memoryContext: z.array(z.string()).default([]),
+})
+
+const memorySearchSchema = z.object({
+  summary: z.string(),
+  relevantMemories: z.array(z.string()).default([]),
+})
+
+export class DirectClient {
+  private agentData: FullAgent
+  private runtime: SigmaRuntime
+  private memoryAdapter: MemoryAdapter
+  private supabase: ReturnType<typeof getSupabase>
+  private channel: RealtimeChannel | null = null
+  private session: DirectChatSession | null = null
+  private isRunning: boolean = false
+
+  constructor(agentData: FullAgent, runtime: SigmaRuntime) {
+    this.agentData = agentData
+    this.runtime = runtime
+    this.memoryAdapter = new MemoryAdapter()
+    this.supabase = getSupabase()
+  }
+
+  async start(userId: string): Promise<void> {
+    if (this.isRunning) {
+      logger.warn(`DirectClient for agent ${this.agentData.id} is already running`)
+      return
+    }
+
+    try {
+      logger.info(`Starting DirectClient for agent ${this.agentData.id}`)
+
+      // Create session
+      this.session = {
+        sessionId: `direct-${this.agentData.id}-${Date.now()}`,
+        agentId: this.agentData.id,
+        userId,
+        messages: [],
+        startedAt: new Date(),
+        lastActivity: new Date(),
+      }
+
+      // Set up Supabase realtime channel
+      const channelName = `${this.agentData.id}-realtime-chat`
+      this.channel = this.supabase.channel(channelName)
+
+      // Listen for messages from user
+      this.channel.on("broadcast", { event: "user_message" }, (payload) => {
+        this.handleUserMessage(payload.payload)
+      })
+
+      // Listen for tool calls
+      this.channel.on("broadcast", { event: "tool_call" }, (payload) => {
+        this.handleToolCall(payload.payload)
+      })
+
+      // Subscribe to channel
+      await new Promise<void>((resolve, reject) => {
+        this.channel?.subscribe((status) => {
+          if (status === "SUBSCRIBED") {
+            logger.info(`DirectClient subscribed to channel ${channelName}`)
+            resolve()
+          } else if (status === "CLOSED" || status === "CHANNEL_ERROR") {
+            reject(new Error(`Failed to subscribe to channel: ${status}`))
+          }
+        })
+      })
+
+      this.isRunning = true
+
+      // Send initial greeting
+      await this.sendAgentMessage(
+        `Hello! I'm ${this.agentData.name}. I'm here to chat with you and can tell you about my memories, posts, and experiences. What would you like to know?`,
+      )
+
+      logger.info(`DirectClient started for agent ${this.agentData.id}`)
+    } catch (error) {
+      logger.error(`Failed to start DirectClient for agent ${this.agentData.id}:`, error)
+      throw error
+    }
+  }
+
+  async stop(): Promise<void> {
+    if (!this.isRunning) {
+      return
+    }
+
+    try {
+      logger.info(`Stopping DirectClient for agent ${this.agentData.id}`)
+
+      // Unsubscribe from channel
+      if (this.channel) {
+        await this.channel.unsubscribe()
+        this.channel = null
+      }
+
+      // Clear session
+      this.session = null
+      this.isRunning = false
+
+      logger.info(`DirectClient stopped for agent ${this.agentData.id}`)
+    } catch (error) {
+      logger.error(`Error stopping DirectClient for agent ${this.agentData.id}:`, error)
+      throw error
+    }
+  }
+
+  isClientRunning(): boolean {
+    return this.isRunning
+  }
+
+  getSession(): DirectChatSession | null {
+    return this.session
+  }
+
+  private async handleUserMessage(payload: any): Promise<void> {
+    if (!this.session) {
+      logger.warn("No session active, ignoring user message")
+      return
+    }
+
+    try {
+      const { text, messageId } = payload
+      if (!text || !messageId) {
+        logger.warn("Invalid user message payload")
+        return
+      }
+
+      // Add user message to session
+      const userMessage: DirectChatMessage = {
+        id: messageId,
+        text,
+        sender: "user",
+        timestamp: new Date(),
+      }
+      this.session.messages.push(userMessage)
+      this.session.lastActivity = new Date()
+
+      // Process message and generate response
+      const response = await this.generateResponse(text)
+      await this.sendAgentMessage(response.response, response.reasoning, response.memoryContext)
+    } catch (error) {
+      logger.error("Error handling user message:", error)
+      await this.sendAgentMessage(
+        "I'm sorry, I encountered an error processing your message. Please try again.",
+      )
+    }
+  }
+
+  private async handleToolCall(payload: any): Promise<void> {
+    if (!this.session) {
+      logger.warn("No session active, ignoring tool call")
+      return
+    }
+
+    try {
+      const { toolName, query, messageId } = payload
+      if (!toolName || !query || !messageId) {
+        logger.warn("Invalid tool call payload")
+        return
+      }
+
+      let result: any = null
+
+      switch (toolName) {
+        case "memory_search":
+          result = await this.searchMemories(query)
+          break
+        default:
+          logger.warn(`Unknown tool: ${toolName}`)
+          await this.sendAgentMessage("I don't know how to use that tool yet.")
+          return
+      }
+
+      // Send result back to user
+      await this.sendToolResult(result, messageId)
+    } catch (error) {
+      logger.error("Error handling tool call:", error)
+      await this.sendAgentMessage(
+        "I'm sorry, I encountered an error with that request. Please try again.",
+      )
+    }
+  }
+
+  private async generateResponse(userMessage: string): Promise<TextChatResult> {
+    try {
+      const character = this.agentData.character
+      if (!character) {
+        throw new Error("No character data available")
+      }
+
+      // Get relevant memories for context
+      const recentMemories = await this.memoryAdapter.searchMemories({
+        agentId: this.agentData.id,
+        query: userMessage,
+        limit: 5,
+        orderBy: "relevance",
+      })
+
+      // Get recent conversation context
+      const recentMessages = this.session?.messages.slice(-10) || []
+
+      // Build prompt for response generation
+      const prompt = this.buildResponsePrompt(
+        character,
+        userMessage,
+        recentMessages,
+        recentMemories.memories,
+      )
+
+      // Generate response using LLM
+      const response = await callLLM<z.infer<typeof textChatSchema>>(prompt, {
+        apiKey: process.env.ANTHROPIC_API_KEY!,
+        provider: "anthropic",
+        modelSize: "large",
+        maxTokens: 4000,
+        temperature: 0.7,
+        zodSchema: textChatSchema,
+      })
+
+      if (!response || !response.response) {
+        throw new Error("Invalid response from LLM")
+      }
+
+      return {
+        type: "text_chat",
+        response: response.response,
+        reasoning: response.reasoning,
+        memoryContext: response.memoryContext,
+      }
+    } catch (error) {
+      logger.error("Error generating response:", error)
+      return {
+        type: "text_chat",
+        response:
+          "I'm sorry, I'm having trouble generating a response right now. Please try again.",
+        reasoning: "Error occurred during response generation",
+        memoryContext: [],
+      }
+    }
+  }
+
+  private async searchMemories(query: string): Promise<MemorySearchResult> {
+    try {
+      // Search memories using the memory adapter
+      const searchResults = await this.memoryAdapter.searchMemories({
+        agentId: this.agentData.id,
+        query,
+        limit: 10,
+        orderBy: "relevance",
+      })
+
+      // Format memories for response
+      const memories = searchResults.memories.map((memory) => ({
+        id: memory.id,
+        type: memory.type,
+        text: memory.content.text,
+        importance: memory.importance,
+        createdAt: memory.createdAt,
+        similarity: memory.similarity,
+      }))
+
+      // Generate summary using LLM
+      const summaryPrompt = this.buildMemorySearchSummaryPrompt(query, memories)
+      const summaryResponse = await callLLM<z.infer<typeof memorySearchSchema>>(summaryPrompt, {
+        apiKey: process.env.ANTHROPIC_API_KEY!,
+        provider: "anthropic",
+        modelSize: "large",
+        maxTokens: 2000,
+        temperature: 0.3,
+        zodSchema: memorySearchSchema,
+      })
+
+      return {
+        type: "memory_search",
+        query,
+        memories,
+        summary: summaryResponse?.summary || "Here are the relevant memories I found.",
+      }
+    } catch (error) {
+      logger.error("Error searching memories:", error)
+      return {
+        type: "memory_search",
+        query,
+        memories: [],
+        summary: "I'm sorry, I encountered an error searching my memories. Please try again.",
+      }
+    }
+  }
+
+  private buildResponsePrompt(
+    character: InferSelectModel<typeof charactersTable>,
+    userMessage: string,
+    recentMessages: DirectChatMessage[],
+    relevantMemories: any[],
+  ): string {
+    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
+    const loreText = character.lore?.join(" ") || ""
+    const styleAll = character.style?.all?.join(", ") || ""
+    const styleChat = character.style?.chat?.join(", ") || ""
+
+    const conversationContext = recentMessages.map((msg) => `${msg.sender}: ${msg.text}`).join("\n")
+
+    const memoryContext =
+      relevantMemories.length > 0
+        ? relevantMemories.map((m) => `- ${m.content.text} (${m.type})`).join("\n")
+        : "No relevant memories found"
+
+    return `You are ${character.name}, having a direct conversation with a user.
+
+<character>
+<name>${character.name}</name>
+<bio>${bioText}</bio>
+<lore>${loreText}</lore>
+<style_all>${styleAll}</style_all>
+<style_chat>${styleChat}</style_chat>
+</character>
+
+<conversation_context>
+${conversationContext}
+</conversation_context>
+
+<relevant_memories>
+${memoryContext}
+</relevant_memories>
+
+<current_message>
+User: ${userMessage}
+</current_message>
+
+<instructions>
+- Respond as ${character.name} in a natural, conversational way
+- Use your character's personality, knowledge, and style
+- Reference relevant memories when appropriate
+- Be helpful and engaging
+- Keep responses conversational and not too long
+- If asked about your memories, experiences, or past activities, use the memory search tool instead of guessing
+</instructions>
+
+Respond with your reply, reasoning for the response, and any memory contexts you referenced.`
+  }
+
+  private buildMemorySearchSummaryPrompt(query: string, memories: any[]): string {
+    const memoryList =
+      memories.length > 0
+        ? memories.map((m) => `- ${m.text} (${m.type}, importance: ${m.importance})`).join("\n")
+        : "No memories found"
+
+    return `You are summarizing memory search results for a user query.
+
+<query>${query}</query>
+
+<memories>
+${memoryList}
+</memories>
+
+<instructions>
+- Provide a helpful summary of what was found
+- Explain the relevance to the user's query
+- If no memories were found, explain that politely
+- Keep the summary concise but informative
+</instructions>
+
+Provide a summary of the search results and list the most relevant memory IDs if any.`
+  }
+
+  private async sendAgentMessage(
+    text: string,
+    reasoning?: string,
+    memoryContext?: string[],
+  ): Promise<void> {
+    if (!this.session || !this.channel) {
+      logger.warn("No active session or channel, cannot send message")
+      return
+    }
+
+    const message: DirectChatMessage = {
+      id: `agent-${Date.now()}-${Math.random().toString(36).substring(2)}`,
+      text,
+      sender: "agent",
+      timestamp: new Date(),
+      metadata: {
+        reasoning,
+        memoryContext,
+      },
+    }
+
+    // Add to session
+    this.session.messages.push(message)
+    this.session.lastActivity = new Date()
+
+    // Send via Supabase realtime
+    await this.channel.send({
+      type: "broadcast",
+      event: "agent_message",
+      payload: {
+        messageId: message.id,
+        text: message.text,
+        timestamp: message.timestamp.toISOString(),
+        metadata: message.metadata,
+      },
+    })
+  }
+
+  private async sendToolResult(result: any, messageId: string): Promise<void> {
+    if (!this.channel) {
+      logger.warn("No active channel, cannot send tool result")
+      return
+    }
+
+    await this.channel.send({
+      type: "broadcast",
+      event: "tool_result",
+      payload: {
+        messageId,
+        result,
+        timestamp: new Date().toISOString(),
+      },
+    })
+  }
+}

@@ -363,7 +363,8 @@ func (h *ElizaHandler) HandleLinkedInWebhook(w http.ResponseWriter, r *http.Requ
 	// just check auth header and if valid, forward to sigma engine
 	authHeader := r.Header.Get("authorization")
 	if authHeader != brightDataSecret {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		fmt.Println("Invalid auth header", authHeader)
+		http.Error(w, "Invalid auth header", http.StatusUnauthorized)
 		return
 	}
 
@@ -376,6 +377,36 @@ func (h *ElizaHandler) HandleLinkedInWebhook(w http.ResponseWriter, r *http.Requ
 
 	w.WriteHeader(http.StatusOK)
 }
+
+func (h *ElizaHandler) StartDirectChat(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	agentID := vars["id"]
+
+	if agentID == "" {
+		http.Error(w, "Agent ID is required", http.StatusBadRequest)
+		return
+	}
+
+	// Get user from middleware
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	if user.ID == "" {
+		log.Println("User ID not found, ??? This shouldn't ever happen")
+		http.Error(w, "User ID not found", http.StatusInternalServerError)
+		return
+	}
+
+	response, err := h.elizaService.StartDirectChat(agentID, user.ID)
+	if err != nil {
+		fmt.Println("Failed to start direct chat: ", err)
+		http.Error(w, "Failed to start direct chat", http.StatusInternalServerError)
+
+		return
+	}
 
 func (h *ElizaHandler) GenerateOnboardingPosts(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
@@ -393,6 +424,26 @@ func (h *ElizaHandler) GenerateOnboardingPosts(w http.ResponseWriter, r *http.Re
 	if err != nil {
 		fmt.Println("Failed to generate onboarding posts: ", err)
 		http.Error(w, "Failed to generate onboarding posts", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+func (h *ElizaHandler) StopDirectChat(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	agentID := vars["id"]
+
+	if agentID == "" {
+		http.Error(w, "Agent ID is required", http.StatusBadRequest)
+		return
+	}
+
+	response, err := h.elizaService.StopDirectChat(agentID)
+	if err != nil {
+		fmt.Println("Failed to stop direct chat: ", err)
+		http.Error(w, "Failed to stop direct chat", http.StatusInternalServerError)
 		return
 	}
 
@@ -422,6 +473,22 @@ func (h *ElizaHandler) GenerateOnboardingReplies(w http.ResponseWriter, r *http.
 	w.Header().Set("Content-Type", "application/json")
 	w.Write(response)
 }
+
+func (h *ElizaHandler) GetDirectChatStatus(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	agentID := vars["id"]
+
+	if agentID == "" {
+		http.Error(w, "Agent ID is required", http.StatusBadRequest)
+		return
+	}
+
+	response, err := h.elizaService.GetDirectChatStatus(agentID)
+	if err != nil {
+		fmt.Println("Failed to get direct chat status: ", err)
+		http.Error(w, "Failed to get direct chat status", http.StatusInternalServerError)
+		return
+	}
 
 func (h *ElizaHandler) ProcessOnboardingFeedback(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)
