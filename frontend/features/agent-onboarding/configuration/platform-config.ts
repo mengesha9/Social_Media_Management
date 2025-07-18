@@ -236,23 +236,23 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         // Professional communication style
         communicationApproach: {
           show: true,
-          label: "Communication Approach",
+          label: "How do you want to communicate?",
           placeholder:
-            "e.g., Thought leadership, Educational, Conversational, Authoritative, Collaborative",
+            "I want to be a thought leader who provides advice on tachtical entrepreneurship and ...",
           description: "How do you prefer to communicate professionally?",
         },
         professionalTone: {
           show: true,
-          label: "Professional Tone",
+          label: "What tone do you want to maintain in your professional communications?",
           placeholder:
-            "e.g., Expert but approachable, Friendly yet professional, Authoritative, Inspirational",
+            "I want to be a thought leader who provides advice on tachtical entrepreneurship and ...",
           description: "What tone do you want to maintain in your professional communications?",
         },
         contentTypes: {
           show: true,
-          label: "Preferred Content Types",
+          label: "What types of content do you prefer to share?",
           placeholder:
-            "e.g., Industry insights, Personal stories, How-to guides, Career advice, Company updates",
+            "I want to share industry insights, personal stories, how-to guides, career advice, and company updates.",
           description: "What types of content do you prefer to share?",
         },
         phrases: {
@@ -312,7 +312,7 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         },
         languageEmojiScale: { show: false },
         typicalPostLength: {
-          show: true,
+          show: false, // Shown in dedicated step for LinkedIn, hidden from voice form via step separation
           label: "Typical Post Length",
           description:
             "Preferred length for your LinkedIn posts (50-300 words, ~200-1200 characters). LinkedIn supports much longer content than Twitter.",
@@ -376,8 +376,10 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         competitors: {
           show: true,
           label: "Competitors",
-          placeholder: "e.g., Other professionals in your space, competing companies, industry peers",
-          description: "Others in your professional space whose content or approach you want to differentiate from",
+          placeholder:
+            "e.g., Other professionals in your space, competing companies, industry peers",
+          description:
+            "Others in your professional space whose content or approach you want to differentiate from",
         },
         otherWebsites: {
           show: true,

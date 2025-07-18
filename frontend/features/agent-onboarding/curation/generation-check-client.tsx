@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { resetOnboarding } from "@/mutations/onboarding/resetOnboarding"
 import setNotifyUserOnComplete from "@/mutations/onboarding/setNotifyUserOnComplete"
-import { UserInfo, UserInfoWithOnboarding } from "@/types/user"
+import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { GenerationStepData, onboardingTable, InferSelectModel } from "@squib/db"
 import { AlertTriangleIcon, CheckCircle2Icon, CircleHelpIcon, Loader2Icon } from "lucide-react"

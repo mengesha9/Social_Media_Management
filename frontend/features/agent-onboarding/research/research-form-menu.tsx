@@ -9,11 +9,7 @@ import {
   Volume2Icon,
   RulerIcon,
 } from "lucide-react"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { getPlatformConfig } from "../configuration/platform-config"
 
 export default function ResearchFormMenu() {
@@ -55,10 +51,10 @@ export default function ResearchFormMenu() {
           icon={<Volume2Icon className="size-5 lg:size-6" />}
         />
         {platform === "linkedin" && (
-        <FormMenuItem
-          isActive={formStep === 3}
-          onClick={() => handleSetFormStep(3)}
-          label="Post Length"
+          <FormMenuItem
+            isActive={formStep === 3}
+            onClick={() => handleSetFormStep(3)}
+            label="Post Length"
             description="Configure the typical length of your posts"
             icon={<RulerIcon className="size-5 lg:size-6" />}
           />
@@ -85,9 +81,7 @@ export default function ResearchFormMenu() {
                 data-target-hover={"true"}
                 className={`flex cursor-default items-start gap-1.5 rounded-md border p-1.5 opacity-50 max-lg:px-3 lg:gap-2 lg:p-2`}
               >
-                <div
-                  className={`text-foreground/85 rounded-md border p-2 max-lg:hidden`}
-                >
+                <div className={`text-foreground/85 rounded-md border p-2 max-lg:hidden`}>
                   <CheckCircleIcon className="size-5 lg:size-6" />
                 </div>
 
@@ -100,10 +94,7 @@ export default function ResearchFormMenu() {
               </li>
             </TooltipTrigger>
             <TooltipContent>
-              <p>
-                All required fields must be completed before you can review your
-                agent.
-              </p>
+              <p>All required fields must be completed before you can review your agent.</p>
             </TooltipContent>
           </Tooltip>
         )}
