@@ -224,6 +224,10 @@ const baseVoiceSchema = z.object({
     .array(z.number().min(1).max(3000))
     .length(2, "Must provide a min and max post length")
     .refine(([min, max]) => min < max, "Minimum post length must be less than maximum"),
+  typicalReplyLength: z
+    .array(z.number().min(1).max(500))
+    .length(2, "Must provide a min and max reply length")
+    .refine(([min, max]) => min < max, "Minimum reply length must be less than maximum"),
 
   additionalVoiceInfo: z
     .string()

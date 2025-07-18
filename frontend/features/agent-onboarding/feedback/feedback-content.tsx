@@ -7,10 +7,12 @@ import FeedbackReview from "./feedback-review"
 import FeedbackRefiningLoader from "./feedback-refining-loading"
 
 export default function FeedbackContent() {
+
   const { formStep, isAnimatingStepChange, didValuesLoad, isRefining, user, agentPlatform } = useFeedback()
 
   // Don't show replies step for LinkedIn agents
   const showRepliesStep = agentPlatform === "twitter"
+
 
   if (!didValuesLoad) {
     return (

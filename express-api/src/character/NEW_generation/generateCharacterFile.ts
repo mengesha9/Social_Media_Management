@@ -21,7 +21,7 @@ import ensureCharacterFile from "./character-file/ensureCharacterFile"
 import removeRedundancy from "./character-file/removeRedundancy"
 import {
   callManagerGenerateOnboardingPosts,
-  // callManagerGenerateOnboardingReplies, // REMOVED: No longer used since reply generation is disabled
+  callManagerGenerateOnboardingReplies,
 } from "./utils/callManager"
 import sendEmailOnCompletion from "../utils/sendEmailOnCompletion"
 import parseFiles, { GenerationStepDataWithArrayErrors } from "./data_processing/parseFiles"
@@ -252,6 +252,7 @@ function createLinkedInTrainingContent(user: UserInfoWithOnboarding): any {
 }
 
 export default async function generateCharacterFile(user: UserInfoWithOnboarding, agentId: string) {
+export default async function generateCharacterFile(user: UserInfoWithOnboarding, agentId: string) {
   const twitterAccountList = [
     user.onboarding.mainTwitterAccount
       ? {
@@ -294,12 +295,12 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     scrapingLinkedIn: {
       data: [
         {
-          name: "Read LinkedIn profile",
+          name: "Reading LinkedIn profile",
           error: null,
           progress: 0,
         },
         {
-          name: "Optimize LinkedIn data",
+          name: "Optimizing LinkedIn data",
           error: null,
           progress: 0,
         },
@@ -310,22 +311,22 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     parseFiles: {
       data: [
         {
-          name: "Download files",
+          name: "Downloading files",
           error: [],
           progress: 0,
         },
         {
-          name: "Sanitize and parse files",
+          name: "Sanitizing and parsing files",
           error: [],
           progress: 0,
         },
         {
-          name: "Analyze files",
+          name: "Analyzing files",
           error: [],
           progress: 0,
         },
         {
-          name: "Optimize file structure",
+          name: "Optimizing file structure",
           error: [],
           progress: 0,
         },
@@ -336,22 +337,22 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     generation: {
       data: [
         {
-          name: "Clean data",
+          name: "Cleaning data",
           error: [],
           progress: 0,
         },
         {
-          name: "Assemble persona",
+          name: "Assembling persona",
           error: [],
           progress: 0,
         },
         {
-          name: "Validate integrity",
+          name: "Validating integrity",
           error: [],
           progress: 0,
         },
         {
-          name: "Clean up",
+          name: "Cleaning up",
           error: [],
           progress: 0,
         },
@@ -362,32 +363,32 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     fineTuning: {
       data: [
         {
-          name: "Simulate persona",
+          name: "Simulating persona",
           error: null,
           progress: 0,
         },
         {
-          name: "Gather data",
+          name: "Gathering data",
           error: null,
           progress: 0,
         },
         {
-          name: "Evaluate performance",
+          name: "Evaluating performance",
           error: null,
           progress: 0,
         },
         {
-          name: "Fine tune personality",
+          name: "Fine tuning personality",
           error: null,
           progress: 0,
         },
         {
-          name: "Fine tune style",
+          name: "Fine tuning style",
           error: null,
           progress: 0,
         },
         {
-          name: "Clean up",
+          name: "Cleaning up",
           error: null,
           progress: 0,
         },
@@ -579,10 +580,19 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
   //     error: `You have reached your agent limit of ${user.agentLimit}. Please upgrade your plan to create more agents.` 
   //   }
   // }
+  // if (existingAgents.length >= user.agentLimit) {
+  //   console.error(`[Generate Character File] User ${user.id} has reached agent limit (${user.agentLimit})`)
+  //   // Delete the character we just created since we can't create an agent for it
+  //   await db.delete(charactersTable).where(eq(charactersTable.id, characterRow.id))
+  //   return { 
+  //     data: null, 
+  //     error: `You have reached your agent limit of ${user.agentLimit}. Please upgrade your plan to create more agents.` 
+  //   }
+  // }
 
   // Create agent record for this character
-  // Determine the platform based on onboarding data
-  const primaryClient = isLinkedInOnboarding(user) ? "linkedin" : "twitter"
+  // Use the platform from the onboarding record
+  const primaryClient = user.onboarding.platform || "twitter"
   const linkedinPostCount = Array.isArray(linkedinResults)
     ? linkedinResults.reduce((sum: number, result: any) => sum + result.selectedPosts.length, 0)
     : 0
@@ -591,7 +601,7 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     : 0
 
   console.log(
-    `[Generate Character File] Using platform ${primaryClient} determined from onboarding data (LinkedIn: ${linkedinPostCount} posts, Twitter: ${twitterPostCount} tweets)`,
+    `[Generate Character File] Using platform ${primaryClient} from onboarding record (LinkedIn: ${linkedinPostCount} posts, Twitter: ${twitterPostCount} tweets)`,
   )
 
   await db
@@ -622,13 +632,12 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
   progressObject.fineTuning.data[5].progress = 0.59
   await updateDbProgress(progressObject, user.onboarding.id)
 
-  // DISABLED: Onboarding reply generation removed per user request
-  // const repliesForGrading = await callManagerGenerateOnboardingReplies(
-  //   refinedData.refinedCharacterFile,
-  //   6,
-  //   user.onboarding.typicalReplyLength as [number, number],
-  //   agentId,
-  // )
+  const repliesForGrading = await callManagerGenerateOnboardingReplies(
+    refinedData.refinedCharacterFile,
+    6,
+    user.onboarding.typicalReplyLength as [number, number],
+    agentId,
+  )
 
   // if (repliesForGrading.length === 0) {
   //   console.error(`[Generate Character File] Error generating replies`)
@@ -662,6 +671,10 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
   await db
     .delete(postFeedbackDisplayTable)
     .where(eq(postFeedbackDisplayTable.characterId, characterRow.id))
+  // delete all existing posts and replies for this specific character
+  await db
+    .delete(postFeedbackDisplayTable)
+    .where(eq(postFeedbackDisplayTable.characterId, characterRow.id))
 
   await new Promise((resolve) => setTimeout(resolve, 500))
 
@@ -679,30 +692,28 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
 
   // DISABLED: Reply insertion removed since reply generation is disabled
   // Only insert replies if we have any
-  // if (repliesForGrading.length > 0) {
-  //   await db.insert(postFeedbackDisplayTable).values(
-  //     repliesForGrading.map(
-  //       (item: {
-  //         reply: string
-  //         originalPost: string
-  //         thought: string
-  //         selectedAdjective: string
-  //         selectedTopic: string
-  //       }) => ({
-  //         userId: user.id,
-  //         characterId: characterRow.id,
-  //         type: "reply" as const,
-  //         post: item.reply,
-  //         replyingTo: item.originalPost,
-  //         thought: item.thought,
-  //         selectedAdjective: item.selectedAdjective,
-  //         topic: item.selectedTopic,
-  //       }),
-  //     )
-  //   )
-  // }
-
-  console.log(`[Generate Character File] Skipping reply database insertion - onboarding replies disabled`)
+  if (repliesForGrading.length > 0) {
+    await db.insert(postFeedbackDisplayTable).values(
+      repliesForGrading.map(
+        (item: {
+          reply: string
+          originalPost: string
+          thought: string
+          selectedAdjective: string
+          selectedTopic: string
+        }) => ({
+          userId: user.id,
+          characterId: characterRow.id,
+          type: "reply" as const,
+          post: item.reply,
+          replyingTo: item.originalPost,
+          thought: item.thought,
+          selectedAdjective: item.selectedAdjective,
+          topic: item.selectedTopic,
+        }),
+      ),
+    )
+  }
 
   // Run training loop if we have sufficient Twitter data
   // console.log(`[Generate Character File] Twitter results length: ${twitterResults.length}`)

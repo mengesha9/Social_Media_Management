@@ -579,6 +579,9 @@ abstract class PlatformTrainingClient {
         character.bio = [
           `AI assistant based on ${validatedInput.platformContent.displayName}${this.platformName === "LinkedIn" ? " (Professional)" : ""}`,
         ]
+        character.bio = [
+          `AI assistant based on ${validatedInput.platformContent.displayName}${this.platformName === "LinkedIn" ? " (Professional)" : ""}`,
+        ]
       }
 
       let currentCharacter = { ...character }
@@ -604,31 +607,17 @@ abstract class PlatformTrainingClient {
         logger.info(`Iteration ${i + 1}: Generating 10 ${this.contentType}s`)
         const generatedContent = await this.generateContent(
           currentCharacter,
-          validatedInput.platformContent,
+          validatedInput.realTweets,
         )
 
-        // Validate generated content
-        if (!generatedContent || generatedContent.length !== 10) {
-          logger.error(`Invalid generated content in iteration ${i + 1}:`, { 
-            length: generatedContent?.length || 0,
-            expected: 10
-          })
-          throw new Error(`Failed to generate valid content in iteration ${i + 1}`)
-        }
+        // Sample 10 real tweets
+        const sampledRealTweets = this.sampleTweets(validatedInput.realTweets.selectedTweets, 10)
 
-        // Sample 10 real content pieces
-        const sampledRealContent = this.sampleContent(
-          validatedInput.platformContent.selectedContent,
-          10,
-        )
-
-        // Mix and classify content
-        logger.info(
-          `Iteration ${i + 1}: Mixing and classifying 20 ${this.contentType}s (10 real + 10 generated)`,
-        )
-        const classification = await this.classifyContent(
-          generatedContent,
-          sampledRealContent,
+        // Mix and classify tweets
+        logger.info(`Iteration ${i + 1}: Mixing and classifying 20 tweets (10 real + 10 generated)`)
+        const classification = await this.classifyTweets(
+          generatedTweets,
+          sampledRealTweets,
           currentCharacter,
         )
 
@@ -646,7 +635,7 @@ abstract class PlatformTrainingClient {
           improvements = await this.generateCharacterImprovements(
             currentCharacter,
             classification,
-            validatedInput.platformContent,
+            validatedInput.realTweets,
           )
 
           // Validate improvements
@@ -661,8 +650,8 @@ abstract class PlatformTrainingClient {
         // Store iteration data
         this.iterations.push({
           iteration: i + 1,
-          generatedContent,
-          realContent: sampledRealContent,
+          generatedTweets,
+          realTweets: sampledRealTweets,
           accuracy: classification.overallAccuracy,
           improvements: improvements || { improvements: {}, reasoning: "No improvements needed" },
           timestamp: new Date(),
@@ -674,8 +663,8 @@ abstract class PlatformTrainingClient {
           const iterationMemories = await this.createIterationMemories(
             agentId,
             i + 1,
-            generatedContent,
-            sampledRealContent,
+            generatedTweets,
+            sampledRealTweets,
             classification,
             improvements,
           )
@@ -729,6 +718,7 @@ abstract class PlatformTrainingClient {
   }
 
   /**
+   * Generate content using the current character - must be implemented by subclasses
    * Generate content using the current character - must be implemented by subclasses
    */
   protected abstract generateContent(
@@ -1177,29 +1167,17 @@ Generate 10 tweets that could have been written by this user. The tweets should:
 
 Think carefully about what makes their tweets unique and replicate those patterns.
 
-${xmlInstructions}`
-
-    const response = await callLLM<string>(prompt, {
+    const response = await callLLM<z.infer<typeof ContentGenerationSchema>>(prompt, {
       provider: "anthropic",
       modelSize: "large",
       maxTokens: 5000,
       temperature: 0.8,
       apiKey: ANTHROPIC_KEY,
+      zodSchema: ContentGenerationSchema,
       maxTimeout: 180000,
     })
 
-    if (!response) {
-      throw new Error("Failed to generate content from LLM")
-    }
-
-    try {
-      const parsedResponse = XMLTextToJSON(response, ContentGenerationSchema)
-      const validatedResponse = ContentGenerationSchema.parse(parsedResponse)
-      return validatedResponse.content
-    } catch (error) {
-      logger.error("Failed to parse Twitter content generation response:", error)
-      throw new Error(`Failed to parse content generation response: ${error instanceof Error ? error.message : 'Unknown error'}`)
-    }
+    return response?.content || []
   }
 
   protected async classifyContent(
@@ -1251,14 +1229,13 @@ IMPORTANT:
 - Confidence scores must be decimal values between 0 and 1 (e.g., 0.85 for 85% confidence, 0.92 for 92% confidence)
 - Overall accuracy must also be a decimal between 0 and 1 (e.g., 0.75 for 75% accuracy)
 
-${xmlInstructions}`
-
-    const response = await callLLM<string>(prompt, {
+    const response = await callLLM<z.infer<typeof ContentClassificationSchema>>(prompt, {
       provider: "anthropic",
       modelSize: "large",
       maxTokens: 3000,
       temperature: 0.3,
       apiKey: ANTHROPIC_KEY,
+      zodSchema: ContentClassificationSchema,
       maxTimeout: 240000,
     })
 
@@ -1272,19 +1249,15 @@ ${xmlInstructions}`
 
     // Calculate actual accuracy
     let correct = 0
-      validatedResponse.classifications.forEach((classification, i) => {
-      if (classification.isReal === String(mixedContent[i].isReal)) {
+    response.classifications.forEach((classification: any, i: number) => {
+      if (classification.isReal === mixedContent[i].isReal) {
         correct++
       }
     })
 
-      validatedResponse.overallAccuracy = correct / mixedContent.length
+    response.overallAccuracy = correct / mixedContent.length
 
-      return validatedResponse
-    } catch (error) {
-      logger.error("Failed to parse Twitter classification response:", error)
-      throw new Error(`Failed to parse classification response: ${error instanceof Error ? error.message : 'Unknown error'}`)
-    }
+    return response
   }
 
   protected async generateCharacterImprovements(
@@ -1347,7 +1320,7 @@ Focus on:
 
 Be specific and actionable in your improvements.
 
-${xmlInstructions}`
+
 
     const response = await callLLM<string>(prompt, {
       provider: "anthropic",
@@ -1362,14 +1335,7 @@ ${xmlInstructions}`
       throw new Error("Failed to generate improvements")
     }
 
-    try {
-      const parsedResponse = XMLTextToJSON(response, CharacterImprovementSchema)
-      const validatedResponse = CharacterImprovementSchema.parse(parsedResponse)
-      return validatedResponse
-    } catch (error) {
-      logger.error("Failed to parse Twitter improvements response:", error)
-      throw new Error(`Failed to parse improvements response: ${error instanceof Error ? error.message : 'Unknown error'}`)
-    }
+    return response
   }
 
   protected getQualityEvaluationCriteria(): string {
@@ -1399,11 +1365,9 @@ export class LinkedInTrainingClient extends PlatformTrainingClient {
     character: InferSelectModel<typeof charactersTable>,
     platformContent: PlatformContentType,
   ): Promise<string[]> {
-    const xmlInstructions = zodToXML(ContentGenerationSchema)
+    const prompt = `You are tasked with generating LinkedIn posts that match the style and voice of ${character.name}.
 
-    const prompt = `You are tasked with generating LinkedIn posts that demonstrate professional expertise and thought leadership in the style of ${character.name}.
-
-<character_profile>
+<character>
 ${JSON.stringify(
   {
     name: character.name,
@@ -1413,121 +1377,47 @@ ${JSON.stringify(
     adjectives: character.adjectives,
     style: character.style,
     postExamples: character.postExamples,
-    knowledge: character.knowledge || [], // Include knowledge for professional expertise
   },
   null,
   2,
 )}
-</character_profile>
+</character>
 
-<target_professional>
-LinkedIn Profile: ${platformContent.username}
+<target_user>
+Username: ${platformContent.username}
 Display Name: ${platformContent.displayName}
-Professional Bio: ${platformContent.bio || "Professional"}
-</target_professional>
+Bio: ${platformContent.bio || "No bio available"}
+</target_user>
 
 <example_posts>
 ${platformContent.selectedContent
-  .slice(0, 8)
+  .slice(0, 10)
   .map((post, i) => `${i + 1}. ${post}`)
-  .join("\n\n---\n\n")}
+  .join("\n\n")}
 </example_posts>
 
-Generate 10 LinkedIn posts that demonstrate thought leadership and professional expertise in ${character.name}'s unique voice.
+Generate 10 LinkedIn posts that could have been written by this user. The posts should:
+1. Match their professional writing style, tone, and voice
+2. Cover similar topics to what they normally post about (industry insights, career advice, personal experiences, etc.)
+3. Use similar language patterns, expressions, and formatting
+4. Be appropriate length for LinkedIn (typically 150-300 words, but can be longer or shorter based on their style)
+5. Include professional insights, storytelling, or thought leadership elements typical of LinkedIn
+6. Feel authentic and natural, maintaining their unique professional voice
+7. Use appropriate LinkedIn formatting (line breaks, emojis if they use them, hashtags if relevant)
 
-<linkedin_requirements>
-**Platform Context**: LinkedIn (professional networking and thought leadership platform)
-**Audience**: Industry professionals, colleagues, potential clients, business partners
-**Content Purpose**: Build professional authority, share valuable insights, engage professional network
-**Tone**: Professional yet approachable, authoritative, value-driven
-**Length**: 150-600 words (LinkedIn's engagement sweet spot)
-**Format**: Professional structure with clear value proposition
-</linkedin_requirements>
+Think carefully about what makes their LinkedIn presence unique - their industry focus, communication style, level of formality, use of storytelling, engagement with current events, etc.`
 
-<content_types>
-Generate a diverse mix of these LinkedIn content types:
-
-1. **Industry Insights** (2-3 posts)
-   - Share unique perspectives on industry trends
-   - Analyze market shifts and their implications
-   - Provide expert commentary on current events
-
-2. **Professional Storytelling** (2-3 posts)
-   - Share lessons learned from professional experiences
-   - Case studies that demonstrate expertise
-   - Behind-the-scenes professional challenges and solutions
-
-3. **Thought Leadership** (2-3 posts)
-   - Present original frameworks or methodologies
-   - Challenge conventional wisdom with evidence-based arguments
-   - Share predictions and strategic insights
-
-4. **Network Engagement** (1-2 posts)
-   - Ask thoughtful questions to spark professional discussion
-   - Share polls or surveys relevant to the industry
-   - Invite network to share their experiences
-
-5. **Educational Content** (1-2 posts)
-   - Break down complex concepts into actionable insights
-   - Share best practices and methodologies
-   - Provide tutorials or how-to guidance
-</content_types>
-
-<professional_structure>
-Each post should follow this professional structure:
-
-**Hook**: Compelling opening that grabs professional attention
-**Context**: Brief background or setup for the insight
-**Value**: Main insight, lesson, or actionable takeaway
-**Evidence**: Supporting examples, data, or personal experience
-**Application**: How readers can apply this professionally
-**Engagement**: Question or call-to-action for network discussion
-
-**Formatting Guidelines**:
-- Use line breaks and white space for readability
-- Include bullet points or numbered lists when appropriate
-- Use professional emojis sparingly (→ ✓ 📊 💡)
-- Add relevant hashtags (2-5 maximum)
-- Maintain professional tone throughout
-</professional_structure>
-
-<quality_standards>
-Each post must:
-- Provide genuine value to professional readers
-- Demonstrate deep domain expertise
-- Use industry-appropriate language and terminology
-- Include specific, actionable insights
-- Build professional credibility and authority
-- Encourage meaningful professional engagement
-- Maintain ${character.name}'s authentic professional voice
-- Be LinkedIn-optimized for professional engagement
-</quality_standards>
-
-Generate posts that establish ${character.name} as a thought leader in their field while maintaining their unique professional voice and expertise areas.
-
-${xmlInstructions}`
-
-    const response = await callLLM<string>(prompt, {
+    const response = await callLLM<z.infer<typeof ContentGenerationSchema>>(prompt, {
       provider: "anthropic",
       modelSize: "large",
-      maxTokens: 4000, // Increased for more sophisticated content
-      temperature: 0.7, // Slightly lower for more professional tone
+      maxTokens: 3000,
+      temperature: 0.8,
       apiKey: ANTHROPIC_KEY,
-      maxTimeout: 240000, // Longer timeout for complex content
+      zodSchema: ContentGenerationSchema,
+      maxTimeout: 180000,
     })
 
-    if (!response) {
-      throw new Error("Failed to generate LinkedIn posts")
-    }
-
-    try {
-      const parsedResponse = XMLTextToJSON(response, ContentGenerationSchema)
-      const validatedResponse = ContentGenerationSchema.parse(parsedResponse)
-      return validatedResponse.content
-    } catch (error) {
-      logger.error("Failed to parse LinkedIn content generation response:", error)
-      throw new Error(`Failed to parse content generation response: ${error instanceof Error ? error.message : 'Unknown error'}`)
-    }
+    return response?.content || []
   }
 
   protected async classifyContent(
@@ -1552,148 +1442,51 @@ ${xmlInstructions}`
       ;[mixedContent[i], mixedContent[j]] = [mixedContent[j], mixedContent[i]]
     }
 
-    const xmlInstructions = zodToXML(ContentClassificationSchema)
+    const prompt = `You are a detective trying to identify which LinkedIn posts are real and which are AI-generated.
 
-    const prompt = `You are a LinkedIn content expert and professional authenticity detective. Your task is to identify which LinkedIn posts are REAL (written by the actual professional) vs AI-GENERATED.
-
-<character_context>
-Professional: ${character.name}
-Industry Focus: ${character.topics?.filter(t => t.toLowerCase().includes('industry') || t.toLowerCase().includes('business') || t.toLowerCase().includes('professional')).join(', ') || 'Professional'}
-Expertise Areas: ${character.knowledge?.slice(0, 5)?.join(', ') || 'General professional knowledge'}
-Professional Style: ${character.style?.post?.slice(0, 3)?.join(', ') || 'Professional communication'}
-</character_context>
+<character_info>
+The AI is trying to imitate LinkedIn posts from a user named ${character.name}.
+</character_info>
 
 <mixed_posts>
 ${mixedContent.map((item, i) => `${i + 1}. ${item.content}`).join("\n\n---\n\n")}
 </mixed_posts>
 
-<linkedin_authenticity_criteria>
-**REAL Professional Posts Typically Have:**
+For each post, determine if it's REAL (written by the actual user) or GENERATED (written by AI).
+Analyze patterns like:
+- Professional writing style and voice consistency
+- Industry-specific knowledge and insights
+- Natural vs artificial language and storytelling
+- Typical LinkedIn post structure and formatting
+- Unique expressions, phrases, or professional perspectives
+- Authentic personal experiences vs generic content
+- Use of industry jargon, terminology, and current events
+- Engagement patterns (questions, calls to action, etc.)
 
-**Professional Authenticity Markers:**
-- Genuine professional experiences with specific details (company names, timelines, metrics)
-- Industry-specific jargon used naturally and correctly in context
-- Personal professional stories with concrete outcomes and lessons learned
-- Authentic professional vulnerability and genuine insights from real experiences
-- Natural engagement patterns (thoughtful questions, industry-relevant polls)
-- Specific metrics, timelines, and professional context that can be verified
-- Natural LinkedIn formatting developed through actual platform usage
-- Professional voice that shows genuine personality within professional boundaries
-
-**Thought Leadership Quality:**
-- Original frameworks or methodologies based on real experience
-- Unique perspectives that challenge conventional wisdom with evidence
-- Deep industry knowledge that goes beyond surface-level insights
-- Professional network engagement that builds on established relationships
-- Strategic insights that demonstrate real business acumen
-- Case studies with specific, measurable outcomes
-- Professional storytelling that connects personal experience to broader lessons
-
-**AI-GENERATED Posts Often Have:**
-
-**Artificial Professional Markers:**
-- Generic professional advice without specific context or experience
-- Buzzword-heavy content that lacks substance and authentic professional insight
-- Vague or templated professional language that sounds copied from generic sources
-- Over-structured or artificially formatted content that feels forced
-- Missing industry-specific nuances and deep professional terminology
-- Generic industry insights without personal perspective or unique angle
-- Forced professional tone that lacks authentic voice and genuine personality
-- Professional clichés without supporting evidence or personal experience
-
-**Thought Leadership Red Flags:**
-- Surface-level insights that lack depth or original thinking
-- Generic frameworks that could apply to any industry or profession
-- Missing specific examples or case studies from real professional experience
-- Advice that sounds like it came from a generic business book or blog
-- Lack of authentic professional relationships or network engagement
-- Professional predictions without supporting data or expert reasoning
-- Content that feels like it was assembled from multiple generic sources
-</linkedin_authenticity_criteria>
-
-<analysis_instructions>
-For each post, analyze these key factors:
-
-1. **Professional Specificity**: Are there specific details, metrics, company names, or experiences that indicate real professional involvement?
-
-2. **Industry Expertise**: Does the content demonstrate deep, authentic knowledge of the industry and professional domain?
-
-3. **Authentic Voice**: Is there a genuine professional personality coming through, or does it sound generic and templated?
-
-4. **Professional Storytelling**: Are there personal professional experiences that feel real and specific rather than generic?
-
-5. **Thought Leadership Quality**: Does the content provide original insights and frameworks based on real experience?
-
-6. **Network Engagement**: Does the post naturally encourage meaningful professional discussion and engagement?
-
-7. **Professional Formatting**: Does the structure and formatting reflect natural LinkedIn usage patterns?
-
-8. **Industry Context**: Is the content appropriately contextualized within specific industry knowledge and current events?
-
-Provide confidence scores as decimal values (0.0-1.0) based on how many authenticity markers are present vs. artificial markers.
-</analysis_instructions>
-
-Analyze each post for professional authenticity, thought leadership quality, and genuine industry expertise. The goal is to identify content that demonstrates real professional experience vs. AI-generated professional-sounding content.
+Be thorough in your analysis and provide confidence scores for each classification.
 
 IMPORTANT: 
-- For isReal field: Use the string "true" if the content is REAL (written by actual professional), or "false" if it's GENERATED (written by AI). These MUST be string values, not boolean values.
 - Confidence scores must be decimal values between 0 and 1 (e.g., 0.85 for 85% confidence, 0.92 for 92% confidence)
-- Overall accuracy must also be a decimal between 0 and 1 (e.g., 0.75 for 75% accuracy)
+- Overall accuracy must also be a decimal between 0 and 1 (e.g., 0.75 for 75% accuracy)`
 
-${xmlInstructions}`
-
-    let response: z.infer<typeof ContentClassificationSchema> | null = null
-    let attempts = 0
-    const maxAttempts = 3
-
-    while (attempts < maxAttempts && !response) {
-      attempts++
-      try {
-        const rawResponse = await callLLM<string>(prompt, {
+    const response = await callLLM<z.infer<typeof ContentClassificationSchema>>(prompt, {
       provider: "anthropic",
       modelSize: "large",
-          maxTokens: 4000, // Increased for detailed analysis
-          temperature: 0.2, // Lower for more consistent analysis
+      maxTokens: 4000,
+      temperature: 0.3,
       apiKey: ANTHROPIC_KEY,
-          maxTimeout: 180000, // 3 minutes for detailed analysis
-        })
-
-        if (!rawResponse) {
-          throw new Error("No response from LLM")
-        }
-
-        const parsedResponse = XMLTextToJSON(rawResponse, ContentClassificationSchema)
-        response = ContentClassificationSchema.parse(parsedResponse)
-      } catch (error) {
-        logger.warn(`LinkedIn classification attempt ${attempts} failed:`, error)
-        if (attempts === maxAttempts) {
-          // Return a fallback response
-          response = {
-            classifications: mixedContent.map((item, i) => ({
-              contentIndex: i + 1,
-              isReal: "false", // Default to treating all as generated (string instead of boolean)
-              confidence: 0.5,
-              reasoning: "Classification failed, defaulting to AI-generated"
-            })),
-            overallAccuracy: 0.5,
-            patterns: {
-              realContentPatterns: [],
-              generatedContentPatterns: ["Classification failed due to timeout or parsing error"],
-              suggestions: ["Retry with simplified content", "Check for content quality issues"]
-            }
-          }
-        }
-      }
-    }
+      zodSchema: ContentClassificationSchema,
+      maxTimeout: 300000,
+    })
 
     if (!response) {
-      throw new Error("Failed to classify LinkedIn posts after multiple attempts")
+      throw new Error("Failed to classify LinkedIn posts")
     }
 
     // Calculate actual accuracy
     let correct = 0
-    response.classifications.forEach((classification, i) => {
-      if (classification.isReal === String(mixedContent[i].isReal)) {
+    response.classifications.forEach((classification: any, i: number) => {
+      if (classification.isReal === mixedContent[i].isReal) {
         correct++
       }
     })
@@ -1708,8 +1501,6 @@ ${xmlInstructions}`
     classification: z.infer<typeof ContentClassificationSchema>,
     platformContent: PlatformContentType,
   ): Promise<z.infer<typeof CharacterImprovementSchema>> {
-    const xmlInstructions = zodToXML(CharacterImprovementSchema)
-    
     const prompt = `You need to improve the AI character to better match the real user's LinkedIn posts.
 
 <current_character>
@@ -1763,31 +1554,23 @@ Focus on:
 6. Understanding their level of formality, use of storytelling, and engagement approach
 7. Identifying industry-specific knowledge and perspectives they bring
 
-Be specific and actionable in your improvements, considering LinkedIn's professional context.
+Be specific and actionable in your improvements, considering LinkedIn's professional context.`
 
-${xmlInstructions}`
-
-    const response = await callLLM<string>(prompt, {
+    const response = await callLLM<z.infer<typeof ContentQualitySchema>>(prompt, {
       provider: "anthropic",
       modelSize: "large",
       maxTokens: 2500,
       temperature: 0.5,
       apiKey: ANTHROPIC_KEY,
-      maxTimeout: 180000,
+      zodSchema: ContentQualitySchema,
+      maxTimeout: 120000,
     })
 
     if (!response) {
       throw new Error("Failed to generate LinkedIn improvements")
     }
 
-    try {
-      const parsedResponse = XMLTextToJSON(response, CharacterImprovementSchema)
-      const validatedResponse = CharacterImprovementSchema.parse(parsedResponse)
-      return validatedResponse
-    } catch (error) {
-      logger.error("Failed to parse LinkedIn improvements response:", error)
-      throw new Error(`Failed to parse improvements response: ${error instanceof Error ? error.message : 'Unknown error'}`)
-    }
+    return response
   }
 
   protected getQualityEvaluationCriteria(): string {

@@ -7,7 +7,6 @@ import { AlertTriangleIcon, CheckCircle2Icon, Loader2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import LogoSquare from "@/components/interface/logo/logo-square"
 import { clearAllOnboardingData } from "@/utils/local-storage"
-import { useRouter } from "next/navigation"
 
 type RefinementData = {
   status: "running" | "completed" | "failed" | "pending" | "refining"
@@ -44,8 +43,7 @@ const notStartedObject: RefinementProgressObject = {
 }
 
 const FeedbackRefiningLoader = ({ user }: { user: UserInfoWithOnboarding }) => {
-  const { setIsRefining, agentPlatform, onboarding } = useFeedback()
-  const router = useRouter()
+  const { setIsRefining } = useFeedback()
   const [generationData, setGenerationData] = useState<RefinementData | null>(null)
   const [error, setError] = useState<boolean>(false)
   const retryRef = useRef(0)
@@ -200,11 +198,7 @@ const FeedbackRefiningLoader = ({ user }: { user: UserInfoWithOnboarding }) => {
               onClick={() => {
                 // Clear all onboarding data when refinement is complete
                 clearAllOnboardingData()
-                // Navigate directly to the posts feedback section using router
-                console.log('Platform:', onboarding?.platform, 'AgentId:', onboarding?.agentId)
-                const targetUrl = `/build-agent/${onboarding?.agentId}/curation?step=posts`
-                console.log('Navigating to:', targetUrl)
-                router.push(targetUrl)
+                window.location.reload()
               }}
             >
               See new posts

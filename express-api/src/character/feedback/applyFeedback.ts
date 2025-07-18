@@ -711,19 +711,14 @@ export default async function applyFeedback(
         user.onboarding.name.toLowerCase().replace(/\s+/g, '')
       )
 
-      // Generate test replies using Express (no Sigma Engine, no memories) - only for Twitter
-      let testRepliesResult: any = { data: [] }
-      if (agent?.client === 'twitter') {
-        testRepliesResult = await generateReplies(
-          expressCharacterFile,
-          10,
-          "anthropic" as LLMProvider,
-          user.onboarding.name,
-          user.onboarding.name.toLowerCase().replace(/\s+/g, '')
-        )
-      } else {
-        console.log(`[Apply Feedback] Skipping test reply generation for LinkedIn agent in iteration ${iteration}`)
-      }
+      // Generate test replies using Express (no Sigma Engine, no memories)
+      const testRepliesResult = await generateReplies(
+        expressCharacterFile,
+        10,
+        "anthropic" as LLMProvider,
+        user.onboarding.name,
+        user.onboarding.name.toLowerCase().replace(/\s+/g, '')
+      )
 
       // Update progress after generation
       const generationProgress = iterationStartProgress + 0.1
@@ -858,17 +853,9 @@ export default async function applyFeedback(
     // Optimization starts at 5%
     await updateProgress('optimization', 0.05)
 
-    // Generate final posts with agent ID to save as memories (per memories.md spec)
+    // Generate final posts and replies with agent ID to save as memories (per memories.md spec)
     const finalPosts = await callManagerGenerateOnboardingPosts(currentCharacter, 4, undefined, agent?.id)
-    
-    // Only generate replies for Twitter agents, not LinkedIn agents
-    let finalReplies: any[] = []
-    if (agent?.client === 'twitter') {
-      logger.info(`[Apply Feedback] Generating replies for Twitter agent`)
-      finalReplies = await callManagerGenerateOnboardingReplies(currentCharacter, 6, undefined, agent?.id)
-    } else {
-      logger.info(`[Apply Feedback] Skipping reply generation for LinkedIn agent`)
-    }
+    const finalReplies = await callManagerGenerateOnboardingReplies(currentCharacter, 6, undefined, agent?.id)
 
     // Update progress after generation
     await updateProgress('optimization', 0.4)
