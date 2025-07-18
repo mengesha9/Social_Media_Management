@@ -1,17 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import {
-  db,
-  cacheTable,
-  memoriesTable,
-  agentLogsTable,
-  eq,
-  and,
-  ne,
-  credentialsTable,
-  TwitterCredentials,
-} from "@squib/db"
+import { db, cacheTable, memoriesTable, agentLogsTable, eq } from "@squib/db"
 
 export default async function deleteAgentHistory(agentId: string) {
   try {
@@ -29,27 +19,9 @@ export default async function deleteAgentHistory(agentId: string) {
       return { error: "Agent not found" }
     }
 
-    const credentials = await db.query.credentialsTable.findFirst({
-      where: eq(credentialsTable.id, agent.credentialsId!),
-    })
-
     // do in a transaction
     await db.transaction(async (tx) => {
-      await tx
-        .delete(cacheTable)
-        .where(
-          and(
-            eq(cacheTable.agentId, agentId),
-            ne(
-              cacheTable.key,
-              `twitter_guest_token_${(credentials?.data as TwitterCredentials).username}`,
-            ),
-            ne(
-              cacheTable.key,
-              `twitter_cookies_${(credentials?.data as TwitterCredentials).username}`,
-            ),
-          ),
-        )
+      await tx.delete(cacheTable).where(eq(cacheTable.agentId, agentId))
       await tx.delete(agentLogsTable).where(eq(agentLogsTable.agentId, agentId))
       await tx.delete(memoriesTable).where(eq(memoriesTable.agentId, agentId))
     })
