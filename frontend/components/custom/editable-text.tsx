@@ -1,11 +1,6 @@
 import React, { useState, useRef, useEffect } from "react"
 import { cn } from "@/utils/ui/utils"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
 interface EditableTextProps {
   value: string
@@ -22,7 +17,7 @@ export function EditableText({
   className,
   placeholder = "Click to edit...",
   multiline = true,
-  disabled = false
+  disabled = false,
 }: EditableTextProps) {
   const [isEditing, setIsEditing] = useState(false)
   const [editValue, setEditValue] = useState(value)
@@ -41,7 +36,7 @@ export function EditableText({
       textareaRef.current.focus()
       textareaRef.current.select()
       // Auto-resize textarea to fit content
-      textareaRef.current.style.height = 'auto'
+      textareaRef.current.style.height = "auto"
       textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`
     }
   }, [isEditing])
@@ -90,7 +85,7 @@ export function EditableText({
     const sanitizedValue = e.target.value.slice(0, maxLength)
     setEditValue(sanitizedValue)
     // Auto-resize textarea
-    e.target.style.height = 'auto'
+    e.target.style.height = "auto"
     e.target.style.height = `${e.target.scrollHeight}px`
   }
 
@@ -104,16 +99,16 @@ export function EditableText({
           onBlur={handleSave}
           onKeyDown={handleKeyDown}
           className={cn(
-            "w-full resize-none rounded-md border border-border bg-background px-3 py-2 text-sm transition-all focus:outline-none focus:ring-1 focus:ring-ring focus:ring-offset-0 focus:border-ring disabled:cursor-not-allowed disabled:opacity-50",
-            className
+            "border-border bg-background focus:ring-ring focus:border-ring w-full resize-none rounded-md border px-3 py-2 text-sm transition-all focus:ring-1 focus:ring-offset-0 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+            className,
           )}
           disabled={isSaving}
           rows={1}
-          style={{ minHeight: '2.5rem' }}
+          style={{ minHeight: "2.5rem" }}
         />
         {isSaving && (
-          <div className="absolute inset-0 flex items-center justify-center bg-background/50 rounded-md">
-            <span className="text-sm text-muted-foreground">Saving...</span>
+          <div className="bg-background/50 absolute inset-0 flex items-center justify-center rounded-md">
+            <span className="text-muted-foreground text-sm">Saving...</span>
           </div>
         )}
       </div>
@@ -128,16 +123,18 @@ export function EditableText({
             ref={divRef}
             onClick={() => !disabled && setIsEditing(true)}
             className={cn(
-              "cursor-text rounded-md px-3 py-2 transition-colors hover:bg-muted/50",
+              "hover:bg-muted/50 cursor-text rounded-md px-3 py-2 transition-colors",
               disabled && "cursor-not-allowed opacity-50",
-              className
+              className,
             )}
             role="button"
             tabIndex={0}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault()
-                !disabled && setIsEditing(true)
+                if (!disabled) {
+                  setIsEditing(true)
+                }
               }
             }}
           >
@@ -145,10 +142,10 @@ export function EditableText({
           </div>
         </TooltipTrigger>
         {!disabled && (
-          <TooltipContent 
-            side="bottom" 
-            align="end" 
-            className="text-xs bg-background/95 backdrop-blur-sm border-border text-muted-foreground"
+          <TooltipContent
+            side="bottom"
+            align="end"
+            className="bg-background/95 border-border text-muted-foreground text-xs backdrop-blur-sm"
           >
             Click to edit
           </TooltipContent>

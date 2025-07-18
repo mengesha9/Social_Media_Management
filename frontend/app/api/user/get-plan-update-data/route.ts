@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   }
 
   const validPlans = ["free", "trial", "standard", "pro"] as const
-  if (!validPlans.includes(target as any)) {
+  if (!validPlans.includes(target as (typeof validPlans)[number])) {
     return NextResponse.json({ data: false, error: "Invalid plan type" }, { status: 400 })
   }
 
