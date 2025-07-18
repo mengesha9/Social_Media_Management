@@ -1,7 +1,8 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { agentsTable, db } from "@squib/db"
+import { agentSettingsTable, agentsTable, db } from "@squib/db"
+import type { AgentSettings } from "@squib/db"
 
 export default async function createNewAgent(client: "twitter" | "linkedin") {
   try {
@@ -19,6 +20,50 @@ export default async function createNewAgent(client: "twitter" | "linkedin") {
         client,
       })
       .returning({ id: agentsTable.id })
+
+    // Create settings based on client type
+    const settings: AgentSettings =
+      client === "twitter"
+        ? {
+            client: "twitter",
+            postBehavior: "approval",
+            replyBehavior: "approval",
+            repostBehavior: "approval",
+            likeBehavior: "approval",
+            quoteBehavior: "approval",
+            maxPostsPerWeek: 7,
+            maxRepliesPerWeek: 7,
+            maxRepostsPerWeek: 7,
+            maxLikesPerWeek: 7,
+            maxQuotesPerWeek: 7,
+            timelines: [
+              {
+                name: "home",
+                enabled: true,
+              },
+              {
+                name: "following",
+                enabled: true,
+              },
+            ],
+          }
+        : {
+            client: "linkedin",
+            postBehavior: "approval",
+            replyBehavior: "approval",
+            reactionBehavior: "approval",
+            maxPostsPerWeek: 7,
+            maxRepliesPerWeek: 7,
+            maxReactionsPerWeek: 7,
+          }
+
+    const [agentSettingsId] = await db
+      .insert(agentSettingsTable)
+      .values({
+        agentId: agentId.id,
+        settings,
+      })
+      .returning({ id: agentSettingsTable.id })
 
     if (!agentId) {
       throw new Error("Failed to create agent")
