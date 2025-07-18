@@ -12,16 +12,17 @@ export type OnboardingFeedbackItem = {
   type: "post" | "reply"
   replyingTo?: string
   isRejected: boolean | null
-  feedback?: string
+  feedback?: string // Added missing feedback property
 }
 
 export class OnboardingMemoryService {
   private memoryAdapter: MemoryAdapter
   private temporalLearningService: TemporalLearningService
 
-  constructor(temporalLearningService: TemporalLearningService) {
+  constructor() {
     this.memoryAdapter = new MemoryAdapter()
-    this.temporalLearningService = temporalLearningService
+    // TemporalLearningService constructor doesn't require parameters based on usage pattern
+    this.temporalLearningService = new TemporalLearningService(new AgentManager())
   }
 
   async processFeedbackOnMemories(
@@ -64,9 +65,7 @@ export class OnboardingMemoryService {
               characterId: characterId, // Enable character evolution
             })
             memoriesProcessed++
-            logger.debug(
-              `[OnboardingMemoryService] Processed approval feedback for memory ${existingMemory.id}`,
-            )
+            logger.debug(`[OnboardingMemoryService] Processed approval feedback for memory ${existingMemory.id}`)
           } else if (isRejected) {
             await this.temporalLearningService.processFeedback(existingMemory.id, agentId, {
               type: item.feedback ? "user_feedback" : "rejection",
@@ -75,12 +74,11 @@ export class OnboardingMemoryService {
               characterId: characterId, // Enable character evolution
             })
             memoriesProcessed++
-            logger.debug(
-              `[OnboardingMemoryService] Processed rejection feedback for memory ${existingMemory.id}`,
-            )
+            logger.debug(`[OnboardingMemoryService] Processed rejection feedback for memory ${existingMemory.id}`)
           }
         } else {
           logger.warn(`[OnboardingMemoryService] No existing memory found for item ${item.id}`)
+          
           if (isApproved) {
             // Create memory for approved post - this is a good example to learn from
             await this.memoryAdapter.createMemory({
@@ -183,9 +181,8 @@ export class OnboardingMemoryService {
       }
 
       logger.info(
-        `[OnboardingMemoryService] Processed feedback for ${memoriesProcessed} memories`,
+        `[OnboardingMemoryService] Processed feedback for ${memoriesProcessed} memories, created ${memoriesCreated} new memories`,
       )
-
       return { success: true, memoriesProcessed, memoriesCreated }
     } catch (error) {
       logger.error("[OnboardingMemoryService] Failed to process feedback on memories:", error)
@@ -201,7 +198,10 @@ export class OnboardingMemoryService {
   /**
    * Find existing memory for an onboarding item by searching for content match
    */
-  private async findExistingMemoryForOnboardingItem(agentId: string, item: OnboardingFeedbackItem) {
+  private async findExistingMemoryForOnboardingItem(
+    agentId: string,
+    item: OnboardingFeedbackItem,
+  ) {
     try {
       // First try exact text match with semantic search
       const searchResults = await this.memoryAdapter.searchMemories({

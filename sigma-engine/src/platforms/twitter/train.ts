@@ -99,22 +99,15 @@ const ContentClassificationSchema = z.object({
   classifications: z
     .array(
       z.object({
-        contentIndex: z.number(),
-        isReal: z.boolean(),
-        confidence: z
-          .number()
-          .min(0)
-          .max(100)
-          .transform((val) => (val > 1 ? val / 100 : val)),
-        reasoning: z.string(),
+        contentIndex: z.number().min(1).max(20, "Content index must be between 1 and 20"),
+        isReal: z.string(), // Changed from boolean to string to match LLM response
+        confidence: z.number().min(0).max(1, "Confidence must be between 0 and 1"),
+        reasoning: z.string().min(5, "Reasoning must be at least 5 characters"),
+        qualityScore: z.number().min(0).max(1).optional(),
       }),
     )
-    .length(20),
-  overallAccuracy: z
-    .number()
-    .min(0)
-    .max(100)
-    .transform((val) => (val > 1 ? val / 100 : val)),
+    .length(20, "Must classify exactly 20 content items"),
+  overallAccuracy: z.number().min(0).max(1, "Overall accuracy must be between 0 and 1"),
   patterns: z.object({
     realContentPatterns: z.array(z.string().min(1, "Pattern cannot be empty")),
     generatedContentPatterns: z.array(z.string().min(1, "Pattern cannot be empty")),
@@ -886,11 +879,44 @@ abstract class PlatformTrainingClient {
           },
         },
         metadata: {
-          source: `${platform}_training`,
+          // Standard metadata fields following memories.md
+          platform,
+          memorySystemVersion: "1.0.0",
+          schemaCompliance: "memories.md-v1",
+          createdBy: "PlatformTrainingClient",
+          
+          // Temporal metadata
+          creationTimestamp: Date.now(),
+          creationDate: new Date().toISOString(),
+          timeOfDay: new Date().getHours(),
+          dayOfWeek: new Date().getDay(),
+          
+          // Training metadata
+          training: true,
           iteration,
+          trainingPhase: "content_generation",
           quality: "high",
           purpose: "example",
-          platform,
+          
+          // Context features for clustering (following memories.md specification)
+          contextFeatures: {
+            platform,
+            actionType: "post",
+            contentType: "training_example",
+            contentLength: content.length,
+            wordCount: content.split(" ").length,
+            hasHashtags: content.includes("#"),
+            hasMentions: content.includes("@"),
+            hasLinks: content.includes("http"),
+            hasEmojis: /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(content),
+            hasQuestions: content.includes("?"),
+            hasExclamations: content.includes("!"),
+            timeOfDay: new Date().getHours(),
+            dayOfWeek: new Date().getDay(),
+            isTrainingContent: true,
+            sentenceCount: content.split(/[.!?]+/).filter(s => s.trim().length > 0).length,
+            readabilityScore: content.split(" ").length / Math.max(1, content.split(/[.!?]+/).filter(s => s.trim().length > 0).length),
+          },
         },
       })
       memoriesCreated++
@@ -930,10 +956,38 @@ abstract class PlatformTrainingClient {
           },
         },
         metadata: {
-          source: `${platform}_training_analysis`,
-          iteration,
-          type: "style_patterns",
+          // Standard metadata fields following memories.md
           platform,
+          memorySystemVersion: "1.0.0",
+          schemaCompliance: "memories.md-v1",
+          createdBy: "PlatformTrainingClient",
+          
+          // Temporal metadata
+          creationTimestamp: Date.now(),
+          creationDate: new Date().toISOString(),
+          timeOfDay: new Date().getHours(),
+          dayOfWeek: new Date().getDay(),
+          
+          // Training metadata
+          training: true,
+          iteration,
+          trainingPhase: "pattern_analysis",
+          patternType: "style_patterns",
+          patternsCount: classification.patterns.realContentPatterns.length,
+          
+          // Context features for clustering (following memories.md specification)
+          contextFeatures: {
+            platform,
+            actionType: "knowledge",
+            contentType: "training_patterns",
+            contentLength: classification.patterns.realContentPatterns.join("; ").length,
+            wordCount: classification.patterns.realContentPatterns.join("; ").split(" ").length,
+            timeOfDay: new Date().getHours(),
+            dayOfWeek: new Date().getDay(),
+            isTrainingContent: true,
+            isPatternAnalysis: true,
+            patternCount: classification.patterns.realContentPatterns.length,
+          },
         },
       })
       memoriesCreated++
@@ -973,10 +1027,38 @@ abstract class PlatformTrainingClient {
           },
         },
         metadata: {
-          source: `${platform}_training_improvements`,
-          iteration,
-          improvements: improvements.improvements,
+          // Standard metadata fields following memories.md
           platform,
+          memorySystemVersion: "1.0.0",
+          schemaCompliance: "memories.md-v1",
+          createdBy: "PlatformTrainingClient",
+          
+          // Temporal metadata
+          creationTimestamp: Date.now(),
+          creationDate: new Date().toISOString(),
+          timeOfDay: new Date().getHours(),
+          dayOfWeek: new Date().getDay(),
+          
+          // Training metadata
+          training: true,
+          iteration,
+          trainingPhase: "character_improvement",
+          improvementType: "character_refinement",
+          improvementsApplied: improvements.improvements,
+          
+          // Context features for clustering (following memories.md specification)
+          contextFeatures: {
+            platform,
+            actionType: "system",
+            contentType: "training_improvements",
+            contentLength: improvements.reasoning.length,
+            wordCount: improvements.reasoning.split(" ").length,
+            timeOfDay: new Date().getHours(),
+            dayOfWeek: new Date().getDay(),
+            isTrainingContent: true,
+            isCharacterImprovement: true,
+            improvementCount: Object.keys(improvements.improvements).length,
+          },
         },
       })
       memoriesCreated++
