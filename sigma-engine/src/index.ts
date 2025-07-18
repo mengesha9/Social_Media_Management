@@ -787,7 +787,9 @@ app.post("/onboarding/process-feedback", async (req, res) => {
     }
 
     const { OnboardingMemoryService } = await import("./memory/OnboardingMemoryService")
-    const onboardingMemoryService = new OnboardingMemoryService()
+    const onboardingMemoryService = new OnboardingMemoryService(
+      agentManager.getTemporalLearningService(),
+    )
 
     logger.info(
       `Processing feedback for ${feedbackItems.length} onboarding items for agent ${agentId}${characterId ? ` with character ${characterId}` : ""}`,

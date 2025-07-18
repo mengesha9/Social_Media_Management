@@ -1,127 +1,12 @@
 import { Router } from "express"
 import getUserInfo from "../utils/getUserInfo"
-import {
-  agentFeedbackTable,
-  charactersTable,
-  db,
-  eq,
-  onboardingTable,
-  postFeedbackDisplayTable,
-  postFeedbackTable,
-  usersTable,
-  agentsTable,
-  actionsTable,
-} from "@squib/db"
+import { db, eq, onboardingTable, agentsTable } from "@squib/db"
 import createClient from "../utils/createClient"
 import generateCharacterFile from "./NEW_generation/generateCharacterFile"
-import applyFeedback from "./feedback/applyFeedback"
 import generateMBTI from "./brigs/generateMBTI"
 import applyOverallFeedback from "./feedback/applyOverallFeedback"
 
 const router = Router()
-
-router.post("/get-for-generation", async (req, res) => {
-  const { userId } = req.body
-
-  if (!userId) {
-    return res.status(400).json({ error: "Missing userId" })
-  }
-
-  try {
-    // Get user info with onboarding data
-    const { data: user, error: userError } = await getUserInfo(userId, {
-      withOnboarding: true,
-    })
-
-    if (userError || !user || !user.onboarding) {
-      return res.status(404).json({ error: "User or onboarding data not found" })
-    }
-
-    // Get the character data from database
-    const [character] = await db
-      .select()
-      .from(charactersTable)
-      .where(eq(charactersTable.userId, userId))
-      .limit(1)
-
-    if (!character) {
-      return res.status(404).json({ error: "Character not found" })
-    }
-
-    // Get the agent data
-    const [agent] = await db
-      .select()
-      .from(agentsTable)
-      .where(eq(agentsTable.userId, userId))
-      .limit(1)
-
-    if (!agent) {
-      return res.status(404).json({ error: "Agent not found" })
-    }
-
-    // Transform character data into sigma-engine format
-    // Ensure all required arrays have at least one entry (sigma-engine validation requirement)
-    const characterFile = {
-      system: character.system || "",
-      bio:
-        character.bio && character.bio.length > 0 ? character.bio : ["Professional in their field"],
-      lore:
-        character.lore && character.lore.length > 0
-          ? character.lore
-          : ["Has a background in their industry"],
-      knowledge:
-        character.knowledge && character.knowledge.length > 0
-          ? character.knowledge
-          : ["General knowledge in their field"],
-      messageExamples:
-        character.messageExamples && character.messageExamples.length > 0
-          ? character.messageExamples
-          : [
-              [
-                { name: "user", content: { text: "Hello!" } },
-                { name: user.onboarding.name, content: { text: "Hi there!" } },
-              ],
-            ],
-      postExamples:
-        character.postExamples && character.postExamples.length > 0
-          ? character.postExamples
-          : ["Sharing insights and thoughts with my audience."],
-      topics:
-        character.topics && character.topics.length > 0
-          ? character.topics
-          : ["Professional topics", "Industry insights"],
-      style: {
-        all:
-          character.style?.all && character.style.all.length > 0
-            ? character.style.all
-            : ["Professional", "Engaging"],
-        chat:
-          character.style?.chat && character.style.chat.length > 0
-            ? character.style.chat
-            : ["Friendly", "Helpful"],
-        post:
-          character.style?.post && character.style.post.length > 0
-            ? character.style.post
-            : ["Informative", "Authentic"],
-      },
-      adjectives:
-        character.adjectives && character.adjectives.length > 0
-          ? character.adjectives
-          : ["Professional", "Knowledgeable", "Engaging"],
-    }
-
-    // Return character data in format expected by agent-api
-    return res.json({
-      characterFile,
-      agentId: agent.id,
-      typicalPostLength: user.onboarding.typicalPostLength || [100, 200],
-      typicalReplyLength: user.onboarding.typicalReplyLength || [50, 150],
-    })
-  } catch (error) {
-    console.error("Error getting character data for generation:", error)
-    return res.status(500).json({ error: "Internal server error" })
-  }
-})
 
 router.post("/create", async (req, res) => {
   const { userId, agentId, formValues } = req.body // values have already been validated by the frontend server
@@ -175,51 +60,6 @@ router.post("/create", async (req, res) => {
   generateCharacterFile({ ...user, onboarding: newOnboarding }, agentId)
 
   return res.status(200).json({ message: "Character generation started" })
-})
-
-router.post("/generate-feedback", async (req, res) => {
-  const { userId, formValues } = req.body
-  if (!userId || !formValues) {
-    console.error(`[Generate Feedback] Missing userId or formValues: ${userId} ${formValues}`)
-    return res.status(400).json({ error: "Missing userId or formValues" })
-  }
-
-  const user = await db.query.usersTable.findFirst({
-    where: eq(usersTable.id, userId),
-    with: {
-      onboarding: true,
-    },
-  })
-  if (!user) {
-    console.error(`[Generate Feedback] User not found: ${userId}`)
-    return res.status(404).json({ error: "User not found" })
-  }
-
-  if (!user.onboarding) {
-    console.error(`[Generate Feedback] Onboarding not found: ${userId}`)
-    return res.status(404).json({ error: "Onboarding not found" })
-  }
-
-  if (!user.onboarding.characterId) {
-    console.error(`[Generate Feedback] CharacterId not found: ${userId}`)
-    return res.status(404).json({ error: "CharacterId not found" })
-  }
-
-  const character = await db.query.charactersTable.findFirst({
-    where: eq(charactersTable.id, user.onboarding.characterId),
-  })
-
-  if (!character) {
-    return res.status(404).json({ error: "Character not found" })
-  }
-
-  const oldDbFeedback = await db.query.agentFeedbackTable.findMany({
-    where: eq(agentFeedbackTable.userId, userId),
-  })
-
-  applyFeedback(user, character, formValues, oldDbFeedback)
-
-  return res.status(200).json({ message: "Feedback being applied" })
 })
 
 router.post("/generate-mbti", async (req, res) => {
