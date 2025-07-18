@@ -11,8 +11,7 @@ import { z } from "zod"
 import { ANTHROPIC_KEY } from "../index"
 import { applyImmediateCharacterUpdates } from "./utils"
 import { AgentManager } from "../core/AgentManager"
-import { InferSelectModel } from "drizzle-orm"
-import { charactersTable } from "@squib/db"
+import { charactersTable, InferSelectModel } from "@squib/db"
 
 const shouldApplyImmediateInstructionsSchema = z.object({
   shouldApply: z.boolean(),
@@ -281,7 +280,6 @@ export class TemporalLearningService {
     },
   ): Promise<void> {
     try {
-
       const memory = await this.memoryAdapter.getMemory(memoryId, agentId)
       if (!memory) {
         logger.warn(`Memory ${memoryId} not found for feedback processing`)
