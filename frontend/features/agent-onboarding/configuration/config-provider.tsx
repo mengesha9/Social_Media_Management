@@ -63,6 +63,10 @@ export default function ConfigProvider({
   const params = useSearchParams()
   const router = useRouter()
   const step = params?.get("step")
+  const agentId = params?.get("agentId")
+
+  // Find the onboarding record for this agent
+  const onboarding = user.onboarding?.find((o) => o.agentId === agentId)
 
   useEffect(() => {
     const loadValuesFromLocalStorage = () => {
@@ -95,19 +99,19 @@ export default function ConfigProvider({
       setDidValuesLoad(false)
 
       setFullConfigState({
-        quoteBehavior: user.onboarding.quoteBehavior as "auto" | "approval" | "disabled",
-        postBehavior: user.onboarding.postBehavior as "auto" | "approval" | "disabled",
-        likeBehavior: user.onboarding.likeBehavior as "auto" | "approval" | "disabled",
-        repostBehavior: user.onboarding.repostBehavior as "auto" | "approval" | "disabled",
-        replyBehavior: user.onboarding.replyBehavior as "auto" | "approval" | "disabled",
-        quoteFrequency: user.onboarding.quoteFrequency,
-        postFrequency: user.onboarding.postFrequency,
-        likeFrequency: user.onboarding.likeFrequency,
-        replyFrequency: user.onboarding.replyFrequency,
-        repostFrequency: user.onboarding.repostFrequency,
-        username: user.onboarding.twitterCredentials?.username || "",
-        password: user.onboarding.twitterCredentials?.password || "",
-        email: user.onboarding.twitterCredentials?.email || "",
+        quoteBehavior: onboarding?.quoteBehavior as "auto" | "approval" | "disabled",
+        postBehavior: onboarding?.postBehavior as "auto" | "approval" | "disabled",
+        likeBehavior: onboarding?.likeBehavior as "auto" | "approval" | "disabled",
+        repostBehavior: onboarding?.repostBehavior as "auto" | "approval" | "disabled",
+        replyBehavior: onboarding?.replyBehavior as "auto" | "approval" | "disabled",
+        quoteFrequency: onboarding?.quoteFrequency || 12,
+        postFrequency: onboarding?.postFrequency || 12,
+        likeFrequency: onboarding?.likeFrequency || 12,
+        replyFrequency: onboarding?.replyFrequency || 12,
+        repostFrequency: onboarding?.repostFrequency || 12,
+        username: onboarding?.twitterCredentials?.username || "",
+        password: onboarding?.twitterCredentials?.password || "",
+        email: onboarding?.twitterCredentials?.email || "",
       })
       setDidValuesLoad(true)
     }

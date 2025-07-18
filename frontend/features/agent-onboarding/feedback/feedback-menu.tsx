@@ -6,7 +6,8 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 import FeedbackDialogContent from "./feedback-dialog-content"
 
 export default function FeedbackMenu() {
-  const { didValuesLoad, formStep, handleSetFormStep, isRefining, refinementCount } = useFeedback()
+  const { didValuesLoad, formStep, handleSetFormStep, isRefining, refinementCount, onboarding } =
+    useFeedback()
 
   return (
     <nav className={`${isRefining ? "pointer-events-none opacity-50" : ""}`}>
@@ -57,7 +58,7 @@ export default function FeedbackMenu() {
               </li>
             </DialogTrigger>
             <DialogContent className="max-w-lg">
-              <FeedbackDialogContent />
+              <FeedbackDialogContent agentId={onboarding.agentId!} />
             </DialogContent>
           </Dialog>
         )}

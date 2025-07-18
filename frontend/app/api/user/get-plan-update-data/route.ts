@@ -19,7 +19,7 @@ export async function GET(request: Request) {
   }
 
   const validPlans = ["free", "trial", "standard", "pro"] as const
-  if (!validPlans.includes(target as any)) {
+  if (!validPlans.includes(target as (typeof validPlans)[number])) {
     return NextResponse.json({ data: false, error: "Invalid plan type" }, { status: 400 })
   }
 
@@ -27,7 +27,7 @@ export async function GET(request: Request) {
     await db
       .update(usersTable)
       .set({
-        plan: target as "free" | "trial" | "standard" | "pro",
+        plan: target as (typeof validPlans)[number],
       })
       .where(eq(usersTable.id, user.id))
 

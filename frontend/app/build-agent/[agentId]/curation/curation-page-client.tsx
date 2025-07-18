@@ -6,7 +6,6 @@ import { useEffect, useState, createContext, useContext, useCallback } from "rea
 import GenerationCheckClient from "@/features/agent-onboarding/curation/generation-check-client"
 import { fetchDisplayPosts } from "@/actions/onboarding/fetchGeneratedPosts"
 import {
-  agentClientEnum,
   InferSelectModel,
   onboardingTable,
   postFeedbackDisplayTable,

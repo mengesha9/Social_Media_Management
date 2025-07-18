@@ -13,21 +13,27 @@ const fileMetaSchema = z.object({
 export async function POST(req: NextRequest) {
   try {
     const { data: user, error: authError } = await getUserInfo()
-    if (authError || !user || !user.onboarding?.id) {
+
+    const json = await req.json()
+    const { agentId, files } = json
+
+    if (!agentId) {
+      return NextResponse.json({ error: "Agent ID is required" }, { status: 400 })
+    }
+
+    const onboarding = user?.onboarding?.find((o) => o.agentId === agentId)
+    if (authError || !user || !onboarding?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    const json = await req.json()
-    const filesInput = z.array(fileMetaSchema).safeParse(json.files)
+    const filesInput = z.array(fileMetaSchema).safeParse(files)
     if (!filesInput.success) {
       return NextResponse.json({ error: "Invalid input" }, { status: 400 })
     }
 
     const supabase = await createClient()
 
-    const { data: existing } = await supabase.storage
-      .from("onboarding-context")
-      .list(user.onboarding.id)
+    const { data: existing } = await supabase.storage.from("onboarding-context").list(onboarding.id)
     const existingNames = new Set((existing || []).map((f) => f.name.toLowerCase()))
 
     const signedUrls: {
@@ -44,7 +50,7 @@ export async function POST(req: NextRequest) {
         duplicates.push(f.name)
         continue
       }
-      const path = `${user.onboarding.id}/${f.name}`
+      const path = `${onboarding.id}/${f.name}`
       const { data, error } = await supabase.storage
         .from("onboarding-context")
         .createSignedUploadUrl(path)

@@ -1,5 +1,5 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { notFound, redirect } from "next/navigation"
+import { notFound } from "next/navigation"
 import ResearchClient from "@/features/agent-onboarding/research/research-client"
 import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
 

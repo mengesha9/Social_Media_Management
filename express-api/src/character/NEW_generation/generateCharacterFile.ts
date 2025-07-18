@@ -69,12 +69,12 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     scrapingLinkedIn: {
       data: [
         {
-          name: "Read LinkedIn profile",
+          name: "Reading LinkedIn profile",
           error: null,
           progress: 0,
         },
         {
-          name: "Optimize LinkedIn data",
+          name: "Optimizing LinkedIn data",
           error: null,
           progress: 0,
         },
@@ -85,22 +85,22 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     parseFiles: {
       data: [
         {
-          name: "Download files",
+          name: "Downloading files",
           error: [],
           progress: 0,
         },
         {
-          name: "Sanitize and parse files",
+          name: "Sanitizing and parsing files",
           error: [],
           progress: 0,
         },
         {
-          name: "Analyze files",
+          name: "Analyzing files",
           error: [],
           progress: 0,
         },
         {
-          name: "Optimize file structure",
+          name: "Optimizing file structure",
           error: [],
           progress: 0,
         },
@@ -111,22 +111,22 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     generation: {
       data: [
         {
-          name: "Clean data",
+          name: "Cleaning data",
           error: [],
           progress: 0,
         },
         {
-          name: "Assemble persona",
+          name: "Assembling persona",
           error: [],
           progress: 0,
         },
         {
-          name: "Validate integrity",
+          name: "Validating integrity",
           error: [],
           progress: 0,
         },
         {
-          name: "Clean up",
+          name: "Cleaning up",
           error: [],
           progress: 0,
         },
@@ -137,32 +137,32 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     fineTuning: {
       data: [
         {
-          name: "Simulate persona",
+          name: "Simulating persona",
           error: null,
           progress: 0,
         },
         {
-          name: "Gather data",
+          name: "Gathering data",
           error: null,
           progress: 0,
         },
         {
-          name: "Evaluate performance",
+          name: "Evaluating performance",
           error: null,
           progress: 0,
         },
         {
-          name: "Fine tune personality",
+          name: "Fine tuning personality",
           error: null,
           progress: 0,
         },
         {
-          name: "Fine tune style",
+          name: "Fine tuning style",
           error: null,
           progress: 0,
         },
         {
-          name: "Clean up",
+          name: "Cleaning up",
           error: null,
           progress: 0,
         },
