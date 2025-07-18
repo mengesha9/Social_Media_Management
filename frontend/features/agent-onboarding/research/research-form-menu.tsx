@@ -7,6 +7,7 @@ import {
   TargetIcon,
   UserIcon,
   Volume2Icon,
+  RulerIcon,
 } from "lucide-react"
 import {
   Tooltip,
@@ -56,34 +57,25 @@ export default function ResearchFormMenu() {
         <FormMenuItem
           isActive={formStep === 3}
           onClick={() => handleSetFormStep(3)}
+          label="Post Length"
+          description="Configure the typical length of your posts and replies"
+          icon={<RulerIcon className="size-5 lg:size-6" />}
+        />
+        <FormMenuItem
+          isActive={formStep === 4}
+          onClick={() => handleSetFormStep(4)}
           label={config.references.title}
           description={config.references.description}
           icon={<BookIcon className="size-5 lg:size-6" />}
         />
         {isReviewAvailable ? (
-          <li
-            onClick={() => handleSetFormStep(4)}
-            className={`${formStep === 4 ? "bg-accent shadow-sm" : "hover:bg-accent cursor-pointer"} flex items-start gap-1.5 rounded-md border p-2 transition-colors duration-100 max-lg:px-3 lg:gap-2`}
-          >
-            <div
-              className={`${formStep === 4 ? "bg-muted text-primary" : "text-foreground/85"} rounded-md border p-2 transition-colors duration-100 max-lg:hidden`}
-            >
-              <CheckCircleIcon className="size-5 lg:size-6" />
-            </div>
-
-            <div className="flex flex-col">
-              <h4
-                className={`${formStep === 4 ? "text-foreground" : "text-foreground/85"} font-medium transition-colors duration-100`}
-              >
-                Review
-              </h4>
-              <p
-                className={`${formStep === 4 ? "text-muted-foreground" : "text-muted-foreground/85"} text-sm transition-colors duration-100`}
-              >
-                Review the information entered for your Persona.
-              </p>
-            </div>
-          </li>
+          <FormMenuItem
+            isActive={formStep === 5}
+            onClick={() => handleSetFormStep(5)}
+            label="Review"
+            description="Review and finalize your agent configuration"
+            icon={<CheckCircleIcon className="size-5 lg:size-6" />}
+          />
         ) : (
           <Tooltip>
             <TooltipTrigger asChild>
@@ -100,7 +92,7 @@ export default function ResearchFormMenu() {
                 <div className="flex flex-col">
                   <h4 className={`text-foreground/85 font-medium`}>Review</h4>
                   <p className={`text-muted-foreground/85 text-sm`}>
-                    Review the information entered for your Persona.
+                    Review and finalize your agent configuration
                   </p>
                 </div>
               </li>
@@ -108,7 +100,7 @@ export default function ResearchFormMenu() {
             <TooltipContent>
               <p>
                 All required fields must be completed before you can review your
-                Persona.
+                agent.
               </p>
             </TooltipContent>
           </Tooltip>

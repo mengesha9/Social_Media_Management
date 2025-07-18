@@ -417,22 +417,51 @@ export class TwitterPostClient {
             type: "interaction",
             content: {
               text: `Decided to create post: ${generatedPost}`,
-            },
-            context: {
-              platform: "twitter",
-              id: `post_decision_${Date.now()}_${this.agentData.id}`,
-              type: "user_interaction",
               metadata: {
                 actionType: "post",
                 postLength: generatedPost.length,
                 postBehavior: this.agentSettings.postBehavior,
               },
             },
-            platformId: `post_${Date.now()}`,
+            context: {
+              platform: "twitter",
+              id: `twitter_user_interaction_post_decision_${Date.now()}`,
+              type: "user_interaction",
+              metadata: {
+                // Hierarchical context information (following memories.md structure)
+                contextHierarchy: [
+                  "twitter", // Platform level
+                  "user_interaction_twitter", // Context type with platform
+                  `twitter_user_interaction_post_decision_${Date.now()}`, // Specific context ID
+                ],
+                // Context relationships
+                relatedContexts: {
+                  platformContext: "twitter",
+                  actionContext: "post_creation",
+                  userInteractionContext: `user_${this.agentData.userId || 'unknown'}_twitter`,
+                },
+                actionType: "post",
+                postLength: generatedPost.length,
+                postBehavior: this.agentSettings.postBehavior,
+              },
+            },
+            platformId: "twitter", // Set to agent's platform
             userId: this.agentData.userId || undefined,
             importance: 1.0, // Posts are generally important actions
             metadata: {
+              // Standard metadata fields following memories.md
               platform: "twitter",
+              memorySystemVersion: "1.0.0",
+              schemaCompliance: "memories.md-v1",
+              createdBy: "TwitterPostClient",
+              
+              // Temporal metadata
+              creationTimestamp: Date.now(),
+              creationDate: new Date().toISOString(),
+              timeOfDay: new Date().getHours(),
+              dayOfWeek: new Date().getDay(),
+              
+              // Content metadata
               postType: "original",
               actionType: "post",
               postLength: generatedPost.length,
@@ -450,7 +479,8 @@ export class TwitterPostClient {
               thought: thought,
               retryCount: retryCount,
               finalLength: generatedPost.length,
-              // NEW: Store clustering insights
+              
+              // Clustering insights
               rulesApplied: rulesApplied,
               avoidedPatterns: avoidedPatterns,
               appliedRulesCount: categorizedMemories.applicableRules.length,
@@ -460,6 +490,29 @@ export class TwitterPostClient {
               topicPreferencesCount: categorizedMemories.topicPreferences.length,
               styleGuidelinesCount: categorizedMemories.styleGuidelines.length,
               successfulExamplesCount: categorizedMemories.successfulExamples.length,
+              
+              // Context features for clustering (following memories.md specification)
+              contextFeatures: {
+                platform: "twitter",
+                actionType: "post",
+                contentType: "original_post",
+                topic: selectedTopic,
+                adjective: selectedAdjective,
+                contentLength: generatedPost.length,
+                wordCount: generatedPost.split(" ").length,
+                hasHashtags: generatedPost.includes("#"),
+                hasMentions: generatedPost.includes("@"),
+                hasLinks: generatedPost.includes("http"),
+                hasEmojis: /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(generatedPost),
+                hasQuestions: generatedPost.includes("?"),
+                hasExclamations: generatedPost.includes("!"),
+                timeOfDay: new Date().getHours(),
+                dayOfWeek: new Date().getDay(),
+                isOriginalContent: true,
+                sentenceCount: generatedPost.split(/[.!?]+/).filter(s => s.trim().length > 0).length,
+                readabilityScore: generatedPost.split(" ").length / Math.max(1, generatedPost.split(/[.!?]+/).filter(s => s.trim().length > 0).length),
+              },
+              
               // Store variations
               variations: variations.map(v => ({
                 post: v.post,

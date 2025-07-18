@@ -181,7 +181,7 @@ Respond in JSON format:
     try {
       logger.info(`Saving ${posts.length} onboarding posts as memories`)
 
-      // Get agent data to retrieve userId
+      // Get agent data to retrieve userId and platform
       const agentData = await db.query.agentsTable.findFirst({
         where: eq(agentsTable.id, agentId),
       })
@@ -190,6 +190,9 @@ Respond in JSON format:
         logger.error(`Agent not found for ID: ${agentId}`)
         return
       }
+
+      // Use agent's client as platform (twitter or linkedin)
+      const platform = agentData.client
 
       const batchTimestamp = Date.now()
       const memoryPromises = posts.map(async (post, index) => {
@@ -210,7 +213,7 @@ Respond in JSON format:
               source: "onboarding_generation",
               generationType: "post",
               actionType: "post",
-              platform: "twitter",
+              platform: platform,
               phase: "onboarding",
               
               // Content analysis metadata
@@ -233,7 +236,7 @@ Respond in JSON format:
           },
           context: {
             id: contextId,
-            platform: "twitter",
+            platform: platform,
             type: "topic", // Context type for topic-based content
             metadata: {
               // Topic context metadata
@@ -245,15 +248,15 @@ Respond in JSON format:
               
               // Hierarchical context information (following memories.md structure)
               contextHierarchy: [
-                "twitter", // Platform level
-                `topic_${post.selectedTopic}_twitter`, // Topic context with platform
+                platform, // Platform level
+                `topic_${post.selectedTopic}_${platform}`, // Topic context with platform
                 contextId, // Specific context ID
               ],
               
               // Context relationships
               relatedContexts: {
-                platformContext: "twitter",
-                topicContext: `topic_${post.selectedTopic}_twitter`,
+                platformContext: platform,
+                topicContext: `topic_${post.selectedTopic}_${platform}`,
                 phaseContext: "onboarding_generation",
               },
             },
@@ -262,7 +265,7 @@ Respond in JSON format:
           // RIGOROUS COMPLIANCE WITH MEMORIES.MD SPECIFICATION
           
           // Platform and context fields (exactly as specified)
-          platformId: undefined, // No platform ID for generated content
+          platformId: platform, // Set to agent's platform (twitter/linkedin)
           parentId: undefined, // No parent for original posts
           userId: agentData.userId ? String(agentData.userId) : undefined, // Convert UUID to string, handle null
           
@@ -301,7 +304,7 @@ Respond in JSON format:
               imagePromptContext: post.imagePrompt,
               generationStrategy: "topic_adjective_driven",
               contentIntent: "onboarding_post",
-              platform: "twitter",
+              platform: platform, // Use agent's platform instead of hardcoded "twitter"
               actionType: "post",
               phase: "onboarding",
             },
@@ -341,7 +344,7 @@ Respond in JSON format:
             patternTags: [
               "onboarding",
               "post",
-              "twitter",
+              platform, // Use agent's platform instead of hardcoded "twitter"
               "original_content",
               "topic_based",
               post.selectedTopic,
@@ -363,7 +366,7 @@ Respond in JSON format:
             
             // Context features for clustering (following memories.md specification)
             contextFeatures: {
-              platform: "twitter",
+              platform: platform,
               actionType: "post",
               contentType: "original_post",
               topic: post.selectedTopic,

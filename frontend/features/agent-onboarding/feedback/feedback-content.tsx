@@ -7,7 +7,10 @@ import FeedbackReview from "./feedback-review"
 import FeedbackRefiningLoader from "./feedback-refining-loading"
 
 export default function FeedbackContent() {
-  const { formStep, isAnimatingStepChange, didValuesLoad, isRefining, user } = useFeedback()
+  const { formStep, isAnimatingStepChange, didValuesLoad, isRefining, user, agentPlatform } = useFeedback()
+
+  // Don't show replies step for LinkedIn agents
+  const showRepliesStep = agentPlatform === "twitter"
 
   if (!didValuesLoad) {
     return (
@@ -28,12 +31,12 @@ export default function FeedbackContent() {
           <FeedbackForm type="post" />
         </div>
       )}
-      {formStep === 1 && (
+      {showRepliesStep && formStep === 1 && (
         <div className={isAnimatingStepChange ? "animate-menu-fade-out" : "animate-menu-fade-in"}>
           <FeedbackForm type="reply" />
         </div>
       )}
-      {formStep === 2 && (
+      {formStep === (showRepliesStep ? 2 : 1) && (
         <div className={isAnimatingStepChange ? "animate-menu-fade-out" : "animate-menu-fade-in"}>
           <FeedbackReview />
         </div>

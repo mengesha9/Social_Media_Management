@@ -699,22 +699,51 @@ Your quote should provide additional value - analysis, context, or a different a
         type: "interaction",
         content: {
           text: action.content || `Decided to ${action.type} tweet: "${action.tweet.text}"`,
-        },
-        context: {
-          platform: "twitter",
-          id: `action_decision_${action.type}_${action.tweetId}`,
-          type: "user_interaction",
           metadata: {
             actionType: action.type,
             originalTweetId: action.tweetId,
             decisionScore: action.score,
           },
         },
-        platformId: action.tweetId,
+        context: {
+          platform: "twitter",
+          id: `twitter_user_interaction_action_decision_${action.type}_${action.tweetId}`,
+          type: "user_interaction",
+          metadata: {
+            // Hierarchical context information (following memories.md structure)
+            contextHierarchy: [
+              "twitter", // Platform level
+              "user_interaction_twitter", // Context type with platform
+              `twitter_user_interaction_action_decision_${action.type}_${action.tweetId}`, // Specific context ID
+            ],
+            // Context relationships
+            relatedContexts: {
+              platformContext: "twitter",
+              actionContext: `action_${action.type}`,
+              userInteractionContext: `user_${action.tweet.userId}_twitter`,
+            },
+            actionType: action.type,
+            originalTweetId: action.tweetId,
+            decisionScore: action.score,
+          },
+        },
+        platformId: "twitter", // Set to agent's platform
         userId: action.tweet.userId,
         importance: action.score / 10, // Convert 1-10 score to 0-1 importance
         metadata: {
+          // Standard metadata fields following memories.md
           platform: "twitter",
+          memorySystemVersion: "1.0.0",
+          schemaCompliance: "memories.md-v1",
+          createdBy: "TwitterInteractionClient",
+          
+          // Temporal metadata
+          creationTimestamp: Date.now(),
+          creationDate: new Date().toISOString(),
+          timeOfDay: new Date().getHours(),
+          dayOfWeek: new Date().getDay(),
+          
+          // Action metadata
           actionType: action.type,
           actionScore: action.score,
           actionReasoning: action.reasoning,
@@ -731,6 +760,28 @@ Your quote should provide additional value - analysis, context, or a different a
           },
           decisionMade: true,
           executed: false, // Will be updated when action is executed
+          
+          // Context features for clustering (following memories.md specification)
+          contextFeatures: {
+            platform: "twitter",
+            actionType: action.type,
+            contentType: "action_decision",
+            decisionScore: action.score,
+            contentLength: (action.content || action.tweet.text).length,
+            wordCount: (action.content || action.tweet.text).split(" ").length,
+            hasHashtags: (action.content || action.tweet.text).includes("#"),
+            hasMentions: (action.content || action.tweet.text).includes("@"),
+            hasLinks: (action.content || action.tweet.text).includes("http"),
+            hasEmojis: /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(action.content || action.tweet.text),
+            hasQuestions: (action.content || action.tweet.text).includes("?"),
+            hasExclamations: (action.content || action.tweet.text).includes("!"),
+            timeOfDay: new Date().getHours(),
+            dayOfWeek: new Date().getDay(),
+            isActionDecision: true,
+            engagementTarget: action.tweet.username,
+            sentenceCount: (action.content || action.tweet.text).split(/[.!?]+/).filter(s => s.trim().length > 0).length,
+            readabilityScore: (action.content || action.tweet.text).split(" ").length / Math.max(1, (action.content || action.tweet.text).split(/[.!?]+/).filter(s => s.trim().length > 0).length),
+          },
         },
       })
 

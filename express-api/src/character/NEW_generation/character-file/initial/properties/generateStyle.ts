@@ -15,6 +15,30 @@ const styleResponseSchema = z.object({
   post: z.array(z.string()),
 })
 
+// Helper function to detect LinkedIn onboarding from form data
+function isLinkedInOnboarding(user: any): boolean {
+  const onboarding = user.onboarding
+  return !!(
+    onboarding.professionalTitle ||
+    onboarding.companyOrOrganization ||
+    onboarding.yearsOfExperience ||
+    onboarding.thoughtLeadershipFocus ||
+    onboarding.professionalObjectives ||
+    onboarding.contentStrategy ||
+    onboarding.communicationApproach ||
+    onboarding.professionalTone ||
+    onboarding.contentTypes ||
+    onboarding.commentStyle ||
+    onboarding.storytellingApproach ||
+    onboarding.thoughtLeadershipStyle ||
+    onboarding.linkedinInfluencers ||
+    onboarding.peopleToEmulate ||
+    onboarding.competitors ||
+    // Also check for existing LinkedIn URL as a fallback
+    onboarding.linkedinUrl
+  )
+}
+
 export default async function generateStyle(data: CharacterFileData) {
   const promptData = {
     name: data.user.onboarding.name,
@@ -38,7 +62,16 @@ export default async function generateStyle(data: CharacterFileData) {
     promptData.tweets = data.tweets.flatMap((tweet) => tweet.selectedTweets).slice(0, 20) // Limit for prompt length
   }
 
-  const prompt = `Analyze the writing style of ${promptData.name} and generate style guidelines that capture how they communicate. These will be used to maintain consistency in their AI persona.
+  // Check if this is LinkedIn onboarding
+  const isLinkedIn = isLinkedInOnboarding(data.user)
+  const platformContext = isLinkedIn ? "LinkedIn" : "Twitter"
+  const platformSpecificGuidelines = isLinkedIn 
+    ? "IMPORTANT: This is for LinkedIn content. Professional tone is required. Do not use hashtags or emojis in posts."
+    : "This is for Twitter content. Social media conventions apply."
+
+  const prompt = `Analyze the writing style of ${promptData.name} and generate style guidelines that capture how they communicate. These will be used to maintain consistency in their AI persona on ${platformContext}.
+
+${platformSpecificGuidelines}
 
 Available data:
 ${
@@ -99,12 +132,44 @@ IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
     maxTokens: 3000,
     zodSchema: styleResponseSchema,
   })
+  
   if (
     !response ||
     (response.all?.length === 0 && response.chat?.length === 0 && response.post?.length === 0)
   ) {
     throw new GenerationError("[Generate Style] Failed to generate style")
   }
+
+  // Add LinkedIn-specific restrictions if this is LinkedIn onboarding
+  if (isLinkedIn) {
+    // Add restrictions to all style arrays
+    if (!response.all.some(style => style.toLowerCase().includes("hashtag"))) {
+      response.all.push("Don't use hashtags")
+    }
+    if (!response.all.some(style => style.toLowerCase().includes("emoji"))) {
+      response.all.push("Don't use emojis")
+    }
+    
+    // Add professional LinkedIn-specific guidelines to post style
+    if (!response.post.some(style => style.toLowerCase().includes("professional"))) {
+      response.post.push("Maintains professional tone appropriate for LinkedIn")
+    }
+    if (!response.post.some(style => style.toLowerCase().includes("hashtag"))) {
+      response.post.push("Don't use hashtags")
+    }
+    if (!response.post.some(style => style.toLowerCase().includes("emoji"))) {
+      response.post.push("Don't use emojis")
+    }
+    
+    // Add conversational guidelines for chat
+    if (!response.chat.some(style => style.toLowerCase().includes("hashtag"))) {
+      response.chat.push("Don't use hashtags")
+    }
+    if (!response.chat.some(style => style.toLowerCase().includes("emoji"))) {
+      response.chat.push("Don't use emojis")
+    }
+  }
+
   return {
     all: response.all,
     chat: response.chat,

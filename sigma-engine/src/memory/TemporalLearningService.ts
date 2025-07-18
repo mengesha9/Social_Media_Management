@@ -559,6 +559,8 @@ ${memoryContext.selectedAdjective ? `Selected Adjective: ${memoryContext.selecte
 If it does, return true. If it does not, return false.
 If you are not sure, return false.
 
+IMPORTANT: The shouldApply field must be a boolean value (true or false), not a string.
+
 Provide a short reasoning for your decision.
 </task>`
 

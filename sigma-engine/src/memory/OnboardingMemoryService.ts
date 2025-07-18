@@ -1,32 +1,30 @@
 import logger from "@squib/logger"
 import { MemoryAdapter } from "./MemoryAdapter"
 import { TemporalLearningService } from "./TemporalLearningService"
+import { AgentManager } from "../core/AgentManager"
 
 export type OnboardingFeedbackItem = {
   id: string
-  type: "post" | "reply"
   post: string
-  replyingTo?: string
-  thought: string
-  selectedAdjective: string
   topic: string
+  selectedAdjective: string
+  thought: string
+  type: "post" | "reply"
+  replyingTo?: string
   isRejected: boolean | null
-  feedback: string | null
 }
 
 export class OnboardingMemoryService {
   private memoryAdapter: MemoryAdapter
   private temporalLearningService: TemporalLearningService
+  private agentManager: AgentManager
 
   constructor() {
     this.memoryAdapter = new MemoryAdapter()
-    this.temporalLearningService = new TemporalLearningService()
+    this.agentManager = new AgentManager()
+    this.temporalLearningService = new TemporalLearningService(this.agentManager)
   }
 
-  /**
-   * Process onboarding feedback by updating existing memories with feedback
-   * This follows the memories.md approach of updating memories with feedback rather than creating new ones
-   */
   async processFeedbackOnMemories(
     agentId: string,
     feedbackItems: OnboardingFeedbackItem[],
@@ -49,137 +47,111 @@ export class OnboardingMemoryService {
         const isApproved = item.isRejected === false
         const isRejected = item.isRejected === true
 
-        // Find existing memory for this post/reply
-        const existingMemory = await this.findExistingMemoryForOnboardingItem(agentId, item)
+        // Try to find existing memory for this item
+        const existingMemories = await this.memoryAdapter.searchMemories({
+          agentId,
+          query: item.post,
+          limit: 1,
+        })
 
-        if (existingMemory) {
-          // Update existing memory with feedback using TemporalLearningService
-          if (isApproved) {
-            await this.temporalLearningService.processFeedback(existingMemory.id, agentId, {
-              type: "approval",
-              userId: "system", // Onboarding feedback is system-generated
-              characterId: characterId, // Enable character evolution
-            })
-            memoriesProcessed++
-            logger.debug(`[OnboardingMemoryService] Processed approval feedback for memory ${existingMemory.id}`)
-          } else if (isRejected) {
-            await this.temporalLearningService.processFeedback(existingMemory.id, agentId, {
-              type: item.feedback ? "user_feedback" : "rejection",
-              feedbackText: item.feedback || undefined,
-              userId: "system", // Onboarding feedback is system-generated
-              characterId: characterId, // Enable character evolution
-            })
-            memoriesProcessed++
-            logger.debug(`[OnboardingMemoryService] Processed rejection feedback for memory ${existingMemory.id}`)
-          }
+        if (existingMemories.memories.length > 0) {
+          const existingMemory = existingMemories.memories[0]
+          logger.info(
+            `[OnboardingMemoryService] Found existing memory ${existingMemory.id} for item ${item.id}`,
+          )
+
+          // Update the memory with feedback
+          await this.memoryAdapter.updateMemory(existingMemory.id, agentId, {
+            feedback: {
+              score: isApproved ? 1 : -1,
+              type: isApproved ? "excellent" : "irrelevant",
+              reason: isApproved
+                ? "User approved this content during onboarding"
+                : "User rejected this content during onboarding",
+              timestamp: new Date(),
+            },
+            importance: isApproved ? 2.5 : 0.5, // Boost or reduce importance
+          })
+
+          memoriesProcessed++
         } else {
           logger.warn(`[OnboardingMemoryService] No existing memory found for item ${item.id}`)
-        if (isApproved) {
-          // Create memory for approved post - this is a good example to learn from
-          await this.memoryAdapter.createMemory({
-            agentId,
-            type: "post",
-            content: {
-              text: item.post,
-            },
-            importance: 2.0, // High importance for approved examples
-            context: {
-              platform: "twitter",
-              type: "topic",
-              id: `onboarding_feedback_${item.id}`,
+          if (isApproved) {
+            // Create memory for approved post - this is a good example to learn from
+            await this.memoryAdapter.createMemory({
+              agentId,
+              type: "post",
+              content: {
+                text: item.post,
+              },
+              importance: 2.0, // High importance for approved examples
+              context: {
+                platform: "twitter",
+                type: "topic",
+                id: `onboarding_feedback_${item.id}`,
+                metadata: {
+                  onboarding: true,
+                  feedbackType: "approval",
+                  topic: item.topic,
+                },
+              },
               metadata: {
-                onboarding: true,
+                source: "onboarding_feedback",
                 feedbackType: "approval",
                 topic: item.topic,
+                adjective: item.selectedAdjective,
+                thought: item.thought,
+                postType: item.type,
+                ...(item.type === "reply" && { replyingTo: item.replyingTo }),
               },
-            },
-            metadata: {
-              source: "onboarding_feedback",
-              feedbackType: "approval",
-              topic: item.topic,
-              adjective: item.selectedAdjective,
-              thought: item.thought,
-              postType: item.type,
-              ...(item.type === "reply" && { replyingTo: item.replyingTo }),
-            },
-          })
-          memoriesCreated++
+            })
+            memoriesProcessed++
 
-          // Create additional memory for the positive feedback pattern
-          await this.memoryAdapter.createMemory({
-            agentId,
-            type: "knowledge",
-            content: {
-              text: `User approved ${item.type}: "${item.post}" - Topic: ${item.topic}, Style: ${item.selectedAdjective}. This represents the quality and style the user wants.`,
-            },
-            importance: 1.8,
-            context: {
-              platform: "twitter",
-              type: "topic",
-              id: `onboarding_pattern_${item.id}`,
-              metadata: {
-                onboarding: true,
-                feedbackType: "approval_pattern",
-                topic: item.topic,
+            logger.debug(`[OnboardingMemoryService] Created approval memories for item ${item.id}`)
+          } else if (isRejected) {
+            // Create memory for rejected post - this is what NOT to do
+            await this.memoryAdapter.createMemory({
+              agentId,
+              type: "knowledge",
+              content: {
+                text: `Avoid content like: "${item.post}" - User rejected this style/approach`,
               },
-            },
-            metadata: {
-              source: "onboarding_feedback",
-              feedbackType: "approval_pattern",
-              topic: item.topic,
-              adjective: item.selectedAdjective,
-              postType: item.type,
-            },
-          })
-          memoriesCreated++
-
-          logger.debug(`[OnboardingMemoryService] Created approval memories for item ${item.id}`)
-        }
-
-        if (isRejected && item.feedback) {
-          // Create memory for rejected post with specific feedback
-          await this.memoryAdapter.createMemory({
-            agentId,
-            type: "knowledge",
-            content: {
-              text: `User rejected ${item.type}: "${item.post}" with feedback: "${item.feedback}". Topic: ${item.topic}, Style: ${item.selectedAdjective}. Avoid similar content and patterns.`,
-            },
-            importance: 2.2, // Higher importance for rejection feedback
-            context: {
-              platform: "twitter",
-              type: "topic",
-              id: `onboarding_rejection_${item.id}`,
+              importance: 2.2, // Higher importance for rejection feedback
+              context: {
+                platform: "twitter",
+                type: "topic",
+                id: `onboarding_rejection_${item.id}`,
+                metadata: {
+                  onboarding: true,
+                  feedbackType: "rejection",
+                  topic: item.topic,
+                },
+              },
               metadata: {
-                onboarding: true,
+                source: "onboarding_feedback",
                 feedbackType: "rejection",
                 topic: item.topic,
-                rejectionReason: item.feedback,
+                adjective: item.selectedAdjective,
+                thought: item.thought,
+                postType: item.type,
+                rejectedContent: item.post,
+                ...(item.type === "reply" && { replyingTo: item.replyingTo }),
               },
-            },
-            metadata: {
-              onboarding: true,
-              source: "onboarding_feedback",
-              feedbackType: "rejection",
-              topic: item.topic,
-              adjective: item.selectedAdjective,
-              thought: item.thought,
-              postType: item.type,
-              rejectionReason: item.feedback,
-              ...(item.type === "reply" && { replyingTo: item.replyingTo }),
-            },
-          })
-          memoriesCreated++
+            })
+            memoriesProcessed++
 
-          logger.debug(`[OnboardingMemoryService] Created rejection memory for item ${item.id}`)
+            logger.debug(`[OnboardingMemoryService] Created rejection memory for item ${item.id}`)
+          }
         }
       }
 
       logger.info(
         `[OnboardingMemoryService] Processed feedback for ${memoriesProcessed} memories`,
       )
+
       return { success: true, memoriesProcessed }
     } catch (error) {
-      logger.error("[OnboardingMemoryService] Error processing feedback:", error)
+      logger.error("[OnboardingMemoryService] Failed to process feedback on memories:", error)
       return {
         success: false,
         memoriesProcessed: 0,
@@ -188,10 +160,7 @@ export class OnboardingMemoryService {
     }
   }
 
-  /**
-   * Find existing memory for an onboarding item by searching for content match
-   */
-  private async findExistingMemoryForOnboardingItem(
+  async findExistingMemoryForItem(
     agentId: string,
     item: OnboardingFeedbackItem,
   ) {
@@ -221,7 +190,7 @@ export class OnboardingMemoryService {
       })
 
       for (const memory of allMemories.memories) {
-        const metadata = memory.content.metadata || {}
+        const metadata = memory.metadata || {}
         const contextualData = memory.metadata?.contextualData || {}
         
         // Multiple matching strategies for robustness

@@ -160,7 +160,8 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
     }
 
     // generate posts and replies in parallel using direct fetch
-    const [postsResponse, repliesResponse] = await Promise.all([
+    // Only generate replies for Twitter agents, not LinkedIn
+    const fetchPromises = [
       fetch(AGENT_API_GENERATE_POSTS_URL, {
         method: "POST",
         headers: {
@@ -173,26 +174,37 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
           typicalPostLength: currentOnboarding.typicalPostLength,
           agentId: agent.id,
         }),
-      }),
-      fetch(AGENT_API_GENERATE_REPLIES_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${sigmaSecret}`,
-        },
-        body: JSON.stringify({
-          characterFile,
-          n: 6,
-          typicalReplyLength: currentOnboarding.typicalReplyLength,
-          agentId: agent.id,
-        }),
-      }),
-    ])
+      })
+    ]
 
-    if (!postsResponse.ok || !repliesResponse.ok) {
+    if (agent.client === 'twitter') {
+      fetchPromises.push(
+        fetch(AGENT_API_GENERATE_REPLIES_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${sigmaSecret}`,
+          },
+          body: JSON.stringify({
+            characterFile,
+            n: 6,
+            typicalReplyLength: currentOnboarding.typicalReplyLength,
+            agentId: agent.id,
+          }),
+        })
+      )
+    }
+
+    const responses = await Promise.all(fetchPromises)
+    const [postsResponse, repliesResponse] = [
+      responses[0],
+      agent.client === 'twitter' ? responses[1] : { ok: true, json: async () => [] }
+    ]
+
+    if (!postsResponse.ok || (!repliesResponse.ok && agent.client === 'twitter')) {
       console.error("Failed to generate posts or replies")
       console.error(
-        `Posts response: ${postsResponse.status}, Replies response: ${repliesResponse.status}`,
+        `Posts response: ${postsResponse.status}, Replies response: ${agent.client === 'twitter' ? repliesResponse.status : 'skipped (LinkedIn)'}`,
       )
 
       // for debugging
@@ -200,7 +212,7 @@ export default async function startFeedbackRefinement(data: z.infer<typeof fullF
         const postsErrorText = await postsResponse.text()
         console.error(`Posts error: ${postsErrorText}`)
       }
-      if (!repliesResponse.ok) {
+      if (!repliesResponse.ok && agent.client === 'twitter') {
         const repliesErrorText = await repliesResponse.text()
         console.error(`Replies error: ${repliesErrorText}`)
       }

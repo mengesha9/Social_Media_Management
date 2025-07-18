@@ -7,6 +7,7 @@ import { config } from "dotenv"
 import { validateTwitterCredentials } from "./platforms/twitter/auth-checker"
 import fs from "fs"
 import { ScrapedLinkedInProfile, ScrapedLinkedInTimeline } from "./platforms/linkedin/types"
+import { processLinkedInWebhookData } from "./platforms/twitter/train"
 
 /**
  * TODO:
@@ -489,7 +490,7 @@ app.post("/agents/restart/:id", async (req, res) => {
 // Training endpoint for character refinement (platform-agnostic)
 app.post("/train/loop", async (req, res) => {
   try {
-    const { characterId, userId, agentId, platform = "twitter" } = req.body
+    const { characterId, userId, agentId, platform = "twitter", linkedinProfileUrl } = req.body
 
     if (!characterId || !userId || !agentId) {
       return res.status(400).json({
@@ -539,6 +540,7 @@ app.post("/train/loop", async (req, res) => {
       userId,
       agentId,
       platformContent,
+      linkedinProfileUrl, // Pass LinkedIn profile URL for BrightData scraping
     })
 
     if (result.success) {
@@ -551,6 +553,19 @@ app.post("/train/loop", async (req, res) => {
           memoriesCreated: result.memoriesCreated,
           characterId,
           platform,
+        },
+      })
+    } else if (result.pending) {
+      // LinkedIn scraping initiated, return pending status
+      res.json({
+        success: false,
+        pending: true,
+        requestId: result.requestId,
+        message: `${platform} scraping initiated. Training will resume when data is available.`,
+        data: {
+          characterId,
+          platform,
+          requestId: result.requestId,
         },
       })
     } else {
@@ -571,33 +586,114 @@ app.post("/train/loop", async (req, res) => {
   }
 })
 
-// TODO: error handling for when brightdata returns an error
-app.post("/linkedin/webhook/profile", async (req, res) => {
-  const body = req.body as ScrapedLinkedInProfile
-  fs.writeFileSync(
-    `linkedin-webhook-profile-${new Date().getTime()}.json`,
-    JSON.stringify(req.body, null, 2),
-  )
+// LinkedIn webhook data storage for correlation
+const linkedinWebhookData = new Map<string, {
+  profile?: any
+  timeline?: any
+  profileUrl: string
+  receivedAt: Date
+}>()
 
-  res.status(200).json({
-    success: true,
-    message: "LinkedIn webhook received",
-  })
-})
+// Helper function to extract LinkedIn profile URL from webhook data
+function extractLinkedInProfileUrl(data: any): string | null {
+  try {
+    // Try different possible locations for the profile URL
+    const possibleUrls = [
+      data?.input?.url,
+      data?.input_url,
+      data?.url,
+      data?.linkedin_url,
+      data?.data?.url,
+      data?.data?.input?.url,
+      data?.profile_url,
+      data?.request?.url,
+      data?.meta?.url,
+    ]
 
-// TODO: error handling for when brightdata returns an error
-app.post("/linkedin/webhook/timeline", async (req, res) => {
-  const body = req.body as ScrapedLinkedInTimeline
-  fs.writeFileSync(
-    `linkedin-webhook-timeline-${new Date().getTime()}.json`,
-    JSON.stringify(req.body, null, 2),
-  )
+    for (const url of possibleUrls) {
+      if (url && typeof url === 'string' && url.includes('linkedin.com')) {
+        // Normalize the URL to ensure consistency
+        const normalizedUrl = url.replace(/\/$/, '') // Remove trailing slash
+        logger.info("Extracted LinkedIn profile URL:", normalizedUrl)
+        return normalizedUrl
+      }
+    }
 
-  res.status(200).json({
-    success: true,
-    message: "LinkedIn webhook received",
-  })
-})
+    // If no URL found, try extracting from nested data
+    if (data?.data && Array.isArray(data.data)) {
+      for (const item of data.data) {
+        const url = item?.url || item?.profile_url || item?.linkedin_url
+        if (url && typeof url === 'string' && url.includes('linkedin.com')) {
+          const normalizedUrl = url.replace(/\/$/, '')
+          logger.info("Extracted LinkedIn profile URL from data array:", normalizedUrl)
+          return normalizedUrl
+        }
+      }
+    }
+
+    logger.warn("No LinkedIn profile URL found in webhook data:", {
+      dataKeys: Object.keys(data || {}),
+      inputKeys: data?.input ? Object.keys(data.input) : [],
+      dataArrayLength: Array.isArray(data?.data) ? data.data.length : 0,
+    })
+    return null
+  } catch (error) {
+    logger.error("Failed to extract LinkedIn profile URL from webhook data:", {
+      error: error instanceof Error ? error.message : String(error),
+      dataKeys: data ? Object.keys(data) : [],
+    })
+    return null
+  }
+}
+
+// Helper function to clean up old webhook data (prevent memory leaks)
+function cleanupOldWebhookData() {
+  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000)
+  let cleanedCount = 0
+  
+  for (const [key, data] of linkedinWebhookData.entries()) {
+    if (data.receivedAt < oneHourAgo) {
+      linkedinWebhookData.delete(key)
+      cleanedCount++
+    }
+  }
+  
+  if (cleanedCount > 0) {
+    logger.info(`Cleaned up ${cleanedCount} old LinkedIn webhook data entries`)
+  }
+}
+
+// Helper function to process LinkedIn training when both profile and timeline data are available
+async function processLinkedInTrainingData(profileUrl: string, profileData: any, timelineData: any) {
+  try {
+    logger.info(`Processing LinkedIn training data for profile: ${profileUrl}`)
+    
+    // Validate data
+    if (!profileData || !timelineData) {
+      logger.error("Missing profile or timeline data for LinkedIn training:", {
+        profileUrl,
+        hasProfile: !!profileData,
+        hasTimeline: !!timelineData,
+      })
+      return false
+    }
+    
+    // Process the training
+    await processLinkedInWebhookData(profileData, timelineData, profileUrl)
+    
+    logger.info(`LinkedIn training processing completed for profile: ${profileUrl}`)
+    return true
+  } catch (error) {
+    logger.error(`Failed to process LinkedIn training data for ${profileUrl}:`, {
+      error: error instanceof Error ? error.message : String(error),
+      profileUrl,
+    })
+    return false
+  }
+}
+
+// Run cleanup every 30 minutes
+setInterval(cleanupOldWebhookData, 30 * 60 * 1000)
 
 // Onboarding post generation endpoints
 app.post("/onboarding/generate-posts", async (req, res) => {
@@ -714,6 +810,121 @@ app.post("/onboarding/process-feedback", async (req, res) => {
       success: false,
       error: "Internal server error",
       message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// LinkedIn webhook endpoints with training integration
+app.post("/linkedin/webhook/profile", async (req, res) => {
+  try {
+    const body = req.body as ScrapedLinkedInProfile
+    
+    // Extract profile URL from the webhook data
+    const profileUrl = extractLinkedInProfileUrl(body)
+    
+    if (!profileUrl) {
+      logger.error("No LinkedIn profile URL found in profile webhook data")
+      return res.status(400).json({
+        success: false,
+        message: "No LinkedIn profile URL found in webhook data",
+      })
+    }
+    
+    logger.info(`Received LinkedIn profile webhook for: ${profileUrl}`)
+    
+    // Store profile data
+    const existingData = linkedinWebhookData.get(profileUrl) || {
+      profileUrl,
+      receivedAt: new Date()
+    }
+    
+    existingData.profile = body
+    linkedinWebhookData.set(profileUrl, existingData)
+    
+    // Check if we have both profile and timeline data
+    if (existingData.profile && existingData.timeline) {
+      logger.info(`Both profile and timeline data available for ${profileUrl}, processing training`)
+      
+      // Process the training
+      await processLinkedInTrainingData(profileUrl, existingData.profile, existingData.timeline)
+      
+      // Clean up processed data
+      linkedinWebhookData.delete(profileUrl)
+    }
+    
+    // Save webhook data to file for debugging
+    fs.writeFileSync(
+      `linkedin-webhook-profile-${new Date().getTime()}.json`,
+      JSON.stringify(req.body, null, 2),
+    )
+
+    res.status(200).json({
+      success: true,
+      message: "LinkedIn profile webhook received and processed",
+    })
+  } catch (error) {
+    logger.error("Error processing LinkedIn profile webhook:", error)
+    res.status(500).json({
+      success: false,
+      message: "Error processing LinkedIn profile webhook",
+      error: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+app.post("/linkedin/webhook/timeline", async (req, res) => {
+  try {
+    const body = req.body as ScrapedLinkedInTimeline
+    
+    // Extract profile URL from the webhook data
+    const profileUrl = extractLinkedInProfileUrl(body)
+    
+    if (!profileUrl) {
+      logger.error("No LinkedIn profile URL found in timeline webhook data")
+      return res.status(400).json({
+        success: false,
+        message: "No LinkedIn profile URL found in webhook data",
+      })
+    }
+    
+    logger.info(`Received LinkedIn timeline webhook for: ${profileUrl}`)
+    
+    // Store timeline data
+    const existingData = linkedinWebhookData.get(profileUrl) || {
+      profileUrl,
+      receivedAt: new Date()
+    }
+    
+    existingData.timeline = body
+    linkedinWebhookData.set(profileUrl, existingData)
+    
+    // Check if we have both profile and timeline data
+    if (existingData.profile && existingData.timeline) {
+      logger.info(`Both profile and timeline data available for ${profileUrl}, processing training`)
+      
+      // Process the training
+      await processLinkedInTrainingData(profileUrl, existingData.profile, existingData.timeline)
+      
+      // Clean up processed data
+      linkedinWebhookData.delete(profileUrl)
+    }
+    
+    // Save webhook data to file for debugging
+    fs.writeFileSync(
+      `linkedin-webhook-timeline-${new Date().getTime()}.json`,
+      JSON.stringify(req.body, null, 2),
+    )
+
+    res.status(200).json({
+      success: true,
+      message: "LinkedIn timeline webhook received and processed",
+    })
+  } catch (error) {
+    logger.error("Error processing LinkedIn timeline webhook:", error)
+    res.status(500).json({
+      success: false,
+      message: "Error processing LinkedIn timeline webhook",
+      error: error instanceof Error ? error.message : "Unknown error",
     })
   }
 })

@@ -15,8 +15,11 @@ import { clearAllOnboardingData } from "@/utils/local-storage"
 
 export default function FeedbackReview() {
   const [isRefiningLoading, setIsRefiningLoading] = useState(false)
-  const { fullFeedbackState, setIsRefining, handleSetFormStep, refinementCount, onboarding } =
+  const { fullFeedbackState, setIsRefining, handleSetFormStep, refinementCount, onboarding, agentPlatform } =
     useFeedback()
+
+  // Don't show replies step for LinkedIn agents
+  const showRepliesStep = agentPlatform === "twitter"
 
   const handleBeginRefining = async () => {
     setIsRefiningLoading(true)
@@ -61,7 +64,7 @@ export default function FeedbackReview() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => handleSetFormStep(1)}>
+          <Button variant="outline" onClick={() => handleSetFormStep(showRepliesStep ? 1 : 0)}>
             <ChevronLeftIcon className="size-4" />
             Back
           </Button>

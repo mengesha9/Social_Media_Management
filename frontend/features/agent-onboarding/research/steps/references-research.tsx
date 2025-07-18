@@ -35,7 +35,7 @@ export default function ReferencesResearch({
   })
 
   const onSubmit = async (data: z.infer<typeof researchReferencesSchema>) => {
-    handleSetFormStep(4)
+    handleSetFormStep(5) // Go to review step
   }
 
   return (
@@ -48,7 +48,7 @@ export default function ReferencesResearch({
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            onClick={() => handleSetFormStep(2)}
+            onClick={() => handleSetFormStep(3)}
             disabled={uploadingFiles.length > 0}
           >
             <ChevronLeftIcon className="size-4" />

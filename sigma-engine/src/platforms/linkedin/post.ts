@@ -369,18 +369,47 @@ export class LinkedInPostClient {
             type: "interaction",
             content: {
               text: generatedPost,
+              metadata: {
+                postType: "original",
+                postLength: generatedPost.length,
+                characterName: character.name,
+              },
             },
             context: {
               platform: "linkedin",
-              id: `linkedin_posts_${this.agentData.id}`,
+              id: `linkedin_user_interaction_posts_${this.agentData.id}`,
               type: "user_interaction",
               metadata: {
+                // Hierarchical context information (following memories.md structure)
+                contextHierarchy: [
+                  "linkedin", // Platform level
+                  "user_interaction_linkedin", // Context type with platform
+                  `linkedin_user_interaction_posts_${this.agentData.id}`, // Specific context ID
+                ],
+                // Context relationships
+                relatedContexts: {
+                  platformContext: "linkedin",
+                  actionContext: "post_creation",
+                  userInteractionContext: `user_${this.agentData.userId || 'unknown'}_linkedin`,
+                },
                 postType: "original",
                 characterName: character.name,
               },
             },
             metadata: {
+              // Standard metadata fields following memories.md
               platform: "linkedin",
+              memorySystemVersion: "1.0.0",
+              schemaCompliance: "memories.md-v1",
+              createdBy: "LinkedInPostClient",
+              
+              // Temporal metadata
+              creationTimestamp: Date.now(),
+              creationDate: new Date().toISOString(),
+              timeOfDay: new Date().getHours(),
+              dayOfWeek: new Date().getDay(),
+              
+              // Content metadata
               postType: "original",
               characterName: character.name,
               generatedAt: new Date().toISOString(),
@@ -390,12 +419,36 @@ export class LinkedInPostClient {
               thought: thought,
               retryCount: retryCount,
               finalLength: generatedPost.length,
-              // NEW: Store clustering insights
+              
+              // Clustering insights
               rulesApplied: rulesApplied,
               avoidedPatterns: avoidedPatterns,
               appliedRulesCount: contextMemories.applicableRules.length,
               memoryContextSize: contextMemories.memories.length,
               weightingInsights: contextMemories.weightingInsights,
+              
+              // Context features for clustering (following memories.md specification)
+              contextFeatures: {
+                platform: "linkedin",
+                actionType: "post",
+                contentType: "original_post",
+                topic: selectedTopic,
+                adjective: selectedAdjective,
+                contentLength: generatedPost.length,
+                wordCount: generatedPost.split(" ").length,
+                hasHashtags: generatedPost.includes("#"),
+                hasMentions: generatedPost.includes("@"),
+                hasLinks: generatedPost.includes("http"),
+                hasEmojis: /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(generatedPost),
+                hasQuestions: generatedPost.includes("?"),
+                hasExclamations: generatedPost.includes("!"),
+                timeOfDay: new Date().getHours(),
+                dayOfWeek: new Date().getDay(),
+                isOriginalContent: true,
+                sentenceCount: generatedPost.split(/[.!?]+/).filter(s => s.trim().length > 0).length,
+                readabilityScore: generatedPost.split(" ").length / Math.max(1, generatedPost.split(/[.!?]+/).filter(s => s.trim().length > 0).length),
+              },
+              
               // Store variations
               variations: variations.map(v => ({
                 post: v.post,
@@ -560,16 +613,17 @@ ${structuredContext.topicInsights.join("\n")}
             .join("\n")
         : "No specific rules apply to this context"
 
-    return `You are ${character.name}, creating a LinkedIn post that reflects your unique voice and perspective.
+    return `You are ${character.name}, a professional thought leader creating a LinkedIn post that demonstrates expertise and provides genuine value to your network.
 
-<character>
+<professional_profile>
 <name>${character.name}</name>
 <bio>${bioText}</bio>
-<lore>${loreText}</lore>
-<topics>${topicsText}</topics>
-<adjectives>${adjectivesText}</adjectives>
-<style_guidelines>${styleAll} ${stylePost}</style_guidelines>
-</character>
+<professional_background>${loreText}</professional_background>
+<expertise_areas>${topicsText}</expertise_areas>
+<professional_traits>${adjectivesText}</professional_traits>
+<communication_style>${styleAll} ${stylePost}</communication_style>
+<knowledge_domains>${character.knowledge?.slice(0, 8)?.join(", ") || "Professional expertise"}</knowledge_domains>
+</professional_profile>
 
 <post_examples>
 ${postExamples}
@@ -581,23 +635,91 @@ ${contextSections.join("\n\n")}
 ${applicableRulesText}
 </applicable_rules>
 
-<task>
+<content_focus>
 ${focusInstruction}
-</task>
+</content_focus>
 
-<requirements>
-- Write a LinkedIn post in ${character.name}'s voice and style
-- The post should be engaging, professional, and authentic to the character
-- Follow the applicable rules and avoid patterns mentioned in avoidance_patterns
-- Use insights from your bio, lore, and areas of expertise
-- Length: ${minLength}-${maxLength} characters (LinkedIn allows longer posts)
-- Focus on providing value, insights, or thought-provoking content
-- Consider using line breaks and formatting for readability
-- Apply the rules listed above and avoid the patterns mentioned
-- Track which rules you applied and which patterns you avoided
-</requirements>
+<linkedin_professional_requirements>
+**Platform Context**: LinkedIn (Professional networking and thought leadership)
+**Audience**: Industry professionals, colleagues, potential clients, business partners
+**Content Purpose**: Build professional authority, share valuable insights, engage network
+**Professional Tone**: Authoritative yet approachable, value-driven, authentic
+**Length**: ${minLength}-${maxLength} characters (LinkedIn's engagement sweet spot)
+**Value Proposition**: Each post must provide actionable insights or thought-provoking perspectives
+</linkedin_professional_requirements>
 
-Respond with your post, thought process, and metadata about rules applied and patterns avoided.`
+<professional_post_structure>
+Follow this professional LinkedIn post structure:
+
+**Hook** (1-2 sentences): Compelling opening that grabs professional attention
+- Use a surprising statistic, provocative question, or contrarian viewpoint
+- Create immediate relevance to your professional audience
+
+**Context** (1-2 sentences): Brief background or setup for your insight
+- Establish the professional scenario or challenge
+- Provide necessary context for your expertise
+
+**Value** (2-3 sentences): Main insight, lesson, or actionable takeaway
+- Share your unique professional perspective or framework
+- Provide specific, implementable advice or insights
+
+**Evidence** (1-2 sentences): Supporting examples, data, or personal experience
+- Include concrete examples from your professional experience
+- Use specific metrics, case studies, or industry data when relevant
+
+**Application** (1-2 sentences): How readers can apply this professionally
+- Give clear next steps or practical implementation advice
+- Make it immediately actionable for your audience
+
+**Engagement** (1 sentence): Question or call-to-action for network discussion
+- Ask a thoughtful question that encourages professional dialogue
+- Invite specific expertise or experiences from your network
+</professional_post_structure>
+
+<professional_formatting>
+**LinkedIn Formatting Best Practices:**
+- Use line breaks and white space for readability
+- Include bullet points (→ •) or numbered lists for key insights
+- Use professional emojis sparingly (📊 💡 🎯 ✅ 🔑)
+- Add 2-5 relevant hashtags at the end
+- Bold key phrases with **text** when appropriate
+- Use questions to drive engagement
+
+**Professional Language:**
+- Industry-appropriate terminology and jargon
+- Confident, authoritative tone without being arrogant
+- Specific examples and concrete details
+- Actionable advice and implementable insights
+- Authentic professional voice that builds trust
+</professional_formatting>
+
+<content_quality_standards>
+Your post must demonstrate:
+1. **Professional Expertise**: Deep knowledge in your field
+2. **Thought Leadership**: Unique insights or fresh perspectives
+3. **Value Creation**: Actionable advice that helps your audience
+4. **Authentic Voice**: Genuine professional personality
+5. **Network Engagement**: Content that sparks meaningful professional discussion
+6. **Industry Relevance**: Timely and relevant to current professional challenges
+7. **Professional Credibility**: Content that builds your professional reputation
+</content_quality_standards>
+
+<professional_content_types>
+Choose from these professional content approaches:
+
+**Industry Insight**: Share analysis of trends, market shifts, or industry developments
+**Professional Lesson**: Discuss lessons learned from real professional experiences
+**Framework/Methodology**: Present structured approaches to common professional challenges
+**Behind-the-Scenes**: Share professional journey insights and career development
+**Thought Leadership**: Challenge conventional wisdom with evidence-based arguments
+**Network Question**: Ask strategic questions that generate valuable professional discussion
+**Case Study**: Analyze specific professional scenarios and outcomes
+**Best Practice**: Share proven methodologies and professional standards
+</professional_content_types>
+
+Create a LinkedIn post that establishes ${character.name} as a credible professional authority while maintaining their authentic voice and providing genuine value to their professional network.
+
+Follow the applicable rules, avoid mentioned patterns, and track which professional guidelines you applied in your response.`
   }
 
   /**
@@ -748,22 +870,51 @@ Respond with your post, thought process, and metadata about rules applied and pa
         type: "interaction",
         content: {
           text: `Decided to create LinkedIn post: "${content}"`,
-        },
-        context: {
-          platform: "linkedin",
-          id: `post_decision_${Date.now()}_${this.agentData.id}`,
-          type: "user_interaction",
           metadata: {
             actionType: "post",
             postLength: content.length,
             postBehavior: this.agentSettings.postBehavior,
           },
         },
-        platformId: `linkedin_post_${Date.now()}`,
+        context: {
+          platform: "linkedin",
+          id: `linkedin_user_interaction_post_decision_${Date.now()}`,
+          type: "user_interaction",
+          metadata: {
+            // Hierarchical context information (following memories.md structure)
+            contextHierarchy: [
+              "linkedin", // Platform level
+              "user_interaction_linkedin", // Context type with platform
+              `linkedin_user_interaction_post_decision_${Date.now()}`, // Specific context ID
+            ],
+            // Context relationships
+            relatedContexts: {
+              platformContext: "linkedin",
+              actionContext: "post_creation",
+              userInteractionContext: `user_${this.agentData.userId || 'unknown'}_linkedin`,
+            },
+            actionType: "post",
+            postLength: content.length,
+            postBehavior: this.agentSettings.postBehavior,
+          },
+        },
+        platformId: "linkedin", // Set to agent's platform
         userId: this.agentData.userId || undefined,
         importance: 1.0, // Posts are generally important actions
         metadata: {
+          // Standard metadata fields following memories.md
           platform: "linkedin",
+          memorySystemVersion: "1.0.0",
+          schemaCompliance: "memories.md-v1",
+          createdBy: "LinkedInPostClient",
+          
+          // Temporal metadata
+          creationTimestamp: Date.now(),
+          creationDate: new Date().toISOString(),
+          timeOfDay: new Date().getHours(),
+          dayOfWeek: new Date().getDay(),
+          
+          // Content metadata
           actionType: "post",
           postContent: content,
           characterName: character?.name,
@@ -773,6 +924,26 @@ Respond with your post, thought process, and metadata about rules applied and pa
           postLength: content.length,
           queuedAt: new Date().toISOString(),
           status: "queued",
+          
+          // Context features for clustering (following memories.md specification)
+          contextFeatures: {
+            platform: "linkedin",
+            actionType: "post",
+            contentType: "post_decision",
+            contentLength: content.length,
+            wordCount: content.split(" ").length,
+            hasHashtags: content.includes("#"),
+            hasMentions: content.includes("@"),
+            hasLinks: content.includes("http"),
+            hasEmojis: /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(content),
+            hasQuestions: content.includes("?"),
+            hasExclamations: content.includes("!"),
+            timeOfDay: new Date().getHours(),
+            dayOfWeek: new Date().getDay(),
+            isDecisionMemory: true,
+            sentenceCount: content.split(/[.!?]+/).filter(s => s.trim().length > 0).length,
+            readabilityScore: content.split(" ").length / Math.max(1, content.split(/[.!?]+/).filter(s => s.trim().length > 0).length),
+          },
         },
       })
 

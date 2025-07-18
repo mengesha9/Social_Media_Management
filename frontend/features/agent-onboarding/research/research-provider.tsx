@@ -26,8 +26,9 @@ const stepMap = {
   basics: 0,
   goals: 1,
   "voice-tone": 2,
-  references: 3,
-  review: 4,
+  "post-length": 3,
+  references: 4,
+  review: 5,
 }
 
 const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
@@ -39,6 +40,12 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
   serviceDescription: "",
   location: "",
   industry: "",
+  
+  // LinkedIn-specific professional fields
+  professionalTitle: "",
+  companyOrOrganization: "",
+  yearsOfExperience: "",
+  
   overallGoals: [] as string[],
   audienceTarget: "",
   targetFunnel: "",
@@ -47,6 +54,12 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
   accountGrowthGoals: "",
   brandAwarenessFeatures: "",
   additionalGoals: "",
+  
+  // LinkedIn-specific goals fields
+  thoughtLeadershipFocus: "",
+  professionalObjectives: "",
+  contentStrategy: "",
+  
   phrases: [] as string[],
   humorScale: 50,
   sarcasmScale: 50,
@@ -58,14 +71,26 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
   languageConcisionScale: 50,
   languageComplexityScale: 50,
   languageEmojiScale: 50,
-  typicalPostLength: [15, 50],
-  typicalReplyLength: [15, 50],
+  typicalPostLength: [150, 400] as [number, number],
+  typicalReplyLength: [50, 200] as [number, number],
   additionalVoiceInfo: "",
+  
+  // LinkedIn-specific voice fields
+  communicationApproach: "",
+  professionalTone: "",
+  contentTypes: "",
+  
   mainTwitterAccount: "",
   otherTwitterAccounts: [] as string[],
   websites: [] as string[],
   linkedinUrl: "",
   additionalReferencesInfo: "",
+  
+  // LinkedIn-specific reference fields
+  linkedinInfluencers: "",
+  peopleToEmulate: "",
+  competitors: "",
+  
   referenceFiles: [] as {
     name: string
     path: string
@@ -91,6 +116,12 @@ const formObjectFromOnboardingData = (onboarding: UserInfoWithOnboarding["onboar
     serviceDescription: onboardingData?.serviceDescription || "",
     location: onboardingData?.location || "",
     industry: onboardingData?.industry || "",
+    
+    // LinkedIn-specific professional fields
+    professionalTitle: onboardingData?.professionalTitle || "",
+    companyOrOrganization: onboardingData?.companyOrOrganization || "",
+    yearsOfExperience: onboardingData?.yearsOfExperience || "",
+    
     overallGoals: onboardingData?.overallGoals || [],
     audienceTarget: onboardingData?.audienceTarget || "",
     targetFunnel: onboardingData?.targetFunnel || "",
@@ -99,6 +130,12 @@ const formObjectFromOnboardingData = (onboarding: UserInfoWithOnboarding["onboar
     accountGrowthGoals: onboardingData?.accountGrowthGoals || "",
     brandAwarenessFeatures: onboardingData?.brandAwarenessFeatures || "",
     additionalGoals: onboardingData?.additionalGoals || "",
+    
+    // LinkedIn-specific goals fields
+    thoughtLeadershipFocus: onboardingData?.thoughtLeadershipFocus || "",
+    professionalObjectives: onboardingData?.professionalObjectives || "",
+    contentStrategy: onboardingData?.contentStrategy || "",
+    
     phrases: onboardingData?.phrases || [],
     humorScale: onboardingData?.humorScale || 50,
     sarcasmScale: onboardingData?.sarcasmScale || 50,
@@ -110,16 +147,29 @@ const formObjectFromOnboardingData = (onboarding: UserInfoWithOnboarding["onboar
     languageConcisionScale: onboardingData?.languageConcisionScale || 50,
     languageComplexityScale: onboardingData?.languageComplexityScale || 50,
     languageEmojiScale: onboardingData?.languageEmojiScale || 50,
-    typicalPostLength: onboardingData?.typicalPostLength || [15, 50],
-    typicalReplyLength: onboardingData?.typicalReplyLength || [15, 50],
+    typicalPostLength: onboardingData?.typicalPostLength || [150, 400],
+    typicalReplyLength: onboardingData?.typicalReplyLength || [50, 200],
     additionalVoiceInfo: onboardingData?.additionalVoiceInfo || "",
+    
+    // LinkedIn-specific voice fields
+    communicationApproach: onboardingData?.communicationApproach || "",
+    professionalTone: onboardingData?.professionalTone || "",
+    contentTypes: onboardingData?.contentTypes || "",
+    
     mainTwitterAccount: onboardingData?.mainTwitterAccount || "",
     otherTwitterAccounts: onboardingData?.otherTwitterAccounts || [],
     websites: onboardingData?.websites || [],
     linkedinUrl: onboardingData?.linkedinUrl || "",
     additionalReferencesInfo: onboardingData?.additionalReferencesInfo || "",
+    
+    // LinkedIn-specific reference fields
+    linkedinInfluencers: onboardingData?.linkedinInfluencers || "",
+    peopleToEmulate: onboardingData?.peopleToEmulate || "",
+    competitors: onboardingData?.competitors || "",
+    
     referenceFiles: onboardingData?.referenceFiles || [],
   }
+
   return obj
 }
 

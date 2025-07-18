@@ -21,10 +21,235 @@ import ensureCharacterFile from "./character-file/ensureCharacterFile"
 import removeRedundancy from "./character-file/removeRedundancy"
 import {
   callManagerGenerateOnboardingPosts,
-  callManagerGenerateOnboardingReplies,
+  // callManagerGenerateOnboardingReplies, // REMOVED: No longer used since reply generation is disabled
 } from "./utils/callManager"
 import sendEmailOnCompletion from "../utils/sendEmailOnCompletion"
 import parseFiles, { GenerationStepDataWithArrayErrors } from "./data_processing/parseFiles"
+
+// Helper function to detect LinkedIn onboarding from form data
+function isLinkedInOnboarding(user: UserInfoWithOnboarding): boolean {
+  const onboarding = user.onboarding
+  return !!(
+    (onboarding as any).professionalTitle ||
+    (onboarding as any).companyOrOrganization ||
+    (onboarding as any).yearsOfExperience ||
+    (onboarding as any).thoughtLeadershipFocus ||
+    (onboarding as any).professionalObjectives ||
+    (onboarding as any).contentStrategy ||
+    (onboarding as any).communicationApproach ||
+    (onboarding as any).professionalTone ||
+    (onboarding as any).contentTypes ||
+    (onboarding as any).commentStyle ||
+    (onboarding as any).storytellingApproach ||
+    (onboarding as any).thoughtLeadershipStyle ||
+    (onboarding as any).linkedinInfluencers ||
+    (onboarding as any).peopleToEmulate ||
+    (onboarding as any).competitors ||
+    // Also check for existing LinkedIn URL as a fallback
+    onboarding.linkedinUrl
+  )
+}
+
+// Helper function to format LinkedIn posts with professional structure
+function formatLinkedInPost(content: string, onboarding: UserInfoWithOnboarding['onboarding']): string {
+  // Remove emojis using regex
+  const cleanContent = content.replace(/[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu, '')
+  
+  // Add professional formatting with line breaks
+  const formattedPost = cleanContent
+    .replace(/\. /g, '.\n\n') // Add line breaks after sentences
+    .replace(/: /g, ':\n\n') // Add breaks after colons
+    .replace(/\?\s/g, '?\n\n') // Add breaks after questions
+    .replace(/\n\n\n+/g, '\n\n') // Remove excessive line breaks
+    .trim() // Remove leading/trailing whitespace
+  
+  // Return without hashtags for professional LinkedIn content
+  return formattedPost
+}
+
+// Helper function to validate character data against character.md specifications
+function validateCharacterData(characterFile: any): { errors: string[], warnings: string[] } {
+  const errors: string[] = []
+  const warnings: string[] = []
+
+  // Required fields validation
+  if (!characterFile.bio || !Array.isArray(characterFile.bio) || characterFile.bio.length === 0) {
+    errors.push("Character must have at least one bio statement")
+  }
+
+  if (!characterFile.topics || !Array.isArray(characterFile.topics) || characterFile.topics.length === 0) {
+    errors.push("Character must have at least one topic")
+  }
+
+  if (!characterFile.adjectives || !Array.isArray(characterFile.adjectives) || characterFile.adjectives.length === 0) {
+    errors.push("Character must have at least one adjective")
+  }
+
+  if (!characterFile.postExamples || !Array.isArray(characterFile.postExamples) || characterFile.postExamples.length === 0) {
+    errors.push("Character must have at least one post example")
+  }
+
+  if (!characterFile.style || !characterFile.style.all || !Array.isArray(characterFile.style.all) || characterFile.style.all.length === 0) {
+    errors.push("Character must have at least one general style guideline")
+  }
+
+  // Quality checks
+  if (characterFile.bio && Array.isArray(characterFile.bio)) {
+    if (characterFile.bio.length < 3) {
+      warnings.push("Consider adding more bio statements (minimum 3 recommended)")
+    }
+  }
+
+  if (characterFile.postExamples && Array.isArray(characterFile.postExamples)) {
+    if (characterFile.postExamples.length < 5) {
+      warnings.push("Consider adding more post examples (minimum 5 recommended)")
+    }
+  }
+
+  if (characterFile.topics && Array.isArray(characterFile.topics)) {
+    if (characterFile.topics.length < 3) {
+      warnings.push("Consider adding more topics (minimum 3 recommended)")
+    }
+  }
+
+  if (characterFile.adjectives && Array.isArray(characterFile.adjectives)) {
+    if (characterFile.adjectives.length < 3) {
+      warnings.push("Consider adding more adjectives (minimum 3 recommended)")
+    }
+  }
+
+  return { errors, warnings }
+}
+
+// Helper function to create LinkedIn training content from form data
+function createLinkedInTrainingContent(user: UserInfoWithOnboarding): any {
+  const onboarding = user.onboarding
+  
+  // Create sophisticated professional posts
+  const syntheticPosts = []
+  
+  // Create industry-specific thought leadership posts
+  if ((onboarding as any).thoughtLeadershipFocus && onboarding.industry) {
+    syntheticPosts.push(
+      `The future of ${onboarding.industry} depends on ${(onboarding as any).thoughtLeadershipFocus}. Here's why this matters for every professional in our space.`,
+      `After ${(onboarding as any).yearsOfExperience || 'several'} years in ${onboarding.industry}, I've learned that ${(onboarding as any).thoughtLeadershipFocus} is the key differentiator between good and great companies.`,
+      `Three critical insights about ${(onboarding as any).thoughtLeadershipFocus} that every ${onboarding.industry} professional should understand:\n\n1. Context matters more than tools\n2. People drive transformation, not technology\n3. Sustainable change requires cultural alignment`,
+      `The biggest misconception about ${(onboarding as any).thoughtLeadershipFocus} in ${onboarding.industry}? That it's just about implementation. In reality, it's about fundamentally rethinking how we approach problems.`
+    )
+  }
+  
+  // Create experience-based storytelling posts
+  if ((onboarding as any).professionalTitle && (onboarding as any).companyOrOrganization) {
+    syntheticPosts.push(
+      `My journey as ${(onboarding as any).professionalTitle} at ${(onboarding as any).companyOrOrganization} has taught me that success isn't just about what you know—it's about how you apply that knowledge in real-world scenarios.`,
+      `Working in ${onboarding.industry} as ${(onboarding as any).professionalTitle}, I've noticed a recurring pattern: the most successful initiatives start with understanding the human element first.`,
+      `The biggest challenge facing ${(onboarding as any).professionalTitle}s today isn't technical—it's bridging the gap between vision and execution. Here's what I've learned about making that bridge stronger.`,
+      `Early in my career at ${(onboarding as any).companyOrOrganization}, I thought ${(onboarding as any).professionalTitle} was all about ${(onboarding as any).thoughtLeadershipFocus}. I was only half right.`
+    )
+  }
+  
+  // Create value-driven posts about services and expertise
+  if (onboarding.serviceDescription && (onboarding as any).professionalObjectives) {
+    syntheticPosts.push(
+      `Why ${onboarding.serviceDescription} matters more than ever for achieving ${(onboarding as any).professionalObjectives}. It's not just about the service—it's about the transformation it enables.`,
+      `The ROI of ${onboarding.serviceDescription} goes far beyond what most people realize. Here's the deeper impact I've seen across multiple organizations.`,
+      `Five ways ${onboarding.serviceDescription} can transform your approach to ${(onboarding as any).professionalObjectives}:\n\n→ Clarity over complexity\n→ Strategy over tactics\n→ Outcomes over outputs\n→ Sustainability over quick wins\n→ People over processes`,
+      `Most organizations approach ${onboarding.serviceDescription} backwards. They focus on implementation before understanding the 'why' behind their ${(onboarding as any).professionalObjectives}.`
+    )
+  }
+  
+  // Create engagement-focused posts with professional networking
+  if ((onboarding as any).communicationApproach && (onboarding as any).thoughtLeadershipStyle) {
+    syntheticPosts.push(
+      `Question for my network: What's your biggest challenge with ${(onboarding as any).thoughtLeadershipFocus} right now? I'm curious about the patterns I'm seeing across different industries.`,
+      `Unpopular opinion: ${onboarding.industry} needs to fundamentally rethink how we approach ${(onboarding as any).thoughtLeadershipFocus}. The old playbook isn't working anymore.`,
+      `The best advice I ever received about ${(onboarding as any).professionalObjectives} came from an unexpected source. It changed how I think about professional growth entirely.`,
+      `I've been reflecting on what makes some ${(onboarding as any).professionalTitle}s exceptionally successful while others struggle. The difference isn't what you might expect.`
+    )
+  }
+  
+  // Create industry insight posts
+  if (onboarding.industry && onboarding.background) {
+    syntheticPosts.push(
+      `The ${onboarding.industry} landscape is shifting faster than ever. Here's what I'm watching closely and why it matters for your strategy.`,
+      `My background in ${onboarding.background} gives me a unique perspective on ${onboarding.industry} trends. The intersection is where the real opportunities lie.`,
+      `Everyone's talking about disruption in ${onboarding.industry}, but they're missing the bigger picture. The real transformation is happening at the intersection of technology and human behavior.`
+    )
+  }
+  
+  // Create professional development posts
+  if ((onboarding as any).professionalObjectives && (onboarding as any).communicationApproach) {
+    syntheticPosts.push(
+      `The gap between where you are and where you want to be isn't just about skills—it's about mindset. Here's how I approach ${(onboarding as any).professionalObjectives} differently now.`,
+      `Career advice that actually works: Stop optimizing for titles and start optimizing for impact. Your future self will thank you.`,
+      `The most valuable lesson from my professional journey: ${(onboarding as any).professionalObjectives} isn't a destination—it's a continuous evolution of capability and purpose.`
+    )
+  }
+  
+  // Create thought leadership posts about professional philosophy
+  if ((onboarding as any).thoughtLeadershipStyle && (onboarding as any).professionalTone) {
+    syntheticPosts.push(
+      `What I've learned about leadership after ${(onboarding as any).yearsOfExperience || 'many'} years: It's not about having all the answers—it's about asking better questions.`,
+      `The difference between good and great ${(onboarding as any).professionalTitle}s? Great ones understand that sustainable success requires building others up, not just personal achievement.`,
+      `My philosophy on ${(onboarding as any).thoughtLeadershipFocus}: Start with empathy, execute with precision, and always measure impact on people, not just metrics.`
+    )
+  }
+  
+  // Create posts based on existing schema fields
+  if (onboarding.shortDescription) {
+    syntheticPosts.push(
+      `What I do: ${onboarding.shortDescription}. But more importantly, here's why it matters for the future of ${onboarding.industry || 'our industry'}.`,
+      `The story behind ${onboarding.shortDescription}: How I learned that success isn't just about what you deliver—it's about the problems you solve.`
+    )
+  }
+  
+  if (onboarding.background) {
+    syntheticPosts.push(
+      `My background in ${onboarding.background} taught me that the best solutions come from understanding the human element first, then building the technology around it.`,
+      `Reflecting on my journey from ${onboarding.background} to where I am today: The biggest lesson is that expertise without empathy is just knowledge without impact.`
+    )
+  }
+  
+  if (onboarding.overallGoals && onboarding.overallGoals.length > 0) {
+    syntheticPosts.push(
+      `My professional mission: ${onboarding.overallGoals.join(', ')}. Here's why this matters beyond just personal achievement.`,
+      `The intersection of ${onboarding.overallGoals.join(' and ')} is where I've found the most meaningful professional opportunities.`
+    )
+  }
+  
+  // If we have few posts, create more generic professional content
+  if (syntheticPosts.length < 10) {
+    syntheticPosts.push(
+      `The most overlooked aspect of professional growth? Learning to ask the right questions before providing solutions.`,
+      `What I wish I knew earlier in my career: Your network isn't just who you know—it's who knows your work and trusts your judgment.`,
+      `The key to sustainable success in any industry: Focus on creating value for others, and value will return to you.`,
+      `Leadership isn't about being the smartest person in the room—it's about making everyone else smarter.`,
+      `The best professional decisions I've made were the ones where I chose long-term impact over short-term gains.`
+    )
+  }
+  
+  // Ensure we have at least 15 posts for robust training
+  while (syntheticPosts.length < 15) {
+    syntheticPosts.push(
+      `Professional insight: ${onboarding.shortDescription || 'Every challenge is an opportunity to demonstrate your unique value proposition.'}`,
+      `Reflection: The intersection of expertise and empathy is where true professional impact happens.`,
+      `Key learning: Sustainable success requires building systems, not just achieving outcomes.`,
+      `Career wisdom: The most valuable skill isn't what you know—it's how quickly you can learn what you don't know.`,
+      `Professional truth: Your reputation is built on consistency, not perfection.`
+    )
+  }
+  
+  // Format posts with proper LinkedIn structure
+  const formattedPosts = syntheticPosts.map(post => formatLinkedInPost(post, onboarding))
+  
+  return {
+    username: onboarding.linkedinUrl || "linkedin-user",
+    displayName: onboarding.name,
+    bio: onboarding.shortDescription || null,
+    selectedContent: formattedPosts.slice(0, 30), // Limit to 30 high-quality posts
+    platform: "linkedin",
+  }
+}
 
 export default async function generateCharacterFile(user: UserInfoWithOnboarding, agentId: string) {
   const twitterAccountList = [
@@ -69,12 +294,12 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     scrapingLinkedIn: {
       data: [
         {
-          name: "Reading LinkedIn profile",
+          name: "Read LinkedIn profile",
           error: null,
           progress: 0,
         },
         {
-          name: "Optimizing LinkedIn data",
+          name: "Optimize LinkedIn data",
           error: null,
           progress: 0,
         },
@@ -85,22 +310,22 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     parseFiles: {
       data: [
         {
-          name: "Downloading files",
+          name: "Download files",
           error: [],
           progress: 0,
         },
         {
-          name: "Sanitizing and parsing files",
+          name: "Sanitize and parse files",
           error: [],
           progress: 0,
         },
         {
-          name: "Analyzing files",
+          name: "Analyze files",
           error: [],
           progress: 0,
         },
         {
-          name: "Optimizing file structure",
+          name: "Optimize file structure",
           error: [],
           progress: 0,
         },
@@ -111,22 +336,22 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     generation: {
       data: [
         {
-          name: "Cleaning data",
+          name: "Clean data",
           error: [],
           progress: 0,
         },
         {
-          name: "Assembling persona",
+          name: "Assemble persona",
           error: [],
           progress: 0,
         },
         {
-          name: "Validating integrity",
+          name: "Validate integrity",
           error: [],
           progress: 0,
         },
         {
-          name: "Cleaning up",
+          name: "Clean up",
           error: [],
           progress: 0,
         },
@@ -137,32 +362,32 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     fineTuning: {
       data: [
         {
-          name: "Simulating persona",
+          name: "Simulate persona",
           error: null,
           progress: 0,
         },
         {
-          name: "Gathering data",
+          name: "Gather data",
           error: null,
           progress: 0,
         },
         {
-          name: "Evaluating performance",
+          name: "Evaluate performance",
           error: null,
           progress: 0,
         },
         {
-          name: "Fine tuning personality",
+          name: "Fine tune personality",
           error: null,
           progress: 0,
         },
         {
-          name: "Fine tuning style",
+          name: "Fine tune style",
           error: null,
           progress: 0,
         },
         {
-          name: "Cleaning up",
+          name: "Clean up",
           error: null,
           progress: 0,
         },
@@ -288,24 +513,55 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
   // }
   const refinedData = { refinedCharacterFile: redundancyRemovedCharacterFile }
 
+  // Validate character data against character.md specifications
+  const characterValidation = validateCharacterData(refinedData.refinedCharacterFile)
+  if (characterValidation.errors.length > 0) {
+    console.error("[Generate Character File] Character validation failed:", characterValidation.errors)
+    return { error: `Character validation failed: ${characterValidation.errors.join(", ")}` }
+  }
+
+  if (characterValidation.warnings.length > 0) {
+    console.warn("[Generate Character File] Character validation warnings:", characterValidation.warnings)
+  }
+
   // Create character in database first so training loop can reference it
-  const [characterRow] = await db
+  console.log(`[Generate Character File] Creating character for user ${user.id} with name: ${user.onboarding.name}`)
+  
+  // Check if character already exists for this user to prevent duplicates
+  const existingCharacter = await db.query.charactersTable.findFirst({
+    where: eq(charactersTable.userId, user.id),
+  })
+  
+  if (existingCharacter) {
+    console.log(`[Generate Character File] Character already exists for user ${user.id}, character ID: ${existingCharacter.id}`)
+    console.log(`[Generate Character File] Using existing character instead of creating new one`)
+    const characterRow = existingCharacter
+    
+    // Continue with existing character instead of creating new one
+    console.log("[Generate Character File] Using existing character with validation passed")
+  } else {
+    console.log(`[Generate Character File] No existing character found for user ${user.id}, creating new character`)
+  }
+  
+  const [characterRow] = existingCharacter ? [existingCharacter] : await db
     .insert(charactersTable)
     .values({
       name: user.onboarding.name,
       userId: user.id,
-      system: refinedData.refinedCharacterFile.system,
-      bio: refinedData.refinedCharacterFile.bio,
-      lore: refinedData.refinedCharacterFile.lore,
-      adjectives: refinedData.refinedCharacterFile.adjectives,
-      knowledge: refinedData.refinedCharacterFile.knowledge,
-      postExamples: refinedData.refinedCharacterFile.postExamples,
-      topics: refinedData.refinedCharacterFile.topics,
-      messageExamples: refinedData.refinedCharacterFile.messageExamples,
-      style: refinedData.refinedCharacterFile.style,
+      system: refinedData.refinedCharacterFile.system || "",
+      bio: refinedData.refinedCharacterFile.bio || [],
+      lore: refinedData.refinedCharacterFile.lore || [],
+      adjectives: refinedData.refinedCharacterFile.adjectives || [],
+      knowledge: refinedData.refinedCharacterFile.knowledge || [],
+      postExamples: refinedData.refinedCharacterFile.postExamples || [],
+      topics: refinedData.refinedCharacterFile.topics || [],
+      messageExamples: refinedData.refinedCharacterFile.messageExamples || [],
+      style: refinedData.refinedCharacterFile.style || { all: [], chat: [], post: [] },
     })
     .returning({ id: charactersTable.id })
-  console.log("[Generate Character File] Created character in database")
+    
+  console.log(`[Generate Character File] ${existingCharacter ? 'Using existing' : 'Created new'} character in database: ${characterRow.id}`)
+  console.log("[Generate Character File] Character creation/retrieval completed with validation passed")
 
   // Check agent limit before creating agent
   const existingAgents = await db.query.agentsTable.findMany({
@@ -325,8 +581,8 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
   // }
 
   // Create agent record for this character
-  // Use the platform from the onboarding record
-  const primaryClient = user.onboarding.platform || "twitter"
+  // Determine the platform based on onboarding data
+  const primaryClient = isLinkedInOnboarding(user) ? "linkedin" : "twitter"
   const linkedinPostCount = Array.isArray(linkedinResults)
     ? linkedinResults.reduce((sum: number, result: any) => sum + result.selectedPosts.length, 0)
     : 0
@@ -335,7 +591,7 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     : 0
 
   console.log(
-    `[Generate Character File] Using platform ${primaryClient} from onboarding record (LinkedIn: ${linkedinPostCount} posts, Twitter: ${twitterPostCount} tweets)`,
+    `[Generate Character File] Using platform ${primaryClient} determined from onboarding data (LinkedIn: ${linkedinPostCount} posts, Twitter: ${twitterPostCount} tweets)`,
   )
 
   await db
@@ -366,17 +622,20 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
   progressObject.fineTuning.data[5].progress = 0.59
   await updateDbProgress(progressObject, user.onboarding.id)
 
-  const repliesForGrading = await callManagerGenerateOnboardingReplies(
-    refinedData.refinedCharacterFile,
-    6,
-    user.onboarding.typicalReplyLength as [number, number],
-    agentId,
-  )
+  // DISABLED: Onboarding reply generation removed per user request
+  // const repliesForGrading = await callManagerGenerateOnboardingReplies(
+  //   refinedData.refinedCharacterFile,
+  //   6,
+  //   user.onboarding.typicalReplyLength as [number, number],
+  //   agentId,
+  // )
 
-  if (repliesForGrading.length === 0) {
-    console.error(`[Generate Character File] Error generating replies`)
-    return { error: "Error generating replies" }
-  }
+  // if (repliesForGrading.length === 0) {
+  //   console.error(`[Generate Character File] Error generating replies`)
+  //   return { error: "Error generating replies" }
+  // }
+
+  console.log(`[Generate Character File] Skipping reply generation - onboarding replies disabled`)
 
   // Update progress after reply generation (successful or not)
   progressObject.fineTuning.data[5].progress = 1
@@ -418,29 +677,32 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
     })),
   )
 
+  // DISABLED: Reply insertion removed since reply generation is disabled
   // Only insert replies if we have any
-  if (repliesForGrading.length > 0) {
-    await db.insert(postFeedbackDisplayTable).values(
-      repliesForGrading.map(
-        (item: {
-          reply: string
-          originalPost: string
-          thought: string
-          selectedAdjective: string
-          selectedTopic: string
-        }) => ({
-          userId: user.id,
-          characterId: characterRow.id,
-          type: "reply" as const,
-          post: item.reply,
-          replyingTo: item.originalPost,
-          thought: item.thought,
-          selectedAdjective: item.selectedAdjective,
-          topic: item.selectedTopic,
-        }),
-      ),
-    )
-  }
+  // if (repliesForGrading.length > 0) {
+  //   await db.insert(postFeedbackDisplayTable).values(
+  //     repliesForGrading.map(
+  //       (item: {
+  //         reply: string
+  //         originalPost: string
+  //         thought: string
+  //         selectedAdjective: string
+  //         selectedTopic: string
+  //       }) => ({
+  //         userId: user.id,
+  //         characterId: characterRow.id,
+  //         type: "reply" as const,
+  //         post: item.reply,
+  //         replyingTo: item.originalPost,
+  //         thought: item.thought,
+  //         selectedAdjective: item.selectedAdjective,
+  //         topic: item.selectedTopic,
+  //       }),
+  //     )
+  //   )
+  // }
+
+  console.log(`[Generate Character File] Skipping reply database insertion - onboarding replies disabled`)
 
   // Run training loop if we have sufficient Twitter data
   // console.log(`[Generate Character File] Twitter results length: ${twitterResults.length}`)
@@ -471,8 +733,16 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
   let trainingPlatform: "twitter" | "linkedin" | null = null
   let trainingContent: any = null
 
-  // Priority: LinkedIn first, then Twitter (separate from agent client selection)
-  if (Array.isArray(linkedinResults) && totalLinkedInPosts >= 5) {
+  // Check if this is LinkedIn onboarding flow first (prioritize form data over scraping)
+  if (isLinkedInOnboarding(user)) {
+    trainingPlatform = "linkedin"
+    trainingContent = createLinkedInTrainingContent(user)
+    console.log(
+      `[Generate Character File] Selected LinkedIn for training (LinkedIn onboarding flow with ${trainingContent.selectedContent.length} form-based posts)`,
+    )
+  }
+  // Otherwise use scraped data - Priority: LinkedIn first, then Twitter
+  else if (Array.isArray(linkedinResults) && totalLinkedInPosts >= 5) {
     trainingPlatform = "linkedin"
     trainingContent = {
       username: user.onboarding.linkedinUrl || "unknown",
@@ -484,7 +754,7 @@ export default async function generateCharacterFile(user: UserInfoWithOnboarding
       platform: "linkedin",
     }
     console.log(
-      `[Generate Character File] Selected LinkedIn for training (${totalLinkedInPosts} posts ≥ 5)`,
+      `[Generate Character File] Selected LinkedIn for training (${totalLinkedInPosts} scraped posts ≥ 5)`,
     )
   } else if (Array.isArray(twitterResults) && totalTweets >= 5) {
     trainingPlatform = "twitter"

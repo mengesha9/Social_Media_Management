@@ -503,15 +503,21 @@ export default async function refineCharacterFile(
         [data.user.onboarding.typicalPostLength[0], data.user.onboarding.typicalPostLength[1]],
       )
 
-      const repliesResult = await callManagerGenerateOnboardingReplies(
-        currentCharacterFile,
-        CHARACTER_GEN_CONFIG.refinement.generatedRepliesPerIteration,
-        [data.user.onboarding.typicalReplyLength[0], data.user.onboarding.typicalReplyLength[1]],
-      )
+      // Only generate replies for Twitter, not LinkedIn
+      let repliesResult: any[] = []
+      if (!data.linkedinData) {
+        repliesResult = await callManagerGenerateOnboardingReplies(
+          currentCharacterFile,
+          CHARACTER_GEN_CONFIG.refinement.generatedRepliesPerIteration,
+          [data.user.onboarding.typicalReplyLength[0], data.user.onboarding.typicalReplyLength[1]],
+        )
+      } else {
+        console.log(`[Refine Character File] Skipping reply generation for LinkedIn in iteration ${i + 1}`)
+      }
       data.progressObject.fineTuning.data[i].progress = Math.random() * 0.08 + 0.16
       await updateDbProgress(data.progressObject, data.onboardingId)
 
-      if (postsResult.length === 0 || repliesResult.length === 0) {
+      if (postsResult.length === 0 || (!data.linkedinData && repliesResult.length === 0)) {
         console.error(`[Refine Character File] Failed to generate content for iteration ${i + 1}`)
         continue
       }
@@ -583,16 +589,22 @@ export default async function refineCharacterFile(
         [data.user.onboarding.typicalPostLength[0], data.user.onboarding.typicalPostLength[1]],
       )
 
-      const improvedRepliesResult = await callManagerGenerateOnboardingReplies(
-        improvedCharacterFile,
-        CHARACTER_GEN_CONFIG.refinement.generatedRepliesPerIteration,
-        [data.user.onboarding.typicalReplyLength[0], data.user.onboarding.typicalReplyLength[1]],
-      )
+      // Only generate improved replies for Twitter, not LinkedIn
+      let improvedRepliesResult: any[] = []
+      if (!data.linkedinData) {
+        improvedRepliesResult = await callManagerGenerateOnboardingReplies(
+          improvedCharacterFile,
+          CHARACTER_GEN_CONFIG.refinement.generatedRepliesPerIteration,
+          [data.user.onboarding.typicalReplyLength[0], data.user.onboarding.typicalReplyLength[1]],
+        )
+      } else {
+        console.log(`[Refine Character File] Skipping improved reply generation for LinkedIn in iteration ${i + 1}`)
+      }
 
       data.progressObject.fineTuning.data[i].progress = Math.random() * 0.08 + 0.72 // random between 0.72 and 0.80
       await updateDbProgress(data.progressObject, data.onboardingId)
 
-      if (improvedPostsResult.length === 0 || improvedRepliesResult.length === 0) {
+      if (improvedPostsResult.length === 0 || (!data.linkedinData && improvedRepliesResult.length === 0)) {
         console.error(
           `[Refine Character File] Failed to generate improved content for iteration ${i + 1}`,
         )

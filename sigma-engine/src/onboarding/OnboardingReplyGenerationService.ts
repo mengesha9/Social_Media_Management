@@ -291,7 +291,7 @@ Your response should ONLY contain the XML block.`
     try {
       logger.info(`Saving ${replies.length} onboarding replies as memories`)
 
-      // Get agent data to retrieve userId
+      // Get agent data to retrieve userId and platform
       const agentData = await db.query.agentsTable.findFirst({
         where: eq(agentsTable.id, agentId),
       })
@@ -300,6 +300,9 @@ Your response should ONLY contain the XML block.`
         logger.error(`Agent not found for ID: ${agentId}`)
         return
       }
+
+      // Use agent's client as platform (twitter or linkedin)
+      const platform = agentData.client
 
       const batchTimestamp = Date.now()
       const memoryPromises = replies.map(async (reply, index) => {
@@ -320,7 +323,7 @@ Your response should ONLY contain the XML block.`
               source: "onboarding_generation",
               generationType: "reply",
               actionType: "reply",
-              platform: "twitter",
+              platform: platform,
               phase: "onboarding",
               
               // Content analysis metadata
@@ -343,7 +346,7 @@ Your response should ONLY contain the XML block.`
           },
           context: {
             id: contextId,
-            platform: "twitter",
+            platform: platform,
             type: "conversation", // Context type for reply-based content
             metadata: {
               // Conversation context metadata
@@ -356,15 +359,15 @@ Your response should ONLY contain the XML block.`
               
               // Hierarchical context information (following memories.md structure)
               contextHierarchy: [
-                "twitter", // Platform level
-                `topic_${reply.selectedTopic}_twitter`, // Topic context with platform
+                platform, // Platform level
+                `topic_${reply.selectedTopic}_${platform}`, // Topic context with platform
                 contextId, // Specific context ID
               ],
               
               // Context relationships
               relatedContexts: {
-                platformContext: "twitter",
-                topicContext: `topic_${reply.selectedTopic}_twitter`,
+                platformContext: platform,
+                topicContext: `topic_${reply.selectedTopic}_${platform}`,
                 phaseContext: "onboarding_generation",
                 conversationContext: `reply_to_${reply.originalPost}`,
               },
@@ -374,7 +377,7 @@ Your response should ONLY contain the XML block.`
           // RIGOROUS COMPLIANCE WITH MEMORIES.MD SPECIFICATION
           
           // Platform and context fields (exactly as specified)
-          platformId: undefined, // No platform ID for generated content
+          platformId: platform, // Set to agent's platform (twitter/linkedin)
           parentId: undefined, // Could be set to parent tweet ID in real scenarios
           userId: agentData.userId ? String(agentData.userId) : undefined, // Convert UUID to string, handle null
           
@@ -413,7 +416,7 @@ Your response should ONLY contain the XML block.`
               replyingToContext: reply.originalPost,
               generationStrategy: "topic_adjective_driven",
               contentIntent: "onboarding_reply",
-              platform: "twitter",
+              platform: platform,
               actionType: "reply",
               phase: "onboarding",
               conversationType: "reply",
@@ -454,7 +457,7 @@ Your response should ONLY contain the XML block.`
             patternTags: [
               "onboarding",
               "reply",
-              "twitter",
+              platform, // Use agent's platform instead of hardcoded "twitter"
               "interaction",
               "topic_based",
               reply.selectedTopic,
@@ -477,7 +480,7 @@ Your response should ONLY contain the XML block.`
             
             // Context features for clustering (following memories.md specification)
             contextFeatures: {
-              platform: "twitter",
+              platform: platform, // Use agent's platform instead of hardcoded "twitter"
               actionType: "reply",
               contentType: "reply",
               topic: reply.selectedTopic,
@@ -524,4 +527,4 @@ Your response should ONLY contain the XML block.`
       // Don't throw - memory saving shouldn't fail the generation process
     }
   }
-} 
+}
