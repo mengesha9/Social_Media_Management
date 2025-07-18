@@ -376,3 +376,72 @@ func (h *ElizaHandler) HandleLinkedInWebhook(w http.ResponseWriter, r *http.Requ
 
 	w.WriteHeader(http.StatusOK)
 }
+
+func (h *ElizaHandler) GenerateOnboardingPosts(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	// For service-to-service calls, we skip user authentication and proceed directly
+	// The request is already authenticated by ElizaAuthMiddleware with service token
+	// The Sigma Engine will handle any necessary validations
+
+	response, err := h.elizaService.GenerateOnboardingPosts(body)
+	if err != nil {
+		fmt.Println("Failed to generate onboarding posts: ", err)
+		http.Error(w, "Failed to generate onboarding posts", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+func (h *ElizaHandler) GenerateOnboardingReplies(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	// For service-to-service calls, we skip user authentication and proceed directly
+	// The request is already authenticated by ElizaAuthMiddleware with service token
+	// The Sigma Engine will handle any necessary validations
+
+	response, err := h.elizaService.GenerateOnboardingReplies(body)
+	if err != nil {
+		fmt.Println("Failed to generate onboarding replies: ", err)
+		http.Error(w, "Failed to generate onboarding replies", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+func (h *ElizaHandler) ProcessOnboardingFeedback(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	// For service-to-service calls, we skip user authentication and proceed directly
+	// The request is already authenticated by ElizaAuthMiddleware with service token
+	// The Express API has already validated user ownership before making this call
+
+	response, err := h.elizaService.ProcessOnboardingFeedback(body)
+	if err != nil {
+		fmt.Println("Failed to process onboarding feedback: ", err)
+		http.Error(w, "Failed to process onboarding feedback", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}

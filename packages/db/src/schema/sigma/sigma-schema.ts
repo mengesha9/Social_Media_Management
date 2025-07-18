@@ -8,6 +8,7 @@ import {
   real,
   index,
   unique,
+  boolean,
 } from "drizzle-orm/pg-core"
 import { usersTable } from "../user/user-schema"
 import { charactersTable } from "../character/character-schema"
@@ -163,7 +164,7 @@ export const agentsTable = agentSchema.table("agents", {
   credentialsId: uuid("credentials_id").references(() => credentialsTable.id, {
     onDelete: "cascade",
   }),
-
+  isDraft: boolean("is_draft").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 })
 

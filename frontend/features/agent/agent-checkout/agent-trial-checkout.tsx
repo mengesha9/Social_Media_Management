@@ -17,7 +17,7 @@ interface AgentTrialCheckoutProps {
 export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
   const [isLoading, setIsLoading] = useState<"standard" | "pro" | "agency" | null>(null)
   const [selectedPlan, setSelectedPlan] = useState<"standard" | "pro" | "agency">("pro")
-  const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("yearly")
+  const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly")
 
   const handleTrialCheckout = async (planType: "standard" | "pro") => {
     try {
@@ -121,7 +121,7 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
           <button
             onClick={() => setBillingInterval("monthly")}
             className={cn(
-              "px-4 py-2 rounded-md text-sm font-medium transition-all",
+              "px-4 py-2 rounded-md text-sm font-medium transition-all cursor-pointer",
               billingInterval === "monthly"
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
@@ -132,7 +132,7 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
           <button
             onClick={() => setBillingInterval("yearly")}
             className={cn(
-              "px-4 py-2 rounded-md text-sm font-medium transition-all",
+              "px-4 py-2 rounded-md text-sm font-medium transition-all cursor-pointer",
               billingInterval === "yearly"
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"

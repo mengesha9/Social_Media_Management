@@ -1,5 +1,6 @@
 import z from "zod"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
 import { CharacterFileData, GenerationError } from "../createInitialCharacterFile"
 import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
@@ -13,8 +14,10 @@ export default async function generatePostExamples(data: CharacterFileData) {
       const allFileExamples = data.files.postExamples.flatMap((file) => file.examples)
       return allFileExamples.slice(0, 12) // Limit to 12 examples
     }
-    console.log("[Generate Post Examples] No tweet data or file examples available")
-    return []
+    logger.warn(
+      "[Generate Post Examples] No tweet data or file examples available - generating fallback examples",
+    )
+    return await generateFallbackPostExamples(data)
   }
 
   // Collect all selected tweets from all accounts
@@ -26,8 +29,10 @@ export default async function generatePostExamples(data: CharacterFileData) {
       const allFileExamples = data.files.postExamples.flatMap((file) => file.examples)
       return allFileExamples.slice(0, 12) // Limit to 12 examples
     }
-    console.log("[Generate Post Examples] No selected tweets or file examples available")
-    return []
+    logger.warn(
+      "[Generate Post Examples] No selected tweets or file examples available - generating fallback examples",
+    )
+    return await generateFallbackPostExamples(data)
   }
 
   const postLengthMin = data.user.onboarding.typicalPostLength[0] * 4 // Convert to character count
@@ -122,4 +127,100 @@ IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
 
   // Combine existing examples with generated ones
   return [...allExamples, ...validPosts].slice(0, 12)
+}
+
+async function generateFallbackPostExamples(data: CharacterFileData): Promise<string[]> {
+  const postLengthMin = data.user.onboarding.typicalPostLength[0] * 4 // Convert to character count
+  const postLengthMax = data.user.onboarding.typicalPostLength[1] * 4
+
+  const promptData = {
+    name: data.user.onboarding.name,
+    personalOrBrand: data.user.onboarding.personalOrBrand,
+    overallGoals: data.user.onboarding.overallGoals,
+    audienceTarget: data.user.onboarding.audienceTarget,
+    typicalPostLength: data.user.onboarding.typicalPostLength,
+  }
+
+  const prompt = `Generate social media post examples for ${promptData.name}. Since no existing content is available, create posts that would be appropriate for this persona.
+
+Context:
+- This is for a ${promptData.personalOrBrand} brand
+- Goals: ${promptData.overallGoals.join(", ")}
+- Target audience: ${promptData.audienceTarget || "General audience"}
+- Each post length MUST be between ${postLengthMin} to ${postLengthMax} characters
+
+Generate 8 post examples that:
+1. Are appropriate for their goals and brand type
+2. Match their target audience
+3. Are between ${postLengthMin} to ${postLengthMax} characters
+4. Cover diverse topics relevant to their goals
+5. Feel authentic and engaging
+6. Include variety in tone and style
+
+Return the posts exactly as they would appear on social media, including any hashtags or formatting that would be appropriate for this type of account.
+
+IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
+
+  try {
+    const response = await callLLM<string[]>(prompt, {
+      apiKey: ANTHROPIC_CHAR_KEY,
+      maxTokens: 2000,
+      zodSchema: postExamplesResponseSchema,
+    })
+
+    if (!response || response.length === 0) {
+      logger.error("[Generate Fallback Post Examples] Failed to generate fallback post examples")
+      return getDefaultPostExamples(data)
+    }
+
+    // Filter posts by length
+    const validPosts = response.filter((post) => {
+      const length = post.length
+      return length >= postLengthMin - 15 && length <= Math.min(postLengthMax + 15, 280)
+    })
+
+    if (validPosts.length === 0) {
+      logger.warn("[Generate Fallback Post Examples] No valid posts generated, using defaults")
+      return getDefaultPostExamples(data)
+    }
+
+    return validPosts.slice(0, 8)
+  } catch (error) {
+    logger.error("[Generate Fallback Post Examples] Error generating fallback examples:", error)
+    return getDefaultPostExamples(data)
+  }
+}
+
+function getDefaultPostExamples(data: CharacterFileData): string[] {
+  const goals = data.user.onboarding.overallGoals.join(", ")
+  const brand = data.user.onboarding.personalOrBrand
+  const name = data.user.onboarding.name
+
+  // Return some basic default examples based on their goals and brand type
+  const baseExamples = [
+    `Excited to share my latest insights on ${goals}. What trends are you seeing in your field?`,
+    `Just finished working on something amazing. The power of ${goals} never ceases to inspire me.`,
+    `Monday motivation: Remember that every expert was once a beginner. Keep pushing forward! 💪`,
+    `Grateful for the opportunity to connect with so many like-minded people. This community is incredible.`,
+    `Quick tip: Focus on progress, not perfection. Small steps lead to big results.`,
+    `Reflecting on this week's learnings. Growth happens when we step outside our comfort zone.`,
+    `Anyone else find that the best ideas come when you least expect them? 💡`,
+    `Building something meaningful takes time, but the journey is just as important as the destination.`,
+  ]
+
+  // Adjust examples based on brand type
+  if (brand === "brand") {
+    return [
+      `Our latest initiative focusing on ${goals} is showing promising results. Innovation drives progress.`,
+      `Team collaboration leads to breakthrough moments. Proud of what we've accomplished together.`,
+      `Industry insights: The landscape is evolving rapidly. Staying adaptable is key to success.`,
+      `Client success stories remind us why we do what we do. Impact matters more than metrics.`,
+      `Looking ahead to Q4 goals. Strategic planning and execution will be our focus areas.`,
+      `Investing in our team's growth continues to be our top priority. People-first approach works.`,
+      `Market trends suggest exciting opportunities ahead. Ready to embrace the challenges.`,
+      `Partnerships and collaboration unlock new possibilities. Excited about upcoming announcements.`,
+    ]
+  }
+
+  return baseExamples
 }

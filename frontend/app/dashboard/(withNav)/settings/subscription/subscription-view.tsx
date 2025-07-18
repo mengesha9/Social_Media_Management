@@ -51,7 +51,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
   const [subscriptionInfo, setSubscriptionInfo] =
     useState<SubscriptionInfo | null>(null)
   const [isLoadingSubscription, setIsLoadingSubscription] = useState(true)
-  const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("yearly")
+  const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly")
 
   useEffect(() => {
     const fetchSubscriptionInfo = async () => {

@@ -1,59 +1,45 @@
 import { Router } from "express"
 import getUserInfo from "../utils/getUserInfo"
-import {
-  agentFeedbackTable,
-  charactersTable,
-  db,
-  eq,
-  onboardingTable,
-  postFeedbackDisplayTable,
-  postFeedbackTable,
-  usersTable,
-  agentsTable,
-  actionsTable,
-} from "@squib/db"
+import { db, eq, onboardingTable, agentsTable } from "@squib/db"
 import createClient from "../utils/createClient"
 import generateCharacterFile from "./NEW_generation/generateCharacterFile"
-import generatePosts from "./NEW_generation/posts/generatePosts"
-import generateReplies from "./NEW_generation/posts/generateReplies"
-import applyFeedback from "./feedback/applyFeedback"
 import generateMBTI from "./brigs/generateMBTI"
 import applyOverallFeedback from "./feedback/applyOverallFeedback"
 
 const router = Router()
 
 router.post("/create", async (req, res) => {
-  const { userId, formValues } = req.body // values have already been validated by the frontend server
-  if (!userId || !formValues) {
-    return res.status(400).json({ error: "Missing userId or formValues" })
+  const { userId, agentId, formValues } = req.body // values have already been validated by the frontend server
+  if (!userId || !formValues || !agentId) {
+    return res.status(400).json({ error: "Missing userId or formValues or agentId" })
   }
-  const { data: user, error: userError } = await getUserInfo(userId, {
-    withOnboarding: true,
-  })
+
+  const [userResult, agent] = await Promise.all([
+    getUserInfo(userId, { withOnboarding: true }),
+    db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, agentId),
+    }),
+  ])
+  const { data: user, error: userError } = userResult
 
   if (userError || !user) {
     console.error(`[Character Creation] Error getting user: ${userError ? userError : userId}`)
     return res.status(404).json({ error: "User not found" })
   }
-
-  let newOnboarding
-  if (user.onboarding) {
-    const [newOnboardingReturned] = await db
-      .update(onboardingTable)
-      .set(formValues)
-      .where(eq(onboardingTable.userId, user.id))
-      .returning()
-    newOnboarding = newOnboardingReturned
-  } else {
-    const [newOnboardingReturned] = await db
-      .insert(onboardingTable)
-      .values({
-        ...formValues,
-        userId: user.id,
-      })
-      .returning()
-    newOnboarding = newOnboardingReturned
+  if (!agent) {
+    return res.status(404).json({ error: "Agent not found" })
   }
+
+  // Always create a new onboarding record for each agent
+  const [newOnboarding] = await db
+    .insert(onboardingTable)
+    .values({
+      ...formValues,
+      userId: user.id,
+      platform: agent.client,
+      agentId: agentId,
+    })
+    .returning()
 
   const supabase = createClient()
 
@@ -71,54 +57,9 @@ router.post("/create", async (req, res) => {
     })
   }
 
-  generateCharacterFile({ ...user, onboarding: newOnboarding })
+  generateCharacterFile({ ...user, onboarding: newOnboarding }, agentId)
 
   return res.status(200).json({ message: "Character generation started" })
-})
-
-router.post("/generate-feedback", async (req, res) => {
-  const { userId, formValues } = req.body
-  if (!userId || !formValues) {
-    console.error(`[Generate Feedback] Missing userId or formValues: ${userId} ${formValues}`)
-    return res.status(400).json({ error: "Missing userId or formValues" })
-  }
-
-  const user = await db.query.usersTable.findFirst({
-    where: eq(usersTable.id, userId),
-    with: {
-      onboarding: true,
-    },
-  })
-  if (!user) {
-    console.error(`[Generate Feedback] User not found: ${userId}`)
-    return res.status(404).json({ error: "User not found" })
-  }
-
-  if (!user.onboarding) {
-    console.error(`[Generate Feedback] Onboarding not found: ${userId}`)
-    return res.status(404).json({ error: "Onboarding not found" })
-  }
-
-  if (!user.onboarding.characterId) {
-    console.error(`[Generate Feedback] CharacterId not found: ${userId}`)
-    return res.status(404).json({ error: "CharacterId not found" })
-  }
-
-  const character = await db.query.charactersTable.findFirst({
-    where: eq(charactersTable.id, user.onboarding.characterId),
-  })
-
-  if (!character) {
-    return res.status(404).json({ error: "Character not found" })
-  }
-
-  const oldDbFeedback = await db.query.agentFeedbackTable.findMany({
-    where: eq(agentFeedbackTable.userId, userId),
-  })
-
-  applyFeedback(user, character, formValues, oldDbFeedback)
-
-  return res.status(200).json({ message: "Feedback being applied" })
 })
 
 router.post("/generate-mbti", async (req, res) => {
@@ -196,6 +137,34 @@ router.post("/submit-overall-feedback", async (req, res) => {
   applyOverallFeedback(userId, feedback, agentId)
 
   return res.status(200).json({ message: "Overall feedback submitted" })
+})
+
+router.post("/validate-ownership", async (req, res) => {
+  const { userId, agentId } = req.body
+
+  if (!userId || !agentId) {
+    return res.status(400).json({ error: "Missing userId or agentId" })
+  }
+
+  try {
+    // Query the agent to verify ownership
+    const agent = await db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, agentId),
+    })
+
+    if (!agent) {
+      return res.status(404).json({ error: "Agent not found" })
+    }
+
+    if (agent.userId !== userId) {
+      return res.status(403).json({ error: "Unauthorized access to agent" })
+    }
+
+    return res.status(200).json({ message: "Agent ownership validated" })
+  } catch (error) {
+    console.error("Error validating agent ownership:", error)
+    return res.status(500).json({ error: "Internal server error" })
+  }
 })
 
 // router.post("/scheduled-refinement", async (req, res) => {

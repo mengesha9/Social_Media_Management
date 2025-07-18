@@ -4,7 +4,7 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ agent_id: string }> }
+  { params }: { params: Promise<{ agent_id: string }> },
 ) {
   try {
     const agentId = (await params).agent_id
@@ -26,9 +26,6 @@ export async function GET(
     return NextResponse.json({ data: brigs, error: null })
   } catch (error) {
     console.error("Error fetching brigs:", error)
-    return NextResponse.json(
-      { error: "Failed to fetch brigs" },
-      { status: 500 }
-    )
+    return NextResponse.json({ error: "Failed to fetch brigs" }, { status: 500 })
   }
 }

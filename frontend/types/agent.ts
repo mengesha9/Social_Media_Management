@@ -21,6 +21,7 @@ export interface AgentInfoParams {
   withSettings?: boolean
   withCredentials?: boolean
   withLogs?: boolean
+  withIsDraft?: boolean
   withCharacter?: boolean
 }
 
@@ -33,6 +34,7 @@ export type AgentInfo<T extends AgentInfoParams = {}> = BaseAgentInfo &
     ? { credentials: InferSelectModel<typeof credentialsTable> | null }
     : {}) &
   (T extends { withLogs: true } ? { logs: InferSelectModel<typeof agentLogsTable>[] } : {}) &
+  (T extends { withIsDraft: true } ? { isDraft: boolean } : {}) &
   (T extends { withCharacter: true }
     ? { character: InferSelectModel<typeof charactersTable> | null }
     : {})

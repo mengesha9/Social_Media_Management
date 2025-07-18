@@ -264,7 +264,7 @@ const AgentSettingsItem = ({
             name={sliderName}
             render={({ field }) => (
               <FormItem className="mt-2">
-                <div className="flex items-center justify-between mb-2">
+                <div className="mb-2 flex items-center justify-between">
                   <FormLabel>Max {sliderLabel}</FormLabel>
                   <span className="text-muted-foreground text-sm">Per week</span>
                 </div>

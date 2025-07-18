@@ -1,8 +1,9 @@
 import "server-only"
 // Gets complete info of user
 
-import { db, usersTable, eq, userPreferences, InferSelectModel } from "@squib/db"
+import { db, usersTable, eq, userPreferences, InferSelectModel, onboardingTable } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
+import { BaseUserInfo } from "@/types/user"
 
 export type SupabaseUserMetadata = {
   sub: string
@@ -86,6 +87,7 @@ export async function getUserInfo(
   if (!user) {
     return { data: null, error: "User not found" }
   }
+
   let returnedUser = {
     ...user,
     supabaseMetadata: data.user.user_metadata as SupabaseUserMetadata,

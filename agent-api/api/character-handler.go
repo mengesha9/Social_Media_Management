@@ -30,6 +30,7 @@ func (h *CharacterHandler) CreateCharacter(w http.ResponseWriter, r *http.Reques
 
 	var requestBody struct {
 		UserId     string          `json:"userId"`
+		AgentId    string          `json:"agentId"`
 		FormValues json.RawMessage `json:"formValues"`
 	}
 
@@ -39,7 +40,7 @@ func (h *CharacterHandler) CreateCharacter(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	responseBody, err := h.characterService.CreateCharacter(requestBody.UserId, requestBody.FormValues)
+	responseBody, err := h.characterService.CreateCharacter(requestBody.UserId, requestBody.AgentId, requestBody.FormValues)
 	if err != nil {
 		fmt.Println("Failed to create character: ", err)
 		http.Error(w, "Failed to create character", http.StatusInternalServerError)

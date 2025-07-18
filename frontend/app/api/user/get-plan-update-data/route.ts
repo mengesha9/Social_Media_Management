@@ -27,7 +27,7 @@ export async function GET(request: Request) {
     await db
       .update(usersTable)
       .set({
-        plan: target as "free" | "trial" | "standard" | "pro",
+        plan: target as (typeof validPlans)[number],
       })
       .where(eq(usersTable.id, user.id))
 

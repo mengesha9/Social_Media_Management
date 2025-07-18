@@ -4,10 +4,12 @@ import { CREATE_NEW_CHARACTER_URL } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { researchFullSchema } from "@/schemas/onboarding/research-schemas"
+import { agentsTable, db, eq } from "@squib/db"
 import { z } from "zod"
 
 export async function startTrainingNewCharacter(
-  formData: z.infer<typeof researchFullSchema>
+  formData: z.infer<typeof researchFullSchema>,
+  agentId: string,
 ) {
   try {
     const parsed = researchFullSchema.safeParse(formData)
@@ -20,23 +22,31 @@ export async function startTrainingNewCharacter(
     if (userError || !user) {
       return { data: null, error: "User not found" }
     }
-
-    if (user.onboarding && user.onboarding.generationStatus === "running") {
+    if (
+      user.onboarding.length > 0 &&
+      user.onboarding.some(
+        (onboarding) => onboarding.agentId === agentId && onboarding.generationStatus === "running",
+      )
+    ) {
       return { data: null, error: "You already have a character being trained" }
     }
 
-    // now we are going to kick off the refinement job
+    await db
+      .update(agentsTable)
+      .set({
+        name: `${parsed.data.name}`,
+      })
+      .where(eq(agentsTable.id, agentId))
 
-    const createCharacterResponse = await fetchWithAuthServer(
-      CREATE_NEW_CHARACTER_URL,
-      {
-        method: "POST",
-        body: JSON.stringify({
-          userId: user.id,
-          formValues: parsed.data,
-        }),
-      }
-    )
+    // now we are going to kick off the refinement job
+    const createCharacterResponse = await fetchWithAuthServer(CREATE_NEW_CHARACTER_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        userId: user.id,
+        formValues: parsed.data,
+        agentId: agentId,
+      }),
+    })
 
     if (!createCharacterResponse.ok) {
       const error = await createCharacterResponse.json()

@@ -17,8 +17,6 @@ import { ScrapedLinkedInProfile, ScrapedLinkedInTimeline } from "./platforms/lin
 
 config({ path: "../.env" })
 
-export const ANTHROPIC_KEY = process.env.SIGMA_ANTHROPIC_KEY!
-
 const app = express()
 const port = 3000
 
@@ -69,6 +67,9 @@ const agentManager = new AgentManager()
 
 // Export for platform clients
 export { agentManager }
+
+// Export API keys for services
+export const ANTHROPIC_KEY = process.env.SIGMA_ANTHROPIC_KEY || ""
 
 app.post("/validate-credentials", async (req, res) => {
   try {
@@ -485,40 +486,71 @@ app.post("/agents/restart/:id", async (req, res) => {
   }
 })
 
-// Training endpoint for character refinement
+// Training endpoint for character refinement (platform-agnostic)
 app.post("/train/loop", async (req, res) => {
   try {
-    const { characterId, userId, realTweets, agentId } = req.body
+    const { characterId, userId, agentId, platform = "twitter" } = req.body
 
-    if (!characterId || !userId || !realTweets) {
+    if (!characterId || !userId || !agentId) {
       return res.status(400).json({
         success: false,
-        error: "Missing required fields: characterId, userId, realTweets",
+        error: "Missing required fields: characterId, userId, agentId",
       })
     }
 
-    // Import TwitterTrainingClient dynamically to avoid circular dependencies
-    const { TwitterTrainingClient } = await import("./platforms/twitter/train")
-    const trainingClient = new TwitterTrainingClient()
+    // Support both new and legacy formats for backward compatibility
+    let platformContent
+    if (req.body.platformContent) {
+      // New format
+      platformContent = req.body.platformContent
+    } else if (req.body.realTweets) {
+      // Legacy Twitter format
+      platformContent = {
+        username: req.body.realTweets.username,
+        displayName: req.body.realTweets.twitterName,
+        bio: req.body.realTweets.bio,
+        selectedContent: req.body.realTweets.selectedTweets,
+        platform: "twitter",
+      }
+    } else if (req.body.realPosts) {
+      // Legacy LinkedIn format
+      platformContent = {
+        username: req.body.realPosts.username,
+        displayName: req.body.realPosts.linkedinName,
+        bio: req.body.realPosts.bio,
+        selectedContent: req.body.realPosts.selectedPosts,
+        platform: "linkedin",
+      }
+    } else {
+      return res.status(400).json({
+        success: false,
+        error: "Missing platform content: platformContent, realTweets, or realPosts",
+      })
+    }
 
-    logger.info(`Starting training loop for character ${characterId}`)
+    // Import training factory and create appropriate client
+    const { createTrainingClient } = await import("./platforms/twitter/train")
+    const trainingClient = createTrainingClient(platform as "twitter" | "linkedin")
+
+    logger.info(`Starting ${platform} training loop for character ${characterId}`)
 
     const result = await trainingClient.runTrainingLoop({
       characterId,
       userId,
-      realTweets,
-      agentId, // Optional - will use temporary ID if not provided
+      agentId,
+      platformContent,
     })
 
     if (result.success) {
       res.json({
         success: true,
-        message: `Training completed successfully`,
+        message: `${platform} training completed successfully`,
         data: {
           iterations: result.iterations.length,
           finalAccuracy: result.iterations[result.iterations.length - 1]?.accuracy,
           memoriesCreated: result.memoriesCreated,
           characterId,
+          platform,
         },
       })
     } else {
@@ -526,6 +558,7 @@ app.post("/train/loop", async (req, res) => {
         success: false,
         error: result.error || "Training failed",
         iterations: result.iterations.length,
+        platform,
       })
     }
   } catch (error) {
@@ -564,6 +597,127 @@ app.post("/linkedin/webhook/timeline", async (req, res) => {
     success: true,
     message: "LinkedIn webhook received",
   })
+})
+
+// Onboarding post generation endpoints
+app.post("/onboarding/generate-posts", async (req, res) => {
+  try {
+    const { characterFile, n, typicalPostLength, agentId } = req.body
+
+    if (!characterFile || !n) {
+      return res.status(400).json({
+        success: false,
+        error: "Missing required fields: characterFile, n",
+      })
+    }
+
+    const { OnboardingPostGenerationService } = await import(
+      "./onboarding/OnboardingPostGenerationService"
+    )
+    const postGenerationService = new OnboardingPostGenerationService()
+
+    logger.info(`Generating ${n} posts for onboarding`)
+
+    const result = await postGenerationService.generatePosts(
+      characterFile,
+      n,
+      typicalPostLength,
+      agentId,
+    )
+
+    res.json({
+      success: true,
+      posts: result,
+    })
+  } catch (error) {
+    logger.error("Onboarding post generation endpoint error:", error)
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+app.post("/onboarding/generate-replies", async (req, res) => {
+  try {
+    const { characterFile, n, typicalReplyLength, agentId } = req.body
+
+    if (!characterFile || !n) {
+      return res.status(400).json({
+        success: false,
+        error: "Missing required fields: characterFile, n",
+      })
+    }
+
+    const { OnboardingReplyGenerationService } = await import(
+      "./onboarding/OnboardingReplyGenerationService"
+    )
+    const replyGenerationService = new OnboardingReplyGenerationService()
+
+    logger.info(`Generating ${n} replies for onboarding`)
+
+    const result = await replyGenerationService.generateReplies(
+      characterFile,
+      n,
+      typicalReplyLength,
+      agentId,
+    )
+
+    res.json({
+      success: true,
+      replies: result,
+    })
+  } catch (error) {
+    logger.error("Onboarding reply generation endpoint error:", error)
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Onboarding feedback processing endpoint
+app.post("/onboarding/process-feedback", async (req, res) => {
+  try {
+    const { agentId, feedbackItems, characterId } = req.body
+
+    if (!agentId || !feedbackItems || !Array.isArray(feedbackItems)) {
+      return res.status(400).json({
+        success: false,
+        error: "Missing required fields: agentId, feedbackItems (array)",
+      })
+    }
+
+    const { OnboardingMemoryService } = await import("./memory/OnboardingMemoryService")
+    const onboardingMemoryService = new OnboardingMemoryService(
+      agentManager.getTemporalLearningService(),
+    )
+
+    logger.info(
+      `Processing feedback for ${feedbackItems.length} onboarding items for agent ${agentId}${characterId ? ` with character ${characterId}` : ""}`,
+    )
+
+    const result = await onboardingMemoryService.processFeedbackOnMemories(
+      agentId,
+      feedbackItems,
+      characterId,
+    )
+
+    res.json({
+      success: result.success,
+      memoriesProcessed: result.memoriesProcessed,
+      error: result.error,
+    })
+  } catch (error) {
+    logger.error("Onboarding feedback processing endpoint error:", error)
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
 })
 
 // Error handling middleware

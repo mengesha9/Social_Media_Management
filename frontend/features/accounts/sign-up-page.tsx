@@ -130,7 +130,7 @@ export default function SignUpPage() {
         return
       }
 
-      router.push("/onboarding/research")
+      router.push("/dashboard/overview")
     } catch (error) {
       console.error(error)
       setError("An unexpected error occurred")

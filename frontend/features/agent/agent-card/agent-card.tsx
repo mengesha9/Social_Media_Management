@@ -15,7 +15,7 @@ import { AgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { PlayIcon, StopIcon } from "@heroicons/react/24/outline"
-import { ChartBarIcon, EllipsisVerticalIcon, Loader2, TrashIcon } from "lucide-react"
+import { ChartBarIcon, EllipsisVerticalIcon, Loader2, TrashIcon, EditIcon } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import StatusBadge from "./status-badge"
@@ -25,11 +25,23 @@ import AgentCardSkeleton from "./agent-card-skeleton"
 import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
 import { checkAgentStartEligibility } from "@/mutations/agent/checkAgentStartEligibility"
 
+// Helper function to determine which onboarding step to resume from
+const getResumeStep = (agent: AgentInfo<{ withCredentials: true; withIsDraft: true }>) => {
+  // If the agent has no character, they need to go through research
+  if (!agent.characterId) {
+    return "setup"
+  }
+
+  // If the agent has a character, they can go to curation
+  // (we'll skip configuration for now since that route doesn't exist)
+  return "curation"
+}
+
 export default function AgentCard({
   agent,
   user,
 }: {
-  agent: AgentInfo<{ withCredentials: true }>
+  agent: AgentInfo<{ withCredentials: true; withIsDraft: true }>
   user: UserInfo
 }) {
   const { agentStatus, handleStartAgent, handleStopAgent } = useAgentStatus()
@@ -59,12 +71,25 @@ export default function AgentCard({
     window.location.reload()
   }
 
+  const handleResumeBuild = () => {
+    const step = getResumeStep(agent)
+
+    // Navigate to the appropriate step with agentId as query parameter
+    if (step === "setup") {
+      router.push(`/build-agent/${agent.id}/setup`)
+    } else if (step === "curation") {
+      router.push(`/build-agent/${agent.id}/curation`)
+    }
+  }
+
   if (!agentStatus) {
     return <AgentCardSkeleton />
   }
 
   return (
-    <div className="bg-background-elevated flex flex-col rounded-md border p-3.5 xl:p-4">
+    <div
+      className={`bg-background-elevated flex flex-col rounded-md border p-3.5 xl:p-4 ${agent.isDraft ? "border-dashed opacity-60 grayscale" : ""}`}
+    >
       <div className="flex flex-row items-start justify-between">
         <div className="flex flex-col gap-1.5 xl:gap-2">
           <div className="bg-background dark:bg-background-secondary flex w-fit items-center justify-center rounded-md border p-1.5 xl:p-2">
@@ -92,6 +117,7 @@ export default function AgentCard({
               isRunning={status === "running"}
               handleStartAgent={() => handleStartAgent(agent.id)}
               handleStopAgent={() => handleStopAgent(agent.id)}
+              isDraft={agent.isDraft}
             />
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
@@ -112,12 +138,18 @@ export default function AgentCard({
         </DropdownMenu>
       </div>
       <div className="mt-8 grid grid-cols-1 gap-2 xl:grid-cols-2">
-        <Link
-          className={buttonVariants({ variant: "outline" })}
-          href={`/dashboard/agents/${agent.id}/analytics`}
-        >
-          Manage <ChartBarIcon className="h-4 w-4" />
-        </Link>
+        {agent.isDraft ? (
+          <Button variant="outline" onClick={handleResumeBuild}>
+            Resume Building <EditIcon className="h-4 w-4" />
+          </Button>
+        ) : (
+          <Link
+            className={buttonVariants({ variant: "outline" })}
+            href={`/dashboard/agents/${agent.id}/analytics`}
+          >
+            Manage <ChartBarIcon className="h-4 w-4" />
+          </Link>
+        )}
         <StartStopButton agent={agent} />
       </div>
     </div>
@@ -129,11 +161,13 @@ const FunctionalDropdownStartStopButtons = ({
   isRunning,
   handleStartAgent,
   handleStopAgent,
+  isDraft,
 }: {
   statusLoading: boolean
   isRunning: boolean
   handleStartAgent: () => void
   handleStopAgent: () => void
+  isDraft: boolean
 }) => {
   const router = useRouter()
 
@@ -155,6 +189,17 @@ const FunctionalDropdownStartStopButtons = ({
 
     handleStartAgent()
   }
+
+  if (isDraft) {
+    return (
+      <DropdownMenuItem asChild>
+        <span className="!text-muted-foreground pointer-events-none flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm opacity-50 transition-colors duration-75">
+          Draft agent
+        </span>
+      </DropdownMenuItem>
+    )
+  }
+
   if (statusLoading) {
     return (
       <DropdownMenuItem asChild>

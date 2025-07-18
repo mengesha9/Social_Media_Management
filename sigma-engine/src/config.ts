@@ -107,6 +107,19 @@ export const CONFIG = {
     },
   },
 
+  // Post generation limits for security
+  postGeneration: {
+    // Maximum number of posts/replies that can be generated in a single request
+    maxPostsPerRequest: 50,
+    maxRepliesPerRequest: 50,
+    
+    // Parallel generation settings
+    parallelGenerations: 3,
+    
+    // Request timeout settings
+    requestTimeoutMs: 300000, // 5 minutes maximum per request
+  },
+
   // Character evolution settings
   characterEvolution: {
     // Embedding-based similarity thresholds

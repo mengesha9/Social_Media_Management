@@ -30,7 +30,7 @@ export interface UserInfoParams {
 // Conditional type that includes properties based on parameters
 export type UserInfo<T extends UserInfoParams = {}> = BaseUserInfo &
   (T extends { withOnboarding: true }
-    ? { onboarding: InferSelectModel<typeof onboardingTable> }
+    ? { onboarding: InferSelectModel<typeof onboardingTable>[] }
     : {}) &
   (T extends { withCredentials: true }
     ? { credentials: InferSelectModel<typeof credentialsTable>[] }
@@ -49,12 +49,17 @@ export type UserInfo<T extends UserInfoParams = {}> = BaseUserInfo &
       }
     : {})
 
-// Legacy type aliases for backward compatibility
+// Legacy type aliases for backward compatibility - but now onboarding is an array
 export type UserInfoWithOnboarding = UserInfo<{ withOnboarding: true }>
 export type UserInfoWithPostFeedbackDisplay = UserInfo<{
   withPostFeedbackDisplay: true
 }>
 export type UserInfoWithPreferences = UserInfo<{ withPreferences: true }>
+
+// For functions that expect a single onboarding record (backward compatibility)
+export type UserInfoWithSingleOnboarding = BaseUserInfo & {
+  onboarding: InferSelectModel<typeof onboardingTable> | null
+}
 
 // Convenience types for common combinations
 export type UserInfoWithAll = UserInfo<{

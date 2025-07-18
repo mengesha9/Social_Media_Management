@@ -11,6 +11,7 @@ import {
 } from "drizzle-orm/pg-core"
 import { usersTable } from "../user/user-schema"
 import { charactersTable } from "../character/character-schema"
+import { agentsTable } from "../sigma/sigma-schema"
 
 type TwitterCredentials = {
   username: string
@@ -25,10 +26,7 @@ export type BusinessFile = {
   isImage: boolean
 }
 
-export const personalOrBrandEnum = pgEnum("personal_or_brand", [
-  "personal",
-  "brand",
-])
+export const personalOrBrandEnum = pgEnum("personal_or_brand", ["personal", "brand"])
 export const overallGoalsEnum = pgEnum("overall_goals", [
   "brand awareness",
   "sales",
@@ -49,6 +47,8 @@ export const generationStatusEnum = pgEnum("generation_status", [
   "refining",
   "failed",
 ])
+
+export const platformEnum = pgEnum("platform", ["twitter", "linkedin"])
 
 // ? TYPES FOR TWITTER GENERATION STEP DATA for cool ts stuff (i love drizzle so much for this)
 
@@ -116,6 +116,10 @@ export const onboardingTable = pgTable("onboarding", {
       onDelete: "cascade",
     })
     .notNull(),
+  platform: platformEnum("platform").notNull(),
+  agentId: uuid("agent_id").references(() => agentsTable.id, {
+    onDelete: "cascade",
+  }),
   twitterCredentials: jsonb("twitter_credentials").$type<TwitterCredentials>(),
 
   // Basic Information
@@ -149,40 +153,22 @@ export const onboardingTable = pgTable("onboarding", {
   humilityScale: integer("humility_scale").notNull().default(50), // 0 = arrogant, 100 = humble
 
   // Written language sliders (NOT USED)
-  languageFormalityScale: integer("language_formality_scale")
-    .notNull()
-    .default(50), // 0 = casual slang, 100 = extremely formal
-  languageConcisionScale: integer("language_concision_scale")
-    .notNull()
-    .default(50), // 0 = verbose, 100 = concise
-  languageComplexityScale: integer("language_complexity_scale")
-    .notNull()
-    .default(50), // 0 = simple, 100 = complex
+  languageFormalityScale: integer("language_formality_scale").notNull().default(50), // 0 = casual slang, 100 = extremely formal
+  languageConcisionScale: integer("language_concision_scale").notNull().default(50), // 0 = verbose, 100 = concise
+  languageComplexityScale: integer("language_complexity_scale").notNull().default(50), // 0 = simple, 100 = complex
   languageEmojiScale: integer("language_emoji_scale").notNull().default(50), // 0 = no emojis, 100 = emoji-heavy
 
-  typicalPostLength: integer("typical_post_length")
-    .array()
-    .notNull()
-    .default([15, 50]), // [min, max] 8 <= min < max <= 70,  this is character count / 4
+  typicalPostLength: integer("typical_post_length").array().notNull().default([15, 50]), // [min, max] 8 <= min < max <= 70,  this is character count / 4
 
-  typicalReplyLength: integer("typical_reply_length")
-    .array()
-    .notNull()
-    .default([15, 50]), // [min, max] 8 <= min < max <= 70,  this is character count / 4
+  typicalReplyLength: integer("typical_reply_length").array().notNull().default([15, 50]), // [min, max] 8 <= min < max <= 70,  this is character count / 4
 
   additionalVoiceInfo: text("additional_voice_info"), // Anything else you would like to add to your personas voice and personality?
 
   // References
   mainTwitterAccount: text("main_twitter_account"),
-  otherTwitterAccounts: text("other_twitter_accounts")
-    .array()
-    .notNull()
-    .default([]),
+  otherTwitterAccounts: text("other_twitter_accounts").array().notNull().default([]),
   websites: text("websites").array().notNull().default([]),
-  referenceFiles: jsonb("reference_files")
-    .$type<BusinessFile[]>()
-    .notNull()
-    .default([]),
+  referenceFiles: jsonb("reference_files").$type<BusinessFile[]>().notNull().default([]),
   linkedinUrl: text("linkedin_url"),
   additionalReferencesInfo: text("additional_references_info"), // Anything else you would like your persona to know?
 
@@ -190,9 +176,7 @@ export const onboardingTable = pgTable("onboarding", {
   characterId: uuid("character_id").references(() => charactersTable.id, {
     onDelete: "cascade",
   }),
-  generationStatus: generationStatusEnum("generation_status")
-    .notNull()
-    .default("pending"),
+  generationStatus: generationStatusEnum("generation_status").notNull().default("pending"),
   generationStepData: jsonb("generation_step_data")
     .$type<GenerationStepData | RefinementProgressObject>()
     .notNull()
@@ -201,9 +185,7 @@ export const onboardingTable = pgTable("onboarding", {
   generationCompletedAt: timestamp("generation_completed_at"),
   refinementCount: integer("refinement_count").notNull().default(0),
 
-  notifyUserOnComplete: boolean("notify_user_on_complete")
-    .notNull()
-    .default(false),
+  notifyUserOnComplete: boolean("notify_user_on_complete").notNull().default(false),
 
   // behavior stuff
   postBehavior: text("post_behavior").notNull().default("approval"),
@@ -225,5 +207,9 @@ export const onboardingRelations = relations(onboardingTable, ({ one }) => ({
   user: one(usersTable, {
     fields: [onboardingTable.userId],
     references: [usersTable.id],
+  }),
+  agent: one(agentsTable, {
+    fields: [onboardingTable.agentId],
+    references: [agentsTable.id],
   }),
 }))

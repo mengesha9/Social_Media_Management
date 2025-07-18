@@ -21,6 +21,7 @@ import { useRouter } from "next/navigation"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
+import { useSearchParams } from "next/navigation"
 
 const renderErrorAlert = (error: string) => {
   if (error === "invalid_credentials") {
@@ -56,6 +57,7 @@ const SignInPage = () => {
 
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
+  const searchParams = useSearchParams()
 
   const handleSubmit = async (values: z.infer<typeof signInSchema>) => {
     try {
@@ -77,17 +79,15 @@ const SignInPage = () => {
         setError("generic_failed")
         return
       }
-      if (data.user.user_metadata.pending_access === 4) {
-        router.push("/dashboard/overview")
-      } else if (data.user.user_metadata.pending_access === 3) {
-        router.push("/onboarding/curation")
-      } else if (data.user.user_metadata.pending_access === 2) {
-        router.push("/onboarding/curation")
-      } else if (data.user.user_metadata.pending_access === 1) {
-        router.push("/onboarding/research")
-      } else {
-        router.push("/dashboard/overview")
+
+      // Check if there's a redirect URL in the search params
+      const redirectTo = searchParams?.get("redirectTo")
+      if (redirectTo) {
+        router.push(redirectTo)
+        return
       }
+
+      router.push("/dashboard/overview")
     } catch (error) {
       console.error(error)
       setError("An unexpected error occurred")

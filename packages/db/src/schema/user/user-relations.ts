@@ -7,10 +7,7 @@ import { charactersTable } from "../character/character-schema"
 
 export const usersTableRelations = relations(usersTable, ({ many, one }) => ({
   agents: many(agentsTable),
-  onboarding: one(onboardingTable, {
-    fields: [usersTable.id],
-    references: [onboardingTable.userId],
-  }),
+  onboarding: many(onboardingTable),
   credentials: many(credentialsTable),
   postFeedbackDisplay: many(postFeedbackDisplayTable),
   preferences: one(userPreferences, {
