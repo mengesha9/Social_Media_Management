@@ -4,12 +4,13 @@ import { useResearch } from "./research-provider"
 import BasicInformationResearch from "./steps/basic-information-research"
 import GoalsResearch from "./steps/goals-research"
 import VoiceResearch from "./steps/voice-research"
+import PostLengthResearch from "./steps/post-length-research"
 import ReferencesResearch from "./steps/references-research"
 import ReviewResearch from "./steps/review-research"
 import { Loader2Icon } from "lucide-react"
 
 export default function ResearchContent() {
-  const { formStep, isAnimatingStepChange, fullFormData, didValuesLoad } = useResearch()
+  const { formStep, isAnimatingStepChange, fullFormData, didValuesLoad, platform } = useResearch()
 
   if (!didValuesLoad) {
     return (
@@ -36,12 +37,17 @@ export default function ResearchContent() {
           <VoiceResearch defaultValues={fullFormData} />
         </div>
       )}
-      {formStep === 3 && (
+      {formStep === 3 && platform === "linkedin" && (
+        <div className={isAnimatingStepChange ? "animate-menu-fade-out" : "animate-menu-fade-in"}>
+          <PostLengthResearch defaultValues={fullFormData} />
+        </div>
+      )}
+      {formStep === 4 && (
         <div className={isAnimatingStepChange ? "animate-menu-fade-out" : "animate-menu-fade-in"}>
           <ReferencesResearch defaultValues={fullFormData} />
         </div>
       )}
-      {formStep === 4 && (
+      {formStep === 5 && (
         <div className={isAnimatingStepChange ? "animate-menu-fade-out" : "animate-menu-fade-in"}>
           <ReviewResearch />
         </div>

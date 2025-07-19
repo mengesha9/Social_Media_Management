@@ -86,70 +86,74 @@ export default function BasicInformationResearch({
             }}
           >
             <div className="grid grid-cols-2 items-start gap-6">
-              <FormField
-                control={form.control}
-                name="personalOrBrand"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Is this agent for your personal or your company brand?</FormLabel>
-                    <Select
-                      onValueChange={(value) => {
-                        field.onChange(value)
-                        handleInputChange(value, "personalOrBrand")
-                      }}
-                      value={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger className="w-full cursor-pointer">
-                          <SelectValue placeholder="Select an option" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="personal">
-                          <span className="flex items-center gap-2">
-                            <UserIcon className="size-4" /> Personal brand
-                          </span>
-                        </SelectItem>
-                        <SelectItem value="brand">
-                          <span className="flex items-center gap-2">
-                            <Building2Icon className="size-4" />
-                            Company/Business brand
-                          </span>
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      What is the name {isPersonal ? "of the person" : "of the business"}?
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        {...field}
-                        onBlur={(e) => {
-                          field.onBlur()
-                          markFieldAsTouched("name")
-                          handleInputChange(e.target.value, "name")
+              <PlatformFieldWrapper fieldName="personalOrBrand" stepName="basicInformation">
+                <FormField
+                  control={form.control}
+                  name="personalOrBrand"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Is this agent for your personal or your company brand?</FormLabel>
+                      <Select
+                        onValueChange={(value) => {
+                          field.onChange(value)
+                          handleInputChange(value, "personalOrBrand")
                         }}
-                        placeholder={isPersonal ? "John Doe..." : "Acme Inc..."}
-                        className={
-                          shouldHighlightField("name")
-                            ? "border-destructive focus:ring-destructive"
-                            : ""
-                        }
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="w-full cursor-pointer">
+                            <SelectValue placeholder="Select an option" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="personal">
+                            <span className="flex items-center gap-2">
+                              <UserIcon className="size-4" /> Personal brand
+                            </span>
+                          </SelectItem>
+                          <SelectItem value="brand">
+                            <span className="flex items-center gap-2">
+                              <Building2Icon className="size-4" />
+                              Company/Business brand
+                            </span>
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </PlatformFieldWrapper>
+              <PlatformFieldWrapper fieldName="name" stepName="basicInformation">
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        What is the name {isPersonal ? "of the person" : "of the business"}?
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          onBlur={(e) => {
+                            field.onBlur()
+                            markFieldAsTouched("name")
+                            handleInputChange(e.target.value, "name")
+                          }}
+                          placeholder={isPersonal ? "John Doe..." : "Acme Inc..."}
+                          className={
+                            shouldHighlightField("name")
+                              ? "border-destructive focus:ring-destructive"
+                              : ""
+                          }
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </PlatformFieldWrapper>
             </div>
             <PlatformFieldWrapper fieldName="shortDescription" stepName="basicInformation">
               <FormField
@@ -267,54 +271,64 @@ export default function BasicInformationResearch({
               />
             </PlatformFieldWrapper>
             <div className="grid grid-cols-2 items-start gap-6">
-              <FormField
-                control={form.control}
-                name="location"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      Where
-                      {isPersonal ? " are you " : " is your business "}
-                      {isPersonal ? "located?" : "headquartered?"}
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        maxLength={100}
-                        {...field}
-                        placeholder="San Francisco, CA..."
-                        onBlur={(e) => {
-                          handleInputChange(e.target.value, "location")
-                        }}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="industry"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>
-                      What is the main industry
-                      {isPersonal ? " you are " : " your business "}
-                      {isPersonal ? "in?" : "operates?"}
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        maxLength={100}
-                        {...field}
-                        placeholder="Medical technology..."
-                        onBlur={(e) => {
-                          handleInputChange(e.target.value, "industry")
-                        }}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <PlatformFieldWrapper fieldName="location" stepName="basicInformation">
+                <FormField
+                  control={form.control}
+                  name="location"
+                  render={({ field }) => {
+                    const fieldConfig = config.basicInformation.fields.location
+                    return (
+                      <FormItem>
+                        <FormLabel>
+                          Where
+                          {isPersonal ? " are you " : " is your business "}
+                          {isPersonal ? "located?" : "headquartered?"}
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            maxLength={100}
+                            {...field}
+                            placeholder={fieldConfig?.placeholder || "San Francisco, CA..."}
+                            onBlur={(e) => {
+                              handleInputChange(e.target.value, "location")
+                            }}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )
+                  }}
+                />
+              </PlatformFieldWrapper>
+              <PlatformFieldWrapper fieldName="industry" stepName="basicInformation">
+                <FormField
+                  control={form.control}
+                  name="industry"
+                  render={({ field }) => {
+                    const fieldConfig = config.basicInformation.fields.industry
+                    return (
+                      <FormItem>
+                        <FormLabel>
+                          What is the main industry
+                          {isPersonal ? " you are " : " your business "}
+                          {isPersonal ? "in?" : "operates?"}
+                        </FormLabel>
+                        <FormControl>
+                          <Input
+                            maxLength={100}
+                            {...field}
+                            placeholder={fieldConfig?.placeholder || "Medical technology..."}
+                            onBlur={(e) => {
+                              handleInputChange(e.target.value, "industry")
+                            }}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )
+                  }}
+                />
+              </PlatformFieldWrapper>
             </div>
           </form>
         </Form>

@@ -39,9 +39,11 @@ export default function StartStopButton({
         </TooltipTrigger>
         <TooltipContent variant="outline">
           <p className="text-muted-foreground">
-            {agent.client === "twitter"
-              ? "You are missing a X account for this agent."
-              : "Your linkedin account has expired or is not connected."}
+            {agent.isDraft
+              ? "Agent is in draft mode. Please complete onboarding to use this agent."
+              : agent.client === "twitter"
+                ? "You are missing a X account for this agent."
+                : "Your linkedin account has expired or is not connected."}
           </p>
         </TooltipContent>
       </Tooltip>

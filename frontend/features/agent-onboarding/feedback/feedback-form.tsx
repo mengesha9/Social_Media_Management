@@ -9,9 +9,12 @@ import { Separator } from "@/components/ui/separator"
 import { Input } from "@/components/ui/input"
 
 export default function FeedbackForm({ type }: { type: "post" | "reply" }) {
-  const { handleSetFormStep, fullFeedbackState } = useFeedback()
+  const { handleSetFormStep, fullFeedbackState, agentPlatform } = useFeedback()
 
   const data = fullFeedbackState.filter((item) => item.type === type)
+  
+  // Don't show replies step for LinkedIn agents
+  const showRepliesStep = agentPlatform === "twitter"
 
   return (
     <div className="flex flex-col gap-2">

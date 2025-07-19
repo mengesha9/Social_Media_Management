@@ -5,6 +5,7 @@ import { ANTHROPIC_KEY } from "../index"
 import { MemoryAdapter } from "../memory/MemoryAdapter"
 import { agentsTable, db, eq } from "@squib/db"
 import { CONFIG } from "../config"
+import { FullAgent } from "../types/agent"
 
 type GeneratedPost = {
   post: string
@@ -44,18 +45,12 @@ export class OnboardingPostGenerationService {
 
   async generatePosts(
     characterFile: CharacterFile,
+    agentData: FullAgent,
     n: number,
     typicalPostLength?: [number, number],
     agentId?: string,
   ): Promise<GeneratedPost[]> {
     try {
-      // Security: Validate input structure to prevent runtime errors
-      const validationResult = CharacterFileSchema.safeParse(characterFile)
-      if (!validationResult.success) {
-        const errorMessages = validationResult.error.errors.map((e) => e.message).join(", ")
-        throw new Error(`Invalid character file structure: ${errorMessages}`)
-      }
-
       // Security: Enforce resource limits to prevent exhaustion attacks
       if (n <= 0) {
         throw new Error("Number of posts must be positive")
@@ -67,10 +62,6 @@ export class OnboardingPostGenerationService {
         )
       }
 
-      logger.info(
-        `Generating ${n} posts for onboarding (max allowed: ${CONFIG.postGeneration.maxPostsPerRequest})`,
-      )
-
       // Calculate batches for parallel processing
       const batchSize = CONFIG.postGeneration.parallelGenerations
       const batches = Math.ceil(n / batchSize)
@@ -81,7 +72,7 @@ export class OnboardingPostGenerationService {
         const currentBatchSize = Math.min(batchSize, remainingPosts)
 
         const batchPromises = Array.from({ length: currentBatchSize }, () =>
-          this.generateSinglePost(characterFile, typicalPostLength),
+          this.generateSinglePost(characterFile, agentData, typicalPostLength),
         )
 
         const batchResults = await Promise.allSettled(batchPromises)
@@ -95,13 +86,6 @@ export class OnboardingPostGenerationService {
         }
       }
 
-      // Save posts as memories if agentId is provided (per memories.md spec)
-      if (agentId && agentId.trim() !== "") {
-        await this.savePostsAsMemories(allPosts, agentId)
-      } else {
-        logger.info(`Skipping memory storage - no agentId provided (test generation)`)
-      }
-
       logger.info(`Successfully generated ${allPosts.length} posts`)
       return allPosts
     } catch (error) {
@@ -112,19 +96,21 @@ export class OnboardingPostGenerationService {
 
   private async generateSinglePost(
     characterFile: CharacterFile,
+    agentData: { name: string; client: string },
     typicalPostLength?: [number, number],
   ): Promise<GeneratedPost> {
     const selectedAdjective = this.getRandomElement(characterFile.adjectives)
     const selectedTopic = this.getRandomElement(characterFile.topics)
-
-    const postLengthGuide = typicalPostLength
-      ? `The post should be roughly ${typicalPostLength[0]}-${typicalPostLength[1]} characters long.`
-      : "The post should be a typical social media post length."
-
     const prompt = `
-You are creating a social media post for a character with the following characteristics:
+You are ${agentData.name}, creating a ${agentData.client} post that reflects your unique voice and perspective.
 
-BIO: ${characterFile.bio.join(" ")}
+<character>
+<bio>${characterFile.bio.join(" ")}</bio>
+<lore>${characterFile.lore.join(" ")}</lore>
+<topics>${characterFile.topics.join(" ")}</topics>
+<adjectives>${characterFile.adjectives.join(" ")}</adjectives>
+<style_guidelines>${characterFile.style.post.join(" ")}</style_guidelines>
+</character>
 
 LORE: ${characterFile.lore.join(" ")}
 
@@ -141,7 +127,6 @@ Create a post that:
 1. Embodies the "${selectedAdjective}" adjective
 2. Relates to the topic "${selectedTopic}"
 3. Matches the character's style and voice
-4. ${postLengthGuide}
 
 Also provide:
 - A brief thought process explaining why you chose this approach
@@ -181,11 +166,9 @@ Respond in JSON format:
     return array[Math.floor(Math.random() * array.length)]
   }
 
-  private async savePostsAsMemories(posts: GeneratedPost[], agentId: string): Promise<void> {
-    try {
-      logger.info(`Saving ${posts.length} onboarding posts as memories`)
+  async savePostsAsMemories(posts: GeneratedPost[], agentId: string): Promise<void> {
 
-      // Get agent data to retrieve userId
+      // Get agent data to retrieve userId and platform
       const agentData = await db.query.agentsTable.findFirst({
         where: eq(agentsTable.id, agentId),
       })
@@ -194,6 +177,9 @@ Respond in JSON format:
         logger.error(`Agent not found for ID: ${agentId}`)
         return
       }
+
+      // Use agent's client as platform (twitter or linkedin)
+      const platform = agentData.client
 
       const batchTimestamp = Date.now()
       const memoryPromises = posts.map(async (post, index) => {
@@ -208,7 +194,7 @@ Respond in JSON format:
           },
           context: {
             id: contextId,
-            platform: "twitter",
+            platform: platform,
             type: "topic", // Context type for topic-based content
             metadata: {
               // Topic context metadata
@@ -220,15 +206,15 @@ Respond in JSON format:
 
               // Hierarchical context information (following memories.md structure)
               contextHierarchy: [
-                "twitter", // Platform level
-                `topic_${post.selectedTopic}_twitter`, // Topic context with platform
+                platform, // Platform level
+                `topic_${post.selectedTopic}_${platform}`, // Topic context with platform
                 contextId, // Specific context ID
               ],
 
               // Context relationships
               relatedContexts: {
-                platformContext: "twitter",
-                topicContext: `topic_${post.selectedTopic}_twitter`,
+                platformContext: platform,
+                topicContext: `topic_${post.selectedTopic}_${platform}`,
                 phaseContext: "onboarding_generation",
               },
             },
@@ -242,7 +228,7 @@ Respond in JSON format:
             source: "onboarding_generation",
             generationType: "post",
             actionType: "post",
-            platform: "twitter",
+            platform: platform, // Use dynamic platform instead of hardcoded "twitter"
             phase: "onboarding",
 
             // Content analysis metadata
@@ -258,7 +244,6 @@ Respond in JSON format:
             hasQuestions: post.post.includes("?"),
             hasExclamations: post.post.includes("!"),
 
-            // Temporal metadata
             timeOfDay: new Date().getHours(),
             dayOfWeek: new Date().getDay(),
             batchTimestamp,
@@ -266,17 +251,11 @@ Respond in JSON format:
             totalPosts: posts.length,
           },
 
-          // RIGOROUS COMPLIANCE WITH MEMORIES.MD SPECIFICATION
+          platformId: platform,
+          parentId: undefined,
+          userId: agentData.userId ? String(agentData.userId) : undefined,
 
-          // Platform and context fields (exactly as specified)
-          platformId: undefined, // No platform ID for generated content
-          parentId: undefined, // No parent for original posts
-          userId: agentData.userId ? String(agentData.userId) : undefined, // Convert UUID to string, handle null
-
-          // Initial scoring (supported by MemoryCreateOptions)
-          importance: 1.5, // 0.1 to 5.0, affects retrieval priority - higher for onboarding
-
-          // Enable embedding generation for semantic search
+          importance: 1.5,
           generateEmbedding: true,
         })
       })
@@ -287,8 +266,6 @@ Respond in JSON format:
       const successful = results.filter((r) => r.status === "fulfilled").length
       const failed = results.filter((r) => r.status === "rejected").length
 
-      logger.info(`Memory storage results: ${successful} successful, ${failed} failed`)
-
       if (failed > 0) {
         const errors = results
           .filter((r) => r.status === "rejected")
@@ -297,9 +274,54 @@ Respond in JSON format:
       }
 
       logger.info(`Successfully saved ${successful} onboarding posts as memories`)
+
+  }
+
+  /**
+   * Save posts to postFeedbackDisplayTable for frontend display
+   */
+  async savePostsToDisplayTable(posts: GeneratedPost[], agentId: string): Promise<void> {
+    try {
+      logger.info(`Saving ${posts.length} posts to postFeedbackDisplayTable for frontend display`)
+
+      // Get agent data to retrieve userId and characterId
+      const agentData = await db.query.agentsTable.findFirst({
+        where: eq(agentsTable.id, agentId),
+      })
+
+      if (!agentData) {
+        logger.error(`Agent not found for ID: ${agentId}`)
+        return
+      }
+
+      if (!agentData.characterId) {
+        logger.error(`No characterId found for agent: ${agentId}`)
+        return
+      }
+
+      // Note: Cleanup is now handled by the main endpoint before calling this method
+      const { postFeedbackDisplayTable } = await import("@squib/db")
+
+      // Prepare posts for insertion
+      const postsToInsert = posts.map((post) => ({
+        userId: agentData.userId!,
+        characterId: agentData.characterId!,
+        type: "post" as const,
+        replyingTo: null,
+        post: post.post,
+        thought: post.thought,
+        selectedAdjective: post.selectedAdjective,
+        topic: post.selectedTopic,
+        agentId: agentId,
+      }))
+
+      // Insert new posts
+      await db.insert(postFeedbackDisplayTable).values(postsToInsert)
+
+      logger.info(`Successfully saved ${posts.length} posts to postFeedbackDisplayTable`)
     } catch (error) {
-      logger.error("Error saving posts as memories:", error)
-      // Don't throw - memory saving shouldn't fail the generation process
+      logger.error("Error saving posts to display table:", error)
+      throw error
     }
   }
 }

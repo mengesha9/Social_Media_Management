@@ -26,8 +26,9 @@ const stepMap = {
   basics: 0,
   goals: 1,
   "voice-tone": 2,
-  references: 3,
-  review: 4,
+  "post-length": 3,
+  references: 4,
+  review: 5,
 }
 
 const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
@@ -39,6 +40,12 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
   serviceDescription: "",
   location: "",
   industry: "",
+
+  // LinkedIn-specific professional fields
+  professionalTitle: "",
+  companyOrOrganization: "",
+  yearsOfExperience: "",
+
   overallGoals: [] as string[],
   audienceTarget: "",
   targetFunnel: "",
@@ -47,6 +54,12 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
   accountGrowthGoals: "",
   brandAwarenessFeatures: "",
   additionalGoals: "",
+
+  // LinkedIn-specific goals fields
+  thoughtLeadershipFocus: "",
+  professionalObjectives: "",
+  contentStrategy: "",
+
   phrases: [] as string[],
   humorScale: 50,
   sarcasmScale: 50,
@@ -58,14 +71,26 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
   languageConcisionScale: 50,
   languageComplexityScale: 50,
   languageEmojiScale: 50,
-  typicalPostLength: [15, 50],
-  typicalReplyLength: [15, 50],
+  typicalPostLength: [15, 50] as [number, number],
+  typicalReplyLength: [10, 30] as [number, number],
   additionalVoiceInfo: "",
+
+  // LinkedIn-specific voice fields
+  communicationApproach: "",
+  professionalTone: "",
+  contentTypes: "",
+
   mainTwitterAccount: "",
   otherTwitterAccounts: [] as string[],
   websites: [] as string[],
   linkedinUrl: "",
   additionalReferencesInfo: "",
+
+  // LinkedIn-specific reference fields
+  linkedinInfluencers: "",
+  peopleToEmulate: "",
+  competitors: "",
+
   referenceFiles: [] as {
     name: string
     path: string
@@ -73,11 +98,18 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
   }[],
 }
 
-const formObjectFromOnboardingData = (onboarding: UserInfoWithOnboarding["onboarding"]) => {
+const formObjectFromOnboardingData = (
+  onboarding: UserInfoWithOnboarding["onboarding"],
+  platform: "twitter" | "linkedin",
+  agentId?: string,
+) => {
   // Handle the case where onboarding is an array (multiple onboarding records)
   let onboardingData = null
   if (Array.isArray(onboarding)) {
-    onboardingData = onboarding[0] || null // Use the first onboarding record for now
+    // Find the onboarding record for this specific agent
+    onboardingData = agentId
+      ? onboarding.find((o) => o.agentId === agentId) || null
+      : onboarding[0] || null // Fallback to first record if no agentId provided
   } else {
     onboardingData = onboarding
   }
@@ -91,6 +123,12 @@ const formObjectFromOnboardingData = (onboarding: UserInfoWithOnboarding["onboar
     serviceDescription: onboardingData?.serviceDescription || "",
     location: onboardingData?.location || "",
     industry: onboardingData?.industry || "",
+
+    // LinkedIn-specific professional fields (not yet in DB schema)
+    professionalTitle: (onboardingData as any)?.professionalTitle || "",
+    companyOrOrganization: (onboardingData as any)?.companyOrOrganization || "",
+    yearsOfExperience: (onboardingData as any)?.yearsOfExperience || "",
+
     overallGoals: onboardingData?.overallGoals || [],
     audienceTarget: onboardingData?.audienceTarget || "",
     targetFunnel: onboardingData?.targetFunnel || "",
@@ -99,6 +137,12 @@ const formObjectFromOnboardingData = (onboarding: UserInfoWithOnboarding["onboar
     accountGrowthGoals: onboardingData?.accountGrowthGoals || "",
     brandAwarenessFeatures: onboardingData?.brandAwarenessFeatures || "",
     additionalGoals: onboardingData?.additionalGoals || "",
+
+    // LinkedIn-specific goals fields (not yet in DB schema)
+    thoughtLeadershipFocus: (onboardingData as any)?.thoughtLeadershipFocus || "",
+    professionalObjectives: (onboardingData as any)?.professionalObjectives || "",
+    contentStrategy: (onboardingData as any)?.contentStrategy || "",
+
     phrases: onboardingData?.phrases || [],
     humorScale: onboardingData?.humorScale || 50,
     sarcasmScale: onboardingData?.sarcasmScale || 50,
@@ -110,16 +154,32 @@ const formObjectFromOnboardingData = (onboarding: UserInfoWithOnboarding["onboar
     languageConcisionScale: onboardingData?.languageConcisionScale || 50,
     languageComplexityScale: onboardingData?.languageComplexityScale || 50,
     languageEmojiScale: onboardingData?.languageEmojiScale || 50,
-    typicalPostLength: onboardingData?.typicalPostLength || [15, 50],
-    typicalReplyLength: onboardingData?.typicalReplyLength || [15, 50],
+    typicalPostLength:
+      onboardingData?.typicalPostLength || (platform === "linkedin" ? [150, 300] : [15, 50]),
+    ...(platform === "twitter" && {
+      typicalReplyLength: onboardingData?.typicalReplyLength || [10, 30],
+    }),
     additionalVoiceInfo: onboardingData?.additionalVoiceInfo || "",
+
+    // LinkedIn-specific voice fields (not yet in DB schema)
+    communicationApproach: (onboardingData as any)?.communicationApproach || "",
+    professionalTone: (onboardingData as any)?.professionalTone || "",
+    contentTypes: (onboardingData as any)?.contentTypes || "",
+
     mainTwitterAccount: onboardingData?.mainTwitterAccount || "",
     otherTwitterAccounts: onboardingData?.otherTwitterAccounts || [],
     websites: onboardingData?.websites || [],
     linkedinUrl: onboardingData?.linkedinUrl || "",
     additionalReferencesInfo: onboardingData?.additionalReferencesInfo || "",
+
+    // LinkedIn-specific reference fields (not yet in DB schema)
+    linkedinInfluencers: (onboardingData as any)?.linkedinInfluencers || "",
+    peopleToEmulate: (onboardingData as any)?.peopleToEmulate || "",
+    competitors: (onboardingData as any)?.competitors || "",
+
     referenceFiles: onboardingData?.referenceFiles || [],
   }
+
   return obj
 }
 
@@ -170,7 +230,7 @@ export function ResearchProvider({
   // Platform-specific default values
   const platformDefaults = {
     typicalPostLength: agent.client === "linkedin" ? [150, 300] : [15, 50],
-    typicalReplyLength: agent.client === "linkedin" ? [50, 100] : [15, 50],
+    ...(agent.client === "twitter" && { typicalReplyLength: [10, 30] }),
   }
   const [fullFormData, setFullFormData] =
     useState<z.infer<typeof researchLocalStorageSchema>>(baseDefaultValues)
@@ -246,7 +306,7 @@ export function ResearchProvider({
       // If agentId is provided, we're resuming an existing draft - use onboarding data
       // If no agentId, we're creating a new agent - use empty defaults
       const defVals = agent.id
-        ? formObjectFromOnboardingData(user.onboarding)
+        ? formObjectFromOnboardingData(user.onboarding, agent.client, agent.id)
         : { ...baseDefaultValues, userId: user.id }
 
       setFullFormData({

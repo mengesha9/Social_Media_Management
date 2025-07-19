@@ -209,6 +209,8 @@ export async function sendPurchaseConfirmationEmail(userId: string, invoiceUrl?:
     return { success: false, error: "Email service not configured" }
   }
 
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://heysquib.com"
+
   try {
     const user = await db.query.usersTable.findFirst({
       where: eq(usersTable.id, userId),

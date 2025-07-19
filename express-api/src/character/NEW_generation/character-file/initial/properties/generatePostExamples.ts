@@ -1,13 +1,138 @@
 import z from "zod"
+import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
 import callLLM from "@squib/llm"
-import logger from "@squib/logger"
 import { CharacterFileData, GenerationError } from "../createInitialCharacterFile"
 import { ANTHROPIC_CHAR_KEY } from "express-api/src"
+import logger from "@squib/logger"
+import { db, eq, agentsTable } from "@squib/db"
 
 const postExamplesResponseSchema = z.array(z.string())
 
+// Helper function to format LinkedIn posts with professional structure
+function formatLinkedInPost(content: string): string {
+  // Remove emojis using regex
+  const cleanContent = content.replace(/[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu, '')
+  
+  // Add professional formatting with line breaks
+  const formattedPost = cleanContent
+    .replace(/\. /g, '.\n\n') // Add line breaks after sentences
+    .replace(/: /g, ':\n\n') // Add breaks after colons
+    .replace(/\?\s/g, '?\n\n') // Add breaks after questions
+    .replace(/\n\n\n+/g, '\n\n') // Remove excessive line breaks
+    .trim() // Remove leading/trailing whitespace
+  
+  // Return without hashtags for professional LinkedIn content
+  return formattedPost
+}
+
+// Helper function to create LinkedIn training content from form data
+function createLinkedInTrainingContent(user: any): string[] {
+  const onboarding = user.onboarding
+  
+  // Create sophisticated professional posts
+  const syntheticPosts = []
+  
+  // Create industry-specific thought leadership posts
+  if ((onboarding as any).thoughtLeadershipFocus && onboarding.industry) {
+    syntheticPosts.push(
+      `The future of ${onboarding.industry} depends on ${(onboarding as any).thoughtLeadershipFocus}. Here's why this matters for every professional in our space.`,
+      `After ${(onboarding as any).yearsOfExperience || 'several'} years in ${onboarding.industry}, I've learned that ${(onboarding as any).thoughtLeadershipFocus} is the key differentiator between good and great companies.`,
+      `Three critical insights about ${(onboarding as any).thoughtLeadershipFocus} that every ${onboarding.industry} professional should understand:\n\n1. Context matters more than tools\n2. People drive transformation, not technology\n3. Sustainable change requires cultural alignment`
+    )
+  }
+  
+  // Create posts based on professional experience
+  if ((onboarding as any).companyOrOrganization && (onboarding as any).professionalTitle) {
+    syntheticPosts.push(
+      `What I've learned as ${(onboarding as any).professionalTitle} at ${(onboarding as any).companyOrOrganization}: Success isn't just about what you know—it's about how you apply that knowledge to solve real problems.`,
+      `Reflecting on my role as ${(onboarding as any).professionalTitle}: The best decisions come from combining data insights with human intuition.`
+    )
+  }
+  
+  // Create posts based on existing schema fields
+  if (onboarding.shortDescription) {
+    syntheticPosts.push(
+      `What I do: ${onboarding.shortDescription}. But more importantly, here's why it matters for the future of ${onboarding.industry || 'our industry'}.`,
+      `The story behind what I do: ${onboarding.shortDescription}. Success comes from understanding the human element first.`
+    )
+  }
+  
+  if (onboarding.background) {
+    syntheticPosts.push(
+      `My background in ${onboarding.background} taught me that the best solutions come from understanding the human element first, then building the technology around it.`,
+      `Reflecting on my journey from ${onboarding.background} to where I am today: The biggest lesson is that expertise without empathy is just knowledge without impact.`
+    )
+  }
+  
+  // If we have few posts, create more generic professional content
+  if (syntheticPosts.length < 8) {
+    syntheticPosts.push(
+      `The most overlooked aspect of professional growth? Learning to ask the right questions before providing solutions.`,
+      `What I wish I knew earlier in my career: Your network isn't just who you know—it's who knows your work and trusts your judgment.`,
+      `The key to sustainable success in any industry: Focus on creating value for others, and value will return to you.`,
+      `Leadership isn't about being the smartest person in the room—it's about making everyone else smarter.`
+    )
+  }
+  
+  // Format posts with proper LinkedIn structure
+  const formattedPosts = syntheticPosts.map(post => formatLinkedInPost(post))
+  
+  return formattedPosts.slice(0, 12) // Limit to 12 high-quality posts
+}
+
+// Helper function to detect LinkedIn agent from actual agent data
+async function isLinkedInAgent(agentId: string): Promise<boolean> {
+  try {
+    const agent = await db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, agentId),
+      columns: { client: true }
+    })
+    
+    return agent?.client === "linkedin"
+  } catch (error) {
+    console.error("Error looking up agent platform:", error)
+    return false // Default to Twitter if lookup fails
+  }
+}
+
 export default async function generatePostExamples(data: CharacterFileData) {
-  // For post examples, we primarily use their actual tweets
+  // Check for LinkedIn agent first - use synthetic LinkedIn content
+  const isLinkedInAgentResult = data.agentId ? await isLinkedInAgent(data.agentId) : false
+  
+  if (isLinkedInAgentResult) {
+    logger.info("[Generate Post Examples] Using LinkedIn agent - generating professional posts")
+    const linkedinPosts = createLinkedInTrainingContent(data.user)
+    if (linkedinPosts.length > 0) {
+      return linkedinPosts
+    }
+  }
+  
+  // Check for LinkedIn profile data - use about section and experiences as content
+  if (data.linkedinData && (data.linkedinData.about || data.linkedinData.experiences)) {
+    logger.info("[Generate Post Examples] Using LinkedIn profile data to generate professional posts")
+    const linkedinPosts = []
+    
+    // Use about section if available
+    if (data.linkedinData.about && data.linkedinData.about.length > 100) {
+      linkedinPosts.push(formatLinkedInPost(`My professional philosophy: ${data.linkedinData.about}`))
+    }
+    
+    // Use experiences if available
+    if (data.linkedinData.experiences && data.linkedinData.experiences.length > 0) {
+      const experiencePosts = data.linkedinData.experiences
+        .filter(exp => exp.description && exp.description.length > 50)
+        .slice(0, 6)
+        .map(exp => formatLinkedInPost(`My experience as ${exp.title} at ${exp.company}: ${exp.description}`))
+      linkedinPosts.push(...experiencePosts)
+    }
+    
+    if (linkedinPosts.length > 0) {
+      return linkedinPosts.slice(0, 12)
+    }
+  }
+
+  
+  // For post examples, fall back to Twitter data if available
   if (!data.tweets || data.tweets.length === 0) {
     // If no tweets but we have file examples, use those
     if (data.files.postExamples.length > 0) {
@@ -15,7 +140,7 @@ export default async function generatePostExamples(data: CharacterFileData) {
       return allFileExamples.slice(0, 12) // Limit to 12 examples
     }
     logger.warn(
-      "[Generate Post Examples] No tweet data or file examples available - generating fallback examples",
+      "[Generate Post Examples] No LinkedIn or Twitter data available - generating fallback examples",
     )
     return await generateFallbackPostExamples(data)
   }
@@ -141,13 +266,23 @@ async function generateFallbackPostExamples(data: CharacterFileData): Promise<st
     typicalPostLength: data.user.onboarding.typicalPostLength,
   }
 
-  const prompt = `Generate social media post examples for ${promptData.name}. Since no existing content is available, create posts that would be appropriate for this persona.
+  // Check if this is LinkedIn onboarding to generate professional content
+  const isLinkedIn = data.user.onboarding.linkedinUrl !== undefined // Assuming linkedinUrl is present if it's LinkedIn
+  const platformContext = isLinkedIn ? "LinkedIn professional posts" : "social media posts"
+  const platformGuidelines = isLinkedIn 
+    ? "Create professional LinkedIn posts that demonstrate thought leadership and expertise. No hashtags or emojis. Use professional language and structure."
+    : "Create engaging social media posts that include appropriate hashtags and formatting."
+
+  const prompt = `Generate ${platformContext} for ${promptData.name}. Since no existing content is available, create posts that would be appropriate for this persona.
 
 Context:
 - This is for a ${promptData.personalOrBrand} brand
 - Goals: ${promptData.overallGoals.join(", ")}
 - Target audience: ${promptData.audienceTarget || "General audience"}
 - Each post length MUST be between ${postLengthMin} to ${postLengthMax} characters
+- Platform: ${isLinkedIn ? "LinkedIn (professional)" : "General social media"}
+
+${platformGuidelines}
 
 Generate 8 post examples that:
 1. Are appropriate for their goals and brand type
@@ -156,8 +291,9 @@ Generate 8 post examples that:
 4. Cover diverse topics relevant to their goals
 5. Feel authentic and engaging
 6. Include variety in tone and style
+7. ${isLinkedIn ? "Demonstrate professional expertise and thought leadership" : "Include appropriate social media formatting"}
 
-Return the posts exactly as they would appear on social media, including any hashtags or formatting that would be appropriate for this type of account.
+Return the posts exactly as they would appear on the platform.
 
 IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
 
@@ -165,6 +301,7 @@ IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
     const response = await callLLM<string[]>(prompt, {
       apiKey: ANTHROPIC_CHAR_KEY,
       maxTokens: 2000,
+      maxTimeout: 60000, // Increase timeout to 60 seconds
       zodSchema: postExamplesResponseSchema,
     })
 
@@ -195,6 +332,21 @@ function getDefaultPostExamples(data: CharacterFileData): string[] {
   const goals = data.user.onboarding.overallGoals.join(", ")
   const brand = data.user.onboarding.personalOrBrand
   const name = data.user.onboarding.name
+  const isLinkedIn = data.user.onboarding.linkedinUrl !== undefined // Assuming linkedinUrl is present if it's LinkedIn
+
+  // Return LinkedIn-appropriate defaults for LinkedIn onboarding
+  if (isLinkedIn) {
+    return [
+      `The most valuable lesson I've learned in my career: Success isn't about having all the answers—it's about asking the right questions.`,
+      `What I've discovered about leadership: The best leaders don't just build great products, they build great teams.`,
+      `My philosophy on professional growth: Focus on creating value for others, and value will return to you.`,
+      `The intersection of technology and human insight is where the most meaningful innovations happen.`,
+      `Reflecting on my journey: The biggest breakthroughs come from combining expertise with empathy.`,
+      `What I wish I knew earlier in my career: Your network isn't just who you know—it's who trusts your judgment.`,
+      `The key to sustainable success: Building systems that can adapt and evolve with changing circumstances.`,
+      `Professional truth: Consistency beats perfection every time.`,
+    ]
+  }
 
   // Return some basic default examples based on their goals and brand type
   const baseExamples = [

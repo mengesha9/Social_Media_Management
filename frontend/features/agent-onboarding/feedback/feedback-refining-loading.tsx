@@ -43,7 +43,7 @@ const notStartedObject: RefinementProgressObject = {
 }
 
 const FeedbackRefiningLoader = ({ user }: { user: UserInfoWithOnboarding }) => {
-  const { setIsRefining } = useFeedback()
+  const { setIsRefining, agentPlatform } = useFeedback()
   const [generationData, setGenerationData] = useState<RefinementData | null>(null)
   const [error, setError] = useState<boolean>(false)
   const retryRef = useRef(0)
@@ -150,9 +150,9 @@ const FeedbackRefiningLoader = ({ user }: { user: UserInfoWithOnboarding }) => {
         <RefinementItem
           progress={generationData.data.repliesFeedback.totalProgress}
           errors={generationData.data.repliesFeedback.errors}
-          queued="Regenerate posts and replies"
-          running="Regenerating posts and replies..."
-          finished="Regenerated posts and replies"
+          queued={agentPlatform === "twitter" ? "Regenerate posts and replies" : "Regenerate posts"}
+          running={agentPlatform === "twitter" ? "Regenerating posts and replies..." : "Regenerating posts..."}
+          finished={agentPlatform === "twitter" ? "Regenerated posts and replies" : "Regenerated posts"}
         />
         <RefinementItem
           progress={generationData.data.optimization.totalProgress}

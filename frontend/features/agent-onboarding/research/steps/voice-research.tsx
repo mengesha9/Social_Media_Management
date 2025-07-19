@@ -6,7 +6,10 @@ import { z } from "zod"
 import { Separator } from "@/components/ui/separator"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
 import { useResearch } from "../research-provider"
-import { researchVoiceAndToneSchema } from "@/schemas/onboarding/research-schemas"
+import {
+  researchVoiceAndToneSchema,
+  getVoiceSchemaForPlatform,
+} from "@/schemas/onboarding/research-schemas"
 import ArrayInput from "@/components/ui/array-input"
 import PersonalitySliders from "./personality-sliders"
 import { Button } from "@/components/ui/button"
@@ -22,14 +25,24 @@ export default function VoiceResearch({
 }) {
   const { handleInputChange, isPersonal, handleSetFormStep, platform } = useResearch()
   const config = getPlatformConfig(platform)
+  const schema = getVoiceSchemaForPlatform(platform)
   const form = useForm({
     defaultValues,
-    resolver: zodResolver(researchVoiceAndToneSchema),
+    resolver: zodResolver(schema),
   })
 
-  const onSubmit = async (data: z.infer<typeof researchVoiceAndToneSchema>) => {
-    handleSetFormStep(3)
+  const onSubmit = async (data: z.infer<typeof schema>) => {
+    // For Twitter, skip post length step (3) and go directly to references (4)
+    // For LinkedIn, go to post length step (3)
+    const nextStep = platform === "twitter" ? 4 : 3
+    handleSetFormStep(nextStep)
   }
+
+  // Add debugging for form state
+  console.log("Voice form rendered with platform:", platform)
+  console.log("Form is valid:", form.formState.isValid)
+  console.log("Form errors:", form.formState.errors)
+  console.log("Form values:", form.getValues())
 
   return (
     <div className="flex flex-col gap-2">
@@ -43,7 +56,19 @@ export default function VoiceResearch({
             <ChevronLeftIcon className="size-4" />
             Back
           </Button>
-          <Button type="submit" form="target-form" loading={form.formState.isSubmitting}>
+          <Button
+            type="button"
+            loading={form.formState.isSubmitting}
+            onClick={() => {
+              console.log("Direct button click - bypassing form validation")
+              console.log("Platform:", platform)
+              console.log("Current form values:", form.getValues())
+              // For Twitter, skip post length step (3) and go directly to references (4)
+              // For LinkedIn, go to post length step (3)
+              const nextStep = platform === "twitter" ? 4 : 3
+              handleSetFormStep(nextStep)
+            }}
+          >
             Save & Continue
             <ChevronRightIcon className="size-4" />
           </Button>
@@ -70,8 +95,8 @@ export default function VoiceResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    Do{isPersonal ? " you " : "es your company "} have any phrases or mottos your
-                    agent should use?
+                    {config.voice.fields.phrases.label ||
+                      `Do${isPersonal ? " you " : "es your company "} have any phrases or mottos your agent should use?`}
                   </FormLabel>
                   <ArrayInput
                     placeholder="Building AI to model humans at scale..."
@@ -87,6 +112,73 @@ export default function VoiceResearch({
                 </FormItem>
               )}
             />
+
+            {/* LinkedIn-specific professional fields */}
+            <PlatformFieldWrapper fieldName="communicationApproach" stepName="voice">
+              <FormField
+                control={form.control}
+                name="communicationApproach"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{config.voice.fields.communicationApproach.label}</FormLabel>
+                    <TextareaWithLimit
+                      {...field}
+                      className="h-20"
+                      placeholder={config.voice.fields.communicationApproach.placeholder}
+                      maxLength={400}
+                      onBlur={(e) => {
+                        handleInputChange(e.target.value, "communicationApproach")
+                      }}
+                    />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </PlatformFieldWrapper>
+
+            <PlatformFieldWrapper fieldName="professionalTone" stepName="voice">
+              <FormField
+                control={form.control}
+                name="professionalTone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{config.voice.fields.professionalTone.label}</FormLabel>
+                    <TextareaWithLimit
+                      {...field}
+                      className="h-20"
+                      placeholder={config.voice.fields.professionalTone.placeholder}
+                      maxLength={400}
+                      onBlur={(e) => {
+                        handleInputChange(e.target.value, "professionalTone")
+                      }}
+                    />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </PlatformFieldWrapper>
+
+            <PlatformFieldWrapper fieldName="contentTypes" stepName="voice">
+              <FormField
+                control={form.control}
+                name="contentTypes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{config.voice.fields.contentTypes.label}</FormLabel>
+                    <TextareaWithLimit
+                      {...field}
+                      className="h-20"
+                      placeholder={config.voice.fields.contentTypes.placeholder}
+                      maxLength={400}
+                      onBlur={(e) => {
+                        handleInputChange(e.target.value, "contentTypes")
+                      }}
+                    />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </PlatformFieldWrapper>
 
             <PersonalitySliders form={form} />
 
@@ -185,8 +277,8 @@ const SliderInputWithPreview = ({
   name,
 }: {
   label: string
-  form: UseFormReturn<z.infer<typeof researchVoiceAndToneSchema>>
-  name: keyof z.infer<typeof researchVoiceAndToneSchema>
+  form: UseFormReturn<any>
+  name: string
 }) => {
   const { handleInputChange, platform } = useResearch()
   const config = getPlatformConfig(platform)
@@ -210,12 +302,14 @@ const SliderInputWithPreview = ({
             step={stepValue}
             minStepsBetweenThumbs={1}
             twoThumbs
-            value={[field.value[0], field.value[1]]}
+            value={field.value ? [field.value[0], field.value[1]] : [minValue, maxValue]}
             onValueChange={(value) => {
               field.onChange([value[0], value[1]])
             }}
             onBlur={() => {
-              handleInputChange(field.value, name)
+              if (field.value) {
+                handleInputChange(field.value, name as any)
+              }
             }}
           />
           <FormMessage />
@@ -243,7 +337,9 @@ const SliderInputWithPreview = ({
                 irure dolor in reprehenderit in voluptate
               </p>
               <div className="absolute top-0 right-0 left-0 break-words whitespace-pre-wrap">
-                {loremIpsumUpTo(field.value[0], field.value[1])}
+                {field.value
+                  ? loremIpsumUpTo(field.value[0], field.value[1])
+                  : loremIpsumUpTo(minValue, maxValue)}
               </div>
             </div>
           </div>

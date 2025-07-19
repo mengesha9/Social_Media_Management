@@ -26,15 +26,39 @@ import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
 import { checkAgentStartEligibility } from "@/mutations/agent/checkAgentStartEligibility"
 
 // Helper function to determine which onboarding step to resume from
-const getResumeStep = (agent: AgentInfo<{ withCredentials: true; withIsDraft: true }>) => {
-  // If the agent has no character, they need to go through research
-  if (!agent.characterId) {
-    return "setup"
+const getResumeStep = async (agent: AgentInfo<{ withCredentials: true; withIsDraft: true }>) => {
+  // If agent has a character, they can go to curation
+  if (agent.characterId) {
+    return "curation"
   }
 
-  // If the agent has a character, they can go to curation
-  // (we'll skip configuration for now since that route doesn't exist)
-  return "curation"
+  // Check if there's an onboarding record for this agent
+  try {
+    const response = await fetch(`/api/generation/status?agentId=${agent.id}`)
+    if (response.ok) {
+      const data = await response.json()
+
+      // If character generation is pending or in progress, go to progress page
+      if (data.status === "pending" || data.status === "running") {
+        return "progress"
+      }
+
+      // If generation completed or refining, go to curation
+      if (data.status === "completed" || data.status === "refining") {
+        return "curation"
+      }
+
+      // If generation failed, go back to setup
+      if (data.status === "failed") {
+        return "setup"
+      }
+    }
+  } catch (error) {
+    console.log("No onboarding status found, defaulting to setup")
+  }
+
+  // Default: start from setup
+  return "setup"
 }
 
 export default function AgentCard({
@@ -71,13 +95,14 @@ export default function AgentCard({
     window.location.reload()
   }
 
-  const handleResumeBuild = () => {
-    const step = getResumeStep(agent)
+  const handleResumeBuild = async () => {
+    const step = await getResumeStep(agent)
 
-    // Navigate to the appropriate step with agentId as query parameter
     if (step === "setup") {
       router.push(`/build-agent/${agent.id}/setup`)
     } else if (step === "curation") {
+      router.push(`/build-agent/${agent.id}/curation`)
+    } else if (step === "progress") {
       router.push(`/build-agent/${agent.id}/curation`)
     }
   }
@@ -88,7 +113,7 @@ export default function AgentCard({
 
   return (
     <div
-      className={`bg-background-elevated flex flex-col rounded-md border p-3.5 xl:p-4 ${agent.isDraft ? "border-dashed opacity-60 grayscale" : ""}`}
+      className={`bg-background-elevated flex flex-col rounded-md border p-3.5 xl:p-4 ${agent.isDraft ? "background-muted-less border-primary-border/50 border-3 border-dashed" : ""}`}
     >
       <div className="flex flex-row items-start justify-between">
         <div className="flex flex-col gap-1.5 xl:gap-2">
@@ -102,7 +127,13 @@ export default function AgentCard({
           </div>
           <div className="flex flex-col items-start gap-1.5 xl:gap-2">
             <h3 className="animate-fade-in text-xl font-medium xl:text-2xl">{agent.name}</h3>
-            <StatusBadge status={status} />
+            {agent.isDraft ? (
+              <span className="text-foreground bg-primary-background/30 border-primary-border/30 flex items-center gap-1 rounded-sm border px-1.25 py-0.5 text-xs md:rounded-md xl:px-1.75 xl:py-0.75">
+                Draft
+              </span>
+            ) : (
+              <StatusBadge status={status} />
+            )}
           </div>
         </div>
         <DropdownMenu>
@@ -139,7 +170,11 @@ export default function AgentCard({
       </div>
       <div className="mt-8 grid grid-cols-1 gap-2 xl:grid-cols-2">
         {agent.isDraft ? (
-          <Button variant="outline" onClick={handleResumeBuild}>
+          <Button
+            variant="outline"
+            onClick={handleResumeBuild}
+            className="bg-primary-background hover:bg-muted"
+          >
             Resume Building <EditIcon className="h-4 w-4" />
           </Button>
         ) : (

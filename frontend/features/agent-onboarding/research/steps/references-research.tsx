@@ -35,7 +35,7 @@ export default function ReferencesResearch({
   })
 
   const onSubmit = async (data: z.infer<typeof researchReferencesSchema>) => {
-    handleSetFormStep(4)
+    handleSetFormStep(5) // Go to review step
   }
 
   return (
@@ -48,7 +48,12 @@ export default function ReferencesResearch({
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            onClick={() => handleSetFormStep(2)}
+            onClick={() => {
+              // For Twitter, go back to voice step (2) since post length step (3) is skipped
+              // For LinkedIn, go back to post length step (3)
+              const previousStep = platform === "twitter" ? 2 : 3
+              handleSetFormStep(previousStep)
+            }}
             disabled={uploadingFiles.length > 0}
           >
             <ChevronLeftIcon className="size-4" />
@@ -75,7 +80,7 @@ export default function ReferencesResearch({
                 </div>
               </TooltipTrigger>
               <TooltipContent>
-                <p>All required fields on all steps must be completed.</p>
+                <p>All required fields must be completed before you can review your agent.</p>
               </TooltipContent>
             </Tooltip>
           )}

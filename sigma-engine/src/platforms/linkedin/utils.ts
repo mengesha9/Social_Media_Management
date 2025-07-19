@@ -95,85 +95,171 @@ export async function draftLinkedInPost(postId: string, token: string) {
   }
 }
 
-export async function startGettingLinkedinProfile(profileUrl: string) {
-  const authHeader = process.env.BRIGHT_DATA_WEBHOOK_SECRET
-  const webhookBaseUrl = process.env.NEXT_PUBLIC_GO_API_URL
-  const brightDataBearer = process.env.BRIGHTDATA_BEARER
-  if (!brightDataBearer) {
-    logger.error("BRIGHTDATA_BEARER not found in env")
-    throw new Error("BRIGHTDATA_BEARER not found in env")
+/**
+ * Triggers LinkedIn profile scraping via BrightData API
+ * This function only sends a request to BrightData - actual scraping is handled by BrightData
+ * Results are sent to webhook endpoints in index.ts
+ */
+export async function startGettingLinkedinProfile(profileUrl: string): Promise<{ success: boolean; snapshotId?: string }> {
+  try {
+    // Validate required environment variables
+    const brightDataBearer = process.env.BRIGHTDATA_BEARER
+    const webhookBaseUrl = process.env.NEXT_PUBLIC_GO_API_URL
+    const authHeader = process.env.BRIGHT_DATA_WEBHOOK_SECRET
+
+    if (!brightDataBearer) {
+      logger.error("BRIGHTDATA_BEARER environment variable not found")
+      throw new Error("BRIGHTDATA_BEARER environment variable not found")
+    }
+    if (!webhookBaseUrl) {
+      logger.error("NEXT_PUBLIC_GO_API_URL environment variable not found")
+      throw new Error("NEXT_PUBLIC_GO_API_URL environment variable not found")
+    }
+    if (!authHeader) {
+      logger.error("BRIGHT_DATA_WEBHOOK_SECRET environment variable not found")
+      throw new Error("BRIGHT_DATA_WEBHOOK_SECRET environment variable not found")
+    }
+
+    // Validate profile URL
+    if (!profileUrl || !profileUrl.includes('linkedin.com')) {
+      logger.error("Invalid LinkedIn profile URL provided:", profileUrl)
+      throw new Error("Invalid LinkedIn profile URL")
+    }
+
+    const webhookEndpoint = encodeURIComponent(`${webhookBaseUrl}/linkedin/webhook/profile`)
+    const url = `https://api.brightdata.com/datasets/v3/trigger?dataset_id=gd_l1viktl72bvl7bjuj0&endpoint=${webhookEndpoint}&auth_header=${authHeader}&format=json&uncompressed_webhook=true&include_errors=true`
+
+    logger.info("Triggering LinkedIn profile scraping via BrightData:", {
+      profileUrl,
+      webhookEndpoint: `${webhookBaseUrl}/linkedin/webhook/profile`,
+    })
+
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${brightDataBearer}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        input: [{ url: profileUrl }],
+      }),
+    })
+
+    if (!response.ok) {
+      const errorBody = await response.text()
+      logger.error("BrightData API error for profile scraping:", {
+        status: response.status,
+        statusText: response.statusText,
+        body: errorBody,
+        profileUrl,
+      })
+      throw new Error(`BrightData API error ${response.status}: ${errorBody}`)
+    }
+
+    const responseData = await response.json()
+    logger.info("LinkedIn profile scraping job started successfully:", {
+      profileUrl,
+      snapshotId: responseData.snapshot_id,
+      responseData,
+    })
+
+    return {
+      success: true,
+      snapshotId: responseData.snapshot_id,
+    }
+  } catch (error) {
+    logger.error("Failed to start LinkedIn profile scraping:", {
+      error: error instanceof Error ? error.message : String(error),
+      profileUrl,
+    })
+    throw error
   }
-  if (!webhookBaseUrl) {
-    logger.error("NEXT_PUBLIC_GO_API_URL not found in env")
-    throw new Error("NEXT_PUBLIC_GO_API_URL not found in env")
-  }
-  if (!authHeader) {
-    logger.error("BRIGHT_DATA_WEBHOOK_SECRET not found in env")
-    throw new Error("BRIGHT_DATA_WEBHOOK_SECRET not found in env")
-  }
-  const webhookEndpoint = encodeURIComponent(`${webhookBaseUrl}/linkedin/webhook/profile`)
-  if (!authHeader) {
-    logger.error("BRIGHT_DATA_WEBHOOK_SECRET not found in env")
-    throw new Error("BRIGHT_DATA_WEBHOOK_SECRET not found in env")
-  }
-  const url = `https://api.brightdata.com/datasets/v3/trigger?dataset_id=gd_l1viktl72bvl7bjuj0&endpoint=${webhookEndpoint}&auth_header=${authHeader}&format=json&uncompressed_webhook=true&include_errors=true`
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${brightDataBearer}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      input: [{ url: profileUrl }],
-    }),
-  })
-  if (!response.ok) {
-    logger.error("Failed to start getting LinkedIn profile:", response.statusText)
-    throw new Error("Failed to start getting LinkedIn profile")
-  }
-  const responseData = await response.json()
-  logger.info("Started getting LinkedIn profile:", responseData)
-  return responseData
 }
 
-export async function startGettingLinkedinPosts(profileUrl: string[]) {
-  const authHeader = process.env.BRIGHT_DATA_WEBHOOK_SECRET
-  const webhookBaseUrl = process.env.NEXT_PUBLIC_GO_API_URL
-  const brightDataBearer = process.env.BRIGHTDATA_BEARER
-  if (!brightDataBearer) {
-    logger.error("BRIGHTDATA_BEARER not found in env")
-    throw new Error("BRIGHTDATA_BEARER not found in env")
+/**
+ * Triggers LinkedIn posts/timeline scraping via BrightData API
+ * This function only sends a request to BrightData - actual scraping is handled by BrightData
+ * Results are sent to webhook endpoints in index.ts
+ */
+export async function startGettingLinkedinPosts(profileUrls: string[]): Promise<{ success: boolean; snapshotId?: string }> {
+  try {
+    // Validate required environment variables
+    const brightDataBearer = process.env.BRIGHTDATA_BEARER
+    const webhookBaseUrl = process.env.NEXT_PUBLIC_GO_API_URL
+    const authHeader = process.env.BRIGHT_DATA_WEBHOOK_SECRET
+
+    if (!brightDataBearer) {
+      logger.error("BRIGHTDATA_BEARER environment variable not found")
+      throw new Error("BRIGHTDATA_BEARER environment variable not found")
+    }
+    if (!webhookBaseUrl) {
+      logger.error("NEXT_PUBLIC_GO_API_URL environment variable not found")
+      throw new Error("NEXT_PUBLIC_GO_API_URL environment variable not found")
+    }
+    if (!authHeader) {
+      logger.error("BRIGHT_DATA_WEBHOOK_SECRET environment variable not found")
+      throw new Error("BRIGHT_DATA_WEBHOOK_SECRET environment variable not found")
+    }
+
+    // Validate profile URLs
+    if (!profileUrls || !Array.isArray(profileUrls) || profileUrls.length === 0) {
+      logger.error("Invalid or empty profile URLs array provided")
+      throw new Error("Invalid or empty profile URLs array")
+    }
+
+    const validUrls = profileUrls.filter(url => url && url.includes('linkedin.com'))
+    if (validUrls.length === 0) {
+      logger.error("No valid LinkedIn profile URLs found in array:", profileUrls)
+      throw new Error("No valid LinkedIn profile URLs found")
+    }
+
+    const webhookEndpoint = encodeURIComponent(`${webhookBaseUrl}/linkedin/webhook/timeline`)
+    const url = `https://api.brightdata.com/datasets/v3/trigger?dataset_id=gd_l1viktl72bvl7bjuj0&endpoint=${webhookEndpoint}&auth_header=${authHeader}&format=json&uncompressed_webhook=true&include_errors=true&limit_per_input=${CONFIG.linkedin.maxPostsPerProfile}`
+
+    logger.info("Triggering LinkedIn posts scraping via BrightData:", {
+      profileUrls: validUrls,
+      webhookEndpoint: `${webhookBaseUrl}/linkedin/webhook/timeline`,
+      maxPostsPerProfile: CONFIG.linkedin.maxPostsPerProfile,
+    })
+
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${brightDataBearer}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        input: [{ url: validUrls[0] }], // Currently using first URL only
+      }),
+    })
+
+    if (!response.ok) {
+      const errorBody = await response.text()
+      logger.error("BrightData API error for posts scraping:", {
+        status: response.status,
+        statusText: response.statusText,
+        body: errorBody,
+        profileUrls: validUrls,
+      })
+      throw new Error(`BrightData API error ${response.status}: ${errorBody}`)
+    }
+
+    const responseData = await response.json()
+    logger.info("LinkedIn posts scraping job started successfully:", {
+      profileUrls: validUrls,
+      snapshotId: responseData.snapshot_id,
+      responseData,
+    })
+
+    return {
+      success: true,
+      snapshotId: responseData.snapshot_id,
+    }
+  } catch (error) {
+    logger.error("Failed to start LinkedIn posts scraping:", {
+      error: error instanceof Error ? error.message : String(error),
+      profileUrls,
+    })
+    throw error
   }
-  if (!webhookBaseUrl) {
-    logger.error("NEXT_PUBLIC_GO_API_URL not found in env")
-    throw new Error("NEXT_PUBLIC_GO_API_URL not found in env")
-  }
-  if (!authHeader) {
-    logger.error("BRIGHT_DATA_WEBHOOK_SECRET not found in env")
-    throw new Error("BRIGHT_DATA_WEBHOOK_SECRET not found in env")
-  }
-  const webhookEndpoint = encodeURIComponent(`${webhookBaseUrl}/linkedin/webhook/timeline`)
-  if (!authHeader) {
-    logger.error("BRIGHT_DATA_WEBHOOK_SECRET not found in env")
-    throw new Error("BRIGHT_DATA_WEBHOOK_SECRET not found in env")
-  }
-  const url = `https://api.brightdata.com/datasets/v3/trigger?dataset_id=gd_l1viktl72bvl7bjuj0&endpoint=${webhookEndpoint}&auth_header=${authHeader}&format=json&uncompressed_webhook=true&include_errors=true&limit_per_input=${CONFIG.linkedin.maxPostsPerProfile}`
-  const response = await fetch(url, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${brightDataBearer}`,
-      "Content-Type": "application/json",
-    },
-    // TODO: make this support multiple profiles
-    body: JSON.stringify({
-      input: [{ url: profileUrl[0] }],
-    }),
-  })
-  if (!response.ok) {
-    logger.error("Failed to start getting LinkedIn profile:", response.statusText)
-    throw new Error("Failed to start getting LinkedIn profile")
-  }
-  const responseData = await response.json()
-  logger.info("Started getting LinkedIn profile:", responseData)
-  return responseData
 }

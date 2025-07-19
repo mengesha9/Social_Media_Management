@@ -1,139 +1,163 @@
-import CHARACTER_GEN_CONFIG from "../character-gen-config"
+import logger from "@squib/logger"
 
-const RAPID_API_KEY = process.env.RAPID_API_KEY
-if (!RAPID_API_KEY) {
-  throw new Error("RAPID_API_KEY is not set")
-}
+// LOG ON MODULE LOAD TO IDENTIFY WHICH VERSION IS BEING USED
+logger.info("[BrightData LinkedIn] LinkedIn scraper module loaded")
 
-// Main scraping function (backwards compatible)
-export default async function scrapeLinkedin(linkedinUrl: string) {
-  console.log(
-    `[LinkedIn Scraper] [INFO] Submitting LinkedIn scrape request for: ${linkedinUrl}`
-  )
+/**
+ * BRIGHTDATA ONLY - LinkedIn Profile and Posts Scraper
+ * This function exclusively uses BrightData API for LinkedIn scraping via agent-api
+ * NO DIRECT SIGMA-ENGINE IMPORTS - ALL CALLS GO THROUGH AGENT-API
+ */
+export default async function scrapeLinkedIn(linkedinUrl: string) {
+  logger.info(`[BrightData LinkedIn] Starting LinkedIn scraping for: ${linkedinUrl}`)
 
-  const url = new URL(
-    "https://fresh-linkedin-profile-data.p.rapidapi.com/get-linkedin-profile"
-  )
-  url.searchParams.set("linkedin_url", linkedinUrl)
-  url.searchParams.set(
-    "include_skills",
-    CHARACTER_GEN_CONFIG.linkedinScraper.includeSkills.toString()
-  )
-  url.searchParams.set(
-    "include_certifications",
-    CHARACTER_GEN_CONFIG.linkedinScraper.includeCertifications.toString()
-  )
-  url.searchParams.set(
-    "include_publications",
-    CHARACTER_GEN_CONFIG.linkedinScraper.includePublications.toString()
-  )
-  url.searchParams.set(
-    "include_honors",
-    CHARACTER_GEN_CONFIG.linkedinScraper.includeHonors.toString()
-  )
-  url.searchParams.set(
-    "include_volunteers",
-    CHARACTER_GEN_CONFIG.linkedinScraper.includeVolunteers.toString()
-  )
-  url.searchParams.set(
-    "include_projects",
-    CHARACTER_GEN_CONFIG.linkedinScraper.includeProjects.toString()
-  )
-  url.searchParams.set(
-    "include_patents",
-    CHARACTER_GEN_CONFIG.linkedinScraper.includePatents.toString()
-  )
-  url.searchParams.set(
-    "include_courses",
-    CHARACTER_GEN_CONFIG.linkedinScraper.includeCourses.toString()
-  )
-  url.searchParams.set(
-    "include_organizations",
-    CHARACTER_GEN_CONFIG.linkedinScraper.includeOrganizations.toString()
-  )
-  url.searchParams.set(
-    "include_profile_status",
-    CHARACTER_GEN_CONFIG.linkedinScraper.includeProfileStatus.toString()
-  )
-  url.searchParams.set(
-    "include_company_public_url",
-    CHARACTER_GEN_CONFIG.linkedinScraper.includeCompanyPublicUrl.toString()
-  )
+  try {
+    // Validate LinkedIn URL
+    if (!linkedinUrl || !linkedinUrl.includes('linkedin.com')) {
+      throw new Error("Invalid LinkedIn URL - must contain 'linkedin.com'")
+    }
 
-  const options = {
-    method: "GET",
-    headers: {
-      "x-rapidapi-key": RAPID_API_KEY!,
-      "x-rapidapi-host": "fresh-linkedin-profile-data.p.rapidapi.com",
-    },
-  }
+    const agentApiUrl = process.env.AGENT_API_URL || 'http://localhost:8080'
+    const sigmaSecret = process.env.SIGMA_SECRET
 
-  const timeout = CHARACTER_GEN_CONFIG.maxTimeout
-  const maxRetries = CHARACTER_GEN_CONFIG.maxRetries
+    if (!sigmaSecret) {
+      throw new Error("SIGMA_SECRET environment variable is required")
+    }
 
-  let timeoutId: NodeJS.Timeout | null = null
+    logger.info(`[BrightData LinkedIn] Making request to agent-api: ${agentApiUrl}`)
 
-  for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    try {
-      const controller = new AbortController()
-      timeoutId = setTimeout(() => controller.abort(), timeout)
+    // Make request to agent-api which will call sigma-engine
+    const response = await fetch(`${agentApiUrl}/sigma/scrape/linkedin/start`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${sigmaSecret}`,
+      },
+      body: JSON.stringify({
+        linkedinUrl: linkedinUrl,
+      }),
+    })
 
-      const response = await fetch(url.toString(), {
-        ...options,
-        signal: controller.signal,
+    if (!response.ok) {
+      const errorBody = await response.text()
+      logger.error(`[BrightData LinkedIn] Agent API error:`, {
+        status: response.status,
+        statusText: response.statusText,
+        body: errorBody,
+        linkedinUrl,
       })
+      throw new Error(`Agent API error ${response.status}: ${errorBody}`)
+    }
 
-      clearTimeout(timeoutId)
+    const responseData = await response.json()
+    logger.info(`[BrightData LinkedIn] Successfully initiated scraping via agent-api:`, {
+      linkedinUrl,
+      responseData,
+    })
 
-      if (!response.ok) {
-        console.log(
-          `[LinkedIn Scraper] [ERROR] Failed to scrape LinkedIn profile: ${response.statusText}`
-        )
-        return {
-          data: null,
-          error: `Failed to scrape LinkedIn profile`,
-        }
-      }
-
-      const result = await response.json()
-      return {
-        data: result,
-        error: null,
-      }
-    } catch (error) {
-      if (timeoutId) {
-        clearTimeout(timeoutId)
-      }
-      if (error instanceof Error && error.name === "AbortError") {
-        console.log(
-          `[LinkedIn Scraper] [TIMEOUT] Attempt ${attempt}/${maxRetries} timed out after ${timeout}ms`
-        )
-
-        if (attempt === maxRetries) {
-          console.log(
-            `[LinkedIn Scraper] [ERROR] All ${maxRetries} attempts timed out`
-          )
-          return {
-            data: null,
-            error: `Failed to scrape LinkedIn profile: All attempts timed out`,
-          }
-        }
-        continue
-      }
-
-      console.log(
-        `[LinkedIn Scraper] [ERROR] Failed to scrape LinkedIn profile: ${error}`
-      )
-      return {
-        data: null,
-        error: `Failed to scrape LinkedIn profile`,
-      }
+    return {
+      data: responseData,
+      error: null,
+    }
+  } catch (error) {
+    logger.error(`[BrightData LinkedIn] FAILED to initiate scraping for ${linkedinUrl}:`, error)
+    
+    return {
+      data: null,
+      error: `BrightData LinkedIn scraping failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
     }
   }
-  return {
-    data: null,
-    error: `Failed to scrape LinkedIn profile: All attempts timed out`,
-  }
+}
+
+// TypeScript interfaces for LinkedIn data structure
+// These are maintained for compatibility with existing code
+export interface LinkedInProfile {
+  about: string
+  certifications: Certification[]
+  city: string
+  company: string
+  company_description: string
+  company_domain: string
+  company_employee_count: number
+  company_employee_range: string
+  company_industry: string
+  company_linkedin_url: string
+  company_logo_url: string
+  company_website: string
+  company_year_founded: number
+  connection_count: number
+  country: string
+  current_company_join_month: number
+  current_company_join_year: number
+  current_job_duration: string
+  educations: Education[]
+  email: string
+  experiences: Experience[]
+  first_name: string
+  follower_count: number
+  full_name: string
+  headline: string
+  hq_city: string
+  hq_country: string
+  hq_region: string
+  is_creator: boolean
+  is_influencer: boolean
+  is_premium: boolean
+  is_verified: boolean
+  job_title: string
+  languages: string[]
+  last_name: string
+  linkedin_url: string
+  location: string
+  phone: string
+  profile_id: string
+  profile_image_url: string
+  public_id: string
+  school: string
+  skills: string
+  state: string
+  urn: string
+}
+
+interface Certification {
+  authority: string
+  issued: string
+  name: string
+  url: string
+}
+
+interface Education {
+  activities: string
+  date_range: string
+  degree: string
+  end_month: string
+  end_year: number
+  field_of_study: string
+  school: string
+  school_id: string
+  school_linkedin_url: string
+  school_logo_url: string
+  start_month: string
+  start_year: number
+}
+
+interface Experience {
+  company: string
+  company_id: string
+  company_linkedin_url: string
+  company_logo_url: string
+  date_range: string
+  description: string
+  duration: string
+  end_month: number | string
+  end_year: number | string
+  is_current: boolean
+  job_type: string
+  location: string
+  skills: string
+  start_month: number
+  start_year: number
+  title: string
 }
 
 const TESTING_DATA = {

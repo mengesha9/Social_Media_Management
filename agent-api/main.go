@@ -94,21 +94,20 @@ func main() {
 		w.Write([]byte("OK"))
 	}).Methods("GET")
 
-	// delta means character creation stuff
 	// sigma is eliza stuff
 
 	adminAuth.HandleFunc("/admin/agent-status", adminHandler.GetAgentStatus).Methods("GET")
 	adminAuth.HandleFunc("/admin/start-agent/{id}", adminHandler.StartAgent).Methods("POST")
 	adminAuth.HandleFunc("/admin/stop-agent/{id}", adminHandler.StopAgent).Methods("POST")
 
-	// userAuth.HandleFunc("/delta/generate-posts", characterHandler.GeneratePosts).Methods("POST")
-	// userAuth.HandleFunc("/delta/generate-replies", characterHandler.GenerateReplies).Methods("POST")
-	// userAuth.HandleFunc("/delta/generate-feedback", characterHandler.GenerateFeedback).Methods("POST")
 	userAuth.HandleFunc("/delta/generate-mbti", characterHandler.GenerateMBTI).Methods("POST")
 
 	// Onboarding post generation routes (go to Sigma Engine) - user-facing endpoints
 	elizaAuth.HandleFunc("/sigma/onboarding/generate-posts", elizaHandler.GenerateOnboardingPosts).Methods("POST")
 	elizaAuth.HandleFunc("/sigma/onboarding/generate-replies", elizaHandler.GenerateOnboardingReplies).Methods("POST")
+	
+	// LinkedIn scraping route (internal service call)
+	elizaAuth.HandleFunc("/sigma/scrape/linkedin/start", elizaHandler.StartLinkedInScraping).Methods("POST")
 	
 	userAuth.HandleFunc("/sigma/onboarding/process-feedback", elizaHandler.ProcessOnboardingFeedback).Methods("POST")
 

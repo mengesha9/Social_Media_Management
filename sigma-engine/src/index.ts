@@ -2,13 +2,23 @@ import express from "express"
 import cors from "cors"
 import logger from "@squib/logger"
 import { AgentManager } from "./core/AgentManager"
-import { actionsTable, agentsTable, db, eq, agentUserLogsTable } from "@squib/db"
+import {
+  actionsTable,
+  agentsTable,
+  db,
+  eq,
+  agentUserLogsTable,
+  onboardingTable,
+  and,
+} from "@squib/db"
 import { DirectClient } from "./platforms/direct/client"
 import getAgentById from "./utils/getAgentById"
 import { config } from "dotenv"
 import { validateTwitterCredentials } from "./platforms/twitter/auth-checker"
 import fs from "fs"
 import { ScrapedLinkedInProfile, ScrapedLinkedInTimeline } from "./platforms/linkedin/types"
+import { processLinkedInWebhookData } from "./platforms/twitter/train"
+import { FullAgent } from "./types/agent"
 
 /**
  * TODO:
@@ -489,10 +499,96 @@ app.post("/agents/restart/:id", async (req, res) => {
   }
 })
 
+// LinkedIn scraping endpoint
+app.post("/scrape/linkedin/start", async (req, res) => {
+  try {
+    const { linkedinUrl } = req.body
+
+    if (!linkedinUrl) {
+      return res.status(400).json({
+        success: false,
+        error: "LinkedIn URL is required",
+      })
+    }
+
+    logger.info(`Starting LinkedIn scraping for URL: ${linkedinUrl}`)
+
+    // Import LinkedIn scraping functions
+    const { startGettingLinkedinProfile, startGettingLinkedinPosts } = await import(
+      "./platforms/linkedin/utils"
+    )
+
+    // Start both profile and posts scraping
+    const [profileResult, postsResult] = await Promise.allSettled([
+      startGettingLinkedinProfile(linkedinUrl),
+      startGettingLinkedinPosts([linkedinUrl]),
+    ])
+
+    // Check results
+    if (profileResult.status === "rejected" && postsResult.status === "rejected") {
+      logger.error(`Failed to start both LinkedIn scraping jobs for ${linkedinUrl}:`, {
+        profileError: profileResult.reason,
+        postsError: postsResult.reason,
+      })
+      return res.status(500).json({
+        success: false,
+        error: "Failed to start LinkedIn scraping jobs",
+        details: {
+          profileError: profileResult.reason?.message || "Unknown error",
+          postsError: postsResult.reason?.message || "Unknown error",
+        },
+      })
+    }
+
+    const response = {
+      success: true,
+      status: "brightdata_initiated",
+      message:
+        "BrightData LinkedIn scraping jobs initiated successfully. Data will be available via webhooks.",
+      results: {
+        profile:
+          profileResult.status === "fulfilled"
+            ? {
+                success: true,
+                snapshotId: profileResult.value?.snapshotId,
+              }
+            : {
+                success: false,
+                error: profileResult.reason?.message || "Unknown error",
+              },
+        posts:
+          postsResult.status === "fulfilled"
+            ? {
+                success: true,
+                snapshotId: postsResult.value?.snapshotId,
+              }
+            : {
+                success: false,
+                error: postsResult.reason?.message || "Unknown error",
+              },
+      },
+      profileUrl: linkedinUrl,
+      initiatedAt: new Date().toISOString(),
+      scraper: "brightdata",
+    }
+
+    logger.info(`LinkedIn scraping initiated:`, response)
+
+    res.json(response)
+  } catch (error) {
+    logger.error(`Failed to start LinkedIn scraping:`, error)
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
 // Training endpoint for character refinement (platform-agnostic)
 app.post("/train/loop", async (req, res) => {
   try {
-    const { characterId, userId, agentId, platform = "twitter" } = req.body
+    const { characterId, userId, agentId, platform = "twitter", linkedinProfileUrl } = req.body
 
     if (!characterId || !userId || !agentId) {
       return res.status(400).json({
@@ -542,6 +638,7 @@ app.post("/train/loop", async (req, res) => {
       userId,
       agentId,
       platformContent,
+      linkedinProfileUrl, // Pass LinkedIn profile URL for BrightData scraping
     })
 
     if (result.success) {
@@ -554,6 +651,19 @@ app.post("/train/loop", async (req, res) => {
           memoriesCreated: result.memoriesCreated,
           characterId,
           platform,
+        },
+      })
+    } else if (result.pending) {
+      // LinkedIn scraping initiated, return pending status
+      res.json({
+        success: false,
+        pending: true,
+        requestId: result.requestId,
+        message: `${platform} scraping initiated. Training will resume when data is available.`,
+        data: {
+          characterId,
+          platform,
+          requestId: result.requestId,
         },
       })
     } else {
@@ -662,32 +772,586 @@ app.post("/direct/start/:agentId", async (req, res) => {
   }
 })
 
-// TODO: error handling for when brightdata returns an error
-app.post("/linkedin/webhook/profile", async (req, res) => {
-  const body = req.body as ScrapedLinkedInProfile
-  fs.writeFileSync(
-    `linkedin-webhook-profile-${new Date().getTime()}.json`,
-    JSON.stringify(req.body, null, 2),
-  )
+// LinkedIn webhook data storage for correlation
+const linkedinWebhookData = new Map<
+  string,
+  {
+    profile?: any
+    timeline?: any
+    profileUrl: string
+    receivedAt: Date
+  }
+>()
 
-  res.status(200).json({
-    success: true,
-    message: "LinkedIn webhook received",
-  })
+// Helper function to extract LinkedIn profile URL from webhook data
+function extractLinkedInProfileUrl(data: any): string | null {
+  try {
+    // Try different possible locations for the profile URL
+    const possibleUrls = [
+      data?.input?.url,
+      data?.input_url,
+      data?.url,
+      data?.linkedin_url,
+      data?.data?.url,
+      data?.data?.input?.url,
+      data?.profile_url,
+      data?.request?.url,
+      data?.meta?.url,
+    ]
+
+    for (const url of possibleUrls) {
+      if (url && typeof url === "string" && url.includes("linkedin.com")) {
+        // Normalize the URL to ensure consistency
+        const normalizedUrl = url.replace(/\/$/, "") // Remove trailing slash
+        logger.info("Extracted LinkedIn profile URL:", normalizedUrl)
+        return normalizedUrl
+      }
+    }
+
+    // If no URL found, try extracting from nested data
+    if (data?.data && Array.isArray(data.data)) {
+      for (const item of data.data) {
+        const url = item?.url || item?.profile_url || item?.linkedin_url
+        if (url && typeof url === "string" && url.includes("linkedin.com")) {
+          const normalizedUrl = url.replace(/\/$/, "")
+          logger.info("Extracted LinkedIn profile URL from data array:", normalizedUrl)
+          return normalizedUrl
+        }
+      }
+    }
+
+    logger.warn("No LinkedIn profile URL found in webhook data:", {
+      dataKeys: Object.keys(data || {}),
+      inputKeys: data?.input ? Object.keys(data.input) : [],
+      dataArrayLength: Array.isArray(data?.data) ? data.data.length : 0,
+    })
+    return null
+  } catch (error) {
+    logger.error("Failed to extract LinkedIn profile URL from webhook data:", {
+      error: error instanceof Error ? error.message : String(error),
+      dataKeys: data ? Object.keys(data) : [],
+    })
+    return null
+  }
+}
+
+// Helper function to clean up old webhook data (prevent memory leaks)
+function cleanupOldWebhookData() {
+  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000)
+  let cleanedCount = 0
+
+  for (const [key, data] of linkedinWebhookData.entries()) {
+    if (data.receivedAt < oneHourAgo) {
+      linkedinWebhookData.delete(key)
+      cleanedCount++
+    }
+  }
+
+  if (cleanedCount > 0) {
+    logger.info(`Cleaned up ${cleanedCount} old LinkedIn webhook data entries`)
+  }
+}
+
+// Resume character generation when LinkedIn data becomes available
+async function resumeLinkedInCharacterGeneration(
+  profileData: any,
+  timelineData: any,
+  profileUrl: string,
+): Promise<void> {
+  try {
+    logger.info(`Checking for pending character generation for LinkedIn profile: ${profileUrl}`)
+
+    // Find any pending character generation for this LinkedIn profile
+    const pendingOnboarding = await db.query.onboardingTable.findFirst({
+      where: and(
+        eq(onboardingTable.linkedinUrl, profileUrl),
+        eq(onboardingTable.generationStatus, "pending"),
+      ),
+    })
+
+    if (!pendingOnboarding) {
+      logger.info(`No pending character generation found for LinkedIn profile: ${profileUrl}`)
+      return
+    }
+
+    logger.info(
+      `Found pending character generation for user ${pendingOnboarding.userId}, resuming...`,
+    )
+
+    // Extract posts from timeline data
+    let posts: string[] = []
+    if (timelineData?.data && Array.isArray(timelineData.data)) {
+      posts = timelineData.data
+        .map((post: any) => post?.post_text || post?.text || post?.content)
+        .filter((text: string) => text && text.trim().length > 0)
+    } else if (timelineData?.posts && Array.isArray(timelineData.posts)) {
+      posts = timelineData.posts
+        .map((post: any) => post?.text || post?.content || post?.post_text)
+        .filter((text: string) => text && text.trim().length > 0)
+    }
+
+    if (posts.length === 0) {
+      logger.warn(`No posts found in LinkedIn timeline data for profile: ${profileUrl}`)
+      return
+    }
+
+    logger.info(
+      `Extracted ${posts.length} posts from LinkedIn timeline, resuming character generation`,
+    )
+
+    // Make API call to resume character generation with LinkedIn data
+    const expressApiUrl = process.env.EXPRESS_API_URL || "http://localhost:3001"
+    const response = await fetch(`${expressApiUrl}/character/resume-linkedin-generation`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        userId: pendingOnboarding.userId,
+        linkedinUrl: profileUrl,
+        linkedinPosts: posts,
+        profileData: profileData?.data || profileData,
+      }),
+    })
+
+    if (!response.ok) {
+      const errorText = await response.text()
+      logger.error(`Failed to resume character generation: ${response.status} ${errorText}`)
+      return
+    }
+
+    const result = await response.json()
+    logger.info(`Character generation resumed successfully for user ${pendingOnboarding.userId}:`, {
+      success: result.success,
+      postsCount: posts.length,
+    })
+  } catch (error) {
+    logger.error(`Failed to resume LinkedIn character generation for ${profileUrl}:`, {
+      error: error instanceof Error ? error.message : String(error),
+      profileUrl,
+    })
+  }
+}
+
+// Helper function to process LinkedIn training when both profile and timeline data are available
+async function processLinkedInTrainingData(
+  profileUrl: string,
+  profileData: any,
+  timelineData: any,
+) {
+  try {
+    logger.info(`Processing LinkedIn training data for profile: ${profileUrl}`)
+
+    // Validate data
+    if (!profileData || !timelineData) {
+      logger.error("Missing profile or timeline data for LinkedIn training:", {
+        profileUrl,
+        hasProfile: !!profileData,
+        hasTimeline: !!timelineData,
+      })
+      return false
+    }
+
+    // Process the training
+    await processLinkedInWebhookData(profileData, timelineData, profileUrl)
+
+    // Also check if there's any pending character generation waiting for this LinkedIn data
+    await resumeLinkedInCharacterGeneration(profileData, timelineData, profileUrl)
+
+    logger.info(`LinkedIn training processing completed for profile: ${profileUrl}`)
+    return true
+  } catch (error) {
+    logger.error(`Failed to process LinkedIn training data for ${profileUrl}:`, {
+      error: error instanceof Error ? error.message : String(error),
+      profileUrl,
+    })
+    return false
+  }
+}
+
+// Run cleanup every 30 minutes
+setInterval(cleanupOldWebhookData, 30 * 60 * 1000)
+
+// Onboarding post generation endpoints
+app.post("/onboarding/generate-posts", async (req, res) => {
+  try {
+    const { characterFile, n, typicalPostLength, agentId } = req.body
+
+    if (!characterFile || !n) {
+      return res.status(400).json({
+        success: false,
+        error: "Missing required fields: characterFile, n",
+      })
+    }
+
+    // Get agent data if agentId is provided
+    let agentData = null
+    if (agentId) {
+      const fullAgentData = await getAgentById(agentId)
+      if (!fullAgentData) {
+        return res.status(404).json({
+          success: false,
+          error: `Agent not found: ${agentId}`,
+        })
+      }
+      agentData = {
+        name: fullAgentData.name,
+        client: fullAgentData.client,
+      }
+    } else {
+      logger.error("No agentId provided for onboarding post generation")
+    }
+
+    const { OnboardingPostGenerationService } = await import(
+      "./onboarding/OnboardingPostGenerationService"
+    )
+    const postGenerationService = new OnboardingPostGenerationService()
+
+    logger.info(`Generating ${n} posts for onboarding`)
+
+    const result = await postGenerationService.generatePosts(
+      characterFile,
+      agentData as FullAgent,
+      n,
+      typicalPostLength,
+      agentId,
+    )
+
+    res.json({
+      success: true,
+      posts: result,
+    })
+  } catch (error) {
+    logger.error("Onboarding post generation endpoint error:", error)
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
 })
 
-// TODO: error handling for when brightdata returns an error
-app.post("/linkedin/webhook/timeline", async (req, res) => {
-  const body = req.body as ScrapedLinkedInTimeline
-  fs.writeFileSync(
-    `linkedin-webhook-timeline-${new Date().getTime()}.json`,
-    JSON.stringify(req.body, null, 2),
-  )
+app.post("/onboarding/generate-replies", async (req, res) => {
+  try {
+    const { characterFile, n, typicalReplyLength, agentId } = req.body
 
-  res.status(200).json({
-    success: true,
-    message: "LinkedIn webhook received",
-  })
+    if (!characterFile || !n) {
+      return res.status(400).json({
+        success: false,
+        error: "Missing required fields: characterFile, n",
+      })
+    }
+
+    const { OnboardingReplyGenerationService } = await import(
+      "./onboarding/OnboardingReplyGenerationService"
+    )
+    const replyGenerationService = new OnboardingReplyGenerationService()
+
+    logger.info(`Generating ${n} replies for onboarding`)
+
+    const result = await replyGenerationService.generateReplies(
+      characterFile,
+      n,
+      typicalReplyLength,
+      agentId,
+    )
+
+    res.json({
+      success: true,
+      replies: result,
+    })
+  } catch (error) {
+    logger.error("Onboarding reply generation endpoint error:", error)
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Onboarding feedback processing endpoint
+app.post("/onboarding/process-feedback", async (req, res) => {
+  try {
+    const { agentId, feedbackItems, characterId } = req.body
+
+    if (!agentId || !feedbackItems || !Array.isArray(feedbackItems)) {
+      return res.status(400).json({
+        success: false,
+        error: "Missing required fields: agentId, feedbackItems (array)",
+      })
+    }
+
+    if (!characterId) {
+      return res.status(400).json({
+        success: false,
+        error: "Missing required field: characterId",
+      })
+    }
+
+    logger.info(
+      `Processing feedback for ${feedbackItems.length} onboarding items for agent ${agentId} with character ${characterId}`,
+    )
+
+    // Process feedback on memories using OnboardingMemoryService
+    const { OnboardingMemoryService } = await import("./memory/OnboardingMemoryService")
+    const onboardingMemoryService = new OnboardingMemoryService(
+      agentManager.getTemporalLearningService(),
+    )
+
+    const memoryResult = await onboardingMemoryService.processFeedbackOnMemories(
+      agentId,
+      feedbackItems,
+      characterId,
+    )
+
+    if (!memoryResult.success) {
+      return res.status(500).json({
+        success: false,
+        error: "Failed to process feedback on memories",
+        details: memoryResult.error,
+      })
+    }
+
+    logger.info(`Successfully processed feedback on ${memoryResult.memoriesProcessed} memories`)
+
+    // Get character and agent data for content generation
+    const { db, eq, charactersTable, agentsTable } = await import("@squib/db")
+
+    const character = await db.query.charactersTable.findFirst({
+      where: eq(charactersTable.id, characterId),
+    })
+
+    const agentData = await db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, agentId),
+    })
+
+    if (!character) {
+      return res.status(404).json({
+        success: false,
+        error: `Character not found: ${characterId}`,
+      })
+    }
+
+    if (!agentData) {
+      return res.status(404).json({
+        success: false,
+        error: `Agent not found: ${agentId}`,
+      })
+    }
+
+    // Convert database character to CharacterFile format
+    const characterFile = {
+      system: character.system || "",
+      bio: character.bio || [],
+      lore: character.lore || [],
+      adjectives: character.adjectives || [],
+      knowledge: character.knowledge || [],
+      postExamples: character.postExamples || [],
+      topics: character.topics || [],
+      messageExamples: character.messageExamples || [],
+      style: character.style || { all: [], chat: [], post: [] },
+    }
+
+    // Clean old display data from postFeedbackDisplayTable
+    logger.info(`Cleaning old display data for character ${characterId}`)
+    const { postFeedbackDisplayTable } = await import("@squib/db")
+    await db
+      .delete(postFeedbackDisplayTable)
+      .where(eq(postFeedbackDisplayTable.characterId, characterId))
+
+    // Generate new posts
+    const { OnboardingPostGenerationService } = await import(
+      "./onboarding/OnboardingPostGenerationService"
+    )
+    const postGenerationService = new OnboardingPostGenerationService()
+
+    const postsResult = await postGenerationService.generatePosts(
+      characterFile,
+      agentData as FullAgent,
+      agentData.client === "twitter" ? 10 : agentData.client === "linkedin" ? 10 : 6,
+      agentId,
+    )
+
+    // save post as memories and update temp_post_feedback_display table
+    try {
+      await postGenerationService.savePostsAsMemories(postsResult, agentId)
+      await postGenerationService.savePostsToDisplayTable(postsResult, agentId)
+    } catch (error) {
+      logger.error(
+        "Error saving posts as memories or updating temp_post_feedback_display table:",
+        error,
+      )
+    }
+
+    logger.info(
+      `Successfully generated ${postsResult.length} posts, saved as memories and updated post_feedback_display table`,
+    )
+
+    // Generate new replies
+    let repliesResult: any[] = []
+
+    if (agentData.client === "twitter") {
+      const { OnboardingReplyGenerationService } = await import(
+        "./onboarding/OnboardingReplyGenerationService"
+      )
+      const replyGenerationService = new OnboardingReplyGenerationService()
+
+      repliesResult = await replyGenerationService.generateReplies(
+        characterFile,
+        8, // amount of replies to generate
+        undefined,
+        agentId,
+      )
+
+      try {
+        await replyGenerationService.saveRepliesAsMemories(repliesResult, agentId)
+        await replyGenerationService.saveRepliesToDisplayTable(repliesResult, agentId)
+
+        logger.info(
+          `Successfully generated ${repliesResult.length} replies, saved as memories and updated post_feedback_display table`,
+        )
+      } catch (error) {
+        logger.error(
+          "Error saving replies as memories or updating post_feedback_display table:",
+          error,
+        )
+      }
+    }
+
+    // Return success response with generation results
+    res.json({
+      success: true,
+      memoriesProcessed: memoryResult.memoriesProcessed,
+      memoriesCreated: memoryResult.memoriesCreated,
+      postsGenerated: postsResult.length,
+      repliesGenerated: repliesResult.length,
+      platform: agentData.client,
+      message: ``,
+    })
+  } catch (error) {
+    logger.error("Onboarding feedback processing endpoint error:", error)
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// LinkedIn webhook endpoints with training integration
+app.post("/linkedin/webhook/profile", async (req, res) => {
+  try {
+    const body = req.body as ScrapedLinkedInProfile
+
+    // Extract profile URL from the webhook data
+    const profileUrl = extractLinkedInProfileUrl(body)
+
+    if (!profileUrl) {
+      logger.error("No LinkedIn profile URL found in profile webhook data")
+      return res.status(400).json({
+        success: false,
+        message: "No LinkedIn profile URL found in webhook data",
+      })
+    }
+
+    logger.info(`Received LinkedIn profile webhook for: ${profileUrl}`)
+
+    // Store profile data
+    const existingData = linkedinWebhookData.get(profileUrl) || {
+      profileUrl,
+      receivedAt: new Date(),
+    }
+
+    existingData.profile = body
+    linkedinWebhookData.set(profileUrl, existingData)
+
+    // Check if we have both profile and timeline data
+    if (existingData.profile && existingData.timeline) {
+      logger.info(`Both profile and timeline data available for ${profileUrl}, processing training`)
+
+      // Process the training
+      await processLinkedInTrainingData(profileUrl, existingData.profile, existingData.timeline)
+
+      // Clean up processed data
+      linkedinWebhookData.delete(profileUrl)
+    }
+
+    // Save webhook data to file for debugging
+    fs.writeFileSync(
+      `linkedin-webhook-profile-${new Date().getTime()}.json`,
+      JSON.stringify(req.body, null, 2),
+    )
+
+    res.status(200).json({
+      success: true,
+      message: "LinkedIn profile webhook received and processed",
+    })
+  } catch (error) {
+    logger.error("Error processing LinkedIn profile webhook:", error)
+    res.status(500).json({
+      success: false,
+      message: "Error processing LinkedIn profile webhook",
+      error: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+app.post("/linkedin/webhook/timeline", async (req, res) => {
+  try {
+    const body = req.body as ScrapedLinkedInTimeline
+
+    // Extract profile URL from the webhook data
+    const profileUrl = extractLinkedInProfileUrl(body)
+
+    if (!profileUrl) {
+      logger.error("No LinkedIn profile URL found in timeline webhook data")
+      return res.status(400).json({
+        success: false,
+        message: "No LinkedIn profile URL found in webhook data",
+      })
+    }
+
+    logger.info(`Received LinkedIn timeline webhook for: ${profileUrl}`)
+
+    // Store timeline data
+    const existingData = linkedinWebhookData.get(profileUrl) || {
+      profileUrl,
+      receivedAt: new Date(),
+    }
+
+    existingData.timeline = body
+    linkedinWebhookData.set(profileUrl, existingData)
+
+    // Check if we have both profile and timeline data
+    if (existingData.profile && existingData.timeline) {
+      logger.info(`Both profile and timeline data available for ${profileUrl}, processing training`)
+
+      // Process the training
+      await processLinkedInTrainingData(profileUrl, existingData.profile, existingData.timeline)
+
+      // Clean up processed data
+      linkedinWebhookData.delete(profileUrl)
+    }
+
+    // Save webhook data to file for debugging
+    fs.writeFileSync(
+      `linkedin-webhook-timeline-${new Date().getTime()}.json`,
+      JSON.stringify(req.body, null, 2),
+    )
+
+    res.status(200).json({
+      success: true,
+      message: "LinkedIn timeline webhook received and processed",
+    })
+  } catch (error) {
+    logger.error("Error processing LinkedIn timeline webhook:", error)
+    res.status(500).json({
+      success: false,
+      message: "Error processing LinkedIn timeline webhook",
+      error: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
 })
 // Stop direct chat session
 app.post("/direct/stop/:agentId", async (req, res) => {
@@ -786,39 +1450,50 @@ app.get("/direct/status/:agentId", async (req, res) => {
     })
   }
 })
+// Stop direct chat session
+app.post("/direct/stop/:agentId", async (req, res) => {
+  const agentId = req.params.agentId
+  const force = req.query.force === "true"
 
-// Onboarding post generation endpoints
-app.post("/onboarding/generate-posts", async (req, res) => {
   try {
-    const { characterFile, n, typicalPostLength, agentId } = req.body
+    const directClient = directClients.get(agentId)
 
-    if (!characterFile || !n) {
-      return res.status(400).json({
+    if (!directClient) {
+      if (force) {
+        logger.warn(
+          `Force stopping: No DirectClient found for agent ${agentId}, cleaning up anyway`,
+        )
+        directClients.delete(agentId)
+        return res.json({
+          success: true,
+          message: `Direct chat session force stopped for agent ${agentId}`,
+        })
+      }
+      return res.status(404).json({
         success: false,
-        error: "Missing required fields: characterFile, n",
+        error: "Direct client not found",
+        message: "No direct chat session found for this agent",
       })
     }
 
-    const { OnboardingPostGenerationService } = await import(
-      "./onboarding/OnboardingPostGenerationService"
-    )
-    const postGenerationService = new OnboardingPostGenerationService()
+    // Stop the direct client
+    await directClient.stop()
 
-    logger.info(`Generating ${n} posts for onboarding`)
+    // Remove from map
+    directClients.delete(agentId)
 
-    const result = await postGenerationService.generatePosts(
-      characterFile,
-      n,
-      typicalPostLength,
-      agentId,
-    )
+    logger.info(`Direct chat session stopped for agent ${agentId}`)
 
     res.json({
       success: true,
-      posts: result,
+      message: `Direct chat session stopped for agent ${agentId}`,
     })
   } catch (error) {
-    logger.error("Onboarding post generation endpoint error:", error)
+    logger.error(`Failed to stop direct chat for agent ${agentId}:`, error)
+
+    // Clean up even on error
+    directClients.delete(agentId)
+
     res.status(500).json({
       success: false,
       error: "Internal server error",
@@ -827,79 +1502,44 @@ app.post("/onboarding/generate-posts", async (req, res) => {
   }
 })
 
-app.post("/onboarding/generate-replies", async (req, res) => {
-  try {
-    const { characterFile, n, typicalReplyLength, agentId } = req.body
+// Get direct chat session status
+app.get("/direct/status/:agentId", async (req, res) => {
+  const agentId = req.params.agentId
 
-    if (!characterFile || !n) {
-      return res.status(400).json({
-        success: false,
-        error: "Missing required fields: characterFile, n",
+  try {
+    const directClient = directClients.get(agentId)
+
+    if (!directClient) {
+      return res.json({
+        success: true,
+        data: {
+          agentId,
+          isRunning: false,
+          session: null,
+        },
       })
     }
 
-    const { OnboardingReplyGenerationService } = await import(
-      "./onboarding/OnboardingReplyGenerationService"
-    )
-    const replyGenerationService = new OnboardingReplyGenerationService()
-
-    logger.info(`Generating ${n} replies for onboarding`)
-
-    const result = await replyGenerationService.generateReplies(
-      characterFile,
-      n,
-      typicalReplyLength,
-      agentId,
-    )
+    const session = directClient.getSession()
 
     res.json({
       success: true,
-      replies: result,
+      data: {
+        agentId,
+        isRunning: directClient.isClientRunning(),
+        session: session
+          ? {
+              sessionId: session.sessionId,
+              startedAt: session.startedAt,
+              lastActivity: session.lastActivity,
+              messageCount: session.messages.length,
+            }
+          : null,
+      },
     })
   } catch (error) {
-    logger.error("Onboarding reply generation endpoint error:", error)
-    res.status(500).json({
-      success: false,
-      error: "Internal server error",
-      message: error instanceof Error ? error.message : "Unknown error",
-    })
-  }
-})
+    logger.error(`Failed to get direct chat status for agent ${agentId}:`, error)
 
-// Onboarding feedback processing endpoint
-app.post("/onboarding/process-feedback", async (req, res) => {
-  try {
-    const { agentId, feedbackItems, characterId } = req.body
-
-    if (!agentId || !feedbackItems || !Array.isArray(feedbackItems)) {
-      return res.status(400).json({
-        success: false,
-        error: "Missing required fields: agentId, feedbackItems (array)",
-      })
-    }
-
-    const { OnboardingMemoryService } = await import("./memory/OnboardingMemoryService")
-    const onboardingMemoryService = new OnboardingMemoryService(
-      agentManager.getTemporalLearningService(),
-    )
-
-    logger.info(
-      `Processing feedback for ${feedbackItems.length} onboarding items for agent ${agentId}${characterId ? ` with character ${characterId}` : ""}`,
-    )
-
-    const result = await onboardingMemoryService.processFeedbackOnMemories(
-      agentId,
-      feedbackItems,
-      characterId,
-    )
-
-    res.json({
-      success: result.success,
-      memoriesProcessed: result.memoriesProcessed,
-      error: result.error,
-    })
-  } catch (error) {
-    logger.error("Onboarding feedback processing endpoint error:", error)
     res.status(500).json({
       success: false,
       error: "Internal server error",

@@ -28,6 +28,9 @@ export type OptionsParams = {
   zodSchema?: ZodSchema<any>
 }
 
+// Export XMLUtils functions for external use
+export { XMLTextToJSON, zodToXML } from "./XMLUtils"
+
 export default async function callLLM<T>(prompt: string, optionsParams: OptionsParams) {
   if (!optionsParams.apiKey) {
     logger.error("API key is not set", optionsParams)

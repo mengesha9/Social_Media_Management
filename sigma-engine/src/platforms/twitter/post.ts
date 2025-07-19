@@ -464,15 +464,27 @@ export class TwitterPostClient {
             },
             context: {
               platform: "twitter",
-              id: `post_decision_${Date.now()}_${this.agentData.id}`,
+              id: `twitter_user_interaction_post_decision_${Date.now()}`,
               type: "user_interaction",
               metadata: {
+                // Hierarchical context information (following memories.md structure)
+                contextHierarchy: [
+                  "twitter", // Platform level
+                  "user_interaction_twitter", // Context type with platform
+                  `twitter_user_interaction_post_decision_${Date.now()}`, // Specific context ID
+                ],
+                // Context relationships
+                relatedContexts: {
+                  platformContext: "twitter",
+                  actionContext: "post_creation",
+                  userInteractionContext: `user_${this.agentData.userId || 'unknown'}_twitter`,
+                },
                 actionType: "post",
                 postLength: generatedPost.length,
                 postBehavior: this.agentSettings.postBehavior,
               },
             },
-            platformId: `post_${Date.now()}`,
+            platformId: "twitter", // Set to agent's platform
             userId: this.agentData.userId || undefined,
             importance: 1.0, // Posts are generally important actions
             metadata: postMetadata,

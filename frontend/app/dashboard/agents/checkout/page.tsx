@@ -6,6 +6,7 @@ import "@/styles/auth-styles.css"
 import AgentTrialCheckout from "@/features/agent/agent-checkout/agent-trial-checkout"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { notFound } from "next/navigation"
+import HoverArrow from "@/components/custom/hover-arrow"
 
 export default async function AgentCheckoutPage() {
   const { data: user, error } = await getUserInfo()
@@ -32,11 +33,13 @@ export default async function AgentCheckoutPage() {
   return (
     <div className="relative mx-auto flex min-h-screen w-full flex-col overflow-hidden px-8 py-6">
       <nav className="mx-auto flex w-full max-w-7xl items-center justify-between">
-        <div className="flex flex-col">
-          <Link href="/">
-            <SquibIcon className="w-25" />
-          </Link>
-        </div>
+        <Link href="/dashboard/agents" className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2">
+          <HoverArrow
+            className="text-muted-foreground/50 group-hover/arrow:text-muted-foreground rotate-180"
+            overrideGroupName
+          />
+          <SquibIcon className="xs:w-26 w-22" />
+        </Link>
         <div className="hidden items-center gap-2 sm:flex">
           <SignoutButton />
         </div>

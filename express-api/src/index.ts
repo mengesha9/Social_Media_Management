@@ -9,6 +9,7 @@ import crmRouter from "./crm/crm-router"
 import calRouter from "./crm/cal/cal-router"
 import welcomeRouter from "./routes/welcome"
 import os from "os"
+import { resumeLinkedInCharacterGeneration } from './character/NEW_generation/generateCharacterFile'
 
 config({
   path: `../.env`,
@@ -87,6 +88,39 @@ app.use("/stripe", stripeRouter)
 app.use("/crm", crmRouter)
 app.use("/cal", calRouter)
 app.use("/welcome", welcomeRouter)
+
+// Resume LinkedIn character generation (called from sigma engine webhook)
+app.post('/character/resume-linkedin-generation', async (req, res) => {
+  try {
+    const { userId, linkedinUrl, linkedinPosts, profileData } = req.body
+    
+    if (!userId || !linkedinUrl || !linkedinPosts || !Array.isArray(linkedinPosts)) {
+      return res.status(400).json({
+        success: false,
+        error: 'Missing required fields: userId, linkedinUrl, linkedinPosts'
+      })
+    }
+    
+    console.log(`[Resume LinkedIn Generation API] Received request for user ${userId} with ${linkedinPosts.length} posts`)
+    
+    const result = await resumeLinkedInCharacterGeneration(
+      userId,
+      linkedinUrl, 
+      linkedinPosts,
+      profileData
+    )
+    
+    console.log(`[Resume LinkedIn Generation API] Result:`, result)
+    
+    res.json(result)
+  } catch (error) {
+    console.error('[Resume LinkedIn Generation API] Error:', error)
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : 'Unknown error'
+    })
+  }
+})
 
 // Error handling middleware
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {

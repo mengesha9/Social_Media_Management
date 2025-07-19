@@ -1,22 +1,24 @@
 import logger from "@squib/logger"
 import { MemoryAdapter } from "./MemoryAdapter"
 import { TemporalLearningService } from "./TemporalLearningService"
+import { AgentManager } from "../core/AgentManager"
 
 export type OnboardingFeedbackItem = {
   id: string
-  type: "post" | "reply"
   post: string
-  replyingTo?: string
-  thought: string
-  selectedAdjective: string
   topic: string
+  selectedAdjective: string
+  thought: string
+  type: "post" | "reply"
+  replyingTo?: string
   isRejected: boolean | null
-  feedback: string | null
+  feedback?: string // Added missing feedback property
 }
 
 export class OnboardingMemoryService {
   private memoryAdapter: MemoryAdapter
   private temporalLearningService: TemporalLearningService
+
 
   constructor(temporalLearningService: TemporalLearningService) {
     this.memoryAdapter = new MemoryAdapter()

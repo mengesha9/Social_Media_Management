@@ -35,6 +35,7 @@ const FeedbackContext = createContext<{
   refinementCount: number
   setRefinementCount: (count: number) => void
   onboarding: InferSelectModel<typeof onboardingTable>
+  agentPlatform: "twitter" | "linkedin" | null
 }>({
   fullFeedbackState: [],
   setFullFeedbackState: () => {},
@@ -49,6 +50,7 @@ const FeedbackContext = createContext<{
   refinementCount: 0,
   setRefinementCount: () => {},
   onboarding: {} as InferSelectModel<typeof onboardingTable>,
+  agentPlatform: null,
 })
 
 const stepMap = {
@@ -171,7 +173,12 @@ export function FeedbackProvider({
         (key) => stepMap[key as keyof typeof stepMap] === step,
       )
       if (stepName) {
-        router.push(`/onboarding/curation/feedback?step=${stepName}`)
+        // Use the correct path based on platform
+        if (onboarding?.platform === 'linkedin') {
+          router.push(`/build-agent/${agentId}/curation?step=${stepName}`)
+        } else {
+          router.push(`/onboarding/curation/feedback?step=${stepName}`)
+        }
       }
     }, 50)
   }
@@ -207,6 +214,7 @@ export function FeedbackProvider({
         refinementCount,
         setRefinementCount,
         onboarding: onboarding!,
+        agentPlatform: onboarding?.platform as "twitter" | "linkedin" | null,
       }}
     >
       {children}

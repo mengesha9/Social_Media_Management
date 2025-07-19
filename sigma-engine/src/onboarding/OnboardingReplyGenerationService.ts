@@ -39,34 +39,6 @@ function getRandomElement<T>(array: T[]): T {
   return array[Math.floor(Math.random() * array.length)]
 }
 
-// Generate random post scenarios for the character to reply to
-function generateRandomPostScenarios(characterFile: CharacterFile): string[] {
-  const scenarios = [
-    `What's the best advice you've ever received about ${getRandomElement(characterFile.topics)}?`,
-    `I'm struggling with ${getRandomElement(characterFile.topics)}. Any tips?`,
-    `Hot take: ${getRandomElement(characterFile.topics)} is overrated. Thoughts?`,
-    `Just started learning about ${getRandomElement(characterFile.topics)}. Where should I begin?`,
-    `Anyone else think ${getRandomElement(characterFile.topics)} is getting too complicated?`,
-    `What's one thing you wish people knew about ${getRandomElement(characterFile.topics)}?`,
-    `Can someone explain ${getRandomElement(characterFile.topics)} in simple terms?`,
-    `Unpopular opinion: ${getRandomElement(characterFile.topics)} isn't as important as people think`,
-    `What are your thoughts on the future of ${getRandomElement(characterFile.topics)}?`,
-    `I just had a breakthrough with ${getRandomElement(characterFile.topics)}! Anyone else experienced this?`,
-    `Why is ${getRandomElement(characterFile.topics)} so difficult to understand?`,
-    `Share your best ${getRandomElement(characterFile.topics)} resource`,
-    `What's the biggest misconception about ${getRandomElement(characterFile.topics)}?`,
-    `How has ${getRandomElement(characterFile.topics)} changed your life?`,
-    `Is ${getRandomElement(characterFile.topics)} worth the hype?`,
-    `The state of ${getRandomElement(characterFile.topics)} in 2024 is wild`,
-    `Remember when ${getRandomElement(characterFile.topics)} was simple?`,
-    `Why does everyone gatekeep ${getRandomElement(characterFile.topics)}?`,
-    `${getRandomElement(characterFile.topics)} changed my perspective on everything`,
-    `Controversial: ${getRandomElement(characterFile.topics)} might be reaching its limits`,
-  ]
-
-  return scenarios
-}
-
 export class OnboardingReplyGenerationService {
   private memoryAdapter: MemoryAdapter
 
@@ -85,15 +57,8 @@ export class OnboardingReplyGenerationService {
         throw new Error("Character file is required")
       }
 
-      // Security: Validate input structure to prevent runtime errors
-      const validationResult = CharacterFileSchema.safeParse(characterFile)
-      if (!validationResult.success) {
-        const errorMessages = validationResult.error.errors.map((e) => e.message).join(", ")
-        throw new Error(`Invalid character file structure: ${errorMessages}`)
-      }
-
-      if (n <= 0) {
-        throw new Error("Number of replies must be positive")
+      if (!agentId) {
+        throw new Error("Agent ID is required")
       }
 
       // Security: Enforce resource limits to prevent exhaustion attacks
@@ -113,7 +78,6 @@ export class OnboardingReplyGenerationService {
       )
 
       const generatedReplies: GeneratedReply[] = []
-      const postScenarios = generateRandomPostScenarios(characterFile)
       const parallelGenerations = CONFIG.postGeneration.parallelGenerations
 
       // Calculate batches for parallel processing
@@ -131,15 +95,23 @@ export class OnboardingReplyGenerationService {
           const globalIndex = startIndex + i
           const selectedAdjective = getRandomElement(characterFile.adjectives)
           const selectedTopic = getRandomElement(characterFile.topics)
-          const originalPost = getRandomElement(postScenarios)
+          const originalPost = getRandomElement(characterFile.postExamples) as string
 
-          logger.info(
-            `Reply ${globalIndex + 1}: Using adjective "${selectedAdjective}" responding to "${originalPost.substring(0, 50)}..."`,
-          )
+          const platformContext = "reply"
+          const platformGuidelines = `
+Guidelines for creating engaging replies:
+- Be authentic and conversational
+- Add value to the discussion
+- Keep it concise but meaningful
+- Match the tone of the original post
+- Avoid being overly promotional
+          `
 
-          const prompt = `# Task: Create a reply in the voice and style of a persona responding to a social media post.
+          const prompt = `# Task: Create a ${platformContext} in the voice and style of a persona responding to a post.
 
 **CRITICAL REQUIREMENT: Your reply MUST be between ${minLength} and ${maxLength} characters. This is absolutely mandatory.**
+
+${platformGuidelines}
 
 Example task outputs:
 1. Replying to a post about career advice
@@ -215,9 +187,9 @@ Your response should ONLY contain the XML block.`
 
           const replyResponse = await callLLM<z.infer<typeof replyResponseSchema>>(prompt, {
             apiKey: ANTHROPIC_KEY,
-            maxTokens: 2000,
+            maxTokens: 5000,
             zodSchema: replyResponseSchema,
-            maxTimeout: 180000,
+            maxTimeout: 5000,
           })
 
           if (!replyResponse) {
@@ -232,8 +204,6 @@ Your response should ONLY contain the XML block.`
             )
             return null
           }
-
-          logger.info(`Successfully generated reply ${globalIndex + 1}`)
 
           return {
             originalPost,
@@ -253,17 +223,6 @@ Your response should ONLY contain the XML block.`
         ) as GeneratedReply[]
         generatedReplies.push(...successfulReplies)
       }
-
-      // Save replies as memories if agentId is provided (per memories.md spec)
-      if (agentId && agentId.trim() !== "") {
-        await this.saveRepliesAsMemories(generatedReplies, agentId)
-      } else {
-        logger.info(`Skipping memory storage - no agentId provided (test generation)`)
-      }
-
-      logger.info(
-        `Reply generation completed: ${generatedReplies.length}/${n} successful (using ${parallelGenerations} parallel generations)`,
-      )
 
       return generatedReplies
     } catch (error) {
@@ -295,11 +254,11 @@ Your response should ONLY contain the XML block.`
     }
   }
 
-  private async saveRepliesAsMemories(replies: GeneratedReply[], agentId: string): Promise<void> {
+  async saveRepliesAsMemories(replies: GeneratedReply[], agentId: string): Promise<void> {
     try {
       logger.info(`Saving ${replies.length} onboarding replies as memories`)
 
-      // Get agent data to retrieve userId
+      // Get agent data to retrieve userId and platform
       const agentData = await db.query.agentsTable.findFirst({
         where: eq(agentsTable.id, agentId),
       })
@@ -308,6 +267,9 @@ Your response should ONLY contain the XML block.`
         logger.error(`Agent not found for ID: ${agentId}`)
         return
       }
+
+      // Use agent's client as platform (twitter or linkedin)
+      const platform = agentData.client
 
       const batchTimestamp = Date.now()
       const memoryPromises = replies.map(async (reply, index) => {
@@ -322,7 +284,7 @@ Your response should ONLY contain the XML block.`
           },
           context: {
             id: contextId,
-            platform: "twitter",
+            platform: platform,
             type: "conversation", // Context type for reply-based content
             metadata: {
               // Conversation context metadata
@@ -335,15 +297,15 @@ Your response should ONLY contain the XML block.`
 
               // Hierarchical context information (following memories.md structure)
               contextHierarchy: [
-                "twitter", // Platform level
-                `topic_${reply.selectedTopic}_twitter`, // Topic context with platform
+                platform, // Platform level
+                `topic_${reply.selectedTopic}_${platform}`, // Topic context with platform
                 contextId, // Specific context ID
               ],
 
               // Context relationships
               relatedContexts: {
-                platformContext: "twitter",
-                topicContext: `topic_${reply.selectedTopic}_twitter`,
+                platformContext: platform,
+                topicContext: `topic_${reply.selectedTopic}_${platform}`,
                 phaseContext: "onboarding_generation",
                 conversationContext: `reply_to_${reply.originalPost}`,
               },
@@ -385,7 +347,7 @@ Your response should ONLY contain the XML block.`
           // RIGOROUS COMPLIANCE WITH MEMORIES.MD SPECIFICATION
 
           // Platform and context fields (exactly as specified)
-          platformId: undefined, // No platform ID for generated content
+          platformId: platform, // Set to agent's platform (twitter/linkedin)
           parentId: undefined, // Could be set to parent tweet ID in real scenarios
           userId: agentData.userId ? String(agentData.userId) : undefined, // Convert UUID to string, handle null
 
@@ -416,6 +378,57 @@ Your response should ONLY contain the XML block.`
     } catch (error) {
       logger.error("Error saving replies as memories:", error)
       // Don't throw - memory saving shouldn't fail the generation process
+    }
+  }
+
+  /**
+   * Save replies to postFeedbackDisplayTable for frontend display
+   */
+  async saveRepliesToDisplayTable(
+    replies: GeneratedReply[],
+    agentId: string,
+  ): Promise<void> {
+    try {
+      logger.info(
+        `Saving ${replies.length} replies to postFeedbackDisplayTable for frontend display`,
+      )
+
+      // Get agent data to retrieve userId and characterId
+      const agentData = await db.query.agentsTable.findFirst({
+        where: eq(agentsTable.id, agentId),
+      })
+
+      if (!agentData) {
+        logger.error(`Agent not found for ID: ${agentId}`)
+        return
+      }
+
+      if (!agentData.characterId) {
+        logger.error(`No characterId found for agent: ${agentId}`)
+        return
+      }
+
+      // Prepare replies for insertion
+      const repliesToInsert = replies.map((reply) => ({
+        userId: agentData.userId!,
+        characterId: agentData.characterId!,
+        type: "reply" as const,
+        replyingTo: reply.originalPost,
+        post: reply.reply,
+        thought: reply.thought,
+        selectedAdjective: reply.selectedAdjective,
+        topic: reply.selectedTopic,
+        agentId: agentId,
+      }))
+
+      // Insert new replies
+      const { postFeedbackDisplayTable } = await import("@squib/db")
+      await db.insert(postFeedbackDisplayTable).values(repliesToInsert)
+
+      logger.info(`Successfully saved ${replies.length} replies to postFeedbackDisplayTable`)
+    } catch (error) {
+      logger.error("Error saving replies to display table:", error)
+      throw error
     }
   }
 }

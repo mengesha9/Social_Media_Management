@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button"
 import { resetOnboarding } from "@/mutations/onboarding/resetOnboarding"
 import setNotifyUserOnComplete from "@/mutations/onboarding/setNotifyUserOnComplete"
-import { UserInfo, UserInfoWithOnboarding } from "@/types/user"
+import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { GenerationStepData, onboardingTable, InferSelectModel } from "@squib/db"
 import { AlertTriangleIcon, CheckCircle2Icon, CircleHelpIcon, Loader2Icon } from "lucide-react"
@@ -189,9 +189,12 @@ export default function GenerationCheckClient({
         </div>
       </nav>
       <section className="mt-12 text-center sm:mt-24">
-        <h1 className="mb-2 text-2xl font-medium">We are currently building your Persona</h1>
+        <h1 className="mb-2 text-2xl font-medium">
+          We are currently building your {onboarding.platform === "twitter" ? "Twitter" : "LinkedIn"}{" "}
+          Persona
+        </h1>
         <p className="text-muted-foreground mb-8 text-sm">
-          This step may take up to an hour to complete. Feel free to leave this page and come back
+          This step may take up to 10 minutes to complete. Feel free to leave this page and come back
           later.
         </p>
         <Accordion

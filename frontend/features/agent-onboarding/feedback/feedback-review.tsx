@@ -15,8 +15,17 @@ import { clearAllOnboardingData } from "@/utils/local-storage"
 
 export default function FeedbackReview() {
   const [isRefiningLoading, setIsRefiningLoading] = useState(false)
-  const { fullFeedbackState, setIsRefining, handleSetFormStep, refinementCount, onboarding } =
-    useFeedback()
+  const {
+    fullFeedbackState,
+    setIsRefining,
+    handleSetFormStep,
+    refinementCount,
+    onboarding,
+    agentPlatform,
+  } = useFeedback()
+
+  // Don't show replies step for LinkedIn agents
+  const showRepliesStep = agentPlatform === "twitter"
 
   const handleBeginRefining = async () => {
     setIsRefiningLoading(true)
@@ -31,7 +40,10 @@ export default function FeedbackReview() {
       return
     }
 
-    const { error } = await startFeedbackRefinement(validateFullFeedbackState.data)
+    const { error } = await startFeedbackRefinement(
+      validateFullFeedbackState.data,
+      onboarding.agentId!,
+    )
     if (error) {
       toast({
         title: "Error",
@@ -61,14 +73,14 @@ export default function FeedbackReview() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => handleSetFormStep(1)}>
+          <Button variant="outline" onClick={() => handleSetFormStep(showRepliesStep ? 1 : 0)}>
             <ChevronLeftIcon className="size-4" />
             Back
           </Button>
           {itemsPending.length === 0 ? (
             itemsRejected.length === 0 ? (
               <Tooltip>
-                <TooltipTrigger asChild>
+                <TooltipTrigger>
                   <div>
                     <Button disabled>Refine Persona</Button>
                   </div>
@@ -84,7 +96,7 @@ export default function FeedbackReview() {
             )
           ) : (
             <Tooltip>
-              <TooltipTrigger asChild>
+              <TooltipTrigger>
                 <div>
                   <Button disabled>Refine Persona</Button>
                 </div>
@@ -101,7 +113,7 @@ export default function FeedbackReview() {
           )}
           {(refinementCount > 0 || (itemsPending.length === 0 && itemsRejected.length === 0)) && (
             <Dialog>
-              <DialogTrigger asChild>
+              <DialogTrigger>
                 <Button>Complete Refinement</Button>
               </DialogTrigger>
               <DialogContent>
@@ -111,7 +123,7 @@ export default function FeedbackReview() {
           )}
         </div>
       </div>
-      <Separator className="my-4" />
+      <Separator />
       <div className="flex flex-col gap-4">
         <div className="grid grid-cols-3 gap-4">
           <div className="h-fit rounded-lg border p-2">

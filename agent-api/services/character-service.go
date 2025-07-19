@@ -91,49 +91,6 @@ func (s *CharacterService) GenerateReplies(userId string) ([]byte, error) {
 	return s.elizaService.GenerateOnboardingReplies(body)
 }
 
-func (s *CharacterService) GenerateFeedback(userId string, formValues json.RawMessage) ([]byte, error) {
-	body, err := json.Marshal(map[string]interface{}{
-		"userId":     userId,
-		"formValues": formValues,
-	})
-
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest("POST", s.expressApiUrl+"/character/generate-feedback", bytes.NewBuffer(body))
-	if err != nil {
-		fmt.Println("[GenerateFeedback] Failed to create request: ", err)
-		return nil, err
-	}
-
-	req.Header.Set("X-Express-Secret", s.expressSecret)
-	req.Header.Set("Content-Type", "application/json")
-
-	client := &http.Client{}
-	resp, err := client.Do(req)
-	if err != nil {
-		fmt.Println("[GenerateFeedback] Failed to send request: ", err)
-		return nil, err
-	}
-
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		fmt.Println("url: ", s.expressApiUrl+"/character/generate-feedback")
-		fmt.Println("[GenerateFeedback] Failed to generate feedback: ", resp.Status)
-		return nil, fmt.Errorf("failed to generate feedback: %s", resp.Status)
-	}
-
-	body, err = io.ReadAll(resp.Body)
-	if err != nil {
-		fmt.Println("[GenerateFeedback] Failed to read response body: ", err)
-		return nil, err
-	}
-
-	return body, nil
-}
-
 func (s *CharacterService) GenerateMBTI(userId string, characterId string) ([]byte, error) {
 	fmt.Printf("[GO_SERVICE] === Starting MBTI Generation Request ===\n")
 	fmt.Printf("[GO_SERVICE] Input userId: %s\n", userId)

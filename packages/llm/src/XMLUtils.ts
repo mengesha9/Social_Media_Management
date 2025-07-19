@@ -43,7 +43,7 @@ function extractArrayPaths(schema: z.ZodTypeAny, path: string = ""): Set<string>
   return arrayPaths
 }
 
-export function zodToXML(schema: z.ZodTypeAny): string {
+export function zodToXML(schema: z.ZodTypeAny, options?: { excludeFields?: string[] }): string {
   function generateXMLStructure(
     schema: z.ZodTypeAny,
     elementName: string = "root",
@@ -87,6 +87,10 @@ export function zodToXML(schema: z.ZodTypeAny): string {
         const children: string[] = []
 
         for (const [key, fieldSchema] of Object.entries(shape)) {
+          // Skip excluded fields
+          if (options?.excludeFields?.includes(key)) {
+            continue
+          }
           children.push(generateXMLStructure(fieldSchema as z.ZodTypeAny, key, indent + 1))
         }
 
@@ -203,10 +207,16 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
           const remainingPath = arrayIndexMatch[1]
           return traverse(itemSchema, remainingPath)
         }
-        // Handle nested paths that go through this array
+        // Handle nested paths that go through this array (like classifications[0].isReal)
         if (targetPath.includes(currentPath) && currentPath !== "") {
           const remainingPath = targetPath.replace(currentPath, "").replace(/^\./, "")
           if (remainingPath) {
+            // Check if remaining path starts with array index (e.g., "[0].isReal")
+            const arrayIndexInRemainingPath = remainingPath.match(/^\[\d+\]\.(.+)$/)
+            if (arrayIndexInRemainingPath) {
+              const fieldPath = arrayIndexInRemainingPath[1]
+              return traverse(itemSchema, fieldPath)
+            }
             return traverse(itemSchema, remainingPath)
           }
         }
@@ -290,6 +300,11 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
         // Get expected type from schema
         const expectedType = zodSchema ? getExpectedTypeAtPath(zodSchema, path) : null
 
+        // Handle empty strings that should be arrays
+        if (trimmedValue === "" && arrayPaths.has(path)) {
+          return []
+        }
+
         // Try to parse as number if schema expects number OR if it's a numeric string
         if (!isNaN(Number(trimmedValue)) && trimmedValue !== "") {
           if (
@@ -300,9 +315,13 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
           }
         }
 
-        // Only parse as JSON if the schema expects an object/record type
+        // Parse as JSON for known object fields or if schema expects object/record type
         if (trimmedValue.startsWith("{") && trimmedValue.endsWith("}")) {
-          if (expectedType === "ZodRecord" || expectedType === "ZodObject") {
+          // List of field names that should always be parsed as JSON objects
+          const jsonObjectFields = ["conditions", "metadata", "context", "parameters", "config", "settings"]
+          const isKnownJsonField = jsonObjectFields.some(fieldName => path.includes(fieldName))
+          
+          if (expectedType === "ZodRecord" || expectedType === "ZodObject" || isKnownJsonField) {
             try {
               return JSON.parse(trimmedValue)
             } catch (e) {
@@ -314,8 +333,8 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
           return trimmedValue
         }
 
-        // Try to parse as boolean only if schema expects boolean
-        if (expectedType === "ZodBoolean") {
+        // Try to parse as boolean only if schema expects boolean OR if it's a clear boolean value
+        if (expectedType === "ZodBoolean" || trimmedValue.toLowerCase() === "true" || trimmedValue.toLowerCase() === "false") {
           if (trimmedValue.toLowerCase() === "true") return true
           if (trimmedValue.toLowerCase() === "false") return false
         }
@@ -344,6 +363,12 @@ export function XMLTextToJSON(xmlText: string, zodSchema?: z.ZodTypeAny): any {
 
         for (const [objKey, objValue] of Object.entries(value)) {
           const currentPath = path ? `${path}.${objKey}` : objKey
+
+          // Handle empty objects that should be arrays
+          if (arrayPaths.has(currentPath) && typeof objValue === "object" && objValue !== null && !Array.isArray(objValue) && Object.keys(objValue).length === 0) {
+            processed[objKey] = []
+            continue
+          }
 
           // Check for array flattening patterns
           if (typeof objValue === "object" && objValue !== null && !Array.isArray(objValue)) {

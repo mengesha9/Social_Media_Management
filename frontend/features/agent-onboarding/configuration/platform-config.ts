@@ -71,7 +71,7 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         languageEmojiScale: { show: true },
         typicalPostLength: {
           show: true,
-          label: "Typical Tweet Length",
+          label: "Typical Post Length",
           description: "Length in words for your tweets (8-70 words, ~32-280 characters)",
           min: 8,
           max: 70,
@@ -110,28 +110,28 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         name: { show: true },
         shortDescription: {
           show: true,
-          label: "Professional Summary",
+          label: "In 1-3 sentences, what do you do?",
           placeholder: "Brief professional summary for your LinkedIn presence",
         },
         background: {
           show: true,
-          label: "Professional Background & Experience",
+          label: "Breifly, what is your background?",
           placeholder: "Describe your career journey, key experiences, and professional expertise",
           description: "Detailed overview of your professional experience and career highlights",
         },
         serviceDescription: {
           show: true,
           label: "What specific services, products, or expertise do you offer?",
-          placeholder: "I offer...",
+          placeholder: "Describe your services, products, or expertise",
           description: "Clear description of your professional offerings or areas of expertise",
         },
         location: {
           show: true,
-          placeholder: "San Francisco, CA",
+          placeholder: "New York City",
         },
         industry: {
           show: true,
-          placeholder: "Technology, Finance, Healthcare, Marketing, Consulting",
+          placeholder: "Medical Technology",
           description: "Your primary industry or field of expertise",
         },
         professionalTitle: {
@@ -236,23 +236,23 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         // Professional communication style
         communicationApproach: {
           show: true,
-          label: "Communication Approach",
+          label: "How do you want to communicate?",
           placeholder:
-            "e.g., Thought leadership, Educational, Conversational, Authoritative, Collaborative",
+            "I want to be a thought leader who provides advice on tachtical entrepreneurship and ...",
           description: "How do you prefer to communicate professionally?",
         },
         professionalTone: {
           show: true,
-          label: "Professional Tone",
+          label: "What tone do you want to maintain in your professional communications?",
           placeholder:
-            "e.g., Expert but approachable, Friendly yet professional, Authoritative, Inspirational",
+            "I want to be a thought leader who provides advice on tachtical entrepreneurship and ...",
           description: "What tone do you want to maintain in your professional communications?",
         },
         contentTypes: {
           show: true,
-          label: "Preferred Content Types",
+          label: "What types of content do you prefer to share?",
           placeholder:
-            "e.g., Industry insights, Personal stories, How-to guides, Career advice, Company updates",
+            "I want to share industry insights, personal stories, how-to guides, career advice, and company updates.",
           description: "What types of content do you prefer to share?",
         },
         phrases: {
@@ -312,13 +312,7 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         },
         languageEmojiScale: { show: false },
         typicalPostLength: {
-          show: true,
-          label: "Typical Post Length",
-          description:
-            "Preferred length for your LinkedIn posts (50-300 words, ~200-1200 characters). LinkedIn supports much longer content than Twitter.",
-          min: 50,
-          max: 300,
-          step: 10,
+          show: false,
         },
         typicalReplyLength: { show: false },
         commentStyle: {
@@ -376,8 +370,10 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         competitors: {
           show: true,
           label: "Competitors",
-          placeholder: "e.g., Other professionals in your space, competing companies, industry peers",
-          description: "Others in your professional space whose content or approach you want to differentiate from",
+          placeholder:
+            "e.g., Other professionals in your space, competing companies, industry peers",
+          description:
+            "Others in your professional space whose content or approach you want to differentiate from",
         },
         otherWebsites: {
           show: true,

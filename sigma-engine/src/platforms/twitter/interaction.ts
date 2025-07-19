@@ -754,15 +754,27 @@ Your quote should provide additional value - analysis, context, or a different a
         },
         context: {
           platform: "twitter",
-          id: `action_decision_${action.type}_${action.tweetId}`,
+          id: `twitter_user_interaction_action_decision_${action.type}_${action.tweetId}`,
           type: "user_interaction",
           metadata: {
+            // Hierarchical context information (following memories.md structure)
+            contextHierarchy: [
+              "twitter", // Platform level
+              "user_interaction_twitter", // Context type with platform
+              `twitter_user_interaction_action_decision_${action.type}_${action.tweetId}`, // Specific context ID
+            ],
+            // Context relationships
+            relatedContexts: {
+              platformContext: "twitter",
+              actionContext: `action_${action.type}`,
+              userInteractionContext: `user_${action.tweet.userId}_twitter`,
+            },
             actionType: action.type,
             originalTweetId: action.tweetId,
             decisionScore: action.score,
           },
         },
-        platformId: action.tweetId,
+        platformId: "twitter", // Set to agent's platform
         userId: action.tweet.userId,
         importance: action.score / 10, // Convert 1-10 score to 0-1 importance
         metadata: interactionMetadata,

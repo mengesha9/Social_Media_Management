@@ -10,6 +10,7 @@ import {
 import { usersTable } from "../user/user-schema"
 import { charactersTable } from "../character/character-schema"
 import { relations } from "drizzle-orm"
+import { agentsTable } from "../sigma/sigma-schema"
 
 export const postFeedbackType = pgEnum("post_feedback_type", ["post", "reply"])
 
@@ -57,6 +58,11 @@ export const postFeedbackDisplayTable = pgTable("temp_post_feedback_display", {
   selectedAdjective: text("selected_adjective").notNull(),
   topic: text("topic").notNull(),
   createdAt: timestamp("created_at").defaultNow(),
+  agentId: uuid("agent_id")
+    .references(() => agentsTable.id, {
+      onDelete: "cascade",
+    })
+    .notNull(),
 })
 
 export const postFeedbackDisplayRelations = relations(
@@ -69,6 +75,10 @@ export const postFeedbackDisplayRelations = relations(
     character: one(charactersTable, {
       fields: [postFeedbackDisplayTable.characterId],
       references: [charactersTable.id],
+    }),
+    agent: one(agentsTable, {
+      fields: [postFeedbackDisplayTable.agentId],
+      references: [agentsTable.id],
     }),
   })
 )

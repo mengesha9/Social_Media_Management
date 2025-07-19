@@ -507,14 +507,60 @@ func (h *ElizaHandler) ProcessOnboardingFeedback(w http.ResponseWriter, r *http.
 		return
 	}
 
-	// For service-to-service calls, we skip user authentication and proceed directly
-	// The request is already authenticated by ElizaAuthMiddleware with service token
-	// The Express API has already validated user ownership before making this call
+	// Get user from middleware
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	if user.ID == "" {
+		log.Println("User ID not found, ??? This shouldn't ever happen")
+		http.Error(w, "User ID not found", http.StatusInternalServerError)
+		return
+	}
 
 	response, err := h.elizaService.ProcessOnboardingFeedback(body)
 	if err != nil {
 		fmt.Println("Failed to process onboarding feedback: ", err)
 		http.Error(w, "Failed to process onboarding feedback", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+func (h *ElizaHandler) StartLinkedInScraping(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	var requestData struct {
+		LinkedinUrl string `json:"linkedinUrl"`
+	}
+
+	if len(body) > 0 {
+		err = json.Unmarshal(body, &requestData)
+		if err != nil {
+			fmt.Println("Failed to unmarshal request body", err)
+			http.Error(w, "Failed to unmarshal request body", http.StatusBadRequest)
+			return
+		}
+	}
+
+	if requestData.LinkedinUrl == "" {
+		http.Error(w, "LinkedIn URL is required", http.StatusBadRequest)
+		return
+	}
+
+	response, err := h.elizaService.StartLinkedInScraping(requestData.LinkedinUrl)
+	if err != nil {
+		fmt.Println("Failed to start LinkedIn scraping: ", err)
+		http.Error(w, "Failed to start LinkedIn scraping", http.StatusInternalServerError)
 		return
 	}
 

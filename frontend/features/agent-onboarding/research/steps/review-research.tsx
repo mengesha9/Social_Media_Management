@@ -20,6 +20,8 @@ import { toast } from "@/utils/toast"
 import ReviewModal from "./review-modal"
 import { useRouter } from "next/navigation"
 import { getPlatformConfig } from "../../configuration/platform-config"
+import HoverArrow from "@/components/custom/hover-arrow"
+import { clearAgentResearchData } from "@/utils/local-storage"
 
 export default function ReviewResearch() {
   const [isTrainingLoading, setIsTrainingLoading] = useState(false)
@@ -45,11 +47,12 @@ export default function ReviewResearch() {
       }
       // Clear research data for this platform/agent when training starts successfully
       clearResearchData()
+      clearAgentResearchData(agentId)
       router.push(`/build-agent/${agentId}/curation`)
     } catch (error) {
       toast({
         title: "Error",
-        description: "Something went wrong, please try again later or contact support.",
+        description: "Something went wrong, please try again later.",
         variant: "destructive",
       })
       console.error(error)
@@ -98,18 +101,23 @@ export default function ReviewResearch() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => handleSetFormStep(3)}>
+          <Button variant="outline" onClick={() => handleSetFormStep(4)}>
             <ChevronLeftIcon className="size-4" />
             Back
           </Button>
           <ReviewModal>
-            <Button onClick={handleBeginTraining} loading={isTrainingLoading}>
+            <Button
+              onClick={handleBeginTraining}
+              loading={isTrainingLoading}
+              hoverArrow
+              className="text-primary-foreground"
+            >
               Begin Training
             </Button>
           </ReviewModal>
         </div>
       </div>
-      <Separator className="my-4" />
+      <Separator />
       <div className="grid grid-cols-2 gap-4 max-[900px]:grid-cols-1 xl:grid-cols-3 2xl:grid-cols-4">
         <div className="flex h-fit flex-col gap-4">
           <div className="h-fit rounded-lg border p-4">
@@ -139,6 +147,29 @@ export default function ReviewResearch() {
                   <BriefcaseIcon className="size-4" />
                   {fullFormData.industry || "No industry provided"}
                 </span>
+                {/* LinkedIn professional fields */}
+                {platform === "linkedin" && (
+                  <>
+                    {(fullFormData as any).professionalTitle && (
+                      <span className="text-muted-foreground flex items-center gap-2 text-sm">
+                        <BriefcaseIcon className="size-4" />
+                        {(fullFormData as any).professionalTitle}
+                      </span>
+                    )}
+                    {(fullFormData as any).companyOrOrganization && (
+                      <span className="text-muted-foreground flex items-center gap-2 text-sm">
+                        <Building2Icon className="size-4" />
+                        {(fullFormData as any).companyOrOrganization}
+                      </span>
+                    )}
+                    {(fullFormData as any).yearsOfExperience && (
+                      <span className="text-muted-foreground flex items-center gap-2 text-sm">
+                        <UserIcon className="size-4" />
+                        {(fullFormData as any).yearsOfExperience} years experience
+                      </span>
+                    )}
+                  </>
+                )}
               </div>
               <Separator />
               {fullFormData.shortDescription && (
@@ -314,6 +345,37 @@ export default function ReviewResearch() {
                 </span>
               </>
             )}
+            {/* LinkedIn goals fields */}
+            {platform === "linkedin" && (
+              <>
+                {(fullFormData as any).thoughtLeadershipFocus && (
+                  <>
+                    <Separator />
+                    <span className="text-muted-foreground line-clamp-3 text-sm leading-tight">
+                      <strong>Thought Leadership Focus:</strong>{" "}
+                      {(fullFormData as any).thoughtLeadershipFocus}
+                    </span>
+                  </>
+                )}
+                {(fullFormData as any).professionalObjectives && (
+                  <>
+                    <Separator />
+                    <span className="text-muted-foreground line-clamp-3 text-sm leading-tight">
+                      <strong>Professional Objectives:</strong>{" "}
+                      {(fullFormData as any).professionalObjectives}
+                    </span>
+                  </>
+                )}
+                {(fullFormData as any).contentStrategy && (
+                  <>
+                    <Separator />
+                    <span className="text-muted-foreground line-clamp-3 text-sm leading-tight">
+                      <strong>Content Strategy:</strong> {(fullFormData as any).contentStrategy}
+                    </span>
+                  </>
+                )}
+              </>
+            )}
           </div>
         </div>
 
@@ -332,12 +394,13 @@ export default function ReviewResearch() {
                   {fullFormData.typicalPostLength[1]} words
                 </span>
               )}
-              {shouldShowField("voice", "typicalReplyLength") && (
-                <span className="flex items-center gap-1">
-                  {getReplyLabel()}: {fullFormData.typicalReplyLength[0]} -{" "}
-                  {fullFormData.typicalReplyLength[1]} words
-                </span>
-              )}
+              {shouldShowField("voice", "typicalReplyLength") &&
+                fullFormData.typicalReplyLength && (
+                  <span className="flex items-center gap-1">
+                    {getReplyLabel()}: {fullFormData.typicalReplyLength[0]} -{" "}
+                    {fullFormData.typicalReplyLength[1]} words
+                  </span>
+                )}
             </span>
             <Separator />
 
@@ -366,6 +429,36 @@ export default function ReviewResearch() {
                 <p className="text-muted-foreground line-clamp-5 max-w-full text-sm leading-tight">
                   {fullFormData.additionalVoiceInfo}
                 </p>
+              </>
+            )}
+            {/* LinkedIn voice fields */}
+            {platform === "linkedin" && (
+              <>
+                {(fullFormData as any).communicationApproach && (
+                  <>
+                    <Separator />
+                    <span className="text-muted-foreground line-clamp-3 text-sm leading-tight">
+                      <strong>Communication Approach:</strong>{" "}
+                      {(fullFormData as any).communicationApproach}
+                    </span>
+                  </>
+                )}
+                {(fullFormData as any).professionalTone && (
+                  <>
+                    <Separator />
+                    <span className="text-muted-foreground line-clamp-3 text-sm leading-tight">
+                      <strong>Professional Tone:</strong> {(fullFormData as any).professionalTone}
+                    </span>
+                  </>
+                )}
+                {(fullFormData as any).contentTypes && (
+                  <>
+                    <Separator />
+                    <span className="text-muted-foreground line-clamp-3 text-sm leading-tight">
+                      <strong>Content Types:</strong> {(fullFormData as any).contentTypes}
+                    </span>
+                  </>
+                )}
               </>
             )}
           </div>
@@ -402,6 +495,67 @@ export default function ReviewResearch() {
                 )}
               </div>
             )}
+            {/* LinkedIn URL for LinkedIn agents */}
+            {platform === "linkedin" &&
+              shouldShowField("references", "linkedinUrl") &&
+              fullFormData.linkedinUrl && (
+                <div className="flex flex-col gap-1">
+                  <span className="text-muted-foreground text-sm leading-tight">
+                    LinkedIn Profile
+                  </span>
+                  <Separator />
+                  <span className="text-muted-foreground text-sm">
+                    <a
+                      href={fullFormData.linkedinUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-blue-600 hover:underline"
+                    >
+                      {fullFormData.linkedinUrl}
+                    </a>
+                  </span>
+                </div>
+              )}
+            {/* LinkedIn influencers for LinkedIn agents */}
+            {platform === "linkedin" &&
+              shouldShowField("references", "linkedinInfluencers") &&
+              (fullFormData as any).linkedinInfluencers && (
+                <div className="flex flex-col gap-1">
+                  <span className="text-muted-foreground text-sm leading-tight">
+                    LinkedIn Influencers
+                  </span>
+                  <Separator />
+                  <span className="text-muted-foreground text-sm">
+                    {(fullFormData as any).linkedinInfluencers}
+                  </span>
+                </div>
+              )}
+            {/* People to emulate for LinkedIn agents */}
+            {platform === "linkedin" &&
+              shouldShowField("references", "peopleToEmulate") &&
+              (fullFormData as any).peopleToEmulate && (
+                <div className="flex flex-col gap-1">
+                  <span className="text-muted-foreground text-sm leading-tight">
+                    Professional Role Models
+                  </span>
+                  <Separator />
+                  <span className="text-muted-foreground text-sm">
+                    {(fullFormData as any).peopleToEmulate}
+                  </span>
+                </div>
+              )}
+            {/* Competitors for LinkedIn agents */}
+            {platform === "linkedin" &&
+              shouldShowField("references", "competitors") &&
+              (fullFormData as any).competitors && (
+                <div className="flex flex-col gap-1">
+                  <span className="text-muted-foreground text-sm leading-tight">Competitors</span>
+                  <Separator />
+                  <span className="text-muted-foreground text-sm">
+                    {(fullFormData as any).competitors}
+                  </span>
+                </div>
+              )}
             <div className="flex flex-col gap-1">
               <span className="text-muted-foreground text-sm leading-tight">Websites</span>
               <Separator />
