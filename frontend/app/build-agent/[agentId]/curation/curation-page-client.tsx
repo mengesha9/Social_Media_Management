@@ -4,7 +4,7 @@ import { UserInfo, UserInfoWithOnboarding } from "@/types/user"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useState, createContext, useContext, useCallback } from "react"
 import GenerationCheckClient from "@/features/agent-onboarding/curation/generation-check-client"
-import { fetchDisplayPosts } from "@/actions/onboarding/fetchGeneratedPosts"
+import { fetchOnboardingPostsAndOrReplies } from "@/fetches/agent/getOnboardingPostsAndOrReplies"
 import { InferSelectModel, onboardingTable, postFeedbackDisplayTable } from "@squib/db"
 import {
   feedbackPostSchema,
@@ -277,28 +277,11 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
 
       setIsLoadingPosts(true)
       try {
-        // Only fetch replies for Twitter agents, not LinkedIn agents
-        const isLinkedInAgent = onboarding?.platform === "linkedin"
-        console.log(`[Curation] Loading posts for ${isLinkedInAgent ? 'LinkedIn' : 'Twitter'} agent`)
-        
-        const fetchPromises = [
-          fetchDisplayPosts("post", onboarding?.characterId || undefined),
-        ]
-        
-        if (!isLinkedInAgent) {
-          fetchPromises.push(fetchDisplayPosts("reply", onboarding?.characterId || undefined))
-        }
-
-        const results = await Promise.all(fetchPromises)
-        const postsResult = results[0]
-        const repliesResult = results[1] || { data: {}, error: null }
-
-        if (!postsResult.error && !repliesResult.error) {
-          console.log(`[Curation] Raw posts data:`, postsResult.data)
-          console.log(`[Curation] Raw replies data:`, repliesResult.data)
+        if (onboarding?.platform === "linkedin") {
+          const posts = await fetchOnboardingPostsAndOrReplies("post", onboarding?.characterId || undefined)
           
           // Transform the data structure to match postFeedbackDisplayTable format
-          const transformedPosts = Object.values(postsResult.data || {})
+          const transformedPosts = Object.values(posts.data || {})
             .flat()
             .map((item) => ({
               id: item.id,
@@ -308,51 +291,18 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
               replyingTo: null,
               post: item.post,
               thought: item.thought,
-              selectedAdjective: item.adjective,
+              selectedAdjective: item.selectedAdjective,
               topic: item.topic,
               createdAt: new Date(),
             }))
-
-          const transformedReplies = isLinkedInAgent 
-            ? [] 
-            : Object.values(repliesResult.data || {})
-                .flat()
-                .map((item) => ({
-                  id: item.id,
-                  userId: user.id,
-                  characterId: onboarding?.characterId || "",
-                  type: "reply" as const,
-                  replyingTo: item.replyingTo || "",
-                  post: item.post,
-                  thought: item.thought,
-                  selectedAdjective: item.adjective,
-                  topic: item.topic,
-                  createdAt: new Date(),
-                }))
-
-          console.log(`[Curation] Transformed posts:`, transformedPosts)
-          console.log(`[Curation] Transformed replies:`, transformedReplies)
-
-          // Check if we have any posts at all
-          if (transformedPosts.length === 0) {
-            console.error("[Curation] No posts found in postFeedbackDisplayTable")
-            setPostFeedbackDisplay([])
-            return
-          }
-
-          // Combine posts and replies (replies array will be empty for LinkedIn)
-          const allPosts = [...transformedPosts, ...transformedReplies]
-          console.log(`[Curation] Setting ${allPosts.length} posts/replies to display`)
-          setPostFeedbackDisplay(allPosts)
-          
-          if (isLinkedInAgent) {
-            console.log(`[Curation] Loaded ${transformedPosts.length} posts for LinkedIn agent (replies skipped)`)
-          } else {
-            console.log(`[Curation] Loaded ${transformedPosts.length} posts and ${transformedReplies.length} replies for Twitter agent`)
-          }
+            console.log(`[Curation] Transformed posts:`, transformedPosts)
+            setPostFeedbackDisplay(transformedPosts)
         } else {
-          console.error("[Curation] Failed to load posts or replies", postsResult.error, repliesResult.error)
-          setPostFeedbackDisplay([])
+          // Twitter's flow
+          const postsAndReplies = await fetchOnboardingPostsAndOrReplies("all", onboarding?.characterId || undefined)
+          console.log(`[Curation] Transformed posts and replies:`, postsAndReplies)
+
+          setPostFeedbackDisplay(postsAndReplies.data)
         }
       } catch (error) {
         console.error("Error loading posts and replies:", error)
