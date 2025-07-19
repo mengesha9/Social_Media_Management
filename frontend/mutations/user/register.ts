@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server"
 import { signUpSchema } from "@/schemas/accounts/sign-up-schema"
 import { getPrivateEnv } from "@/utils/getPrivateEnv"
 import { sendRegisterMessage } from "@/utils/slack/sendRegisterMessage"
+import { sendWelcomeEmail } from "@/utils/sendWelcomeEmail"
+import { sendVerificationEmailOnSignup } from "@/utils/sendVerificationEmailOnSignup"
 import Stripe from "stripe"
 import { z } from "zod"
 
@@ -73,6 +75,24 @@ export default async function register(values: RegistrationData) {
 
     if (process.env.NODE_ENV === "production") {
       sendRegisterMessage(response.data.user)
+    }
+
+    // Send verification email
+    const verificationEmailResult = await sendVerificationEmailOnSignup({
+      id: response.data.user.id,
+      email: response.data.user.email || userData.email,
+      fullName: userData.fullName,
+    })
+    if (!verificationEmailResult.success) {
+      console.error("Failed to send verification email:", verificationEmailResult.error)
+      // Don't fail the registration if verification email fails
+    }
+
+    // Send welcome email
+    const welcomeEmailResult = await sendWelcomeEmail(response.data.user.id)
+    if (!welcomeEmailResult.success) {
+      console.error("Failed to send welcome email:", welcomeEmailResult.error)
+      // Don't fail the registration if welcome email fails
     }
 
     return { data: true, error: null }

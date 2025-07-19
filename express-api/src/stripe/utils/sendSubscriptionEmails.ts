@@ -81,6 +81,8 @@ export async function sendWelcomeEmail(userId: string, planType: "trial" | "stan
 }
 
 function getWelcomeEmailHtml(data: EmailData): string {
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://heysquib.com"
+  
   if (data.plan === "trial") {
     const trialEndDate = data.trialEndsAt ? new Date(data.trialEndsAt).toLocaleDateString() : "3 days from now"
     
@@ -115,14 +117,14 @@ function getWelcomeEmailHtml(data: EmailData): string {
         </p>
         
         <div style="text-align: center; margin: 30px 0;">
-          <a href="https://heysquib.com/dashboard/agents" 
+          <a href="${appUrl}/dashboard/agents" 
              style="background-color: #8b5cf6; color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold; font-size: 16px;">
             Create Your First Agent
           </a>
         </div>
         
         <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">
-          Need help? Check out our <a href="https://docs.heysquib.com" style="color: #8b5cf6;">documentation</a> 
+          Need help? Check out our <a href="https://www.heysquib.com/docs" style="color: #8b5cf6;">documentation</a> 
           or reply to this email - we're here to help!
         </p>
         
@@ -172,7 +174,7 @@ function getWelcomeEmailHtml(data: EmailData): string {
       </p>
       
       <div style="text-align: center; margin: 30px 0;">
-        <a href="https://heysquib.com/dashboard/agents" 
+        <a href="${appUrl}/dashboard/agents" 
            style="background-color: #8b5cf6; color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold; font-size: 16px;">
           Go to Dashboard
         </a>
@@ -186,7 +188,7 @@ function getWelcomeEmailHtml(data: EmailData): string {
       </div>
       
       <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">
-        Questions? Just reply to this email or check out our <a href="https://docs.heysquib.com" style="color: #8b5cf6;">documentation</a>.
+        Questions? Just reply to this email or check out our <a href="https://www.heysquib.com/docs" style="color: #8b5cf6;">documentation</a>.
       </p>
       
       <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
@@ -254,7 +256,7 @@ export async function sendPurchaseConfirmationEmail(userId: string, invoiceUrl?:
         </p>
         
         <div style="text-align: center; margin: 30px 0;">
-          <a href="https://heysquib.com/dashboard/settings/subscription" 
+          <a href="${appUrl}/dashboard/settings/subscription" 
              style="background-color: #8b5cf6; color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold; font-size: 16px;">
             Manage Subscription
           </a>
