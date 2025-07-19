@@ -29,7 +29,7 @@ export async function sendVerificationEmail(email: string) {
       return { data: null, error: "Not your email" }
     }
 
-    const verificationUrl = `${APP_URL}/auth/verify?token=${encodeURIComponent(data.id)}`
+    const verificationUrl = `${APP_URL}/auth/verify?token=${data.id}`
 
     const response = await fetch("https://api.sendgrid.com/v3/mail/send", {
       method: "POST",

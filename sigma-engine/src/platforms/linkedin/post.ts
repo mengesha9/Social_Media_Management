@@ -284,6 +284,7 @@ export class LinkedInPostClient {
             modelSize: "large",
             maxTokens: 6000,
             temperature: 0.8,
+            maxTimeout: 60000,
             zodSchema: postSchema,
           })
 
@@ -349,7 +350,7 @@ export class LinkedInPostClient {
             provider: "anthropic",
             modelSize: "large",
             maxTokens: 8000,
-            maxTimeout: 30000,
+            maxTimeout: 60000,
             temperature: 0.9,
             zodSchema: variationsSchema,
           },
