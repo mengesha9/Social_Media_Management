@@ -85,55 +85,16 @@ export class OnboardingReplyGenerationService {
         throw new Error("Character file is required")
       }
 
-      // Check agent platform for platform-specific logic
-      let isLinkedInAgent = false
-      let agentPlatform = "unknown"
-      
-      if (agentId && agentId.trim() !== "") {
-        try {
-          const agentData = await db.query.agentsTable.findFirst({
-            where: eq(agentsTable.id, agentId),
-          })
-          
-          if (agentData) {
-            agentPlatform = agentData.client || "unknown"
-            isLinkedInAgent = agentPlatform === "linkedin"
-            logger.info(`Agent platform detected: ${agentPlatform} for agent ${agentId}`)
-          } else {
-            logger.warn(`Agent not found for ID: ${agentId}, defaulting to Twitter validation`)
-          }
-        } catch (dbError) {
-          logger.error(`Failed to lookup agent data for ${agentId}:`, dbError)
-          logger.warn("Defaulting to Twitter validation due to database error")
-        }
-      } else {
-        logger.info("No agentId provided, defaulting to Twitter validation for test generation")
+      if (!agentId) {
+        throw new Error("Agent ID is required")
       }
-
-      // Create dynamic schema based on agent type 
-      const dynamicSchema = isLinkedInAgent 
-        ? CharacterFileSchema.omit({ messageExamples: true }).extend({
-            messageExamples: z.array(z.array(z.any())).min(0, "Message examples can be empty for LinkedIn agents"),
-          })
-        : CharacterFileSchema
-
-      logger.info(`Using ${isLinkedInAgent ? 'LinkedIn' : 'Twitter'} validation schema for reply generation for agent ${agentId}`)
-
-      // Security: Validate input structure to prevent runtime errors
-      const validationResult = dynamicSchema.safeParse(characterFile)
-      if (!validationResult.success) {
-        const errorMessages = validationResult.error.errors.map((e) => e.message).join(", ")
-        logger.error(`Reply validation failed for ${agentPlatform} agent ${agentId}:`, {
-          errors: errorMessages,
-          messageExamplesLength: characterFile.messageExamples?.length || 0,
-          isLinkedInAgent,
-          agentPlatform
+      try {
+        const agentData = await db.query.agentsTable.findFirst({
+          where: eq(agentsTable.id, agentId),
         })
-        throw new Error(`Invalid character file structure: ${errorMessages}`)
-      }
-
-      if (n <= 0) {
-        throw new Error("Number of replies must be positive")
+      } catch (error) {
+        logger.error(`[Generate Replies] Error getting agentData in : ${error}`)
+        throw error
       }
 
       // Security: Enforce resource limits to prevent exhaustion attacks
@@ -176,14 +137,6 @@ export class OnboardingReplyGenerationService {
           logger.info(
             `Reply ${globalIndex + 1}: Using adjective "${selectedAdjective}" responding to "${originalPost.substring(0, 50)}..."`,
           )
-
-          const platformContext = isLinkedInAgent 
-            ? "LinkedIn professional comment"
-            : "social media reply"
-          
-          const platformGuidelines = isLinkedInAgent
-            ? "Create a professional LinkedIn comment that demonstrates expertise and adds value to the conversation. Use business-appropriate language and avoid casual abbreviations or excessive emojis."
-            : "Create an engaging social media reply that matches the platform's conversational tone. You can use appropriate hashtags, mentions, and emojis if they fit the persona's style."
 
           const prompt = `# Task: Create a ${platformContext} in the voice and style of a persona responding to a post.
 
@@ -477,9 +430,14 @@ Your response should ONLY contain the XML block.`
   /**
    * Save replies to postFeedbackDisplayTable for frontend display
    */
-  private async saveRepliesToDisplayTable(replies: GeneratedReply[], agentId: string): Promise<void> {
+  private async saveRepliesToDisplayTable(
+    replies: GeneratedReply[],
+    agentId: string,
+  ): Promise<void> {
     try {
-      logger.info(`Saving ${replies.length} replies to postFeedbackDisplayTable for frontend display`)
+      logger.info(
+        `Saving ${replies.length} replies to postFeedbackDisplayTable for frontend display`,
+      )
 
       // Get agent data to retrieve userId and characterId
       const agentData = await db.query.agentsTable.findFirst({

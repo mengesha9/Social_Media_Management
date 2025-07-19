@@ -1051,12 +1051,12 @@ app.post("/onboarding/process-feedback", async (req, res) => {
       characterId,
     )
 
-    // After processing feedback successfully, generate display posts and replies
+    // After processing feedback successfully, generate display posts and/or replies
     if (result.success && characterId) {
       try {
         logger.info(`[Sigma Engine] Generating 6 display posts after feedback processing for agent ${agentId}`)
         
-        // Get character file directly from database (agent doesn't need to be running)
+        // Get character file directly from database
         const { db, eq, charactersTable, agentsTable } = await import("@squib/db")
         const character = await db.query.charactersTable.findFirst({
           where: eq(charactersTable.id, characterId),

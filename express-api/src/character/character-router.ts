@@ -5,7 +5,6 @@ import createClient from "../utils/createClient"
 import generateCharacterFile from "./NEW_generation/generateCharacterFile"
 import generateMBTI from "./brigs/generateMBTI"
 import applyOverallFeedback from "./feedback/applyOverallFeedback"
-import applyFeedback from "./feedback/applyFeedback"
 import logger from "@squib/logger"
 import { agentFeedbackTable } from "@squib/db"
 
