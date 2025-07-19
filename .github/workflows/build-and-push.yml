@@ -89,12 +89,6 @@ jobs:
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_ENV
           echo "VERSION_TAG=${VERSION_TAG}" >> $GITHUB_OUTPUT
           echo "Generated version tag: ${VERSION_TAG}"
-      
-      - name: Create staging env file
-        run: |
-          echo "# This is a placeholder .env file created for CI/CD" > ./.env
-          echo "# In production, real environment variables should be configured" >> ./.env
-          echo "SERVICE_KEY=dummy-key" >> ./.env
 
       # Build and push Express API image
       - name: Build and push Express API image
