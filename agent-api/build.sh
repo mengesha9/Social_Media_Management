@@ -170,7 +170,7 @@ EOF
         echo "Server started successfully - database connection errors are normal without a real database"
       else
         # Check for actual critical startup errors that indicate build/startup problems
-        local critical_errors=$(echo "$logs" | grep -i "cannot find module\|module not found\|syntax error\|compilation error\|build failed" | head -5)
+        local critical_errors=$(echo "$logs" | grep -i "cannot find module\|module not found\|syntax error\|compilation error\|build failed\|enoent.*no such file or directory\|error.*opening.*file" | head -5)
         
         if [ -n "$critical_errors" ]; then
           echo "ERROR: Found critical startup errors in $service_name logs"
@@ -214,6 +214,17 @@ EOF
         rm -f $env_file
         echo "$service_name runtime test PASSED!"
         return 0
+      # Check for critical file system errors that indicate build problems
+      elif echo "$exit_logs" | grep -q -i "enoent.*no such file or directory\|cannot find module\|module not found\|syntax error\|compilation error\|build failed"; then
+        echo "ERROR: $service_name container exited due to critical startup errors"
+        echo "These errors indicate build or deployment issues:"
+        echo "$exit_logs" | grep -i "enoent.*no such file or directory\|cannot find module\|module not found\|syntax error\|compilation error\|build failed" | head -5
+        echo ""
+        echo "Full container logs:"
+        docker logs $container_name
+        docker rm $container_name
+        rm -f $env_file
+        return 1
       else
         echo "ERROR: $service_name container exited during startup for unexpected reasons"
         echo "Container logs:"
