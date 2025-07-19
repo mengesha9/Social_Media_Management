@@ -789,67 +789,23 @@ abstract class PlatformTrainingClient {
           text: content,
         },
         importance: 1.5,
-        platformId: platform, // Set to agent's platform
+        platformId: platform,
         context: {
           platform,
           type: "topic",
           id: `${platform}_topic_training_iteration_${iteration}`,
           metadata: {
-            // Hierarchical context information (following memories.md structure)
-            contextHierarchy: [
-              platform, // Platform level
-              `topic_${platform}`, // Context type with platform
-              `${platform}_topic_training_iteration_${iteration}`, // Specific context ID
-            ],
-            // Context relationships
-            relatedContexts: {
-              platformContext: platform,
-              trainingContext: "content_training",
-              topicContext: `topic_training_${platform}`,
-            },
             training: true,
             iteration,
             platform,
           },
         },
         metadata: {
-          // Standard metadata fields following memories.md
           platform,
-          memorySystemVersion: "1.0.0",
-          schemaCompliance: "memories.md-v1",
-          createdBy: "PlatformTrainingClient",
-          
-          // Temporal metadata
           creationTimestamp: Date.now(),
-          creationDate: new Date().toISOString(),
-          timeOfDay: new Date().getHours(),
-          dayOfWeek: new Date().getDay(),
-          
-          // Training metadata
-          training: true,
-          iteration,
-          trainingPhase: "content_generation",
-          quality: "high",
-          purpose: "example",
-          
-          // Context features for clustering (following memories.md specification)
           contextFeatures: {
             platform,
             actionType: "post",
-            contentType: "training_example",
-            contentLength: content.length,
-            wordCount: content.split(" ").length,
-            hasHashtags: content.includes("#"),
-            hasMentions: content.includes("@"),
-            hasLinks: content.includes("http"),
-            hasEmojis: /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(content),
-            hasQuestions: content.includes("?"),
-            hasExclamations: content.includes("!"),
-            timeOfDay: new Date().getHours(),
-            dayOfWeek: new Date().getDay(),
-            isTrainingContent: true,
-            sentenceCount: content.split(/[.!?]+/).filter(s => s.trim().length > 0).length,
-            readabilityScore: content.split(" ").length / Math.max(1, content.split(/[.!?]+/).filter(s => s.trim().length > 0).length),
           },
         },
       })
@@ -869,58 +825,21 @@ abstract class PlatformTrainingClient {
         context: {
           platform,
           type: "topic",
-          id: `${platform}_topic_training_patterns_${iteration}`,
+          id: `${platform}_topic_training_iteration_${iteration}`,
           metadata: {
-            // Hierarchical context information (following memories.md structure)
-            contextHierarchy: [
-              platform, // Platform level
-              `topic_${platform}`, // Context type with platform
-              `${platform}_topic_training_patterns_${iteration}`, // Specific context ID
-            ],
-            // Context relationships
-            relatedContexts: {
-              platformContext: platform,
-              trainingContext: "pattern_analysis",
-              topicContext: `topic_training_${platform}`,
-            },
             training: true,
             iteration,
-            patternType: "style_patterns",
             platform,
           },
         },
         metadata: {
-          // Standard metadata fields following memories.md
           platform,
           memorySystemVersion: "1.0.0",
-          schemaCompliance: "memories.md-v1",
           createdBy: "PlatformTrainingClient",
-          
-          // Temporal metadata
           creationTimestamp: Date.now(),
-          creationDate: new Date().toISOString(),
-          timeOfDay: new Date().getHours(),
-          dayOfWeek: new Date().getDay(),
-          
-          // Training metadata
-          training: true,
-          iteration,
-          trainingPhase: "pattern_analysis",
-          patternType: "style_patterns",
-          patternsCount: classification.patterns.realContentPatterns.length,
-          
-          // Context features for clustering (following memories.md specification)
           contextFeatures: {
             platform,
-            actionType: "knowledge",
-            contentType: "training_patterns",
-            contentLength: classification.patterns.realContentPatterns.join("; ").length,
-            wordCount: classification.patterns.realContentPatterns.join("; ").split(" ").length,
-            timeOfDay: new Date().getHours(),
-            dayOfWeek: new Date().getDay(),
-            isTrainingContent: true,
-            isPatternAnalysis: true,
-            patternCount: classification.patterns.realContentPatterns.length,
+            actionType: "post",
           },
         },
       })
@@ -942,56 +861,23 @@ abstract class PlatformTrainingClient {
           type: "topic",
           id: `${platform}_topic_training_improvements_${iteration}`,
           metadata: {
-            // Hierarchical context information (following memories.md structure)
-            contextHierarchy: [
-              platform, // Platform level
-              `topic_${platform}`, // Context type with platform
-              `${platform}_topic_training_improvements_${iteration}`, // Specific context ID
-            ],
-            // Context relationships
             relatedContexts: {
               platformContext: platform,
               trainingContext: "character_improvement",
               topicContext: `topic_training_${platform}`,
             },
-            training: true,
-            iteration,
-            improvementType: "character_refinement",
             platform,
           },
         },
         metadata: {
-          // Standard metadata fields following memories.md
           platform,
-          memorySystemVersion: "1.0.0",
-          schemaCompliance: "memories.md-v1",
-          createdBy: "PlatformTrainingClient",
-          
-          // Temporal metadata
           creationTimestamp: Date.now(),
           creationDate: new Date().toISOString(),
-          timeOfDay: new Date().getHours(),
-          dayOfWeek: new Date().getDay(),
-          
-          // Training metadata
           training: true,
           iteration,
-          trainingPhase: "character_improvement",
-          improvementType: "character_refinement",
           improvementsApplied: improvements.improvements,
-          
-          // Context features for clustering (following memories.md specification)
           contextFeatures: {
-            platform,
             actionType: "system",
-            contentType: "training_improvements",
-            contentLength: improvements.reasoning.length,
-            wordCount: improvements.reasoning.split(" ").length,
-            timeOfDay: new Date().getHours(),
-            dayOfWeek: new Date().getDay(),
-            isTrainingContent: true,
-            isCharacterImprovement: true,
-            improvementCount: Object.keys(improvements.improvements).length,
           },
         },
       })

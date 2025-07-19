@@ -14,14 +14,15 @@ import {
 import z from "zod"
 import callLLM from "@squib/llm"
 import logger from "@squib/logger"
-import { callManagerGenerateOnboardingPosts, callManagerGenerateOnboardingReplies } from "../NEW_generation/utils/callManager"
+import {
+  callManagerGenerateOnboardingPosts,
+  callManagerGenerateOnboardingReplies,
+} from "../NEW_generation/utils/callManager"
 import { CharacterFile } from "../NEW_generation/character-file/initial/createInitialCharacterFile"
 import updateDbProgress from "../NEW_generation/utils/updateDbProgress"
 import CHARACTER_GEN_CONFIG from "../NEW_generation/character-gen-config"
 import { ANTHROPIC_CHAR_KEY } from "../.."
-import generatePosts from "../generation/generatePosts"
-import generateReplies from "../generation/generateReplies"
-import { LLMProvider } from "../../data/CONFIG-character-build"
+// Legacy Express generation removed - all generation now done via Sigma Engine
 
 // Zod schemas for LLM responses
 const feedbackInstructionsSchema = z.object({
@@ -469,28 +470,7 @@ Return the refined character file and list the specific refinements made.`
   }
 }
 
-// Function to convert CharacterFile to the format expected by Express generation functions
-function adaptCharacterFileForExpressGeneration(characterFile: CharacterFile): import("../../data/CONFIG-character-build").CharacterFile {
-  // Convert messageExamples to the expected format
-  const messageExamples = characterFile.messageExamples.map(conversation => 
-    conversation.map(msg => ({
-      user: (msg as any).name || 'user',
-      content: { text: (msg as any).content?.text || '' }
-    }))
-  )
-
-  return {
-    system: characterFile.system,
-    bio: characterFile.bio,
-    lore: characterFile.lore,
-    knowledge: characterFile.knowledge,
-    messageExamples: messageExamples as any, // Type cast to avoid complex type issues
-    postExamples: characterFile.postExamples,
-    topics: characterFile.topics,
-    style: characterFile.style,
-    adjectives: characterFile.adjectives,
-  }
-}
+// Legacy Express generation adapter removed - all generation now done via Sigma Engine
 
 export type PostWithFeedbackApplied = {
   id: string
@@ -514,11 +494,11 @@ export default async function applyFeedback(
 ): Promise<CharacterFile | null> {
   try {
     logger.info(`[Apply Feedback] Starting feedback application for user ${user.id}`)
-    
+
     // Check if this is a LinkedIn agent to skip reply generation
     const isLinkedInAgent = user.onboarding.platform === "linkedin"
-    logger.info(`[Apply Feedback] Agent type: ${isLinkedInAgent ? 'LinkedIn' : 'Twitter'}`)
-    
+    logger.info(`[Apply Feedback] Agent type: ${isLinkedInAgent ? "LinkedIn" : "Twitter"}`)
+
     const progressObject: RefinementProgressObject = {
       postsFeedback: {
         totalProgress: 0.04,
@@ -533,7 +513,7 @@ export default async function applyFeedback(
         errors: [],
       },
     }
-    
+
     // Immediately update database with refinement progress structure
     await db
       .update(onboardingTable)
@@ -543,34 +523,39 @@ export default async function applyFeedback(
         generationStartedAt: new Date(),
       })
       .where(eq(onboardingTable.id, user.onboarding.id))
-    
-    logger.info(`[Apply Feedback] Progress object initialized and database updated:`, progressObject)
+
+    logger.info(
+      `[Apply Feedback] Progress object initialized and database updated:`,
+      progressObject,
+    )
 
     // Find the agent for this user and character to create memories
     const agent = await db.query.agentsTable.findFirst({
       where: and(eq(agentsTable.userId, user.id), eq(agentsTable.characterId, character.id)),
     })
 
-    logger.info(`[Apply Feedback] Found agent: ${agent?.id || 'none'}`)
+    logger.info(`[Apply Feedback] Found agent: ${agent?.id || "none"}`)
 
     if (agent) {
-      logger.info(`[Apply Feedback] Processing feedback for ${postsWithFeedback.length} items via Sigma Engine`)
-      
+      logger.info(
+        `[Apply Feedback] Processing feedback for ${postsWithFeedback.length} items via Sigma Engine`,
+      )
+
       // Retry logic for Sigma Engine calls (handles restarts)
       let retryCount = 0
       const maxRetries = 3
       const retryDelay = 1000 // 1 second
-      
+
       while (retryCount < maxRetries) {
         try {
           // Call Manager API to process feedback on memories (uses Manager as proxy to Sigma Engine)
-          const managerUrl = process.env.NEXT_PUBLIC_GO_API_URL || 'http://localhost:8080'
-          
+          const managerUrl = process.env.NEXT_PUBLIC_GO_API_URL || "http://localhost:8080"
+
           const response = await fetch(`${managerUrl}/sigma/onboarding/process-feedback`, {
-            method: 'POST',
+            method: "POST",
             headers: {
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${process.env.SIGMA_SECRET!}`,
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${process.env.SIGMA_SECRET!}`,
             },
             body: JSON.stringify({
               agentId: agent.id,
@@ -586,21 +571,27 @@ export default async function applyFeedback(
           } else {
             const result = await response.json()
             if (result.success) {
-              logger.info(`[Apply Feedback] Successfully processed feedback for ${result.memoriesProcessed} memories`)
+              logger.info(
+                `[Apply Feedback] Successfully processed feedback for ${result.memoriesProcessed} memories`,
+              )
             } else {
-              logger.warn(`[Apply Feedback] Sigma Engine feedback processing failed: ${result.error}`)
+              logger.warn(
+                `[Apply Feedback] Sigma Engine feedback processing failed: ${result.error}`,
+              )
             }
             break // Success (or handled failure), exit retry loop
           }
         } catch (error) {
           retryCount++
           logger.warn(`[Apply Feedback] Attempt ${retryCount}/${maxRetries} failed:`, error)
-          
+
           if (retryCount < maxRetries) {
             logger.info(`[Apply Feedback] Retrying in ${retryDelay}ms...`)
-            await new Promise(resolve => setTimeout(resolve, retryDelay))
+            await new Promise((resolve) => setTimeout(resolve, retryDelay))
           } else {
-            logger.error('[Apply Feedback] All retry attempts failed. Continuing without memory feedback processing.')
+            logger.error(
+              "[Apply Feedback] All retry attempts failed. Continuing without memory feedback processing.",
+            )
           }
         }
       }
@@ -614,14 +605,14 @@ export default async function applyFeedback(
 
     // Create progress tracking helper that ensures monotonic progress
     const updateProgress = async (
-      section: 'postsFeedback' | 'repliesFeedback' | 'optimization',
+      section: "postsFeedback" | "repliesFeedback" | "optimization",
       newProgress: number,
-      maxProgress: number = 1
+      maxProgress: number = 1,
     ) => {
       // Ensure progress never goes backwards
       const currentProgress = progressObject[section].totalProgress
       const actualProgress = Math.max(currentProgress, Math.min(newProgress, maxProgress))
-      
+
       // Only update if there's actual progress
       if (actualProgress > currentProgress) {
         progressObject[section].totalProgress = actualProgress
@@ -631,21 +622,21 @@ export default async function applyFeedback(
     }
 
     // Step 1: Process feedback into actionable instructions
-    logger.info(`[Apply Feedback] CHECKPOINT 2: Processing ${postsWithFeedback.length} posts with feedback`)
-    
+    logger.info(
+      `[Apply Feedback] CHECKPOINT 2: Processing ${postsWithFeedback.length} posts with feedback`,
+    )
+
     // Initialize progress - posts feedback starts at 10% to show work has begun
-    await updateProgress('postsFeedback', 0.1)
-    
+    await updateProgress("postsFeedback", 0.1)
+
     let instructionsResult
     try {
       instructionsResult = await Promise.race([
-        convertFeedbackToInstructions(
-          postsWithFeedback,
-          character,
+        convertFeedbackToInstructions(postsWithFeedback, character),
+        new Promise<null>(
+          (_, reject) =>
+            setTimeout(() => reject(new Error("Instructions conversion timeout")), 120000), // 2 minute timeout
         ),
-        new Promise<null>((_, reject) => 
-          setTimeout(() => reject(new Error('Instructions conversion timeout')), 120000) // 2 minute timeout
-        )
       ])
     } catch (error) {
       logger.error(`[Apply Feedback] Instructions conversion timeout:`, error)
@@ -657,27 +648,27 @@ export default async function applyFeedback(
       return null
     }
 
-    logger.info(`[Apply Feedback] CHECKPOINT 3: Successfully converted feedback to ${instructionsResult.instructions.length} instructions`)
+    logger.info(
+      `[Apply Feedback] CHECKPOINT 3: Successfully converted feedback to ${instructionsResult.instructions.length} instructions`,
+    )
 
     // Posts feedback processing complete
-    await updateProgress('postsFeedback', 1.0)
+    await updateProgress("postsFeedback", 1.0)
 
     // Step 2: Apply initial changes
     logger.info(`[Apply Feedback] CHECKPOINT 4: Applying initial changes to character`)
-    
+
     // Replies feedback starts at 5% to show work has begun
-    await updateProgress('repliesFeedback', 0.05)
+    await updateProgress("repliesFeedback", 0.05)
 
     let initialUpdateResult
     try {
       initialUpdateResult = await Promise.race([
-        applyInstructionsToCharacter(
-          character,
-          instructionsResult.instructions,
+        applyInstructionsToCharacter(character, instructionsResult.instructions),
+        new Promise<null>(
+          (_, reject) =>
+            setTimeout(() => reject(new Error("Initial character update timeout")), 120000), // 2 minute timeout
         ),
-        new Promise<null>((_, reject) => 
-          setTimeout(() => reject(new Error('Initial character update timeout')), 120000) // 2 minute timeout
-        )
       ])
     } catch (error) {
       logger.error(`[Apply Feedback] Initial character update timeout:`, error)
@@ -689,7 +680,9 @@ export default async function applyFeedback(
       return null
     }
 
-    logger.info(`[Apply Feedback] CHECKPOINT 5: Applied initial changes: ${initialUpdateResult.changes.join(", ")}`)
+    logger.info(
+      `[Apply Feedback] CHECKPOINT 5: Applied initial changes: ${initialUpdateResult.changes.join(", ")}`,
+    )
 
     let currentCharacter = initialUpdateResult.updatedCharacter
 
@@ -706,58 +699,81 @@ export default async function applyFeedback(
 
         // Calculate progress based on iteration (20% - 95% of replies feedback)
         const iterationStartProgress = 0.2 + (iteration - 1) * 0.25
-        await updateProgress('repliesFeedback', iterationStartProgress)
+        await updateProgress("repliesFeedback", iterationStartProgress)
 
-        // Generate test posts and replies using Express directly (no memories saved)
-        logger.info(`[Apply Feedback] Generating test content using Express API (no memories)`)
-        
-        const expressCharacterFile = adaptCharacterFileForExpressGeneration(currentCharacter)
-        
-        // Generate test posts using Express (no Sigma Engine, no memories)
-        const testPostsResult = await generatePosts(
-          expressCharacterFile,
-          20,
-          "anthropic" as LLMProvider,
-          user.onboarding.name,
-          user.onboarding.name.toLowerCase().replace(/\s+/g, '')
+        // Generate test posts and replies using Sigma Engine (no memories saved - test mode)
+        logger.info(
+          `[Apply Feedback] Generating test content using Sigma Engine (test mode - no memories)`,
         )
 
-        // Generate test replies using Express (no Sigma Engine, no memories) - skip for LinkedIn
+        // Generate test posts using Sigma Engine without agentId (no memories saved)
+        let testPostsResult: any = { data: [], error: null }
+        try {
+          const testPosts = await callManagerGenerateOnboardingPosts(
+            currentCharacter,
+            20,
+            undefined,
+            undefined,
+          ) // No agentId = no memories
+          testPostsResult = { data: testPosts, error: null }
+        } catch (error) {
+          testPostsResult = {
+            data: [],
+            error: error instanceof Error ? error.message : "Unknown error",
+          }
+        }
+
+        // Generate test replies using Sigma Engine without agentId (no memories saved) - skip for LinkedIn
         let testRepliesResult: any = { data: [], error: null }
         if (!isLinkedInAgent) {
-          testRepliesResult = await generateReplies(
-            expressCharacterFile,
-            10,
-            "anthropic" as LLMProvider,
-            user.onboarding.name,
-            user.onboarding.name.toLowerCase().replace(/\s+/g, '')
-          )
+          try {
+            const testReplies = await callManagerGenerateOnboardingReplies(
+              currentCharacter,
+              10,
+              undefined,
+              undefined,
+            ) // No agentId = no memories
+            testRepliesResult = { data: testReplies, error: null }
+          } catch (error) {
+            testRepliesResult = {
+              data: [],
+              error: error instanceof Error ? error.message : "Unknown error",
+            }
+          }
         } else {
-          logger.info(`[Apply Feedback] Skipping reply generation for LinkedIn agent in iteration ${iteration}`)
+          logger.info(
+            `[Apply Feedback] Skipping reply generation for LinkedIn agent in iteration ${iteration}`,
+          )
         }
 
         // Update progress after generation
         const generationProgress = iterationStartProgress + 0.1
-        await updateProgress('repliesFeedback', generationProgress)
+        await updateProgress("repliesFeedback", generationProgress)
 
         // Handle generation errors
         if (testPostsResult.error || !testPostsResult.data) {
-          logger.error(`[Apply Feedback] Failed to generate test posts for iteration ${iteration}:`, testPostsResult.error)
+          logger.error(
+            `[Apply Feedback] Failed to generate test posts for iteration ${iteration}:`,
+            testPostsResult.error,
+          )
         }
 
         if (testRepliesResult.error || !testRepliesResult.data) {
-          logger.error(`[Apply Feedback] Failed to generate test replies for iteration ${iteration}:`, testRepliesResult.error)
+          logger.error(
+            `[Apply Feedback] Failed to generate test replies for iteration ${iteration}:`,
+            testRepliesResult.error,
+          )
         }
 
         const testPosts = testPostsResult.data || []
         const testReplies = testRepliesResult.data || []
 
-        // Convert Express format to expected validation format
-        const testPostsForValidation = testPosts.map(post => ({
+        // Convert Sigma Engine format to expected validation format
+        const testPostsForValidation = testPosts.map((post: any) => ({
           post: post.post,
           thought: post.thought,
-          selectedAdjective: post.context.selectedAdjective,
-          selectedTopic: post.context.selectedTopic,
+          selectedAdjective: post.selectedAdjective,
+          selectedTopic: post.selectedTopic,
         }))
 
         const testRepliesForValidation = testReplies.map((reply: any) => ({
@@ -786,9 +802,9 @@ export default async function applyFeedback(
               instructionsResult.instructions,
               oldFeedback,
             ),
-            new Promise<null>((_, reject) => 
-              setTimeout(() => reject(new Error('Validation timeout')), 120000) // 2 minute timeout
-            )
+            new Promise<null>(
+              (_, reject) => setTimeout(() => reject(new Error("Validation timeout")), 120000), // 2 minute timeout
+            ),
           ])
         } catch (error) {
           logger.error(`[Apply Feedback] Validation timeout for iteration ${iteration}:`, error)
@@ -802,10 +818,12 @@ export default async function applyFeedback(
 
         // Update progress after validation
         const validationProgress = generationProgress + 0.1
-        await updateProgress('repliesFeedback', validationProgress)
+        await updateProgress("repliesFeedback", validationProgress)
 
         passRate =
-          (testPostsForValidation.length + testRepliesForValidation.length - validationResult.violations.length) /
+          (testPostsForValidation.length +
+            testRepliesForValidation.length -
+            validationResult.violations.length) /
           (testPostsForValidation.length + testRepliesForValidation.length)
 
         logger.info(
@@ -816,13 +834,13 @@ export default async function applyFeedback(
         if (passRate >= CHARACTER_GEN_CONFIG.feedback.cutoffPassRate) {
           logger.info(`[Apply Feedback] Target pass rate achieved: ${(passRate * 100).toFixed(1)}%`)
           // Set replies feedback to near completion but not 100%
-          await updateProgress('repliesFeedback', 0.95)
+          await updateProgress("repliesFeedback", 0.95)
           break
         }
 
         if (validationResult.violations.length === 0) {
           logger.info(`[Apply Feedback] No violations found but pass rate calculation may be off`)
-          await updateProgress('repliesFeedback', 0.95)
+          await updateProgress("repliesFeedback", 0.95)
           break
         }
 
@@ -836,18 +854,22 @@ export default async function applyFeedback(
               instructionsResult.instructions,
               oldFeedback,
             ),
-            new Promise<null>((_, reject) => 
-              setTimeout(() => reject(new Error('Character refinement timeout')), 120000) // 2 minute timeout
-            )
+            new Promise<null>(
+              (_, reject) =>
+                setTimeout(() => reject(new Error("Character refinement timeout")), 120000), // 2 minute timeout
+            ),
           ])
         } catch (error) {
-          logger.error(`[Apply Feedback] Character refinement timeout for iteration ${iteration}:`, error)
+          logger.error(
+            `[Apply Feedback] Character refinement timeout for iteration ${iteration}:`,
+            error,
+          )
           break
         }
 
         // Update progress after refinement
         const refinementProgress = validationProgress + 0.05
-        await updateProgress('repliesFeedback', refinementProgress)
+        await updateProgress("repliesFeedback", refinementProgress)
 
         if (!refinementResult) {
           logger.error(`[Apply Feedback] Failed to refine character for iteration ${iteration}`)
@@ -864,53 +886,81 @@ export default async function applyFeedback(
       return null
     }
 
-    logger.info(`[Apply Feedback] CHECKPOINT 7: Completed iterative refinement with ${iteration} iterations and ${(passRate * 100).toFixed(1)}% pass rate`)
+    logger.info(
+      `[Apply Feedback] CHECKPOINT 7: Completed iterative refinement with ${iteration} iterations and ${(passRate * 100).toFixed(1)}% pass rate`,
+    )
 
     // Replies feedback complete
-    await updateProgress('repliesFeedback', 1.0)
+    await updateProgress("repliesFeedback", 1.0)
 
     // Step 4: Generate final display posts using Sigma Engine (with memories)
-    logger.info(`[Apply Feedback] Generating final display posts and replies using Sigma Engine (with memories)`)
-    
+    logger.info(
+      `[Apply Feedback] Generating final display posts and replies using Sigma Engine (with memories)`,
+    )
+
     // Optimization starts at 5%
-    await updateProgress('optimization', 0.05)
+    await updateProgress("optimization", 0.05)
 
     // Validate character file before generation
-    logger.debug(`[Apply Feedback] Character validation - Topics: ${currentCharacter.topics?.length || 0}, Adjectives: ${currentCharacter.adjectives?.length || 0}, Style: ${Object.keys(currentCharacter.style || {}).length}`)
-    
+    logger.debug(
+      `[Apply Feedback] Character validation - Topics: ${currentCharacter.topics?.length || 0}, Adjectives: ${currentCharacter.adjectives?.length || 0}, Style: ${Object.keys(currentCharacter.style || {}).length}`,
+    )
+
     if (!currentCharacter.topics || currentCharacter.topics.length === 0) {
-      logger.warn(`[Apply Feedback] Character has no topics - this may affect post generation quality`)
+      logger.warn(
+        `[Apply Feedback] Character has no topics - this may affect post generation quality`,
+      )
     }
-    
+
     if (!currentCharacter.adjectives || currentCharacter.adjectives.length === 0) {
-      logger.warn(`[Apply Feedback] Character has no adjectives - this may affect post generation quality`)
+      logger.warn(
+        `[Apply Feedback] Character has no adjectives - this may affect post generation quality`,
+      )
     }
 
     // Generate final posts and replies with agent ID to save as memories (per memories.md spec)
     let finalPosts: any[] = []
     let finalReplies: any[] = []
-    
+
     try {
-      logger.info(`[Apply Feedback] Calling Manager to generate ${isLinkedInAgent ? 'LinkedIn' : 'Twitter'} posts`)
-      finalPosts = await callManagerGenerateOnboardingPosts(currentCharacter, 6, undefined, agent?.id)
-      logger.info(`[Apply Feedback] Successfully generated ${finalPosts.length} posts for ${isLinkedInAgent ? 'LinkedIn' : 'Twitter'}`)
-      
+      logger.info(
+        `[Apply Feedback] Calling Manager to generate ${isLinkedInAgent ? "LinkedIn" : "Twitter"} posts`,
+      )
+      finalPosts = await callManagerGenerateOnboardingPosts(
+        currentCharacter,
+        6,
+        undefined,
+        agent?.id,
+      )
+      logger.info(
+        `[Apply Feedback] Successfully generated ${finalPosts.length} posts for ${isLinkedInAgent ? "LinkedIn" : "Twitter"}`,
+      )
+
       if (finalPosts.length === 0) {
-        logger.error(`[Apply Feedback] No posts generated for ${isLinkedInAgent ? 'LinkedIn' : 'Twitter'} agent`)
+        logger.error(
+          `[Apply Feedback] No posts generated for ${isLinkedInAgent ? "LinkedIn" : "Twitter"} agent`,
+        )
       }
     } catch (error) {
       logger.error(`[Apply Feedback] Failed to generate posts:`, error)
       // Continue with empty array, but log the issue
     }
-    
+
     // Only generate final replies for Twitter agents, not LinkedIn
     if (isLinkedInAgent) {
       logger.info(`[Apply Feedback] Skipping final reply generation for LinkedIn agent`)
     } else {
       try {
         logger.info(`[Apply Feedback] Calling Manager to generate Twitter replies`)
-        finalReplies = await callManagerGenerateOnboardingReplies(currentCharacter, 4, undefined, agent?.id)
-        logger.info(`[Apply Feedback] Successfully generated ${finalReplies.length} replies for Twitter`)
+        finalReplies = await callManagerGenerateOnboardingReplies(
+          currentCharacter,
+          6,
+          undefined,
+          agent?.id,
+        )
+        logger.info(
+          `[Apply Feedback] Successfully generated ${finalReplies.length} replies for Twitter`,
+        )
       } catch (error) {
         logger.error(`[Apply Feedback] Failed to generate replies:`, error)
         // Continue with empty array, but log the issue
@@ -918,10 +968,12 @@ export default async function applyFeedback(
     }
 
     // Update progress after generation
-    await updateProgress('optimization', 0.4)
+    await updateProgress("optimization", 0.4)
 
     // delete old display items for this specific character
-    await db.delete(postFeedbackDisplayTable).where(eq(postFeedbackDisplayTable.characterId, character.id))
+    await db
+      .delete(postFeedbackDisplayTable)
+      .where(eq(postFeedbackDisplayTable.characterId, character.id))
 
     // Process posts and replies separately to avoid type conflicts
     const newPosts = finalPosts.map((post) => ({
@@ -951,7 +1003,9 @@ export default async function applyFeedback(
     if (itemsToInsert.length > 0) {
       try {
         await db.insert(postFeedbackDisplayTable).values(itemsToInsert)
-        logger.info(`[Apply Feedback] Successfully inserted ${newPosts.length} posts and ${newReplies.length} replies into display table`)
+        logger.info(
+          `[Apply Feedback] Successfully inserted ${newPosts.length} posts and ${newReplies.length} replies into display table`,
+        )
       } catch (error) {
         logger.error(`[Apply Feedback] Failed to insert display items:`, error)
         throw error // This is critical, so we should fail if we can't insert
@@ -961,7 +1015,7 @@ export default async function applyFeedback(
     }
 
     // Set optimization progress to 90% to show almost done
-    await updateProgress('optimization', 0.9)
+    await updateProgress("optimization", 0.9)
 
     // Set database to "refining" to indicate still processing
     await db
@@ -977,7 +1031,7 @@ export default async function applyFeedback(
     )
 
     // ONLY set to completed as the absolute final step after everything succeeds
-    await updateProgress('optimization', 1.0)
+    await updateProgress("optimization", 1.0)
     await db
       .update(onboardingTable)
       .set({
@@ -987,13 +1041,13 @@ export default async function applyFeedback(
         refinementCount: user.onboarding.refinementCount + 1,
       })
       .where(eq(onboardingTable.id, user.onboarding.id))
-    
+
     logger.info(`[Apply Feedback] Successfully marked as completed in database`)
 
     return currentCharacter
   } catch (error) {
     logger.error(`[Apply Feedback] Error applying feedback:`, error)
-    
+
     // Update database status to failed on error
     try {
       await db
@@ -1006,7 +1060,7 @@ export default async function applyFeedback(
     } catch (dbError) {
       logger.error(`[Apply Feedback] Failed to update database status:`, dbError)
     }
-    
+
     return null
   }
 }

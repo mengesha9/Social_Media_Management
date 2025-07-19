@@ -525,7 +525,7 @@ function CurationRefinementLoader() {
           <section className="text-center">
             <h1 className="mb-2 text-2xl font-medium">We are currently refining your Persona</h1>
             <p className="text-muted-foreground mb-8 text-sm">
-              This should only take a couple minutes. Your new posts and replies are being generated
+              This should only take a couple minutes. Your new {onboarding.platform === "linkedin" ? "posts" : "posts and replies"} are being generated
               based on your feedback.
             </p>
             <div className="mx-auto flex max-w-lg flex-col gap-2">
