@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { moveUserToFinalOnboardingStep } from "@/mutations/onboarding/moveUserToFinalOnboardingStep"
+import { clearAllOnboardingData } from "@/utils/local-storage"
 import { toast } from "@/utils/toast"
 import { useRouter } from "next/navigation"
 import React, { useState } from "react"
@@ -30,6 +31,7 @@ export default function FeedbackDialogContent({ agentId }: { agentId: string }) 
         title: "Refinement complete",
         description: "You have sucessfully build your agent.",
       })
+      clearAllOnboardingData()
       router.push("/dashboard/overview")
     }
     setIsLoading(false)
@@ -44,13 +46,13 @@ export default function FeedbackDialogContent({ agentId }: { agentId: string }) 
         </DialogDescription>
       </DialogHeader>
       <DialogFooter>
-        <DialogClose asChild>
+        <DialogClose asChild className="cursor-pointer">
           <Button variant="ghost" disabled={isLoading}>
             Cancel
           </Button>
         </DialogClose>
-        <Button hoverArrow loading={isLoading} onClick={handleContinue}>
-          Continue
+        <Button hoverArrow loading={isLoading} onClick={handleContinue} className="text-primary-foreground">
+          Continue to Dashboard
         </Button>
       </DialogFooter>
     </>

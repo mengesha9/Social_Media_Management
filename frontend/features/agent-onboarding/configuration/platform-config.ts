@@ -110,28 +110,28 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         name: { show: true },
         shortDescription: {
           show: true,
-          label: "Professional Summary",
+          label: "In 1-3 sentences, what do you do?",
           placeholder: "Brief professional summary for your LinkedIn presence",
         },
         background: {
           show: true,
-          label: "Professional Background & Experience",
+          label: "Breifly, what is your background?",
           placeholder: "Describe your career journey, key experiences, and professional expertise",
           description: "Detailed overview of your professional experience and career highlights",
         },
         serviceDescription: {
           show: true,
           label: "What specific services, products, or expertise do you offer?",
-          placeholder: "I offer...",
+          placeholder: "Describe your services, products, or expertise",
           description: "Clear description of your professional offerings or areas of expertise",
         },
         location: {
           show: true,
-          placeholder: "San Francisco, CA",
+          placeholder: "New York City",
         },
         industry: {
           show: true,
-          placeholder: "Technology, Finance, Healthcare, Marketing, Consulting",
+          placeholder: "Medical Technology",
           description: "Your primary industry or field of expertise",
         },
         professionalTitle: {

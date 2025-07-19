@@ -776,6 +776,7 @@ export default function AgentTraining() {
                     onValueChange={(value) =>
                       setBehaviorValues((prev) => ({ ...prev, formality: value }))
                     }
+                    previewValues
                     max={100}
                     step={5}
                     className="w-full"
@@ -792,6 +793,7 @@ export default function AgentTraining() {
                     onValueChange={(value) =>
                       setBehaviorValues((prev) => ({ ...prev, creativity: value }))
                     }
+                    previewValues
                     max={100}
                     step={5}
                     className="w-full"
@@ -808,6 +810,7 @@ export default function AgentTraining() {
                     onValueChange={(value) =>
                       setBehaviorValues((prev) => ({ ...prev, humor: value }))
                     }
+                    previewValues
                     max={100}
                     step={5}
                     className="w-full"
@@ -824,6 +827,7 @@ export default function AgentTraining() {
                     onValueChange={(value) =>
                       setBehaviorValues((prev) => ({ ...prev, friendliness: value }))
                     }
+                    previewValues
                     max={100}
                     step={5}
                     className="w-full"
@@ -840,6 +844,7 @@ export default function AgentTraining() {
                     onValueChange={(value) =>
                       setBehaviorValues((prev) => ({ ...prev, educational: value }))
                     }
+                    previewValues
                     max={100}
                     step={5}
                     className="w-full"

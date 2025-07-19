@@ -115,19 +115,6 @@ function CurationFeedbackProvider({
         try {
           const parsedData = fullFeedbackSchema.safeParse(JSON.parse(storedData))
           if (parsedData.success) {
-            // check if we have new values
-            if (postFeedbackDisplay.length > 0) {
-              // check if any of the ids have changed
-              const newIds = postFeedbackDisplay.map((post) => post.id)
-              const oldIds = parsedData.data.map((post) => post.id)
-              const idsChanged = !newIds.every((id, index) => id === oldIds[index])
-              if (idsChanged) {
-                // remove the old values from localstorage
-                localStorage.removeItem(`feedback-form-data-${onboarding.agentId}`)
-                loadFromDb()
-                return
-              }
-            }
             setFullFeedbackState(parsedData.data)
             setDidValuesLoad(true)
           }

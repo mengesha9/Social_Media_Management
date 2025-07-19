@@ -180,7 +180,7 @@ export const researchBasicInformationSchema = z.object({
   name: z.string().min(1, "Name is required").max(100, "Name must be less than 100 characters"),
   shortDescription: z.string().max(400, "Short description must be less than 400 characters"),
 
-  background: z.string().max(400, "Background must be less than 400 characters"),
+  background: z.string().max(400).optional(),
 
   serviceDescription: z.string().max(400, "Service description must be less than 400 characters"),
 

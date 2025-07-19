@@ -20,6 +20,7 @@ import { toast } from "@/utils/toast"
 import ReviewModal from "./review-modal"
 import { useRouter } from "next/navigation"
 import { getPlatformConfig } from "../../configuration/platform-config"
+import HoverArrow from "@/components/custom/hover-arrow"
 import { clearAgentResearchData } from "@/utils/local-storage"
 
 export default function ReviewResearch() {
@@ -105,7 +106,12 @@ export default function ReviewResearch() {
             Back
           </Button>
           <ReviewModal>
-            <Button onClick={handleBeginTraining} loading={isTrainingLoading}>
+            <Button
+              onClick={handleBeginTraining}
+              loading={isTrainingLoading}
+              hoverArrow
+              className="text-primary-foreground"
+            >
               Begin Training
             </Button>
           </ReviewModal>

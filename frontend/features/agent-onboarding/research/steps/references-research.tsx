@@ -80,7 +80,7 @@ export default function ReferencesResearch({
                 </div>
               </TooltipTrigger>
               <TooltipContent>
-                <p>All required fields on all steps must be completed.</p>
+                <p>All required fields must be completed before you can review your agent.</p>
               </TooltipContent>
             </Tooltip>
           )}

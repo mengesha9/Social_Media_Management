@@ -194,7 +194,7 @@ export default function GenerationCheckClient({
           Persona
         </h1>
         <p className="text-muted-foreground mb-8 text-sm">
-          This step may take up to an hour to complete. Feel free to leave this page and come back
+          This step may take up to 10 minutes to complete. Feel free to leave this page and come back
           later.
         </p>
         <Accordion

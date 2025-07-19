@@ -74,7 +74,6 @@ export default function AgentCard({
   const handleResumeBuild = () => {
     const step = getResumeStep(agent)
 
-    // Navigate to the appropriate step with agentId as query parameter
     if (step === "setup") {
       router.push(`/build-agent/${agent.id}/setup`)
     } else if (step === "curation") {
