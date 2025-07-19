@@ -995,7 +995,9 @@ function CurationFeedbackReview() {
                 </div>
               </TooltipTrigger>
               <TooltipContent>
-                <p>You must give feedback to all items before you can continue.</p>
+                <p>
+                  You must give feedback to all content before you can continue.
+                </p>
               </TooltipContent>
             </Tooltip>
           )}

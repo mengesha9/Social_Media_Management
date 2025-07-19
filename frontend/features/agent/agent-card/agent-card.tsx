@@ -26,15 +26,39 @@ import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
 import { checkAgentStartEligibility } from "@/mutations/agent/checkAgentStartEligibility"
 
 // Helper function to determine which onboarding step to resume from
-const getResumeStep = (agent: AgentInfo<{ withCredentials: true; withIsDraft: true }>) => {
-  // If the agent has no character, they need to go through research
-  if (!agent.characterId) {
-    return "setup"
+const getResumeStep = async (agent: AgentInfo<{ withCredentials: true; withIsDraft: true }>) => {
+  // If agent has a character, they can go to curation
+  if (agent.characterId) {
+    return "curation"
   }
 
-  // If the agent has a character, they can go to curation
-  // (we'll skip configuration for now since that route doesn't exist)
-  return "curation"
+  // Check if there's an onboarding record for this agent
+  try {
+    const response = await fetch(`/api/generation/status?agentId=${agent.id}`)
+    if (response.ok) {
+      const data = await response.json()
+
+      // If character generation is pending or in progress, go to progress page
+      if (data.status === "pending" || data.status === "running") {
+        return "progress"
+      }
+
+      // If generation completed or refining, go to curation
+      if (data.status === "completed" || data.status === "refining") {
+        return "curation"
+      }
+
+      // If generation failed, go back to setup
+      if (data.status === "failed") {
+        return "setup"
+      }
+    }
+  } catch (error) {
+    console.log("No onboarding status found, defaulting to setup")
+  }
+
+  // Default: start from setup
+  return "setup"
 }
 
 export default function AgentCard({
@@ -71,12 +95,14 @@ export default function AgentCard({
     window.location.reload()
   }
 
-  const handleResumeBuild = () => {
-    const step = getResumeStep(agent)
+  const handleResumeBuild = async () => {
+    const step = await getResumeStep(agent)
 
     if (step === "setup") {
       router.push(`/build-agent/${agent.id}/setup`)
     } else if (step === "curation") {
+      router.push(`/build-agent/${agent.id}/curation`)
+    } else if (step === "progress") {
       router.push(`/build-agent/${agent.id}/curation`)
     }
   }
