@@ -27,6 +27,16 @@ export async function callManagerGenerateOnboardingPosts(
   agentId?: string,
 ): Promise<GeneratedPost[]> {
   try {
+    logger.info(`[callManager] Generating ${n} onboarding posts for agent ${agentId || 'unknown'}`)
+    logger.debug(`[callManager] Manager URL: ${MANAGER_URL}`)
+    logger.debug(`[callManager] Request payload:`, { 
+      characterFileTopics: characterFile.topics?.slice(0, 3),
+      characterFileAdjectives: characterFile.adjectives?.slice(0, 3),
+      n,
+      typicalPostLength,
+      agentId 
+    })
+    
     const response = await fetch(`${MANAGER_URL}/sigma/onboarding/generate-posts`, {
       method: "POST",
       headers: {
@@ -41,16 +51,26 @@ export async function callManagerGenerateOnboardingPosts(
       }),
     })
 
+    logger.info(`[callManager] Manager API responded with status: ${response.status}`)
+
     if (!response.ok) {
-      throw new Error(`Manager responded with status ${response.status}`)
+      const errorText = await response.text()
+      logger.error(`[callManager] Manager API error response:`, errorText)
+      throw new Error(`Manager responded with status ${response.status}: ${errorText}`)
     }
 
     const data = await response.json()
+    logger.debug(`[callManager] Manager API response data:`, {
+      success: data.success,
+      postsCount: data.posts?.length,
+      error: data.error
+    })
     
     if (!data.success) {
       throw new Error(data.error || "Manager post generation failed")
     }
 
+    logger.info(`[callManager] Successfully received ${data.posts?.length || 0} posts from Manager`)
     return data.posts
   } catch (error) {
     logger.error("Error calling Manager for onboarding post generation:", error)

@@ -110,6 +110,9 @@ func main() {
 	elizaAuth.HandleFunc("/sigma/onboarding/generate-posts", elizaHandler.GenerateOnboardingPosts).Methods("POST")
 	elizaAuth.HandleFunc("/sigma/onboarding/generate-replies", elizaHandler.GenerateOnboardingReplies).Methods("POST")
 	
+	// LinkedIn scraping route (internal service call)
+	elizaAuth.HandleFunc("/sigma/scrape/linkedin/start", elizaHandler.StartLinkedInScraping).Methods("POST")
+	
 	userAuth.HandleFunc("/sigma/onboarding/process-feedback", elizaHandler.ProcessOnboardingFeedback).Methods("POST")
 
 	userAuth.HandleFunc("/delta/create", characterHandler.CreateCharacter).Methods("POST")

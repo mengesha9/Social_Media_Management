@@ -1,13 +1,12 @@
 import logger from "@squib/logger"
-import { startGettingLinkedinProfile, startGettingLinkedinPosts } from "../../../../../sigma-engine/src/platforms/linkedin/utils"
 
 // LOG ON MODULE LOAD TO IDENTIFY WHICH VERSION IS BEING USED
 logger.info("[BrightData LinkedIn] LinkedIn scraper module loaded")
 
 /**
  * BRIGHTDATA ONLY - LinkedIn Profile and Posts Scraper
- * This function exclusively uses BrightData API for LinkedIn scraping
- * NO RAPID API FUNCTIONALITY - COMPLETELY REMOVED
+ * This function exclusively uses BrightData API for LinkedIn scraping via agent-api
+ * NO DIRECT SIGMA-ENGINE IMPORTS - ALL CALLS GO THROUGH AGENT-API
  */
 export default async function scrapeLinkedIn(linkedinUrl: string) {
   logger.info(`[BrightData LinkedIn] Starting LinkedIn scraping for: ${linkedinUrl}`)
@@ -18,48 +17,51 @@ export default async function scrapeLinkedIn(linkedinUrl: string) {
       throw new Error("Invalid LinkedIn URL - must contain 'linkedin.com'")
     }
 
-    logger.info(`[BrightData LinkedIn] Initiating BrightData scraping jobs for: ${linkedinUrl}`)
-    
-    // BRIGHTDATA ONLY - Start both profile and posts scraping
-    const [profileResult, postsResult] = await Promise.allSettled([
-      startGettingLinkedinProfile(linkedinUrl),
-      startGettingLinkedinPosts([linkedinUrl])
-    ])
+    const agentApiUrl = process.env.AGENT_API_URL || 'http://localhost:8080'
+    const sigmaSecret = process.env.SIGMA_SECRET
 
-    // Check profile scraping result
-    if (profileResult.status === 'rejected') {
-      logger.error(`[BrightData LinkedIn] Profile scraping failed:`, profileResult.reason)
-      throw new Error(`Profile scraping failed: ${profileResult.reason}`)
+    if (!sigmaSecret) {
+      throw new Error("SIGMA_SECRET environment variable is required")
     }
 
-    // Check posts scraping result
-    if (postsResult.status === 'rejected') {
-      logger.error(`[BrightData LinkedIn] Posts scraping failed:`, postsResult.reason)
-      throw new Error(`Posts scraping failed: ${postsResult.reason}`)
+    logger.info(`[BrightData LinkedIn] Making request to agent-api: ${agentApiUrl}`)
+
+    // Make request to agent-api which will call sigma-engine
+    const response = await fetch(`${agentApiUrl}/sigma/scrape/linkedin/start`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${sigmaSecret}`,
+      },
+      body: JSON.stringify({
+        linkedinUrl: linkedinUrl,
+      }),
+    })
+
+    if (!response.ok) {
+      const errorBody = await response.text()
+      logger.error(`[BrightData LinkedIn] Agent API error:`, {
+        status: response.status,
+        statusText: response.statusText,
+        body: errorBody,
+        linkedinUrl,
+      })
+      throw new Error(`Agent API error ${response.status}: ${errorBody}`)
     }
 
-    logger.info(`[BrightData LinkedIn] Successfully initiated BrightData scraping jobs:`, {
-      profileUrl: linkedinUrl,
-      profileJob: profileResult.value,
-      postsJob: postsResult.value,
+    const responseData = await response.json()
+    logger.info(`[BrightData LinkedIn] Successfully initiated scraping via agent-api:`, {
+      linkedinUrl,
+      responseData,
     })
 
     return {
-      data: {
-        status: "brightdata_initiated",
-        message: "BrightData LinkedIn scraping jobs initiated successfully. Data will be available via webhooks.",
-        profileJobId: profileResult.value?.snapshotId || null,
-        postsJobId: postsResult.value?.snapshotId || null,
-        profileUrl: linkedinUrl,
-        initiatedAt: new Date().toISOString(),
-        scraper: "brightdata", // Explicitly mark as BrightData
-      },
+      data: responseData,
       error: null,
     }
   } catch (error) {
-    logger.error(`[BrightData LinkedIn] FAILED to initiate BrightData scraping for ${linkedinUrl}:`, error)
+    logger.error(`[BrightData LinkedIn] FAILED to initiate scraping for ${linkedinUrl}:`, error)
     
-    // Return error without any fallback to rapid API
     return {
       data: null,
       error: `BrightData LinkedIn scraping failed: ${error instanceof Error ? error.message : 'Unknown error'}`,

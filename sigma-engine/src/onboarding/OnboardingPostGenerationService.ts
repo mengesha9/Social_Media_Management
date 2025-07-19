@@ -114,6 +114,8 @@ export class OnboardingPostGenerationService {
       // Save posts as memories if agentId is provided (per memories.md spec)
       if (agentId && agentId.trim() !== "") {
         await this.savePostsAsMemories(allPosts, agentId)
+        // Also save posts to display table for frontend refinement page
+        await this.savePostsToDisplayTable(allPosts, agentId)
       } else {
         logger.info(`Skipping memory storage - no agentId provided (test generation)`)
       }
@@ -261,7 +263,7 @@ Respond in JSON format:
             source: "onboarding_generation",
             generationType: "post",
             actionType: "post",
-            platform: "twitter",
+            platform: platform, // Use dynamic platform instead of hardcoded "twitter"
             phase: "onboarding",
 
             // Content analysis metadata
@@ -319,6 +321,54 @@ Respond in JSON format:
     } catch (error) {
       logger.error("Error saving posts as memories:", error)
       // Don't throw - memory saving shouldn't fail the generation process
+    }
+  }
+
+  /**
+   * Save posts to postFeedbackDisplayTable for frontend display
+   */
+  private async savePostsToDisplayTable(posts: GeneratedPost[], agentId: string): Promise<void> {
+    try {
+      logger.info(`Saving ${posts.length} posts to postFeedbackDisplayTable for frontend display`)
+
+      // Get agent data to retrieve userId and characterId
+      const agentData = await db.query.agentsTable.findFirst({
+        where: eq(agentsTable.id, agentId),
+      })
+
+      if (!agentData) {
+        logger.error(`Agent not found for ID: ${agentId}`)
+        return
+      }
+
+      if (!agentData.characterId) {
+        logger.error(`No characterId found for agent: ${agentId}`)
+        return
+      }
+
+      // Delete existing display posts for this character (clean slate for refinement)
+      const { postFeedbackDisplayTable } = await import("@squib/db")
+      await db.delete(postFeedbackDisplayTable).where(eq(postFeedbackDisplayTable.characterId, agentData.characterId))
+
+      // Prepare posts for insertion
+      const postsToInsert = posts.map((post) => ({
+        userId: agentData.userId!,
+        characterId: agentData.characterId!,
+        type: "post" as const,
+        replyingTo: null,
+        post: post.post,
+        thought: post.thought,
+        selectedAdjective: post.selectedAdjective,
+        topic: post.selectedTopic,
+      }))
+
+      // Insert new posts
+      await db.insert(postFeedbackDisplayTable).values(postsToInsert)
+
+      logger.info(`Successfully saved ${posts.length} posts to postFeedbackDisplayTable`)
+    } catch (error) {
+      logger.error("Error saving posts to display table:", error)
+      throw error
     }
   }
 }

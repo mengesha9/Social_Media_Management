@@ -56,13 +56,14 @@ export default async function scrapeUsersData(
     if (!linkedinData || linkedinError) {
       progressObject.scrapingLinkedIn.data[1].error = linkedinError
       logger.error(`[scrapeUsersData] LinkedIn scraping failed: ${linkedinError}`)
+      // Set explicit failure indicator - this will prevent mock data fallback
+      linkedinResults = { scrapingFailed: true, error: linkedinError }
     } else {
-      // BrightData scraping has been initiated
+      // BrightData scraping has been initiated successfully
       logger.info(`[scrapeUsersData] BrightData LinkedIn scraping initiated:`, linkedinData)
       
-      // For character generation, we'll skip LinkedIn data since it's async
-      // The training will handle the LinkedIn data when webhooks arrive
-      linkedinResults = null
+      // Set explicit pending indicator - this will allow mock data fallback for development
+      linkedinResults = { scrapingInitiated: true, data: linkedinData }
     }
     await updateDbProgress(progressObject, onboardingId)
   }

@@ -490,6 +490,83 @@ app.post("/agents/restart/:id", async (req, res) => {
   }
 })
 
+// LinkedIn scraping endpoint
+app.post("/scrape/linkedin/start", async (req, res) => {
+  try {
+    const { linkedinUrl } = req.body
+
+    if (!linkedinUrl) {
+      return res.status(400).json({
+        success: false,
+        error: "LinkedIn URL is required",
+      })
+    }
+
+    logger.info(`Starting LinkedIn scraping for URL: ${linkedinUrl}`)
+
+    // Import LinkedIn scraping functions
+    const { startGettingLinkedinProfile, startGettingLinkedinPosts } = await import("./platforms/linkedin/utils")
+
+    // Start both profile and posts scraping
+    const [profileResult, postsResult] = await Promise.allSettled([
+      startGettingLinkedinProfile(linkedinUrl),
+      startGettingLinkedinPosts([linkedinUrl])
+    ])
+
+    // Check results
+    if (profileResult.status === 'rejected' && postsResult.status === 'rejected') {
+      logger.error(`Failed to start both LinkedIn scraping jobs for ${linkedinUrl}:`, {
+        profileError: profileResult.reason,
+        postsError: postsResult.reason,
+      })
+      return res.status(500).json({
+        success: false,
+        error: "Failed to start LinkedIn scraping jobs",
+        details: {
+          profileError: profileResult.reason?.message || "Unknown error",
+          postsError: postsResult.reason?.message || "Unknown error",
+        }
+      })
+    }
+
+    const response = {
+      success: true,
+      status: "brightdata_initiated",
+      message: "BrightData LinkedIn scraping jobs initiated successfully. Data will be available via webhooks.",
+      results: {
+        profile: profileResult.status === 'fulfilled' ? {
+          success: true,
+          snapshotId: profileResult.value?.snapshotId
+        } : {
+          success: false,
+          error: profileResult.reason?.message || "Unknown error"
+        },
+        posts: postsResult.status === 'fulfilled' ? {
+          success: true,
+          snapshotId: postsResult.value?.snapshotId
+        } : {
+          success: false,
+          error: postsResult.reason?.message || "Unknown error"
+        }
+      },
+      profileUrl: linkedinUrl,
+      initiatedAt: new Date().toISOString(),
+      scraper: "brightdata",
+    }
+
+    logger.info(`LinkedIn scraping initiated:`, response)
+
+    res.json(response)
+  } catch (error) {
+    logger.error(`Failed to start LinkedIn scraping:`, error)
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
 // Training endpoint for character refinement (platform-agnostic)
 app.post("/train/loop", async (req, res) => {
   try {
@@ -983,6 +1060,52 @@ app.post("/onboarding/process-feedback", async (req, res) => {
       characterId,
     )
 
+    // After processing feedback successfully, generate display posts
+    if (result.success && characterId) {
+      try {
+        logger.info(`[Sigma Engine] Generating 6 display posts after feedback processing for agent ${agentId}`)
+        
+        // Get character file directly from database (agent doesn't need to be running)
+        const { db, eq, charactersTable } = await import("@squib/db")
+        const character = await db.query.charactersTable.findFirst({
+          where: eq(charactersTable.id, characterId),
+        })
+        
+        if (character) {
+          // Convert database character to CharacterFile format
+          const characterFile = {
+            system: character.system || "",
+            bio: character.bio || [],
+            lore: character.lore || [],
+            adjectives: character.adjectives || [],
+            knowledge: character.knowledge || [],
+            postExamples: character.postExamples || [],
+            topics: character.topics || [],
+            messageExamples: character.messageExamples || [],
+            style: character.style || { all: [], chat: [], post: [] },
+          }
+          
+          const { OnboardingPostGenerationService } = await import("./onboarding/OnboardingPostGenerationService")
+          const postGenerationService = new OnboardingPostGenerationService()
+          
+          // Generate 6 posts that will be saved as memories and to postFeedbackDisplayTable
+          const postsResult = await postGenerationService.generatePosts(
+            characterFile,
+            6,
+            undefined,
+            agentId,
+          )
+          
+          logger.info(`[Sigma Engine] Successfully generated ${postsResult.length} display posts after feedback processing`)
+        } else {
+          logger.error(`[Sigma Engine] Could not find character ${characterId} in database`)
+        }
+      } catch (error) {
+        logger.error(`[Sigma Engine] Failed to generate display posts after feedback processing:`, error)
+        // Don't fail the whole request if post generation fails
+      }
+    }
+
     res.json({
       success: result.success,
       memoriesProcessed: result.memoriesProcessed,
@@ -1412,6 +1535,82 @@ app.post("/onboarding/process-feedback", async (req, res) => {
       feedbackItems,
       characterId,
     )
+
+    // DEBUG: Log the exact conditions for the Express API call
+    logger.info(`[Sigma Engine] DEBUG: Checking Express API call conditions`, {
+      resultSuccess: result.success,
+      characterId: characterId,
+      shouldCallExpress: result.success && characterId,
+      agentId,
+    })
+
+    // CRITICAL FIX: After processing feedback in Sigma Engine, call Express API to generate display posts
+    if (result.success && characterId) {
+      logger.info(`[Sigma Engine] ✅ Conditions met - calling Express API for agent ${agentId} with character ${characterId}`)
+      
+      try {
+        const expressApiUrl = process.env.EXPRESS_API_URL || 'http://localhost:8081'
+        const expressSecret = process.env.EXPRESS_SECRET || ''
+        
+        logger.info(`[Sigma Engine] Making request to ${expressApiUrl}/character/apply-feedback`)
+        logger.info(`[Sigma Engine] Express secret present: ${expressSecret ? 'YES' : 'NO'}`)
+        
+        const requestBody = {
+          agentId,
+          characterId,
+          feedbackItems,
+        }
+        
+        logger.info(`[Sigma Engine] Request body:`, {
+          agentId: requestBody.agentId,
+          characterId: requestBody.characterId,
+          feedbackItemsCount: requestBody.feedbackItems?.length || 0,
+        })
+
+        const response = await fetch(`${expressApiUrl}/character/apply-feedback`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Express-Secret': expressSecret,
+          },
+          body: JSON.stringify(requestBody),
+        })
+
+        logger.info(`[Sigma Engine] Express API response status: ${response.status}`)
+
+        if (response.ok) {
+          const expressResult = await response.json()
+          logger.info(`[Sigma Engine] ✅ Express API successfully generated display posts`, {
+            agentId,
+            characterId,
+            success: expressResult.success,
+            message: expressResult.message,
+          })
+        } else {
+          const errorText = await response.text()
+          logger.error(`[Sigma Engine] ❌ Express API failed to generate display posts: ${response.status}`, {
+            agentId,
+            characterId,
+            errorText: errorText.substring(0, 500), // Limit error text length
+          })
+        }
+      } catch (expressError) {
+        logger.error(`[Sigma Engine] ❌ Exception calling Express API for display post generation:`, {
+          agentId,
+          characterId,
+          error: expressError instanceof Error ? expressError.message : String(expressError),
+          stack: expressError instanceof Error ? expressError.stack : undefined,
+        })
+        // Don't fail the main response if Express API call fails
+      }
+    } else {
+      logger.warn(`[Sigma Engine] ❌ Skipping Express API call`, {
+        agentId,
+        characterId,
+        resultSuccess: result.success,
+        reason: !result.success ? 'Feedback processing failed' : 'No characterId provided',
+      })
+    }
 
     res.json({
       success: result.success,

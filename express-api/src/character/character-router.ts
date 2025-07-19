@@ -5,6 +5,9 @@ import createClient from "../utils/createClient"
 import generateCharacterFile from "./NEW_generation/generateCharacterFile"
 import generateMBTI from "./brigs/generateMBTI"
 import applyOverallFeedback from "./feedback/applyOverallFeedback"
+import applyFeedback from "./feedback/applyFeedback"
+import logger from "@squib/logger"
+import { agentFeedbackTable } from "@squib/db"
 
 const router = Router()
 
@@ -138,6 +141,8 @@ router.post("/submit-overall-feedback", async (req, res) => {
 
   return res.status(200).json({ message: "Overall feedback submitted" })
 })
+
+
 
 router.post("/validate-ownership", async (req, res) => {
   const { userId, agentId } = req.body

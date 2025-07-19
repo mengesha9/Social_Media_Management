@@ -766,16 +766,40 @@ export default async function generateCharacterFile(
   const totalTweets = Array.isArray(twitterResults)
     ? twitterResults.flatMap((userResult: any) => userResult.selectedTweets).length
     : 0
-  const totalLinkedInPosts = Array.isArray(linkedinResults)
-    ? linkedinResults.flatMap((userResult: any) => userResult.selectedPosts).length
-    : 0
+  
+  // Handle different linkedinResults structures  
+  let totalLinkedInPosts = 0
+  if (Array.isArray(linkedinResults)) {
+    // Scraped LinkedIn data (from webhooks)
+    totalLinkedInPosts = linkedinResults.flatMap((userResult: any) => userResult.selectedPosts).length
+  } else if (linkedinResults && (linkedinResults.scrapingInitiated || linkedinResults.scrapingFailed)) {
+    // LinkedIn scraping was attempted (initiated or failed), no posts available yet
+    totalLinkedInPosts = 0
+  }
 
   console.log(
     `[Generate Character File] Twitter users: ${Array.isArray(twitterResults) ? twitterResults.length : 0}, Total tweets: ${totalTweets}`,
   )
-  console.log(
-    `[Generate Character File] LinkedIn data: ${Array.isArray(linkedinResults) ? linkedinResults.length : 0}, Total posts: ${totalLinkedInPosts}`,
-  )
+  
+  // Better logging for LinkedIn status
+  if (Array.isArray(linkedinResults)) {
+    console.log(
+      `[Generate Character File] LinkedIn data: ${linkedinResults.length} results, Total posts: ${totalLinkedInPosts}`,
+    )
+  } else if (linkedinResults && linkedinResults.scrapingInitiated) {
+    console.log(
+      `[Generate Character File] LinkedIn scraping: Successfully initiated, waiting for webhook results`,
+    )
+  } else if (linkedinResults && linkedinResults.scrapingFailed) {
+    console.log(
+      `[Generate Character File] LinkedIn scraping: Failed to initiate - ${linkedinResults.error}`,
+    )
+  } else {
+    console.log(
+      `[Generate Character File] LinkedIn data: No scraping attempted or no data available`,
+    )
+  }
+  
   console.log(
     `[Generate Character File] Platform priority: LinkedIn (${totalLinkedInPosts} posts) vs Twitter (${totalTweets} tweets)`,
   )
@@ -815,10 +839,10 @@ export default async function generateCharacterFile(
       `[Generate Character File] Selected Twitter for training (${totalTweets} tweets ≥ 5, LinkedIn: ${totalLinkedInPosts} posts)`,
     )
   } 
-  // Check if LinkedIn scraping is pending (was initiated but no results yet)
-  else if (user.onboarding.linkedinUrl && linkedinResults === null) {
+  // Check if LinkedIn scraping was initiated successfully but results are pending
+  else if (user.onboarding.linkedinUrl && linkedinResults && linkedinResults.scrapingInitiated) {
     console.log(
-      `[Generate Character File] LinkedIn scraping initiated for ${user.onboarding.linkedinUrl}. Using mock data for development.`
+      `[Generate Character File] LinkedIn scraping initiated successfully for ${user.onboarding.linkedinUrl}. Using mock data for development while waiting for webhook results.`
     )
     
     // For development, create mock LinkedIn data using the proper types
@@ -860,6 +884,14 @@ export default async function generateCharacterFile(
     }]
     
     console.log(`[Generate Character File] Created mock LinkedIn data with ${mockLinkedInPosts.length} posts for development`)
+  }
+  // Check if LinkedIn scraping failed - log error and don't use mock data
+  else if (user.onboarding.linkedinUrl && linkedinResults && linkedinResults.scrapingFailed) {
+    console.error(
+      `[Generate Character File] LinkedIn scraping failed for ${user.onboarding.linkedinUrl}: ${linkedinResults.error}. Will not use mock data.`
+    )
+    // Reset linkedinResults to proceed with other fallbacks
+    linkedinResults = null
   }
   // Fallback to LinkedIn form data if it's a LinkedIn onboarding but no scraped data
   else if (isLinkedInOnboarding(user)) {

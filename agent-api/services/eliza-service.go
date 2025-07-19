@@ -670,6 +670,46 @@ func (s *ElizaService) HandleLinkedInWebhook(body []byte, path string) error {
 	return nil
 }
 
+func (s *ElizaService) StartLinkedInScraping(linkedinUrl string) ([]byte, error) {
+	// Create request body
+	requestBody := map[string]interface{}{
+		"linkedinUrl": linkedinUrl,
+	}
+
+	body, err := json.Marshal(requestBody)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal request body: %v", err)
+	}
+
+	// Make request to sigma engine
+	url := fmt.Sprintf("%s/scrape/linkedin/start", s.elizaApiUrl)
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %v", err)
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, fmt.Errorf("failed to send request to sigma engine: %v", err)
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read response body: %v", err)
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
 func (s *ElizaService) StartDirectChat(agentID string, userID string) ([]byte, error) {
 	url := fmt.Sprintf("%s/direct/start/%s", s.elizaApiUrl, agentID)
 	request, err := http.NewRequest("POST", url, nil)

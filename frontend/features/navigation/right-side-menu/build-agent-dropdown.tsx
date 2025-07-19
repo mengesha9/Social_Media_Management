@@ -112,13 +112,11 @@ async function BuildAgentDropdownInner() {
 const EmailNotVerifiedBuild = () => {
   return (
     <Tooltip>
-      <TooltipTrigger>
-        <div>
-          <Button disabled className="w-full">
-            Build new Agent
-            <ChevronDownIcon className="h-4 w-4" />
-          </Button>
-        </div>
+      <TooltipTrigger asChild>
+        <Button disabled className="w-full">
+          Build new Agent
+          <ChevronDownIcon className="h-4 w-4" />
+        </Button>
       </TooltipTrigger>
       <TooltipContent>
         <p>Please verify your email to build an agent</p>
@@ -147,13 +145,11 @@ const AgentLimitReached = ({
 }) => {
   return (
     <Tooltip>
-      <TooltipTrigger>
-        <div>
-          <Button disabled className="w-full" variant="outline">
-            <AlertCircle className="mr-1 h-4 w-4 text-orange-500" />
-            Agent Limit Reached ({currentCount}/{limit})
-          </Button>
-        </div>
+      <TooltipTrigger asChild>
+        <Button disabled className="w-full" variant="outline">
+          <AlertCircle className="mr-1 h-4 w-4 text-orange-500" />
+          Agent Limit Reached ({currentCount}/{limit})
+        </Button>
       </TooltipTrigger>
       <TooltipContent className="max-w-xs">
         <p>{message}</p>
