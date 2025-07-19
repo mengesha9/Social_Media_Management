@@ -88,7 +88,7 @@ export default function AgentCard({
 
   return (
     <div
-      className={`bg-background-elevated flex flex-col rounded-md border p-3.5 xl:p-4 ${agent.isDraft ? "border-dashed opacity-60 grayscale" : ""}`}
+      className={`bg-background-elevated flex flex-col rounded-md border p-3.5 xl:p-4 ${agent.isDraft ? "border-primary-border/50 border-3 border-dashed" : ""}`}
     >
       <div className="flex flex-row items-start justify-between">
         <div className="flex flex-col gap-1.5 xl:gap-2">
@@ -103,7 +103,7 @@ export default function AgentCard({
           <div className="flex flex-col items-start gap-1.5 xl:gap-2">
             <h3 className="animate-fade-in text-xl font-medium xl:text-2xl">{agent.name}</h3>
             {agent.isDraft ? (
-              <span className="text-muted-foreground text-xs bg-destructive-background border-destructive-border flex items-center gap-1 rounded-sm border px-1.25 py-0.5 md:rounded-md xl:px-1.75 xl:py-0.75">
+              <span className="text-muted-foreground bg-destructive-background border-destructive-border flex items-center gap-1 rounded-sm border px-1.25 py-0.5 text-xs md:rounded-md xl:px-1.75 xl:py-0.75">
                 Draft
               </span>
             ) : (
@@ -145,7 +145,11 @@ export default function AgentCard({
       </div>
       <div className="mt-8 grid grid-cols-1 gap-2 xl:grid-cols-2">
         {agent.isDraft ? (
-          <Button variant="outline" onClick={handleResumeBuild}>
+          <Button
+            variant="outline"
+            onClick={handleResumeBuild}
+            className="bg-primary-background hover:bg-muted"
+          >
             Resume Building <EditIcon className="h-4 w-4" />
           </Button>
         ) : (
