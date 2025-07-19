@@ -117,7 +117,7 @@ export const CONFIG = {
     parallelGenerations: 3,
     
     // Request timeout settings
-    requestTimeoutMs: 300000, // 5 minutes maximum per request
+    requestTimeoutMs: 600000, // 10 minutes maximum per request
   },
 
   // Character evolution settings

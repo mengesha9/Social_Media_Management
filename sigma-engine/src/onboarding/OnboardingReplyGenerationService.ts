@@ -418,6 +418,7 @@ Your response should ONLY contain the XML block.`
         thought: reply.thought,
         selectedAdjective: reply.selectedAdjective,
         topic: reply.selectedTopic,
+        agentId: agentId,
       }))
 
       // Insert new replies

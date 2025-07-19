@@ -1,0 +1,2 @@
+ALTER TABLE "temp_post_feedback_display" ADD COLUMN "agent_id" uuid NOT NULL;--> statement-breakpoint
+ALTER TABLE "temp_post_feedback_display" ADD CONSTRAINT "temp_post_feedback_display_agent_id_agents_id_fk" FOREIGN KEY ("agent_id") REFERENCES "agents"."agents"("id") ON DELETE cascade ON UPDATE no action;

@@ -271,38 +271,44 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
   const loadPostsAndReplies = useCallback(
     async (forceRefresh = false) => {
       if (postFeedbackDisplay && !forceRefresh) {
-        console.log('[Curation] Skipping load - already have posts and not forcing refresh')
+        console.log("[Curation] Skipping load - already have posts and not forcing refresh")
+        return
+      }
+
+      // Validate required data
+      if (!onboarding?.agentId) {
+        console.error("[Curation] Missing agentId")
+        setPostFeedbackDisplay([])
+        setIsLoadingPosts(false)
         return
       }
 
       setIsLoadingPosts(true)
       try {
         if (onboarding?.platform === "linkedin") {
-          const posts = await fetchOnboardingPostsAndOrReplies("post", onboarding?.characterId || undefined)
-          
-          // Transform the data structure to match postFeedbackDisplayTable format
-          const transformedPosts = Object.values(posts.data || {})
-            .flat()
-            .map((item) => ({
-              id: item.id,
-              userId: user.id,
-              characterId: onboarding?.characterId || "",
-              type: "post" as const,
-              replyingTo: null,
-              post: item.post,
-              thought: item.thought,
-              selectedAdjective: item.selectedAdjective,
-              topic: item.topic,
-              createdAt: new Date(),
-            }))
-            console.log(`[Curation] Transformed posts:`, transformedPosts)
-            setPostFeedbackDisplay(transformedPosts)
+          const posts = await fetchOnboardingPostsAndOrReplies("post", onboarding.agentId)
+
+          if (posts.error) {
+            console.error("[Curation] Error fetching posts:", posts.error)
+            setPostFeedbackDisplay([])
+            return
+          }
+
+          // For LinkedIn, the posts should already be in the correct format from the database
+          console.log(`[Curation] Loaded posts:`, posts.data)
+          setPostFeedbackDisplay(posts.data || [])
         } else {
           // Twitter's flow
-          const postsAndReplies = await fetchOnboardingPostsAndOrReplies("all", onboarding?.characterId || undefined)
-          console.log(`[Curation] Transformed posts and replies:`, postsAndReplies)
+          const postsAndReplies = await fetchOnboardingPostsAndOrReplies("all", onboarding.agentId)
+          console.log(`[Curation] Loaded posts and replies:`, postsAndReplies)
 
-          setPostFeedbackDisplay(postsAndReplies.data)
+          if (postsAndReplies.error) {
+            console.error("[Curation] Error fetching posts and replies:", postsAndReplies.error)
+            setPostFeedbackDisplay([])
+            return
+          }
+
+          setPostFeedbackDisplay(postsAndReplies.data || [])
         }
       } catch (error) {
         console.error("Error loading posts and replies:", error)
@@ -311,7 +317,7 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
         setIsLoadingPosts(false)
       }
     },
-    [postFeedbackDisplay, onboarding?.characterId, onboarding?.platform, user.id],
+    [postFeedbackDisplay, onboarding?.agentId, onboarding?.platform, user.id],
   )
 
   // Refresh function that can be called from context
@@ -327,7 +333,12 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
       return
     }
 
-    loadPostsAndReplies()
+    // Add a small delay to ensure database has been committed
+    const timer = setTimeout(() => {
+      loadPostsAndReplies()
+    }, 1000)
+
+    return () => clearTimeout(timer)
   }, [onboarding?.generationStatus, user.id, onboarding?.characterId, loadPostsAndReplies])
 
   // If generation is not completed, show the generation check
@@ -342,6 +353,28 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
         <div className="text-center">
           <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-gray-900"></div>
           <p className="text-muted-foreground">Loading your content...</p>
+        </div>
+      </div>
+    )
+  }
+
+  // Show message if no posts were found
+  if (postFeedbackDisplay.length === 0) {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="max-w-md text-center">
+          <h2 className="mb-2 text-xl font-semibold">No content found</h2>
+          <p className="text-muted-foreground mb-4">
+            We couldn't find any generated{" "}
+            {onboarding?.platform === "linkedin" ? "posts" : "posts or replies"} for your agent.
+            This might be because the generation process is still completing.
+          </p>
+          <button
+            onClick={() => loadPostsAndReplies(true)}
+            className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-md px-4 py-2"
+          >
+            Try again
+          </button>
         </div>
       </div>
     )
@@ -472,8 +505,9 @@ function CurationRefinementLoader() {
           <section className="text-center">
             <h1 className="mb-2 text-2xl font-medium">We are currently refining your Persona</h1>
             <p className="text-muted-foreground mb-8 text-sm">
-              This should only take a couple minutes. Your new {onboarding.platform === "linkedin" ? "posts" : "posts and replies"} are being generated
-              based on your feedback.
+              This should only take a couple minutes. Your new{" "}
+              {onboarding.platform === "linkedin" ? "posts" : "posts and replies"} are being
+              generated based on your feedback.
             </p>
             <div className="mx-auto flex max-w-lg flex-col gap-2">
               <RefinementItem
@@ -486,7 +520,11 @@ function CurationRefinementLoader() {
                 progress={generationProgress}
                 isRunning={true}
                 isDone={false}
-                text={onboarding.platform === "linkedin" ? "Generating new posts..." : "Generating new posts and replies..."}
+                text={
+                  onboarding.platform === "linkedin"
+                    ? "Generating new posts..."
+                    : "Generating new posts and replies..."
+                }
               />
               <RefinementItem
                 progress={0}
@@ -906,20 +944,21 @@ function CurationFeedbackReview() {
       setIsRefining(false)
     } else {
       // Wait a moment for the backend to complete the generation and storage
-              setTimeout(() => {
-          console.log('[Curation] Refreshing posts after refinement...')
-          // Clear localStorage to ensure new posts are displayed
-          localStorage.removeItem(`feedback-form-data-${onboarding.agentId}`)
-          refreshPostsAndReplies()
-          setIsRefining(false)
-          toast({
-            title: "Success",
-            description: onboarding.platform === "linkedin" 
+      setTimeout(() => {
+        console.log("[Curation] Refreshing posts after refinement...")
+        // Clear localStorage to ensure new posts are displayed
+        localStorage.removeItem(`feedback-form-data-${onboarding.agentId}`)
+        refreshPostsAndReplies()
+        setIsRefining(false)
+        toast({
+          title: "Success",
+          description:
+            onboarding.platform === "linkedin"
               ? "Feedback refinement completed! New posts have been generated."
               : "Feedback refinement completed! New posts and replies have been generated.",
-            variant: "success",
-          })
-        }, 15000) // Wait 15 seconds for the backend to finish completely
+          variant: "success",
+        })
+      }, 15000) // Wait 15 seconds for the backend to finish completely
     }
   }
 

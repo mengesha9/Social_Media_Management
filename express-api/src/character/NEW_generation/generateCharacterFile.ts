@@ -728,6 +728,7 @@ export default async function generateCharacterFile(
       thought: item.thought,
       selectedAdjective: item.selectedAdjective,
       topic: item.selectedTopic,
+      agentId: agentId,
     })),
   )
 
@@ -751,6 +752,7 @@ export default async function generateCharacterFile(
           thought: item.thought,
           selectedAdjective: item.selectedAdjective,
           topic: item.selectedTopic,
+          agentId: agentId,
         }),
       ),
     )

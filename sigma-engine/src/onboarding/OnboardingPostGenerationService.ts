@@ -312,6 +312,7 @@ Respond in JSON format:
         thought: post.thought,
         selectedAdjective: post.selectedAdjective,
         topic: post.selectedTopic,
+        agentId: agentId,
       }))
 
       // Insert new posts

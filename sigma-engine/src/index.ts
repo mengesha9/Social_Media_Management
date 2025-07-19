@@ -1178,7 +1178,10 @@ app.post("/onboarding/process-feedback", async (req, res) => {
       await postGenerationService.savePostsAsMemories(postsResult, agentId)
       await postGenerationService.savePostsToDisplayTable(postsResult, agentId)
     } catch (error) {
-      logger.error("Error saving posts as memories or updating temp_post_feedback_display table:", error)
+      logger.error(
+        "Error saving posts as memories or updating temp_post_feedback_display table:",
+        error,
+      )
     }
 
     logger.info(
@@ -1209,7 +1212,10 @@ app.post("/onboarding/process-feedback", async (req, res) => {
           `Successfully generated ${repliesResult.length} replies, saved as memories and updated post_feedback_display table`,
         )
       } catch (error) {
-        logger.error("Error saving replies as memories or updating post_feedback_display table:", error)
+        logger.error(
+          "Error saving replies as memories or updating post_feedback_display table:",
+          error,
+        )
       }
     }
 
