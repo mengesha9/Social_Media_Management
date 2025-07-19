@@ -270,8 +270,6 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
   // Function to load posts and replies
   const loadPostsAndReplies = useCallback(
     async (forceRefresh = false) => {
-      console.log(`[Curation] loadPostsAndReplies called - forceRefresh: ${forceRefresh}, characterId: ${onboarding?.characterId}`)
-      
       if (postFeedbackDisplay && !forceRefresh) {
         console.log('[Curation] Skipping load - already have posts and not forcing refresh')
         return
@@ -368,8 +366,7 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
 
   // Refresh function that can be called from context
   const refreshPostsAndReplies = () => {
-    console.log('[Curation] refreshPostsAndReplies called - clearing existing posts and forcing refresh')
-    setPostFeedbackDisplay(null) // Clear existing posts to force reload
+    setPostFeedbackDisplay(null)
     loadPostsAndReplies(true)
   }
 
@@ -476,8 +473,8 @@ function CurationRefinementLoader() {
           return currentProgress
         }
 
-        // Random increment between 3-8%
-        const increment = (Math.random() * 5 + 3) / 100 // 3-8% as decimal
+        // Random increment between 1-5%
+        const increment = (Math.random() * 4 + 1) / 100 // 1-5% as decimal
         const newProgress = Math.min(currentProgress + increment, 0.88)
         return newProgress
       })

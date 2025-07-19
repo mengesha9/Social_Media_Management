@@ -39,34 +39,6 @@ function getRandomElement<T>(array: T[]): T {
   return array[Math.floor(Math.random() * array.length)]
 }
 
-// Generate random post scenarios for the character to reply to
-function generateRandomPostScenarios(characterFile: CharacterFile): string[] {
-  const scenarios = [
-    `What's the best advice you've ever received about ${getRandomElement(characterFile.topics)}?`,
-    `I'm struggling with ${getRandomElement(characterFile.topics)}. Any tips?`,
-    `Hot take: ${getRandomElement(characterFile.topics)} is overrated. Thoughts?`,
-    `Just started learning about ${getRandomElement(characterFile.topics)}. Where should I begin?`,
-    `Anyone else think ${getRandomElement(characterFile.topics)} is getting too complicated?`,
-    `What's one thing you wish people knew about ${getRandomElement(characterFile.topics)}?`,
-    `Can someone explain ${getRandomElement(characterFile.topics)} in simple terms?`,
-    `Unpopular opinion: ${getRandomElement(characterFile.topics)} isn't as important as people think`,
-    `What are your thoughts on the future of ${getRandomElement(characterFile.topics)}?`,
-    `I just had a breakthrough with ${getRandomElement(characterFile.topics)}! Anyone else experienced this?`,
-    `Why is ${getRandomElement(characterFile.topics)} so difficult to understand?`,
-    `Share your best ${getRandomElement(characterFile.topics)} resource`,
-    `What's the biggest misconception about ${getRandomElement(characterFile.topics)}?`,
-    `How has ${getRandomElement(characterFile.topics)} changed your life?`,
-    `Is ${getRandomElement(characterFile.topics)} worth the hype?`,
-    `The state of ${getRandomElement(characterFile.topics)} in 2024 is wild`,
-    `Remember when ${getRandomElement(characterFile.topics)} was simple?`,
-    `Why does everyone gatekeep ${getRandomElement(characterFile.topics)}?`,
-    `${getRandomElement(characterFile.topics)} changed my perspective on everything`,
-    `Controversial: ${getRandomElement(characterFile.topics)} might be reaching its limits`,
-  ]
-
-  return scenarios
-}
-
 export class OnboardingReplyGenerationService {
   private memoryAdapter: MemoryAdapter
 
@@ -88,14 +60,6 @@ export class OnboardingReplyGenerationService {
       if (!agentId) {
         throw new Error("Agent ID is required")
       }
-      try {
-        const agentData = await db.query.agentsTable.findFirst({
-          where: eq(agentsTable.id, agentId),
-        })
-      } catch (error) {
-        logger.error(`[Generate Replies] Error getting agentData in : ${error}`)
-        throw error
-      }
 
       // Security: Enforce resource limits to prevent exhaustion attacks
       if (n > CONFIG.postGeneration.maxRepliesPerRequest) {
@@ -114,7 +78,6 @@ export class OnboardingReplyGenerationService {
       )
 
       const generatedReplies: GeneratedReply[] = []
-      const postScenarios = generateRandomPostScenarios(characterFile)
       const parallelGenerations = CONFIG.postGeneration.parallelGenerations
 
       // Calculate batches for parallel processing
@@ -132,11 +95,17 @@ export class OnboardingReplyGenerationService {
           const globalIndex = startIndex + i
           const selectedAdjective = getRandomElement(characterFile.adjectives)
           const selectedTopic = getRandomElement(characterFile.topics)
-          const originalPost = getRandomElement(postScenarios)
+          const originalPost = getRandomElement(characterFile.postExamples) as string
 
-          logger.info(
-            `Reply ${globalIndex + 1}: Using adjective "${selectedAdjective}" responding to "${originalPost.substring(0, 50)}..."`,
-          )
+          const platformContext = "reply"
+          const platformGuidelines = `
+Guidelines for creating engaging replies:
+- Be authentic and conversational
+- Add value to the discussion
+- Keep it concise but meaningful
+- Match the tone of the original post
+- Avoid being overly promotional
+          `
 
           const prompt = `# Task: Create a ${platformContext} in the voice and style of a persona responding to a post.
 
@@ -218,9 +187,9 @@ Your response should ONLY contain the XML block.`
 
           const replyResponse = await callLLM<z.infer<typeof replyResponseSchema>>(prompt, {
             apiKey: ANTHROPIC_KEY,
-            maxTokens: 2000,
+            maxTokens: 5000,
             zodSchema: replyResponseSchema,
-            maxTimeout: 180000,
+            maxTimeout: 5000,
           })
 
           if (!replyResponse) {
@@ -235,8 +204,6 @@ Your response should ONLY contain the XML block.`
             )
             return null
           }
-
-          logger.info(`Successfully generated reply ${globalIndex + 1}`)
 
           return {
             originalPost,
@@ -256,19 +223,6 @@ Your response should ONLY contain the XML block.`
         ) as GeneratedReply[]
         generatedReplies.push(...successfulReplies)
       }
-
-      // Save replies as memories if agentId is provided (per memories.md spec)
-      if (agentId && agentId.trim() !== "") {
-        await this.saveRepliesAsMemories(generatedReplies, agentId)
-        // Also save replies to display table for frontend refinement page
-        await this.saveRepliesToDisplayTable(generatedReplies, agentId)
-      } else {
-        logger.info(`Skipping memory storage - no agentId provided (test generation)`)
-      }
-
-      logger.info(
-        `Reply generation completed: ${generatedReplies.length}/${n} successful (using ${parallelGenerations} parallel generations)`,
-      )
 
       return generatedReplies
     } catch (error) {
@@ -300,7 +254,7 @@ Your response should ONLY contain the XML block.`
     }
   }
 
-  private async saveRepliesAsMemories(replies: GeneratedReply[], agentId: string): Promise<void> {
+  async saveRepliesAsMemories(replies: GeneratedReply[], agentId: string): Promise<void> {
     try {
       logger.info(`Saving ${replies.length} onboarding replies as memories`)
 
@@ -430,7 +384,7 @@ Your response should ONLY contain the XML block.`
   /**
    * Save replies to postFeedbackDisplayTable for frontend display
    */
-  private async saveRepliesToDisplayTable(
+  async saveRepliesToDisplayTable(
     replies: GeneratedReply[],
     agentId: string,
   ): Promise<void> {
