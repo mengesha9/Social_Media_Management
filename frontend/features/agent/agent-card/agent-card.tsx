@@ -88,7 +88,7 @@ export default function AgentCard({
 
   return (
     <div
-      className={`bg-background-elevated flex flex-col rounded-md border p-3.5 xl:p-4 ${agent.isDraft ? "border-primary-border/50 border-3 border-dashed" : ""}`}
+      className={`bg-background-elevated flex flex-col rounded-md border p-3.5 xl:p-4 ${agent.isDraft ? "background-muted-less border-primary-border/50 border-3 border-dashed" : ""}`}
     >
       <div className="flex flex-row items-start justify-between">
         <div className="flex flex-col gap-1.5 xl:gap-2">
@@ -103,7 +103,7 @@ export default function AgentCard({
           <div className="flex flex-col items-start gap-1.5 xl:gap-2">
             <h3 className="animate-fade-in text-xl font-medium xl:text-2xl">{agent.name}</h3>
             {agent.isDraft ? (
-              <span className="text-muted-foreground bg-destructive-background border-destructive-border flex items-center gap-1 rounded-sm border px-1.25 py-0.5 text-xs md:rounded-md xl:px-1.75 xl:py-0.75">
+              <span className="text-foreground bg-primary-background/30 border-primary-border/30 flex items-center gap-1 rounded-sm border px-1.25 py-0.5 text-xs md:rounded-md xl:px-1.75 xl:py-0.75">
                 Draft
               </span>
             ) : (
