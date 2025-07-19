@@ -477,6 +477,7 @@ export default async function generateCharacterFile(
         websiteData: websiteResults,
         progressObject,
         onboardingId: user.onboarding.id,
+        agentId: agentId,
         files: parsedFiles,
       },
       progressObject,
@@ -681,7 +682,7 @@ export default async function generateCharacterFile(
   // Generate replies - LinkedIn agents will automatically skip reply generation in sigma engine
   const repliesForGrading = await callManagerGenerateOnboardingReplies(
     refinedData.refinedCharacterFile,
-    6,
+    4,
     user.onboarding.typicalReplyLength as [number, number],
     agentId,
   )

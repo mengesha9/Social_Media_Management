@@ -909,7 +909,7 @@ export default async function applyFeedback(
     } else {
       try {
         logger.info(`[Apply Feedback] Calling Manager to generate Twitter replies`)
-        finalReplies = await callManagerGenerateOnboardingReplies(currentCharacter, 6, undefined, agent?.id)
+        finalReplies = await callManagerGenerateOnboardingReplies(currentCharacter, 4, undefined, agent?.id)
         logger.info(`[Apply Feedback] Successfully generated ${finalReplies.length} replies for Twitter`)
       } catch (error) {
         logger.error(`[Apply Feedback] Failed to generate replies:`, error)

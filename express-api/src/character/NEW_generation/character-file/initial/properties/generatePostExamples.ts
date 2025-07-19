@@ -1,34 +1,12 @@
 import z from "zod"
+import CHARACTER_GEN_CONFIG from "../../../character-gen-config"
 import callLLM from "@squib/llm"
-import logger from "@squib/logger"
 import { CharacterFileData, GenerationError } from "../createInitialCharacterFile"
 import { ANTHROPIC_CHAR_KEY } from "express-api/src"
+import logger from "@squib/logger"
+import { db, eq, agentsTable } from "@squib/db"
 
 const postExamplesResponseSchema = z.array(z.string())
-
-// Helper function to detect LinkedIn onboarding from form data
-function isLinkedInOnboarding(user: any): boolean {
-  const onboarding = user.onboarding
-  return !!(
-    (onboarding as any).professionalTitle ||
-    (onboarding as any).companyOrOrganization ||
-    (onboarding as any).yearsOfExperience ||
-    (onboarding as any).thoughtLeadershipFocus ||
-    (onboarding as any).professionalObjectives ||
-    (onboarding as any).contentStrategy ||
-    (onboarding as any).communicationApproach ||
-    (onboarding as any).professionalTone ||
-    (onboarding as any).contentTypes ||
-    (onboarding as any).commentStyle ||
-    (onboarding as any).storytellingApproach ||
-    (onboarding as any).thoughtLeadershipStyle ||
-    (onboarding as any).linkedinInfluencers ||
-    (onboarding as any).peopleToEmulate ||
-    (onboarding as any).competitors ||
-    // Also check for existing LinkedIn URL as a fallback
-    onboarding.linkedinUrl
-  )
-}
 
 // Helper function to format LinkedIn posts with professional structure
 function formatLinkedInPost(content: string): string {
@@ -102,10 +80,27 @@ function createLinkedInTrainingContent(user: any): string[] {
   return formattedPosts.slice(0, 12) // Limit to 12 high-quality posts
 }
 
+// Helper function to detect LinkedIn agent from actual agent data
+async function isLinkedInAgent(agentId: string): Promise<boolean> {
+  try {
+    const agent = await db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, agentId),
+      columns: { client: true }
+    })
+    
+    return agent?.client === "linkedin"
+  } catch (error) {
+    console.error("Error looking up agent platform:", error)
+    return false // Default to Twitter if lookup fails
+  }
+}
+
 export default async function generatePostExamples(data: CharacterFileData) {
-  // Check for LinkedIn onboarding flow first - use synthetic LinkedIn content
-  if (isLinkedInOnboarding(data.user)) {
-    logger.info("[Generate Post Examples] Using LinkedIn onboarding flow - generating professional posts")
+  // Check for LinkedIn agent first - use synthetic LinkedIn content
+  const isLinkedInAgentResult = data.agentId ? await isLinkedInAgent(data.agentId) : false
+  
+  if (isLinkedInAgentResult) {
+    logger.info("[Generate Post Examples] Using LinkedIn agent - generating professional posts")
     const linkedinPosts = createLinkedInTrainingContent(data.user)
     if (linkedinPosts.length > 0) {
       return linkedinPosts
@@ -272,7 +267,7 @@ async function generateFallbackPostExamples(data: CharacterFileData): Promise<st
   }
 
   // Check if this is LinkedIn onboarding to generate professional content
-  const isLinkedIn = isLinkedInOnboarding(data.user)
+  const isLinkedIn = data.user.onboarding.linkedinUrl !== undefined // Assuming linkedinUrl is present if it's LinkedIn
   const platformContext = isLinkedIn ? "LinkedIn professional posts" : "social media posts"
   const platformGuidelines = isLinkedIn 
     ? "Create professional LinkedIn posts that demonstrate thought leadership and expertise. No hashtags or emojis. Use professional language and structure."
@@ -337,7 +332,7 @@ function getDefaultPostExamples(data: CharacterFileData): string[] {
   const goals = data.user.onboarding.overallGoals.join(", ")
   const brand = data.user.onboarding.personalOrBrand
   const name = data.user.onboarding.name
-  const isLinkedIn = isLinkedInOnboarding(data.user)
+  const isLinkedIn = data.user.onboarding.linkedinUrl !== undefined // Assuming linkedinUrl is present if it's LinkedIn
 
   // Return LinkedIn-appropriate defaults for LinkedIn onboarding
   if (isLinkedIn) {

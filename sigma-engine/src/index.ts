@@ -1060,13 +1060,13 @@ app.post("/onboarding/process-feedback", async (req, res) => {
       characterId,
     )
 
-    // After processing feedback successfully, generate display posts
+    // After processing feedback successfully, generate display posts and replies
     if (result.success && characterId) {
       try {
         logger.info(`[Sigma Engine] Generating 6 display posts after feedback processing for agent ${agentId}`)
         
         // Get character file directly from database (agent doesn't need to be running)
-        const { db, eq, charactersTable } = await import("@squib/db")
+        const { db, eq, charactersTable, agentsTable } = await import("@squib/db")
         const character = await db.query.charactersTable.findFirst({
           where: eq(charactersTable.id, characterId),
         })
@@ -1097,6 +1097,36 @@ app.post("/onboarding/process-feedback", async (req, res) => {
           )
           
           logger.info(`[Sigma Engine] Successfully generated ${postsResult.length} display posts after feedback processing`)
+          
+          // Generate 4 replies for Twitter agents only
+          try {
+            const agentData = await db.query.agentsTable.findFirst({
+              where: eq(agentsTable.id, agentId),
+            })
+            
+            if (agentData && agentData.client === "twitter") {
+              logger.info(`[Sigma Engine] Generating 4 display replies for Twitter agent ${agentId}`)
+              
+              const { OnboardingReplyGenerationService } = await import("./onboarding/OnboardingReplyGenerationService")
+              const replyGenerationService = new OnboardingReplyGenerationService()
+              
+              const repliesResult = await replyGenerationService.generateReplies(
+                characterFile,
+                4,
+                undefined,
+                agentId,
+              )
+              
+              logger.info(`[Sigma Engine] Successfully generated ${repliesResult.length} display replies after feedback processing`)
+            } else if (agentData && agentData.client === "linkedin") {
+              logger.info(`[Sigma Engine] Skipping reply generation for LinkedIn agent ${agentId}`)
+            } else {
+              logger.warn(`[Sigma Engine] Could not determine agent platform for ${agentId}, skipping reply generation`)
+            }
+          } catch (replyError) {
+            logger.error(`[Sigma Engine] Failed to generate display replies after feedback processing:`, replyError)
+            // Don't fail the whole request if reply generation fails
+          }
         } else {
           logger.error(`[Sigma Engine] Could not find character ${characterId} in database`)
         }
@@ -1536,80 +1566,80 @@ app.post("/onboarding/process-feedback", async (req, res) => {
       characterId,
     )
 
-    // DEBUG: Log the exact conditions for the Express API call
-    logger.info(`[Sigma Engine] DEBUG: Checking Express API call conditions`, {
-      resultSuccess: result.success,
-      characterId: characterId,
-      shouldCallExpress: result.success && characterId,
-      agentId,
-    })
-
-    // CRITICAL FIX: After processing feedback in Sigma Engine, call Express API to generate display posts
+    // After processing feedback successfully, generate display posts and replies
     if (result.success && characterId) {
-      logger.info(`[Sigma Engine] ✅ Conditions met - calling Express API for agent ${agentId} with character ${characterId}`)
-      
       try {
-        const expressApiUrl = process.env.EXPRESS_API_URL || 'http://localhost:8081'
-        const expressSecret = process.env.EXPRESS_SECRET || ''
+        logger.info(`[Sigma Engine] Generating 6 display posts after feedback processing for agent ${agentId}`)
         
-        logger.info(`[Sigma Engine] Making request to ${expressApiUrl}/character/apply-feedback`)
-        logger.info(`[Sigma Engine] Express secret present: ${expressSecret ? 'YES' : 'NO'}`)
-        
-        const requestBody = {
-          agentId,
-          characterId,
-          feedbackItems,
-        }
-        
-        logger.info(`[Sigma Engine] Request body:`, {
-          agentId: requestBody.agentId,
-          characterId: requestBody.characterId,
-          feedbackItemsCount: requestBody.feedbackItems?.length || 0,
+        // Get character file directly from database (agent doesn't need to be running)
+        const { db, eq, charactersTable, agentsTable } = await import("@squib/db")
+        const character = await db.query.charactersTable.findFirst({
+          where: eq(charactersTable.id, characterId),
         })
-
-        const response = await fetch(`${expressApiUrl}/character/apply-feedback`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Express-Secret': expressSecret,
-          },
-          body: JSON.stringify(requestBody),
-        })
-
-        logger.info(`[Sigma Engine] Express API response status: ${response.status}`)
-
-        if (response.ok) {
-          const expressResult = await response.json()
-          logger.info(`[Sigma Engine] ✅ Express API successfully generated display posts`, {
+        
+        if (character) {
+          // Convert database character to CharacterFile format
+          const characterFile = {
+            system: character.system || "",
+            bio: character.bio || [],
+            lore: character.lore || [],
+            adjectives: character.adjectives || [],
+            knowledge: character.knowledge || [],
+            postExamples: character.postExamples || [],
+            topics: character.topics || [],
+            messageExamples: character.messageExamples || [],
+            style: character.style || { all: [], chat: [], post: [] },
+          }
+          
+          const { OnboardingPostGenerationService } = await import("./onboarding/OnboardingPostGenerationService")
+          const postGenerationService = new OnboardingPostGenerationService()
+          
+          // Generate 6 posts that will be saved as memories and to postFeedbackDisplayTable
+          const postsResult = await postGenerationService.generatePosts(
+            characterFile,
+            6,
+            undefined,
             agentId,
-            characterId,
-            success: expressResult.success,
-            message: expressResult.message,
-          })
+          )
+          
+          logger.info(`[Sigma Engine] Successfully generated ${postsResult.length} display posts after feedback processing`)
+          
+          // Generate 4 replies for Twitter agents only
+          try {
+            const agentData = await db.query.agentsTable.findFirst({
+              where: eq(agentsTable.id, agentId),
+            })
+            
+            if (agentData && agentData.client === "twitter") {
+              logger.info(`[Sigma Engine] Generating 4 display replies for Twitter agent ${agentId}`)
+              
+              const { OnboardingReplyGenerationService } = await import("./onboarding/OnboardingReplyGenerationService")
+              const replyGenerationService = new OnboardingReplyGenerationService()
+              
+              const repliesResult = await replyGenerationService.generateReplies(
+                characterFile,
+                4,
+                undefined,
+                agentId,
+              )
+              
+              logger.info(`[Sigma Engine] Successfully generated ${repliesResult.length} display replies after feedback processing`)
+            } else if (agentData && agentData.client === "linkedin") {
+              logger.info(`[Sigma Engine] Skipping reply generation for LinkedIn agent ${agentId}`)
+            } else {
+              logger.warn(`[Sigma Engine] Could not determine agent platform for ${agentId}, skipping reply generation`)
+            }
+          } catch (replyError) {
+            logger.error(`[Sigma Engine] Failed to generate display replies after feedback processing:`, replyError)
+            // Don't fail the whole request if reply generation fails
+          }
         } else {
-          const errorText = await response.text()
-          logger.error(`[Sigma Engine] ❌ Express API failed to generate display posts: ${response.status}`, {
-            agentId,
-            characterId,
-            errorText: errorText.substring(0, 500), // Limit error text length
-          })
+          logger.error(`[Sigma Engine] Could not find character ${characterId} in database`)
         }
-      } catch (expressError) {
-        logger.error(`[Sigma Engine] ❌ Exception calling Express API for display post generation:`, {
-          agentId,
-          characterId,
-          error: expressError instanceof Error ? expressError.message : String(expressError),
-          stack: expressError instanceof Error ? expressError.stack : undefined,
-        })
-        // Don't fail the main response if Express API call fails
+      } catch (error) {
+        logger.error(`[Sigma Engine] Failed to generate display posts after feedback processing:`, error)
+        // Don't fail the whole request if post generation fails
       }
-    } else {
-      logger.warn(`[Sigma Engine] ❌ Skipping Express API call`, {
-        agentId,
-        characterId,
-        resultSuccess: result.success,
-        reason: !result.success ? 'Feedback processing failed' : 'No characterId provided',
-      })
     }
 
     res.json({

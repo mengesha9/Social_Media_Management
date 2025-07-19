@@ -51,11 +51,27 @@ export class OnboardingPostGenerationService {
     try {
       // Check if this is a LinkedIn agent to allow empty message examples
       let isLinkedInAgent = false
+      let agentPlatform = "unknown"
+      
       if (agentId && agentId.trim() !== "") {
-        const agentData = await db.query.agentsTable.findFirst({
-          where: eq(agentsTable.id, agentId),
-        })
-        isLinkedInAgent = agentData?.client === "linkedin"
+        try {
+          const agentData = await db.query.agentsTable.findFirst({
+            where: eq(agentsTable.id, agentId),
+          })
+          
+          if (agentData) {
+            agentPlatform = agentData.client || "unknown"
+            isLinkedInAgent = agentPlatform === "linkedin"
+            logger.info(`Agent platform detected: ${agentPlatform} for agent ${agentId}`)
+          } else {
+            logger.warn(`Agent not found for ID: ${agentId}, defaulting to Twitter validation`)
+          }
+        } catch (dbError) {
+          logger.error(`Failed to lookup agent data for ${agentId}:`, dbError)
+          logger.warn("Defaulting to Twitter validation due to database error")
+        }
+      } else {
+        logger.info("No agentId provided, defaulting to Twitter validation for test generation")
       }
 
       // Create dynamic schema based on agent type
@@ -65,10 +81,18 @@ export class OnboardingPostGenerationService {
           })
         : CharacterFileSchema
 
+      logger.info(`Using ${isLinkedInAgent ? 'LinkedIn' : 'Twitter'} validation schema for agent ${agentId}`)
+
       // Security: Validate input structure to prevent runtime errors
       const validationResult = dynamicSchema.safeParse(characterFile)
       if (!validationResult.success) {
         const errorMessages = validationResult.error.errors.map((e) => e.message).join(", ")
+        logger.error(`Validation failed for ${agentPlatform} agent ${agentId}:`, {
+          errors: errorMessages,
+          messageExamplesLength: characterFile.messageExamples?.length || 0,
+          isLinkedInAgent,
+          agentPlatform
+        })
         throw new Error(`Invalid character file structure: ${errorMessages}`)
       }
 

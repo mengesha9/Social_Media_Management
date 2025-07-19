@@ -85,31 +85,50 @@ export class OnboardingReplyGenerationService {
         throw new Error("Character file is required")
       }
 
-      // Check if this is a LinkedIn agent - LinkedIn agents don't generate replies
+      // Check agent platform for platform-specific logic
       let isLinkedInAgent = false
+      let agentPlatform = "unknown"
+      
       if (agentId && agentId.trim() !== "") {
-        const agentData = await db.query.agentsTable.findFirst({
-          where: eq(agentsTable.id, agentId),
-        })
-        isLinkedInAgent = agentData?.client === "linkedin"
-
-        if (isLinkedInAgent) {
-          logger.info(`Skipping reply generation for LinkedIn agent: ${agentId}`)
-          return []
+        try {
+          const agentData = await db.query.agentsTable.findFirst({
+            where: eq(agentsTable.id, agentId),
+          })
+          
+          if (agentData) {
+            agentPlatform = agentData.client || "unknown"
+            isLinkedInAgent = agentPlatform === "linkedin"
+            logger.info(`Agent platform detected: ${agentPlatform} for agent ${agentId}`)
+          } else {
+            logger.warn(`Agent not found for ID: ${agentId}, defaulting to Twitter validation`)
+          }
+        } catch (dbError) {
+          logger.error(`Failed to lookup agent data for ${agentId}:`, dbError)
+          logger.warn("Defaulting to Twitter validation due to database error")
         }
+      } else {
+        logger.info("No agentId provided, defaulting to Twitter validation for test generation")
       }
 
-      // Create dynamic schema based on agent type (for consistency)
+      // Create dynamic schema based on agent type 
       const dynamicSchema = isLinkedInAgent 
         ? CharacterFileSchema.omit({ messageExamples: true }).extend({
             messageExamples: z.array(z.array(z.any())).min(0, "Message examples can be empty for LinkedIn agents"),
           })
         : CharacterFileSchema
 
+      logger.info(`Using ${isLinkedInAgent ? 'LinkedIn' : 'Twitter'} validation schema for reply generation for agent ${agentId}`)
+
       // Security: Validate input structure to prevent runtime errors
       const validationResult = dynamicSchema.safeParse(characterFile)
       if (!validationResult.success) {
         const errorMessages = validationResult.error.errors.map((e) => e.message).join(", ")
+        logger.error(`Reply validation failed for ${agentPlatform} agent ${agentId}:`, {
+          errors: errorMessages,
+          messageExamplesLength: characterFile.messageExamples?.length || 0,
+          isLinkedInAgent,
+          agentPlatform
+        })
         throw new Error(`Invalid character file structure: ${errorMessages}`)
       }
 
@@ -158,9 +177,19 @@ export class OnboardingReplyGenerationService {
             `Reply ${globalIndex + 1}: Using adjective "${selectedAdjective}" responding to "${originalPost.substring(0, 50)}..."`,
           )
 
-          const prompt = `# Task: Create a reply in the voice and style of a persona responding to a social media post.
+          const platformContext = isLinkedInAgent 
+            ? "LinkedIn professional comment"
+            : "social media reply"
+          
+          const platformGuidelines = isLinkedInAgent
+            ? "Create a professional LinkedIn comment that demonstrates expertise and adds value to the conversation. Use business-appropriate language and avoid casual abbreviations or excessive emojis."
+            : "Create an engaging social media reply that matches the platform's conversational tone. You can use appropriate hashtags, mentions, and emojis if they fit the persona's style."
+
+          const prompt = `# Task: Create a ${platformContext} in the voice and style of a persona responding to a post.
 
 **CRITICAL REQUIREMENT: Your reply MUST be between ${minLength} and ${maxLength} characters. This is absolutely mandatory.**
+
+${platformGuidelines}
 
 Example task outputs:
 1. Replying to a post about career advice
@@ -278,6 +307,8 @@ Your response should ONLY contain the XML block.`
       // Save replies as memories if agentId is provided (per memories.md spec)
       if (agentId && agentId.trim() !== "") {
         await this.saveRepliesAsMemories(generatedReplies, agentId)
+        // Also save replies to display table for frontend refinement page
+        await this.saveRepliesToDisplayTable(generatedReplies, agentId)
       } else {
         logger.info(`Skipping memory storage - no agentId provided (test generation)`)
       }
@@ -440,6 +471,51 @@ Your response should ONLY contain the XML block.`
     } catch (error) {
       logger.error("Error saving replies as memories:", error)
       // Don't throw - memory saving shouldn't fail the generation process
+    }
+  }
+
+  /**
+   * Save replies to postFeedbackDisplayTable for frontend display
+   */
+  private async saveRepliesToDisplayTable(replies: GeneratedReply[], agentId: string): Promise<void> {
+    try {
+      logger.info(`Saving ${replies.length} replies to postFeedbackDisplayTable for frontend display`)
+
+      // Get agent data to retrieve userId and characterId
+      const agentData = await db.query.agentsTable.findFirst({
+        where: eq(agentsTable.id, agentId),
+      })
+
+      if (!agentData) {
+        logger.error(`Agent not found for ID: ${agentId}`)
+        return
+      }
+
+      if (!agentData.characterId) {
+        logger.error(`No characterId found for agent: ${agentId}`)
+        return
+      }
+
+      // Prepare replies for insertion
+      const repliesToInsert = replies.map((reply) => ({
+        userId: agentData.userId!,
+        characterId: agentData.characterId!,
+        type: "reply" as const,
+        replyingTo: reply.originalPost,
+        post: reply.reply,
+        thought: reply.thought,
+        selectedAdjective: reply.selectedAdjective,
+        topic: reply.selectedTopic,
+      }))
+
+      // Insert new replies
+      const { postFeedbackDisplayTable } = await import("@squib/db")
+      await db.insert(postFeedbackDisplayTable).values(repliesToInsert)
+
+      logger.info(`Successfully saved ${replies.length} replies to postFeedbackDisplayTable`)
+    } catch (error) {
+      logger.error("Error saving replies to display table:", error)
+      throw error
     }
   }
 }

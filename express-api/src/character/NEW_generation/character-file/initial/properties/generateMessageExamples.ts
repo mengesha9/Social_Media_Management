@@ -1,7 +1,7 @@
 import z from "zod"
 import callLLM from "@squib/llm"
 import { CharacterFileData } from "../createInitialCharacterFile"
-import { MessageExample } from "@squib/db"
+import { MessageExample, db, eq, agentsTable, onboardingTable } from "@squib/db"
 import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 
 const messageExamplesResponseSchema = z.array(
@@ -15,25 +15,27 @@ const messageExamplesResponseSchema = z.array(
   ),
 )
 
-// Helper function to detect LinkedIn onboarding from form data
-function isLinkedInOnboarding(user: any): boolean {
-  if (!user?.onboarding) return false
-  
-  const onboarding = user.onboarding
-  
-  // Check for LinkedIn-specific onboarding fields that indicate form-based LinkedIn flow
-  return !!(
-    (onboarding as any).linkedinInfluencers ||
-    (onboarding as any).linkedinContentTypes ||
-    (onboarding as any).linkedinPostingFrequency ||
-    // Also check for existing LinkedIn URL as a fallback
-    onboarding.linkedinUrl
-  )
+// Helper function to detect LinkedIn agent from actual agent data
+async function isLinkedInAgent(agentId: string): Promise<boolean> {
+  try {
+    const agent = await db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, agentId),
+      columns: { client: true }
+    })
+    
+    return agent?.client === "linkedin"
+  } catch (error) {
+    console.error("Error looking up agent platform:", error)
+    return false // Default to Twitter if lookup fails
+  }
 }
 
 export default async function generateMessageExamples(data: CharacterFileData) {
+  // Check actual agent platform instead of guessing from form data
+  const isLinkedInAgentResult = data.agentId ? await isLinkedInAgent(data.agentId) : false
+  
   // Skip message examples for LinkedIn agents - they don't reply to posts
-  if (isLinkedInOnboarding(data.user)) {
+  if (isLinkedInAgentResult) {
     console.log("[Generate Message Examples] Skipping message examples for LinkedIn agent - LinkedIn agents don't reply to posts")
     return []
   }
