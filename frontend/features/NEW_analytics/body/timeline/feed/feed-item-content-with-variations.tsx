@@ -120,12 +120,12 @@ export default function FeedItemContentWithVariations({
               <Tooltip delayDuration={0}>
                 <TooltipTrigger asChild>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm" className="h-7 px-2.5 text-xs font-normal border-muted-foreground/30 hover:border-muted-foreground/50 flex-shrink-0">
+                    <Button variant="outline" size="sm" className="h-7 px-4 text-xs font-normal border-muted-foreground/30 hover:border-muted-foreground/50 flex-shrink-0 gap-1.5">
                       <span className="text-muted-foreground hidden sm:inline">Variation:</span>
                       <span className="font-medium">
                         {selectedVariation === -1 ? "Original" : `Option ${selectedVariation + 2}`}
                       </span>
-                      <ChevronDownIcon className="ml-1 h-3 w-3" />
+                      <ChevronDownIcon className="ml-1.5 h-3 w-3" />
                     </Button>
                   </DropdownMenuTrigger>
                 </TooltipTrigger>
@@ -138,24 +138,26 @@ export default function FeedItemContentWithVariations({
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
-            <DropdownMenuContent align="end" className="w-[320px] sm:w-[380px] antialiased max-h-[70vh] overflow-y-auto">
-              <DropdownMenuLabel className="font-medium">Post Variations</DropdownMenuLabel>
+            <DropdownMenuContent align="end" className="w-[420px] sm:w-[480px] antialiased max-h-[70vh] overflow-y-auto">
+              <DropdownMenuLabel className="font-medium px-3 py-2">Post Variations</DropdownMenuLabel>
               <DropdownMenuSeparator />
               
               <DropdownMenuItem 
                 onClick={() => setSelectedVariation(-1)}
-                className="flex cursor-pointer flex-col items-start gap-1 py-3"
+                className="flex cursor-pointer flex-col items-start gap-1.5 px-3 py-3"
               >
-                <div className="flex items-center gap-2">
-                  <span className="font-medium text-sm">Original</span>
-                  {originalVersion?.style && (
-                    <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
-                      {originalVersion.style}
-                    </span>
-                  )}
+                <div className="flex items-center justify-between w-full gap-4">
+                  <span className="font-medium text-sm min-w-[80px]">Original</span>
+                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                    {originalVersion?.style && (
+                      <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
+                        {originalVersion.style}
+                      </span>
+                    )}
+                  </div>
                 </div>
                 {originalVersion?.objectives && (
-                  <span className="text-xs text-muted-foreground">
+                  <span className="text-xs text-muted-foreground line-clamp-1">
                     {originalVersion.objectives[0]}
                   </span>
                 )}
@@ -165,23 +167,25 @@ export default function FeedItemContentWithVariations({
                 <DropdownMenuItem 
                   key={index}
                   onClick={() => setSelectedVariation(index)}
-                  className="flex cursor-pointer flex-col items-start gap-1 py-3"
+                  className="flex cursor-pointer flex-col items-start gap-1.5 px-3 py-3"
                 >
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium text-sm">Option {index + 2}</span>
-                    {variation.lengthType && (
-                      <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
-                        {variation.lengthType}
-                      </span>
-                    )}
-                    {variation.style && (
-                      <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
-                        {variation.style}
-                      </span>
-                    )}
+                  <div className="flex items-center justify-between w-full gap-4">
+                    <span className="font-medium text-sm min-w-[80px]">Option {index + 2}</span>
+                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                      {variation.lengthType && (
+                        <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
+                          {variation.lengthType}
+                        </span>
+                      )}
+                      {variation.style && (
+                        <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
+                          {variation.style}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   {variation.objectives && variation.objectives[0] && (
-                    <span className="text-xs text-muted-foreground">
+                    <span className="text-xs text-muted-foreground line-clamp-1">
                       {variation.objectives[0]}
                     </span>
                   )}
