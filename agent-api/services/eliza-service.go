@@ -740,8 +740,11 @@ func (s *ElizaService) StartDirectChat(agentID string, userID string) ([]byte, e
 	return responseBody, nil
 }
 
-func (s *ElizaService) StopDirectChat(agentID string) ([]byte, error) {
+func (s *ElizaService) StopDirectChat(agentID string, force bool) ([]byte, error) {
 	url := fmt.Sprintf("%s/direct/stop/%s", s.elizaApiUrl, agentID)
+	if force {
+		url += "?force=true"
+	}
 	request, err := http.NewRequest("POST", url, nil)
 	if err != nil {
 		return nil, err

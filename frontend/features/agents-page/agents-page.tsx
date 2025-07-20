@@ -17,7 +17,7 @@ export default async function AgentsPage() {
 }
 
 async function AgentsPageInner() {
-  const { data, error } = await getUserInfo({ withAgents: true })
+  const { data, error } = await getUserInfo({ withAgents: true, withCredentials: true })
   if (!data || error) {
     notFound()
   }
@@ -42,7 +42,7 @@ async function AgentsPageInner() {
         limit={data.agentLimit} 
         plan={data.plan} 
       />
-      <AgentListClient user={data as UserInfo<{ withAgents: true }>} />
+      <AgentListClient user={data as UserInfo<{ withAgents: true; withCredentials: true }>} />
     </>
   )
 }

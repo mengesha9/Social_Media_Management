@@ -77,16 +77,16 @@ export default function AnalyticsTabSelector() {
             Actions
           </span>
         </Tabs.Trigger>
-        <Tabs.Trigger value="settings" asChild>
-          <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
-            <SettingsIcon className="size-5" />
-            Settings
-          </span>
-        </Tabs.Trigger>
         <Tabs.Trigger value="training" asChild>
           <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
             <BrainIcon className="size-5" />
             Evolution
+          </span>
+        </Tabs.Trigger>
+        <Tabs.Trigger value="settings" asChild>
+          <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
+            <SettingsIcon className="size-5" />
+            Settings
           </span>
         </Tabs.Trigger>
         <Tabs.Trigger value="errors" asChild>
@@ -234,20 +234,6 @@ const MobileTabSelector = () => {
           </button>
           <button
             onClick={() => {
-              setActiveTab("settings")
-              setIsDrawerOpen(false)
-            }}
-            className={`flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
-              activeTab === "settings"
-                ? "bg-muted text-foreground"
-                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-            }`}
-          >
-            <SettingsIcon className="size-5" />
-            <span className="font-medium">Settings</span>
-          </button>
-          <button
-            onClick={() => {
               setActiveTab("training")
               setIsDrawerOpen(false)
             }}
@@ -259,6 +245,20 @@ const MobileTabSelector = () => {
           >
             <BrainIcon className="size-5" />
             <span className="font-medium">Evolution</span>
+          </button>
+          <button
+            onClick={() => {
+              setActiveTab("settings")
+              setIsDrawerOpen(false)
+            }}
+            className={`flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
+              activeTab === "settings"
+                ? "bg-muted text-foreground"
+                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            }`}
+          >
+            <SettingsIcon className="size-5" />
+            <span className="font-medium">Settings</span>
           </button>
           <button
             onClick={() => {

@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Slider } from "@/components/ui/slider"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
 import { useDropzone, FileRejection } from "react-dropzone"
 import { toast } from "@/utils/toast"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
@@ -58,7 +59,9 @@ export default function AgentTraining() {
   const { agentData } = useAgentAnalytics()
   const channelRef = useRef<RealtimeChannel | null>(null)
   const isInitializingRef = useRef(false)
+  const cleanupPromiseRef = useRef<Promise<void> | null>(null)
   const messagesContainerRef = useRef<HTMLDivElement>(null)
+  const initTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   // Chat interface state
   const [message, setMessage] = useState("")
@@ -113,34 +116,56 @@ export default function AgentTraining() {
 
   // Cleanup function
   const cleanup = async () => {
-    if (channelRef.current) {
-      try {
-        await channelRef.current.unsubscribe()
-        channelRef.current = null
-      } catch (error) {
-        console.error("Error unsubscribing from channel:", error)
-      }
+    // Return existing cleanup promise if one is in progress
+    if (cleanupPromiseRef.current) {
+      return cleanupPromiseRef.current
     }
-    if (agentData.id) {
+
+    // Create new cleanup promise
+    cleanupPromiseRef.current = (async () => {
       try {
-        // Stop the direct chat session with force flag
-        await fetchWithAuthClient(
-          `${process.env.NEXT_PUBLIC_GO_API_URL}/direct/stop/${agentData.id}?force=true`,
-          {
-            method: "POST",
-          },
-        )
-      } catch (error) {
-        console.error("Failed to stop direct chat session:", error)
+        // First, unsubscribe from channel
+        if (channelRef.current) {
+          try {
+            await channelRef.current.unsubscribe()
+            channelRef.current = null
+          } catch (error) {
+            console.error("Error unsubscribing from channel:", error)
+          }
+        }
+
+        // Then stop the direct chat session
+        if (agentData.id) {
+          try {
+            // Stop the direct chat session with force flag
+            await fetchWithAuthClient(
+              `${process.env.NEXT_PUBLIC_GO_API_URL}/direct/stop/${agentData.id}?force=true`,
+              {
+                method: "POST",
+              },
+            )
+          } catch (error) {
+            console.error("Failed to stop direct chat session:", error)
+          }
+        }
+      } finally {
+        setIsConnected(false)
+        isInitializingRef.current = false
+        cleanupPromiseRef.current = null
       }
-    }
-    setIsConnected(false)
-    isInitializingRef.current = false
+    })()
+
+    return cleanupPromiseRef.current
   }
 
   // Initialize DirectClient connection
   useEffect(() => {
     const initializeDirectClient = async () => {
+      // Wait for any pending cleanup to complete
+      if (cleanupPromiseRef.current) {
+        await cleanupPromiseRef.current
+      }
+
       // Prevent multiple initializations
       if (isInitializingRef.current || channelRef.current) {
         return
@@ -236,7 +261,15 @@ export default function AgentTraining() {
     }
 
     if (agentData.id && !isInitializingRef.current) {
-      initializeDirectClient()
+      // Clear any existing timeout
+      if (initTimeoutRef.current) {
+        clearTimeout(initTimeoutRef.current)
+      }
+
+      // Debounce the initialization to prevent rapid reconnection attempts
+      initTimeoutRef.current = setTimeout(() => {
+        initializeDirectClient()
+      }, 300) // 300ms debounce
     }
 
     // Add beforeunload event listener for cleanup
@@ -249,7 +282,12 @@ export default function AgentTraining() {
     // Cleanup function
     return () => {
       window.removeEventListener("beforeunload", handleBeforeUnload)
-      cleanup()
+      // Clear any pending initialization timeout
+      if (initTimeoutRef.current) {
+        clearTimeout(initTimeoutRef.current)
+      }
+      // Use void to handle the promise without blocking
+      void cleanup()
     }
   }, [agentData.id])
 
@@ -577,8 +615,28 @@ export default function AgentTraining() {
                 {isConnected ? "Connected" : "Connecting..."}
               </Badge>
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="flex items-center gap-2">
               Interact with your agent to test and improve its responses
+              <TooltipProvider>
+                <Tooltip delayDuration={0}>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex cursor-help select-none items-center rounded-full border border-current px-2 py-0.5 text-xs gap-1">
+                      Beta
+                      <span>?</span>
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent 
+                    side="top"
+                    className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
+                  >
+                    <div className="space-y-2">
+                      <p>Chat with your digital twin to understand its personality and capabilities.</p>
+                      <p>Test sales, marketing, and personality responses. Explore what it observes in your feed and trending topics.</p>
+                      <p className="text-xs italic">Note: Responses may be inaccurate as this is an early feature.</p>
+                    </div>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             </CardDescription>
           </CardHeader>
 

@@ -14,7 +14,7 @@ import { AgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { PlayIcon, StopIcon } from "@heroicons/react/24/outline"
-import { ChartBarIcon, EllipsisVerticalIcon, Loader2, TrashIcon, EditIcon } from "lucide-react"
+import { ChartBarIcon, EllipsisVerticalIcon, Loader2, TrashIcon, EditIcon, LinkIcon } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import StatusBadge from "./status-badge"
@@ -23,6 +23,9 @@ import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import AgentCardSkeleton from "./agent-card-skeleton"
 import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
 import { checkAgentStartEligibility } from "@/mutations/agent/checkAgentStartEligibility"
+import RelinkCredentialsDialog from "./relink-credentials-dialog"
+import { AlertCircle } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 
 // Helper function to determine which onboarding step to resume from
 const getResumeStep = async (agent: AgentInfo<{ withCredentials: true; withIsDraft: true }>) => {
@@ -65,7 +68,7 @@ export default function AgentCard({
   user,
 }: {
   agent: AgentInfo<{ withCredentials: true; withIsDraft: true }>
-  user: UserInfo
+  user: UserInfo<{ withCredentials: true }>
 }) {
   const { agentStatus, handleStartAgent, handleStopAgent } = useAgentStatus()
   const router = useRouter()
@@ -129,13 +132,23 @@ export default function AgentCard({
             >
               {agent.name}
             </h3>
-            {agent.isDraft ? (
-              <span className="text-foreground bg-primary-background/30 border-primary-border/30 flex items-center gap-1 rounded-sm border px-1.25 py-0.5 text-xs md:rounded-md xl:px-1.75 xl:py-0.75">
-                Draft
-              </span>
-            ) : (
-              <StatusBadge status={status} />
-            )}
+            <div className="flex items-center gap-2">
+              {agent.isDraft ? (
+                <span className="text-foreground bg-primary-background/30 border-primary-border/30 flex items-center gap-1 rounded-sm border px-1.25 py-0.5 text-xs md:rounded-md xl:px-1.75 xl:py-0.75">
+                  Draft
+                </span>
+              ) : (
+                <>
+                  <StatusBadge status={status} />
+                  {!agent.credentials && (
+                    <Badge variant="destructive" className="gap-1 text-xs">
+                      <AlertCircle className="h-3 w-3" />
+                      No Credentials
+                    </Badge>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         </div>
         <DropdownMenu>
@@ -152,6 +165,19 @@ export default function AgentCard({
               handleStopAgent={() => handleStopAgent(agent.id)}
               isDraft={agent.isDraft}
             />
+            {!agent.credentials && !agent.isDraft && (
+              <>
+                <DropdownMenuItem asChild>
+                  <RelinkCredentialsDialog agent={agent} user={user}>
+                    <button className="flex w-full items-center justify-between gap-6 px-1.5 py-1 text-sm font-medium">
+                      Link Credentials
+                      <LinkIcon className="h-4 w-4" />
+                    </button>
+                  </RelinkCredentialsDialog>
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+              </>
+            )}
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
               <button

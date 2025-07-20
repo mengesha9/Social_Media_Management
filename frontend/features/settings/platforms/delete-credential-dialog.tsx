@@ -11,19 +11,27 @@ import {
 import { Button } from "@/components/ui/button"
 import { deleteCredential } from "@/mutations/user/deleteCredential"
 import { toast } from "@/utils/toast"
-import { credentialsTable, InferSelectModel } from "@squib/db"
-import { TrashIcon } from "lucide-react"
-import React, { useState } from "react"
+import { credentialsTable, InferSelectModel, agentsTable } from "@squib/db"
+import { TrashIcon, AlertCircle } from "lucide-react"
+import React, { useState, useEffect } from "react"
+import { Badge } from "@/components/ui/badge"
 
 export default function DeleteCredentialDialog({
   credId,
   setCredentials,
+  agents = [],
 }: {
   credId: string
   setCredentials: React.Dispatch<React.SetStateAction<InferSelectModel<typeof credentialsTable>[]>>
+  agents?: InferSelectModel<typeof agentsTable>[]
 }) {
   const [isOpen, setIsOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
+  
+  // Find agents using this credential
+  const affectedAgents = agents.filter(agent => agent.credentialsId === credId)
+  const runningAgents = affectedAgents.filter(agent => agent.status === "running")
+  
   const handleDelete = async () => {
     setIsLoading(true)
     const { error } = await deleteCredential(credId)
@@ -52,9 +60,36 @@ export default function DeleteCredentialDialog({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete Credential</AlertDialogTitle>
-          <AlertDialogDescription>
-            This action cannot be undone. Any Personas that are using these credentials will be
-            stopped.
+          <AlertDialogDescription className="space-y-3">
+            <p>This action cannot be undone.</p>
+            
+            {affectedAgents.length > 0 && (
+              <div className="rounded-lg bg-destructive/10 p-3 space-y-2">
+                <div className="flex items-center gap-2 text-destructive">
+                  <AlertCircle className="h-4 w-4" />
+                  <span className="font-medium">
+                    {affectedAgents.length} agent{affectedAgents.length > 1 ? 's' : ''} will be affected
+                  </span>
+                </div>
+                
+                <div className="space-y-1">
+                  {affectedAgents.map(agent => (
+                    <div key={agent.id} className="flex items-center justify-between text-sm">
+                      <span className="text-muted-foreground">{agent.name}</span>
+                      <Badge variant={agent.status === "running" ? "destructive" : "secondary"} className="text-xs">
+                        {agent.status}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+                
+                {runningAgents.length > 0 && (
+                  <p className="text-sm text-destructive mt-2">
+                    {runningAgents.length} running agent{runningAgents.length > 1 ? 's' : ''} will be stopped automatically.
+                  </p>
+                )}
+              </div>
+            )}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

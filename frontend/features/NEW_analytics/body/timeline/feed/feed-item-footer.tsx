@@ -19,7 +19,7 @@ import { toast } from "@/utils/toast"
 import { actionsTable, InferSelectModel, TwitterPostData } from "@squib/db"
 import { format } from "date-fns"
 import { BotIcon, CalendarIcon, SquarePenIcon, ZapIcon } from "lucide-react"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip"
 import React, { useRef, useState, useEffect } from "react"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
@@ -146,63 +146,90 @@ export default function FeedItemFooter({
             className="bg-background-secondary w-full"
           />
         )}
-        <div className="flex gap-2">
-          {isRejecting ? (
-            <Button variant="destructive" loading={isLoading} onClick={handleReject} size="sm">
-              Reject
-            </Button>
-          ) : (
-            <Dialog open={isOpen} onOpenChange={setIsOpen}>
-              <DialogTrigger asChild>
-                <Button size="sm" loading={isLoading}>
-                  Approve
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-2xl!">
-                <ApproveDialog
-                  isLoading={isLoading}
-                  action={action}
-                  setIsLoading={setIsLoading}
-                  setIsOpen={setIsOpen}
-                />
-              </DialogContent>
-            </Dialog>
-          )}
+        <div className="flex justify-between items-center w-full">
+          <div className="flex gap-2">
+            {isRejecting ? (
+              <Button variant="destructive" loading={isLoading} onClick={handleReject} size="sm">
+                Reject
+              </Button>
+            ) : (
+              <Dialog open={isOpen} onOpenChange={setIsOpen}>
+                <DialogTrigger asChild>
+                  <Button size="sm" loading={isLoading}>
+                    Approve
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl!">
+                  <ApproveDialog
+                    isLoading={isLoading}
+                    action={action}
+                    setIsLoading={setIsLoading}
+                    setIsOpen={setIsOpen}
+                  />
+                </DialogContent>
+              </Dialog>
+            )}
 
-          <Button
-            onClick={() => setIsRejecting(!isRejecting)}
-            loading={isLoading}
-            variant="ghost"
-            size="sm"
-          >
-            {isRejecting ? "Cancel" : "Reject"}
-          </Button>
-          {isRejecting
-            ? null
-            : (action.type === "post" || action.type === "reply" || action.type === "quote") && (
-                <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-                  <DialogTrigger asChild>
-                    <Button variant="ghost" size="icon-sm">
-                      <SquarePenIcon />
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="max-w-2xl!">
-                    <EditPostDialog
-                      defaultValue={
-                        actionData.type === "post"
-                          ? (actionData.content.text ?? "")
-                          : actionData.type === "reply"
+            <Button
+              onClick={() => setIsRejecting(!isRejecting)}
+              loading={isLoading}
+              variant="ghost"
+              size="sm"
+            >
+              {isRejecting ? "Cancel" : "Reject"}
+            </Button>
+            {isRejecting
+              ? null
+              : (action.type === "post" || action.type === "reply" || action.type === "quote") && (
+                  <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
+                    <DialogTrigger asChild>
+                      <Button variant="ghost" size="icon-sm">
+                        <SquarePenIcon />
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent className="max-w-2xl!">
+                      <EditPostDialog
+                        defaultValue={
+                          actionData.type === "post"
                             ? (actionData.content.text ?? "")
-                            : actionData.type === "quote"
+                            : actionData.type === "reply"
                               ? (actionData.content.text ?? "")
-                              : ""
-                      }
-                      actionId={action.id}
-                      setIsEditOpen={setIsEditOpen}
-                    />
-                  </DialogContent>
-                </Dialog>
-              )}
+                              : actionData.type === "quote"
+                                ? (actionData.content.text ?? "")
+                                : ""
+                        }
+                        actionId={action.id}
+                        setIsEditOpen={setIsEditOpen}
+                      />
+                    </DialogContent>
+                  </Dialog>
+                )}
+          </div>
+          <TooltipProvider>
+            <Tooltip delayDuration={0}>
+              <TooltipTrigger asChild>
+                <button className="inline-flex cursor-help select-none items-center justify-center rounded-full border border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted transition-all h-6 w-6 text-xs text-muted-foreground hover:text-foreground">
+                  ?
+                </button>
+              </TooltipTrigger>
+              <TooltipContent 
+                side="left"
+                className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
+              >
+                <div className="space-y-2">
+                  <p>Your agent intelligently created this action card based on current relevance.</p>
+                  <p className="text-xs">
+                    <span className="font-medium">Approve:</span> Reinforces this style
+                    <br />
+                    <span className="font-medium">Reject:</span> Teaches avoidance
+                    <br />
+                    <span className="font-medium">Edit:</span> Fine-tunes to your preference
+                  </p>
+                  <p className="text-xs italic">Tip: Use variations above to adjust style while keeping content.</p>
+                </div>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         </div>
       </>
     )
