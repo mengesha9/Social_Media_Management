@@ -787,7 +787,7 @@ const linkedinWebhookData = new Map<
 function extractLinkedInProfileUrl(data: any): string | null {
   try {
     // Debug logging to understand the webhook structure
-    logger.info("🐛 DEBUG: Webhook data structure:", {
+    logger.info(" DEBUG: Webhook data structure:", {
       dataKeys: Object.keys(data || {}),
       isArray: Array.isArray(data),
       dataType: typeof data,
@@ -808,7 +808,7 @@ function extractLinkedInProfileUrl(data: any): string | null {
           for (const url of possibleUrls) {
             if (url && typeof url === "string" && url.includes("linkedin.com")) {
               const normalizedUrl = url.replace(/\/$/, "")
-              logger.info("✅ Extracted LinkedIn profile URL from array item:", normalizedUrl)
+              logger.info(" Extracted LinkedIn profile URL from array item:", normalizedUrl)
               return normalizedUrl
             }
           }
@@ -833,7 +833,7 @@ function extractLinkedInProfileUrl(data: any): string | null {
     for (const url of possibleUrls) {
       if (url && typeof url === "string" && url.includes("linkedin.com")) {
         const normalizedUrl = url.replace(/\/$/, "")
-        logger.info("✅ Extracted LinkedIn profile URL from direct property:", normalizedUrl)
+        logger.info(" Extracted LinkedIn profile URL from direct property:", normalizedUrl)
         return normalizedUrl
       }
     }
@@ -844,7 +844,7 @@ function extractLinkedInProfileUrl(data: any): string | null {
       if (/^\d+$/.test(key)) { // Check if key is numeric
         const item = data[key]
         if (item && typeof item === 'object') {
-          logger.info(`🔍 Checking numeric key "${key}" with fields:`, Object.keys(item))
+          logger.info(` Checking numeric key "${key}" with fields:`, Object.keys(item))
           
           const possibleItemUrls = [
             item?.url,           // BrightData Profile API
@@ -862,7 +862,7 @@ function extractLinkedInProfileUrl(data: any): string | null {
           for (const url of possibleItemUrls) {
             if (url && typeof url === "string" && url.includes("linkedin.com")) {
               const normalizedUrl = url.replace(/\/$/, "")
-              logger.info("✅ Extracted LinkedIn profile URL from numeric key:", normalizedUrl)
+              logger.info(" Extracted LinkedIn profile URL from numeric key:", normalizedUrl)
               return normalizedUrl
             }
           }
@@ -882,10 +882,10 @@ function extractLinkedInProfileUrl(data: any): string | null {
       sampleData: firstNumericKey ? data[firstNumericKey] : (Array.isArray(data) && data.length > 0 ? data[0] : null)
     }
     
-    logger.warn("❌ No LinkedIn profile URL found in webhook data:", debugInfo)
+    logger.warn(" No LinkedIn profile URL found in webhook data:", debugInfo)
     return null
   } catch (error) {
-    logger.error("💥 Failed to extract LinkedIn profile URL from webhook data:", {
+    logger.error(" Failed to extract LinkedIn profile URL from webhook data:", {
       error: error instanceof Error ? error.message : String(error),
       dataKeys: data ? Object.keys(data) : [],
       dataType: typeof data,
