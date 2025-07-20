@@ -403,8 +403,13 @@ func (h *ElizaHandler) StartDirectChat(w http.ResponseWriter, r *http.Request) {
 	response, err := h.elizaService.StartDirectChat(agentID, user.ID)
 	if err != nil {
 		fmt.Println("Failed to start direct chat: ", err)
+		// Check if the error is about an already running client
+		if err.Error() == "failed to start direct chat: {\"success\":false,\"error\":\"Direct client already running\",\"message\":\"A direct chat session is already active for this agent\"}" {
+			// Return a more graceful response
+			http.Error(w, "A direct chat session is already active. Please wait a moment and try again.", http.StatusConflict)
+			return
+		}
 		http.Error(w, "Failed to start direct chat", http.StatusInternalServerError)
-
 		return
 	}
 
@@ -445,7 +450,10 @@ func (h *ElizaHandler) StopDirectChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response, err := h.elizaService.StopDirectChat(agentID)
+	// Check for force parameter
+	force := r.URL.Query().Get("force") == "true"
+
+	response, err := h.elizaService.StopDirectChat(agentID, force)
 	if err != nil {
 		fmt.Println("Failed to stop direct chat: ", err)
 		http.Error(w, "Failed to stop direct chat", http.StatusInternalServerError)
