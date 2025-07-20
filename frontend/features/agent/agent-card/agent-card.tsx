@@ -9,8 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { AGENT_API_DELETE_URL } from "@/constants/api"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import deleteAgent from "@/mutations/agent/settings/deleteAgent"
 import { AgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
@@ -75,14 +74,12 @@ export default function AgentCard({
     agentStatus?.find((agentStatus) => agentStatus.id === agent.id)?.status || "starting"
 
   const handleDelete = async () => {
-    const res = await fetchWithAuthClient(AGENT_API_DELETE_URL(agent.id), {
-      method: "DELETE",
-    })
-    if (res.status !== 204 && res.status !== 200) {
-      const error = await res.text()
+    console.log("deleting agent:", agent.id)
+    const result = await deleteAgent(agent.id)
+    if (result.error) {
       toast({
         title: "Error deleting agent",
-        description: error,
+        description: result.error,
         variant: "destructive",
       })
       return
@@ -113,10 +110,10 @@ export default function AgentCard({
 
   return (
     <div
-      className={`bg-background-elevated flex flex-col rounded-md border p-3.5 xl:p-4 ${agent.isDraft ? "background-muted-less border-3 border-dashed grayscale-50" : ""}`}
+      className={`bg-background-elevated flex h-full flex-col rounded-md border p-3.5 xl:p-4 ${agent.isDraft ? "background-muted-less border-3 border-dashed grayscale-50" : ""}`}
     >
-      <div className="flex flex-row items-start justify-between">
-        <div className="flex flex-col gap-1.5 xl:gap-2">
+      <div className="flex flex-1 flex-row items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 xl:gap-2">
           <div className="bg-background dark:bg-background-secondary flex w-fit items-center justify-center rounded-md border p-1.5 xl:p-2">
             {agent.client === "twitter" && (
               <TwitterIcon className="animate-fade-in text-foreground dark:text-muted-foreground h-5.5 w-5.5 xl:h-7 xl:w-7" />
@@ -125,8 +122,13 @@ export default function AgentCard({
               <LinkedInIcon className="animate-fade-in text-foreground dark:text-muted-foreground h-5.5 w-5.5 xl:h-7 xl:w-7" />
             )}
           </div>
-          <div className="flex flex-col items-start gap-1.5 xl:gap-2">
-            <h3 className="animate-fade-in text-xl font-medium xl:text-2xl">{agent.name}</h3>
+          <div className="flex min-w-0 flex-col items-start gap-1.5 xl:gap-2">
+            <h3
+              className="animate-fade-in line-clamp-2 w-full text-xl font-medium xl:text-2xl"
+              title={agent.name}
+            >
+              {agent.name}
+            </h3>
             {agent.isDraft ? (
               <span className="text-foreground bg-primary-background/30 border-primary-border/30 flex items-center gap-1 rounded-sm border px-1.25 py-0.5 text-xs md:rounded-md xl:px-1.75 xl:py-0.75">
                 Draft
@@ -168,7 +170,9 @@ export default function AgentCard({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <div className={`mt-8 grid grid-cols-1 gap-2 ${agent.isDraft ? "" : "xl:grid-cols-2"}`}>
+      <div
+        className={`mt-auto grid grid-cols-1 gap-2 pt-8 ${agent.isDraft ? "" : "xl:grid-cols-2"}`}
+      >
         {agent.isDraft ? (
           <Button
             variant="outline"
