@@ -12,7 +12,7 @@ import { UserIcon } from "@heroicons/react/24/outline"
 import {
   BookIcon,
   BotIcon,
-  ChevronUpIcon,
+  ChevronRightIcon,
   CreditCardIcon,
   GlobeIcon,
   LayoutGridIcon,
@@ -33,17 +33,48 @@ export default function DashboardNavLinks() {
     if (!selectorRef.current) return
     const activeLink = containerRef.current.querySelector(`#active-link`) as HTMLAnchorElement
     if (!activeLink) return
+    selectorRef.current.style.opacity = "1"
     selectorRef.current.style.width = `${activeLink.offsetWidth}px`
     selectorRef.current.style.height = `${activeLink.offsetHeight}px`
     selectorRef.current.style.left = `${activeLink.offsetLeft}px`
     selectorRef.current.style.top = `${activeLink.offsetTop}px`
   }, [pathname])
 
+  // for window resize, debounced by 150ms
+  useEffect(() => {
+    let timeout: NodeJS.Timeout | null = null
+
+    const handleResize = () => {
+      if (timeout) clearTimeout(timeout)
+      timeout = setTimeout(() => {
+        if (!containerRef.current) return
+        if (!selectorRef.current) return
+        const activeLink = containerRef.current.querySelector(`#active-link`) as HTMLAnchorElement
+        if (!activeLink) return
+        selectorRef.current.style.opacity = "1"
+        selectorRef.current.style.width = `${activeLink.offsetWidth}px`
+        selectorRef.current.style.height = `${activeLink.offsetHeight}px`
+        selectorRef.current.style.left = `${activeLink.offsetLeft}px`
+        selectorRef.current.style.top = `${activeLink.offsetTop}px`
+      }, 150)
+    }
+
+    window.addEventListener("resize", handleResize)
+    return () => {
+      if (timeout) clearTimeout(timeout)
+      window.removeEventListener("resize", handleResize)
+    }
+  }, [])
+
   return (
     <div className="relative z-10 flex flex-col gap-0" ref={containerRef}>
       <div
         ref={selectorRef}
-        className="bg-background-secondary absolute top-0 left-0 z-0 h-0 w-full rounded-lg transition-all duration-200"
+        style={{
+          transition:
+            "width 0.2s ease-in-out, height 0.2s ease-in-out, left 0.2s ease-in-out, top 0.2s ease-in-out, opacity 0.1s 0.2s ease-in-out",
+        }}
+        className="bg-background-secondary absolute top-0 left-0 z-0 h-0 w-full rounded-lg opacity-0"
       />
       <DashboardNavLink
         href="/dashboard/overview"
@@ -80,7 +111,7 @@ export default function DashboardNavLinks() {
                 >
                   Settings
                 </span>
-                <ChevronUpIcon className="h-4 w-4 transition-transform duration-200 group-data-[state=open]/accordion:rotate-180" />
+                <ChevronRightIcon className="h-4 w-4 transition-transform duration-150 group-data-[state=open]/accordion:rotate-90" />
               </div>
             </div>
           </AccordionTrigger>
@@ -158,7 +189,7 @@ const DashboardNavLink = ({
       key={label}
       className={`group z-10 flex items-center gap-2 ${overrideActive ? "rounded-md p-0.5" : "rounded-lg p-1"} border transition-colors duration-75 select-none ${
         isActive
-          ? `${overrideActive ? "bg-muted" : ""} border-border pointer-events-none`
+          ? `${overrideActive ? "bg-muted" : ""} border-border`
           : "hover:bg-muted border-transparent"
       }`}
     >

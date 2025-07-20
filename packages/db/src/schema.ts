@@ -7,6 +7,9 @@ export * from "./schema/actions/action-schema"
 export * from "./schema/admin-dashboard/fireflies-schema"
 export * from "./schema/admin-dashboard/fireflies-relations"
 
+export * from "./schema/brigs/brigs-schema"
+export * from "./schema/brigs/brigs-relations"
+
 export * from "./schema/character/character-relations"
 export * from "./schema/character/character-schema"
 
@@ -36,3 +39,5 @@ export * from "./schema/tracking/agent-feedback-schema"
 export * from "./schema/onboarding/onboarding-schema"
 
 export * from "./schema/errors/errors-schema"
+
+export * from "./schema/webhook-events/webhook-events-schema"

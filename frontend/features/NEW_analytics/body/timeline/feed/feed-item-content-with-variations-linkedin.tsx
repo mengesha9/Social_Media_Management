@@ -1,0 +1,205 @@
+import React, { useState } from "react"
+import { format, formatDistanceToNow } from "date-fns"
+import { ChevronDownIcon, UserIcon } from "lucide-react"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { Button } from "@/components/ui/button"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import { InferSelectModel, actionsTable, LinkedInCredentials, LinkedInAction } from "@squib/db"
+import HoverArrow from "@/components/custom/hover-arrow"
+import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
+
+const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
+  // LinkedIn only supports post type for now
+  if (action.type === "post") {
+    const actionMessage = {
+      pending: "wants to post",
+      rejected: "post was rejected",
+      approved: "posted",
+      scheduled: "is scheduled to post",
+    }
+    return actionMessage[action.status as keyof typeof actionMessage]
+  }
+  return ""
+}
+
+export default function FeedItemContentWithVariationsLinkedIn({
+  agentName,
+  action,
+  content,
+  variations,
+  originalVersion,
+}: {
+  agentName: string
+  action: InferSelectModel<typeof actionsTable>
+  content: string
+  variations?: any[]
+  originalVersion?: any
+}) {
+  const { agentData } = useAgentAnalytics()
+  const [createdAt, setCreatedAt] = useState(action.createdAt)
+  const [selectedVariation, setSelectedVariation] = useState<number>(-1) // -1 means original
+  
+  const displayContent = selectedVariation === -1 
+    ? content 
+    : variations?.[selectedVariation]?.post || content
+    
+  const hasVariations = variations && variations.length > 0
+
+  React.useEffect(() => {
+    const interval = setInterval(() => {
+      setCreatedAt(action.createdAt)
+    }, 30000)
+    return () => clearInterval(interval)
+  }, [action.createdAt])
+
+  return (
+    <>
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-col min-w-0">
+          <div className="flex items-center gap-1 text-xs">
+            <div className="group/time relative">
+              <p
+                className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
+                suppressHydrationWarning
+              >
+                {formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")}
+              </p>
+              <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
+                {format(createdAt, "h:mm a").toLowerCase()}
+              </span>
+            </div>
+          </div>
+          <div className="flex items-center gap-1 text-sm flex-wrap">
+            <p className="font-medium">{`${agentName}${action.status === "rejected" ? "'s" : ""}`}</p>
+            <span className="text-muted-foreground">{getActionMessage(action)}</span>
+          </div>
+        </div>
+        
+        {hasVariations && (
+          <DropdownMenu>
+            <TooltipProvider>
+              <Tooltip delayDuration={0}>
+                <TooltipTrigger asChild>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="sm" className="h-7 px-4 text-xs font-normal border-muted-foreground/30 hover:border-muted-foreground/50 flex-shrink-0 gap-1.5">
+                      <span className="text-muted-foreground hidden sm:inline">Variation:</span>
+                      <span className="font-medium">
+                        {selectedVariation === -1 ? "Original" : `Option ${selectedVariation + 2}`}
+                      </span>
+                      <ChevronDownIcon className="ml-1.5 h-3 w-3" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                </TooltipTrigger>
+                <TooltipContent 
+                  side="bottom" 
+                  align="center" 
+                  className="text-xs bg-background/95 backdrop-blur-sm border-border text-muted-foreground"
+                >
+                  Choose post variation
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+            <DropdownMenuContent align="end" className="w-[420px] sm:w-[480px] antialiased max-h-[70vh] overflow-y-auto">
+              <DropdownMenuLabel className="font-medium px-3 py-2">Post Variations</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              
+              <DropdownMenuItem 
+                onClick={() => setSelectedVariation(-1)}
+                className="flex cursor-pointer flex-col items-start gap-1.5 px-3 py-3"
+              >
+                <div className="flex items-center justify-between w-full gap-4">
+                  <span className="font-medium text-sm min-w-[80px]">Original</span>
+                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                    {originalVersion?.style && (
+                      <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
+                        {originalVersion.style}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                {originalVersion?.objectives && (
+                  <span className="text-xs text-muted-foreground line-clamp-1">
+                    {originalVersion.objectives[0]}
+                  </span>
+                )}
+              </DropdownMenuItem>
+              
+              {variations.map((variation, index) => (
+                <DropdownMenuItem 
+                  key={index}
+                  onClick={() => setSelectedVariation(index)}
+                  className="flex cursor-pointer flex-col items-start gap-1.5 px-3 py-3"
+                >
+                  <div className="flex items-center justify-between w-full gap-4">
+                    <span className="font-medium text-sm min-w-[80px]">Option {index + 2}</span>
+                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                      {variation.lengthType && (
+                        <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
+                          {variation.lengthType}
+                        </span>
+                      )}
+                      {variation.style && (
+                        <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
+                          {variation.style}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  {variation.objectives && variation.objectives[0] && (
+                    <span className="text-xs text-muted-foreground line-clamp-1">
+                      {variation.objectives[0]}
+                    </span>
+                  )}
+                  <span className="text-xs text-muted-foreground/70">
+                    {variation.post.length} characters
+                  </span>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
+      
+      <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+        <div className="flex items-center gap-2">
+          <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+            {(agentData.credentials?.data as LinkedInCredentials).picture ? (
+              <img
+                src={(agentData.credentials?.data as LinkedInCredentials).picture}
+                className="bg-muted h-8 w-8 rounded-full object-cover object-center"
+              />
+            ) : (
+              <UserIcon className="size-4" />
+            )}
+          </div>
+          <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
+            {agentData.name}
+          </span>
+        </div>
+        <p className="w-full text-sm break-words whitespace-pre-wrap">{displayContent}</p>
+        {action.data.client === "linkedin" && (action.data as LinkedInAction).url ? (
+          <a
+            href={(action.data as LinkedInAction).url}
+            target="_blank"
+            className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+          >
+            View on LinkedIn
+            <HoverArrow overrideGroupName />
+          </a>
+        ) : undefined}
+      </div>
+    </>
+  )
+}

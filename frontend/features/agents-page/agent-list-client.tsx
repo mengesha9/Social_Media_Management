@@ -88,7 +88,7 @@ export default function AgentListClient({ user }: { user: UserInfo<{ withAgents:
           filteredAgents.map((agent) => (
             <AgentCard
               key={agent.id}
-              agent={agent as AgentInfo<{ withCredentials: true }>}
+              agent={agent as AgentInfo<{ withCredentials: true; withIsDraft: true }>}
               user={user}
             />
           ))

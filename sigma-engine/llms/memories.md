@@ -1,44 +1,57 @@
-# 🧠 Memory System Reference
+# 🧠 Advanced Memory System Reference
 
-The Sigma Engine memory system provides AI agents with persistent, searchable memory capabilities that enable learning from interactions, temporal importance adjustment, and user feedback integration.
+The Sigma Engine memory system provides AI agents with sophisticated, learning-capable memory that enables pattern recognition, character evolution, and intelligent content generation through persistent storage, semantic search, temporal learning, and feedback-driven adaptation.
 
 ## Overview
 
-The memory system consists of several interconnected components that work together to store, retrieve, and learn from agent experiences:
+The memory system consists of several interconnected components that work together to store, retrieve, learn from, and adapt based on agent experiences:
 
-- **MemoryAdapter**: Core CRUD operations with vector embeddings
-- **TemporalDecayEngine**: Time-based importance adjustment and cleanup
+- **MemoryAdapter**: Core CRUD operations with vector embeddings and semantic search
+- **TemporalLearningService**: Main orchestration service for learning and feedback processing
+- **MemoryClusteringService**: Pattern detection and rule generation from feedback
+- **CharacterEvolutionService**: Character adaptation based on consistent feedback patterns
+- **ContextWeightingService**: Advanced context-aware memory retrieval and scoring
 - **EmbeddingService**: Semantic similarity using multilingual embeddings
-- **ContextManager**: Hierarchical context organization
-- **TemporalLearningService**: Automated memory maintenance and feedback processing
+- **ContextManager**: Hierarchical context organization and scoping
+- **TemporalDecayEngine**: Time-based importance adjustment and cleanup
+- **FeedbackLearningEngine**: User feedback processing and pattern analysis
 
 ## Core Concepts
 
-### Memory Types
+### Memory Types and Decay Rates
 
-| Type          | Purpose                            | Typical Content                  | Decay Rate |
-| ------------- | ---------------------------------- | -------------------------------- | ---------- |
-| `message`     | Incoming social media posts/tweets | Tweet text, user interactions    | 7 days     |
-| `interaction` | Agent's own actions and decisions  | Replies, likes, posts, decisions | 30 days    |
-| `post`        | Generated original content         | AI-generated posts               | 60 days    |
-| `knowledge`   | Factual information and learnings  | Facts, patterns, insights        | 90 days    |
-| `system`      | System messages and status         | Logs, errors, metadata           | 3 days     |
+| Type          | Purpose                            | Typical Content                  | Half-Life (Days) |
+| ------------- | ---------------------------------- | -------------------------------- | ---------------- |
+| `message`     | Incoming social media posts/tweets | Tweet text, user interactions    | 7                |
+| `interaction` | Agent's own actions and decisions  | Replies, likes, posts, decisions | 30               |
+| `post`        | Generated original content         | AI-generated posts               | 60               |
+| `knowledge`   | Factual information and learnings  | Facts, patterns, insights        | 90               |
+| `system`      | System messages and status         | Logs, errors, metadata           | 3                |
 
-### Memory Structure
+### Action-Specific Decay Rates
+
+| Action Type | Half-Life (Days) | Reasoning                      |
+| ----------- | ---------------- | ------------------------------ |
+| `like`      | 3                | Low-effort actions decay fast  |
+| `reply`     | 14               | Conversations are valuable     |
+| `repost`    | 7                | Medium engagement value        |
+| `quote`     | 21               | High-value content creation    |
+| `post`      | 60               | Original content most valuable |
+
+### Enhanced Memory Structure
 
 ```typescript
 interface Memory {
   id: string
   agentId: string
   type: MemoryType
-  content: {
-    text: string
-    metadata?: Record<string, any>
-  }
+  content: MemoryContent
   embedding?: number[] // 1024-dimension vector
   similarity?: number // Computed during search
 
-  // Context scoping
+  // Platform and context
+  platformId?: string // Tweet ID, post ID, etc.
+  parentId?: string // For threaded conversations
   contextId?: string // Thread, conversation, or topic ID
   contextType?: string // "thread", "conversation", "user_interaction", etc.
   userId?: string // User this memory relates to
@@ -49,11 +62,25 @@ interface Memory {
   accessCount: number // How often memory has been retrieved
   lastAccessed?: Date
 
+  // NEW: Clustering and pattern recognition
+  clusterId?: string // ID of the cluster this memory belongs to
+  clusterMetadata?: {
+    actionSignature?: string // Embedding-based signature for clustering
+    contextFeatures?: Record<string, any> // Features used for clustering
+    patternTags?: string[] // Tags for pattern matching
+  }
+
+  // NEW: Context weighting metadata
+  contextWeight?: {
+    recencyWeight: number // How recent this memory is
+    relevanceWeight: number // How relevant to current context
+    feedbackWeight: number // Weight based on feedback history
+    engagementWeight: number // Weight based on user engagement
+    finalWeight: number // Combined weight score
+  }
+
   // Rich metadata
   metadata?: Record<string, any>
-  platformId?: string // Tweet ID, post ID, etc.
-  parentId?: string // For threaded conversations
-
   createdAt: Date
   updatedAt: Date
 }
@@ -61,7 +88,7 @@ interface Memory {
 
 ### Context Hierarchy
 
-Memories are organized in a hierarchical context system:
+Memories are organized in a hierarchical context system that enables intelligent scoping:
 
 ```
 Platform (twitter/linkedin)
@@ -74,7 +101,7 @@ Platform (twitter/linkedin)
 
 ## Configuration
 
-Memory system behavior is controlled through `CONFIG.memory`:
+The memory system behavior is controlled through `CONFIG.memory`:
 
 ```typescript
 const CONFIG = {
@@ -127,14 +154,69 @@ const CONFIG = {
       batchSize: 100, // Memories to process per batch
     },
   },
+
+  // Action feedback impact settings
+  actionFeedback: {
+    approvalBoost: 0.3, // Adds to importance when approved
+    rejectionPenalty: -0.4, // Subtracts when rejected
+    feedbackImpact: {
+      positive: 0.5, // "good job", "perfect", etc.
+      negative: -0.6, // "bad choice", "inappropriate", etc.
+      neutral: 0.1, // "okay", "fine", etc.
+      irrelevant: -0.8, // Content not relevant to context
+      inappropriate: -1.0, // Content inappropriate for audience
+      excellent: 0.8, // Exceptional content
+      helpful: 0.4, // Content was helpful/valuable
+    },
+  },
 }
 ```
 
 ## Core Components
 
-### MemoryAdapter
+### TemporalLearningService - Main Orchestrator
 
-Central memory management with vector search capabilities.
+The primary service that coordinates all memory learning capabilities.
+
+```typescript
+const temporalService = new TemporalLearningService()
+
+// Start automatic maintenance and learning
+temporalService.start()
+
+// Get context-aware memories for content generation
+const contextMemories = await temporalService.getContextAwareMemories(
+  agentId,
+  {
+    platform: "twitter",
+    actionType: "post",
+    topic: "artificial intelligence",
+    adjective: "informative",
+    query: "recent AI developments",
+  },
+  {
+    limit: 15,
+    includeRules: true,
+    includeStructuredContext: true,
+  },
+)
+
+// Process user feedback with advanced sentiment analysis
+await temporalService.processFeedback(memoryId, agentId, {
+  type: "user_feedback",
+  feedbackText: "Great post but too technical for general audience",
+  score: 0.3,
+  userId: "user-123",
+  characterId: "char-456",
+})
+
+// Get comprehensive insights
+const insights = await temporalService.getEnhancedMemoryInsights(agentId)
+```
+
+### MemoryAdapter - Core Storage and Retrieval
+
+Central memory management with advanced semantic search capabilities.
 
 ```typescript
 const memoryAdapter = new MemoryAdapter()
@@ -144,361 +226,447 @@ const memoryId = await memoryAdapter.createMemory({
   agentId: "agent-123",
   type: "interaction",
   content: {
-    text: "Replied to tweet about AI ethics",
+    text: "Replied to tweet about AI ethics with thoughtful perspective",
     metadata: {
       platform: "twitter",
       actionType: "reply",
       originalTweetId: "tweet-456",
+      thought: "This user seems interested in ethical AI, engaging professionally",
+      selectedTopic: "AI ethics",
+      selectedAdjective: "thoughtful",
     },
   },
   context: {
     platform: "twitter",
     id: "thread_789",
     type: "thread",
-    metadata: { topic: "ai_ethics" },
+    metadata: { topic: "ai_ethics", participants: ["user1", "user2"] },
   },
   importance: 1.2,
   generateEmbedding: true,
 })
 
-// Semantic search with filtering
+// Advanced semantic search with multiple filters
 const results = await memoryAdapter.searchMemories({
   agentId: "agent-123",
-  query: "artificial intelligence ethics discussion",
+  query: "artificial intelligence ethics discussion thoughtful response",
   type: "interaction",
+  contextType: "thread",
+  minImportance: 0.7,
+  feedbackType: "helpful",
+  createdAfter: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
   orderBy: "relevance",
   limit: 10,
-  minImportance: 0.5,
-})
-
-// Update memory with feedback
-await memoryAdapter.updateMemory(memoryId, "agent-123", {
-  feedback: {
-    score: 0.8,
-    type: "helpful",
-    reason: "Led to meaningful engagement",
-    userId: "user-456",
-    timestamp: new Date(),
-  },
 })
 ```
 
-### TemporalLearningService
+### MemoryClusteringService - Pattern Detection
 
-Automated memory maintenance and feedback processing.
+Automatically discovers patterns in feedback and generates actionable rules.
 
 ```typescript
-const temporalService = new TemporalLearningService()
+const clusteringService = new MemoryClusteringService(memoryAdapter)
 
-// Start automatic maintenance (runs every 6 hours)
-temporalService.start()
-
-// Process user feedback
-await temporalService.processFeedback(memoryId, agentId, {
-  type: "approval", // "approval" | "rejection" | "user_feedback"
-  feedbackText: "Great response, very helpful",
-  userId: "user-123",
+// Get applicable rules for new content
+const applicableRules = await clusteringService.getApplicableRules(agentId, {
+  platform: "twitter",
+  actionType: "post",
+  topic: "machine learning",
+  content: "Exploring the latest developments in neural networks...",
 })
 
-// Manual maintenance for specific agent
-await temporalService.runAgentMaintenance("agent-123")
-
-// Get service status
-const status = temporalService.getStatus()
-console.log(`Running: ${status.isRunning}`)
+// Get clustering insights
+const insights = await clusteringService.getClusterInsights(agentId)
+console.log(`Found ${insights.totalClusters} behavior clusters`)
+console.log(`${insights.mostEffectiveRules.length} effective rules generated`)
+console.log(`Feedback consistency: ${insights.consistencyScore}`)
 ```
 
-### EmbeddingService
+### CharacterEvolutionService - Adaptive Personality
 
-Vector embedding generation for semantic search.
+Evolves character based on consistent feedback patterns.
+
+```typescript
+const evolutionService = new CharacterEvolutionService(memoryAdapter, clusteringService)
+
+// Get evolution insights
+const evolutionInsights = await evolutionService.getEvolutionInsights(agentId)
+console.log(`${evolutionInsights.pendingChanges.length} pending character changes`)
+console.log(`Readiness score: ${evolutionInsights.readinessScore}`)
+
+// Apply approved changes
+const result = await evolutionService.applyCharacterChanges(
+  agentId,
+  ["change-id-1", "change-id-2"],
+  "admin-user-123",
+)
+
+if (result.success) {
+  console.log(`Applied ${result.appliedChanges.length} character changes`)
+}
+```
+
+### ContextWeightingService - Smart Retrieval
+
+Provides context-aware memory scoring and retrieval.
+
+```typescript
+const contextWeightingService = new ContextWeightingService(memoryAdapter)
+
+// Get context-weighted memories
+const { memories, weightingInsights } = await contextWeightingService.getContextWeightedMemories(
+  agentId,
+  {
+    platform: "twitter",
+    actionType: "post",
+    topic: "AI development",
+    userPreferences: { favoriteTopics: ["AI", "tech"], preferredTone: ["professional"] },
+  },
+  { limit: 20, minImportance: 0.5 },
+)
+
+// Build structured context for LLM prompts
+const structuredContext = contextWeightingService.buildStructuredContext(memories, {
+  platform: "twitter",
+  actionType: "post",
+  topic: "AI development",
+})
+```
+
+### EmbeddingService - Semantic Understanding
+
+Vector embedding generation for semantic similarity.
 
 ```typescript
 const embeddingService = new EmbeddingService()
 
-// Generate embedding with context
+// Generate context-aware embeddings
 const response = await embeddingService.generateMemoryEmbedding(
-  "Discussion about AI safety measures",
+  "Discussion about responsible AI development",
   {
     type: "interaction",
     platform: "twitter",
-    userContext: "technical discussion",
+    userContext: "technical discussion about AI safety measures",
   },
 )
 
-// Calculate similarity between embeddings
+// Calculate similarity between memories
 const similarity = EmbeddingService.cosineSimilarity(embedding1, embedding2)
 
 // Find most similar from candidates
 const matches = EmbeddingService.findMostSimilar(queryEmbedding, candidateEmbeddings)
 ```
 
-### ContextManager
+### ContextManager - Hierarchical Organization
 
-Hierarchical context organization and management.
+Advanced context creation and management for different platforms and scenarios.
 
 ```typescript
 // Create different context types
 const threadContext = ContextManager.createTwitterThreadContext("thread-123", {
   topic: "ai_development",
   participants: ["user1", "user2"],
+  sentiment: "positive",
 })
 
 const userContext = ContextManager.createUserInteractionContext("user-456", "linkedin", {
   relationship: "follower",
   engagement_level: "high",
+  interaction_history: ["comment", "like", "share"],
 })
 
 const topicContext = ContextManager.createTopicContext("machine_learning", "twitter", {
   expertise_level: "advanced",
   trend_score: 0.8,
+  related_topics: ["deep_learning", "neural_networks"],
 })
 
 // Get context hierarchy for better retrieval
 const hierarchy = ContextManager.getContextHierarchy(threadContext)
 // Returns: ["thread-123", "user_456_twitter", "platform_twitter"]
 
-// Merge overlapping contexts
+// Smart context merging
 const merged = ContextManager.mergeContexts([threadContext, userContext])
 
-// Check context similarity
+// Context similarity scoring
 const similarity = ContextManager.getContextSimilarity(context1, context2)
 ```
 
-## Action-Memory Integration
+## Advanced Features
 
-### Automatic Action Storage
+### Memory Clustering and Pattern Recognition
 
-When agents make decisions (like, reply, repost), they automatically store:
-
-1. **Decision Memory**: The reasoning and score for the action
-2. **Execution Memory**: The actual performed action and its outcome
-3. **Feedback Integration**: User approval/rejection affects memory importance
+The system automatically clusters similar memories and extracts behavioral patterns:
 
 ```typescript
-// Automatically stored when TwitterInteractionClient queues an action
-const actionMemory = {
-  type: "interaction",
-  content: {
-    text: "Decided to reply to tweet about AI safety",
-    metadata: {
-      actionType: "reply",
-      score: 8.5,
-      reasoning: "Relevant to agent expertise and high engagement potential",
-      originalTweet: {
-        /* tweet data */
-      },
-      executed: false, // Updated when action executes
-    },
+// Patterns are automatically discovered from feedback
+const patterns = [
+  {
+    type: "avoid_hashtags_linkedin",
+    description: "Avoid using hashtags in LinkedIn posts about professional topics",
+    consistency: 0.85,
+    confidence: 0.92,
+    occurrences: 12,
   },
-  importance: 0.85, // score/10
-  context: {
+  {
+    type: "use_formal_tone_technical",
+    description: "Use formal tone when discussing technical subjects",
+    consistency: 0.78,
+    confidence: 0.88,
+    occurrences: 8,
+  },
+]
+
+// Rules are generated from patterns
+const rules = [
+  {
+    condition: "When posting to LinkedIn about professional topics",
+    action: "Avoid using hashtags in the content",
+    priority: 8,
+    successRate: 0.85,
+    applicableContexts: ["linkedin professional"],
+  },
+]
+```
+
+### Character Evolution
+
+Characters automatically evolve based on consistent feedback:
+
+```typescript
+// Pending changes are suggested based on feedback patterns
+const pendingChanges = [
+  {
+    property: "style",
+    currentValue: { post: ["casual", "friendly"] },
+    suggestedValue: { post: ["casual", "friendly", "avoid hashtags"] },
+    changeType: "modify",
+    consistencyScore: 0.82,
+    supportingFeedbackCount: 15,
+  },
+]
+
+// Changes are applied when consistency threshold is met
+// New character versions are created with rollback capability
+```
+
+### Context-Aware Memory Retrieval
+
+Advanced scoring system considers multiple factors:
+
+```typescript
+const contextWeight = {
+  recencyWeight: 0.85, // How recent the memory is
+  relevanceWeight: 0.92, // Semantic relevance to query
+  feedbackWeight: 0.78, // Based on user feedback
+  engagementWeight: 0.65, // User engagement level
+  finalWeight: 1.34, // Combined weighted score
+}
+```
+
+## Real-World Usage Examples
+
+### Content Generation with Memory Context
+
+```typescript
+// From actual Twitter post generation (sigma-engine/src/platforms/twitter/post.ts)
+const temporalService = agentManager.getTemporalLearningService()
+
+const contextMemories = await temporalService.getContextAwareMemories(
+  this.agentData.id,
+  {
     platform: "twitter",
-    type: "user_interaction",
-    id: "action_decision_reply_tweet123",
+    actionType: "post",
+    topic: character.topics?.[Math.floor(Math.random() * character.topics.length)],
+    adjective: character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)],
+    query: userContent?.content || "recent successful posts",
   },
-}
-```
-
-### Feedback Processing
-
-User feedback automatically updates memory importance:
-
-```typescript
-// Approval increases importance
-POST /actions/approve/action-123
-// → Memory importance += CONFIG.actionFeedback.approvalBoost (0.3)
-
-// Rejection decreases importance
-POST /actions/reject/action-123
-Content-Type: application/json
-{
-  "feedback": "Response was too aggressive for the context"
-}
-// → Memory importance += CONFIG.actionFeedback.rejectionPenalty (-0.4)
-// → Feedback sentiment analysis applied
-```
-
-## Temporal Learning
-
-### Automatic Decay
-
-Memories automatically lose importance over time based on their type:
-
-```javascript
-// Exponential decay formula
-decayedImportance = originalImportance * Math.exp(-ln(2) * ageInDays / halfLife)
-
-// Example: Like action after 6 days (halfLife = 3 days)
-decayedImportance = 1.0 * Math.exp(-ln(2) * 6 / 3) = 0.25
-```
-
-### Access Reinforcement
-
-Frequently accessed memories gain importance:
-
-```javascript
-// Access boost calculation
-accessBoost = Math.min(accessCount * 0.1, 2.0)
-finalImportance = decayedImportance + accessBoost
-```
-
-### Feedback Learning
-
-User feedback creates learning patterns:
-
-- **Positive feedback** (`score > 0`): Increases importance, marks as "helpful"
-- **Negative feedback** (`score < 0`): Decreases importance, marks as "irrelevant"
-- **Specific feedback text**: Analyzed for sentiment and specific improvements
-
-## Usage Patterns
-
-### Content Generation
-
-```typescript
-// Get relevant context for post generation
-const contextMemories = await memoryAdapter.searchMemories({
-  agentId: "agent-123",
-  query: "recent AI developments machine learning",
-  type: "knowledge",
-  orderBy: "relevance",
-  limit: 5,
-  minImportance: 0.7,
-})
-
-// Use memories to inform content generation
-const prompt = buildPrompt(character, contextMemories)
-const generatedContent = await callLLM(prompt)
-
-// Store generated content as memory
-await memoryAdapter.createMemory({
-  agentId: "agent-123",
-  type: "post",
-  content: { text: generatedContent },
-  context: topicContext,
-  importance: 1.0,
-  metadata: {
-    sourceMemories: contextMemories.map((m) => m.id),
-    generationStrategy: "knowledge_informed",
+  {
+    limit: 15,
+    includeRules: true,
+    includeStructuredContext: true,
   },
-})
+)
+
+// Build enhanced prompt with clustering insights
+const prompt = this.buildEnhancedPostGenerationPrompt(
+  character,
+  contextMemories,
+  selectedTopic,
+  selectedAdjective,
+  useAllTopicsAndAdjectives,
+  userContent?.content,
+  minLength,
+  maxLength,
+)
 ```
 
-### Action Decision Making
+### Automatic Feedback Processing
 
 ```typescript
-// Get relevant context for interaction decision
-const relevantMemories = await memoryAdapter.searchMemories({
-  agentId: "agent-123",
-  query: `@${tweet.username} ${tweet.text}`,
-  orderBy: "relevance",
-  limit: 5,
-})
-
-// Use context to inform LLM action scoring
-const actionScores = await scoreActionsForTweet(tweet, character, relevantMemories)
-
-// Store action decision as memory (done automatically by TwitterInteractionClient)
-```
-
-### Learning from Feedback
-
-```typescript
-// Process user feedback on agent behavior
+// Process approval/rejection with detailed analysis
 await temporalService.processFeedback(memoryId, agentId, {
   type: "user_feedback",
-  feedbackText: "Great response but too formal for this context",
+  feedbackText: "Great response but too formal for this casual conversation",
   score: 0.3, // Partially positive
   userId: "user-123",
+  characterId: "char-456", // Triggers character evolution analysis
 })
 
 // Automatic sentiment analysis adjusts memory importance:
 // "great" = positive signal → +0.1 importance
-// "too formal" = negative signal → -0.2 importance
-// Net effect: -0.1 importance adjustment
+// "too formal" = negative style signal → -0.2 importance
+// "casual conversation" = context insight → pattern learned
+```
+
+### Memory Storage for Learning
+
+```typescript
+// Store action decisions for learning (from post.ts)
+const memoryId = await this.storePostDecisionMemory(content)
+
+// Later, when action is executed:
+await this.updatePostMemoryAsExecuted(memoryId, actionId, true, postData)
+
+// When feedback is received:
+await this.memoryAdapter.updateMemory(memoryId, agentId, {
+  feedback: {
+    score: 0.8,
+    type: "helpful",
+    reason: "Post generated good engagement and positive responses",
+    analysis: {
+      sentiment: "positive",
+      confidence: 0.9,
+      category: "content_quality",
+      suggestions: ["Continue this style of content"],
+    },
+  },
+})
 ```
 
 ## Best Practices
 
 ### Memory Creation
 
-1. **Use appropriate types**: Match memory type to content purpose
-2. **Provide rich context**: Include platform, user, and topic information
+1. **Use appropriate types**: Match memory type to content purpose for correct decay rates
+2. **Provide rich context**: Include platform, user, topic, and metadata for better clustering
 3. **Set reasonable importance**: Use 0.1-2.0 for most memories, 2.0+ for critical information
-4. **Include metadata**: Store actionable information for future reference
+4. **Include detailed metadata**: Store actionable information for pattern recognition
 
-### Search Optimization
+### Content Generation Integration
 
-1. **Use semantic search**: Leverage embeddings for meaning-based retrieval
-2. **Filter by importance**: Set `minImportance` to avoid low-quality results
-3. **Scope by context**: Use `contextId` and `contextType` for focused searches
-4. **Order appropriately**: Use "relevance" for semantic search, "recency" for temporal queries
+1. **Always use context-aware memories**: `getContextAwareMemories()` provides the best results
+2. **Include structured context**: Use `includeStructuredContext: true` for LLM prompts
+3. **Apply generated rules**: Include applicable rules in generation prompts
+4. **Store generation metadata**: Track what memories and rules were used
 
 ### Feedback Integration
 
-1. **Process all user feedback**: Both positive and negative feedback improve learning
-2. **Provide context**: Include specific reasons in feedback text
-3. **Monitor patterns**: Use feedback analytics to identify system improvements
-4. **Balance automation**: Use approval/rejection for critical actions, auto-execution for routine ones
+1. **Process all feedback**: Both positive and negative feedback improve learning
+2. **Provide specific reasons**: Detailed feedback text enables better pattern recognition
+3. **Use character evolution**: Include `characterId` to trigger character adaptation
+4. **Monitor clustering insights**: Review generated patterns and rules periodically
 
-### Performance Considerations
+### Performance Optimization
 
-1. **Limit search results**: Use appropriate `limit` values (typically 5-20)
-2. **Clean up regularly**: Enable automatic cleanup to remove low-importance memories
-3. **Monitor embedding usage**: Vector operations can be expensive at scale
-4. **Batch operations**: Use batch processing for maintenance tasks
+1. **Use appropriate limits**: 15-20 memories for content generation, 5-10 for simple queries
+2. **Enable cleanup**: Automatic cleanup prevents memory bloat
+3. **Monitor clustering**: Too many clusters may indicate overfitting
+4. **Balance decay rates**: Adjust based on content performance
 
-## Troubleshooting
+## Monitoring and Analytics
 
-### Common Issues
-
-**Memory not found in search results:**
-
-- Check if importance has decayed below search threshold
-- Verify embedding generation succeeded
-- Ensure correct agentId in search parameters
-
-**Slow search performance:**
-
-- Reduce search limit
-- Add more specific filters (type, context, date range)
-- Check if database vector indexes are optimized
-
-**Feedback not affecting behavior:**
-
-- Verify TemporalLearningService is running
-- Check feedback processing logs
-- Ensure memory ID is correctly linked to actions
-
-**Memory system consuming too much storage:**
-
-- Lower cleanup threshold in config
-- Reduce maximum memory age
-- Increase maintenance frequency
-
-### Debugging
+### Memory System Health
 
 ```typescript
-// Check memory system status
-const status = temporalService.getStatus()
-console.log("Temporal learning enabled:", status.isRunning)
+// Get comprehensive system insights
+const insights = await temporalService.getEnhancedMemoryInsights(agentId)
 
-// Analyze memory distribution
-const insights = await memoryAdapter.getMemoryInsights(agentId)
-console.log("Total memories:", insights.metrics.totalMemories)
-console.log("Average importance:", insights.metrics.avgImportance)
+console.log("Basic metrics:", insights.basicInsights.metrics)
+console.log("Clustering:", insights.clusteringInsights.totalClusters)
+console.log("Evolution readiness:", insights.evolutionInsights.readinessScore)
+console.log("Recommendations:", insights.recommendedActions)
+```
 
-// Review recent memories
-const recent = await memoryAdapter.searchMemories({
+### Performance Metrics
+
+```typescript
+// Check memory adapter performance
+const searchResult = await memoryAdapter.searchMemories({
   agentId,
-  orderBy: "recency",
+  query: "test query",
   limit: 10,
 })
-recent.memories.forEach((m) => {
-  console.log(`${m.type}: ${m.importance} - ${m.content.text.slice(0, 50)}`)
-})
+
+console.log("Query time:", searchResult.searchMetadata?.queryTime)
+console.log("Similarity scores:", searchResult.searchMetadata?.similarityScores)
+```
+
+### Clustering Analysis
+
+```typescript
+const clusterInsights = await clusteringService.getClusterInsights(agentId)
+
+console.log("Total clusters:", clusterInsights.totalClusters)
+console.log("Strongest patterns:", clusterInsights.strongestPatterns.length)
+console.log("Most effective rules:", clusterInsights.mostEffectiveRules.length)
+console.log("Feedback consistency:", clusterInsights.consistencyScore)
 ```
 
 ## API Reference
+
+### TemporalLearningService Methods
+
+```typescript
+interface TemporalLearningService {
+  // Main orchestration
+  start(): void
+  stop(): void
+
+  // Context-aware retrieval
+  getContextAwareMemories(
+    agentId: string,
+    context: {
+      platform: string
+      actionType: string
+      topic?: string
+      adjective?: string
+      query?: string
+    },
+    options?: {
+      limit?: number
+      includeRules?: boolean
+      includeStructuredContext?: boolean
+    },
+  ): Promise<{
+    memories: Memory[]
+    applicableRules: ActionRule[]
+    structuredContext?: StructuredContext
+    weightingInsights: WeightingInsights
+  }>
+
+  // Feedback processing
+  processFeedback(
+    memoryId: string,
+    agentId: string,
+    feedback: {
+      type: "approval" | "rejection" | "user_feedback"
+      score?: number // -1 to 1
+      feedbackText?: string
+      userId?: string
+      characterId?: string
+    },
+  ): Promise<void>
+
+  // Insights and analytics
+  getEnhancedMemoryInsights(agentId: string): Promise<EnhancedInsights>
+
+  // Service access
+  getClusteringService(): MemoryClusteringService
+  getEvolutionService(): CharacterEvolutionService
+  getContextWeightingService(): ContextWeightingService
+}
+```
 
 ### Memory Search Options
 
@@ -517,11 +685,9 @@ interface MemorySearchOptions {
   createdBefore?: Date // Only memories before this date
   lastAccessedAfter?: Date // Recently accessed memories
 
-  // Importance filters
+  // Importance and feedback filters
   minImportance?: number // Minimum importance threshold
   maxImportance?: number // Maximum importance threshold
-
-  // Feedback filters
   feedbackType?: "helpful" | "irrelevant" | "excellent" | "inaccurate" | "outdated"
   minFeedbackScore?: number // Minimum feedback score
 
@@ -533,7 +699,7 @@ interface MemorySearchOptions {
 }
 ```
 
-### Feedback Types
+### Feedback Types and Processing
 
 ```typescript
 interface MemoryFeedback {
@@ -542,22 +708,24 @@ interface MemoryFeedback {
   reason?: string // Human-readable explanation
   userId?: string // User who provided feedback
   timestamp?: Date // When feedback was given
-}
-```
 
-### Action Feedback API
-
-```bash
-# Approve pending action (adds positive feedback to memory)
-POST /actions/approve/:actionId
-X-USER-ID: user-123
-
-# Reject pending action with optional feedback
-POST /actions/reject/:actionId
-Content-Type: application/json
-X-USER-ID: user-123
-{
-  "feedback": "Response tone was inappropriate for professional context"
+  // NEW: Enhanced analysis from LLM
+  analysis?: {
+    sentiment: "positive" | "negative" | "neutral"
+    confidence: number // 0-1
+    specificIssues?: string[]
+    suggestions?: string[]
+    severity?: "low" | "medium" | "high"
+    category?:
+      | "content_quality"
+      | "style_tone"
+      | "appropriateness"
+      | "relevance"
+      | "timing"
+      | "format"
+      | "other"
+    reasoning: string
+  }
 }
 ```
 
@@ -566,11 +734,13 @@ X-USER-ID: user-123
 The memory system is designed to be extensible. Planned improvements include:
 
 1. **Cross-Agent Learning**: Share successful patterns between agents
-2. **Advanced Analytics**: Detailed performance metrics and insights
-3. **Personalized Decay**: User-specific temporal decay patterns
-4. **Semantic Clustering**: Automatic topic discovery and organization
-5. **Real-time Feedback**: Live engagement tracking and importance adjustment
+2. **Advanced Analytics Dashboard**: Real-time insights and performance metrics
+3. **Personalized Decay Rates**: User-specific temporal decay patterns
+4. **Multi-Modal Memory**: Support for images, videos, and audio content
+5. **Real-Time Adaptation**: Live character adjustment based on immediate feedback
+6. **A/B Testing Integration**: Automatic testing of character variations
+7. **Predictive Analytics**: Forecast content performance before posting
 
 ---
 
-This memory system enables AI agents to learn from experience, adapt to user preferences, and improve performance over time through sophisticated temporal and feedback-based learning mechanisms.
+This advanced memory system enables AI agents to learn continuously from experience, adapt their personality based on user feedback, recognize behavioral patterns, and generate increasingly relevant content through sophisticated temporal and feedback-based learning mechanisms combined with intelligent clustering and character evolution capabilities.

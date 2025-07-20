@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 
-interface BlogFilterViewProps {
+type BlogFilterViewProps = {
   initialPosts: BlogPostListItem[]
 }
 
@@ -50,8 +50,7 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
       const query = searchQuery.toLowerCase().trim()
       filtered = filtered.filter((post) => {
         const titleMatch = post.title.toLowerCase().includes(query)
-        const excerptMatch =
-          post.excerpt?.toLowerCase().includes(query) || false
+        const excerptMatch = post.excerpt?.toLowerCase().includes(query) || false
         return titleMatch || excerptMatch
       })
     }
@@ -61,9 +60,7 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
       filtered = filtered.filter((post) => {
         if (!post.tags) return false
         const postTags = post.tags.split(",").map((tag) => tag.trim())
-        return selectedTags.some((selectedTag) =>
-          postTags.includes(selectedTag)
-        )
+        return selectedTags.some((selectedTag) => postTags.includes(selectedTag))
       })
     }
 
@@ -71,15 +68,9 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
     filtered.sort((a, b) => {
       switch (sortBy) {
         case "newest":
-          return (
-            new Date(b.publishedAt || 0).getTime() -
-            new Date(a.publishedAt || 0).getTime()
-          )
+          return new Date(b.publishedAt || 0).getTime() - new Date(a.publishedAt || 0).getTime()
         case "oldest":
-          return (
-            new Date(a.publishedAt || 0).getTime() -
-            new Date(b.publishedAt || 0).getTime()
-          )
+          return new Date(a.publishedAt || 0).getTime() - new Date(b.publishedAt || 0).getTime()
         default:
           return 0
       }
@@ -89,8 +80,7 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
   }, [initialPosts, sortBy, selectedTags, searchQuery])
 
   // Initialize optimized prefetching
-  const { prefetchImmediate, setupIntersectionObserver, prefetchOnHover } =
-    useBlogPrefetch()
+  const { prefetchImmediate, setupIntersectionObserver, prefetchOnHover } = useBlogPrefetch()
 
   // Prefetch top posts immediately when filtered posts change
   useEffect(() => {
@@ -100,9 +90,7 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
   }, [filteredPosts, prefetchImmediate])
 
   const handleTagClick = (tag: string) => {
-    setSelectedTags((prev) =>
-      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
-    )
+    setSelectedTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]))
   }
 
   const clearFilters = () => {
@@ -113,13 +101,7 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
   }
 
   // Component for blog post item with enhanced prefetching
-  const BlogPostItem = ({
-    post,
-    index,
-  }: {
-    post: BlogPostListItem
-    index: number
-  }) => {
+  const BlogPostItem = ({ post, index }: { post: BlogPostListItem; index: number }) => {
     const elementRef = useRef<HTMLAnchorElement>(null)
 
     useEffect(() => {
@@ -161,11 +143,7 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
 
               <div className="text-muted-foreground flex items-center justify-between text-sm">
                 <div className="flex items-center gap-1">
-                  <svg
-                    className="h-4 w-4"
-                    fill="currentColor"
-                    viewBox="0 0 20 20"
-                  >
+                  <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 20 20">
                     <path
                       fillRule="evenodd"
                       d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z"
@@ -239,9 +217,7 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
             </h2>
 
             {post.excerpt && (
-              <p className="text-muted-foreground mb-4 line-clamp-3">
-                {post.excerpt}
-              </p>
+              <p className="text-muted-foreground mb-4 line-clamp-3">{post.excerpt}</p>
             )}
 
             <div className="text-muted-foreground flex items-center justify-between text-sm">
@@ -254,9 +230,7 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
               </time>
 
               {post.tags && (
-                <span className="text-xs">
-                  {post.tags.split(",").slice(0, 2).join(", ")}
-                </span>
+                <span className="text-xs">{post.tags.split(",").slice(0, 2).join(", ")}</span>
               )}
             </div>
           </div>
@@ -309,13 +283,8 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
           <div className="bg-card/50 space-y-6 rounded-lg p-6 backdrop-blur-sm lg:sticky lg:top-8">
             {/* Sort by Time/Views */}
             <div>
-              <label className="text-foreground mb-3 block text-sm font-medium">
-                Sort by
-              </label>
-              <Select
-                value={sortBy}
-                onValueChange={(value: SortBy) => setSortBy(value)}
-              >
+              <label className="text-foreground mb-3 block text-sm font-medium">Sort by</label>
+              <Select value={sortBy} onValueChange={(value: SortBy) => setSortBy(value)}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select sort order" />
                 </SelectTrigger>
@@ -328,9 +297,7 @@ export function BlogFilterView({ initialPosts }: BlogFilterViewProps) {
 
             {/* Read Time Filter */}
             <div>
-              <label className="text-foreground mb-3 block text-sm font-medium">
-                Read time
-              </label>
+              <label className="text-foreground mb-3 block text-sm font-medium">Read time</label>
               <Select
                 value={readFilter}
                 onValueChange={(value: ReadFilter) => setReadFilter(value)}

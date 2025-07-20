@@ -4,7 +4,9 @@ export default async function getUserInfo(
   userId: string,
   optionalProperties: {
     withOnboarding?: boolean
-  } = { withOnboarding: false }
+    platform?: "twitter" | "linkedin"
+    agentId?: string
+  } = { withOnboarding: false },
 ) {
   try {
     const user = await db.query.usersTable.findFirst({
@@ -18,6 +20,38 @@ export default async function getUserInfo(
       return {
         data: null,
         error: "User not found",
+      }
+    }
+
+    // If onboarding is requested, find the specific onboarding record
+    if (optionalProperties.withOnboarding && user.onboarding) {
+      let selectedOnboarding = null
+
+      // Priority 1: If agentId is provided, find onboarding for that specific agent
+      if (optionalProperties.agentId) {
+        selectedOnboarding = user.onboarding.find(
+          (onboarding) => onboarding.agentId === optionalProperties.agentId,
+        )
+      }
+
+      // Priority 2: If platform is specified but no agent-specific onboarding found, filter by platform
+      if (!selectedOnboarding && optionalProperties.platform) {
+        selectedOnboarding = user.onboarding.find(
+          (onboarding) => onboarding.platform === optionalProperties.platform,
+        )
+      }
+
+      // Priority 3: For backward compatibility, return the first onboarding if no specific match found
+      if (!selectedOnboarding) {
+        selectedOnboarding = user.onboarding[0] || null
+      }
+
+      return {
+        data: {
+          ...user,
+          onboarding: selectedOnboarding,
+        },
+        error: null,
       }
     }
 

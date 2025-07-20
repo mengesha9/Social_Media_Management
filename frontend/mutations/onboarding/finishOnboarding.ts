@@ -29,23 +29,26 @@ export async function finishOnboarding(behaviorConfig: {}) {
       console.error(userError)
       return { error: "[finishOnboarding.ts] User not found" }
     }
-    if (!user.onboarding) {
+    if (!user.onboarding || user.onboarding.length === 0) {
       console.error("User not onboarded")
       return { error: "[finishOnboarding.ts] User not onboarded" }
     }
-    if (!user.onboarding.characterId) {
+
+    // Find the onboarding record with a characterId (the one we're finishing)
+    const onboardingRecord = user.onboarding.find((record) => record.characterId !== null)
+    if (!onboardingRecord || !onboardingRecord.characterId) {
       console.error("[finishOnboarding.ts] Character not created")
       return { error: "Character not created" }
     }
     const supabase = await createClient()
 
     const character = await db.query.charactersTable.findFirst({
-      where: eq(charactersTable.id, user.onboarding.characterId),
+      where: eq(charactersTable.id, onboardingRecord.characterId),
     })
     if (!character) {
       return { error: "[finishOnboarding.ts] Character not found" }
     }
-    if (!user.onboarding.twitterCredentials) {
+    if (!onboardingRecord.twitterCredentials) {
       return { error: "[finishOnboarding.ts] Twitter credentials not found" }
     }
 
@@ -54,9 +57,9 @@ export async function finishOnboarding(behaviorConfig: {}) {
       .values({
         data: {
           client: "twitter",
-          username: user.onboarding.twitterCredentials.username,
-          email: user.onboarding.twitterCredentials.email,
-          password: user.onboarding.twitterCredentials.password,
+          username: onboardingRecord.twitterCredentials.username,
+          email: onboardingRecord.twitterCredentials.email,
+          password: onboardingRecord.twitterCredentials.password,
         },
         client: "twitter",
       })

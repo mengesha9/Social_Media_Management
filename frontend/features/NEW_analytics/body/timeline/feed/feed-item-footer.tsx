@@ -15,13 +15,12 @@ import { AGENT_ACTION_APPROVE_URL, AGENT_ACTION_REJECT_URL } from "@/constants/a
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
-import { rejectAgentAction } from "@/mutations/agent/rejectAgentAction"
 import { toast } from "@/utils/toast"
 import { actionsTable, InferSelectModel, TwitterPostData } from "@squib/db"
 import { format } from "date-fns"
 import { BotIcon, CalendarIcon, SquarePenIcon, ZapIcon } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import React, { useRef, useState } from "react"
+import React, { useRef, useState, useEffect } from "react"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
 
@@ -41,19 +40,45 @@ export default function FeedItemFooter({
   const status = agentStatus?.find((status) => status.id === action.agentId)?.status || "starting"
   const actionData = action.data as TwitterPostData
 
+  // Reset rejecting state when action status changes to rejected
+  useEffect(() => {
+    if (action.status === "rejected" && isRejecting) {
+      setIsRejecting(false)
+    }
+  }, [action.status])
+
   const handleReject = async () => {
+    const rejectionReason = rejectionRef.current?.value || undefined
+    
+    // Optimistically update the UI immediately
+    setActions((prev) => 
+      prev.map((a) => 
+        a.id === action.id 
+          ? { ...a, status: "rejected" as const, rejectionReason: rejectionReason || null }
+          : a
+      )
+    )
+    
     setIsLoading(true)
     try {
       const res = await fetchWithAuthClient(AGENT_ACTION_REJECT_URL(action.id), {
         method: "POST",
         body: JSON.stringify({
-          rejectionReason: rejectionRef.current?.value || undefined,
+          rejectionReason: rejectionReason,
         }),
       })
       if (!res.ok) {
         throw new Error("Failed to reject action")
       }
     } catch (error) {
+      // Revert the optimistic update on error
+      setActions((prev) => 
+        prev.map((a) => 
+          a.id === action.id 
+            ? { ...a, status: "pending" as const, rejectionReason: null }
+            : a
+        )
+      )
       toast({
         title: "Failed to reject action",
         description: "Check the agent's logs for more information",
@@ -259,7 +284,7 @@ const EditPostDialog = ({
         <DialogClose asChild>
           <Button variant="ghost">Cancel</Button>
         </DialogClose>
-        <Button onClick={handleSave}>Save</Button>
+        <Button onClick={handleSave} loading={isLoading}>Save</Button>
       </DialogFooter>
     </>
   )
@@ -282,7 +307,6 @@ const ApproveDialog = ({
   setIsOpen: (isOpen: boolean) => void
 }) => {
   const [scheduleMode, setScheduleMode] = useState<"instant" | "auto" | "schedule">("auto")
-  const [error, setError] = useState<string | null>(null)
   const { setActions } = useAgentAnalytics()
 
   const [postDate, setPostDate] = useState(() => {
@@ -292,7 +316,27 @@ const ApproveDialog = ({
   })
 
   const handleApprove = async () => {
+    // Optimistically update the UI immediately
+    // For "instant" mode, set to "approved"; for "auto" and "schedule", set to "scheduled"
+    const newStatus = scheduleMode === "instant" ? "approved" : "scheduled"
+    // Only set postAt for manual schedule mode; auto mode will get the date from backend
+    const newPostAt = scheduleMode === "schedule" ? postDate : null
+    
+    setActions((prev) => 
+      prev.map((a) => 
+        a.id === action.id 
+          ? { 
+              ...a, 
+              status: newStatus as "approved" | "scheduled",
+              postAt: newPostAt
+            }
+          : a
+      )
+    )
+    
     setIsLoading(true)
+    setIsOpen(false) // Close the dialog immediately for better UX
+    
     try {
       const res = await fetchWithAuthClient(AGENT_ACTION_APPROVE_URL(action.id), {
         method: "POST",
@@ -303,7 +347,34 @@ const ApproveDialog = ({
       if (!res.ok) {
         throw new Error("Failed to approve action")
       }
+      
+      // For scheduled actions, try to get the scheduled time from response
+      if (scheduleMode !== "instant") {
+        try {
+          const data = await res.json()
+          if (data && data.postAt) {
+            // Update with the actual scheduled time from backend
+            setActions((prev) => 
+              prev.map((a) => 
+                a.id === action.id 
+                  ? { ...a, postAt: new Date(data.postAt) }
+                  : a
+              )
+            )
+          }
+        } catch (e) {
+          // Response might not be JSON or might not have postAt - that's okay
+        }
+      }
     } catch (error) {
+      // Revert the optimistic update on error
+      setActions((prev) => 
+        prev.map((a) => 
+          a.id === action.id 
+            ? { ...a, status: "pending" as const, postAt: null }
+            : a
+        )
+      )
       toast({
         title: "Failed to approve action",
         description: "Check the agent's logs for more information",
@@ -419,7 +490,6 @@ const ApproveDialog = ({
           />
         </div>
       )}
-      {error && <p className="text-destructive">{error}</p>}
       <DialogFooter>
         <DialogClose asChild>
           <Button variant="ghost" disabled={isLoading}>

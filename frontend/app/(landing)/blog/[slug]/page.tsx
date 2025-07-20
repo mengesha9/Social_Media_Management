@@ -7,7 +7,7 @@ import { ArrowRightIcon } from "lucide-react"
 import { TableOfContents } from "@/app/(landing)/blog/[slug]/table-of-contents"
 import "@/styles/blog.css"
 
-interface BlogPostPageProps {
+type BlogPostPageProps = {
   params: Promise<{ slug: string }>
 }
 

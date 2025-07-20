@@ -17,6 +17,11 @@ export const CONFIG = {
     // Set to true in development to immediately start actions without startup delay
     skipStartupDelay: process.env.NODE_ENV === "development", // not used rn
     createInitialPost: true,
+
+    // Controls whether the fetch client automatically fetches timelines on an interval
+    // When false, timeline fetching only happens when manually triggered (e.g. by interaction client)
+    passiveTimelineFetching: false,
+
     fetchRetryDelay: 5 * 60 * 1000, // 5 minutes
     maxFetchRetries: 1, // Only retry once
 
@@ -99,6 +104,68 @@ export const CONFIG = {
       inappropriate: -1.0, // Content inappropriate for audience
       excellent: 0.8, // Exceptional content
       helpful: 0.4, // Content was helpful/valuable
+    },
+  },
+
+  // Post generation limits for security
+  postGeneration: {
+    // Maximum number of posts/replies that can be generated in a single request
+    maxPostsPerRequest: 50,
+    maxRepliesPerRequest: 50,
+    
+    // Parallel generation settings
+    parallelGenerations: 3,
+    
+    // Request timeout settings
+    requestTimeoutMs: 600000, // 10 minutes maximum per request
+  },
+
+  // Character evolution settings
+  characterEvolution: {
+    // Embedding-based similarity thresholds
+    similarity: {
+      // Threshold for considering two pieces of feedback as semantically similar
+      feedbackSimilarityThreshold: 0.75, // 0.0 to 1.0, higher = more strict
+
+      // Threshold for considering feedback relevant to a character property
+      propertyRelevanceThreshold: 0.65, // 0.0 to 1.0, higher = more strict
+
+      // Threshold for considering changes as similar during clustering
+      changeSimilarityThreshold: 0.7, // 0.0 to 1.0, higher = more strict
+    },
+
+    autoApply: {
+      minConfidenceScore: 0.7,
+      enabled: true,
+    },
+
+    // Sentiment-based feedback weighting
+    sentimentWeighting: {
+      // Category-based importance multipliers
+      content_quality: 1.0, // Base weight for content quality feedback
+      style_tone: 0.8, // Style/tone feedback is important but not critical
+      appropriateness: 1.2, // Appropriateness feedback is very important
+      relevance: 0.9, // Relevance feedback is quite important
+      timing: 0.6, // Timing feedback is less critical
+      format: 0.7, // Format feedback is moderately important
+      other: 0.5, // Other/uncategorized feedback has lower weight
+
+      // Severity-based multipliers
+      low: 0.6, // Low severity issues get reduced weight
+      medium: 1.0, // Medium severity issues get normal weight
+      high: 1.5, // High severity issues get amplified weight
+    },
+
+    // Rollback validation settings
+    rollback: {
+      // Maximum number of rollbacks allowed per character
+      maxRollbacksPerCharacter: 5,
+
+      // Time window for rollback eligibility (hours)
+      rollbackTimeWindowHours: 72,
+
+      // Minimum confidence required for rollback validation
+      minRollbackConfidence: 0.8,
     },
   },
 }

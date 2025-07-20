@@ -13,6 +13,11 @@ import {
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
 import { Memory } from "../../memory/types"
+import { BaseMemoryContext } from "../../memory/context-types"
+import {
+  createTwitterInteractionMetadata,
+  updateMetadataOnExecution,
+} from "../../memory/metadata-utils"
 import callLLM from "@squib/llm"
 import { z } from "zod"
 import {
@@ -286,7 +291,7 @@ export class TwitterInteractionClient {
 
       // Filter for actually unprocessed tweets
       let tweetsToProcess = unprocessedTweets.memories.filter((memory) => {
-        const metadata = memory.content.metadata as any
+        const metadata = memory.metadata as any
         return (
           metadata?.platform === "twitter" && metadata?.processed === false && metadata?.tweet?.id
         )
@@ -310,7 +315,7 @@ export class TwitterInteractionClient {
             })
 
             const newTweetsToProcess = newTweets.memories.filter((memory) => {
-              const metadata = memory.content.metadata as any
+              const metadata = memory.metadata as any
               return (
                 metadata?.platform === "twitter" &&
                 metadata?.processed === false &&
@@ -358,7 +363,7 @@ export class TwitterInteractionClient {
   }
 
   private async processTweetForActions(memory: Memory): Promise<void> {
-    const tweetData = (memory.content.metadata as any)?.tweet as Tweet
+    const tweetData = (memory.metadata as any)?.tweet as Tweet
     if (!tweetData?.id) return
 
     // Skip if we've already processed this tweet recently
@@ -385,11 +390,16 @@ export class TwitterInteractionClient {
       return
     }
 
-    // Get relevant memories for context
-    const contextMemories = await this.getRelevantContext(tweetData)
+    // Get relevant memories for context (using 'reply' as default for general interaction context)
+    const contextResult = await this.getRelevantContext(tweetData, "reply")
 
     // Score potential actions using LLM
-    const actionScores = await this.scoreActionsForTweet(tweetData, character, contextMemories)
+    const actionScores = await this.scoreActionsForTweet(
+      tweetData,
+      character,
+      contextResult.memories,
+      contextResult.structuredContext,
+    )
 
     // Queue high-scoring actions
     for (const action of actionScores) {
@@ -431,6 +441,7 @@ export class TwitterInteractionClient {
     tweet: Tweet,
     character: any,
     contextMemories: Memory[],
+    structuredContext?: string[],
   ): Promise<
     Array<{
       type: ActionType | "none"
@@ -451,16 +462,19 @@ export class TwitterInteractionClient {
         ]
       }
 
-      // Build context for LLM
-      const contextText =
-        contextMemories.length > 0
-          ? contextMemories.map((m) => `- ${m.content.text}`).join("\n")
-          : "No relevant previous context"
-
+      // Build enhanced context using structured memory context
       const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
       const styleText = [...(character.style?.all || []), ...(character.style?.chat || [])].join(
         ", ",
       )
+
+      // Use structured context if available, otherwise fall back to simple context
+      const contextSections =
+        structuredContext && structuredContext.length > 0
+          ? structuredContext.join("\n\n")
+          : contextMemories.length > 0
+            ? `<basic_context>\nRecent relevant context:\n${contextMemories.map((m) => `- ${m.content.text}`).join("\n")}\n</basic_context>`
+            : `<basic_context>\nNo relevant previous context\n</basic_context>`
 
       const prompt = `You are ${character.name}, deciding how to engage with a Twitter post.
 
@@ -479,9 +493,7 @@ ${tweet.hashtags.length > 0 ? `Hashtags: ${tweet.hashtags.join(", ")}` : ""}
 ${tweet.mentions.length > 0 ? `Mentions: ${tweet.mentions.map((m) => `@${m.username}`).join(", ")}` : ""}
 </tweet>
 
-<recent_context>
-${contextText}
-</recent_context>
+${contextSections}
 
 <task>
 Analyze this tweet and decide what actions to take. Consider:
@@ -660,30 +672,52 @@ Your quote should provide additional value - analysis, context, or a different a
     }
   }
 
-  private async getRelevantContext(tweet: Tweet): Promise<Memory[]> {
-    if (!this.memoryAdapter) return []
+  private async getRelevantContext(
+    tweet: Tweet,
+    actionType: ActionType,
+  ): Promise<{
+    memories: Memory[]
+    structuredContext: string[]
+  }> {
+    if (!this.memoryAdapter) {
+      return { memories: [], structuredContext: [] }
+    }
 
     try {
-      // Search for relevant memories based on tweet content and author
-      const queries = [
-        tweet.text || "",
-        `@${tweet.username}`,
-        ...tweet.hashtags.map((h) => `#${h}`),
-      ].filter((q) => q.length > 0)
+      // Get temporal learning service and context-aware memory service
+      const temporalService = await import("../../index").then((m) =>
+        m.agentManager.getTemporalLearningService(),
+      )
+      const contextAwareMemoryService = temporalService.getContextAwareMemoryService()
 
-      if (queries.length === 0) return []
-
-      const memories = await this.memoryAdapter.searchMemories({
+      // Build memory context for this interaction
+      const memoryContext: BaseMemoryContext = {
+        platform: "twitter",
+        actionType: actionType,
         agentId: this.agentData.id,
-        query: queries[0], // Use tweet text as primary query
-        limit: 5,
-        orderBy: "relevance",
-      })
+        characterId: this.agentData.characterId ?? undefined,
+        targetContent: tweet.text || undefined,
+        query: `${actionType} interaction with tweet: ${tweet.text?.substring(0, 100)}`,
+      }
 
-      return memories.memories
+      // Get categorized memories using the new service
+      const memoryResponse = await contextAwareMemoryService.getDefaultMemoryContext(memoryContext)
+
+      logger.debug(
+        `Retrieved ${memoryResponse.contextMetrics.totalMemoriesRetrieved} memories for ${actionType} interaction`,
+        {
+          tweetId: tweet.id,
+          categoriesPopulated: memoryResponse.contextMetrics.categoriesPopulated,
+        },
+      )
+
+      return {
+        memories: memoryResponse.categorizedMemories.allMemories,
+        structuredContext: memoryResponse.structuredContext.sections,
+      }
     } catch (error) {
       logger.error("Failed to get relevant context:", error)
-      return []
+      return { memories: [], structuredContext: [] }
     }
   }
 
@@ -694,48 +728,56 @@ Your quote should provide additional value - analysis, context, or a different a
     if (!this.memoryAdapter) return null
 
     try {
+      // Create standardized Twitter interaction metadata
+      const interactionMetadata = createTwitterInteractionMetadata({
+        agentId: this.agentData.id,
+        characterId: this.agentData.characterId ?? undefined,
+        actionType: action.type,
+        status: "queued",
+        targetTweetId: action.tweetId,
+        targetTweetContent: action.tweet.text || "",
+        targetTweetAuthor: action.tweet.username || "",
+        score: action.score,
+        priority: action.priority,
+        reasoning: action.reasoning,
+        generatedContent: action.content,
+        memoryContextSize: 0, // Will be updated when context is available
+        rulesApplied: [],
+        avoidedPatterns: [],
+      })
+
       const memoryId = await this.memoryAdapter.createMemory({
         agentId: this.agentData.id,
         type: "interaction",
         content: {
           text: action.content || `Decided to ${action.type} tweet: "${action.tweet.text}"`,
-          metadata: {
-            platform: "twitter",
-            actionType: action.type,
-            score: action.score,
-            reasoning: action.reasoning,
-            originalTweet: {
-              id: action.tweet.id,
-              text: action.tweet.text,
-              username: action.tweet.username,
-              userId: action.tweet.userId,
-            },
-            decisionMade: true,
-            executed: false, // Will be updated when action is executed
-          },
         },
         context: {
           platform: "twitter",
-          id: `action_decision_${action.type}_${action.tweetId}`,
+          id: `twitter_user_interaction_action_decision_${action.type}_${action.tweetId}`,
           type: "user_interaction",
           metadata: {
+            // Hierarchical context information (following memories.md structure)
+            contextHierarchy: [
+              "twitter", // Platform level
+              "user_interaction_twitter", // Context type with platform
+              `twitter_user_interaction_action_decision_${action.type}_${action.tweetId}`, // Specific context ID
+            ],
+            // Context relationships
+            relatedContexts: {
+              platformContext: "twitter",
+              actionContext: `action_${action.type}`,
+              userInteractionContext: `user_${action.tweet.userId}_twitter`,
+            },
             actionType: action.type,
             originalTweetId: action.tweetId,
             decisionScore: action.score,
           },
         },
-        platformId: action.tweetId,
+        platformId: "twitter", // Set to agent's platform
         userId: action.tweet.userId,
         importance: action.score / 10, // Convert 1-10 score to 0-1 importance
-        metadata: {
-          platform: "twitter",
-          actionType: action.type,
-          actionScore: action.score,
-          actionReasoning: action.reasoning,
-          tweetAuthor: action.tweet.username,
-          queuedAt: action.queuedAt.toISOString(),
-          status: "queued",
-        },
+        metadata: interactionMetadata,
       })
 
       logger.debug(
@@ -755,16 +797,28 @@ Your quote should provide additional value - analysis, context, or a different a
     memoryId: string,
     actionId: string,
     executed: boolean,
+    executionData?: any,
   ): Promise<void> {
     if (!this.memoryAdapter) return
 
     try {
+      // Get existing memory to update metadata properly
+      const existingMemory = await this.memoryAdapter.getMemory(memoryId, this.agentData.id)
+      if (!existingMemory) {
+        logger.warn(`Memory ${memoryId} not found for metadata update`)
+        return
+      }
+
+      // Update metadata using standardized approach
+      const updatedMetadata = updateMetadataOnExecution(existingMemory.metadata as any, {
+        executedAt: executed ? new Date().toISOString() : undefined,
+        ...executionData,
+      })
+
       await this.memoryAdapter.updateMemory(memoryId, this.agentData.id, {
         metadata: {
-          executed: executed,
-          executedAt: executed ? new Date().toISOString() : undefined,
+          ...updatedMetadata,
           actionId: actionId,
-          status: executed ? "executed" : "pending",
         },
       })
 

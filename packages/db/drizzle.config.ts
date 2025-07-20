@@ -16,7 +16,8 @@ const SCHEMA_ROUTES = [
   "./src/schema/metrics/metrics-schema.ts",
   "./src/schema/tracking/blog-schema.ts",
   "./src/schema/tracking/business-tracking-schema.ts",
-
+  "./src/schema/brigs/brigs-schema.ts",
+  "./src/schema/brigs/brigs-relations.ts",
   "./src/schema/tracking/inbound-contact-schema.ts",
   "./src/schema/tracking/newsletter-schema.ts",
   "./src/schema/user/user-schema.ts",

@@ -46,6 +46,17 @@ export class MemoryClusteringService {
    */
   async processMemoryForClustering(memory: Memory, feedback: MemoryFeedback): Promise<void> {
     try {
+      // CRITICAL FIX: Don't process rejected actions as successful patterns
+      const isRejectedAction =
+        memory.metadata?.status === "rejected" ||
+        memory.metadata?.rejectedAt ||
+        (feedback.type === "irrelevant" && feedback.reason?.toLowerCase().includes("reject"))
+
+      if (isRejectedAction) {
+        logger.debug(`Skipping clustering for rejected action memory ${memory.id}`)
+        return
+      }
+
       // Generate action signature for clustering
       const actionSignature = await this.generateActionSignature(memory)
 
@@ -545,7 +556,8 @@ Generate specific rules like:
     contextParts.push(`Feedback: ${currentFeedback.type} - "${currentFeedback.reason}"`)
     contextParts.push(`Score: ${currentFeedback.score}`)
 
-    return contextParts.join("\n")
+    // Replace any invalid UTF-16 characters with a placeholder
+    return contextParts.join("\n").replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])/g, "")
   }
 
   /**

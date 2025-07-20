@@ -8,7 +8,7 @@ export async function updateAgentCredentials(agentId: string, credentialsId: str
     const { data, error } = await getUserInfo({ withCredentials: true, withAgents: true })
     if (!data || error) {
       console.error("[updateAgentCredentials] User not found", error)
-      return { error: "User not found" }
+      return { foundCredentials: null, error: "User not found" }
     }
     const foundAgent = data.agents.find((agent) => agent.id === agentId)
     const foundCredentials = data.credentials.find((credential) => credential.id === credentialsId)
@@ -17,17 +17,25 @@ export async function updateAgentCredentials(agentId: string, credentialsId: str
         agentId,
         credentialsId,
       })
-      return { error: "Agent or credentials not found" }
+      return { foundCredentials: null, error: "Agent or credentials not found" }
     }
+    if (foundAgent.client !== foundCredentials.client) {
+      console.error("[updateAgentCredentials] Agent and credentials client mismatch", {
+        agentId,
+        credentialsId,
+      })
+      return { foundCredentials: null, error: "Agent and credentials client mismatch" }
+    }
+
     await db
       .update(agentsTable)
       .set({
         credentialsId,
       })
       .where(eq(agentsTable.id, agentId))
-    return { error: null }
+    return { foundCredentials, error: null }
   } catch (error) {
     console.error("[updateAgentCredentials] Error updating agent credentials", error)
-    return { error: "Error updating agent credentials" }
+    return { foundCredentials: null, error: "Error updating agent credentials" }
   }
 }

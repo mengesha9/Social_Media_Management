@@ -1,14 +1,11 @@
 import { v4 as uuidv4 } from "uuid"
 
 import {
-  memoriesTable,
   cacheTable,
   agentLogsTable,
-  memoryTypeEnum,
   eq,
   desc,
   and,
-  sql,
   db,
   InferSelectModel,
   actionsTable,
@@ -18,23 +15,7 @@ import { TwitterClient } from "../platforms/twitter/client"
 import { LinkedInClient } from "../platforms/linkedin/client"
 import logger from "@squib/logger"
 import { FullAgent, FullLinkedinAgent, FullTwitterAgent } from "../types/agent"
-import Together from "together-ai"
 import { getAgentProxyConfig } from "../utils/getAgentProxy"
-
-export interface Memory {
-  id: string
-  agentId: string
-  type: (typeof memoryTypeEnum.enumValues)[number]
-  content: {
-    text: string
-    metadata?: Record<string, any>
-  }
-  embedding?: number[]
-  similarity?: number
-  platformId?: string
-  parentId?: string
-  createdAt: Date
-}
 
 export interface AgentData {
   id: string
@@ -48,26 +29,13 @@ export interface AgentData {
   createdAt: Date
 }
 
-export interface SearchMemoryOptions {
-  query?: string
-  embedding?: number[]
-  type?: (typeof memoryTypeEnum.enumValues)[number]
-  count?: number
-  threshold?: number
-}
-
 export class SigmaRuntime {
   private agentData: FullAgent
   private platformClient: PlatformClient | null = null
   private isRunning: boolean = false
-  private memoryCache: Map<string, Memory> = new Map()
-  private together: Together
 
   constructor(agentData: FullAgent) {
     this.agentData = agentData
-    this.together = new Together({
-      apiKey: process.env.TOGETHER_API_KEY!,
-    })
   }
 
   async start(): Promise<void> {
@@ -152,154 +120,6 @@ export class SigmaRuntime {
     } catch (error) {
       logger.error(`Health check failed for agent ${this.agentData.id}:`, error)
       return false
-    }
-  }
-
-  // Memory management methods
-  async addMemory(
-    type: (typeof memoryTypeEnum.enumValues)[number],
-    content: { text: string; metadata?: Record<string, any> },
-    platformId?: string,
-    parentId?: string,
-  ): Promise<string> {
-    try {
-      const memoryId = uuidv4()
-
-      // Generate embedding for the content
-      const embedding = await this.generateEmbedding(content.text)
-
-      const memory: Memory = {
-        id: memoryId,
-        agentId: this.agentData.id,
-        type,
-        content,
-        embedding,
-        platformId,
-        parentId,
-        createdAt: new Date(),
-      }
-
-      // Store in database
-      await db.insert(memoriesTable).values({
-        id: memoryId,
-        agentId: this.agentData.id,
-        type,
-        content: content as any,
-        embedding: embedding,
-        platformId,
-        parentId,
-      })
-
-      // Cache the memory
-      this.memoryCache.set(memoryId, memory)
-
-      logger.debug(`Added memory ${memoryId} for agent ${this.agentData.id}`)
-      return memoryId
-    } catch (error) {
-      logger.error(`Failed to add memory for agent ${this.agentData.id}:`, error)
-      throw error
-    }
-  }
-
-  async searchMemories(options: SearchMemoryOptions): Promise<Memory[]> {
-    try {
-      const { query, embedding, type, count = 20, threshold = 0.7 } = options
-
-      let queryEmbedding = embedding
-      if (query && !embedding) {
-        queryEmbedding = await this.generateEmbedding(query)
-      }
-
-      if (!queryEmbedding) {
-        throw new Error("Either query or embedding must be provided")
-      }
-
-      // Build the SQL query for vector similarity search
-      let dbQuery = db
-        .select({
-          id: memoriesTable.id,
-          agentId: memoriesTable.agentId,
-          type: memoriesTable.type,
-          content: memoriesTable.content,
-          embedding: memoriesTable.embedding,
-          platformId: memoriesTable.platformId,
-          parentId: memoriesTable.parentId,
-          createdAt: memoriesTable.createdAt,
-          similarity: sql<number>`1 - (${memoriesTable.embedding} <=> ${queryEmbedding})`.as(
-            "similarity",
-          ),
-        })
-        .from(memoriesTable)
-        .where(
-          and(
-            eq(memoriesTable.agentId, this.agentData.id),
-            type ? eq(memoriesTable.type, type) : undefined,
-            sql`1 - (${memoriesTable.embedding} <=> ${queryEmbedding}) > ${threshold}`,
-          ),
-        )
-        .orderBy(sql`1 - (${memoriesTable.embedding} <=> ${queryEmbedding}) DESC`)
-        .limit(count)
-
-      const results = await dbQuery
-
-      const memories: Memory[] = results.map((row) => ({
-        id: row.id,
-        agentId: row.agentId,
-        type: row.type,
-        content: row.content as {
-          text: string
-          metadata?: Record<string, any>
-        },
-        embedding: row.embedding as number[],
-        similarity: row.similarity,
-        platformId: row.platformId || undefined,
-        parentId: row.parentId || undefined,
-        createdAt: row.createdAt,
-      }))
-
-      logger.debug(`Found ${memories.length} memories for agent ${this.agentData.id}`)
-      return memories
-    } catch (error) {
-      logger.error(`Failed to search memories for agent ${this.agentData.id}:`, error)
-      throw error
-    }
-  }
-
-  async getRecentMemories(
-    type?: (typeof memoryTypeEnum.enumValues)[number],
-    count: number = 10,
-  ): Promise<Memory[]> {
-    try {
-      const results = await db
-        .select()
-        .from(memoriesTable)
-        .where(
-          and(
-            eq(memoriesTable.agentId, this.agentData.id),
-            type ? eq(memoriesTable.type, type) : undefined,
-          ),
-        )
-        .orderBy(desc(memoriesTable.createdAt))
-        .limit(count)
-
-      const memories: Memory[] = results.map((row) => ({
-        id: row.id,
-        agentId: row.agentId,
-        type: row.type,
-        content: row.content as {
-          text: string
-          metadata?: Record<string, any>
-        },
-        embedding: row.embedding as number[],
-        platformId: row.platformId || undefined,
-        parentId: row.parentId || undefined,
-        createdAt: row.createdAt,
-      }))
-
-      return memories
-    } catch (error) {
-      logger.error(`Failed to get recent memories for agent ${this.agentData.id}:`, error)
-      throw error
     }
   }
 
@@ -407,19 +227,6 @@ export class SigmaRuntime {
     logger.info(`Platform client ${agentData.client} initialized for agent ${agentData.id}`)
 
     return client
-  }
-
-  private async generateEmbedding(text: string): Promise<number[]> {
-    try {
-      const response = await this.together.embeddings.create({
-        model: "intfloat/multilingual-e5-large-instruct",
-        input: text,
-      })
-      return response.data[0].embedding
-    } catch (error) {
-      logger.error(`Failed to generate embedding:`, error)
-      throw error
-    }
   }
 
   private async logInfo(message: string, data?: any): Promise<void> {

@@ -1,3 +1,7 @@
 export const PRICE_IDS = {
-  MONTHLY: process.env.NEXT_PUBLIC_MONTHLY_PRICE_ID!,
+  MONTHLY: process.env.NEXT_PUBLIC_MONTHLY_PRICE_ID!, // Legacy - to be removed
+  STANDARD: process.env.NEXT_PUBLIC_STANDARD_PRICE_ID!,
+  PRO: process.env.NEXT_PUBLIC_PRO_PRICE_ID!,
+  STANDARD_YEARLY: process.env.NEXT_PUBLIC_STANDARD_YEARLY_PRICE_ID || '',
+  PRO_YEARLY: process.env.NEXT_PUBLIC_PRO_YEARLY_PRICE_ID || '',
 }

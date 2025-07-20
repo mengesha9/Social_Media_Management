@@ -1,6 +1,7 @@
 import { MessageExample } from "../../types/agent"
-import { pgTable, text, uuid, jsonb, AnyPgColumn } from "drizzle-orm/pg-core"
+import { pgTable, text, uuid, jsonb, timestamp, AnyPgColumn } from "drizzle-orm/pg-core"
 import { usersTable } from "../user/user-schema"
+import { agentsTable } from "../sigma/sigma-schema"
 
 export const charactersTable = pgTable("characters", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
@@ -22,6 +23,9 @@ export const charactersTable = pgTable("characters", {
   previousId: uuid("previous_id").references((): AnyPgColumn => charactersTable.id, {
     onDelete: "set null",
   }),
+  agentId: uuid("agent_id").references((): AnyPgColumn => agentsTable.id, {
+    onDelete: "cascade",
+  }),
   feedbackApplied: text("feedback_applied").array().notNull().default([]),
   style: jsonb("style")
     .$type<{
@@ -31,4 +35,5 @@ export const charactersTable = pgTable("characters", {
     }>()
     .notNull()
     .default({ all: [], chat: [], post: [] }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
 })

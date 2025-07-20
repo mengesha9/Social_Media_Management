@@ -13,7 +13,7 @@ import {
 import { draftLinkedInPost, sendLinkedInTextPost } from "./utils"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { ContextManager } from "../../memory/context"
-import { Memory } from "../../memory/types"
+import { BaseMemoryContext } from "../../memory/context-types"
 import callLLM from "@squib/llm"
 import z from "zod"
 import { ANTHROPIC_KEY, agentManager } from "../../index"
@@ -78,16 +78,20 @@ export class LinkedInPostClient {
     try {
       logger.info("Creating LinkedIn post")
 
-      const content = await this.handleCreatePost()
+      const { post: content, variations, thought } = await this.handleCreatePost()
 
       // Store post decision as memory for learning purposes
       const memoryId = await this.storePostDecisionMemory(content)
 
       if (this.agentSettings.postBehavior === "auto") {
+        if (!this.credentials.accessToken || this.credentials.accessToken.trim() === "") {
+          throw new Error("LinkedIn access token is not configured")
+        }
+
         const decryptedToken = decryptToken(this.credentials.accessToken)
 
-        if (!decryptedToken) {
-          throw new Error("Failed to decrypt LinkedIn access token")
+        if (!decryptedToken || decryptedToken.trim() === "") {
+          throw new Error("Failed to decrypt LinkedIn access token or token is empty")
         }
 
         const posted = await sendLinkedInTextPost(content, this.personSub, decryptedToken)
@@ -103,6 +107,13 @@ export class LinkedInPostClient {
               type: "post",
               content: content,
               url: posted.url,
+              variations: variations,
+              originalVersion: {
+                post: content,
+                thought: thought,
+                style: "original",
+                objectives: ["Primary version following character voice and guidelines"],
+              },
             },
           })
           .returning({ id: actionsTable.id })
@@ -125,6 +136,13 @@ export class LinkedInPostClient {
               client: "linkedin",
               type: "post",
               content: content,
+              variations: variations,
+              originalVersion: {
+                post: content,
+                thought: thought,
+                style: "original",
+                objectives: ["Primary version following character voice and guidelines"],
+              },
             },
           })
           .returning({ id: actionsTable.id })
@@ -158,7 +176,9 @@ export class LinkedInPostClient {
   /**
    * Generate post content using AI
    */
-  async handleCreatePost(userContent?: UserContentInput): Promise<string> {
+  async handleCreatePost(
+    userContent?: UserContentInput,
+  ): Promise<{ post: string; variations: any[]; thought: string }> {
     try {
       const character = this.agentData.character
       if (!character) {
@@ -168,43 +188,38 @@ export class LinkedInPostClient {
       // Handle non-string content types (not implemented yet)
       if (userContent && userContent.type !== "string") {
         logger.warn(`Content type "${userContent.type}" is not supported yet`)
-        return ""
+        return { post: "", variations: [], thought: "" }
       }
 
-      // NEW: Get temporal learning service for enhanced memory retrieval
+      // Get temporal learning service and context-aware memory service
       const temporalService = agentManager.getTemporalLearningService()
+      const contextAwareMemoryService = temporalService.getContextAwareMemoryService()
 
-      // NEW: Get context-aware memories with clustering insights
-      const context = {
+      // Select topic and adjective for context
+      const selectedTopic =
+        character.topics?.[Math.floor(Math.random() * character.topics.length)] || undefined
+      const selectedAdjective =
+        character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)] || undefined
+
+      // Build memory context for retrieval
+      const memoryContext: BaseMemoryContext = {
         platform: "linkedin",
         actionType: "post",
-        topic: character.topics?.[Math.floor(Math.random() * character.topics.length)],
-        adjective: character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)],
-        query: userContent?.content || "recent successful posts",
+        agentId: this.agentData.id,
+        characterId: this.agentData.characterId ?? undefined,
+        topic: selectedTopic,
+        adjective: selectedAdjective,
+        userContent: userContent?.content,
       }
 
-      const contextMemories = await temporalService.getContextAwareMemories(
-        this.agentData.id,
-        context,
-        {
-          limit: 15,
-          includeRules: true,
-          includeStructuredContext: true,
-        },
-      )
+      // Get categorized memories using the new service
+      const memoryResponse = await contextAwareMemoryService.getDefaultMemoryContext(memoryContext)
 
-      // Select topic and adjective (either random or use all for user content)
-      let selectedTopic: string | null = null
-      let selectedAdjective: string | null = null
+      // Determine if we should use all topics and adjectives for user content
       let useAllTopicsAndAdjectives = false
-
       if (userContent?.type === "string") {
         // User provided content - use all topics and adjectives
         useAllTopicsAndAdjectives = true
-      } else {
-        // Use context-selected or random selection
-        selectedTopic = context.topic || null
-        selectedAdjective = context.adjective || null
       }
 
       // LinkedIn posts can be longer than Twitter
@@ -218,23 +233,44 @@ export class LinkedInPostClient {
         avoidedPatterns: z.array(z.string()).optional(),
       })
 
+      const variationsSchema = z.object({
+        original: z.object({
+          post: z.string(),
+          thought: z.string(),
+          rulesApplied: z.array(z.string()).optional(),
+          avoidedPatterns: z.array(z.string()).optional(),
+          style: z.string().optional(),
+          objectives: z.array(z.string()).optional(),
+        }),
+        variations: z.array(
+          z.object({
+            post: z.string(),
+            thought: z.string(),
+            style: z.string().optional(),
+            objectives: z.array(z.string()).optional(),
+            lengthType: z.enum(["shorter", "standard", "longer"]).optional(),
+          }),
+        ),
+      })
+
       let generatedPost: string = ""
       let thought: string = ""
       let rulesApplied: string[] = []
       let avoidedPatterns: string[] = []
+      let variations: any[] = []
       let retryCount = 0
       const maxRetries = 5
       let success = false
 
-      // Retry logic for length validation
+      // First generate the original post
       while (retryCount < maxRetries && !success) {
         try {
-          // Create enhanced prompt with clustering insights
+          // Create enhanced prompt with structured memory context
           const prompt = this.buildEnhancedPostGenerationPrompt(
             character,
-            contextMemories,
-            selectedTopic,
-            selectedAdjective,
+            memoryResponse.categorizedMemories,
+            selectedTopic ?? null,
+            selectedAdjective ?? null,
             useAllTopicsAndAdjectives,
             userContent?.content,
             minLength,
@@ -248,6 +284,7 @@ export class LinkedInPostClient {
             modelSize: "large",
             maxTokens: 6000,
             temperature: 0.8,
+            maxTimeout: 60000,
             zodSchema: postSchema,
           })
 
@@ -294,6 +331,39 @@ export class LinkedInPostClient {
         throw new Error("Failed to generate a valid post within retry limits")
       }
 
+      // Now generate variations
+      try {
+        const variationsPrompt = this.buildVariationsPrompt(
+          character,
+          generatedPost,
+          thought,
+          selectedTopic ?? null,
+          selectedAdjective ?? null,
+          minLength,
+          maxLength,
+        )
+
+        const variationsResponse = await callLLM<z.infer<typeof variationsSchema>>(
+          variationsPrompt,
+          {
+            apiKey: ANTHROPIC_KEY,
+            provider: "anthropic",
+            modelSize: "large",
+            maxTokens: 8000,
+            maxTimeout: 60000,
+            temperature: 0.9,
+            zodSchema: variationsSchema,
+          },
+        )
+
+        if (variationsResponse && variationsResponse.variations) {
+          variations = variationsResponse.variations
+          logger.debug(`Generated ${variations.length} variations for LinkedIn post`)
+        }
+      } catch (error) {
+        logger.warn("Failed to generate variations, continuing with original post only:", error)
+      }
+
       // Store the generated post in memory for future reference
       if (this.memoryAdapter) {
         try {
@@ -305,17 +375,43 @@ export class LinkedInPostClient {
             },
             context: {
               platform: "linkedin",
-              id: `linkedin_posts_${this.agentData.id}`,
+              id: `linkedin_user_interaction_posts_${this.agentData.id}`,
               type: "user_interaction",
               metadata: {
+                // Hierarchical context information (following memories.md structure)
+                contextHierarchy: [
+                  "linkedin", // Platform level
+                  "user_interaction_linkedin", // Context type with platform
+                  `linkedin_user_interaction_posts_${this.agentData.id}`, // Specific context ID
+                ],
+                // Context relationships
+                relatedContexts: {
+                  platformContext: "linkedin",
+                  actionContext: "post_creation",
+                  userInteractionContext: `user_${this.agentData.userId || 'unknown'}_linkedin`,
+                },
                 postType: "original",
                 characterName: character.name,
               },
             },
             metadata: {
-              platform: "linkedin",
+              // Basic metadata
               postType: "original",
+              postLength: generatedPost.length,
               characterName: character.name,
+              // Standard metadata fields following memories.md
+              platform: "linkedin",
+              memorySystemVersion: "1.0.0",
+              schemaCompliance: "memories.md-v1",
+              createdBy: "LinkedInPostClient",
+              
+              // Temporal metadata
+              creationTimestamp: Date.now(),
+              creationDate: new Date().toISOString(),
+              timeOfDay: new Date().getHours(),
+              dayOfWeek: new Date().getDay(),
+              
+              // Content metadata
               generatedAt: new Date().toISOString(),
               selectedTopic: selectedTopic,
               selectedAdjective: selectedAdjective,
@@ -323,12 +419,27 @@ export class LinkedInPostClient {
               thought: thought,
               retryCount: retryCount,
               finalLength: generatedPost.length,
-              // NEW: Store clustering insights
+              
+              // Clustering insights
               rulesApplied: rulesApplied,
               avoidedPatterns: avoidedPatterns,
-              appliedRulesCount: contextMemories.applicableRules.length,
-              memoryContextSize: contextMemories.memories.length,
-              weightingInsights: contextMemories.weightingInsights,
+              appliedRulesCount: memoryResponse.contextMetrics.categoriesPopulated,
+              memoryContextSize: memoryResponse.contextMetrics.totalMemoriesRetrieved,
+              weightingInsights: memoryResponse.contextMetrics.retrievalTimeMs,
+              // Store variations
+              variations: variations.map((v) => ({
+                post: v.post,
+                thought: v.thought,
+                style: v.style,
+                objectives: v.objectives,
+                lengthType: v.lengthType,
+              })),
+              originalVersion: {
+                post: generatedPost,
+                thought: thought,
+                style: "original",
+                objectives: ["Primary version following character voice and guidelines"],
+              },
             },
           })
         } catch (error) {
@@ -347,7 +458,7 @@ export class LinkedInPostClient {
         avoidedPatterns: avoidedPatterns.length,
       })
 
-      return generatedPost
+      return { post: generatedPost, variations, thought }
     } catch (error) {
       logger.error("Failed to generate LinkedIn post:", error)
       throw error
@@ -355,16 +466,55 @@ export class LinkedInPostClient {
   }
 
   /**
-   * Build enhanced prompt with clustering insights and context weighting
+   * Build prompt for generating variations of the original post
+   */
+  private buildVariationsPrompt(
+    character: InferSelectModel<typeof charactersTable>,
+    originalPost: string,
+    originalThought: string,
+    selectedTopic: string | null,
+    selectedAdjective: string | null,
+    minLength: number,
+    maxLength: number,
+  ): string {
+    const characterName = character.name
+
+    return `You are ${characterName}. You've just created this LinkedIn post:
+
+<original_post>
+${originalPost}
+</original_post>
+
+<original_thought>
+${originalThought}
+</original_thought>
+
+Now create 4 variations of this post that maintain the same core message but offer different approaches:
+
+1. A shorter, more concise version (${Math.floor(minLength * 0.8)}-${Math.floor(maxLength * 0.5)} chars)
+2. A standard variation with slightly different wording and perspective
+3. A longer, more detailed version (up to ${maxLength} chars)
+4. An alternative angle or framing of the same topic
+
+<requirements>
+- Each variation must stay true to ${characterName}'s voice and character
+- Maintain the core message and intent of the original post
+- LinkedIn posts can be longer and more professional than Twitter
+- Ensure each variation feels natural and not forced
+- Include proper formatting (line breaks, paragraphs) for readability
+- Provide distinct value - not just minor word changes
+- Include metadata about the style and objectives of each variation
+</requirements>
+
+Create variations that give the user meaningful options to choose from.`
+  }
+
+  /**
+   * Build enhanced prompt with structured memory context
    */
   private buildEnhancedPostGenerationPrompt(
     character: InferSelectModel<typeof charactersTable>,
-    contextMemories: {
-      memories: Memory[]
-      applicableRules: any[]
-      structuredContext?: any
-      weightingInsights: any
-    },
+    categorizedMemories: any,
     selectedTopic: string | null,
     selectedAdjective: string | null,
     useAllTopicsAndAdjectives: boolean,
@@ -399,7 +549,7 @@ export class LinkedInPostClient {
     const stylePost = character.style?.post?.join(", ") || ""
 
     // Build context sections from structured context
-    const structuredContext = contextMemories.structuredContext
+    const structuredContext = categorizedMemories.structuredContext
     const contextSections = []
 
     if (structuredContext?.recentSuccesses?.length > 0) {
@@ -428,23 +578,24 @@ ${structuredContext.topicInsights.join("\n")}
 
     // Build applicable rules section
     const applicableRulesText =
-      contextMemories.applicableRules.length > 0
-        ? contextMemories.applicableRules
+      categorizedMemories.applicableRules.length > 0
+        ? categorizedMemories.applicableRules
             .slice(0, 5)
-            .map((rule) => `- ${rule.condition}: ${rule.action} (priority: ${rule.priority})`)
+            .map((rule: any) => `- ${rule.condition}: ${rule.action} (priority: ${rule.priority})`)
             .join("\n")
         : "No specific rules apply to this context"
 
-    return `You are ${character.name}, creating a LinkedIn post that reflects your unique voice and perspective.
+    return `You are ${character.name}, a professional thought leader creating a LinkedIn post that demonstrates expertise and provides genuine value to your network.
 
-<character>
+<professional_profile>
 <name>${character.name}</name>
 <bio>${bioText}</bio>
-<lore>${loreText}</lore>
-<topics>${topicsText}</topics>
-<adjectives>${adjectivesText}</adjectives>
-<style_guidelines>${styleAll} ${stylePost}</style_guidelines>
-</character>
+<professional_background>${loreText}</professional_background>
+<expertise_areas>${topicsText}</expertise_areas>
+<professional_traits>${adjectivesText}</professional_traits>
+<communication_style>${styleAll} ${stylePost}</communication_style>
+<knowledge_domains>${character.knowledge?.slice(0, 8)?.join(", ") || "Professional expertise"}</knowledge_domains>
+</professional_profile>
 
 <post_examples>
 ${postExamples}
@@ -456,23 +607,91 @@ ${contextSections.join("\n\n")}
 ${applicableRulesText}
 </applicable_rules>
 
-<task>
+<content_focus>
 ${focusInstruction}
-</task>
+</content_focus>
 
-<requirements>
-- Write a LinkedIn post in ${character.name}'s voice and style
-- The post should be engaging, professional, and authentic to the character
-- Follow the applicable rules and avoid patterns mentioned in avoidance_patterns
-- Use insights from your bio, lore, and areas of expertise
-- Length: ${minLength}-${maxLength} characters (LinkedIn allows longer posts)
-- Focus on providing value, insights, or thought-provoking content
-- Consider using line breaks and formatting for readability
-- Apply the rules listed above and avoid the patterns mentioned
-- Track which rules you applied and which patterns you avoided
-</requirements>
+<linkedin_professional_requirements>
+**Platform Context**: LinkedIn (Professional networking and thought leadership)
+**Audience**: Industry professionals, colleagues, potential clients, business partners
+**Content Purpose**: Build professional authority, share valuable insights, engage network
+**Professional Tone**: Authoritative yet approachable, value-driven, authentic
+**Length**: ${minLength}-${maxLength} characters (LinkedIn's engagement sweet spot)
+**Value Proposition**: Each post must provide actionable insights or thought-provoking perspectives
+</linkedin_professional_requirements>
 
-Respond with your post, thought process, and metadata about rules applied and patterns avoided.`
+<professional_post_structure>
+Follow this professional LinkedIn post structure:
+
+**Hook** (1-2 sentences): Compelling opening that grabs professional attention
+- Use a surprising statistic, provocative question, or contrarian viewpoint
+- Create immediate relevance to your professional audience
+
+**Context** (1-2 sentences): Brief background or setup for your insight
+- Establish the professional scenario or challenge
+- Provide necessary context for your expertise
+
+**Value** (2-3 sentences): Main insight, lesson, or actionable takeaway
+- Share your unique professional perspective or framework
+- Provide specific, implementable advice or insights
+
+**Evidence** (1-2 sentences): Supporting examples, data, or personal experience
+- Include concrete examples from your professional experience
+- Use specific metrics, case studies, or industry data when relevant
+
+**Application** (1-2 sentences): How readers can apply this professionally
+- Give clear next steps or practical implementation advice
+- Make it immediately actionable for your audience
+
+**Engagement** (1 sentence): Question or call-to-action for network discussion
+- Ask a thoughtful question that encourages professional dialogue
+- Invite specific expertise or experiences from your network
+</professional_post_structure>
+
+<professional_formatting>
+**LinkedIn Formatting Best Practices:**
+- Use line breaks and white space for readability
+- Include bullet points (→ •) or numbered lists for key insights
+- Use professional emojis sparingly (📊 💡 🎯 ✅ 🔑)
+- Add 2-5 relevant hashtags at the end
+- Bold key phrases with **text** when appropriate
+- Use questions to drive engagement
+
+**Professional Language:**
+- Industry-appropriate terminology and jargon
+- Confident, authoritative tone without being arrogant
+- Specific examples and concrete details
+- Actionable advice and implementable insights
+- Authentic professional voice that builds trust
+</professional_formatting>
+
+<content_quality_standards>
+Your post must demonstrate:
+1. **Professional Expertise**: Deep knowledge in your field
+2. **Thought Leadership**: Unique insights or fresh perspectives
+3. **Value Creation**: Actionable advice that helps your audience
+4. **Authentic Voice**: Genuine professional personality
+5. **Network Engagement**: Content that sparks meaningful professional discussion
+6. **Industry Relevance**: Timely and relevant to current professional challenges
+7. **Professional Credibility**: Content that builds your professional reputation
+</content_quality_standards>
+
+<professional_content_types>
+Choose from these professional content approaches:
+
+**Industry Insight**: Share analysis of trends, market shifts, or industry developments
+**Professional Lesson**: Discuss lessons learned from real professional experiences
+**Framework/Methodology**: Present structured approaches to common professional challenges
+**Behind-the-Scenes**: Share professional journey insights and career development
+**Thought Leadership**: Challenge conventional wisdom with evidence-based arguments
+**Network Question**: Ask strategic questions that generate valuable professional discussion
+**Case Study**: Analyze specific professional scenarios and outcomes
+**Best Practice**: Share proven methodologies and professional standards
+</professional_content_types>
+
+Create a LinkedIn post that establishes ${character.name} as a credible professional authority while maintaining their authentic voice and providing genuine value to their professional network.
+
+Follow the applicable rules, avoid mentioned patterns, and track which professional guidelines you applied in your response.`
   }
 
   /**
@@ -480,9 +699,14 @@ Respond with your post, thought process, and metadata about rules applied and pa
    */
   async sendPost(content: string, memoryId?: string, actionId?: string): Promise<PlatformPost> {
     this.ensureAuthenticated()
+    // Validate token before decryption
+    if (!this.credentials.accessToken || this.credentials.accessToken.trim() === "") {
+      throw new Error("LinkedIn access token is not configured")
+    }
+
     const decryptedToken = decryptToken(this.credentials.accessToken)
-    if (!decryptedToken) {
-      throw new Error("Failed to decrypt LinkedIn access token")
+    if (!decryptedToken || decryptedToken.trim() === "") {
+      throw new Error("Failed to decrypt LinkedIn access token or token is empty")
     }
 
     const postData = await sendLinkedInTextPost(content, this.personSub, decryptedToken)
@@ -504,10 +728,15 @@ Respond with your post, thought process, and metadata about rules applied and pa
     try {
       logger.info("Moving LinkedIn post to draft state:", postId)
 
+      // Validate token before decryption
+      if (!this.credentials.accessToken || this.credentials.accessToken.trim() === "") {
+        throw new Error("LinkedIn access token is not configured")
+      }
+
       const decryptedToken = decryptToken(this.credentials.accessToken)
 
-      if (!decryptedToken) {
-        throw new Error("Failed to decrypt LinkedIn access token")
+      if (!decryptedToken || decryptedToken.trim() === "") {
+        throw new Error("Failed to decrypt LinkedIn access token or token is empty")
       }
 
       return draftLinkedInPost(postId, decryptedToken)
@@ -613,38 +842,75 @@ Respond with your post, thought process, and metadata about rules applied and pa
         type: "interaction",
         content: {
           text: `Decided to create LinkedIn post: "${content}"`,
-          metadata: {
-            platform: "linkedin",
-            actionType: "post",
-            postContent: content,
-            characterName: character?.name,
-            postBehavior: this.agentSettings.postBehavior,
-            decisionMade: true,
-            executed: false, // Will be updated when post is executed
-          },
         },
         context: {
           platform: "linkedin",
-          id: `post_decision_${Date.now()}_${this.agentData.id}`,
+          id: `linkedin_user_interaction_post_decision_${Date.now()}`,
           type: "user_interaction",
           metadata: {
+            // Hierarchical context information (following memories.md structure)
+            contextHierarchy: [
+              "linkedin", // Platform level
+              "user_interaction_linkedin", // Context type with platform
+              `linkedin_user_interaction_post_decision_${Date.now()}`, // Specific context ID
+            ],
+            // Context relationships
+            relatedContexts: {
+              platformContext: "linkedin",
+              actionContext: "post_creation",
+              userInteractionContext: `user_${this.agentData.userId || 'unknown'}_linkedin`,
+            },
             actionType: "post",
             postLength: content.length,
             postBehavior: this.agentSettings.postBehavior,
           },
         },
-        platformId: `linkedin_post_${Date.now()}`,
+        platformId: "linkedin", // Set to agent's platform
         userId: this.agentData.userId || undefined,
         importance: 1.0, // Posts are generally important actions
         metadata: {
-          platform: "linkedin",
+          // Basic metadata
           actionType: "post",
-          postContent: content,
           postLength: content.length,
-          characterName: character?.name,
           postBehavior: this.agentSettings.postBehavior,
+          // Standard metadata fields following memories.md
+          platform: "linkedin",
+          memorySystemVersion: "1.0.0",
+          schemaCompliance: "memories.md-v1",
+          createdBy: "LinkedInPostClient",
+          
+          // Temporal metadata
+          creationTimestamp: Date.now(),
+          creationDate: new Date().toISOString(),
+          timeOfDay: new Date().getHours(),
+          dayOfWeek: new Date().getDay(),
+          
+          // Content metadata
+          postContent: content,
+          decisionMade: true,
+          executed: false, // Will be updated when post is executed
           queuedAt: new Date().toISOString(),
           status: "queued",
+          
+          // Context features for clustering (following memories.md specification)
+          contextFeatures: {
+            platform: "linkedin",
+            actionType: "post",
+            contentType: "post_decision",
+            contentLength: content.length,
+            wordCount: content.split(" ").length,
+            hasHashtags: content.includes("#"),
+            hasMentions: content.includes("@"),
+            hasLinks: content.includes("http"),
+            hasEmojis: /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(content),
+            hasQuestions: content.includes("?"),
+            hasExclamations: content.includes("!"),
+            timeOfDay: new Date().getHours(),
+            dayOfWeek: new Date().getDay(),
+            isDecisionMemory: true,
+            sentenceCount: content.split(/[.!?]+/).filter(s => s.trim().length > 0).length,
+            readabilityScore: content.split(" ").length / Math.max(1, content.split(/[.!?]+/).filter(s => s.trim().length > 0).length),
+          },
         },
       })
 

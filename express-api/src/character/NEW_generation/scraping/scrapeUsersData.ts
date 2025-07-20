@@ -3,9 +3,10 @@ import { UserInfoWithOnboarding } from "../../../types"
 import scrapeTwitterAccounts, {
   RettiwtScrapeResult,
 } from "./scrapeTwitterAccounts"
-import scrapeLinkedIn, { TESTING_DATA } from "./scrapeLinkedIn"
+import scrapeLinkedIn from "./scrapeLinkedIn"
 import updateDbProgress from "../utils/updateDbProgress"
 import { FilteredTweet } from "../data_processing/filterTweetsWithLLM"
+import logger from "@squib/logger"
 
 export default async function scrapeUsersData(
   user: UserInfoWithOnboarding,
@@ -43,20 +44,26 @@ export default async function scrapeUsersData(
   if (!progressObject.scrapingLinkedIn.isSkipping) {
     progressObject.scrapingLinkedIn.data[0].progress = 0.23
     await updateDbProgress(progressObject, onboardingId)
+    
+    // Initiate BrightData scraping - this will be handled asynchronously via webhooks
     const { data: linkedinData, error: linkedinError } = await scrapeLinkedIn(
       user.onboarding.linkedinUrl!
     )
 
-    await new Promise((resolve) => setTimeout(resolve, 5000))
-    // were gonna simulate the linkedin progress for now
-    // const { data: linkedinData, error: linkedinError } = TESTING_DATA
-
     progressObject.scrapingLinkedIn.data[0].progress = 1
     progressObject.scrapingLinkedIn.data[1].progress = 1
+    
     if (!linkedinData || linkedinError) {
       progressObject.scrapingLinkedIn.data[1].error = linkedinError
+      logger.error(`[scrapeUsersData] LinkedIn scraping failed: ${linkedinError}`)
+      // Set explicit failure indicator - this will prevent mock data fallback
+      linkedinResults = { scrapingFailed: true, error: linkedinError }
     } else {
-      linkedinResults = linkedinData
+      // BrightData scraping has been initiated successfully
+      logger.info(`[scrapeUsersData] BrightData LinkedIn scraping initiated:`, linkedinData)
+      
+      // Set explicit pending indicator - this will allow mock data fallback for development
+      linkedinResults = { scrapingInitiated: true, data: linkedinData }
     }
     await updateDbProgress(progressObject, onboardingId)
   }

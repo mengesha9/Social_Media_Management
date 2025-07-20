@@ -10,6 +10,7 @@ import { config } from "dotenv"
 config({ path: "../.env" })
 
 const showAllErrors = process.env.NODE_ENV === "development"
+const saveAllResponses = process.env.NODE_ENV === "development"
 
 if (showAllErrors) {
   console.log("[@squib/llm] Showing all errors bc NODE_ENV is set to 'development'")
@@ -26,6 +27,9 @@ export type OptionsParams = {
   maxTimeout?: number
   zodSchema?: ZodSchema<any>
 }
+
+// Export XMLUtils functions for external use
+export { XMLTextToJSON, zodToXML } from "./XMLUtils"
 
 export default async function callLLM<T>(prompt: string, optionsParams: OptionsParams) {
   if (!optionsParams.apiKey) {
@@ -67,7 +71,7 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
         // just incase
         const fencesRemoved = stripJsonMarkdown(response)
         const xmlTagRemoved = stripXMLHeaderTag(fencesRemoved)
-        const xml = XMLTextToJSON(xmlTagRemoved)
+        const xml = XMLTextToJSON(xmlTagRemoved, optionsParams.zodSchema)
         if (!xml) {
           if (showAllErrors) {
             console.error("[@squib/llm] XML parsing failed")
@@ -131,7 +135,37 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
     writeErrorsToFile(errors)
   }
 
+  if (saveAllResponses) {
+    writeResponsesToFile(prompt, sysPrompt, finalResponse)
+  }
+
   return finalResponse
+}
+
+const writeResponsesToFile = (prompt: string, systemPrompt: string | undefined, response: any) => {
+  try {
+    const currentFileUrl = import.meta.url
+    const currentDir = path.dirname(new URL(currentFileUrl).pathname)
+
+    // For Windows, remove the leading slash if present
+    const normalizedDir =
+      process.platform === "win32" && currentDir.startsWith("/") ? currentDir.slice(1) : currentDir
+
+    const responsesDir = path.join(normalizedDir, "..", "llm-responses")
+
+    if (!fs.existsSync(responsesDir)) {
+      fs.mkdirSync(responsesDir, { recursive: true })
+    }
+
+    const timestamp = new Date().toISOString().replace(/[:.]/g, "-")
+    const responseFileName = `llm-responses-${timestamp}.json`
+    const responseFilePath = path.join(responsesDir, responseFileName)
+
+    fs.writeFileSync(responseFilePath, JSON.stringify({ prompt, systemPrompt, response }, null, 2))
+    console.log(`[@squib/llm] Responses written to: ${responseFilePath}`)
+  } catch (writeError) {
+    console.error("[@squib/llm] Failed to write response file:", writeError)
+  }
 }
 
 const writeErrorsToFile = (errors: any[]) => {

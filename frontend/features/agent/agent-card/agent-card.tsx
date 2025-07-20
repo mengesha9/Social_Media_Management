@@ -9,13 +9,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { AGENT_API_DELETE_URL } from "@/constants/api"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import deleteAgent from "@/mutations/agent/settings/deleteAgent"
 import { AgentInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { PlayIcon, StopIcon } from "@heroicons/react/24/outline"
-import { ChartBarIcon, EllipsisVerticalIcon, Loader2, TrashIcon } from "lucide-react"
+import { ChartBarIcon, EllipsisVerticalIcon, Loader2, TrashIcon, EditIcon } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import StatusBadge from "./status-badge"
@@ -25,11 +24,47 @@ import AgentCardSkeleton from "./agent-card-skeleton"
 import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
 import { checkAgentStartEligibility } from "@/mutations/agent/checkAgentStartEligibility"
 
+// Helper function to determine which onboarding step to resume from
+const getResumeStep = async (agent: AgentInfo<{ withCredentials: true; withIsDraft: true }>) => {
+  // If agent has a character, they can go to curation
+  if (agent.characterId) {
+    return "curation"
+  }
+
+  // Check if there's an onboarding record for this agent
+  try {
+    const response = await fetch(`/api/generation/status?agentId=${agent.id}`)
+    if (response.ok) {
+      const data = await response.json()
+
+      // If character generation is pending or in progress, go to progress page
+      if (data.status === "pending" || data.status === "running") {
+        return "progress"
+      }
+
+      // If generation completed or refining, go to curation
+      if (data.status === "completed" || data.status === "refining") {
+        return "curation"
+      }
+
+      // If generation failed, go back to setup
+      if (data.status === "failed") {
+        return "setup"
+      }
+    }
+  } catch (error) {
+    console.log("No onboarding status found, defaulting to setup")
+  }
+
+  // Default: start from setup
+  return "setup"
+}
+
 export default function AgentCard({
   agent,
   user,
 }: {
-  agent: AgentInfo<{ withCredentials: true }>
+  agent: AgentInfo<{ withCredentials: true; withIsDraft: true }>
   user: UserInfo
 }) {
   const { agentStatus, handleStartAgent, handleStopAgent } = useAgentStatus()
@@ -39,14 +74,12 @@ export default function AgentCard({
     agentStatus?.find((agentStatus) => agentStatus.id === agent.id)?.status || "starting"
 
   const handleDelete = async () => {
-    const res = await fetchWithAuthClient(AGENT_API_DELETE_URL(agent.id), {
-      method: "DELETE",
-    })
-    if (res.status !== 204 && res.status !== 200) {
-      const error = await res.text()
+    console.log("deleting agent:", agent.id)
+    const result = await deleteAgent(agent.id)
+    if (result.error) {
       toast({
         title: "Error deleting agent",
-        description: error,
+        description: result.error,
         variant: "destructive",
       })
       return
@@ -59,14 +92,28 @@ export default function AgentCard({
     window.location.reload()
   }
 
+  const handleResumeBuild = async () => {
+    const step = await getResumeStep(agent)
+
+    if (step === "setup") {
+      router.push(`/build-agent/${agent.id}/setup`)
+    } else if (step === "curation") {
+      router.push(`/build-agent/${agent.id}/curation`)
+    } else if (step === "progress") {
+      router.push(`/build-agent/${agent.id}/curation`)
+    }
+  }
+
   if (!agentStatus) {
     return <AgentCardSkeleton />
   }
 
   return (
-    <div className="bg-background-elevated flex flex-col rounded-md border p-3.5 xl:p-4">
-      <div className="flex flex-row items-start justify-between">
-        <div className="flex flex-col gap-1.5 xl:gap-2">
+    <div
+      className={`bg-background-elevated flex h-full flex-col rounded-md border p-3.5 xl:p-4 ${agent.isDraft ? "background-muted-less border-3 border-dashed grayscale-50" : ""}`}
+    >
+      <div className="flex flex-1 flex-row items-start justify-between gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5 xl:gap-2">
           <div className="bg-background dark:bg-background-secondary flex w-fit items-center justify-center rounded-md border p-1.5 xl:p-2">
             {agent.client === "twitter" && (
               <TwitterIcon className="animate-fade-in text-foreground dark:text-muted-foreground h-5.5 w-5.5 xl:h-7 xl:w-7" />
@@ -75,9 +122,20 @@ export default function AgentCard({
               <LinkedInIcon className="animate-fade-in text-foreground dark:text-muted-foreground h-5.5 w-5.5 xl:h-7 xl:w-7" />
             )}
           </div>
-          <div className="flex flex-col items-start gap-1.5 xl:gap-2">
-            <h3 className="animate-fade-in text-xl font-medium xl:text-2xl">{agent.name}</h3>
-            <StatusBadge status={status} />
+          <div className="flex min-w-0 flex-col items-start gap-1.5 xl:gap-2">
+            <h3
+              className="animate-fade-in line-clamp-2 w-full text-xl font-medium xl:text-2xl"
+              title={agent.name}
+            >
+              {agent.name}
+            </h3>
+            {agent.isDraft ? (
+              <span className="text-foreground bg-primary-background/30 border-primary-border/30 flex items-center gap-1 rounded-sm border px-1.25 py-0.5 text-xs md:rounded-md xl:px-1.75 xl:py-0.75">
+                Draft
+              </span>
+            ) : (
+              <StatusBadge status={status} />
+            )}
           </div>
         </div>
         <DropdownMenu>
@@ -92,6 +150,7 @@ export default function AgentCard({
               isRunning={status === "running"}
               handleStartAgent={() => handleStartAgent(agent.id)}
               handleStopAgent={() => handleStopAgent(agent.id)}
+              isDraft={agent.isDraft}
             />
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
@@ -111,14 +170,28 @@ export default function AgentCard({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <div className="mt-8 grid grid-cols-1 gap-2 xl:grid-cols-2">
-        <Link
-          className={buttonVariants({ variant: "outline" })}
-          href={`/dashboard/agents/${agent.id}/analytics`}
-        >
-          Manage <ChartBarIcon className="h-4 w-4" />
-        </Link>
-        <StartStopButton agent={agent} />
+      <div
+        className={`mt-auto grid grid-cols-1 gap-2 pt-8 ${agent.isDraft ? "" : "xl:grid-cols-2"}`}
+      >
+        {agent.isDraft ? (
+          <Button
+            variant="outline"
+            onClick={handleResumeBuild}
+            className="bg-primary-background hover:bg-muted"
+          >
+            Resume Building <EditIcon className="h-4 w-4" />
+          </Button>
+        ) : (
+          <>
+            <Link
+              className={buttonVariants({ variant: "outline" })}
+              href={`/dashboard/agents/${agent.id}/analytics`}
+            >
+              Manage <ChartBarIcon className="h-4 w-4" />
+            </Link>
+            <StartStopButton agent={agent} />
+          </>
+        )}
       </div>
     </div>
   )
@@ -129,11 +202,13 @@ const FunctionalDropdownStartStopButtons = ({
   isRunning,
   handleStartAgent,
   handleStopAgent,
+  isDraft,
 }: {
   statusLoading: boolean
   isRunning: boolean
   handleStartAgent: () => void
   handleStopAgent: () => void
+  isDraft: boolean
 }) => {
   const router = useRouter()
 
@@ -155,12 +230,21 @@ const FunctionalDropdownStartStopButtons = ({
 
     handleStartAgent()
   }
+
   if (statusLoading) {
     return (
       <DropdownMenuItem asChild>
         <span className="!text-muted-foreground pointer-events-none flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm opacity-50 transition-colors duration-75">
           Agent loading
           <Loader2 className="h-4 w-4 animate-spin" />
+        </span>
+      </DropdownMenuItem>
+    )
+  } else if (isDraft) {
+    return (
+      <DropdownMenuItem asChild>
+        <span className="!text-muted-foreground pointer-events-none flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm opacity-50 transition-colors duration-75">
+          Draft agent
         </span>
       </DropdownMenuItem>
     )

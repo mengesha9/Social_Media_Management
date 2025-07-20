@@ -264,14 +264,24 @@ func (h *ElizaHandler) ApproveAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	err = h.elizaService.ApproveActionWithScheduling(actionID, timeType, scheduledTime)
+	finalScheduledTime, err := h.elizaService.ApproveActionWithScheduling(actionID, timeType, scheduledTime)
 	if err != nil {
 		fmt.Println("Failed to approve action with eliza: ", err)
 		http.Error(w, "Failed to approve action", http.StatusInternalServerError)
 		return
 	}
 
+	response := map[string]interface{}{
+		"success": true,
+	}
+
+	if finalScheduledTime != nil {
+		response["postAt"] = finalScheduledTime.Format(time.RFC3339)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(response)
 }
 
 func (h *ElizaHandler) RejectAction(w http.ResponseWriter, r *http.Request) {
@@ -353,7 +363,8 @@ func (h *ElizaHandler) HandleLinkedInWebhook(w http.ResponseWriter, r *http.Requ
 	// just check auth header and if valid, forward to sigma engine
 	authHeader := r.Header.Get("authorization")
 	if authHeader != brightDataSecret {
-		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		fmt.Println("Invalid auth header", authHeader)
+		http.Error(w, "Invalid auth header", http.StatusUnauthorized)
 		return
 	}
 
@@ -365,4 +376,194 @@ func (h *ElizaHandler) HandleLinkedInWebhook(w http.ResponseWriter, r *http.Requ
 	}
 
 	w.WriteHeader(http.StatusOK)
+}
+
+func (h *ElizaHandler) StartDirectChat(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	agentID := vars["id"]
+
+	if agentID == "" {
+		http.Error(w, "Agent ID is required", http.StatusBadRequest)
+		return
+	}
+
+	// Get user from middleware
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	if user.ID == "" {
+		log.Println("User ID not found, ??? This shouldn't ever happen")
+		http.Error(w, "User ID not found", http.StatusInternalServerError)
+		return
+	}
+
+	response, err := h.elizaService.StartDirectChat(agentID, user.ID)
+	if err != nil {
+		fmt.Println("Failed to start direct chat: ", err)
+		http.Error(w, "Failed to start direct chat", http.StatusInternalServerError)
+
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(response)
+}
+
+func (h *ElizaHandler) GenerateOnboardingPosts(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	// For service-to-service calls, we skip user authentication and proceed directly
+	// The request is already authenticated by ElizaAuthMiddleware with service token
+	// The Sigma Engine will handle any necessary validations
+
+	response, err := h.elizaService.GenerateOnboardingPosts(body)
+	if err != nil {
+		fmt.Println("Failed to generate onboarding posts: ", err)
+		http.Error(w, "Failed to generate onboarding posts", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+func (h *ElizaHandler) StopDirectChat(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	agentID := vars["id"]
+
+	if agentID == "" {
+		http.Error(w, "Agent ID is required", http.StatusBadRequest)
+		return
+	}
+
+	response, err := h.elizaService.StopDirectChat(agentID)
+	if err != nil {
+		fmt.Println("Failed to stop direct chat: ", err)
+		http.Error(w, "Failed to stop direct chat", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+func (h *ElizaHandler) GenerateOnboardingReplies(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	// For service-to-service calls, we skip user authentication and proceed directly
+	// The request is already authenticated by ElizaAuthMiddleware with service token
+	// The Sigma Engine will handle any necessary validations
+
+	response, err := h.elizaService.GenerateOnboardingReplies(body)
+	if err != nil {
+		fmt.Println("Failed to generate onboarding replies: ", err)
+		http.Error(w, "Failed to generate onboarding replies", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+func (h *ElizaHandler) GetDirectChatStatus(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	agentID := vars["id"]
+
+	if agentID == "" {
+		http.Error(w, "Agent ID is required", http.StatusBadRequest)
+		return
+	}
+
+	response, err := h.elizaService.GetDirectChatStatus(agentID)
+	if err != nil {
+		fmt.Println("Failed to get direct chat status: ", err)
+		http.Error(w, "Failed to get direct chat status", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+func (h *ElizaHandler) ProcessOnboardingFeedback(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	// Get user from middleware
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	if user.ID == "" {
+		log.Println("User ID not found, ??? This shouldn't ever happen")
+		http.Error(w, "User ID not found", http.StatusInternalServerError)
+		return
+	}
+
+	response, err := h.elizaService.ProcessOnboardingFeedback(body)
+	if err != nil {
+		fmt.Println("Failed to process onboarding feedback: ", err)
+		http.Error(w, "Failed to process onboarding feedback", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+func (h *ElizaHandler) StartLinkedInScraping(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	var requestData struct {
+		LinkedinUrl string `json:"linkedinUrl"`
+	}
+
+	if len(body) > 0 {
+		err = json.Unmarshal(body, &requestData)
+		if err != nil {
+			fmt.Println("Failed to unmarshal request body", err)
+			http.Error(w, "Failed to unmarshal request body", http.StatusBadRequest)
+			return
+		}
+	}
+
+	if requestData.LinkedinUrl == "" {
+		http.Error(w, "LinkedIn URL is required", http.StatusBadRequest)
+		return
+	}
+
+	response, err := h.elizaService.StartLinkedInScraping(requestData.LinkedinUrl)
+	if err != nil {
+		fmt.Println("Failed to start LinkedIn scraping: ", err)
+		http.Error(w, "Failed to start LinkedIn scraping", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
 }

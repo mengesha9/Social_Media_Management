@@ -1,21 +1,13 @@
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { BUILD_NEW_AGENT_DROPDOWN_LINKS } from "@/constants/ui/dashboard-ui-constants"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { ChevronDownIcon } from "lucide-react"
-import Link from "next/link"
+import { canCreateAgent } from "@/fetches/agent/canCreateAgent"
+import { ChevronDownIcon, AlertCircle, ChevronRightIcon } from "lucide-react"
 import { Suspense } from "react"
+import CreateButton from "./create-button"
 
 export default function BuildAgentDropdown() {
   return (
@@ -36,35 +28,66 @@ async function BuildAgentDropdownInner() {
     return <EmailNotVerifiedBuild />
   }
 
+  // Check if user can create more agents
+  const agentCheck = await canCreateAgent()
+
+  // If user has reached their limit, show disabled button with tooltip
+  if (!agentCheck.canCreate) {
+    return (
+      <AgentLimitReached
+        message={agentCheck.message}
+        currentCount={agentCheck.currentCount}
+        limit={agentCheck.limit}
+      />
+    )
+  }
+
+  // Split links into active and coming soon
+  const activeLinks = BUILD_NEW_AGENT_DROPDOWN_LINKS.filter((link) => !link.isDisabled)
+  const comingSoonLinks = BUILD_NEW_AGENT_DROPDOWN_LINKS.filter((link) => link.isDisabled)
+
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button>
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button className="group/popover">
           Build new Agent
-          <ChevronDownIcon className="h-4 w-4" />
+          <ChevronRightIcon className="h-4 w-4 transition-transform duration-150 group-data-[state=open]/popover:rotate-90" />
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="dropdown-content-width-full">
-        {BUILD_NEW_AGENT_DROPDOWN_LINKS.map((link) => (
-          <DropdownMenuItem key={link.label} asChild>
-            <Link
-              href={link.isDisabled ? "" : link.href}
-              className={`${link.isDisabled ? "pointer-events-none cursor-default opacity-50 select-none" : "cursor-pointer"} flex flex-col items-start gap-2 md:max-lg:!gap-0.25 lg:flex-row lg:items-center lg:justify-between`}
-            >
-              <div className="flex items-center gap-2">
-                {link.icon}
-                {link.label}
-              </div>
-              {link.isDisabled && (
-                <Badge variant="outline" className="text-xs">
-                  Coming Soon
-                </Badge>
+      </PopoverTrigger>
+      <PopoverContent className="w-80 p-4">
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <CreateButton client="twitter" />
+            <CreateButton client="linkedin" />
+          </div>
+
+          {/* Coming soon platforms in stacked list */}
+          {comingSoonLinks.length > 0 && (
+            <div className="space-y-2">
+              {activeLinks.length > 0 && (
+                <div className="border-t pt-3">
+                  <p className="text-muted-foreground mb-2 text-xs">Roadmap:</p>
+                </div>
               )}
-            </Link>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+              {comingSoonLinks.map((link) => (
+                <div
+                  key={link.label}
+                  className="bg-muted/30 flex items-center justify-between rounded-md p-2 opacity-60"
+                >
+                  <div className="flex items-center gap-2">
+                    {link.icon}
+                    <span className="text-sm">{link.label}</span>
+                  </div>
+                  <Badge variant="outline" className="text-xs">
+                    Coming Soon
+                  </Badge>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }
 
@@ -72,12 +95,10 @@ const EmailNotVerifiedBuild = () => {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <div>
-          <Button disabled className="w-full">
-            Build new Agent
-            <ChevronDownIcon className="h-4 w-4" />
-          </Button>
-        </div>
+        <Button disabled className="w-full">
+          Build new Agent
+          <ChevronDownIcon className="h-4 w-4" />
+        </Button>
       </TooltipTrigger>
       <TooltipContent>
         <p>Please verify your email to build an agent</p>
@@ -92,5 +113,29 @@ const BuildAgentDropdownLoading = () => {
       Build new Agent
       <ChevronDownIcon className="h-4 w-4" />
     </Button>
+  )
+}
+
+const AgentLimitReached = ({
+  message,
+  currentCount,
+  limit,
+}: {
+  message: string
+  currentCount: number
+  limit: number
+}) => {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button disabled className="w-full" variant="outline">
+          <AlertCircle className="mr-1 h-4 w-4 text-orange-500" />
+          Agent Limit Reached ({currentCount}/{limit})
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent className="max-w-xs">
+        <p>{message}</p>
+      </TooltipContent>
+    </Tooltip>
   )
 }

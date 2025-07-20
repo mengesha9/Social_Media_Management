@@ -21,7 +21,7 @@ export class TwitterFetchClient {
   private runtime: SigmaRuntime
   private isRunning: boolean = false
   private fetchInterval: NodeJS.Timeout | null = null
-  private periodicFetchEnabled: boolean = false
+  private periodicFetchEnabled: boolean
 
   // Cursor management for pagination
   private homeCursor: string | null = null
@@ -43,6 +43,9 @@ export class TwitterFetchClient {
     this.settings = agentData.settings.settings
     this.credentials = agentData.credentials.data
     this.runtime = runtime
+
+    // Use config to determine if passive timeline fetching is enabled
+    this.periodicFetchEnabled = CONFIG.twitter.passiveTimelineFetching
   }
 
   async initialize(): Promise<void> {
@@ -69,8 +72,10 @@ export class TwitterFetchClient {
     this.isRunning = true
     logger.info("Starting TwitterFetchClient...")
 
-    // Initial fetch (dont await it)
-    this.fetchTimelines()
+    if (this.periodicFetchEnabled) {
+      // Initial fetch (dont await it)
+      this.fetchTimelines()
+    }
 
     // Set up periodic fetching
     if (this.periodicFetchEnabled) {
@@ -357,41 +362,83 @@ export class TwitterFetchClient {
         type: "message",
         content: {
           text: tweet.text || "",
-          metadata: {
-            platform: "twitter",
-            tweet: tweet,
-            timelineType: timelineType,
-            processed: false, // Flag to track if interaction client has processed this
-          },
         },
         context: {
           platform: "twitter",
-          id: `twitter_timeline_${timelineType}`,
+          id: `twitter_post_chain_timeline_${timelineType}`,
           type: "post_chain",
           metadata: {
+            // Hierarchical context information (following memories.md structure)
+            contextHierarchy: [
+              "twitter", // Platform level
+              "post_chain_twitter", // Context type with platform
+              `twitter_post_chain_timeline_${timelineType}`, // Specific context ID
+            ],
+            // Context relationships
+            relatedContexts: {
+              platformContext: "twitter",
+              timelineContext: `timeline_${timelineType}`,
+              postChainContext: `post_chain_${timelineType}_twitter`,
+            },
             timelineType: timelineType,
             tweetId: tweet.id,
             authorId: tweet.userId,
             authorUsername: tweet.username,
           },
         },
-        platformId: tweet.id,
+        platformId: "twitter", // Set to agent's platform
         userId: tweet.userId,
         importance: this.calculateTweetImportance(tweet),
         metadata: {
-          platform: "twitter",
-          timelineType: timelineType,
+          // Basic metadata
           tweetId: tweet.id,
           authorId: tweet.userId,
           authorUsername: tweet.username,
+          // Standard metadata fields following memories.md
+          platform: "twitter",
+          memorySystemVersion: "1.0.0",
+          schemaCompliance: "memories.md-v1",
+          createdBy: "TwitterFetchClient",
+          
+          // Temporal metadata
+          creationTimestamp: Date.now(),
+          creationDate: new Date().toISOString(),
+          timeOfDay: new Date().getHours(),
+          dayOfWeek: new Date().getDay(),
+          
+          // Tweet metadata
+          tweet: tweet,
+          processed: false, // Flag to track if interaction client has processed this
+          timelineType: timelineType,
           engagement: {
             likes: tweet.likes || 0,
             retweets: tweet.retweets || 0,
             replies: tweet.replies || 0,
             views: tweet.views || 0,
           },
-          processed: false,
           fetchedAt: new Date().toISOString(),
+          
+          // Context features for clustering (following memories.md specification)
+          contextFeatures: {
+            platform: "twitter",
+            actionType: "message",
+            contentType: "timeline_message",
+            timelineType: timelineType,
+            contentLength: (tweet.text || "").length,
+            wordCount: (tweet.text || "").split(" ").length,
+            hasHashtags: (tweet.text || "").includes("#"),
+            hasMentions: (tweet.text || "").includes("@"),
+            hasLinks: (tweet.text || "").includes("http"),
+            hasEmojis: /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(tweet.text || ""),
+            hasQuestions: (tweet.text || "").includes("?"),
+            hasExclamations: (tweet.text || "").includes("!"),
+            timeOfDay: new Date().getHours(),
+            dayOfWeek: new Date().getDay(),
+            isTimelineMessage: true,
+            engagementScore: (tweet.likes || 0) + (tweet.retweets || 0) + (tweet.replies || 0),
+            sentenceCount: (tweet.text || "").split(/[.!?]+/).filter(s => s.trim().length > 0).length,
+            readabilityScore: (tweet.text || "").split(" ").length / Math.max(1, (tweet.text || "").split(/[.!?]+/).filter(s => s.trim().length > 0).length),
+          },
         },
       })
 

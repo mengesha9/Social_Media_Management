@@ -101,45 +101,6 @@ export async function middleware(request: NextRequest) {
       return response
     }
 
-    const pendingAccess = parseInt(user.data.user.user_metadata.pending_access)
-
-    // user is signed in and isnt on a public route, so first, lets check metadata
-    if (pendingAccess === 1) {
-      if (!request.nextUrl.pathname.startsWith("/onboarding/research")) {
-        redirectLog("User has pending access 1, redirecting to research", request)
-        return NextResponse.redirect(new URL("/onboarding/research", request.url))
-      } else {
-        fullLog("User has pending access 1, letting through", request)
-        return response
-      }
-    }
-    if (pendingAccess === 2) {
-      if (!request.nextUrl.pathname.startsWith("/onboarding/curation")) {
-        redirectLog("User has pending access 2, redirecting to curation", request)
-        return NextResponse.redirect(new URL("/onboarding/curation", request.url))
-      } else {
-        fullLog("User has pending access 2, letting through", request)
-        return response
-      }
-    }
-    if (pendingAccess === 3) {
-      if (!request.nextUrl.pathname.startsWith("/onboarding/configure")) {
-        redirectLog("User has pending access 3, redirecting to configure", request)
-        return NextResponse.redirect(new URL("/onboarding/configure", request.url))
-      } else {
-        fullLog("User has pending access 3, letting through", request)
-        return response
-      }
-    }
-    if (pendingAccess === 4) {
-      if (!request.nextUrl.pathname.startsWith("/dashboard")) {
-        redirectLog("User has pending access 4, redirecting to dashboard", request)
-        return NextResponse.redirect(new URL("/dashboard/overview", request.url))
-      } else {
-        fullLog("User has pending access 4, letting through", request)
-        return response
-      }
-    }
   }
   fullLog("Base case, letting through", request)
   return response

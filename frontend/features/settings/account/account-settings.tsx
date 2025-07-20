@@ -47,6 +47,8 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
   })
   const [isDeleteAccountLoading, setIsDeleteAccountLoading] = useState(false)
 
+  const agentsRunning = agentStatus?.filter((agent) => agent.status === "running") || []
+
   const onSubmit = async (values: z.infer<typeof personalUserInfoSchema>) => {
     const { data, error } = await updateUser(values)
     if (error) {
@@ -184,7 +186,7 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
           Privacy Policy
         </a>
         <AlertDialog>
-          {agentStatus?.length && agentStatus.length > 0 ? (
+          {agentsRunning.length > 0 ? (
             <Tooltip>
               <TooltipTrigger asChild>
                 <div>

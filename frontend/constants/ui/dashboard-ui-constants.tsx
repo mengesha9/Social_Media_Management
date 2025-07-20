@@ -33,16 +33,16 @@ export const DASHBOARD_NAV_LINKS = [
 
 export const BUILD_NEW_AGENT_DROPDOWN_LINKS = [
   {
-    label: "X (formerly Twitter)",
-    href: "/dashboard/agents",
-    icon: <TwitterIcon className="h-5 w-5" />,
+    label: "Twitter",
+    href: "/build-agent/twitter/setup",
+    icon: <TwitterIcon className="h-10 w-10" />,
     isDisabled: false,
   },
   {
     label: "LinkedIn",
-    href: "/dashboard/agents",
-    icon: <LinkedInIcon className="h-5 w-5" />,
-    isDisabled: true,
+    href: "/build-agent/linkedin/setup",
+    icon: <LinkedInIcon className="h-10 w-10" />,
+    isDisabled: false,
   },
   {
     label: "Instagram",
@@ -68,16 +68,16 @@ export const BUILD_NEW_AGENT_DROPDOWN_LINKS = [
     icon: <FacebookIcon className="h-5 w-5" />,
     isDisabled: true,
   },
-  {
-    label: "Swarms",
-    href: "/dashboard/agents",
-    icon: <BotIcon className="h-5 w-5" />,
-    isDisabled: true,
-  },
-  {
-    label: "Slack",
-    href: "/dashboard/agents",
-    icon: <SlackIcon className="h-5 w-5" />,
-    isDisabled: true,
-  },
+  // {
+  //   label: "Swarms",
+  //   href: "/dashboard/agents",
+  //   icon: <BotIcon className="h-5 w-5" />,
+  //   isDisabled: true,
+  // },
+  // {
+  //   label: "Slack",
+  //   href: "/dashboard/agents",
+  //   icon: <SlackIcon className="h-5 w-5" />,
+  //   isDisabled: true,
+  // },
 ]

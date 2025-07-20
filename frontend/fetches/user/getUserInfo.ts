@@ -1,8 +1,9 @@
 import "server-only"
 // Gets complete info of user
 
-import { db, usersTable, eq, userPreferences, InferSelectModel } from "@squib/db"
+import { db, usersTable, eq, userPreferences, InferSelectModel, onboardingTable } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
+import { BaseUserInfo } from "@/types/user"
 
 export type SupabaseUserMetadata = {
   sub: string
@@ -48,12 +49,14 @@ export async function getUserInfo(
     withPostFeedbackDisplay?: boolean
     withPreferences?: boolean
     withAgents?: boolean
+    withCharacters?: boolean
   } = {
     withOnboarding: false,
     withCredentials: false,
     withPostFeedbackDisplay: false,
     withPreferences: false,
     withAgents: false,
+    withCharacters: false,
   },
 ) {
   const client = await createClient()
@@ -77,12 +80,14 @@ export async function getUserInfo(
       credentials: optionalProperties.withCredentials ? true : undefined,
       postFeedbackDisplay: optionalProperties.withPostFeedbackDisplay ? true : undefined,
       preferences: optionalProperties.withPreferences ? true : undefined,
+      characters: optionalProperties.withCharacters ? true : undefined,
     },
   })
 
   if (!user) {
     return { data: null, error: "User not found" }
   }
+
   let returnedUser = {
     ...user,
     supabaseMetadata: data.user.user_metadata as SupabaseUserMetadata,

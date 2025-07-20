@@ -6,6 +6,7 @@ import "@/styles/auth-styles.css"
 import AgentTrialCheckout from "@/features/agent/agent-checkout/agent-trial-checkout"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { notFound } from "next/navigation"
+import HoverArrow from "@/components/custom/hover-arrow"
 
 export default async function AgentCheckoutPage() {
   const { data: user, error } = await getUserInfo()
@@ -15,7 +16,7 @@ export default async function AgentCheckoutPage() {
   }
 
   // If user already has a paid plan, redirect to agents
-  if (user.plan === "monthly" || user.plan === "trial") {
+  if (user.plan === "standard" || user.plan === "pro" || user.plan === "trial") {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="text-center">
@@ -30,19 +31,21 @@ export default async function AgentCheckoutPage() {
   }
 
   return (
-    <div className="relative mx-auto flex min-h-screen max-w-screen-xl flex-col overflow-hidden px-4 py-6">
-      <nav className="flex items-center justify-between">
-        <div className="flex flex-col">
-          <Link href="/">
-            <SquibIcon className="w-25" />
-          </Link>
-        </div>
+    <div className="relative mx-auto flex min-h-screen w-full flex-col overflow-hidden px-8 py-6">
+      <nav className="mx-auto flex w-full max-w-7xl items-center justify-between">
+        <Link href="/dashboard/agents" className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2">
+          <HoverArrow
+            className="text-muted-foreground/50 group-hover/arrow:text-muted-foreground rotate-180"
+            overrideGroupName
+          />
+          <SquibIcon className="xs:w-26 w-22" />
+        </Link>
         <div className="hidden items-center gap-2 sm:flex">
           <SignoutButton />
         </div>
       </nav>
 
-      <div className="mt-24 flex flex-col items-center gap-2">
+      <div className="mt-16 flex flex-col items-center gap-2">
         <h3 className="text-center text-2xl font-semibold">
           Start Your Agent with 3-Day Free Trial
         </h3>
@@ -52,7 +55,7 @@ export default async function AgentCheckoutPage() {
         </p>
       </div>
 
-      <div className="mx-auto mt-24 w-full max-w-md">
+      <div className="mx-auto mt-12 w-full max-w-7xl px-6">
         <AgentTrialCheckout user={user} />
       </div>
 

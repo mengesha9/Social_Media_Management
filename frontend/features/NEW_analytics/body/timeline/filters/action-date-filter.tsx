@@ -1,8 +1,4 @@
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from "@/components/ui/popover"
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover"
 import { Calendar } from "@/components/ui/calendar"
 import {
   AgentActionFilters,
@@ -12,11 +8,7 @@ import {
 import React, { useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { format } from "date-fns"
-import {
-  Tooltip,
-  TooltipTrigger,
-  TooltipContent,
-} from "@/components/ui/tooltip"
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import { CalendarIcon, CalendarXIcon } from "lucide-react"
 
 const isToday = (start: Date | undefined, end: Date | undefined) => {
@@ -28,10 +20,7 @@ const isToday = (start: Date | undefined, end: Date | undefined) => {
   const endTarget = new Date()
   endTarget.setHours(23, 59, 59, 999)
 
-  return (
-    start.getTime() === startTarget.getTime() &&
-    end.getTime() === endTarget.getTime()
-  )
+  return start.getTime() === startTarget.getTime() && end.getTime() === endTarget.getTime()
 }
 
 const isYesterday = (start: Date | undefined, end: Date | undefined) => {
@@ -44,10 +33,7 @@ const isYesterday = (start: Date | undefined, end: Date | undefined) => {
   endTarget.setDate(endTarget.getDate() - 1)
   endTarget.setHours(23, 59, 59, 999)
 
-  return (
-    start.getTime() === startTarget.getTime() &&
-    end.getTime() === endTarget.getTime()
-  )
+  return start.getTime() === startTarget.getTime() && end.getTime() === endTarget.getTime()
 }
 
 const isThisWeek = (start: Date | undefined, end: Date | undefined) => {
@@ -59,10 +45,7 @@ const isThisWeek = (start: Date | undefined, end: Date | undefined) => {
   endTarget.setDate(endTarget.getDate() - 7)
   endTarget.setHours(23, 59, 59, 999)
 
-  return (
-    start.getTime() === startTarget.getTime() &&
-    end.getTime() === endTarget.getTime()
-  )
+  return start.getTime() === startTarget.getTime() && end.getTime() === endTarget.getTime()
 }
 
 const getTodayRange = () => {
@@ -101,9 +84,7 @@ export default function ActionDateFilter({
     filters:
       | AgentActionFilters
       | AgentErrorFilters
-      | ((
-          prev: AgentActionFilters | AgentErrorFilters
-        ) => AgentActionFilters | AgentErrorFilters)
+      | ((prev: AgentActionFilters | AgentErrorFilters) => AgentActionFilters | AgentErrorFilters),
   ) => void
 }) {
   const [todaySelected, yesterdaySelected, thisWeekSelected] = useMemo(() => {
@@ -164,13 +145,11 @@ export default function ActionDateFilter({
                 endDate: undefined,
               }))
             }}
-            isActive={
-              filters.startDate === undefined && filters.endDate === undefined
-            }
+            isActive={filters.startDate === undefined && filters.endDate === undefined}
           />
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">
         <div className="flex flex-col">
           <span className="text-sm font-medium">After...</span>
           <DatePicker

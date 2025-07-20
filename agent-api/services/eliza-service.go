@@ -262,50 +262,61 @@ func (s *ElizaService) ApproveAction(actionID string) error {
 	return nil
 }
 
-func (s *ElizaService) ApproveActionWithScheduling(actionID string, timeType string, scheduledTime *time.Time) error {
+func (s *ElizaService) ApproveActionWithScheduling(actionID string, timeType string, scheduledTime *time.Time) (*time.Time, error) {
 	switch timeType {
 	case "instant":
-		return s.ApproveAction(actionID)
+		err := s.ApproveAction(actionID)
+		return nil, err
 
 	case "auto":
 		// Find optimal time using the auto-scheduling algorithm
 		// First, we need to extract the agent ID from the action
 		agentID, err := s.getAgentIDFromAction(actionID)
 		if err != nil {
-			return fmt.Errorf("failed to get agent ID for action: %v", err)
+			return nil, fmt.Errorf("failed to get agent ID for action: %v", err)
 		}
 
 		optimalTime, err := s.findOptimalPostTime(agentID)
 		if err != nil {
-			return fmt.Errorf("failed to find optimal post time: %v", err)
+			return nil, fmt.Errorf("failed to find optimal post time: %v", err)
 		}
 
 		// Update database to scheduled status with the calculated time
 		err = s.updateActionStatus(actionID, "scheduled", optimalTime)
 		if err != nil {
-			return fmt.Errorf("failed to update action status: %v", err)
+			return nil, fmt.Errorf("failed to update action status: %v", err)
 		}
 
 		// Schedule the action for the optimal time
-		return s.scheduleAction(actionID, optimalTime)
+		err = s.scheduleAction(actionID, optimalTime)
+		if err != nil {
+			return nil, err
+		}
+
+		return &optimalTime, nil
 
 	case "schedule":
 		fmt.Println("scheduledTime", scheduledTime)
 		if scheduledTime == nil {
-			return errors.New("scheduled time is required for schedule type")
+			return nil, errors.New("scheduled time is required for schedule type")
 		}
 
 		// Update database to scheduled status
 		err := s.updateActionStatus(actionID, "scheduled", *scheduledTime)
 		if err != nil {
-			return fmt.Errorf("failed to update action status: %v", err)
+			return nil, fmt.Errorf("failed to update action status: %v", err)
 		}
 
 		// Schedule the action
-		return s.scheduleAction(actionID, *scheduledTime)
+		err = s.scheduleAction(actionID, *scheduledTime)
+		if err != nil {
+			return nil, err
+		}
+
+		return scheduledTime, nil
 
 	default:
-		return errors.New("invalid time type")
+		return nil, errors.New("invalid time type")
 	}
 }
 
@@ -657,4 +668,254 @@ func (s *ElizaService) HandleLinkedInWebhook(body []byte, path string) error {
 	}
 
 	return nil
+}
+
+func (s *ElizaService) StartLinkedInScraping(linkedinUrl string) ([]byte, error) {
+	// Create request body
+	requestBody := map[string]interface{}{
+		"linkedinUrl": linkedinUrl,
+	}
+
+	body, err := json.Marshal(requestBody)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal request body: %v", err)
+	}
+
+	// Make request to sigma engine
+	url := fmt.Sprintf("%s/scrape/linkedin/start", s.elizaApiUrl)
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
+	if err != nil {
+		return nil, fmt.Errorf("failed to create request: %v", err)
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, fmt.Errorf("failed to send request to sigma engine: %v", err)
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read response body: %v", err)
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+func (s *ElizaService) StartDirectChat(agentID string, userID string) ([]byte, error) {
+	url := fmt.Sprintf("%s/direct/start/%s", s.elizaApiUrl, agentID)
+	request, err := http.NewRequest("POST", url, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+	request.Header.Set("X-USER-ID", userID)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("failed to start direct chat: %s", string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+func (s *ElizaService) StopDirectChat(agentID string) ([]byte, error) {
+	url := fmt.Sprintf("%s/direct/stop/%s", s.elizaApiUrl, agentID)
+	request, err := http.NewRequest("POST", url, nil)
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+func (s *ElizaService) GenerateOnboardingPosts(body []byte) ([]byte, error) {
+	url := fmt.Sprintf("%s/onboarding/generate-posts", s.elizaApiUrl)
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+func (s *ElizaService) GetDirectChatStatus(agentID string) ([]byte, error) {
+	url := fmt.Sprintf("%s/direct/status/%s", s.elizaApiUrl, agentID)
+	request, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+func (s *ElizaService) GenerateOnboardingReplies(body []byte) ([]byte, error) {
+	url := fmt.Sprintf("%s/onboarding/generate-replies", s.elizaApiUrl)
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+func (s *ElizaService) ProcessOnboardingFeedback(body []byte) ([]byte, error) {
+	url := fmt.Sprintf("%s/onboarding/process-feedback", s.elizaApiUrl)
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+// ValidateAgentOwnership validates that the specified user owns the specified agent
+func (s *ElizaService) ValidateAgentOwnership(userID, agentID string) (bool, error) {
+	// Make API call to Express API to validate agent ownership
+	url := fmt.Sprintf("%s/character/validate-ownership", s.expressApiUrl)
+
+	requestBody := map[string]string{
+		"userId":  userID,
+		"agentId": agentID,
+	}
+
+	jsonBody, err := json.Marshal(requestBody)
+	if err != nil {
+		return false, err
+	}
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonBody))
+	if err != nil {
+		return false, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Express-Secret", s.expressSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return false, err
+	}
+	defer response.Body.Close()
+
+	if response.StatusCode == 200 {
+		return true, nil
+	} else if response.StatusCode == 403 {
+		return false, nil // User doesn't own the agent
+	} else {
+		responseBody, _ := io.ReadAll(response.Body)
+		return false, fmt.Errorf("validation failed with status %d: %s", response.StatusCode, string(responseBody))
+	}
 }

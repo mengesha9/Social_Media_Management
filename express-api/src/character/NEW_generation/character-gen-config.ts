@@ -21,7 +21,7 @@ const CHARACTER_GEN_CONFIG = {
   refinement: {
     maxIterations: 5,
     generatedPostsPerIteration: 5,
-    generatedRepliesPerIteration: 5,
+    generatedRepliesPerIteration: 5, // Note: Replies are skipped for LinkedIn in refinement logic
     realTweetsPerIteration: 15,
     delayBetweenIterations: 2000,
     ensembleScoring: false, // Use multiple LLMs for scoring (future feature)

@@ -68,10 +68,20 @@ export type TwitterSuccessData = {
   postedAt: Date
 }
 
+export type PostVariation = {
+  post: string
+  thought: string
+  style?: string
+  objectives?: string[]
+  lengthType?: "shorter" | "standard" | "longer"
+}
+
 export type TwitterPostData = {
   type: "post"
   content: TwitterPostContent
   posted?: TwitterSuccessData
+  variations?: PostVariation[]
+  originalVersion?: PostVariation
 }
 
 export type TwitterReplyData = {
@@ -79,6 +89,8 @@ export type TwitterReplyData = {
   content: string
   replyingTo: Tweet
   posted?: TwitterSuccessData
+  variations?: PostVariation[]
+  originalVersion?: PostVariation
 }
 
 export type TwitterQuoteData = {
@@ -115,6 +127,8 @@ export type LinkedInPostData = {
   type: "post"
   content: string
   url?: string
+  variations?: PostVariation[]
+  originalVersion?: PostVariation
 }
 
 export type LinkedInActionData = LinkedInPostData

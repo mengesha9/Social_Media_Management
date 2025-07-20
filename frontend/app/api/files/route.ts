@@ -118,8 +118,11 @@ const deleteFileFromSupabase = async (
 ) => {
   const filesToDelete: BusinessFile[] = []
 
-  if (user.onboarding && Array.isArray(user.onboarding.referenceFiles)) {
-    for (const file of user.onboarding.referenceFiles) {
+  // Get the first onboarding record since onboarding is an array
+  const onboarding = user.onboarding?.[0]
+
+  if (onboarding && Array.isArray(onboarding.referenceFiles)) {
+    for (const file of onboarding.referenceFiles) {
       if (
         !files.some((f) => {
           if (f instanceof File) {
@@ -188,7 +191,11 @@ const uploadFiles = async (
     `[${new Date().toISOString()}] [User: ${user.id}] Uploading ${files.length} files (${totalSize} bytes)`,
   )
 
-  if (!user.onboarding || !user.onboarding.id) {
+  // Get the onboarding record for the specific agent
+  // Note: This function needs to be updated to accept agentId parameter
+  const onboarding = user.onboarding?.[0] // TODO: Fix this to use agent-specific lookup
+
+  if (!onboarding || !onboarding.id) {
     console.error(
       `[${new Date().toISOString()}] [User: ${user.id}] Business or business ID is undefined`,
     )
@@ -217,14 +224,14 @@ const uploadFiles = async (
 
   const { data: existingFiles } = await supabase.storage
     .from("onboarding-context")
-    .list(user.onboarding.id)
+    .list(onboarding.id)
 
   const existingFilesMap = new Map()
   if (existingFiles) {
     existingFiles.forEach((file) => {
       existingFilesMap.set(file.name.toLowerCase(), {
         size: file.metadata?.size,
-        path: `${user.onboarding.id}/${file.name}`,
+        path: `${onboarding.id}/${file.name}`,
       })
     })
   }
@@ -267,7 +274,7 @@ const uploadFiles = async (
 
       const { data, error } = await supabase.storage
         .from("onboarding-context")
-        .upload(`${user.onboarding.id}/${sanitizedName}`, file, {
+        .upload(`${onboarding.id}/${sanitizedName}`, file, {
           cacheControl: "3600",
           upsert: false,
         })
@@ -290,7 +297,7 @@ const uploadFiles = async (
           `[${new Date().toISOString()}] [User: ${user.id}] File uploaded: ${originalName} (${file.size} bytes) in ${duration}ms`,
         )
 
-        const path = data?.path || `${user.onboarding.id}/${sanitizedName}`
+        const path = data?.path || `${onboarding.id}/${sanitizedName}`
 
         const extension = originalName.toLowerCase().split(".").pop() || ""
         if (["pdf", "txt", "docx"].includes(extension)) {
@@ -372,7 +379,11 @@ export async function POST(request: NextRequest) {
       `[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] User authenticated`,
     )
 
-    if (!user.onboarding || !user.onboarding.id) {
+    // Get the onboarding record for the specific agent
+    // Note: This function needs to be updated to accept agentId parameter
+    const onboarding = user.onboarding?.[0] // TODO: Fix this to use agent-specific lookup
+
+    if (!onboarding || !onboarding.id) {
       const duration = Date.now() - startTime
       console.error(
         `[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] Business not found (${duration}ms)`,

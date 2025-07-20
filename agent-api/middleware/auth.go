@@ -145,7 +145,7 @@ func ElizaAuthMiddleware(next http.Handler) http.Handler {
 		}
 
 		tokenString := parts[1]
-		if tokenString != os.Getenv("ELIZA_SECRET") {
+		if tokenString != os.Getenv("SIGMA_SECRET") {
 			http.Error(w, "Unauthorized - Invalid token", http.StatusUnauthorized)
 			return
 		}

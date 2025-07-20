@@ -94,18 +94,26 @@ func main() {
 		w.Write([]byte("OK"))
 	}).Methods("GET")
 
-	// delta means character creation stuff
 	// sigma is eliza stuff
 
 	adminAuth.HandleFunc("/admin/agent-status", adminHandler.GetAgentStatus).Methods("GET")
 	adminAuth.HandleFunc("/admin/start-agent/{id}", adminHandler.StartAgent).Methods("POST")
 	adminAuth.HandleFunc("/admin/stop-agent/{id}", adminHandler.StopAgent).Methods("POST")
 
-	userAuth.HandleFunc("/delta/generate-posts", characterHandler.GeneratePosts).Methods("POST")
-	userAuth.HandleFunc("/delta/generate-replies", characterHandler.GenerateReplies).Methods("POST")
-	userAuth.HandleFunc("/delta/generate-feedback", characterHandler.GenerateFeedback).Methods("POST")
+	userAuth.HandleFunc("/delta/generate-mbti", characterHandler.GenerateMBTI).Methods("POST")
+
+	// Onboarding post generation routes (go to Sigma Engine) - user-facing endpoints
+	elizaAuth.HandleFunc("/sigma/onboarding/generate-posts", elizaHandler.GenerateOnboardingPosts).Methods("POST")
+	elizaAuth.HandleFunc("/sigma/onboarding/generate-replies", elizaHandler.GenerateOnboardingReplies).Methods("POST")
+	
+	// LinkedIn scraping route (internal service call)
+	elizaAuth.HandleFunc("/sigma/scrape/linkedin/start", elizaHandler.StartLinkedInScraping).Methods("POST")
+	
+	userAuth.HandleFunc("/sigma/onboarding/process-feedback", elizaHandler.ProcessOnboardingFeedback).Methods("POST")
 
 	userAuth.HandleFunc("/delta/create", characterHandler.CreateCharacter).Methods("POST")
+
+	userAuth.HandleFunc("/delta/overall-feedback", characterHandler.SubmitOverallFeedback).Methods("POST")
 
 	userAuth.HandleFunc("/sigma/status", elizaHandler.GetAgentStatus).Methods("GET")
 
@@ -119,6 +127,11 @@ func main() {
 	userAuth.HandleFunc("/sigma/reject/{id}", elizaHandler.RejectAction).Methods("POST")
 
 	userAuth.HandleFunc("/actions/{id}/cancel", elizaHandler.CancelScheduledAction).Methods("POST")
+
+	// Direct chat endpoints
+	userAuth.HandleFunc("/direct/start/{id}", elizaHandler.StartDirectChat).Methods("POST")
+	userAuth.HandleFunc("/direct/stop/{id}", elizaHandler.StopDirectChat).Methods("POST")
+	userAuth.HandleFunc("/direct/status/{id}", elizaHandler.GetDirectChatStatus).Methods("GET")
 
 	userAuth.HandleFunc("/users/verify", authHandler.VerifyUser).Methods("POST")
 

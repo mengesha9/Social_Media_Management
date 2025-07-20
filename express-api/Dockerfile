@@ -110,6 +110,10 @@ RUN tsc && npx tsc-alias
 WORKDIR /app/express-api  
 RUN pnpm run build
 
+# Copy static assets that TypeScript doesn't handle
+RUN mkdir -p ./dist/express-api/src/character/brigs && \
+    cp ./src/character/brigs/MBTIquestions.txt ./dist/express-api/src/character/brigs/
+
 # Create test data directory and empty PDF file
 RUN mkdir -p ./test/data && \
     touch ./test/data/05-versions-space.pdf

@@ -14,6 +14,12 @@ import fs from "fs"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { ContextManager } from "../../memory/context"
 import { Memory } from "../../memory/types"
+import { BaseMemoryContext, CategorizedMemories } from "../../memory/context-types"
+import {
+  createTwitterPostMetadata,
+  updateMetadataOnExecution,
+  extractMemoryContextMetrics,
+} from "../../memory/metadata-utils"
 import callLLM from "@squib/llm"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
 import z from "zod"
@@ -55,8 +61,7 @@ export class TwitterPostClient {
   private memoryAdapter: MemoryAdapter | null = null
   private contextManager: ContextManager | null = null
   private proxyConfig: AgentProxyConfig
-  private bearerToken: string =
-    "AAAAAAAAAAAAAAAAAAAAAFQODgEAAAAAVHTp76lzh3rFzcHbmHVvQxYYpTw%3DckAlMINMjmCwxUcaXbAN4XqJVdgMJaHqNOFgPMK0zN1qLqLQCF"
+  private bearerToken: string
 
   constructor(agentData: FullTwitterAgent, runtime: SigmaRuntime, proxyConfig?: AgentProxyConfig) {
     this.agentData = agentData
@@ -64,6 +69,13 @@ export class TwitterPostClient {
     this.credentials = agentData.credentials.data
     this.proxyConfig = proxyConfig || { enabled: false }
     this.runtime = runtime
+
+    // Validate bearer token from environment
+    const token = process.env.TWITTER_BEARER_TOKEN
+    if (!token || token.trim() === "") {
+      throw new Error("TWITTER_BEARER_TOKEN environment variable is not set or empty")
+    }
+    this.bearerToken = token
   }
 
   /**
@@ -117,15 +129,12 @@ export class TwitterPostClient {
     try {
       logger.info("Creating Twitter post")
 
-      const content = await this.handleCreatePost()
-
-      // Store post decision as memory for learning purposes
-      const memoryId = await this.storePostDecisionMemory(content)
+      const { post, memoryId, variations, thought } = await this.handleCreatePost()
 
       if (this.agentSettings.postBehavior === "auto") {
         const posted = await this.sendPostToTwitter({
           type: "text",
-          text: content,
+          text: post,
         })
         const autoActionResult = await db
           .insert(actionsTable)
@@ -137,8 +146,15 @@ export class TwitterPostClient {
             data: {
               client: "twitter",
               type: "post",
-              content: { type: "text", text: content },
+              content: { type: "text", text: post },
               posted: posted,
+              variations: variations,
+              originalVersion: {
+                post: post,
+                thought: thought,
+                style: "original",
+                objectives: ["Primary version following character voice and guidelines"],
+              },
             },
           })
           .returning({ id: actionsTable.id })
@@ -160,7 +176,14 @@ export class TwitterPostClient {
             data: {
               client: "twitter",
               type: "post",
-              content: { type: "text", text: content },
+              content: { type: "text", text: post },
+              variations: variations,
+              originalVersion: {
+                post: post,
+                thought: thought,
+                style: "original",
+                objectives: ["Primary version following character voice and guidelines"],
+              },
             },
           })
           .returning({ id: actionsTable.id })
@@ -192,7 +215,12 @@ export class TwitterPostClient {
   /**
    * Generate post content using AI
    */
-  async handleCreatePost(userContent?: UserContentInput): Promise<string> {
+  async handleCreatePost(userContent?: UserContentInput): Promise<{
+    post: string
+    memoryId: string
+    variations: any[]
+    thought: string
+  }> {
     try {
       const character = this.agentData.character
       if (!character) {
@@ -202,43 +230,42 @@ export class TwitterPostClient {
       // Handle non-string content types (not implemented yet)
       if (userContent && userContent.type !== "string") {
         logger.warn(`Content type "${userContent.type}" is not supported yet`)
-        return ""
+        return {
+          post: "",
+          memoryId: "",
+          variations: [],
+          thought: "",
+        }
       }
 
-      // NEW: Get temporal learning service for enhanced memory retrieval
+      // Get temporal learning service and context-aware memory service
       const temporalService = agentManager.getTemporalLearningService()
+      const contextAwareMemoryService = temporalService.getContextAwareMemoryService()
 
-      // NEW: Get context-aware memories with clustering insights
-      const context = {
+      // Select topic and adjective for context
+      const selectedTopic = character.topics?.[Math.floor(Math.random() * character.topics.length)]
+      const selectedAdjective =
+        character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)]
+
+      // Build memory context for retrieval
+      const memoryContext: BaseMemoryContext = {
         platform: "twitter",
         actionType: "post",
-        topic: character.topics?.[Math.floor(Math.random() * character.topics.length)],
-        adjective: character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)],
-        query: userContent?.content || "recent successful posts",
+        agentId: this.agentData.id,
+        characterId: this.agentData.characterId ?? undefined,
+        topic: selectedTopic,
+        adjective: selectedAdjective,
+        userContent: userContent?.content,
       }
 
-      const contextMemories = await temporalService.getContextAwareMemories(
-        this.agentData.id,
-        context,
-        {
-          limit: 15,
-          includeRules: true,
-          includeStructuredContext: true,
-        },
-      )
+      // Get categorized memories using the new service
+      const memoryResponse = await contextAwareMemoryService.getDefaultMemoryContext(memoryContext)
 
-      // Select topic and adjective (either random or use all for user content)
-      let selectedTopic: string | null = null
-      let selectedAdjective: string | null = null
+      // Determine if we should use all topics and adjectives for user content
       let useAllTopicsAndAdjectives = false
-
       if (userContent?.type === "string") {
         // User provided content - use all topics and adjectives
         useAllTopicsAndAdjectives = true
-      } else {
-        // Use context-selected or random selection
-        selectedTopic = context.topic || null
-        selectedAdjective = context.adjective || null
       }
 
       // Get post length constraints (Twitter has 280 character limit)
@@ -252,27 +279,49 @@ export class TwitterPostClient {
         avoidedPatterns: z.array(z.string()).optional(),
       })
 
+      const variationsSchema = z.object({
+        original: z.object({
+          post: z.string(),
+          thought: z.string(),
+          rulesApplied: z.array(z.string()).optional(),
+          avoidedPatterns: z.array(z.string()).optional(),
+          style: z.string().optional(),
+          objectives: z.array(z.string()).optional(),
+        }),
+        variations: z.array(
+          z.object({
+            post: z.string(),
+            thought: z.string(),
+            style: z.string().optional(),
+            objectives: z.array(z.string()).optional(),
+            lengthType: z.enum(["shorter", "standard", "longer"]).optional(),
+          }),
+        ),
+      })
+
       let generatedPost: string = ""
       let thought: string = ""
       let rulesApplied: string[] = []
       let avoidedPatterns: string[] = []
+      let variations: any[] = []
       let retryCount = 0
       const maxRetries = 5
       let success = false
 
-      // Retry logic for length validation
+      // First generate the original post
       while (retryCount < maxRetries && !success) {
         try {
-          // Create enhanced prompt with clustering insights
-          const prompt = this.buildEnhancedPostGenerationPrompt(
+          // Create enhanced prompt with structured memory context
+          const prompt = this.buildEnhancedPostGenerationPromptV2(
             character,
-            contextMemories,
+            memoryResponse.categorizedMemories,
             selectedTopic,
             selectedAdjective,
             useAllTopicsAndAdjectives,
             userContent?.content,
             minLength,
             maxLength,
+            memoryContext,
           )
 
           // Generate post using LLM
@@ -281,6 +330,7 @@ export class TwitterPostClient {
             provider: "anthropic",
             modelSize: "large",
             maxTokens: 6000,
+            maxTimeout: 30000,
             temperature: 0.8,
             zodSchema: postSchema,
           })
@@ -304,6 +354,7 @@ export class TwitterPostClient {
             logger.warn(
               `Post length validation failed (${generatedPost.length} chars). Retry ${retryCount}/${maxRetries}`,
             )
+
             if (retryCount >= maxRetries) {
               throw new Error(
                 `Failed to generate post within length constraints after ${maxRetries} attempts. Last attempt: ${generatedPost.length} characters (min: ${minLength}, max: ${maxLength})`,
@@ -328,42 +379,115 @@ export class TwitterPostClient {
         throw new Error("Failed to generate a valid post within retry limits")
       }
 
+      // Now generate variations
+      try {
+        const variationsPrompt = this.buildVariationsPrompt(
+          character,
+          generatedPost,
+          thought,
+          selectedTopic,
+          selectedAdjective,
+          minLength,
+          maxLength,
+        )
+
+        const variationsResponse = await callLLM<z.infer<typeof variationsSchema>>(
+          variationsPrompt,
+          {
+            apiKey: ANTHROPIC_KEY,
+            provider: "anthropic",
+            modelSize: "large",
+            maxTokens: 8000,
+            maxTimeout: 30000,
+            temperature: 0.9,
+            zodSchema: variationsSchema,
+          },
+        )
+
+        if (variationsResponse && variationsResponse.variations) {
+          variations = variationsResponse.variations
+          logger.debug(`Generated ${variations.length} variations for Twitter post`)
+        }
+      } catch (error) {
+        logger.warn("Failed to generate variations, continuing with original post only:", error)
+      }
+
+      let memoryId = ""
+
       // Store the generated post in memory for future reference
       if (this.memoryAdapter) {
         try {
-          await this.memoryAdapter.createMemory({
+          // Extract memory context metrics for metadata
+          const memoryMetrics = extractMemoryContextMetrics(memoryResponse.categorizedMemories)
+
+          // Create standardized Twitter post metadata
+          const postMetadata = createTwitterPostMetadata({
+            agentId: this.agentData.id,
+            characterId: this.agentData.characterId ?? undefined,
+            status: "queued",
+            thought: thought,
+            post: generatedPost,
+            selectedTopic: selectedTopic || undefined,
+            selectedAdjective: selectedAdjective || undefined,
+            userProvidedContent: userContent?.content,
+            memoryContextSize: memoryMetrics.memoryContextSize,
+            rulesApplied: rulesApplied,
+            avoidedPatterns: avoidedPatterns,
+            appliedRulesCount: memoryMetrics.appliedRulesCount,
+            recentActionsCount: memoryMetrics.recentActionsCount,
+            constraintsCount: memoryMetrics.constraintsCount,
+            topicPreferencesCount: memoryMetrics.topicPreferencesCount,
+            styleGuidelinesCount: memoryMetrics.styleGuidelinesCount,
+            successfulExamplesCount: memoryMetrics.successfulExamplesCount,
+            postBehavior: this.agentSettings.postBehavior,
+            retryCount: retryCount,
+            variations: variations.map((v) => ({
+              post: v.post,
+              thought: v.thought,
+              style: v.style,
+              objectives: v.objectives,
+              lengthType: v.lengthType,
+            })),
+            originalVersion: {
+              post: generatedPost,
+              thought: thought,
+              style: "original",
+              objectives: ["Primary version following character voice and guidelines"],
+            },
+          })
+
+          memoryId = await this.memoryAdapter.createMemory({
             agentId: this.agentData.id,
             type: "interaction",
             content: {
-              text: generatedPost,
+              text: `Decided to create post: ${generatedPost}`,
             },
             context: {
               platform: "twitter",
-              id: `twitter_posts_${this.agentData.id}`,
+              id: `twitter_user_interaction_post_decision_${Date.now()}`,
               type: "user_interaction",
               metadata: {
-                postType: "original",
-                characterName: character.name,
+                // Hierarchical context information (following memories.md structure)
+                contextHierarchy: [
+                  "twitter", // Platform level
+                  "user_interaction_twitter", // Context type with platform
+                  `twitter_user_interaction_post_decision_${Date.now()}`, // Specific context ID
+                ],
+                // Context relationships
+                relatedContexts: {
+                  platformContext: "twitter",
+                  actionContext: "post_creation",
+                  userInteractionContext: `user_${this.agentData.userId || 'unknown'}_twitter`,
+                },
+                actionType: "post",
+                postLength: generatedPost.length,
+                postBehavior: this.agentSettings.postBehavior,
               },
             },
-            metadata: {
-              platform: "twitter",
-              postType: "original",
-              characterName: character.name,
-              generatedAt: new Date().toISOString(),
-              selectedTopic: selectedTopic,
-              selectedAdjective: selectedAdjective,
-              userProvidedContent: userContent?.content || null,
-              thought: thought,
-              retryCount: retryCount,
-              finalLength: generatedPost.length,
-              // NEW: Store clustering insights
-              rulesApplied: rulesApplied,
-              avoidedPatterns: avoidedPatterns,
-              appliedRulesCount: contextMemories.applicableRules.length,
-              memoryContextSize: contextMemories.memories.length,
-              weightingInsights: contextMemories.weightingInsights,
-            },
+            platformId: "twitter", // Set to agent's platform
+            userId: this.agentData.userId || undefined,
+            importance: 1.0, // Posts are generally important actions
+            metadata: postMetadata,
           })
         } catch (error) {
           logger.warn("Failed to store post in memory:", error)
@@ -381,7 +505,12 @@ export class TwitterPostClient {
         avoidedPatterns: avoidedPatterns.length,
       })
 
-      return generatedPost
+      return {
+        post: generatedPost,
+        memoryId,
+        variations,
+        thought,
+      }
     } catch (error) {
       logger.error("Failed to generate Twitter post:", error)
       throw error
@@ -389,22 +518,68 @@ export class TwitterPostClient {
   }
 
   /**
-   * Build enhanced prompt with clustering insights and context weighting
+   * Build prompt for generating variations of the original post
    */
-  private buildEnhancedPostGenerationPrompt(
+  private buildVariationsPrompt(
     character: InferSelectModel<typeof charactersTable>,
-    contextMemories: {
-      memories: Memory[]
-      applicableRules: any[]
-      structuredContext?: any
-      weightingInsights: any
-    },
+    originalPost: string,
+    originalThought: string,
+    selectedTopic: string | null,
+    selectedAdjective: string | null,
+    minLength: number,
+    maxLength: number,
+  ): string {
+    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
+    const characterName = character.name
+
+    return `You are ${characterName}. You've just created this Twitter post:
+
+<original_post>
+${originalPost}
+</original_post>
+
+<original_thought>
+${originalThought}
+</original_thought>
+
+Now create 4 variations of this post that maintain the same core message but offer different approaches:
+
+1. A shorter, more concise version (${Math.floor(minLength * 0.8)}-${Math.floor(maxLength * 0.8)} chars)
+2. A standard variation with slightly different wording and perspective
+3. A longer, more detailed version (up to ${maxLength} chars)
+4. An alternative angle or framing of the same topic
+
+<requirements>
+- Each variation must stay true to ${characterName}'s voice and character
+- Maintain the core message and intent of the original post
+- Ensure each variation feels natural and not forced
+- Each must be within Twitter's character limits
+- Provide distinct value - not just minor word changes
+- Include metadata about the style and objectives of each variation
+</requirements>
+
+Create variations that give the user meaningful options to choose from.`
+  }
+
+  /**
+   * Build enhanced prompt with multi-modal memories and structured context
+   */
+  private buildEnhancedPostGenerationPromptV2(
+    character: InferSelectModel<typeof charactersTable>,
+    categorizedMemories: CategorizedMemories,
     selectedTopic: string | null,
     selectedAdjective: string | null,
     useAllTopicsAndAdjectives: boolean,
     userContent?: string,
     minLength?: number,
     maxLength?: number,
+    context?: {
+      platform: string
+      actionType: string
+      topic?: string
+      adjective?: string
+      userContent?: string
+    },
   ): string {
     const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
     const loreText = character.lore?.join(" ") || ""
@@ -432,42 +607,28 @@ export class TwitterPostClient {
     const styleAll = character.style?.all?.join(", ") || ""
     const stylePost = character.style?.post?.join(", ") || ""
 
-    // Build context sections from structured context
-    const structuredContext = contextMemories.structuredContext
-    const contextSections = []
+    // Build enhanced structured context using the new categorized memories
+    const { sections, summary } = this.buildEnhancedStructuredContext(
+      categorizedMemories,
+      categorizedMemories.applicableRules,
+      context || {
+        platform: "twitter",
+        actionType: "post",
+        topic: selectedTopic || undefined,
+        adjective: selectedAdjective || undefined,
+        userContent: userContent,
+      },
+    )
 
-    if (structuredContext?.recentSuccesses?.length > 0) {
-      contextSections.push(`<recent_successes>
-${structuredContext.recentSuccesses.join("\n")}
-</recent_successes>`)
-    }
-
-    if (structuredContext?.avoidancePatterns?.length > 0) {
-      contextSections.push(`<avoidance_patterns>
-${structuredContext.avoidancePatterns.join("\n")}
-</avoidance_patterns>`)
-    }
-
-    if (structuredContext?.userPreferences?.length > 0) {
-      contextSections.push(`<user_preferences>
-${structuredContext.userPreferences.join("\n")}
-</user_preferences>`)
-    }
-
-    if (structuredContext?.topicInsights?.length > 0) {
-      contextSections.push(`<topic_insights>
-${structuredContext.topicInsights.join("\n")}
-</topic_insights>`)
-    }
-
-    // Build applicable rules section
-    const applicableRulesText =
-      contextMemories.applicableRules.length > 0
-        ? contextMemories.applicableRules
-            .slice(0, 5)
-            .map((rule) => `- ${rule.condition}: ${rule.action} (priority: ${rule.priority})`)
-            .join("\n")
-        : "No specific rules apply to this context"
+    logger.debug("Enhanced structured context built", {
+      sectionsCount: sections.length,
+      hasConstraints: summary.hasConstraints,
+      hasTopicPreferences: summary.hasTopicPreferences,
+      hasRecentPosts: summary.hasRecentPosts,
+      hasStyleGuidelines: summary.hasStyleGuidelines,
+      hasApplicableRules: summary.hasApplicableRules,
+      hasSuccessfulExamples: summary.hasSuccessfulExamples,
+    })
 
     return `You are ${character.name}, creating a Twitter post that reflects your unique voice and perspective.
 
@@ -484,11 +645,7 @@ ${structuredContext.topicInsights.join("\n")}
 ${postExamples}
 </post_examples>
 
-${contextSections.join("\n\n")}
-
-<applicable_rules>
-${applicableRulesText}
-</applicable_rules>
+${sections.join("\n\n")}
 
 <task>
 ${focusInstruction}
@@ -497,16 +654,19 @@ ${focusInstruction}
 <requirements>
 - Write a Twitter post in ${character.name}'s voice and style
 - The post should be engaging and authentic to the character
-- Follow the applicable rules and avoid patterns mentioned in avoidance_patterns
+- CRITICAL: Follow all constraints and avoid patterns mentioned in the constraints section
+- CRITICAL: Pay attention to topic preferences and style guidelines from user feedback
 - Use insights from your bio, lore, and areas of expertise
 - Keep it concise and impactful for a social media audience
 - Length: ${minLength}-${maxLength} characters (Twitter has strict limits)
+- DO NOT copy or closely paraphrase the recent posts listed above
+- First think about what you want to communicate, then write the post
 - Make every character count - Twitter posts should be punchy and memorable
 - Apply the rules listed above and avoid the patterns mentioned
 - Track which rules you applied and which patterns you avoided
 </requirements>
 
-Respond with your post, thought process, and metadata about rules applied and patterns avoided.`
+Respond with your post, thought process, and metadata about rules applied and patterns avoided. When responding about rules applied and patterns avoided, respond with a single dimensional list.`
   }
 
   /**
@@ -699,7 +859,7 @@ Respond with your post, thought process, and metadata about rules applied and pa
 
       try {
         await this.createPost()
-        logger.info("Scheduled Twitter post created successfully")
+        logger.info("Interval twitter post created successfully")
       } catch (error) {
         logger.error("Failed to create scheduled Twitter post:", error)
       }
@@ -734,64 +894,6 @@ Respond with your post, thought process, and metadata about rules applied and pa
   }
 
   /**
-   * Store post decision as memory for learning purposes
-   */
-  private async storePostDecisionMemory(content: string): Promise<string | null> {
-    if (!this.memoryAdapter) return null
-
-    try {
-      const character = this.agentData.character
-      const memoryId = await this.memoryAdapter.createMemory({
-        agentId: this.agentData.id,
-        type: "interaction",
-        content: {
-          text: `Decided to create post: "${content}"`,
-          metadata: {
-            platform: "twitter",
-            actionType: "post",
-            postContent: content,
-            characterName: character?.name,
-            postBehavior: this.agentSettings.postBehavior,
-            decisionMade: true,
-            executed: false, // Will be updated when post is executed
-          },
-        },
-        context: {
-          platform: "twitter",
-          id: `post_decision_${Date.now()}_${this.agentData.id}`,
-          type: "user_interaction",
-          metadata: {
-            actionType: "post",
-            postLength: content.length,
-            postBehavior: this.agentSettings.postBehavior,
-          },
-        },
-        platformId: `post_${Date.now()}`,
-        userId: this.agentData.userId || undefined,
-        importance: 1.0, // Posts are generally important actions
-        metadata: {
-          platform: "twitter",
-          actionType: "post",
-          postContent: content,
-          postLength: content.length,
-          characterName: character?.name,
-          postBehavior: this.agentSettings.postBehavior,
-          queuedAt: new Date().toISOString(),
-          status: "queued",
-        },
-      })
-
-      logger.debug(
-        `Stored post decision memory ${memoryId} for post content: ${content.slice(0, 50)}...`,
-      )
-      return memoryId
-    } catch (error) {
-      logger.error(`Failed to store post decision memory:`, error)
-      return null
-    }
-  }
-
-  /**
    * Update post memory when post is executed
    */
   private async updatePostMemoryAsExecuted(
@@ -803,12 +905,24 @@ Respond with your post, thought process, and metadata about rules applied and pa
     if (!this.memoryAdapter) return
 
     try {
+      // Get existing memory to update metadata properly
+      const existingMemory = await this.memoryAdapter.getMemory(memoryId, this.agentData.id)
+      if (!existingMemory) {
+        logger.warn(`Memory ${memoryId} not found for metadata update`)
+        return
+      }
+
+      // Update metadata using standardized approach
+      const updatedMetadata = updateMetadataOnExecution(existingMemory.metadata as any, {
+        postId: postData?.tweetId,
+        postUrl: postData?.url,
+        executedAt: executed ? new Date().toISOString() : undefined,
+      })
+
       await this.memoryAdapter.updateMemory(memoryId, this.agentData.id, {
         metadata: {
-          executed: executed,
-          executedAt: executed ? new Date().toISOString() : undefined,
+          ...updatedMetadata,
           actionId: actionId,
-          status: executed ? "executed" : "pending",
           tweetId: postData?.tweetId,
           tweetUrl: postData?.url,
           postedAt: postData?.postedAt?.toISOString(),
@@ -828,5 +942,141 @@ Respond with your post, thought process, and metadata about rules applied and pa
     if (!this.isAuthenticated) {
       throw new Error("Twitter post client is not authenticated")
     }
+  }
+
+  /**
+   * Build enhanced structured context from categorized memories
+   * Creates well-organized sections for different types of guidance
+   */
+  private buildEnhancedStructuredContext(
+    categorizedMemories: CategorizedMemories,
+    applicableRules: any[],
+    context: {
+      platform: string
+      actionType: string
+      topic?: string
+      adjective?: string
+      userContent?: string
+    },
+  ): {
+    sections: string[]
+    summary: {
+      hasSuccessfulExamples: boolean
+      hasConstraints: boolean
+      hasTopicPreferences: boolean
+      hasStyleGuidelines: boolean
+      hasApplicableRules: boolean
+      hasRecentPosts: boolean
+    }
+  } {
+    const sections: string[] = []
+    const summary = {
+      hasSuccessfulExamples: categorizedMemories.successfulExamples.length > 0,
+      hasConstraints: categorizedMemories.constraints.length > 0,
+      hasTopicPreferences: categorizedMemories.topicPreferences.length > 0,
+      hasStyleGuidelines: categorizedMemories.styleGuidelines.length > 0,
+      hasApplicableRules: applicableRules.length > 0,
+      hasRecentPosts: categorizedMemories.recentActions.length > 0,
+    }
+
+    // Build successful examples section
+    if (summary.hasSuccessfulExamples) {
+      const examples = categorizedMemories.successfulExamples
+        .slice(0, 5) // Limit to avoid overwhelming the prompt
+        .map((memory) => {
+          const content = memory.content.text || memory.metadata?.postContent || "No content"
+          const feedback = memory.feedback?.reason ? ` (${memory.feedback.reason})` : ""
+          return `- ${content}${feedback}`
+        })
+        .join("\n")
+
+      sections.push(`<successful_examples>
+Recent successful ${context.platform} ${context.actionType}s:
+${examples}
+</successful_examples>`)
+    }
+
+    if (summary.hasRecentPosts) {
+      const recentPosts = categorizedMemories.recentActions
+        .slice(0, 5)
+        .map((memory) => memory.content.text || memory.metadata?.postContent)
+        .join("\n")
+
+      sections.push(`<recent_actions>
+Recent ${context.platform} ${context.actionType}s that are pending (Do not repeat content):
+${recentPosts}
+</recent_actions>`)
+    }
+
+    // Build constraints section
+    if (summary.hasConstraints) {
+      const constraints = categorizedMemories.constraints
+        .slice(0, 10) // Constraints are crucial, allow more
+        .map((memory) => {
+          const feedback = memory.feedback?.reason || "Avoid this pattern"
+          const content = memory.content.text || memory.metadata?.postContent
+          return content ? `- ${feedback} (Example: "${content}")` : `- ${feedback}`
+        })
+        .join("\n")
+
+      sections.push(`<constraints>
+Important things to avoid in ${context.platform} ${context.actionType}s:
+${constraints}
+</constraints>`)
+    }
+
+    // Build topic preferences section
+    if (summary.hasTopicPreferences) {
+      const topics = categorizedMemories.topicPreferences
+        .slice(0, 8)
+        .map((memory) => {
+          const feedback = memory.feedback?.reason || "Preferred topic"
+          const content = memory.content.text || memory.metadata?.postContent
+          return content ? `- ${feedback} (Example: "${content}")` : `- ${feedback}`
+        })
+        .join("\n")
+
+      sections.push(`<topic_preferences>
+Preferred topics and themes for ${context.platform} ${context.actionType}s:
+${topics}
+</topic_preferences>`)
+    }
+
+    // Build style guidelines section
+    if (summary.hasStyleGuidelines) {
+      const guidelines = categorizedMemories.styleGuidelines
+        .slice(0, 8)
+        .map((memory) => {
+          const feedback = memory.feedback?.reason || "Style preference"
+          const content = memory.content.text || memory.metadata?.postContent
+          return content ? `- ${feedback} (Example: "${content}")` : `- ${feedback}`
+        })
+        .join("\n")
+
+      sections.push(`<style_guidelines>
+Style and formatting preferences for ${context.platform} ${context.actionType}s:
+${guidelines}
+</style_guidelines>`)
+    }
+
+    // Build applicable rules section
+    if (summary.hasApplicableRules) {
+      const rules = applicableRules
+        .slice(0, 5)
+        .map((rule) => `- ${rule.condition}: ${rule.action} (priority: ${rule.priority})`)
+        .join("\n")
+
+      sections.push(`<applicable_rules>
+Learned rules for ${context.platform} ${context.actionType}s:
+${rules}
+</applicable_rules>`)
+    }
+
+    logger.debug(`Built enhanced structured context with ${sections.length} sections`, {
+      platform: context.platform,
+      actionType: context.actionType,
+    })
+
+    return { sections, summary }
   }
 }

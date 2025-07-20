@@ -130,7 +130,7 @@ export default function SignUpPage() {
         return
       }
 
-      router.push("/onboarding/research")
+      router.push("/dashboard/overview")
     } catch (error) {
       console.error(error)
       setError("An unexpected error occurred")
@@ -202,11 +202,11 @@ export default function SignUpPage() {
                         <div className="flex flex-col">
                           <label className="text-muted-foreground text-sm font-normal">
                             I agree to the{" "}
-                            <a href="/terms" className="text-primary hover:underline">
+                            <a href="/terms" className="underline underline-offset-2 hover:text-foreground">
                               Terms of Service
                             </a>{" "}
                             and{" "}
-                            <a href="/privacy" className="text-primary hover:underline">
+                            <a href="/privacy" className="underline underline-offset-2 hover:text-foreground">
                               Privacy Policy
                             </a>
                             .

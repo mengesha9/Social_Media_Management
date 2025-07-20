@@ -1,0 +1,25 @@
+---
+globs: **/*.ts,**/*.tsx
+alwaysApply: false
+---
+- All DB operations must use Drizzle ORM. Import tables and helpers exclusively from `"@squib/db"`.
+- All LLM calls must go through:
+  ```ts
+    import { callLLM } from "@squib/llm"
+    callLLM(prompt: string, optionsParams: OptionsParams)
+  ```
+  Where OptionsParams is:
+  ```ts
+	type OptionsParams = {
+	  provider?: "together" | "anthropic" | "openai"
+	  modelSize?: "small" | "medium" | "large"
+	  maxTokens?: number
+	  temperature?: number
+	  systemPrompt?: string
+	  apiKey: string
+	  maxRetries?: number
+	  maxTimeout?: number
+	  zodSchema?: ZodSchema<any>
+	}
+  ```
+-Unless the expected output is trivial, always supply a zodSchema in optionsParams for runtime validation and type safety.

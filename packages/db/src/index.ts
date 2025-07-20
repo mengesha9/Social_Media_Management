@@ -87,6 +87,7 @@ export const {
 
   agentMetricsTable,
   agentTopTweetsTable,
+  brigsTable,
 
   businessesTable,
   businessFinancialsTable,
@@ -135,8 +136,7 @@ export const {
   agentLocksTable,
   agentCoordinationTable,
   agentUserLogsTable,
-
-  imageUploadsTable,
+  webhookEventsTable,
 } = schema
 
 export type {

@@ -7,7 +7,7 @@ import deleteAgentHistory from "./deleteAgentHistory"
 
 export default async function deleteAgent(agentId: string) {
   try {
-    const { data: user, error } = await getUserInfo()
+    const { data: user, error } = await getUserInfo({ withAgents: true })
     if (error || !user) {
       return { error: "Could not get user info" }
     }

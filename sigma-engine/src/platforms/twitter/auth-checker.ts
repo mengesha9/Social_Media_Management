@@ -55,8 +55,7 @@ interface TwitterCredentials {
 
 export class TwitterAuthChecker {
   private cookieJar: CookieJar
-  private bearerToken: string =
-    "AAAAAAAAAAAAAAAAAAAAAFQODgEAAAAAVHTp76lzh3rFzcHbmHVvQxYYpTw%3DckAlMINMjmCwxUcaXbAN4XqJVdgMJaHqNOFgPMK0zN1qLqLQCF"
+  private bearerToken: string = process.env.TWITTER_BEARER_TOKEN!
   private guestToken: string | null = null
 
   constructor() {

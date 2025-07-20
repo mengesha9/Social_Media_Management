@@ -10,8 +10,13 @@ import React from "react"
 export default async function page({ params }: { params: Promise<{ agent_id: string }> }) {
   const agentId = (await params).agent_id
   const [user, agentData] = await Promise.all([
-    getUserInfo({ withPreferences: true, withCredentials: true }),
-    getAgentInfo(agentId, { withSettings: true, withCredentials: true, withLogs: true }),
+    getUserInfo({ withPreferences: true, withCredentials: true, withCharacters: true }),
+    getAgentInfo(agentId, {
+      withSettings: true,
+      withCredentials: true,
+      withLogs: true,
+      withCharacter: true,
+    }),
   ])
   if (user.error || !user.data) {
     return <div>Error: {user.error}</div>
@@ -19,9 +24,18 @@ export default async function page({ params }: { params: Promise<{ agent_id: str
   if (agentData.error || !agentData.data) {
     return <div>Error: {agentData.error}</div>
   }
+  if (!agentData.data.character) {
+    return <div>Error: No character found</div>
+  }
+
+  const characters = user.data.characters.filter((char) => char.agentId === agentId)
 
   return (
-    <AnalyticsProvider userInfo={user.data} agentInfo={agentData.data}>
+    <AnalyticsProvider
+      userInfo={user.data}
+      agentInfo={agentData.data}
+      initialCharacters={characters}
+    >
       <div className="flex flex-col gap-6 pt-4">
         <Link
           className="text-muted-foreground hover:text-foreground group -mt-1 -ml-2 flex w-fit items-center gap-2 px-2 py-1 text-sm font-medium transition-colors duration-100 max-md:hidden"
