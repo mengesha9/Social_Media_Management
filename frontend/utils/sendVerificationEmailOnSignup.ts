@@ -16,7 +16,7 @@ export async function sendVerificationEmailOnSignup(user: UserData): Promise<{ s
       return { success: false, error: "Email service not configured" }
     }
 
-    const verificationUrl = `${APP_URL}/auth/verify?token=${encodeURIComponent(user.id)}`
+    const verificationUrl = `${APP_URL}/api/auth/verify?token=${encodeURIComponent(user.id)}`
 
     const response = await fetch("https://api.sendgrid.com/v3/mail/send", {
       method: "POST",

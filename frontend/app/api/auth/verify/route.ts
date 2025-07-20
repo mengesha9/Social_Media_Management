@@ -1,30 +1,32 @@
 import { createClient } from "@/lib/supabase/server"
 import { db, eq, usersTable } from "@squib/db"
-import { NextRequest, NextResponse } from "next/server"
+import { redirect } from "next/navigation"
 
-export async function GET(request: NextRequest) {
-  const searchParams = request.nextUrl.searchParams
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url)
   const token = searchParams.get("token")
 
   if (!token) {
-    return NextResponse.redirect(new URL("/auth/verify?error=no-token", request.url))
+    // Redirect to verify page with error
+    redirect("/auth/verify?error=no-token")
+  }
+
+  // Verify the token corresponds to a valid user in our database
+  const user = await db.query.usersTable.findFirst({
+    where: eq(usersTable.id, token),
+  })
+
+  if (!user) {
+    // Redirect to verify page with error
+    redirect("/auth/verify?error=invalid-token")
+  }
+
+  if (user.emailVerified) {
+    // Already verified - redirect to success page
+    redirect("/auth/verify/success?already=true")
   }
 
   try {
-    // Verify the token corresponds to a valid user in our database
-    const user = await db.query.usersTable.findFirst({
-      where: eq(usersTable.id, token),
-    })
-
-    if (!user) {
-      return NextResponse.redirect(new URL("/auth/verify?error=invalid-token", request.url))
-    }
-
-    if (user.emailVerified) {
-      // Already verified
-      return NextResponse.redirect(new URL("/auth/verify?success=true&already=true", request.url))
-    }
-
     // Update the user's email verification status in the database
     await db
       .update(usersTable)
@@ -41,10 +43,12 @@ export async function GET(request: NextRequest) {
         },
       })
     }
-
-    return NextResponse.redirect(new URL("/auth/verify?success=true", request.url))
   } catch (error) {
-    console.error("Exception during email verification:", error)
-    return NextResponse.redirect(new URL("/auth/verify?error=failed", request.url))
+    console.error("Failed to update email verification status:", error)
+    // Redirect to verify page with error
+    redirect("/auth/verify?error=failed")
   }
+
+  // Redirect to success page
+  redirect("/auth/verify/success")
 }
