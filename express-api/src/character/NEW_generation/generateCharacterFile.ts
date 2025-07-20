@@ -1100,21 +1100,30 @@ export default async function generateCharacterFile(
   }
 
   // this will be the final thing that happens
+  console.log(`[Generate Character File] Checking if email should be sent for onboarding ${user.onboarding.id}`)
   const notifyUser = await db
     .select({
       notifyUserOnComplete: onboardingTable.notifyUserOnComplete,
     })
     .from(onboardingTable)
     .where(eq(onboardingTable.id, user.onboarding.id))
-  if (notifyUser[0].notifyUserOnComplete) {
+  
+  console.log(`[Generate Character File] notifyUserOnComplete flag: ${notifyUser[0]?.notifyUserOnComplete}`)
+  
+  if (notifyUser[0]?.notifyUserOnComplete) {
     try {
+      console.log(`[Generate Character File] Sending completion email to ${user.email}`)
       const { success, error } = await sendEmailOnCompletion(user)
       if (!success || error) {
         console.error(`[Generate Character File] Error sending email: `, error)
+      } else {
+        console.log(`[Generate Character File] Successfully sent completion email to ${user.email}`)
       }
     } catch (error) {
       console.error(`[Generate Character File] Error sending email: `, error)
     }
+  } else {
+    console.log(`[Generate Character File] Email notification not requested by user`)
   }
 
   // set all values in progress object to 1 incase some bugged out
