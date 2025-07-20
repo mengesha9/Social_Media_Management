@@ -27,12 +27,15 @@ export async function updateAgentCredentials(agentId: string, credentialsId: str
       return { foundCredentials: null, error: "Agent and credentials client mismatch" }
     }
 
-    await db
-      .update(agentsTable)
-      .set({
-        credentialsId,
-      })
-      .where(eq(agentsTable.id, agentId))
+    // Use transaction to prevent race conditions
+    await db.transaction(async (tx) => {
+      await tx
+        .update(agentsTable)
+        .set({
+          credentialsId,
+        })
+        .where(eq(agentsTable.id, agentId))
+    })
     return { foundCredentials, error: null }
   } catch (error) {
     console.error("[updateAgentCredentials] Error updating agent credentials", error)

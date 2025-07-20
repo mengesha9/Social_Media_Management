@@ -8,7 +8,7 @@ import { UserInfo } from "@/types/user"
 import React from "react"
 
 export default async function page() {
-  const { data, error } = await getUserInfo({ withAgents: true })
+  const { data, error } = await getUserInfo({ withAgents: true, withCredentials: true })
   if (error || !data) {
     return <></>
   }
@@ -20,7 +20,7 @@ export default async function page() {
         <div className="flex flex-grow flex-col gap-3">
           <EmailVerifyAlert />
           <OverviewDataView user={data} />
-          <OverviewAgentList user={data as UserInfo<{ withAgents: true }>} />
+          <OverviewAgentList user={data as UserInfo<{ withAgents: true; withCredentials: true }>} />
         </div>
         <RightSideMenu />
       </div>

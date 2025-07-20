@@ -6,7 +6,7 @@ import AgentCardSkeleton from "../agent/agent-card/agent-card-skeleton"
 import NoAgents from "../agent/no-agents"
 
 interface OverviewAgentListProps {
-  user: UserInfo<{ withAgents: true }>
+  user: UserInfo<{ withAgents: true; withCredentials: true }>
 }
 
 export default function OverviewAgentList({ user }: OverviewAgentListProps) {

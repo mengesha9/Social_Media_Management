@@ -6,7 +6,7 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import React from "react"
 
 export default async function page() {
-  const { data, error } = await getUserInfo({ withCredentials: true })
+  const { data, error } = await getUserInfo({ withCredentials: true, withAgents: true })
 
   if (error || !data) {
     return <div>Error</div>
@@ -21,10 +21,10 @@ export default async function page() {
           <p className="text-muted-foreground text-sm">Manage the platforms you are signed in to</p>
         </div>
         <Separator />
-        <CredentialsSettings user={data} />
+        <CredentialsSettings user={data as any} />
         <Separator />
         <div className="flex items-center gap-2">
-          <ClearPlatforms user={data} />
+          <ClearPlatforms user={data as any} />
         </div>
       </div>
     </div>

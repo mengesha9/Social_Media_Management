@@ -11,7 +11,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { toast } from "@/utils/toast"
 
-export default function AgentListClient({ user }: { user: UserInfo<{ withAgents: true }> }) {
+export default function AgentListClient({ user }: { user: UserInfo<{ withAgents: true; withCredentials: true }> }) {
   const [filteredAgents, setFilteredAgents] = useState(user.agents)
   const [searchTerm, setSearchTerm] = useState("")
   const router = useRouter()

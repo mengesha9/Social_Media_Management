@@ -162,7 +162,7 @@ export const agentsTable = agentSchema.table("agents", {
   statusReason: text("status_reason"), // Reason for status change (e.g., "Stopped due to plan downgrade")
   lastActivity: timestamp("last_activity"),
   credentialsId: uuid("credentials_id").references(() => credentialsTable.id, {
-    onDelete: "cascade",
+    onDelete: "set null",
   }),
   isDraft: boolean("is_draft").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),

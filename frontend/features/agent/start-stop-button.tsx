@@ -19,13 +19,13 @@ export default function StartStopButton({
   const { handleStartAgent, handleStopAgent, agentStatus } = useAgentStatus()
   const router = useRouter()
 
-  const status = agentStatus?.find((agent) => agent.id === agent.id)?.status || "starting"
+  const status = agentStatus?.find((a) => a.id === agent.id)?.status || "stopped"
 
   if (
     !agent.credentials ||
-    (agent.credentials.data.client === "twitter" &&
-      agent.credentials.data.username.trim() === "") ||
-    (agent.credentials.data.client === "linkedin" && agent.credentials.data.expiresAt < new Date())
+    (agent.credentials?.data?.client === "twitter" &&
+      agent.credentials?.data?.username?.trim() === "") ||
+    (agent.credentials?.data?.client === "linkedin" && agent.credentials?.data?.expiresAt < new Date())
   ) {
     return (
       <Tooltip>
@@ -37,14 +37,40 @@ export default function StartStopButton({
             </Button>
           </div>
         </TooltipTrigger>
-        <TooltipContent variant="outline">
-          <p className="text-muted-foreground">
-            {agent.isDraft
-              ? "Agent is in draft mode. Please complete onboarding to use this agent."
-              : agent.client === "twitter"
-                ? "You are missing a X account for this agent."
-                : "Your linkedin account has expired or is not connected."}
-          </p>
+        <TooltipContent variant="outline" className="max-w-xs">
+          <div className="space-y-1 p-2 text-center">
+            {agent.isDraft ? (
+              <p className="text-muted-foreground">
+                Agent is in draft mode. Please complete onboarding to use this agent.
+              </p>
+            ) : agent.client === "twitter" ? (
+              <>
+                <p className="text-muted-foreground">
+                  To start your agent, connect your X account.
+                </p>
+                <p className="text-muted-foreground">
+                  <Link href="/dashboard/settings/platforms" className="underline hover:text-foreground">
+                    Go to platform settings
+                  </Link>
+                </p>
+              </>
+            ) : agent.client === "linkedin" ? (
+              <>
+                <p className="text-muted-foreground">
+                  To start your agent, connect your LinkedIn account.
+                </p>
+                <p className="text-muted-foreground">
+                  <Link href="/dashboard/settings/platforms" className="underline hover:text-foreground">
+                    Go to platform settings
+                  </Link>
+                </p>
+              </>
+            ) : (
+              <p className="text-muted-foreground">
+                Your account has expired or is not connected.
+              </p>
+            )}
+          </div>
         </TooltipContent>
       </Tooltip>
     )
