@@ -1244,6 +1244,8 @@ app.post("/linkedin/webhook/profile", async (req, res) => {
   try {
     const body = req.body as ScrapedLinkedInProfile
 
+    logger.info("Full linkedin body: ", body)
+
     // Extract profile URL from the webhook data
     const profileUrl = extractLinkedInProfileUrl(body)
 
@@ -1300,6 +1302,8 @@ app.post("/linkedin/webhook/profile", async (req, res) => {
 app.post("/linkedin/webhook/timeline", async (req, res) => {
   try {
     const body = req.body as ScrapedLinkedInTimeline
+
+    logger.info("Full linkedin body: ", body)
 
     // Extract profile URL from the webhook data
     const profileUrl = extractLinkedInProfileUrl(body)
