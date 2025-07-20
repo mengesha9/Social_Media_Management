@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { BUILD_NEW_AGENT_DROPDOWN_LINKS } from "@/constants/ui/dashboard-ui-constants"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { canCreateAgent } from "@/fetches/agent/canCreateAgent"
-import { ChevronDownIcon, AlertCircle } from "lucide-react"
+import { ChevronDownIcon, AlertCircle, ChevronRightIcon } from "lucide-react"
 import { Suspense } from "react"
 import CreateButton from "./create-button"
 
@@ -49,31 +49,13 @@ async function BuildAgentDropdownInner() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button>
+        <Button className="group/popover">
           Build new Agent
-          <ChevronDownIcon className="h-4 w-4" />
+          <ChevronRightIcon className="h-4 w-4 transition-transform duration-150 group-data-[state=open]/popover:rotate-90" />
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-80 p-4">
         <div className="space-y-4">
-          {/* Active platforms in grid */}
-          {/* {activeLinks.length > 0 && (
-            <div className="grid grid-cols-2 gap-3">
-              <div className="px-2 py-1.5 text-xs text-muted-foreground">
-          Agents: {agentCheck.currentCount}/{agentCheck.limit}
-        </div>
-        {activeLinks.map((link) => (
-                <Link
-                  key={link.label}
-                  href={link.href}
-                  className="border-border bg-background flex cursor-pointer flex-col items-center justify-center gap-3 rounded-lg border p-4 text-center transition-shadow hover:shadow-md"
-                >
-                  <div className="flex items-center justify-center">{link.icon}</div>
-                  <span className="text-sm font-medium">{link.label}</span>
-                </Link>
-              ))}
-            </div>
-          )} */}
           <div className="grid grid-cols-2 gap-3">
             <CreateButton client="twitter" />
             <CreateButton client="linkedin" />

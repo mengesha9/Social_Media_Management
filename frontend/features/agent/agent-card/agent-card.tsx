@@ -113,7 +113,7 @@ export default function AgentCard({
 
   return (
     <div
-      className={`bg-background-elevated flex flex-col rounded-md border p-3.5 xl:p-4 ${agent.isDraft ? "background-muted-less border-primary-border/50 border-3 border-dashed" : ""}`}
+      className={`bg-background-elevated flex flex-col rounded-md border p-3.5 xl:p-4 ${agent.isDraft ? "background-muted-less border-3 border-dashed grayscale-50" : ""}`}
     >
       <div className="flex flex-row items-start justify-between">
         <div className="flex flex-col gap-1.5 xl:gap-2">
@@ -168,7 +168,7 @@ export default function AgentCard({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
-      <div className="mt-8 grid grid-cols-1 gap-2 xl:grid-cols-2">
+      <div className={`mt-8 grid grid-cols-1 gap-2 ${agent.isDraft ? "" : "xl:grid-cols-2"}`}>
         {agent.isDraft ? (
           <Button
             variant="outline"
@@ -178,14 +178,16 @@ export default function AgentCard({
             Resume Building <EditIcon className="h-4 w-4" />
           </Button>
         ) : (
-          <Link
-            className={buttonVariants({ variant: "outline" })}
-            href={`/dashboard/agents/${agent.id}/analytics`}
-          >
-            Manage <ChartBarIcon className="h-4 w-4" />
-          </Link>
+          <>
+            <Link
+              className={buttonVariants({ variant: "outline" })}
+              href={`/dashboard/agents/${agent.id}/analytics`}
+            >
+              Manage <ChartBarIcon className="h-4 w-4" />
+            </Link>
+            <StartStopButton agent={agent} />
+          </>
         )}
-        <StartStopButton agent={agent} />
       </div>
     </div>
   )
@@ -225,22 +227,20 @@ const FunctionalDropdownStartStopButtons = ({
     handleStartAgent()
   }
 
-  if (isDraft) {
-    return (
-      <DropdownMenuItem asChild>
-        <span className="!text-muted-foreground pointer-events-none flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm opacity-50 transition-colors duration-75">
-          Draft agent
-        </span>
-      </DropdownMenuItem>
-    )
-  }
-
   if (statusLoading) {
     return (
       <DropdownMenuItem asChild>
         <span className="!text-muted-foreground pointer-events-none flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm opacity-50 transition-colors duration-75">
           Agent loading
           <Loader2 className="h-4 w-4 animate-spin" />
+        </span>
+      </DropdownMenuItem>
+    )
+  } else if (isDraft) {
+    return (
+      <DropdownMenuItem asChild>
+        <span className="!text-muted-foreground pointer-events-none flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm opacity-50 transition-colors duration-75">
+          Draft agent
         </span>
       </DropdownMenuItem>
     )

@@ -182,17 +182,13 @@ function CurationFeedbackProvider({
   }, [step, formStep])
 
   const handleSetFormStep = (step: number) => {
-    setIsAnimatingStepChange(true)
-    setTimeout(() => {
       setFormStep(step)
-      setIsAnimatingStepChange(false)
       const stepName = Object.keys(stepMap).find(
         (key) => stepMap[key as keyof typeof stepMap] === step,
       )
       if (stepName) {
         router.push(`/build-agent/${onboarding.agentId}/curation?step=${stepName}`)
       }
-    }, 50)
   }
 
   const handleItemStateChange = (
