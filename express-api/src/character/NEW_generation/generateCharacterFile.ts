@@ -845,48 +845,103 @@ export default async function generateCharacterFile(
   // Check if LinkedIn scraping was initiated successfully but results are pending
   else if (user.onboarding.linkedinUrl && linkedinResults && linkedinResults.scrapingInitiated) {
     console.log(
-      `[Generate Character File] LinkedIn scraping initiated successfully for ${user.onboarding.linkedinUrl}. Using mock data for development while waiting for webhook results.`
+      `[Generate Character File] LinkedIn scraping initiated successfully for ${user.onboarding.linkedinUrl}. Setting generation status to pending and waiting for webhook results.`
     )
     
-    // For development, create mock LinkedIn data using the proper types
-    const mockLinkedInProfile: MockLinkedInProfile = {
-      name: user.onboarding.name,
-      about: user.onboarding.shortDescription || "Professional with expertise in technology and innovation.",
-      position: user.onboarding.background || "Technology Professional",
-      experience: [
-        {
-          title: user.onboarding.background || "Technology Professional",
-          company: user.onboarding.companyOrOrganization || "Tech Company",
-          description: user.onboarding.shortDescription || "Professional experience in technology and innovation.",
-          start_date: "2020-01-01",
-          end_date: "Present",
-          location: user.onboarding.location || "Remote"
+    // Set generation status to pending to wait for webhook results
+    await db
+      .update(onboardingTable)
+      .set({
+        generationStatus: "pending",
+        generationStepData: progressObject,
+        generationStartedAt: new Date(), // Track when we started waiting
+      })
+      .where(eq(onboardingTable.id, user.onboarding.id))
+    
+    console.log(`[Generate Character File] Generation paused for user ${user.id}. Will resume when LinkedIn webhooks arrive with real data.`)
+    
+    // Set up a fallback timeout (5 minutes) to use mock data if webhooks don't arrive
+    setTimeout(async () => {
+      try {
+        // Check if generation is still pending (hasn't been resumed by webhooks)
+        const currentOnboarding = await db.query.onboardingTable.findFirst({
+          where: eq(onboardingTable.id, user.onboarding.id),
+        })
+        
+        if (currentOnboarding?.generationStatus === "pending") {
+          console.log(`[Generate Character File] LinkedIn webhook timeout for user ${user.id}. Falling back to mock data.`)
+          
+          // Create mock LinkedIn data as fallback
+          const mockLinkedInProfile: MockLinkedInProfile = {
+            name: user.onboarding.name,
+            about: user.onboarding.shortDescription || "Professional with expertise in technology and innovation.",
+            position: user.onboarding.background || "Technology Professional",
+            experience: [
+              {
+                title: user.onboarding.background || "Technology Professional",
+                company: user.onboarding.companyOrOrganization || "Tech Company",
+                description: user.onboarding.shortDescription || "Professional experience in technology and innovation.",
+                start_date: "2020-01-01",
+                end_date: "Present",
+                location: user.onboarding.location || "Remote"
+              }
+            ]
+          }
+          
+          // Create mock LinkedIn posts based on onboarding data
+          const mockLinkedInPosts: MockLinkedInPost[] = createLinkedInTrainingContent(user).selectedContent.map((post: string, index: number) => ({
+            id: `mock-post-${index}`,
+            post_text: post,
+            date_posted: new Date(Date.now() - index * 24 * 60 * 60 * 1000).toISOString(),
+            user_id: "mock-user",
+            num_likes: Math.floor(Math.random() * 100),
+            num_comments: Math.floor(Math.random() * 20),
+            hashtags: [],
+            tagged_companies: [],
+            tagged_people: [],
+          }))
+          
+          // Create LinkedIn results format with mock data
+          const fallbackLinkedInResults = [{
+            profile: mockLinkedInProfile,
+            posts: mockLinkedInPosts,
+            selectedPosts: mockLinkedInPosts.map((post: MockLinkedInPost) => post.post_text),
+            profileUrl: user.onboarding.linkedinUrl,
+          }]
+          
+          console.log(`[Generate Character File] Created fallback mock LinkedIn data with ${mockLinkedInPosts.length} posts`)
+          
+          // Find the agent for this user
+          const agent = await db.query.agentsTable.findFirst({
+            where: eq(agentsTable.userId, user.id),
+          })
+          
+          if (agent) {
+            // Resume character generation with mock data
+            const fallbackResult = await generateCharacterFile(
+              user,
+              agent.id,
+              fallbackLinkedInResults
+            )
+            
+            if (fallbackResult.success) {
+              console.log(`[Generate Character File] Successfully completed character generation with mock data fallback for user ${user.id}`)
+            } else {
+              console.error(`[Generate Character File] Failed to complete character generation with mock data fallback: ${fallbackResult.error}`)
+            }
+          }
         }
-      ]
+      } catch (error) {
+        console.error(`[Generate Character File] Error in LinkedIn fallback timeout for user ${user.id}:`, error)
+      }
+    }, 5 * 60 * 1000) // 5 minute timeout
+    
+    // Return early - character generation will be resumed by resumeLinkedInCharacterGeneration when webhooks arrive
+    return { 
+      success: false, 
+      pending: true, 
+      message: "LinkedIn scraping initiated. Character generation will resume when data is available." 
     }
-    
-    // Create mock LinkedIn posts based on onboarding data
-    const mockLinkedInPosts: MockLinkedInPost[] = createLinkedInTrainingContent(user).selectedContent.map((post: string, index: number) => ({
-      id: `mock-post-${index}`,
-      post_text: post,
-      date_posted: new Date(Date.now() - index * 24 * 60 * 60 * 1000).toISOString(),
-      user_id: "mock-user",
-      num_likes: Math.floor(Math.random() * 100),
-      num_comments: Math.floor(Math.random() * 20),
-      hashtags: [],
-      tagged_companies: [],
-      tagged_people: [],
-    }))
-    
-    // Create LinkedIn results format with proper types
-    linkedinResults = [{
-      profile: mockLinkedInProfile,
-      posts: mockLinkedInPosts,
-      selectedPosts: mockLinkedInPosts.map((post: MockLinkedInPost) => post.post_text),
-      profileUrl: user.onboarding.linkedinUrl,
-    }]
-    
-    console.log(`[Generate Character File] Created mock LinkedIn data with ${mockLinkedInPosts.length} posts for development`)
   }
   // Check if LinkedIn scraping failed - log error and don't use mock data
   else if (user.onboarding.linkedinUrl && linkedinResults && linkedinResults.scrapingFailed) {
