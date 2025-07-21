@@ -10,7 +10,7 @@ export default function page() {
       <div className="space-y-6">
         <div>
           <h2 className="text-2xl font-semibold">Platform settings</h2>
-          <p className="text-muted-foreground text-sm mt-1">Manage the platforms you are signed in to</p>
+          <p className="text-muted-foreground text-sm mt-1">Manage the platforms you are signed into</p>
         </div>
         <Suspense fallback={<CredentialsSettingsSkeleton />}>
           <PlatformsSettingsWrapper />

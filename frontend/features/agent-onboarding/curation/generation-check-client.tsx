@@ -1,7 +1,6 @@
 "use client"
 
 import HoverArrow from "@/components/custom/hover-arrow"
-import SignoutButton from "@/components/custom/sign-out-button"
 import SquibIcon from "@/components/interface/squib-icon"
 import {
   Accordion,
@@ -170,7 +169,7 @@ export default function GenerationCheckClient({
   }
 
   return (
-    <main className="min-h-screen px-8 py-4">
+    <main className="min-h-screen px-8 py-12">
       <nav className="mx-auto flex max-w-screen-xl items-center justify-between">
         <Link href="/dashboard/overview" className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2">
           <HoverArrow
@@ -185,7 +184,6 @@ export default function GenerationCheckClient({
               Help <CircleHelpIcon className="size-4" />
             </Button>
           </Link>
-          <SignoutButton />
         </div>
       </nav>
       <section className="mt-12 text-center sm:mt-24">

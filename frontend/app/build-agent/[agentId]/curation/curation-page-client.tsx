@@ -411,13 +411,8 @@ function CurationFeedbackUI() {
 
         <CurationFeedbackMenu />
         <CurationFeedbackProgress />
-
-        <div className="flex gap-2">
-          <SignoutButton className="flex-grow" />
-          <DarkModeToggle />
-        </div>
       </div>
-      <div className="bg-background flex-grow rounded-lg border px-4 py-3 lg:px-6 lg:py-5">
+      <div className="bg-background mt-24 flex-grow rounded-lg border px-4 py-3 lg:mt-12 lg:px-6 lg:py-5">
         <CurationFeedbackContent />
       </div>
     </div>
