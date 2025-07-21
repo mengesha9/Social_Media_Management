@@ -141,7 +141,7 @@ export async function startTrainingNewCharacter(
     const [returnedOnboarding] = await db
       .insert(onboardingTable)
       .values({
-        agentId: agentId,
+        agentId: returnedAgent.id,
         platform: returnedAgent.client,
         userId: user.id,
         generationStatus: "running",

@@ -11,12 +11,12 @@ export const CONFIG = {
   },
   linkedin: {
     maxPostsPerProfile: 30,
-    createInitialPost: true,
+    createInitialPost: false,
   },
   twitter: {
     // Set to true in development to immediately start actions without startup delay
     skipStartupDelay: process.env.NODE_ENV === "development", // not used rn
-    createInitialPost: true,
+    createInitialPost: false,
 
     // Controls whether the fetch client automatically fetches timelines on an interval
     // When false, timeline fetching only happens when manually triggered (e.g. by interaction client)
