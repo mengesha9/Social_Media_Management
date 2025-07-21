@@ -1,4 +1,3 @@
-version: "3.8"
 
 services:
   manager:
@@ -17,12 +16,15 @@ services:
       - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
       - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
       - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET}
-      - EXPRESS_SECRET=${EXPRESS_SECRET}
-      - EXPRESS_URL_FOR_GO=${EXPRESS_URL_FOR_GO}
-      - SIGMA_URL=http://sigma-engine:3000
       - SIGMA_SECRET=${SIGMA_SECRET}
+      - EXPRESS_SECRET=${EXPRESS_SECRET}
+      - EXPRESS_API_URL=${EXPRESS_API_URL}
+      - SIGMA_URL=${SIGMA_URL}
       - CAL_WEBHOOK_SECRET=${CAL_WEBHOOK_SECRET}
       - FIREFLIES_WEBHOOK_SECRET=${FIREFLIES_WEBHOOK_SECRET}
+      - CRM_ANTHROPIC_KEY=${CRM_ANTHROPIC_KEY}
+      - BRIGHTDATA_BEARER=${BRIGHTDATA_BEARER}
+      - BRIGHT_DATA_WEBHOOK_SECRET=${BRIGHT_DATA_WEBHOOK_SECRET}
     deploy:
       labels:
         com.app.deploy.timestamp: "20250705223305"
@@ -50,6 +52,7 @@ services:
         max_replicas_per_node: 1
     configs:
       - source: app-env
+        target: /.env
     logging:
       driver: "json-file"
       options:
@@ -80,6 +83,11 @@ services:
       - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
       - NODE_ENV=${NODE_ENV}
       - BRIGHTDATA_CUSTOMER_ID=${BRIGHTDATA_CUSTOMER_ID}
+      - BRIGHTDATA_BEARER=${BRIGHTDATA_BEARER}
+      - BRIGHT_DATA_WEBHOOK_SECRET=${BRIGHT_DATA_WEBHOOK_SECRET}
+      - BRIGHT_DATA_CA=${BRIGHT_DATA_CA}
+      - NEXT_PUBLIC_GO_API_URL=${NEXT_PUBLIC_GO_API_URL}
+      - TWITTER_BEARER_TOKEN=${TWITTER_BEARER_TOKEN}
     deploy:
       labels:
         com.app.deploy.timestamp: "20250705223305"
@@ -100,11 +108,11 @@ services:
           cpus: "2.5"
           memory: 4.5G
         reservations:
-          cpus: "2"
-          memory: 4G
-      # Ensure sigma-engine only runs on manager node (prod-linode-1)
+          cpus: "1"
+          memory: 2G
+      # Ensure sigma-engine only runs on worker node (prod-linode-2)
       placement:
-        constraints: [node.role == manager]
+        constraints: [node.role == worker]
     healthcheck:
       test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/health', (res) => process.exit(res.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
       interval: 30s
@@ -113,6 +121,7 @@ services:
       start_period: 60s
     configs:
       - source: app-env
+        target: /.env
     logging:
       driver: "json-file"
       options:
@@ -140,6 +149,8 @@ services:
       - MONTHLY_PRICE_ID=${MONTHLY_PRICE_ID}
       - NEXT_PUBLIC_MONTHLY_PRICE_ID=${NEXT_PUBLIC_MONTHLY_PRICE_ID}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
+      - SIGMA_SECRET=${SIGMA_SECRET}
+      - SIGMA_URL=${SIGMA_URL}
       - OPENAI_API_KEY=${OPENAI_API_KEY}
       - CHARACTER_GEN_ANTHROPIC_KEY=${CHARACTER_GEN_ANTHROPIC_KEY}
       - HUBSPOT_ACCESS_TOKEN=${HUBSPOT_ACCESS_TOKEN}
@@ -148,6 +159,8 @@ services:
       - RAPID_API_KEY=${RAPID_API_KEY}
       - FIREFLIES_API_KEY=${FIREFLIES_API_KEY}
       - SENDGRID_API_KEY=${SENDGRID_API_KEY}
+      - CRM_ANTHROPIC_KEY=${CRM_ANTHROPIC_KEY}
+      - AGENT_API_URL=${AGENT_API_URL}
     deploy:
       labels:
         com.app.deploy.timestamp: "20250705223305"
@@ -181,6 +194,7 @@ services:
       start_period: 40s
     configs:
       - source: app-env
+        target: /app/express-api/.env
     logging:
       driver: "json-file"
       options:

@@ -64,8 +64,8 @@ const agentAnalyticsContext = createContext({
           prev: UserInfo<{ withPreferences: true; withCredentials: true }>,
         ) => UserInfo<{ withPreferences: true; withCredentials: true }>),
   ) => {},
-  activeTab: "actions" as "actions" | "settings" | "errors" | "training",
-  setActiveTab: (tab: "actions" | "settings" | "errors" | "training") => {},
+  activeTab: "actions" as AgentTab,
+  setActiveTab: (tab: AgentTab) => {},
   filters: {} as AgentActionFilters,
   setFilters: (
     action: AgentActionFilters | ((prev: AgentActionFilters) => AgentActionFilters),
@@ -117,9 +117,7 @@ export default function AnalyticsProvider({
 }) {
   const [actions, setActions] = useState<ActionInfo[]>([])
   const [agentData, setAgentData] = useState<AnalyticsAgentInfo>(agentInfo)
-  const [activeTab, setActiveTab] = useState<"actions" | "settings" | "errors" | "training">(
-    "actions",
-  )
+  const [activeTab, setActiveTab] = useState<AgentTab>("actions")
   const [errors, setErrors] = useState<AgentErrorInfo[]>([])
   const [errorData, setErrorData] = useState<AgentErrorData>({
     errorCount: undefined,

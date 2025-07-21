@@ -206,17 +206,6 @@ jobs:
         run: |
           # Copy the compose.dev.yaml to a temporary file
           cp ./agent-api/docker-compose-dev.yml ./docker-compose.yml.new
-          # Update image tags to use staging versions
-          sed -i 's/magacek\/staging-/magacek\/staging-/g' ./docker-compose.yml.new
-          # Update ports for staging environment
-          sed -i 's/6379:6379/6380:6379/g' ./docker-compose.yml.new
-          sed -i 's/8081:8081/8082:8081/g' ./docker-compose.yml.new
-          sed -i 's/5432:5432/5433:5432/g' ./docker-compose.yml.new
-          # Comment out build contexts
-          sed -i 's/^[[:space:]]*build:/  # build:/g' ./docker-compose.yml.new
-          sed -i 's/^[[:space:]]*context:/  # context:/g' ./docker-compose.yml.new
-          sed -i 's/^[[:space:]]*dockerfile:/  # dockerfile:/g' ./docker-compose.yml.new
-          sed -i 's/^[[:space:]]*target:/  # target:/g' ./docker-compose.yml.new
           # Debug output
           echo "Contents of current directory:"
           ls -la

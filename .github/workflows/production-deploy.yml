@@ -213,12 +213,6 @@ jobs:
           # Copy the production compose file to a temporary file
           cp ./agent-api/docker-compose.prod.yaml ./docker-compose.yml.new
 
-          # Comment out build contexts
-          sed -i 's/^[[:space:]]*build:/  # build:/g' ./docker-compose.yml.new
-          sed -i 's/^[[:space:]]*context:/  # context:/g' ./docker-compose.yml.new
-          sed -i 's/^[[:space:]]*dockerfile:/  # dockerfile:/g' ./docker-compose.yml.new
-          sed -i 's/^[[:space:]]*target:/  # target:/g' ./docker-compose.yml.new
-
           # Debug output
           echo "Contents of current directory:"
           ls -la
