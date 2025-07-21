@@ -140,6 +140,7 @@ export class LinkedInPostClient {
                 style: "original",
                 objectives: ["Primary version following character voice and guidelines"],
               },
+              imageData: imageData && imageData.length > 0 ? imageData : undefined,
             },
           })
           .returning({ id: actionsTable.id })
@@ -181,6 +182,7 @@ export class LinkedInPostClient {
                 style: "original",
                 objectives: ["Primary version following character voice and guidelines"],
               },
+              imageData: imageData && imageData.length > 0 ? imageData : undefined,
             },
           })
           .returning({ id: actionsTable.id })
@@ -285,6 +287,7 @@ export class LinkedInPostClient {
                 style: "original",
                 objectives: ["Manual post created by user"],
               },
+              imageData: imageData && imageData.length > 0 ? imageData : undefined,
             },
           })
           .returning({ id: actionsTable.id })
@@ -310,6 +313,7 @@ export class LinkedInPostClient {
                 style: "original",
                 objectives: ["Manual post created by user"],
               },
+              imageData: imageData && imageData.length > 0 ? imageData : undefined,
             },
           })
           .returning({ id: actionsTable.id })
@@ -867,10 +871,8 @@ Follow this professional LinkedIn post structure:
 <professional_formatting>
 **LinkedIn Formatting Best Practices:**
 - Use line breaks and white space for readability
+- DO NOT USE MARKDOWN FORMATTING
 - Include bullet points (→ •) or numbered lists for key insights
-- Use professional emojis sparingly (📊 💡 🎯 ✅ 🔑)
-- Add 2-5 relevant hashtags at the end
-- Bold key phrases with **text** when appropriate
 - Use questions to drive engagement
 
 **Professional Language:**

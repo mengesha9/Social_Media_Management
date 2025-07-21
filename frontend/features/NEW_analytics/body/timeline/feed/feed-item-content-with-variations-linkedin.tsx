@@ -10,12 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { InferSelectModel, actionsTable, LinkedInCredentials, LinkedInAction } from "@squib/db"
 import HoverArrow from "@/components/custom/hover-arrow"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
@@ -50,11 +45,12 @@ export default function FeedItemContentWithVariationsLinkedIn({
   const { agentData } = useAgentAnalytics()
   const [createdAt, setCreatedAt] = useState(action.createdAt)
   const [selectedVariation, setSelectedVariation] = useState<number>(-1) // -1 means original
-  
-  const displayContent = selectedVariation === -1 
-    ? content 
-    : variations?.[selectedVariation]?.post || content
-    
+
+  const displayContent =
+    selectedVariation === -1 ? content : variations?.[selectedVariation]?.post || content
+
+  console.log(action)
+
   const hasVariations = variations && variations.length > 0
 
   React.useEffect(() => {
@@ -67,7 +63,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
   return (
     <>
       <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-col min-w-0">
+        <div className="flex min-w-0 flex-col">
           <div className="flex items-center gap-1 text-xs">
             <div className="group/time relative">
               <p
@@ -81,19 +77,23 @@ export default function FeedItemContentWithVariationsLinkedIn({
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-1 text-sm flex-wrap">
+          <div className="flex flex-wrap items-center gap-1 text-sm">
             <p className="font-medium">{`${agentName}${action.status === "rejected" ? "'s" : ""}`}</p>
             <span className="text-muted-foreground">{getActionMessage(action)}</span>
           </div>
         </div>
-        
+
         {hasVariations && (
           <DropdownMenu>
             <TooltipProvider>
               <Tooltip delayDuration={0}>
                 <TooltipTrigger asChild>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm" className="h-7 px-4 text-xs font-normal border-muted-foreground/30 hover:border-muted-foreground/50 flex-shrink-0 gap-1.5">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="border-muted-foreground/30 hover:border-muted-foreground/50 h-7 flex-shrink-0 gap-1.5 px-4 text-xs font-normal"
+                    >
                       <span className="text-muted-foreground hidden sm:inline">Variation:</span>
                       <span className="font-medium">
                         {selectedVariation === -1 ? "Original" : `Option ${selectedVariation + 2}`}
@@ -102,67 +102,72 @@ export default function FeedItemContentWithVariationsLinkedIn({
                     </Button>
                   </DropdownMenuTrigger>
                 </TooltipTrigger>
-                <TooltipContent 
-                  side="bottom" 
-                  align="center" 
-                  className="text-xs bg-background/95 backdrop-blur-sm border-border text-muted-foreground"
+                <TooltipContent
+                  side="bottom"
+                  align="center"
+                  className="bg-background/95 border-border text-muted-foreground text-xs backdrop-blur-sm"
                 >
                   Choose post variation
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
-            <DropdownMenuContent align="end" className="w-[420px] sm:w-[480px] antialiased max-h-[70vh] overflow-y-auto">
-              <DropdownMenuLabel className="font-medium px-3 py-2">Post Variations</DropdownMenuLabel>
+            <DropdownMenuContent
+              align="end"
+              className="max-h-[70vh] w-[420px] overflow-y-auto antialiased sm:w-[480px]"
+            >
+              <DropdownMenuLabel className="px-3 py-2 font-medium">
+                Post Variations
+              </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              
-              <DropdownMenuItem 
+
+              <DropdownMenuItem
                 onClick={() => setSelectedVariation(-1)}
                 className="flex cursor-pointer flex-col items-start gap-1.5 px-3 py-3"
               >
-                <div className="flex items-center justify-between w-full gap-4">
-                  <span className="font-medium text-sm min-w-[80px]">Original</span>
-                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                <div className="flex w-full items-center justify-between gap-4">
+                  <span className="min-w-[80px] text-sm font-medium">Original</span>
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
                     {originalVersion?.style && (
-                      <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
+                      <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
                         {originalVersion.style}
                       </span>
                     )}
                   </div>
                 </div>
                 {originalVersion?.objectives && (
-                  <span className="text-xs text-muted-foreground line-clamp-1">
+                  <span className="text-muted-foreground line-clamp-1 text-xs">
                     {originalVersion.objectives[0]}
                   </span>
                 )}
               </DropdownMenuItem>
-              
+
               {variations.map((variation, index) => (
-                <DropdownMenuItem 
+                <DropdownMenuItem
                   key={index}
                   onClick={() => setSelectedVariation(index)}
                   className="flex cursor-pointer flex-col items-start gap-1.5 px-3 py-3"
                 >
-                  <div className="flex items-center justify-between w-full gap-4">
-                    <span className="font-medium text-sm min-w-[80px]">Option {index + 2}</span>
-                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                  <div className="flex w-full items-center justify-between gap-4">
+                    <span className="min-w-[80px] text-sm font-medium">Option {index + 2}</span>
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
                       {variation.lengthType && (
-                        <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
+                        <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
                           {variation.lengthType}
                         </span>
                       )}
                       {variation.style && (
-                        <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
+                        <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
                           {variation.style}
                         </span>
                       )}
                     </div>
                   </div>
                   {variation.objectives && variation.objectives[0] && (
-                    <span className="text-xs text-muted-foreground line-clamp-1">
+                    <span className="text-muted-foreground line-clamp-1 text-xs">
                       {variation.objectives[0]}
                     </span>
                   )}
-                  <span className="text-xs text-muted-foreground/70">
+                  <span className="text-muted-foreground/70 text-xs">
                     {variation.post.length} characters
                   </span>
                 </DropdownMenuItem>
@@ -171,7 +176,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
           </DropdownMenu>
         )}
       </div>
-      
+
       <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
         <div className="flex items-center gap-2">
           <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
@@ -189,6 +194,19 @@ export default function FeedItemContentWithVariationsLinkedIn({
           </span>
         </div>
         <p className="w-full text-sm break-words whitespace-pre-wrap">{displayContent}</p>
+        {/* Display images if present in the action data */}
+        {(action.data as any).imageData && (action.data as any).imageData.length > 0 && (
+          <div className="grid grid-cols-1 gap-2">
+            {(action.data as any).imageData.map((image: any, index: number) => (
+              <img
+                key={index}
+                src={image.url}
+                alt={`LinkedIn post image ${index + 1}`}
+                className="w-full rounded-md object-cover"
+              />
+            ))}
+          </div>
+        )}
         {action.data.client === "linkedin" && (action.data as LinkedInAction).url ? (
           <a
             href={(action.data as LinkedInAction).url}

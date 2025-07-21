@@ -112,10 +112,10 @@ export const CONFIG = {
     // Maximum number of posts/replies that can be generated in a single request
     maxPostsPerRequest: 50,
     maxRepliesPerRequest: 50,
-    
+
     // Parallel generation settings
     parallelGenerations: 3,
-    
+
     // Request timeout settings
     requestTimeoutMs: 600000, // 10 minutes maximum per request
   },
