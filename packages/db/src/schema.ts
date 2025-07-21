@@ -13,6 +13,8 @@ export * from "./schema/brigs/brigs-relations"
 export * from "./schema/character/character-relations"
 export * from "./schema/character/character-schema"
 
+export * from "./schema/images/images-schema"
+
 export * from "./schema/metrics/metrics-schema"
 
 export * from "./schema/crm/crm-schema"

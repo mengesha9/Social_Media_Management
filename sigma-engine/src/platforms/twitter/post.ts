@@ -4,6 +4,13 @@ import {
   actionsTable,
   charactersTable,
   db,
+  eq,
+  and,
+  asc,
+  inArray,
+  isNotNull,
+  imageUploadsTable,
+  ImageSummary,
   InferSelectModel,
   TwitterAgentSettings,
   TwitterCredentials,
@@ -28,12 +35,14 @@ import { ANTHROPIC_KEY, agentManager } from "../../index"
 import { Headers as UndiciHeaders } from "undici"
 import { TwitterClient } from "./client"
 import { CONFIG } from "../../config"
+import { getSupabase } from "../../utils/getSupabase"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
   content: string
   filename?: string // For documents and images
   url?: string // For URLs
+  imageIds?: string[] // For image uploads
 }
 
 /**
@@ -129,13 +138,22 @@ export class TwitterPostClient {
     try {
       logger.info("Creating Twitter post")
 
-      const { post, memoryId, variations, thought } = await this.handleCreatePost()
+      const { post, memoryId, variations, thought, imageData } = await this.handleCreatePost()
 
       if (this.agentSettings.postBehavior === "auto") {
-        const posted = await this.sendPostToTwitter({
-          type: "text",
-          text: post,
-        })
+        const postContent: TwitterPostContent =
+          imageData && imageData.length > 0
+            ? {
+                type: "image",
+                url: imageData.map((img) => img.url),
+                text: post,
+              }
+            : {
+                type: "text",
+                text: post,
+              }
+
+        const posted = await this.sendPostToTwitter(postContent)
         const autoActionResult = await db
           .insert(actionsTable)
           .values({
@@ -146,7 +164,7 @@ export class TwitterPostClient {
             data: {
               client: "twitter",
               type: "post",
-              content: { type: "text", text: post },
+              content: postContent,
               posted: posted,
               variations: variations,
               originalVersion: {
@@ -166,6 +184,18 @@ export class TwitterPostClient {
 
         return posted
       } else if (this.agentSettings.postBehavior === "approval") {
+        const postContent: TwitterPostContent =
+          imageData && imageData.length > 0
+            ? {
+                type: "image",
+                url: imageData.map((img) => img.url),
+                text: post,
+              }
+            : {
+                type: "text",
+                text: post,
+              }
+
         const pendingActionResult = await db
           .insert(actionsTable)
           .values({
@@ -176,7 +206,7 @@ export class TwitterPostClient {
             data: {
               client: "twitter",
               type: "post",
-              content: { type: "text", text: post },
+              content: postContent,
               variations: variations,
               originalVersion: {
                 post: post,
@@ -220,6 +250,7 @@ export class TwitterPostClient {
     memoryId: string
     variations: any[]
     thought: string
+    imageData?: Array<{ url: string; summary: ImageSummary; imageId: string }>
   }> {
     try {
       const character = this.agentData.character
@@ -227,8 +258,81 @@ export class TwitterPostClient {
         throw new Error("No character data available for agent")
       }
 
-      // Handle non-string content types (not implemented yet)
-      if (userContent && userContent.type !== "string") {
+      // Handle image content type by fetching image data and summaries
+      let imageContext = ""
+      let imageData: Array<{ url: string; summary: ImageSummary; imageId: string }> = []
+      let selectedImageIds: string[] = []
+
+      // Check if we should autonomously include an image
+      const shouldConsiderImage = await this.shouldIncludeImage(userContent)
+
+      if (shouldConsiderImage && !userContent) {
+        // Autonomous image selection
+        const availableImages = await this.getAvailableImages()
+        if (availableImages.length > 0) {
+          // For now, we'll generate content first then select relevant image
+          // This will be refined after initial content generation
+          logger.info(
+            `Agent ${this.agentData.id} considering ${availableImages.length} available images for autonomous posting`,
+          )
+        }
+      }
+
+      if (userContent && userContent.type === "image" && userContent.imageIds?.length) {
+        try {
+          for (const imageId of userContent.imageIds) {
+            const image = await db.query.imageUploadsTable.findFirst({
+              where: eq(imageUploadsTable.id, imageId),
+            })
+
+            if (!image || !image.ai_summary) {
+              logger.warn(`Image ${imageId} not found or has no summary`)
+              continue
+            }
+
+            // Create a fresh signed URL for the image
+            let imageUrl = image.path
+            try {
+              const supabase = getSupabase()
+              const { data: signedUrl } = await supabase.storage
+                .from("agent-create-files")
+                .createSignedUrl(image.path, 3600) // 1 hour expiry
+
+              if (signedUrl?.signedUrl) {
+                imageUrl = signedUrl.signedUrl
+              }
+            } catch (error) {
+              logger.warn(`Failed to create signed URL for image ${image.path}, using path:`, error)
+              // Fall back to the path if signed URL creation fails
+            }
+
+            imageData.push({
+              url: imageUrl,
+              summary: image.ai_summary,
+              imageId: image.id,
+            })
+            selectedImageIds.push(image.id)
+          }
+
+          if (imageData.length > 0) {
+            // Build image context from AI summaries
+            imageContext = imageData
+              .map((img, index) => {
+                const summary = img.summary
+                return `Image ${index + 1}: ${summary.subjects.join(", ")} in ${summary.setting.location} (${summary.setting.environment}). ${summary.activity}. Mood: ${summary.mood}. Visual style: ${summary.style}, ${summary.quality} quality. Colors: ${summary.colors.dominant_colors.join(", ")} with ${summary.colors.color_mood} mood. ${summary.lighting.type} lighting that is ${summary.lighting.quality}.`
+              })
+              .join("\n")
+          }
+
+          logger.info(`Loaded ${imageData.length} images for post generation with context`)
+        } catch (error) {
+          logger.error("Failed to fetch image data:", error)
+          // Continue without image data rather than failing completely
+        }
+      }
+
+      // Handle unsupported content types
+      if (userContent && !["string", "image"].includes(userContent.type)) {
         logger.warn(`Content type "${userContent.type}" is not supported yet`)
         return {
           post: "",
@@ -263,7 +367,7 @@ export class TwitterPostClient {
 
       // Determine if we should use all topics and adjectives for user content
       let useAllTopicsAndAdjectives = false
-      if (userContent?.type === "string") {
+      if (userContent?.type === "string" || userContent?.type === "image") {
         // User provided content - use all topics and adjectives
         useAllTopicsAndAdjectives = true
       }
@@ -322,6 +426,7 @@ export class TwitterPostClient {
             minLength,
             maxLength,
             memoryContext,
+            imageContext,
           )
 
           // Generate post using LLM
@@ -454,6 +559,14 @@ export class TwitterPostClient {
               style: "original",
               objectives: ["Primary version following character voice and guidelines"],
             },
+            imageIds: selectedImageIds.length > 0 ? selectedImageIds : undefined,
+            imageData:
+              imageData.length > 0
+                ? imageData.map((img) => ({
+                    imageId: img.imageId,
+                    summary: img.summary,
+                  }))
+                : undefined,
           })
 
           memoryId = await this.memoryAdapter.createMemory({
@@ -477,7 +590,7 @@ export class TwitterPostClient {
                 relatedContexts: {
                   platformContext: "twitter",
                   actionContext: "post_creation",
-                  userInteractionContext: `user_${this.agentData.userId || 'unknown'}_twitter`,
+                  userInteractionContext: `user_${this.agentData.userId || "unknown"}_twitter`,
                 },
                 actionType: "post",
                 postLength: generatedPost.length,
@@ -494,6 +607,39 @@ export class TwitterPostClient {
         }
       }
 
+      // Autonomous image selection after content generation
+      if (shouldConsiderImage && !userContent && imageData.length === 0) {
+        const availableImages = await this.getAvailableImages()
+        if (availableImages.length > 0) {
+          const selectedImage = await this.selectRelevantImage(
+            generatedPost,
+            thought,
+            availableImages,
+          )
+          if (selectedImage) {
+            logger.info(
+              `Agent ${this.agentData.id} autonomously selected image ${selectedImage.id} for post`,
+            )
+
+            // Fetch full image data
+            const imageUrl = await this.getImageUrl(selectedImage)
+            if (selectedImage.ai_summary) {
+              imageData.push({
+                url: imageUrl,
+                summary: selectedImage.ai_summary,
+                imageId: selectedImage.id,
+              })
+              selectedImageIds.push(selectedImage.id)
+            }
+          }
+        }
+      }
+
+      // Mark images as used
+      if (selectedImageIds.length > 0) {
+        await this.markImagesAsUsed(selectedImageIds)
+      }
+
       logger.info(`${this.agentData.id} generated Twitter post successfully: ${generatedPost}`)
       logger.debug("Generated Twitter post successfully", {
         length: generatedPost.length,
@@ -503,6 +649,8 @@ export class TwitterPostClient {
         retries: retryCount,
         rulesApplied: rulesApplied.length,
         avoidedPatterns: avoidedPatterns.length,
+        hasImages: imageData.length > 0,
+        imageIds: selectedImageIds,
       })
 
       return {
@@ -510,6 +658,7 @@ export class TwitterPostClient {
         memoryId,
         variations,
         thought,
+        imageData: imageData.length > 0 ? imageData : undefined,
       }
     } catch (error) {
       logger.error("Failed to generate Twitter post:", error)
@@ -580,6 +729,7 @@ Create variations that give the user meaningful options to choose from.`
       adjective?: string
       userContent?: string
     },
+    imageContext?: string,
   ): string {
     const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
     const loreText = character.lore?.join(" ") || ""
@@ -592,9 +742,16 @@ Create variations that give the user meaningful options to choose from.`
     if (useAllTopicsAndAdjectives) {
       topicsText = character.topics?.join(", ") || ""
       adjectivesText = character.adjectives?.join(", ") || ""
-      focusInstruction = userContent
-        ? `Create a post about: "${userContent}". Use your expertise and perspective to provide valuable insights on this topic.`
-        : "Create a post on any topic that interests you."
+
+      if (imageContext) {
+        focusInstruction = userContent
+          ? `Create a post about the images I'm sharing along with this context: "${userContent}". Use your expertise and perspective to provide valuable insights about the images.`
+          : "Create a post about the images I'm sharing. Use your expertise and perspective to provide valuable insights about what you see."
+      } else {
+        focusInstruction = userContent
+          ? `Create a post about: "${userContent}". Use your expertise and perspective to provide valuable insights on this topic.`
+          : "Create a post on any topic that interests you."
+      }
     } else {
       topicsText = selectedTopic || ""
       adjectivesText = selectedAdjective || ""
@@ -646,6 +803,7 @@ ${postExamples}
 </post_examples>
 
 ${sections.join("\n\n")}
+${imageContext ? `\n<images>\n${imageContext}\n</images>` : ""}
 
 <task>
 ${focusInstruction}
@@ -689,12 +847,120 @@ Respond with your post, thought process, and metadata about rules applied and pa
   }
 
   /**
+   * Upload media to Twitter using manual multipart form data
+   */
+  private async uploadMedia(imageUrl: string): Promise<string> {
+    try {
+      logger.info(`Starting media upload for image: ${imageUrl}`)
+
+      // Get the image data from storage (this will be the signed URL from Supabase)
+      const response = await fetch(imageUrl)
+      if (!response.ok) {
+        throw new Error(`Failed to fetch image: ${response.status}`)
+      }
+
+      const imageBuffer = await response.arrayBuffer()
+      const mediaData = Buffer.from(imageBuffer)
+      const contentType = response.headers.get("content-type") || "image/jpeg"
+
+      logger.info(`Downloaded image: ${mediaData.length} bytes, type: ${contentType}`)
+
+      const uploadUrl = "https://upload.twitter.com/1.1/media/upload.json"
+
+      // Get the Twitter client for authentication
+      const client = (await this.runtime.getPlatformClient()) as TwitterClient
+      if (!client) {
+        throw new Error("No client found")
+      }
+
+      // Create multipart boundary
+      const boundary = "----formdata-sigma-" + Math.random().toString(36).substring(2)
+
+      // Manually construct multipart data since FormData might not work correctly with undici
+      const multipartData = [
+        `--${boundary}`,
+        'Content-Disposition: form-data; name="media"',
+        `Content-Type: ${contentType}`,
+        "",
+        "", // This empty line is important for proper multipart formatting
+      ].join("\r\n")
+
+      const multipartEnd = `\r\n--${boundary}--\r\n`
+
+      // Combine all parts
+      const multipartPrefix = Buffer.from(multipartData, "utf8")
+      const multipartSuffix = Buffer.from(multipartEnd, "utf8")
+
+      const fullBody = Buffer.concat([multipartPrefix, mediaData, multipartSuffix])
+
+      logger.info(
+        `Created multipart body: ${fullBody.length} bytes total (data: ${mediaData.length}, overhead: ${multipartPrefix.length + multipartSuffix.length})`,
+      )
+
+      // Get authentication capabilities
+      const authCapabilities = await client.getAuthCapabilities()
+
+      // Get authenticated headers manually since we need to control Content-Type
+      const headers = new UndiciHeaders()
+      await authCapabilities.installAuthHeaders(headers)
+
+      // Set the proper Content-Type with boundary for multipart data
+      headers.set("Content-Type", `multipart/form-data; boundary=${boundary}`)
+
+      logger.info("Attempting media upload to Twitter with manual multipart construction...")
+      logger.debug(`Upload URL: ${uploadUrl}`)
+      logger.debug(`Content-Type: multipart/form-data; boundary=${boundary}`)
+
+      // Use the proxied fetch directly with our constructed body
+      const proxiedFetch = authCapabilities.createProxiedFetch()
+      const uploadResponse = await proxiedFetch(uploadUrl, {
+        method: "POST",
+        headers: headers as any,
+        body: fullBody,
+      })
+
+      logger.info(`Media upload response status: ${uploadResponse.status}`)
+
+      if (!uploadResponse.ok) {
+        const errorText = await uploadResponse.text()
+        logger.error(`Media upload failed with status ${uploadResponse.status}:`, errorText)
+
+        // Log the request details for debugging (without sensitive data)
+        logger.debug(`Request debugging info:`, {
+          url: uploadUrl,
+          method: "POST",
+          bodySize: fullBody.length,
+          contentType: headers.get("Content-Type"),
+          hasAuth: headers.get("Authorization") ? "YES" : "NO",
+          hasCsrf: headers.get("X-CSRF-Token") ? "YES" : "NO",
+          hasCookies: headers.get("Cookie") ? "YES" : "NO",
+        })
+
+        throw new Error(`Twitter media upload error: ${uploadResponse.status} - ${errorText}`)
+      }
+
+      const uploadData = (await uploadResponse.json()) as any
+      logger.info(`Media upload successful, media_id: ${uploadData.media_id_string}`)
+
+      if (!uploadData.media_id_string) {
+        logger.error("Upload response missing media_id_string:", uploadData)
+        throw new Error("Twitter upload response missing media_id_string")
+      }
+
+      return uploadData.media_id_string
+    } catch (error) {
+      logger.error("Failed to upload media to Twitter:", error)
+      throw error
+    }
+  }
+
+  /**
    * Actually send the post to Twitter using GraphQL API
    */
   private async sendPostToTwitter(content: TwitterPostContent): Promise<TwitterSuccessData> {
     try {
-      if (content.type !== "text") {
-        throw new Error("Twitter post content must be a string, other types are not supported yet")
+      if (!["text", "image"].includes(content.type)) {
+        throw new Error(`Twitter post content type "${content.type}" is not supported yet`)
       }
 
       // Prepare headers for authentication
@@ -705,12 +971,32 @@ Respond with your post, thought process, and metadata about rules applied and pa
       // Install authentication headers
       await this.installAuthHeaders(headers)
 
+      // Handle media uploads if content includes images
+      let mediaIds: string[] = []
+      if (content.type === "image" && content.url && content.url.length > 0) {
+        try {
+          // Upload each image and collect media IDs
+          mediaIds = await Promise.all(
+            content.url.map(async (imageUrl) => {
+              return await this.uploadMedia(imageUrl)
+            }),
+          )
+          logger.info(`Successfully uploaded ${mediaIds.length} media files to Twitter`)
+        } catch (error) {
+          logger.error("Failed to upload media to Twitter:", error)
+          throw new Error("Failed to upload images to Twitter")
+        }
+      }
+
       // Prepare the GraphQL request variables
       const variables = {
         tweet_text: content.text,
         dark_request: false,
         media: {
-          media_entities: [],
+          media_entities: mediaIds.map((id) => ({
+            media_id: id,
+            tagged_users: [],
+          })),
           possibly_sensitive: false,
         },
         semantic_annotation_ids: [],
@@ -893,6 +1179,98 @@ Respond with your post, thought process, and metadata about rules applied and pa
     logger.info("Twitter post client stopped")
   }
 
+  async manualCreatePost(context: string, imageIds: string[]): Promise<void> {
+    this.ensureAuthenticated()
+
+    try {
+      const userContent: UserContentInput =
+        imageIds.length > 0
+          ? {
+              type: "image",
+              content: context,
+              imageIds: imageIds,
+            }
+          : {
+              type: "string",
+              content: context,
+            }
+
+      logger.debug("sending to handleCreatePost with context: ", userContent)
+      const { post, memoryId, variations, thought, imageData } =
+        await this.handleCreatePost(userContent)
+
+      // Create the appropriate content type
+      const postContent: TwitterPostContent =
+        imageData && imageData.length > 0
+          ? {
+              type: "image",
+              url: imageData.map((img) => img.url),
+              text: post,
+            }
+          : {
+              type: "text",
+              text: post,
+            }
+
+      // check behavior setting
+      if (this.agentSettings.postBehavior === "auto") {
+        const posted = await this.sendPostToTwitter(postContent)
+        const actionResult = await db
+          .insert(actionsTable)
+          .values({
+            agentId: this.agentData.id,
+            client: "twitter",
+            type: "post",
+            status: "approved",
+            data: {
+              client: "twitter",
+              type: "post",
+              content: postContent,
+              posted: posted,
+              variations: variations,
+              originalVersion: {
+                post: post,
+                thought: thought,
+                style: "original",
+                objectives: ["Manual post created by user"],
+              },
+            },
+          })
+          .returning({ id: actionsTable.id })
+        if (memoryId) {
+          await this.updatePostMemoryAsExecuted(memoryId, actionResult[0].id, true, posted)
+        }
+        return
+      } else {
+        await db
+          .insert(actionsTable)
+          .values({
+            agentId: this.agentData.id,
+            client: "twitter",
+            type: "post",
+            status: "pending",
+            data: {
+              client: "twitter",
+              type: "post",
+              content: postContent,
+              variations: variations,
+              originalVersion: {
+                post: post,
+                thought: thought,
+                style: "original",
+                objectives: ["Manual post created by user"],
+              },
+            },
+          })
+          .returning({ id: actionsTable.id })
+        return
+      }
+    } catch (error) {
+      logger.error("Failed to create manual post:", error)
+      throw error
+    }
+  }
+
   /**
    * Update post memory when post is executed
    */
@@ -941,6 +1319,261 @@ Respond with your post, thought process, and metadata about rules applied and pa
   private ensureAuthenticated(): void {
     if (!this.isAuthenticated) {
       throw new Error("Twitter post client is not authenticated")
+    }
+  }
+
+  /**
+   * Determine if the agent should consider including an image in this post
+   */
+  private async shouldIncludeImage(userContent?: UserContentInput): Promise<boolean> {
+    // If user provided content with images, always use them
+    if (userContent?.type === "image") {
+      return true
+    }
+
+    // Check if image posting is enabled
+    if (!this.agentSettings.canPostImages) {
+      return false
+    }
+
+    // Check if there are any available images
+    const availableCount = await this.getAvailableImageCount()
+    if (availableCount === 0) {
+      return false
+    }
+
+    // Get recent posts to check image usage patterns
+    const recentImageUsage = await this.getRecentImageUsageRate()
+
+    // Base probability of including an image (15%)
+    let probability = 0.15
+
+    // Adjust based on recent usage
+    if (recentImageUsage > 0.3) {
+      // Too many images recently, reduce probability
+      probability = 0.05
+    } else if (recentImageUsage < 0.1) {
+      // Not enough images recently, increase probability
+      probability = 0.25
+    }
+
+    // Random decision based on adjusted probability
+    const random = Math.random()
+    const shouldInclude = random < probability
+
+    logger.debug(
+      `Image inclusion decision: ${shouldInclude} (probability: ${probability}, roll: ${random}, recent usage: ${recentImageUsage})`,
+    )
+
+    return shouldInclude
+  }
+
+  /**
+   * Get count of available images that can be used
+   */
+  private async getAvailableImageCount(): Promise<number> {
+    try {
+      const images = await db.query.imageUploadsTable.findMany({
+        where: and(
+          eq(imageUploadsTable.agentId, this.agentData.id),
+          eq(imageUploadsTable.canUse, true),
+          isNotNull(imageUploadsTable.ai_summary),
+        ),
+      })
+      return images.length
+    } catch (error) {
+      logger.error("Failed to get available image count:", error)
+      return 0
+    }
+  }
+
+  /**
+   * Get recent image usage rate from memories
+   */
+  private async getRecentImageUsageRate(): Promise<number> {
+    if (!this.memoryAdapter) return 0.15 // Default rate if no memory system
+
+    try {
+      // Get recent post memories (last 20 posts)
+      const searchResult = await this.memoryAdapter.searchMemories({
+        agentId: this.agentData.id,
+        type: "interaction",
+        contextType: "user_interaction",
+        limit: 20,
+        orderBy: "recency",
+      })
+
+      const recentMemories = searchResult.memories || []
+
+      if (recentMemories.length === 0) return 0
+
+      // Count how many had images
+      const withImages = recentMemories.filter(
+        (memory) => memory.metadata?.imageIds && (memory.metadata.imageIds as string[]).length > 0,
+      ).length
+
+      return withImages / recentMemories.length
+    } catch (error) {
+      logger.error("Failed to get recent image usage rate:", error)
+      return 0.15
+    }
+  }
+
+  /**
+   * Get available images that can be used
+   */
+  private async getAvailableImages(): Promise<InferSelectModel<typeof imageUploadsTable>[]> {
+    try {
+      const images = await db.query.imageUploadsTable.findMany({
+        where: and(
+          eq(imageUploadsTable.agentId, this.agentData.id),
+          eq(imageUploadsTable.canUse, true),
+          isNotNull(imageUploadsTable.ai_summary),
+        ),
+        orderBy: asc(imageUploadsTable.created_at), // Prefer older images to ensure variety
+      })
+      return images
+    } catch (error) {
+      logger.error("Failed to get available images:", error)
+      return []
+    }
+  }
+
+  /**
+   * Select the most relevant image for the generated post content
+   */
+  private async selectRelevantImage(
+    postContent: string,
+    thought: string,
+    availableImages: InferSelectModel<typeof imageUploadsTable>[],
+  ): Promise<InferSelectModel<typeof imageUploadsTable> | null> {
+    if (availableImages.length === 0) return null
+
+    // For single image, just return it
+    if (availableImages.length === 1) {
+      return availableImages[0]
+    }
+
+    try {
+      // Score each image based on relevance to post content
+      const imageScores = await Promise.all(
+        availableImages.map(async (image) => {
+          if (!image.ai_summary) return { image, score: 0 }
+
+          const summary = image.ai_summary as ImageSummary
+          let score = 0
+
+          // Convert to lowercase for comparison
+          const postLower = postContent.toLowerCase()
+          const thoughtLower = thought.toLowerCase()
+
+          // Check for subject matches
+          summary.subjects.forEach((subject) => {
+            if (
+              postLower.includes(subject.toLowerCase()) ||
+              thoughtLower.includes(subject.toLowerCase())
+            ) {
+              score += 3
+            }
+          })
+
+          // Check mood alignment
+          if (
+            summary.mood &&
+            (postLower.includes(summary.mood.toLowerCase()) ||
+              thoughtLower.includes(summary.mood.toLowerCase()))
+          ) {
+            score += 2
+          }
+
+          // Check activity relevance
+          if (
+            summary.activity &&
+            (postLower.includes(summary.activity.toLowerCase()) ||
+              thoughtLower.includes(summary.activity.toLowerCase()))
+          ) {
+            score += 2
+          }
+
+          // Check for location/setting matches
+          if (
+            postLower.includes(summary.setting.location.toLowerCase()) ||
+            postLower.includes(summary.setting.environment.toLowerCase())
+          ) {
+            score += 1
+          }
+
+          // Bonus for interesting details that might relate
+          if (summary.interesting_details) {
+            summary.interesting_details.forEach((detail) => {
+              if (postLower.includes(detail.toLowerCase())) {
+                score += 1
+              }
+            })
+          }
+
+          // Add some randomness to prevent always selecting the same image
+          score += Math.random() * 2
+
+          return { image, score }
+        }),
+      )
+
+      // Sort by score and select the highest
+      imageScores.sort((a, b) => b.score - a.score)
+
+      // Only select if score is above threshold (indicates some relevance)
+      if (imageScores[0].score > 2) {
+        logger.debug(
+          `Selected image ${imageScores[0].image.name} with score ${imageScores[0].score}`,
+        )
+        return imageScores[0].image
+      }
+
+      return null
+    } catch (error) {
+      logger.error("Failed to select relevant image:", error)
+      // Fallback to random selection
+      const randomIndex = Math.floor(Math.random() * availableImages.length)
+      return availableImages[randomIndex]
+    }
+  }
+
+  /**
+   * Get signed URL for an image
+   */
+  private async getImageUrl(image: InferSelectModel<typeof imageUploadsTable>): Promise<string> {
+    try {
+      const supabase = getSupabase()
+      const { data: signedUrl } = await supabase.storage
+        .from("agent-create-files")
+        .createSignedUrl(image.path, 3600) // 1 hour expiry
+
+      if (signedUrl?.signedUrl) {
+        return signedUrl.signedUrl
+      }
+    } catch (error) {
+      logger.warn(`Failed to create signed URL for image ${image.path}, using path:`, error)
+    }
+
+    // Fallback to path
+    return image.path
+  }
+
+  /**
+   * Mark images as used in the database
+   */
+  private async markImagesAsUsed(imageIds: string[]): Promise<void> {
+    try {
+      await db
+        .update(imageUploadsTable)
+        .set({ canUse: false, updated_at: new Date() })
+        .where(inArray(imageUploadsTable.id, imageIds))
+
+      logger.info(`Marked ${imageIds.length} images as used`)
+    } catch (error) {
+      logger.error("Failed to mark images as used:", error)
+      // Continue anyway - don't fail the post
     }
   }
 

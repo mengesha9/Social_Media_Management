@@ -9,12 +9,14 @@ export const getAgentInfo = async (
     withCharacter = false,
     withCredentials = false,
     withLogs = false,
+    withImages = false,
   }: {
     withActions?: boolean
     withSettings?: boolean
     withCharacter?: boolean
     withCredentials?: boolean
     withLogs?: boolean
+    withImages?: boolean
   } = {},
 ) => {
   const { data, error } = await getUserInfo({ withAgents: true })
@@ -38,6 +40,7 @@ export const getAgentInfo = async (
       credentials: withCredentials ? true : undefined,
       logs: withLogs ? true : undefined,
       character: withCharacter ? true : undefined,
+      images: withImages ? true : undefined,
     },
   })
   if (!agent) {

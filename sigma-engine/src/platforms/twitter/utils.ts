@@ -2,7 +2,6 @@ import logger from "@squib/logger"
 import { TwitterClient } from "./client"
 import { Tweet } from "@squib/db"
 import { FollowingTimelineApiResponse, HomeTimelineApiResponse } from "./fetch-types"
-import fs from "fs"
 
 export function formatTweetForPrompt(tweet: Tweet) {
   if (!tweet.text) {

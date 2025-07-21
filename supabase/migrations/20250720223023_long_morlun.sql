@@ -1,0 +1,1 @@
+ALTER TABLE "image_uploads" ALTER COLUMN "presigned_url" SET NOT NULL;

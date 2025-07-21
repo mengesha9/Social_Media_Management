@@ -1,6 +1,6 @@
 import React, { useState } from "react"
 import { format, formatDistanceToNow } from "date-fns"
-import { ChevronDownIcon, UserIcon, InfoIcon } from "lucide-react"
+import { ChevronDownIcon, UserIcon, InfoIcon, ExternalLinkIcon } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,12 +10,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { InferSelectModel, actionsTable, TwitterCredentials, TwitterAction } from "@squib/db"
 import HoverArrow from "@/components/custom/hover-arrow"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
@@ -77,11 +72,10 @@ export default function FeedItemContentWithVariations({
   const { agentData } = useAgentAnalytics()
   const [createdAt, setCreatedAt] = useState(action.createdAt)
   const [selectedVariation, setSelectedVariation] = useState<number>(-1) // -1 means original
-  
-  const displayContent = selectedVariation === -1 
-    ? content 
-    : variations?.[selectedVariation]?.post || content
-    
+
+  const displayContent =
+    selectedVariation === -1 ? content : variations?.[selectedVariation]?.post || content
+
   const hasVariations = variations && variations.length > 0
 
   React.useEffect(() => {
@@ -94,7 +88,7 @@ export default function FeedItemContentWithVariations({
   return (
     <>
       <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-col min-w-0">
+        <div className="flex min-w-0 flex-col">
           <div className="flex items-center gap-1 text-xs">
             <div className="group/time relative">
               <p
@@ -108,19 +102,23 @@ export default function FeedItemContentWithVariations({
               </span>
             </div>
           </div>
-          <div className="flex items-center gap-1 text-sm flex-wrap">
+          <div className="flex flex-wrap items-center gap-1 text-sm">
             <p className="font-medium">{`${agentName}${action.status === "rejected" ? "'s" : ""}`}</p>
             <span className="text-muted-foreground">{getActionMessage(action)}</span>
           </div>
         </div>
-        
+
         {hasVariations && (
           <DropdownMenu>
             <TooltipProvider>
               <Tooltip delayDuration={0}>
                 <TooltipTrigger asChild>
                   <DropdownMenuTrigger asChild>
-                    <Button variant="outline" size="sm" className="h-7 px-4 text-xs font-normal border-muted-foreground/30 hover:border-muted-foreground/50 flex-shrink-0 gap-1.5">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="border-muted-foreground/30 hover:border-muted-foreground/50 h-7 flex-shrink-0 px-2.5 text-xs font-normal"
+                    >
                       <span className="text-muted-foreground hidden sm:inline">Variation:</span>
                       <span className="font-medium">
                         {selectedVariation === -1 ? "Original" : `Option ${selectedVariation + 2}`}
@@ -129,67 +127,72 @@ export default function FeedItemContentWithVariations({
                     </Button>
                   </DropdownMenuTrigger>
                 </TooltipTrigger>
-                <TooltipContent 
-                  side="bottom" 
-                  align="center" 
-                  className="text-xs bg-background/95 backdrop-blur-sm border-border text-muted-foreground"
+                <TooltipContent
+                  side="bottom"
+                  align="center"
+                  className="bg-background/95 border-border text-muted-foreground text-xs backdrop-blur-sm"
                 >
                   Choose post variation
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
-            <DropdownMenuContent align="end" className="w-[420px] sm:w-[480px] antialiased max-h-[70vh] overflow-y-auto">
-              <DropdownMenuLabel className="font-medium px-3 py-2">Post Variations</DropdownMenuLabel>
+            <DropdownMenuContent
+              align="end"
+              className="max-h-[70vh] w-[420px] overflow-y-auto antialiased sm:w-[480px]"
+            >
+              <DropdownMenuLabel className="px-3 py-2 font-medium">
+                Post Variations
+              </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              
-              <DropdownMenuItem 
+
+              <DropdownMenuItem
                 onClick={() => setSelectedVariation(-1)}
                 className="flex cursor-pointer flex-col items-start gap-1.5 px-3 py-3"
               >
-                <div className="flex items-center justify-between w-full gap-4">
-                  <span className="font-medium text-sm min-w-[80px]">Original</span>
-                  <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                <div className="flex w-full items-center justify-between gap-4">
+                  <span className="min-w-[80px] text-sm font-medium">Original</span>
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
                     {originalVersion?.style && (
-                      <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
+                      <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
                         {originalVersion.style}
                       </span>
                     )}
                   </div>
                 </div>
                 {originalVersion?.objectives && (
-                  <span className="text-xs text-muted-foreground line-clamp-1">
+                  <span className="text-muted-foreground line-clamp-1 text-xs">
                     {originalVersion.objectives[0]}
                   </span>
                 )}
               </DropdownMenuItem>
-              
+
               {variations.map((variation, index) => (
-                <DropdownMenuItem 
+                <DropdownMenuItem
                   key={index}
                   onClick={() => setSelectedVariation(index)}
                   className="flex cursor-pointer flex-col items-start gap-1.5 px-3 py-3"
                 >
-                  <div className="flex items-center justify-between w-full gap-4">
-                    <span className="font-medium text-sm min-w-[80px]">Option {index + 2}</span>
-                    <div className="flex items-center gap-1.5 flex-wrap justify-end">
+                  <div className="flex w-full items-center justify-between gap-4">
+                    <span className="min-w-[80px] text-sm font-medium">Option {index + 2}</span>
+                    <div className="flex flex-wrap items-center justify-end gap-1.5">
                       {variation.lengthType && (
-                        <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
+                        <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
                           {variation.lengthType}
                         </span>
                       )}
                       {variation.style && (
-                        <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
+                        <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
                           {variation.style}
                         </span>
                       )}
                     </div>
                   </div>
                   {variation.objectives && variation.objectives[0] && (
-                    <span className="text-xs text-muted-foreground line-clamp-1">
+                    <span className="text-muted-foreground line-clamp-1 text-xs">
                       {variation.objectives[0]}
                     </span>
                   )}
-                  <span className="text-xs text-muted-foreground/70">
+                  <span className="text-muted-foreground/70 text-xs">
                     {variation.post.length} characters
                   </span>
                 </DropdownMenuItem>
@@ -198,7 +201,7 @@ export default function FeedItemContentWithVariations({
           </DropdownMenu>
         )}
       </div>
-      
+
       <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
         <a
           href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}`}
@@ -221,7 +224,7 @@ export default function FeedItemContentWithVariations({
             const { data, error } = await updateActionContent(
               action.id,
               newValue,
-              action.type as "post" | "reply" | "quote"
+              action.type as "post" | "reply" | "quote",
             )
             if (error || !data) {
               toast({
@@ -239,7 +242,29 @@ export default function FeedItemContentWithVariations({
           className="w-full text-sm break-words whitespace-pre-wrap"
           disabled={action.status === "approved"}
         />
-        {action.data.client === "twitter" && "posted" in action.data && (action.data as TwitterAction).posted?.tweetId ? (
+        {action.data.client === "twitter" &&
+          action.data.type === "post" &&
+          action.data.content.type === "image" &&
+          action.data.content.url.length > 0 && (
+            <div className="flex items-center gap-2">
+              {action.data.content.url.map((url) => (
+                <a
+                  key={url}
+                  href={url}
+                  target="_blank"
+                  className="group/photo group/photo relative flex items-center justify-center overflow-hidden rounded-md"
+                >
+                  <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
+                    <ExternalLinkIcon className="text-background size-4" />
+                  </div>
+                  <img src={url} className="z-0 h-24 w-24 rounded-md object-cover object-center" />
+                </a>
+              ))}
+            </div>
+          )}
+        {action.data.client === "twitter" &&
+        "posted" in action.data &&
+        (action.data as TwitterAction).posted?.tweetId ? (
           <a
             href={
               (action.data as TwitterAction).posted?.url ||

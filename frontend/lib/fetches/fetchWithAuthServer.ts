@@ -3,10 +3,7 @@ import "server-only"
 // not security intensive or anything, just easier error messages
 import { createClient } from "@/lib/supabase/server"
 
-export const fetchWithAuthServer = async (
-  input: RequestInfo | URL,
-  init?: RequestInit
-) => {
+export const fetchWithAuthServer = async (input: RequestInfo | URL, init?: RequestInit) => {
   const supabase = await createClient()
   const {
     data: { session },
@@ -31,7 +28,6 @@ export const fetchWithAuthServer = async (
 
   const headers = new Headers(init?.headers || {})
   headers.set("Authorization", `Bearer ${session.access_token}`)
-
   return fetch(input, {
     ...init,
     headers,

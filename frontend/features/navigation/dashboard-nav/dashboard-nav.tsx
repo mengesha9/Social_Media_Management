@@ -1,7 +1,5 @@
 import SquibIcon from "@/components/interface/squib-icon"
-import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
-import NavigationLinks from "@/features/navigation/main-nav/navigation-links"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { ChevronsUpDown } from "lucide-react"
 import Link from "next/link"

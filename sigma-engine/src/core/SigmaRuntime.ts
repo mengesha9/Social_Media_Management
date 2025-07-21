@@ -10,7 +10,7 @@ import {
   InferSelectModel,
   actionsTable,
 } from "@squib/db"
-import { PlatformClient } from "../platforms/PlatformClient"
+import { PlatformClient, PlatformPost } from "../platforms/PlatformClient"
 import { TwitterClient } from "../platforms/twitter/client"
 import { LinkedInClient } from "../platforms/linkedin/client"
 import logger from "@squib/logger"
@@ -66,6 +66,29 @@ export class SigmaRuntime {
     } catch (error) {
       logger.error(`Failed to start agent ${this.agentData.id}:`, error)
       await this.logError("start_failed", error instanceof Error ? error.message : "Unknown error")
+      throw error
+    }
+  }
+
+  async createPost(context: string, imageIds: string[]) {
+    try {
+      const client = this.platformClient as TwitterClient | LinkedInClient
+
+      let post
+      if (client instanceof TwitterClient) {
+        logger.info(
+          `Creating Twitter post for agent ${this.agentData.id} with context: ${context} and imageIds: ${imageIds}`,
+        )
+        post = await client.createPost(context, imageIds)
+      } else if (client instanceof LinkedInClient) {
+        post = await client.manualCreatePost(context, imageIds)
+      } else {
+        throw new Error(`Unsupported platform client: ${client}`)
+      }
+
+      return post
+    } catch (error) {
+      logger.error(`Failed to create post for agent ${this.agentData.id}:`, error)
       throw error
     }
   }

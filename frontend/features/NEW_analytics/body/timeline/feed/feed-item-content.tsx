@@ -34,14 +34,14 @@ const formatNumber = (number: number) => {
   return number.toLocaleString()
 }
 
-export function PostWithVariations({ 
-  content, 
-  variations, 
+export function PostWithVariations({
+  content,
+  variations,
   originalVersion,
   renderDropdown,
   action,
-  onSave
-}: { 
+  onSave,
+}: {
   content: string
   variations?: any[]
   originalVersion?: any
@@ -50,11 +50,10 @@ export function PostWithVariations({
   onSave?: (newValue: string) => Promise<void>
 }) {
   const [selectedVariation, setSelectedVariation] = useState<number>(-1) // -1 means original
-  
-  const displayContent = selectedVariation === -1 
-    ? content 
-    : variations?.[selectedVariation]?.post || content
-    
+
+  const displayContent =
+    selectedVariation === -1 ? content : variations?.[selectedVariation]?.post || content
+
   const hasVariations = variations && variations.length > 0
 
   const dropdown = hasVariations ? (
@@ -71,51 +70,47 @@ export function PostWithVariations({
       <DropdownMenuContent align="end" className="w-80 antialiased">
         <DropdownMenuLabel className="font-medium">Post Variations</DropdownMenuLabel>
         <DropdownMenuSeparator />
-        
-        <DropdownMenuItem 
+
+        <DropdownMenuItem
           onClick={() => setSelectedVariation(-1)}
           className="flex cursor-pointer flex-col items-start gap-1 py-3"
         >
           <div className="flex items-center gap-2">
-            <span className="font-medium text-sm">Original</span>
+            <span className="text-sm font-medium">Original</span>
             {originalVersion?.style && (
-              <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
+              <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
                 {originalVersion.style}
               </span>
             )}
           </div>
           {originalVersion?.objectives && (
-            <span className="text-xs text-muted-foreground">
-              {originalVersion.objectives[0]}
-            </span>
+            <span className="text-muted-foreground text-xs">{originalVersion.objectives[0]}</span>
           )}
         </DropdownMenuItem>
-        
+
         {variations.map((variation, index) => (
-          <DropdownMenuItem 
+          <DropdownMenuItem
             key={index}
             onClick={() => setSelectedVariation(index)}
             className="flex cursor-pointer flex-col items-start gap-1 py-3"
           >
             <div className="flex items-center gap-2">
-              <span className="font-medium text-sm">Option {index + 2}</span>
+              <span className="text-sm font-medium">Option {index + 2}</span>
               {variation.lengthType && (
-                <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
+                <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
                   {variation.lengthType}
                 </span>
               )}
               {variation.style && (
-                <span className="text-xs bg-muted px-1.5 py-0.5 rounded font-medium">
+                <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
                   {variation.style}
                 </span>
               )}
             </div>
             {variation.objectives && variation.objectives[0] && (
-              <span className="text-xs text-muted-foreground">
-                {variation.objectives[0]}
-              </span>
+              <span className="text-muted-foreground text-xs">{variation.objectives[0]}</span>
             )}
-            <span className="text-xs text-muted-foreground/70">
+            <span className="text-muted-foreground/70 text-xs">
               {variation.post.length} characters
             </span>
           </DropdownMenuItem>
@@ -133,9 +128,7 @@ export function PostWithVariations({
 
   return (
     <div className="flex flex-col gap-2">
-      {!renderDropdown && dropdown && (
-        <div className="flex justify-end">{dropdown}</div>
-      )}
+      {!renderDropdown && dropdown && <div className="flex justify-end">{dropdown}</div>}
       {onSave ? (
         <EditableText
           value={displayContent}
@@ -152,7 +145,7 @@ export function PostWithVariations({
 
 export default function FeedItemContent({
   action,
-  excludePostContent = false
+  excludePostContent = false,
 }: {
   action: InferSelectModel<typeof actionsTable>
   excludePostContent?: boolean
@@ -179,12 +172,12 @@ export default function FeedItemContent({
           </span>
         </div>
         <EditableText
-          value={action.data.content}
+          value={action.data.content.text}
           onSave={async (newValue) => {
             const { data, error } = await updateActionContent(
               action.id,
               newValue,
-              "post" // LinkedIn posts are always type "post"
+              "post", // LinkedIn posts are always type "post"
             )
             if (error || !data) {
               toast({
@@ -237,11 +230,7 @@ export default function FeedItemContent({
         <EditableText
           value={action.data.content.text}
           onSave={async (newValue) => {
-            const { data, error } = await updateActionContent(
-              action.id,
-              newValue,
-              "post"
-            )
+            const { data, error } = await updateActionContent(action.id, newValue, "post")
             if (error || !data) {
               toast({
                 title: "Error",
@@ -466,7 +455,7 @@ export default function FeedItemContent({
               const { data, error } = await updateActionContent(
                 action.id,
                 newValue,
-                action.data.type as "reply" | "quote"
+                action.data.type as "reply" | "quote",
               )
               if (error || !data) {
                 toast({

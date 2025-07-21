@@ -186,6 +186,35 @@ app.post("/validate-credentials", async (req, res) => {
   }
 })
 
+app.post("/create-post", async (req, res) => {
+  try {
+    const { agentId, context, imageIds } = req.body
+
+    if (!agentId) {
+      return res.status(400).json({ error: "Missing required fields" })
+    }
+    if (!context && !imageIds) {
+      return res.status(400).json({ error: "At least one of context or imageIds is required" })
+    }
+
+    const agent = agentManager.getAgent(agentId)
+    if (!agent) {
+      return res.status(404).json({ error: "Agent not found" })
+    }
+
+    const post = await agent.createPost(context, imageIds)
+
+    return res.status(200).json({ success: true, post })
+  } catch (error) {
+    logger.error("Failed to create post:", error)
+    return res.status(500).json({
+      success: false,
+      error: "Failed to create post",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
 // Get a specific agent status
 app.get("/status/:id", async (req, res) => {
   try {
@@ -796,15 +825,15 @@ function extractLinkedInProfileUrl(data: any): string | null {
     // BrightData sends data as an array, so check if data is an array first
     if (Array.isArray(data)) {
       for (const item of data) {
-        if (item && typeof item === 'object') {
+        if (item && typeof item === "object") {
           const possibleUrls = [
-            item?.url,           // Profile API: "url" field
-            item?.input_url,     // Profile API: "input_url" field  
-            item?.URL,           // Posts API: "URL" field (capitalized)
+            item?.url, // Profile API: "url" field
+            item?.input_url, // Profile API: "input_url" field
+            item?.URL, // Posts API: "URL" field (capitalized)
             item?.linkedin_url,
             item?.profile_url,
           ]
-          
+
           for (const url of possibleUrls) {
             if (url && typeof url === "string" && url.includes("linkedin.com")) {
               const normalizedUrl = url.replace(/\/$/, "")
@@ -841,15 +870,16 @@ function extractLinkedInProfileUrl(data: any): string | null {
     // Handle BrightData webhook format with numeric keys (e.g., { "0": { ... } })
     const dataKeys = Object.keys(data || {})
     for (const key of dataKeys) {
-      if (/^\d+$/.test(key)) { // Check if key is numeric
+      if (/^\d+$/.test(key)) {
+        // Check if key is numeric
         const item = data[key]
-        if (item && typeof item === 'object') {
+        if (item && typeof item === "object") {
           logger.info(` Checking numeric key "${key}" with fields:`, Object.keys(item))
-          
+
           const possibleItemUrls = [
-            item?.url,           // BrightData Profile API
-            item?.input_url,     // BrightData Profile API
-            item?.URL,           // BrightData Posts API (capitalized)
+            item?.url, // BrightData Profile API
+            item?.input_url, // BrightData Profile API
+            item?.URL, // BrightData Posts API (capitalized)
             item?.linkedin_url,
             item?.profile_url,
             item?.input?.url,
@@ -858,7 +888,7 @@ function extractLinkedInProfileUrl(data: any): string | null {
             item?.data?.url,
             item?.data?.input?.url,
           ]
-          
+
           for (const url of possibleItemUrls) {
             if (url && typeof url === "string" && url.includes("linkedin.com")) {
               const normalizedUrl = url.replace(/\/$/, "")
@@ -871,7 +901,7 @@ function extractLinkedInProfileUrl(data: any): string | null {
     }
 
     // Enhanced logging for debugging
-    const firstNumericKey = dataKeys.find(k => /^\d+$/.test(k))
+    const firstNumericKey = dataKeys.find((k) => /^\d+$/.test(k))
     const debugInfo = {
       dataKeys: Object.keys(data || {}),
       inputKeys: data?.input ? Object.keys(data.input) : [],
@@ -879,9 +909,13 @@ function extractLinkedInProfileUrl(data: any): string | null {
       firstNumericKeyData: firstNumericKey ? Object.keys(data[firstNumericKey] || {}) : [],
       isArray: Array.isArray(data),
       arrayLength: Array.isArray(data) ? data.length : 0,
-      sampleData: firstNumericKey ? data[firstNumericKey] : (Array.isArray(data) && data.length > 0 ? data[0] : null)
+      sampleData: firstNumericKey
+        ? data[firstNumericKey]
+        : Array.isArray(data) && data.length > 0
+          ? data[0]
+          : null,
     }
-    
+
     logger.warn(" No LinkedIn profile URL found in webhook data:", debugInfo)
     return null
   } catch (error) {

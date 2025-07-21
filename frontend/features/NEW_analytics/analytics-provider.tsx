@@ -1,6 +1,6 @@
 "use client"
 import { UserInfo } from "@/types/user"
-import { actionsTable, charactersTable, InferSelectModel } from "@squib/db"
+import { actionsTable, charactersTable, imageUploadsTable, InferSelectModel } from "@squib/db"
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
 import {
   parseSupabaseErrorPayload,
@@ -12,9 +12,13 @@ import { createClient } from "@/lib/supabase/client"
 import { toast } from "@/utils/toast"
 import { ActionInfo, AgentErrorInfo, AgentInfo } from "@/types/agent"
 
+export type ImageUpload = InferSelectModel<typeof imageUploadsTable> & {
+  signedUrl?: string
+}
+
 export type Character = InferSelectModel<typeof charactersTable>
 
-export type AgentTab = "actions" | "settings" | "errors" | "training"
+export type AgentTab = "actions" | "settings" | "errors" | "training" | "knowledge"
 
 export type AgentActionFilters = {
   actionType: ("post" | "reply" | "like" | "repost" | "quote")[]
@@ -35,7 +39,10 @@ type AnalyticsAgentInfo = AgentInfo<{
   withCredentials: true
   withLogs: true
   withCharacter: true
-}>
+}> & {
+  images: ImageUpload[]
+}
+
 type AnalyticsUserInfo = UserInfo<{
   withPreferences: true
   withCredentials: true
@@ -141,9 +148,41 @@ export default function AnalyticsProvider({
   })
   const [isErrorLoading, setIsErrorLoading] = useState(true)
   const [isLoading, setIsLoading] = useState(true)
+
   const actionFetchAbortRef = useRef<AbortController | null>(null)
   const errorFetchAbortRef = useRef<AbortController | null>(null)
   const supabase = createClient()
+
+  useEffect(() => {
+    const fetchImages = async () => {
+      // add signedUrls to images if not present
+      const needsSignedUrls = agentData.images.filter((img) => !img.signedUrl)
+      const hasSignedUrls = agentData.images.filter((img) => img.signedUrl)
+      if (needsSignedUrls.length > 0) {
+        const { data, error } = await supabase.storage.from("agent-create-files").createSignedUrls(
+          needsSignedUrls.map((img) => img.path),
+          3600,
+        ) // 1 hour
+        if (error || !data) {
+          console.error("Error fetching signed URLs:", error)
+          toast({
+            title: "Error fetching images",
+            description: "Please try again later.",
+            variant: "destructive",
+          })
+          return
+        }
+        needsSignedUrls.forEach((img, index) => {
+          img.signedUrl = data[index].signedUrl
+        })
+        setAgentData((prev) => ({
+          ...prev,
+          images: [...hasSignedUrls, ...needsSignedUrls],
+        }))
+      }
+    }
+    fetchImages()
+  }, [agentData.images.length])
 
   const handleRealtimeUpdate = useCallback((payload: RealtimePayload) => {
     setActions((prev) => {
@@ -348,7 +387,11 @@ export default function AnalyticsProvider({
         }
         const fixedData = data.actions.map((data: InferSelectModel<typeof actionsTable>) => ({
           ...data,
-          postAt: data.postAt ? (typeof data.postAt === "string" ? new Date(data.postAt) : data.postAt) : null,
+          postAt: data.postAt
+            ? typeof data.postAt === "string"
+              ? new Date(data.postAt)
+              : data.postAt
+            : null,
           createdAt: typeof data.createdAt === "string" ? new Date(data.createdAt) : data.createdAt,
           updatedAt: typeof data.updatedAt === "string" ? new Date(data.updatedAt) : data.updatedAt,
         }))
@@ -402,8 +445,6 @@ export default function AnalyticsProvider({
         if (errorFilters.endDate) {
           url.searchParams.set("endDate", errorFilters.endDate.toISOString())
         }
-        console.log("[AnalyticsProvider] fetchErrors URL:", url.toString())
-        console.log("[AnalyticsProvider] errorFilters:", errorFilters)
         if (errorData.errorCount === undefined) {
           url.searchParams.set("errorCount", "true")
         }
@@ -422,16 +463,10 @@ export default function AnalyticsProvider({
           throw new Error("Failed to fetch errors")
         }
         const { data, error } = await res.json()
-        console.log("[AnalyticsProvider] fetchErrors response:", { data, error })
+
         if (error || !data) {
           throw new Error("Failed to fetch errors")
         }
-        console.log("[AnalyticsProvider] Setting errors:", data.errors)
-        console.log("[AnalyticsProvider] Error data counts:", {
-          errorCount: data.errorCount,
-          warningCount: data.warningCount,
-          infoCount: data.infoCount
-        })
         setErrors(data.errors)
         setErrorData({
           errorCount: data.errorCount === undefined ? errorData.errorCount : data.errorCount,

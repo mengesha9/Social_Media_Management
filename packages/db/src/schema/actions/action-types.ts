@@ -40,19 +40,19 @@ export type TwitterPostContentText = {
 
 export type TwitterPostContentFile = {
   type: "file"
-  filename: string
+  filename: string[]
   text: string
 }
 
 export type TwitterPostContentImage = {
   type: "image"
-  url: string
+  url: string[]
   text: string
 }
 
 export type TwitterPostContentUrl = {
   type: "url"
-  url: string
+  url: string[]
   text: string
 }
 
@@ -123,9 +123,22 @@ export type TwitterAction = {
   client: "twitter"
 } & TwitterActionData
 
+export type LinkedInPostContentText = {
+  type: "text"
+  text: string
+}
+
+export type LinkedInPostContentImage = {
+  type: "image"
+  url: string[]
+  text: string
+}
+
+export type LinkedInPostContent = LinkedInPostContentText | LinkedInPostContentImage
+
 export type LinkedInPostData = {
   type: "post"
-  content: string
+  content: LinkedInPostContent
   url?: string
   variations?: PostVariation[]
   originalVersion?: PostVariation

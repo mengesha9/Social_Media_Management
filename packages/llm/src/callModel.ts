@@ -1,10 +1,11 @@
 import { OptionsParams } from "./index"
 import { zodToXML } from "./XMLUtils"
+import { zodResponseFormat } from "openai/helpers/zod"
 
 // for retrying incase it added the fence
 
 const defaultOptions = {
-  provider: "anthropic" as "anthropic" | "openai" | "together",
+  provider: "anthropic" as "anthropic" | "openai" | "together" | "vision",
   modelSize: "small" as "small" | "medium" | "large",
   maxTokens: 2000,
   temperature: 0.7,
@@ -17,11 +18,13 @@ const modelMap = {
     small: "claude-3-5-haiku-20241022",
     medium: "claude-3-5-sonnet-20240620",
     large: "claude-sonnet-4-20250514",
+    vision: "claude-sonnet-4-20250514",
   },
   openai: {
     small: "gpt-4o-mini",
     medium: "gpt-4o",
     large: "gpt-4o-2024-08-06",
+    vision: "gpt-4.1-mini",
   },
   together: {
     small: "together-ai/llama-3.1-8b-instruct",
@@ -87,6 +90,47 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
             : [{ role: "user", content: prompt }],
         })
         return response.choices[0].text ? response.choices[0].text : null
+
+      case "openai-vision":
+        const OpenAIVision = (await import("openai")).default
+        model = new OpenAIVision({ apiKey: options.apiKey })
+        
+        if (!options.zodSchema) {
+          console.error("[callModel] Vision provider requires zodSchema")
+          return null
+        }
+        
+        response = await model.chat.completions.create({
+          model: modelMap.openai.vision,
+          messages: [{
+              role: "user",
+              content: systemPrompt ? [
+                { type: "text", text: systemPrompt },
+                { type: "image_url", image_url: { url: prompt } }
+              ] : [
+                { type: "image_url", image_url: { url: prompt } },
+              ]
+          }],
+          response_format: zodResponseFormat(options.zodSchema, "imageSummary"),
+          
+        })
+        return response.choices[0].message.content
+          ? response.choices[0].message.content
+          : null
+
+      case "anthropic-vision":
+        const AnthropicVision = (await import("@anthropic-ai/sdk")).default
+        model = new AnthropicVision({ apiKey: options.apiKey })
+        response = await model.messages.create({
+          model: modelMap.anthropic.vision,
+          system: systemPrompt ? systemPrompt : undefined,
+          messages: [{ role: "user", content: prompt }],
+          max_tokens: options.maxTokens,
+          temperature: options.temperature,
+        })
+        return response.content[0].type === "text"
+          ? response.content[0].text
+          : null
       default:
         console.error("[callModel] Invalid provider")
         return null

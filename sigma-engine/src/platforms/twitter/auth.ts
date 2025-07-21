@@ -77,7 +77,7 @@ export class TwitterAuthClient {
   /**
    * Create fetch with proxy support
    */
-  private createProxiedFetch(): typeof undiciFetch {
+  createProxiedFetch(): typeof undiciFetch {
     const proxyConfig = this.proxyConfig
     if (!proxyConfig.enabled || !proxyConfig.proxyUrl || !proxyConfig.ca) {
       return undiciFetch

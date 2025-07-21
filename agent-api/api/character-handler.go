@@ -52,6 +52,85 @@ func (h *CharacterHandler) CreateCharacter(w http.ResponseWriter, r *http.Reques
 	w.Write(responseBody)
 }
 
+func (h *CharacterHandler) GeneratePosts(w http.ResponseWriter, r *http.Request) {
+	// get user id from auth
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Failed to get user ID from auth", http.StatusUnauthorized)
+		return
+	}
+
+	posts, err := h.characterService.GeneratePosts(user.ID)
+	if err != nil {
+		fmt.Println("Failed to generate posts: ", err)
+		http.Error(w, "Failed to generate posts", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write(posts)
+}
+
+func (h *CharacterHandler) GenerateImageSummary(w http.ResponseWriter, r *http.Request) {
+	// get user id from auth
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Failed to get user ID from auth", http.StatusUnauthorized)
+		return
+	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	var requestBody struct {
+		UserId         string   `json:"userId"`
+		UploadedImages []string `json:"uploadedImages"`
+	}
+
+	err = json.Unmarshal(body, &requestBody)
+	if err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	if requestBody.UserId != user.ID {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	err = h.characterService.GenerateImageSummary(user.ID, requestBody.UploadedImages)
+	if err != nil {
+		fmt.Println("Failed to generate image summary: ", err)
+		http.Error(w, "Failed to generate image summary", http.StatusInternalServerError)
+		return
+	}
+
+	fmt.Println("Generated image summary successfully")
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Image summary generated successfully"))
+}
+
+func (h *CharacterHandler) GenerateReplies(w http.ResponseWriter, r *http.Request) {
+	// get user id from auth
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Failed to get user ID from auth", http.StatusUnauthorized)
+		return
+	}
+
+	replies, err := h.characterService.GenerateReplies(user.ID)
+	if err != nil {
+		http.Error(w, "Failed to generate replies", http.StatusInternalServerError)
+		return
+	}
+
+	w.WriteHeader(http.StatusOK)
+	w.Write(replies)
+}
+
 func (h *CharacterHandler) GenerateMBTI(w http.ResponseWriter, r *http.Request) {
 	fmt.Printf("[GO_HANDLER] === MBTI Handler Started ===\n")
 	fmt.Printf("[GO_HANDLER] Request method: %s\n", r.Method)

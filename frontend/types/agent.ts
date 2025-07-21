@@ -9,6 +9,7 @@ import {
   agentUserLogsTable,
   charactersTable,
   credentialsTable,
+  imageUploadsTable,
   InferSelectModel,
 } from "@squib/db"
 
@@ -23,6 +24,7 @@ export interface AgentInfoParams {
   withLogs?: boolean
   withIsDraft?: boolean
   withCharacter?: boolean
+  withImages?: boolean
 }
 
 export type AgentInfo<T extends AgentInfoParams = {}> = BaseAgentInfo &
@@ -37,7 +39,8 @@ export type AgentInfo<T extends AgentInfoParams = {}> = BaseAgentInfo &
   (T extends { withIsDraft: true } ? { isDraft: boolean } : {}) &
   (T extends { withCharacter: true }
     ? { character: InferSelectModel<typeof charactersTable> | null }
-    : {})
+    : {}) &
+  (T extends { withImages: true } ? { images: InferSelectModel<typeof imageUploadsTable>[] } : {})
 
 export type ActionInfo = InferSelectModel<typeof actionsTable>
 

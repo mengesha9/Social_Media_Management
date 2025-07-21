@@ -137,6 +137,7 @@ export const {
   agentCoordinationTable,
   agentUserLogsTable,
   webhookEventsTable,
+  imageUploadsTable,
 } = schema
 
 export type {
@@ -161,6 +162,8 @@ export type {
 
 export type * from "./schema/actions/action-types"
 export type * from "./schema/sigma/sigma-types"
+
+export type { ImageSummary } from "./schema/images/images-schema"
 
 export type { AnalyticsCardViewOptions } from "./schema/user/user-schema"
 

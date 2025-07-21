@@ -575,3 +575,37 @@ func (h *ElizaHandler) StartLinkedInScraping(w http.ResponseWriter, r *http.Requ
 	w.Header().Set("Content-Type", "application/json")
 	w.Write(response)
 }
+
+func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	var requestData struct {
+		AgentId  string   `json:"agentId"`
+		Context  string   `json:"text"`
+		ImageIds []string `json:"imageIds"`
+	}
+
+	if len(body) > 0 {
+		err = json.Unmarshal(body, &requestData)
+		if err != nil {
+			fmt.Println("Failed to unmarshal request body", err)
+			http.Error(w, "Failed to unmarshal request body", http.StatusBadRequest)
+			return
+		}
+	}
+
+	response, err := h.elizaService.CreatePost(requestData.AgentId, requestData.Context, requestData.ImageIds)
+	if err != nil {
+		fmt.Println("Failed to create post: ", err)
+		http.Error(w, "Failed to create post", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}

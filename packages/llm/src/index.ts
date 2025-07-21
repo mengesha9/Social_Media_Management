@@ -17,7 +17,7 @@ if (showAllErrors) {
 }
 
 export type OptionsParams = {
-  provider?: "together" | "anthropic" | "openai"
+  provider?: "together" | "anthropic" | "openai" | "openai-vision" | "anthropic-vision"
   modelSize?: "small" | "medium" | "large"
   maxTokens?: number
   temperature?: number
@@ -67,7 +67,7 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
       continue
     }
     try {
-      if (optionsParams.zodSchema) {
+      if (optionsParams.zodSchema && optionsParams.provider !== "openai-vision" && optionsParams.provider !== "anthropic-vision") {
         // just incase
         const fencesRemoved = stripJsonMarkdown(response)
         const xmlTagRemoved = stripXMLHeaderTag(fencesRemoved)

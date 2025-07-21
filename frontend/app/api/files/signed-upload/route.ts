@@ -28,6 +28,7 @@ export async function POST(req: NextRequest) {
 
     const filesInput = z.array(fileMetaSchema).safeParse(files)
     if (!filesInput.success) {
+      console.error("Invalid files input:", filesInput.error)
       return NextResponse.json({ error: "Invalid input" }, { status: 400 })
     }
 

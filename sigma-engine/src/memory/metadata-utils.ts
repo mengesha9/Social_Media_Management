@@ -96,6 +96,11 @@ export function createTwitterPostMetadata(params: {
   }
   tweetId?: string
   tweetUrl?: string
+  imageIds?: string[]
+  imageData?: Array<{
+    imageId: string
+    summary: any
+  }>
 }): TwitterActionMetadata {
   const baseMetadata = createBaseActionMetadata({
     platform: "twitter",
@@ -129,9 +134,12 @@ export function createTwitterPostMetadata(params: {
     finalLength: params.post.length,
     variations: params.variations,
     originalVersion: params.originalVersion,
+    imageIds: params.imageIds,
+    imageData: params.imageData,
     platformSpecific: {
       postContent: params.post,
       generatedAt: new Date().toISOString(),
+      hasImages: (params.imageIds?.length ?? 0) > 0,
     },
   }
 }

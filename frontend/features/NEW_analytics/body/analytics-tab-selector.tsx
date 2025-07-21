@@ -10,20 +10,21 @@ import {
   LogsIcon,
   SettingsIcon,
   MenuIcon,
+  BookOpenIcon,
 } from "lucide-react"
 import AgentSettings from "./settings/agent-settings"
 import AgentTimeline from "./timeline/agent-timeline"
 import AnalyticsErrors from "./errors/analytics-errors"
-// import AgentBrigs from "./brigs/brigs"
+import AgentKnowledge from "./knowledge/agent-knowledge"
 import AgentTraining from "./training/agent-training"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import { 
-  Drawer, 
-  DrawerContent, 
+import {
+  Drawer,
+  DrawerContent,
   DrawerTrigger,
   DrawerHeader,
   DrawerTitle,
-  DrawerDescription
+  DrawerDescription,
 } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
 import AnimatedHamburger from "@/components/custom/animated-hamburger"
@@ -77,6 +78,12 @@ export default function AnalyticsTabSelector() {
             Actions
           </span>
         </Tabs.Trigger>
+        <Tabs.Trigger value="knowledge" asChild>
+          <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
+            <BookOpenIcon className="size-5" />
+            Knowledge
+          </span>
+        </Tabs.Trigger>
         <Tabs.Trigger value="training" asChild>
           <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
             <BrainIcon className="size-5" />
@@ -105,6 +112,9 @@ export default function AnalyticsTabSelector() {
       <MobileTabSelector />
       <Tabs.Content value="actions">
         <AgentTimeline />
+      </Tabs.Content>
+      <Tabs.Content value="knowledge">
+        <AgentKnowledge />
       </Tabs.Content>
       <Tabs.Content value="training">
         <AgentTraining />
@@ -191,11 +201,7 @@ const MobileTabSelector = () => {
                 <div className="transition-all duration-200">
                   <StartStopButton agent={agentData} />
                 </div>
-                <Button
-                  variant="outline"
-                  size="icon"
-                  className="transition-all duration-200"
-                >
+                <Button variant="outline" size="icon" className="transition-all duration-200">
                   <AnimatedHamburger isOpen={isDrawerOpen} className="size-4" />
                 </Button>
               </>
@@ -204,7 +210,7 @@ const MobileTabSelector = () => {
                 <span className="text-foreground text-sm font-medium">
                   {tabMap[activeTab as keyof typeof tabMap]}
                 </span>
-                <MenuIcon className="size-4 text-muted-foreground" />
+                <MenuIcon className="text-muted-foreground size-4" />
               </div>
             )}
           </div>

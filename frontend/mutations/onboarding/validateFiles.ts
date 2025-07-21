@@ -2,6 +2,7 @@
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createClient } from "@/lib/supabase/server"
+import { ACCEPTED_IMAGE_TYPES, MAX_SINGLE_FILE_SIZE } from "@/schemas/create/upload-schema"
 import {
   ACCEPTED_FILE_TYPES,
   MAX_FILE_COUNT,
@@ -26,12 +27,31 @@ const fileInfoSchema = z
   )
   .max(MAX_FILE_COUNT, `Maximum ${MAX_FILE_COUNT} files allowed`)
 
+const imageSchema = z.array(
+  z.object({
+    name: z.string(),
+    size: z
+      .number()
+      .max(
+        MAX_SINGLE_FILE_SIZE,
+        `File size must be less than ${MAX_SINGLE_FILE_SIZE / (1024 * 1024)}MB`,
+      ),
+    type: z
+      .string()
+      .refine(
+        (type) => ACCEPTED_IMAGE_TYPES.includes(type),
+        `File type not accepted. Accepted types: ${ACCEPTED_IMAGE_TYPES.join(", ")}`,
+      ),
+  }),
+)
+
 export default async function validateFiles(
   fileInfo: {
     name: string
     size: number
     type: string
   }[],
+  bucket: "onboarding-research-files" | "agent-create-files" = "onboarding-research-files",
 ) {
   try {
     const { data: user, error } = await getUserInfo()
@@ -42,19 +62,43 @@ export default async function validateFiles(
       }
     }
 
-    const validatedFiles = fileInfoSchema.safeParse(fileInfo)
-    if (!validatedFiles.success) {
+    let validatedFiles
+    // so messy but tryna get this done w/out breaking onboarding
+    if (bucket === "agent-create-files") {
+      validatedFiles = imageSchema.safeParse(fileInfo)
+      if (!validatedFiles.success) {
+        console.error("Error validating files:", validatedFiles.error)
+        return {
+          data: [],
+          error: validatedFiles.error.issues.map((issue) => {
+            return {
+              name: issue.path[0] || "Unknown",
+              error: issue.message,
+            }
+          }),
+        }
+      }
+    } else if (bucket === "onboarding-research-files") {
+      validatedFiles = fileInfoSchema.safeParse(fileInfo)
+      if (!validatedFiles.success) {
+        console.error("Error validating files:", validatedFiles.error)
+        return {
+          data: [],
+          error: validatedFiles.error.issues.map((issue) => {
+            return {
+              name: issue.path[0] || "Unknown",
+              error: issue.message,
+            }
+          }),
+        }
+      }
+    } else {
       return {
         data: [],
-        // @ts-expect-error - error.path is not typed
-        error: validatedFiles.error.errors.map((error) => {
-          return {
-            name: error.path[0] || "Unknown",
-            error: error.message,
-          }
-        }),
+        error: ["Invalid bucket"],
       }
     }
+
     const supabase = await createClient()
     const signedUrls = []
     const signedUrlsErrors = []
@@ -72,7 +116,7 @@ export default async function validateFiles(
       const baseName = fileSplit[0]
       const fileName = `${user.id}/${baseName}-${Date.now()}.${extension}`
       const { data: signedUrlData, error: signedUrlError } = await supabase.storage
-        .from("onboarding-research-files")
+        .from(bucket)
         .createSignedUploadUrl(fileName, {
           upsert: false,
         })
