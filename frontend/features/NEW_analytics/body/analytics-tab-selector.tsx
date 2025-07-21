@@ -30,6 +30,8 @@ import { Button } from "@/components/ui/button"
 import AnimatedHamburger from "@/components/custom/animated-hamburger"
 import StartStopButton from "@/features/agent/start-stop-button"
 import MobileStatusBadge from "@/features/agent/agent-card/mobile-status-badge"
+import StatusBadge from "@/features/agent/agent-card/status-badge"
+import { Separator } from "@/components/ui/separator"
 
 export default function AnalyticsTabSelector() {
   const { activeTab, setActiveTab, errorData } = useAgentAnalytics()
@@ -134,6 +136,7 @@ const tabMap = {
   settings: "Settings",
   errors: "Logs",
   training: "Evolution",
+  knowledge: "Knowledge",
 }
 
 const MobileTabSelector = () => {
@@ -181,27 +184,27 @@ const MobileTabSelector = () => {
         >
           <div className="flex items-center gap-1">
             <div
-              className={`mr-1 transition-all duration-150 ${isExpanded ? "opacity-100 delay-25" : "translate-y-1.25 opacity-0"}`}
+              className={`mr-1 transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100 delay-25"}`}
             >
               <MobileStatusBadge status={status} />
             </div>
             <span
-              className={`text-muted-foreground text-sm transition-all duration-150 ${isExpanded ? "opacity-100 delay-50" : "translate-y-1.25 opacity-0"}`}
+              className={`text-muted-foreground text-sm transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100 delay-50"}`}
             >
               {agentData?.name || "Agent"}
             </span>
             <ChevronRightIcon
-              className={`size-3 transition-all duration-150 ${isExpanded ? "opacity-100 delay-75" : "translate-y-1.25 opacity-0"}`}
+              className={`size-3 transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100 delay-75"}`}
             />
             <span
-              className={`text-foreground text-sm font-medium transition-all duration-150 ${isExpanded ? "opacity-100 delay-100" : "translate-y-1.25 opacity-0"}`}
+              className={`text-foreground text-sm font-medium transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100 delay-100"}`}
             >
               {tabMap[activeTab as keyof typeof tabMap]}
             </span>
           </div>
           <div className="flex items-center gap-2">
             <div
-              className={`transition-all duration-150 ${isExpanded ? "opacity-100" : "translate-y-1.25 opacity-0"}`}
+              className={`transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100"}`}
             >
               <StartStopButton agent={agentData} />
             </div>
@@ -214,11 +217,26 @@ const MobileTabSelector = () => {
       </DrawerTrigger>
       <DrawerContent>
         <DrawerHeader>
-          <DrawerTitle>Manage Agent</DrawerTitle>
+          <span
+            className="animate-pop-up-in flex items-center justify-between gap-2"
+            style={{ animationDelay: "0.06s" }}
+          >
+            <div className="flex flex-col gap-1">
+              <DrawerTitle className="text-2xl font-medium">
+                {agentData?.name || "Agent"}
+              </DrawerTitle>
+              <StatusBadge status={status} />
+            </div>
+
+            <StartStopButton agent={agentData} />
+          </span>
           <DrawerDescription className="sr-only">
             Select a tab to navigate to different sections of the agent management panel
           </DrawerDescription>
         </DrawerHeader>
+        <div className="animate-pop-up-in px-4" style={{ animationDelay: "0.09s" }}>
+          <Separator />
+        </div>
         <div className="flex flex-col p-4">
           <button
             onClick={() => {
@@ -231,11 +249,28 @@ const MobileTabSelector = () => {
                 : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             }`}
             style={{
-              animationDelay: "0.15s",
+              animationDelay: "0.12s",
             }}
           >
             <ListIcon className="size-5" />
             <span className="font-medium">Actions</span>
+          </button>
+          <button
+            onClick={() => {
+              setActiveTab("knowledge")
+              setIsDrawerOpen(false)
+            }}
+            className={`animate-pop-up-in flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
+              activeTab === "knowledge"
+                ? "bg-muted text-foreground"
+                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            }`}
+            style={{
+              animationDelay: "0.15s",
+            }}
+          >
+            <ListIcon className="size-5" />
+            <span className="font-medium">Knowledge</span>
           </button>
           <button
             onClick={() => {
@@ -295,6 +330,10 @@ const MobileTabSelector = () => {
             ) : null}
           </button>
         </div>
+        <div className="animate-pop-up-in mt-12 px-4" style={{ animationDelay: "0.27s" }}>
+          <Separator />
+        </div>
+        <div className="animate-pop-up-in p-4" style={{ animationDelay: "0.3s" }}></div>
       </DrawerContent>
     </Drawer>
   )
