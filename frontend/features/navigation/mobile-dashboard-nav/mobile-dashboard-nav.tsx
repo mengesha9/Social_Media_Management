@@ -28,19 +28,14 @@ import React, { useEffect, useRef, useState } from "react"
 import DarkModeToggle from "../dark-mode-toggle"
 import MobileAgentDropdown from "../right-side-menu/mobile-agent-dropdown"
 import HoverArrow from "@/components/custom/hover-arrow"
+import HelpSupportPopup from "./help-support-mobile-popup"
 
 // !! make sure to update this if you change the height of the main nav
 const ANALYTICS_HEADER_HEIGHT_PX = 55
 
-export default function MobileDashboardNav({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function MobileDashboardNav({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  const [bottomStickyBoundary, setBottomStickyBoundary] = useState<
-    number | null
-  >(null)
+  const [bottomStickyBoundary, setBottomStickyBoundary] = useState<number | null>(null)
   const [isOpen, setIsOpen] = useState(false)
 
   useEffect(() => {
@@ -79,16 +74,11 @@ export default function MobileDashboardNav({
           <SquibIcon className="w-22" isOpen={false} />
         </Link>
 
-        <DrawerTrigger
-          className={`border-border rounded-md border p-2 shadow-sm`}
-        >
-          <AnimatedHamburger
-            isOpen={isOpen}
-            className="text-foreground-secondary !h-5 !w-5"
-          />
+        <DrawerTrigger className={`border-border rounded-md border p-2 shadow-sm`}>
+          <AnimatedHamburger isOpen={isOpen} className="text-foreground-secondary !h-5 !w-5" />
         </DrawerTrigger>
       </nav>
-      <DrawerContent className="h-full max-h-[75vh] flex flex-col">
+      <DrawerContent className="flex h-full max-h-[75vh] flex-col">
         <DrawerHeader className="flex flex-col items-stretch gap-4 pb-0">
           <div
             style={{
@@ -119,11 +109,7 @@ export default function MobileDashboardNav({
   )
 }
 
-const MobileDrawerLinks = ({
-  setIsOpen,
-}: {
-  setIsOpen: (isOpen: boolean) => void
-}) => {
+const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void }) => {
   const pathname = usePathname()
   const splitPath = pathname?.split("/")[2]
   let tab: string
@@ -135,7 +121,7 @@ const MobileDrawerLinks = ({
   const settingsRef = useRef<HTMLDivElement>(null)
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 pt-4">
       <Link
         href="/dashboard/overview"
         onClick={() => setIsOpen(false)}
@@ -217,41 +203,12 @@ const MobileDrawerLinks = ({
           animationDelay: "0.3s",
         }}
       />
-      <div
-        className="animate-pop-up-in relative overflow-hidden rounded-lg bg-gradient-to-br from-purple-600/20 via-purple-500/30 to-purple-600/20 p-4 mt-2"
-        style={{
-          animationDelay: "0.33s",
-        }}
-      >
-        <div className="relative z-10 flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <h3 className="text-sm font-semibold text-foreground">
-              Join our Discord
-            </h3>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Connect with founders, marketers, and early adopters shaping the future of AI agents
-            </p>
-          </div>
-          <Link
-            href="https://discord.gg/squib"
-            target="_blank"
-            onClick={() => setIsOpen(false)}
-            className="group flex items-center justify-center gap-2 w-full rounded-full bg-purple-600 hover:bg-purple-700 px-4 py-2 text-xs font-medium text-white transition-colors"
-          >
-            Join Discord
-            <HoverArrow className="text-white" />
-          </Link>
-        </div>
-      </div>
     </div>
   )
 }
 
-const MobileDrawerBottomLinks = ({
-  setIsOpen,
-}: {
-  setIsOpen: (isOpen: boolean) => void
-}) => {
+const MobileDrawerBottomLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void }) => {
+  const [helpDrawerOpen, setHelpDrawerOpen] = React.useState(false)
   return (
     <div className="flex flex-col gap-2">
       <Link
@@ -265,17 +222,19 @@ const MobileDrawerBottomLinks = ({
         <BookIcon className="h-5 w-5 flex-shrink-0" />
         Docs
       </Link>
-      <Link
-        href="/help"
-        onClick={() => setIsOpen(false)}
-        className={`animate-pop-up-in flex items-center gap-2 rounded-md border border-transparent px-3 py-2 transition-all`}
-        style={{
-          animationDelay: "0.39s",
-        }}
-      >
-        <HelpCircle className="h-5 w-5 flex-shrink-0" />
-        Help & Support
-      </Link>
+      <HelpSupportPopup open={helpDrawerOpen} onOpenChange={setHelpDrawerOpen}>
+        <button
+          type="button"
+          className={`animate-pop-up-in flex w-full items-center gap-2 rounded-md border border-transparent px-3 py-2 text-left transition-all`}
+          style={{
+            animationDelay: "0.39s",
+          }}
+          onClick={() => setHelpDrawerOpen(true)}
+        >
+          <HelpCircle className="h-5 w-5 flex-shrink-0" />
+          Help & Support
+        </button>
+      </HelpSupportPopup>
     </div>
   )
 }
