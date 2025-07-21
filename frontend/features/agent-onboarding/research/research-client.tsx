@@ -6,10 +6,8 @@ import SquibIcon from "@/components/interface/squib-icon"
 import { UserInfoWithOnboarding } from "@/types/user"
 import HoverArrow from "@/components/custom/hover-arrow"
 import ResearchFormMenu from "./research-form-menu"
-import SignoutButton from "@/components/custom/sign-out-button"
 import ResearchContent from "./research-content"
 import ResearchFormProgress from "./research-form-progress"
-import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
 import AnimatedHamburger from "@/components/custom/animated-hamburger"
 import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
@@ -48,10 +46,6 @@ export default function ResearchClient({
 
       <div className="flex flex-col gap-2">
         <ResearchFormProgress />
-        <div className="flex gap-2">
-          <SignoutButton className="flex-grow" />
-          <DarkModeToggle />
-        </div>
       </div>
     </div>
   )
@@ -84,7 +78,7 @@ export default function ResearchClient({
           </Drawer>
         </div>
 
-        <div className="bg-background mt-12 flex-grow rounded-lg border px-4 py-3 lg:mt-0 lg:px-6 lg:py-5">
+        <div className="bg-background mt-24 flex-grow rounded-lg border px-4 py-3 lg:mt-12 lg:px-6 lg:py-5">
           <ResearchContent />
         </div>
       </div>

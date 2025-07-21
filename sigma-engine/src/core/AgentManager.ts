@@ -5,6 +5,7 @@ import getAgentById from "../utils/getAgentById"
 import { FullAgent } from "../types/agent"
 import { CONFIG } from "../config"
 import { TemporalLearningService } from "../memory/TemporalLearningService"
+import { CreationClient } from "../creation/client"
 
 export interface AgentStatus {
   id: string
@@ -32,6 +33,7 @@ interface AgentRetryInfo {
 export class AgentManager {
   private agents: Map<string, SigmaRuntime> = new Map()
   private agentRetries: Map<string, AgentRetryInfo> = new Map()
+  private creationClients: Map<string, CreationClient> = new Map()
   private temporalLearningService: TemporalLearningService
   private nonRetryableErrors: string[] = [
     "account_blocked",
@@ -670,5 +672,28 @@ export class AgentManager {
    */
   getTemporalLearningService(): TemporalLearningService {
     return this.temporalLearningService
+  }
+
+  /**
+   * Store a CreationClient for an onboarding process
+   */
+  setCreationClient(onboardingId: string, client: CreationClient): void {
+    this.creationClients.set(onboardingId, client)
+    logger.info(`Stored CreationClient for onboarding ${onboardingId}`)
+  }
+
+  /**
+   * Get a CreationClient by onboarding ID
+   */
+  getCreationClient(onboardingId: string): CreationClient | undefined {
+    return this.creationClients.get(onboardingId)
+  }
+
+  /**
+   * Remove a CreationClient when no longer needed
+   */
+  removeCreationClient(onboardingId: string): void {
+    this.creationClients.delete(onboardingId)
+    logger.info(`Removed CreationClient for onboarding ${onboardingId}`)
   }
 }

@@ -13,7 +13,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
           <MobileUserItem />
         </MobileDashboardNav>
       </div>
-      <main className="flex-grow p-2 md:pr-4">{children}</main>
+      <main className="flex-grow p-2 md:pr-4 mt-2">{children}</main>
     </div>
   )
 }

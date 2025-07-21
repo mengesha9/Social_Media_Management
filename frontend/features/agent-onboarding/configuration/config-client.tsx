@@ -31,11 +31,6 @@ export default function ConfigClient({ user }: { user: UserInfoWithOnboarding })
 
         <ConfigMenu setIsDrawerOpen={setIsDrawerOpen} />
       </div>
-
-      <div className="flex gap-2">
-        <SignoutButton className="flex-grow" />
-        <DarkModeToggle />
-      </div>
     </div>
   )
   return (

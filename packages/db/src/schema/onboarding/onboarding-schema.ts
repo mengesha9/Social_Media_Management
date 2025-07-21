@@ -52,60 +52,53 @@ export const platformEnum = pgEnum("platform", ["twitter", "linkedin"])
 
 // ? TYPES FOR TWITTER GENERATION STEP DATA for cool ts stuff (i love drizzle so much for this)
 
-export type ScrapingStepData = {
+// example of progressData
+// const example = [
+//   {
+//     label: "Gather X data",
+//     name: "twitterScrape",
+//     data: [
+//       {
+//         label: "@elonmusk",
+//         name: "elonmusk",
+//         progress: 1,
+//       },
+//       {
+//         label: "@jackdoesntexist",
+//         name: "jackdoesntexist",
+//         progress: 1,
+//         error: "Account not found",
+//       },
+//       {
+//         label: "@jack",
+//         name: "jack",
+//         progress: 0.5,
+//       },
+//     ],
+//   },
+//   {
+//     label: "Gather LinkedIn data",
+//     name: "linkedinScrape",
+//     data: [
+//       {
+//         label: "https://www.linkedin.com/in/elonmusk/",
+//         name: "elonmusk",
+//         progress: 0.75,
+//       },
+//     ],
+//   },
+// ]
+
+export type ProgressData = {
+  label: string
   name: string
-  error: string | null | string[]
-  progress: number
-}
-
-// Discriminated union type for generation step data
-export type GenerationStepData = {
-  scrapingTwitter: {
-    data: ScrapingStepData[]
-    totalProgress: number
-    isSkipping: boolean
-  }
-  scrapingWebsite: {
-    data: ScrapingStepData[]
-    totalProgress: number
-    isSkipping: boolean
-  }
-  scrapingLinkedIn: {
-    data: ScrapingStepData[] // has 2 items
-    totalProgress: number
-    isSkipping: boolean
-  }
-  parseFiles: {
-    data: ScrapingStepData[]
-    totalProgress: number
-    isSkipping: boolean
-  }
-  generation: {
-    data: ScrapingStepData[] // has 4 items
-    totalProgress: number
-    isSkipping: boolean
-  }
-  fineTuning: {
-    data: ScrapingStepData[] // has 5 items
-    totalProgress: number
-    isSkipping: boolean
-  }
-}
-
-export type RefinementProgressObject = {
-  postsFeedback: {
-    totalProgress: number
-    errors: string[]
-  }
-  repliesFeedback: {
-    totalProgress: number
-    errors: string[]
-  }
-  optimization: {
-    totalProgress: number
-    errors: string[]
-  }
-}
+  data: {
+    label: string
+    name: string
+    progress: number // between 0 and 1
+    error?: string
+  }[]
+}[]
 
 // ? END OF TYPES FOR TWITTER GENERATION STEP DATA
 
@@ -202,9 +195,9 @@ export const onboardingTable = pgTable("onboarding", {
   }),
   generationStatus: generationStatusEnum("generation_status").notNull().default("pending"),
   generationStepData: jsonb("generation_step_data")
-    .$type<GenerationStepData | RefinementProgressObject>()
+    .$type<ProgressData>()
     .notNull()
-    .default({} as GenerationStepData),
+    .default([]),
   generationStartedAt: timestamp("generation_started_at"),
   generationCompletedAt: timestamp("generation_completed_at"),
   refinementCount: integer("refinement_count").notNull().default(0),

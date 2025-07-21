@@ -16,14 +16,13 @@ import {
   CreditCardIcon,
   GlobeIcon,
   LayoutGridIcon,
-  LockIcon,
   SettingsIcon,
-  MessageSquare,
   HelpCircle,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useEffect, useRef, startTransition } from "react"
+import { useEffect, useRef } from "react"
+import HelpSupportPopup from "./help-support-popup"
 
 export default function DashboardNavLinks() {
   const pathname = usePathname()
@@ -69,7 +68,7 @@ export default function DashboardNavLinks() {
   }, [])
 
   return (
-    <div className="flex flex-col justify-between flex-1 mt-3 lg:mt-4">
+    <div className="mt-3 flex flex-1 flex-col justify-between lg:mt-4">
       <div className="relative z-10 flex flex-col gap-0" ref={containerRef}>
         <div
           ref={selectorRef}
@@ -137,13 +136,6 @@ export default function DashboardNavLinks() {
                     overrideActive
                   />
                   <DashboardNavLink
-                    href="/dashboard/settings/security"
-                    icon={<LockIcon className="h-5 w-5" />}
-                    label="Security"
-                    pathname={pathname}
-                    overrideActive
-                  />
-                  <DashboardNavLink
                     href="/dashboard/settings/platforms"
                     icon={<GlobeIcon className="h-5 w-5" />}
                     label="Platforms"
@@ -158,39 +150,20 @@ export default function DashboardNavLinks() {
         <Separator className="my-2" />
       </div>
       <div className="flex flex-col gap-1">
-        <div className="relative overflow-hidden rounded-lg bg-gradient-to-br from-purple-600/20 via-purple-500/30 to-purple-600/20 p-4">
-          <div className="relative z-10 flex flex-col gap-3">
-            <div className="flex flex-col gap-1.5">
-              <h3 className="text-sm font-semibold text-foreground">
-                Join our Discord
-              </h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Connect with founders, marketers, and early adopters shaping the future of AI agents
-              </p>
-            </div>
-            <Link
-              href="https://discord.gg/squib"
-              target="_blank"
-              className="group flex items-center justify-center gap-2 w-full rounded-full bg-purple-600 hover:bg-purple-700 px-4 py-2 text-xs font-medium text-white transition-colors"
-            >
-              Join Discord
-              <HoverArrow className="text-white" />
-            </Link>
-          </div>
-        </div>
         <Separator className="my-2" />
-        <DashboardNavLink
-          href="/docs"
-          icon={<BookIcon />}
-          label="Docs"
-          pathname={pathname}
-        />
-        <DashboardNavLink
-          href="/help"
-          icon={<HelpCircle />}
-          label="Help & Support"
-          pathname={pathname}
-        />
+        <DashboardNavLink href="/docs" icon={<BookIcon />} label="Docs" pathname={pathname} />
+        <HelpSupportPopup>
+          <div className="group hover:bg-muted z-10 flex cursor-pointer items-center gap-2 rounded-lg border border-transparent p-1 transition-colors duration-75 select-none">
+            <div className="text-muted-foreground group-hover:text-foreground flex items-center justify-center rounded-md border border-transparent p-2 transition-colors duration-75">
+              <HelpCircle />
+            </div>
+            <div className="flex w-full items-center justify-between pr-2">
+              <span className="text-muted-foreground group-hover:text-foreground font-medium">
+                Help & Support
+              </span>
+            </div>
+          </div>
+        </HelpSupportPopup>
       </div>
     </div>
   )

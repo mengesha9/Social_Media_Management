@@ -1,4 +1,4 @@
-interface DocsLayoutProps {
+type DocsLayoutProps = {
   children: React.ReactNode
 }
 

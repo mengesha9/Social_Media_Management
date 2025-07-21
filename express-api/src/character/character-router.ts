@@ -1,69 +1,11 @@
 import { Router } from "express"
-import getUserInfo from "../utils/getUserInfo"
-import { db, eq, onboardingTable, imageUploadsTable, agentsTable, inArray } from "@squib/db"
-import createClient from "../utils/createClient"
-import generateCharacterFile from "./NEW_generation/generateCharacterFile"
+import { db, eq, imageUploadsTable, agentsTable, inArray } from "@squib/db"
+
 import generateImageSummary from "./NEW_generation/posts/generateImageSummary"
 import generateMBTI from "./brigs/generateMBTI"
-import applyOverallFeedback from "./feedback/applyOverallFeedback"
 import logger from "@squib/logger"
-import { agentFeedbackTable } from "@squib/db"
 
 const router = Router()
-
-router.post("/create", async (req, res) => {
-  const { userId, agentId, formValues } = req.body // values have already been validated by the frontend server
-  if (!userId || !formValues || !agentId) {
-    return res.status(400).json({ error: "Missing userId or formValues or agentId" })
-  }
-
-  const [userResult, agent] = await Promise.all([
-    getUserInfo(userId, { withOnboarding: true, agentId }),
-    db.query.agentsTable.findFirst({
-      where: eq(agentsTable.id, agentId),
-    }),
-  ])
-  const { data: user, error: userError } = userResult
-
-  if (userError || !user) {
-    console.error(`[Character Creation] Error getting user: ${userError ? userError : userId}`)
-    return res.status(404).json({ error: "User not found" })
-  }
-  if (!agent) {
-    return res.status(404).json({ error: "Agent not found" })
-  }
-
-  // Always create a new onboarding record for each agent
-  const [newOnboarding] = await db
-    .insert(onboardingTable)
-    .values({
-      ...formValues,
-      userId: user.id,
-      platform: agent.client,
-      agentId: agentId,
-    })
-    .returning()
-
-  const supabase = createClient()
-
-  const { data, error } = await supabase.auth.admin.getUserById(user.id)
-
-  if (!data.user || error) {
-    console.error("Failed to update user, no user returned or error", error)
-    return { data: null, error: "User not found" }
-  }
-
-  if (parseInt(data.user.user_metadata.pending_access) !== 4) {
-    // only if they are a new user, then they are in onboarding flow
-    await supabase.auth.admin.updateUserById(user.id, {
-      user_metadata: { pending_access: 2 },
-    })
-  }
-
-  generateCharacterFile({ ...user, onboarding: newOnboarding }, agentId)
-
-  return res.status(200).json({ message: "Character generation started" })
-})
 
 router.post("/generate-image-summary", async (req, res) => {
   // values have already been validated by the frontend server
@@ -141,18 +83,6 @@ router.post("/generate-mbti", async (req, res) => {
   } catch (error) {
     return res.status(500).json({ error: "Internal server error" })
   }
-})
-
-router.post("/submit-overall-feedback", async (req, res) => {
-  const { userId, feedback, agentId } = req.body
-  if (!userId || !feedback || !agentId) {
-    return res.status(400).json({ error: "Missing userId, feedback, or agentId" })
-  }
-
-  // TODO implement here
-  applyOverallFeedback(userId, feedback, agentId)
-
-  return res.status(200).json({ message: "Overall feedback submitted" })
 })
 
 router.post("/validate-ownership", async (req, res) => {

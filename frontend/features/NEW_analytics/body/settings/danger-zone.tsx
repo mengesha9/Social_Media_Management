@@ -17,23 +17,23 @@ import CredentialSelector from "./credential-selector"
 export default function AgentDangerZoneForm() {
   return (
     <div className="flex flex-col gap-6 pb-8">
+      <CredentialSelector />
       <h2 className="text-lg font-medium">Danger zone</h2>
 
-      <CredentialSelector />
 
       <div className="flex flex-col gap-4">
         {/* Danger Zone Actions */}
 
         <div className="flex flex-col gap-4">
-          <div className="border-destructive/30 bg-destructive/5 rounded-lg border p-4">
+          <div className="rounded-lg border border-orange-200 bg-gradient-to-r from-orange-50 to-amber-50 p-5 dark:border-orange-900/50 dark:from-orange-950/20 dark:to-amber-950/20">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-3 sm:items-center">
-                <div className="bg-destructive/10 text-destructive mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full sm:mt-0">
-                  <Trash2Icon className="h-4 w-4" />
+                <div className="mt-0.5 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 sm:mt-0">
+                  <Trash2Icon className="h-5 w-5" />
                 </div>
                 <div>
-                  <h4 className="text-destructive font-medium">Clear Persona Memories</h4>
-                  <p className="text-muted-foreground text-sm">
+                  <h4 className="font-semibold text-gray-900 dark:text-gray-100">Clear Persona Memories</h4>
+                  <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
                     This will reset any feedback you have provided, remove memories of all tweets it
                     has seen, and make it forget about any actions it has taken.
                   </p>
@@ -41,7 +41,11 @@ export default function AgentDangerZoneForm() {
               </div>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="mt-2 w-full gap-2 sm:mt-0 sm:w-auto">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="mt-2 w-full gap-2 border-orange-300 hover:border-orange-400 hover:bg-orange-50 dark:border-orange-800 dark:hover:border-orange-700 dark:hover:bg-orange-950/30 sm:mt-0 sm:w-auto"
+                  >
                     Delete
                     <ChevronDownIcon className="h-4 w-4" />
                   </Button>
@@ -53,15 +57,15 @@ export default function AgentDangerZoneForm() {
             </div>
           </div>
 
-          <div className="border-destructive/30 bg-destructive/5 rounded-lg border p-4">
+          <div className="rounded-lg border border-red-200 bg-gradient-to-r from-red-50 to-rose-50 p-5 dark:border-red-900/50 dark:from-red-950/20 dark:to-rose-950/20">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-3 sm:items-center">
-                <div className="bg-destructive/20 text-destructive mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full sm:mt-0">
-                  <Trash2Icon className="h-4 w-4" />
+                <div className="mt-0.5 flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400 sm:mt-0">
+                  <Trash2Icon className="h-5 w-5" />
                 </div>
                 <div>
-                  <h4 className="text-destructive font-medium">Delete Persona</h4>
-                  <p className="text-muted-foreground text-sm">
+                  <h4 className="font-semibold text-gray-900 dark:text-gray-100">Delete Persona</h4>
+                  <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
                     This option permanently deletes the persona and all data. This action is
                     irreversible.
                   </p>
@@ -69,7 +73,11 @@ export default function AgentDangerZoneForm() {
               </div>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="mt-2 w-full gap-2 sm:mt-0 sm:w-auto">
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="mt-2 w-full gap-2 border-red-300 hover:border-red-400 hover:bg-red-50 dark:border-red-800 dark:hover:border-red-700 dark:hover:bg-red-950/30 sm:mt-0 sm:w-auto"
+                  >
                     Delete
                     <ChevronDownIcon className="h-4 w-4" />
                   </Button>

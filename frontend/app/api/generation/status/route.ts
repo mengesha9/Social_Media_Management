@@ -1,6 +1,6 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { NextRequest, NextResponse } from "next/server"
-import { GenerationStepData } from "@squib/db"
+import { ProgressData } from "@squib/db"
 
 export async function GET(request: NextRequest) {
   try {
@@ -21,9 +21,16 @@ export async function GET(request: NextRequest) {
 
     let errorType = null
     if (targetOnboarding.generationStatus === "failed" && targetOnboarding.generationStepData) {
-      const stepData = targetOnboarding.generationStepData as GenerationStepData
-      if (stepData.generation && stepData.generation.data && stepData.generation.data[0]) {
-        errorType = stepData.generation.data[0].error
+      const stepData = targetOnboarding.generationStepData as ProgressData
+      // Check if any step has an error indicating insufficient data
+      for (const section of stepData) {
+        for (const item of section.data) {
+          if (item.error && item.error.toLowerCase().includes("insufficient")) {
+            errorType = "insufficient_data"
+            break
+          }
+        }
+        if (errorType) break
       }
     }
 

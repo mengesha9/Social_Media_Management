@@ -8,6 +8,7 @@ interface EmptyStateProps {
   userId: string
   agentId: string
   agentName?: string
+  agentClient: "X" | "LinkedIn"
   isAgentRunning?: boolean
 }
 
@@ -15,6 +16,7 @@ export default function ActionsEmptyState({
   userId,
   agentId,
   agentName,
+  agentClient,
   isAgentRunning = true,
 }: EmptyStateProps) {
   const [isNotifying, setIsNotifying] = useState(false)
@@ -80,8 +82,9 @@ export default function ActionsEmptyState({
             <h3 className="text-foreground text-2xl font-semibold">No Actions Yet</h3>
 
             <p className="text-muted-foreground text-base leading-relaxed">
-              {agentName ? `${agentName} is` : "Your agent is"} currently on Twitter, discovering
-              relevant content and learning the landscape. This typically takes 3-10 minutes.
+              {agentName ? `${agentName} is` : "Your agent is"} currently on {agentClient},
+              discovering relevant content and learning the landscape. This typically takes 3-10
+              minutes.
             </p>
 
             {/* Status Indicator */}
@@ -109,10 +112,12 @@ export default function ActionsEmptyState({
 
             {/* Additional Info */}
             <div className="border-border/50 border-t pt-6">
-              <p className="text-muted-foreground text-sm">
-                Your agent will automatically start taking actions like following relevant accounts,
-                liking posts, and engaging with content that aligns with your brand.
-              </p>
+              {agentClient === "X" && (
+                <p className="text-muted-foreground text-sm">
+                  Your agent will automatically start taking actions like following relevant
+                  accounts, liking posts, and engaging with content that aligns with your brand.
+                </p>
+              )}
             </div>
           </>
         ) : (

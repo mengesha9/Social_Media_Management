@@ -1,7 +1,7 @@
 import { DocsSidebar } from "@/components/custom/docs/docs-sidebar"
 import { Suspense } from "react"
 
-interface DocLayoutProps {
+type DocLayoutProps = {
   children: React.ReactNode
   params: Promise<{
     slug: string

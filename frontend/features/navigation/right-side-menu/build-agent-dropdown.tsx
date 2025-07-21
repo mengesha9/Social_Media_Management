@@ -8,6 +8,7 @@ import { canCreateAgent } from "@/fetches/agent/canCreateAgent"
 import { ChevronDownIcon, AlertCircle, ChevronRightIcon } from "lucide-react"
 import { Suspense } from "react"
 import CreateButton from "./create-button"
+import AgentLimitReached from "./agent-limit-reached"
 
 export default function BuildAgentDropdown() {
   return (
@@ -38,6 +39,7 @@ async function BuildAgentDropdownInner() {
         message={agentCheck.message}
         currentCount={agentCheck.currentCount}
         limit={agentCheck.limit}
+        userPlan={data.plan}
       />
     )
   }
@@ -95,9 +97,9 @@ const EmailNotVerifiedBuild = () => {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button disabled className="w-full">
+        <Button disabled>
           Build new Agent
-          <ChevronDownIcon className="h-4 w-4" />
+          <ChevronRightIcon className="h-4 w-4" />
         </Button>
       </TooltipTrigger>
       <TooltipContent>
@@ -109,33 +111,10 @@ const EmailNotVerifiedBuild = () => {
 
 const BuildAgentDropdownLoading = () => {
   return (
-    <Button disabled className="w-full">
+    <Button disabled>
       Build new Agent
-      <ChevronDownIcon className="h-4 w-4" />
+      <ChevronRightIcon className="h-4 w-4" />
     </Button>
   )
 }
 
-const AgentLimitReached = ({
-  message,
-  currentCount,
-  limit,
-}: {
-  message: string
-  currentCount: number
-  limit: number
-}) => {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button disabled className="w-full" variant="outline">
-          <AlertCircle className="mr-1 h-4 w-4 text-orange-500" />
-          Agent Limit Reached ({currentCount}/{limit})
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent className="max-w-xs">
-        <p>{message}</p>
-      </TooltipContent>
-    </Tooltip>
-  )
-}
