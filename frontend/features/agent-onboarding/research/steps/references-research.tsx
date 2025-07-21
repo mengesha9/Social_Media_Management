@@ -136,7 +136,7 @@ export default function ReferencesResearch({
                   <FormItem>
                     <FormLabel>
                       Do you want your persona to take inspiration from any other X accounts? (Enter
-                      X handle without the '@').
+                      X handle without '@').
                     </FormLabel>
                     <ArrayInput
                       placeholder="elonmusk"
@@ -191,7 +191,7 @@ export default function ReferencesResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>
-                    What websites do you want your persona to take inspiration from? (Enter website
+                    What websites do you want your persona to take inspiration from? (Enter full website
                     URL)
                   </FormLabel>
                   <ArrayInput

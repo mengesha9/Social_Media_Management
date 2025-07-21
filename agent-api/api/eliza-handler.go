@@ -373,6 +373,9 @@ func (h *ElizaHandler) CancelScheduledAction(w http.ResponseWriter, r *http.Requ
 
 func (h *ElizaHandler) HandleLinkedInWebhook(w http.ResponseWriter, r *http.Request) {
 
+	vars := mux.Vars(r)
+	jobId := vars["id"]
+
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
 		fmt.Println("Failed to read request body", err)
@@ -395,7 +398,7 @@ func (h *ElizaHandler) HandleLinkedInWebhook(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	err = h.elizaService.HandleLinkedInWebhook(body, r.URL.Path)
+	err = h.elizaService.HandleLinkedInWebhook(body, r.URL.Path, jobId)
 	if err != nil {
 		fmt.Println("Failed to handle LinkedIn webhook: ", err)
 		http.Error(w, "Failed to handle LinkedIn webhook", http.StatusInternalServerError)
@@ -555,6 +558,24 @@ func (h *ElizaHandler) ProcessOnboardingFeedback(w http.ResponseWriter, r *http.
 		return
 	}
 
+	// Check if this is a creation feedback request by looking for feedbackData field
+	var requestData map[string]interface{}
+	if err := json.Unmarshal(body, &requestData); err == nil {
+		if _, hasFeedbackData := requestData["feedbackData"]; hasFeedbackData {
+			// This is a creation feedback request, route to the new endpoint
+			response, err := h.elizaService.ProcessCreationFeedback(body)
+			if err != nil {
+				fmt.Println("Failed to process creation feedback: ", err)
+				http.Error(w, "Failed to process creation feedback", http.StatusInternalServerError)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.Write(response)
+			return
+		}
+	}
+
+	// Otherwise, use the original onboarding feedback endpoint
 	response, err := h.elizaService.ProcessOnboardingFeedback(body)
 	if err != nil {
 		fmt.Println("Failed to process onboarding feedback: ", err)
@@ -576,6 +597,7 @@ func (h *ElizaHandler) StartLinkedInScraping(w http.ResponseWriter, r *http.Requ
 
 	var requestData struct {
 		LinkedinUrl string `json:"linkedinUrl"`
+		AgentId     string `json:"agentId"`
 	}
 
 	if len(body) > 0 {
@@ -592,7 +614,9 @@ func (h *ElizaHandler) StartLinkedInScraping(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	response, err := h.elizaService.StartLinkedInScraping(requestData.LinkedinUrl)
+	fmt.Printf("[AGENT-API] Received LinkedIn scraping request - linkedinUrl: %s, agentId: %s\n", requestData.LinkedinUrl, requestData.AgentId)
+
+	response, err := h.elizaService.StartLinkedInScraping(requestData.LinkedinUrl, requestData.AgentId)
 	if err != nil {
 		fmt.Println("Failed to start LinkedIn scraping: ", err)
 		http.Error(w, "Failed to start LinkedIn scraping", http.StatusInternalServerError)

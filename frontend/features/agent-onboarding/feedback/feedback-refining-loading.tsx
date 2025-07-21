@@ -1,7 +1,7 @@
 import { UserInfoWithOnboarding } from "@/types/user"
 import useFeedback from "./feedback-provider"
 import { useEffect, useRef, useState } from "react"
-import { RefinementProgressObject } from "@squib/db"
+import { ProgressData } from "@squib/db"
 import { toast } from "@/utils/toast"
 import { AlertTriangleIcon, CheckCircle2Icon, Loader2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -10,38 +10,23 @@ import { clearAllOnboardingData } from "@/utils/local-storage"
 
 type RefinementData = {
   status: "running" | "completed" | "failed" | "pending" | "refining"
-  data: RefinementProgressObject
+  data: ProgressData
 }
 
-const completedObject: RefinementProgressObject = {
-  postsFeedback: {
-    totalProgress: 1,
-    errors: [],
+const completedObject: ProgressData = [
+  {
+    label: "postsFeedback",
+    name: "postsFeedback",
+    data: [{ label: "postsFeedback", name: "postsFeedback", progress: 1, error: undefined }],
   },
-  repliesFeedback: {
-    totalProgress: 1,
-    errors: [],
+]
+const notStartedObject: ProgressData = [
+  {
+    label: "postsFeedback",
+    name: "postsFeedback",
+    data: [{ label: "postsFeedback", name: "postsFeedback", progress: 0, error: undefined }],
   },
-  optimization: {
-    totalProgress: 1,
-    errors: [],
-  },
-}
-const notStartedObject: RefinementProgressObject = {
-  postsFeedback: {
-    totalProgress: 0,
-    errors: [],
-  },
-  repliesFeedback: {
-    totalProgress: 0,
-    errors: [],
-  },
-  optimization: {
-    totalProgress: 0,
-    errors: [],
-  },
-}
-
+]
 const FeedbackRefiningLoader = ({ user }: { user: UserInfoWithOnboarding }) => {
   const { setIsRefining, agentPlatform } = useFeedback()
   const [generationData, setGenerationData] = useState<RefinementData | null>(null)
@@ -135,28 +120,34 @@ const FeedbackRefiningLoader = ({ user }: { user: UserInfoWithOnboarding }) => {
                   ? 0
                   : 0.22
           }
-          errors={[]}
+          errors={undefined}
           queued="Get everything ready"
           running="Getting everything ready..."
           finished="Got everything ready"
         />
         <RefinementItem
-          progress={generationData.data.postsFeedback.totalProgress}
-          errors={generationData.data.postsFeedback.errors}
+          progress={generationData.data[0].data[0].progress}
+          errors={generationData.data[0].data[0].error}
           queued="Process feedback"
           running="Processing feedback..."
           finished="Processed feedback"
         />
         <RefinementItem
-          progress={generationData.data.repliesFeedback.totalProgress}
-          errors={generationData.data.repliesFeedback.errors}
+          progress={generationData.data[0].data[0].progress}
+          errors={generationData.data[0].data[0].error}
           queued={agentPlatform === "twitter" ? "Regenerate posts and replies" : "Regenerate posts"}
-          running={agentPlatform === "twitter" ? "Regenerating posts and replies..." : "Regenerating posts..."}
-          finished={agentPlatform === "twitter" ? "Regenerated posts and replies" : "Regenerated posts"}
+          running={
+            agentPlatform === "twitter"
+              ? "Regenerating posts and replies..."
+              : "Regenerating posts..."
+          }
+          finished={
+            agentPlatform === "twitter" ? "Regenerated posts and replies" : "Regenerated posts"
+          }
         />
         <RefinementItem
-          progress={generationData.data.optimization.totalProgress}
-          errors={generationData.data.optimization.errors}
+          progress={generationData.data[0].data[0].progress}
+          errors={generationData.data[0].data[0].error}
           queued="Clean up"
           running="Cleaning up..."
           finished="Cleaned up"
@@ -220,7 +211,7 @@ const RefinementItem = ({
   finished,
 }: {
   progress: number
-  errors: string[]
+  errors: string | undefined
   queued: string
   running: string
   finished: string
@@ -228,7 +219,7 @@ const RefinementItem = ({
   const isDone = progress === 1
   const isRunning = progress !== 1 && progress !== 0
   const isPending = progress === 0
-  const hasErrors = errors.length !== 0
+  const hasErrors = errors !== undefined && errors !== null && errors.length !== 0
 
   return (
     <div

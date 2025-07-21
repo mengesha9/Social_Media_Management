@@ -58,7 +58,7 @@ func main() {
 	elizaService := service.NewElizaService(sigmaSecret, sigmaApiUrl, expressApiUrl, expressSecret)
 	elizaHandler := api.NewElizaHandler(elizaService)
 
-	characterService := service.NewCharacterService(elizaService, expressApiUrl, expressSecret)
+	characterService := service.NewCharacterService(elizaService, expressApiUrl, expressSecret, sigmaApiUrl, sigmaSecret)
 	characterHandler := api.NewCharacterHandler(characterService)
 
 	authService := service.NewAuthService(expressApiUrl, expressSecret)
@@ -138,8 +138,8 @@ func main() {
 
 	userAuth.HandleFunc("/users/verify", authHandler.VerifyUser).Methods("POST")
 
-	m.HandleFunc("/linkedin/webhook/profile", elizaHandler.HandleLinkedInWebhook).Methods("POST")
-	m.HandleFunc("/linkedin/webhook/timeline", elizaHandler.HandleLinkedInWebhook).Methods("POST")
+	m.HandleFunc("/linkedin/webhook/profile/{id}", elizaHandler.HandleLinkedInWebhook).Methods("POST")
+	m.HandleFunc("/linkedin/webhook/timeline/{id}", elizaHandler.HandleLinkedInWebhook).Methods("POST")
 
 	m.HandleFunc("/stripe/webhook", stripeHandler.HandleWebhook).Methods("POST")
 	m.HandleFunc("/crm/fireflies/webhook", crmHandler.HandleWebhook).Methods("POST")

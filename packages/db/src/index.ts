@@ -143,12 +143,7 @@ export const {
   supportTable,
 } = schema
 
-export type {
-  GenerationStepData,
-  ScrapingStepData,
-  BusinessFile,
-  RefinementProgressObject,
-} from "./schema/onboarding/onboarding-schema"
+export type { BusinessFile, ProgressData } from "./schema/onboarding/onboarding-schema"
 
 export type {
   AgentCredentials,

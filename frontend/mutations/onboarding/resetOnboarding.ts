@@ -2,7 +2,7 @@
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createAdminClient } from "@/lib/supabase/admin"
-import { GenerationStepData, onboardingTable } from "@squib/db"
+import { ProgressData, onboardingTable } from "@squib/db"
 import { eq } from "@squib/db"
 import { db } from "@squib/db"
 
@@ -36,14 +36,7 @@ export async function resetOnboarding(agentId: string) {
       .update(onboardingTable)
       .set({
         generationStatus: "pending",
-        generationStepData: {
-          scrapingTwitter: { data: [], totalProgress: 0, isSkipping: false },
-          scrapingWebsite: { data: [], totalProgress: 0, isSkipping: false },
-          scrapingLinkedIn: { data: [], totalProgress: 0, isSkipping: false },
-          parseFiles: { data: [], totalProgress: 0, isSkipping: false },
-          generation: { data: [], totalProgress: 0, isSkipping: false },
-          fineTuning: { data: [], totalProgress: 0, isSkipping: false },
-        } as GenerationStepData,
+        generationStepData: [],
         generationStartedAt: null,
         generationCompletedAt: null,
         characterId: null,

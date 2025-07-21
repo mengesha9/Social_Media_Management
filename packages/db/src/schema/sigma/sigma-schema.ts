@@ -146,8 +146,17 @@ export type MemoryFeedback = {
 
 export type MemoryContext = {
   id: string
-  platform: "twitter" | "linkedin"
-  type: "thread" | "conversation" | "user_interaction" | "post_chain" | "topic" | "event"
+  platform: "twitter" | "linkedin" | "system"
+  type:
+    | "thread"
+    | "conversation"
+    | "user_interaction"
+    | "post_chain"
+    | "topic"
+    | "event"
+    | "creation_post"
+    | "character_evolution"
+    | "character_validation"
   metadata?: Record<string, any>
 }
 

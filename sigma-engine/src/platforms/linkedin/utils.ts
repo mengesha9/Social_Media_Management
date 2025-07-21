@@ -1,191 +1,9 @@
 import logger from "@squib/logger"
 import { PlatformPost } from "../PlatformClient"
 import { CONFIG } from "../../config"
-import { LinkedInPostContent } from "@squib/db"
+import fs from "fs"
 
-/**
- * Upload an image to LinkedIn using the Images API
- */
-export async function uploadImageToLinkedIn(
-  imageUrl: string,
-  token: string,
-  organizationUrn?: string,
-): Promise<string> {
-  try {
-    logger.info(`Starting LinkedIn image upload for: ${imageUrl}`)
-
-    // Step 1: Initialize image upload
-    const owner = organizationUrn || "urn:li:person:placeholder" // Will be replaced with actual person URN
-    const initializePayload = {
-      initializeUploadRequest: {
-        owner: owner,
-      },
-    }
-
-    const initResponse = await fetch(
-      "https://api.linkedin.com/rest/images?action=initializeUpload",
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-          "LinkedIn-Version": "202406",
-          "X-Restli-Protocol-Version": "2.0.0",
-        },
-        body: JSON.stringify(initializePayload),
-      },
-    )
-
-    if (!initResponse.ok) {
-      const errorText = await initResponse.text()
-      throw new Error(`LinkedIn image initialization failed: ${initResponse.status} - ${errorText}`)
-    }
-
-    const initData = await initResponse.json()
-    const uploadUrl = initData.value?.uploadUrl
-    const imageUrn = initData.value?.image
-
-    if (!uploadUrl || !imageUrn) {
-      throw new Error("LinkedIn image initialization response missing upload URL or image URN")
-    }
-
-    logger.info(`LinkedIn image URN created: ${imageUrn}`)
-
-    // Step 2: Download image data from Supabase signed URL
-    const imageResponse = await fetch(imageUrl)
-    if (!imageResponse.ok) {
-      throw new Error(`Failed to fetch image from URL: ${imageResponse.status}`)
-    }
-
-    const imageBuffer = await imageResponse.arrayBuffer()
-    logger.info(`Downloaded image: ${imageBuffer.byteLength} bytes`)
-
-    // Step 3: Upload the image to LinkedIn
-    const uploadResponse = await fetch(uploadUrl, {
-      method: "PUT",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": imageResponse.headers.get("content-type") || "image/jpeg",
-      },
-      body: imageBuffer,
-    })
-
-    if (!uploadResponse.ok) {
-      const errorText = await uploadResponse.text()
-      throw new Error(`LinkedIn image upload failed: ${uploadResponse.status} - ${errorText}`)
-    }
-
-    logger.info(`Successfully uploaded image to LinkedIn: ${imageUrn}`)
-    return imageUrn
-  } catch (error) {
-    logger.error("Failed to upload image to LinkedIn:", error)
-    throw error
-  }
-}
-
-/**
- * Send a LinkedIn post with images using the Posts API
- */
-export async function sendLinkedInPostWithImages(
-  content: LinkedInPostContent,
-  personSub: string,
-  token: string,
-): Promise<PlatformPost> {
-  try {
-    const authorUrn = `urn:li:person:${personSub}`
-
-    let postPayload: any = {
-      author: authorUrn,
-      commentary: content.text,
-      visibility: "PUBLIC",
-      distribution: {
-        feedDistribution: "MAIN_FEED",
-        targetEntities: [],
-        thirdPartyDistributionChannels: [],
-      },
-      lifecycleState: "PUBLISHED",
-      isReshareDisabledByAuthor: false,
-    }
-
-    // Add media content if images are provided
-    if (content.type === "image" && content.url && content.url.length > 0) {
-      // Upload images to LinkedIn first
-      const imageUrns: string[] = []
-      for (const imageUrl of content.url) {
-        try {
-          const imageUrn = await uploadImageToLinkedIn(imageUrl, token, authorUrn)
-          imageUrns.push(imageUrn)
-        } catch (error) {
-          logger.error(`Failed to upload image ${imageUrl}:`, error)
-          // Continue with other images rather than failing completely
-        }
-      }
-
-      if (imageUrns.length > 0) {
-        // For LinkedIn Posts API, we use the first image in single media posts
-        // LinkedIn doesn't support multiple images in a single post like Twitter
-        postPayload.content = {
-          media: {
-            id: imageUrns[0], // Use first uploaded image
-            altText: `Image shared by ${authorUrn}`,
-          },
-        }
-        logger.info(
-          `LinkedIn post will include ${imageUrns.length} image(s), using first: ${imageUrns[0]}`,
-        )
-      } else {
-        logger.warn("No images were successfully uploaded, creating text-only post")
-      }
-    }
-
-    const response = await fetch("https://api.linkedin.com/rest/posts", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        "LinkedIn-Version": "202406",
-        "X-Restli-Protocol-Version": "2.0.0",
-      },
-      body: JSON.stringify(postPayload),
-    })
-
-    if (!response.ok) {
-      const errorBody = await response.text()
-      throw new Error(`LinkedIn Posts API error ${response.status}: ${errorBody}`)
-    }
-
-    // Get the post ID from the response header
-    const postId = response.headers.get("x-restli-id") || `linkedin_${Date.now()}`
-
-    const post: PlatformPost = {
-      id: postId,
-      text: content.text,
-      authorId: authorUrn,
-      createdAt: new Date(),
-      likes: 0,
-      shares: 0,
-      replies: 0,
-      url: `https://linkedin.com/posts/${personSub}_${postId}`,
-      metadata: {
-        platform: "linkedin",
-        contentType: content.type,
-        hasImages: content.type === "image" && content.url && content.url.length > 0,
-      },
-    }
-
-    logger.info("LinkedIn post with images created successfully:", post.id)
-    return post
-  } catch (error) {
-    logger.error("Failed to create LinkedIn post with images:", error)
-    throw error
-  }
-}
-
-export async function sendLinkedInTextPost(
-  content: string | LinkedInPostContent,
-  personSub: string,
-  token: string,
-) {
+export async function sendLinkedInTextPost(content: string, personSub: string, token: string) {
   try {
     const urn = `urn:li:person:${personSub}`
 
@@ -194,7 +12,8 @@ export async function sendLinkedInTextPost(
     if (typeof content === "string") {
       textContent = content
     } else {
-      textContent = content.text
+      // Handle object case - assume it has a text property
+      textContent = (content as any).text || String(content)
     }
 
     const postPayload = {
@@ -294,11 +113,12 @@ export async function draftLinkedInPost(postId: string, token: string) {
  */
 export async function startGettingLinkedinProfile(
   profileUrl: string,
+  jobId: string,
 ): Promise<{ success: boolean; snapshotId?: string }> {
   try {
     // Validate required environment variables
     const brightDataBearer = process.env.BRIGHTDATA_BEARER
-    const webhookBaseUrl = process.env.NEXT_PUBLIC_GO_API_URL
+    const webhookBaseUrl = "https://aece23cd8cd4.ngrok-free.app"
     const authHeader = process.env.BRIGHT_DATA_WEBHOOK_SECRET
 
     if (!brightDataBearer) {
@@ -320,13 +140,10 @@ export async function startGettingLinkedinProfile(
       throw new Error("Invalid LinkedIn profile URL")
     }
 
-    const webhookEndpoint = encodeURIComponent(`${webhookBaseUrl}/linkedin/webhook/profile`)
+    const webhookEndpoint = encodeURIComponent(
+      `${webhookBaseUrl}/linkedin/webhook/profile/${jobId}`,
+    )
     const url = `https://api.brightdata.com/datasets/v3/trigger?dataset_id=gd_l1viktl72bvl7bjuj0&endpoint=${webhookEndpoint}&auth_header=${authHeader}&format=json&uncompressed_webhook=true&include_errors=true`
-
-    logger.info("Triggering LinkedIn profile scraping via BrightData:", {
-      profileUrl,
-      webhookEndpoint: `${webhookBaseUrl}/linkedin/webhook/profile`,
-    })
 
     const response = await fetch(url, {
       method: "POST",
@@ -377,11 +194,12 @@ export async function startGettingLinkedinProfile(
  */
 export async function startGettingLinkedinPosts(
   profileUrls: string[],
+  jobId: string,
 ): Promise<{ success: boolean; snapshotId?: string }> {
   try {
     // Validate required environment variables
     const brightDataBearer = process.env.BRIGHTDATA_BEARER
-    const webhookBaseUrl = process.env.NEXT_PUBLIC_GO_API_URL
+    const webhookBaseUrl = "https://4293dde59b00.ngrok-free.app"
     const authHeader = process.env.BRIGHT_DATA_WEBHOOK_SECRET
 
     if (!brightDataBearer) {
@@ -409,14 +227,29 @@ export async function startGettingLinkedinPosts(
       throw new Error("No valid LinkedIn profile URLs found")
     }
 
-    const webhookEndpoint = encodeURIComponent(`${webhookBaseUrl}/linkedin/webhook/timeline`)
-    const url = `https://api.brightdata.com/datasets/v3/trigger?dataset_id=gd_l1viktl72bvl7bjuj0&endpoint=${webhookEndpoint}&auth_header=${authHeader}&format=json&uncompressed_webhook=true&include_errors=true&limit_per_input=${CONFIG.linkedin.maxPostsPerProfile}`
+    logger.info("Calling Linkedin Posts...")
+
+    const webhookEndpoint = `${webhookBaseUrl}/linkedin/webhook/timeline/${jobId}`
+    // Use correct posts dataset with required parameters
+    const url = `https://api.brightdata.com/datasets/v3/trigger?dataset_id=gd_lyy3tktm25m4avu764&endpoint=${encodeURIComponent(webhookEndpoint)}&auth_header=${authHeader}&format=json&uncompressed_webhook=true&include_errors=true&type=discover_new&discover_by=profile_url&max_posts=${CONFIG.linkedin.maxPostsPerProfile}`
 
     logger.info("Triggering LinkedIn posts scraping via BrightData:", {
       profileUrls: validUrls,
-      webhookEndpoint: `${webhookBaseUrl}/linkedin/webhook/timeline`,
-      maxPostsPerProfile: CONFIG.linkedin.maxPostsPerProfile,
+      webhookEndpoint: `${webhookBaseUrl}/linkedin/webhook/timeline/${jobId}`,
+      encodedWebhookEndpoint: encodeURIComponent(webhookEndpoint),
+      fullApiUrl: url,
+      webhookBaseUrl,
+      authHeader: authHeader ? "***SET***" : "NOT_SET",
+      datasetId: "gd_lyy3tktm25m4avu764",
+      maxPosts: CONFIG.linkedin.maxPostsPerProfile,
     })
+
+    // Use correct request body format with date range
+    const requestBody = [
+      {
+        url: validUrls[0], // Currently using first URL only
+      },
+    ]
 
     const response = await fetch(url, {
       method: "POST",
@@ -424,9 +257,7 @@ export async function startGettingLinkedinPosts(
         Authorization: `Bearer ${brightDataBearer}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        input: [{ url: validUrls[0] }], // Currently using first URL only
-      }),
+      body: JSON.stringify(requestBody),
     })
 
     if (!response.ok) {
@@ -436,6 +267,7 @@ export async function startGettingLinkedinPosts(
         statusText: response.statusText,
         body: errorBody,
         profileUrls: validUrls,
+        requestBody,
       })
       throw new Error(`BrightData API error ${response.status}: ${errorBody}`)
     }
@@ -456,6 +288,210 @@ export async function startGettingLinkedinPosts(
       error: error instanceof Error ? error.message : String(error),
       profileUrls,
     })
+    throw error
+  }
+}
+
+/**
+ * Upload an image to LinkedIn and get the asset URN
+ * @param imageUrl - URL of the image to upload
+ * @param personSub - LinkedIn person sub (user ID)
+ * @param token - LinkedIn access token
+ * @returns Asset URN of the uploaded image
+ */
+async function uploadImageToLinkedIn(
+  imageUrl: string,
+  personSub: string,
+  token: string,
+): Promise<string> {
+  try {
+    logger.info(`Starting LinkedIn image upload for: ${imageUrl}`)
+
+    // Step 1: Register the upload
+    const registerPayload = {
+      registerUploadRequest: {
+        owner: `urn:li:person:${personSub}`,
+        recipes: ["urn:li:digitalmediaRecipe:feedshare-image"],
+        serviceRelationships: [
+          {
+            identifier: "urn:li:userGeneratedContent",
+            relationshipType: "OWNER",
+          },
+        ],
+        supportedUploadMechanism: ["SYNCHRONOUS_UPLOAD"],
+      },
+    }
+
+    const registerResponse = await fetch(
+      "https://api.linkedin.com/v2/assets?action=registerUpload",
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+          "X-Restli-Protocol-Version": "2.0.0",
+        },
+        body: JSON.stringify(registerPayload),
+      },
+    )
+
+    if (!registerResponse.ok) {
+      const errorBody = await registerResponse.text()
+      throw new Error(`LinkedIn register upload error ${registerResponse.status}: ${errorBody}`)
+    }
+
+    const registerData = await registerResponse.json()
+    const uploadUrl =
+      registerData.value.uploadMechanism[
+        "com.linkedin.digitalmedia.uploading.MediaUploadHttpRequest"
+      ].uploadUrl
+    const assetUrn = registerData.value.asset
+
+    logger.info(`LinkedIn upload registered, asset URN: ${assetUrn}`)
+
+    // Step 2: Download the image from the URL (Supabase signed URL)
+    const imageResponse = await fetch(imageUrl)
+    if (!imageResponse.ok) {
+      throw new Error(`Failed to fetch image: ${imageResponse.status}`)
+    }
+
+    const imageBuffer = await imageResponse.arrayBuffer()
+    const imageData = Buffer.from(imageBuffer)
+
+    logger.info(`Downloaded image: ${imageData.length} bytes`)
+
+    // Step 3: Upload the image binary to LinkedIn
+    const uploadResponse = await fetch(uploadUrl, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/octet-stream",
+      },
+      body: imageData,
+    })
+
+    if (!uploadResponse.ok) {
+      const errorText = await uploadResponse.text()
+      throw new Error(`LinkedIn image upload error ${uploadResponse.status}: ${errorText}`)
+    }
+
+    logger.info(`LinkedIn image uploaded successfully: ${assetUrn}`)
+    return assetUrn
+  } catch (error) {
+    logger.error("Failed to upload image to LinkedIn:", error)
+    throw error
+  }
+}
+
+/**
+ * Send a LinkedIn post with images
+ * @param content - Text content of the post
+ * @param personSub - LinkedIn person sub (user ID)
+ * @param token - LinkedIn access token
+ * @param imageUrls - Array of image URLs to upload and attach
+ * @returns Platform post data
+ */
+export async function sendLinkedInPostWithImages(
+  content: string,
+  personSub: string,
+  token: string,
+  imageUrls?: string[],
+): Promise<PlatformPost> {
+  try {
+    const urn = `urn:li:person:${personSub}`
+
+    // Handle both string and LinkedInPostContent inputs for backward compatibility
+    let textContent: string
+    if (typeof content === "string") {
+      textContent = content
+    } else {
+      // Handle object case - assume it has a text property
+      textContent = (content as any).text || String(content)
+    }
+
+    // If no images provided, use text-only post
+    if (!imageUrls || imageUrls.length === 0) {
+      return sendLinkedInTextPost(textContent, personSub, token)
+    }
+
+    // Upload all images and collect asset URNs
+    logger.info(`Uploading ${imageUrls.length} images to LinkedIn`)
+    const assetUrns: string[] = []
+
+    for (const imageUrl of imageUrls) {
+      try {
+        const assetUrn = await uploadImageToLinkedIn(imageUrl, personSub, token)
+        assetUrns.push(assetUrn)
+      } catch (error) {
+        logger.error(`Failed to upload image ${imageUrl}:`, error)
+        // Continue with other images rather than failing entirely
+      }
+    }
+
+    if (assetUrns.length === 0) {
+      logger.warn("No images uploaded successfully, falling back to text-only post")
+      return sendLinkedInTextPost(textContent, personSub, token)
+    }
+
+    // Create post with images
+    const postPayload = {
+      author: urn,
+      lifecycleState: "PUBLISHED",
+      specificContent: {
+        "com.linkedin.ugc.ShareContent": {
+          shareCommentary: {
+            text: textContent,
+          },
+          shareMediaCategory: "IMAGE",
+          media: assetUrns.map((assetUrn) => ({
+            status: "READY",
+            media: assetUrn,
+          })),
+        },
+      },
+      visibility: {
+        "com.linkedin.ugc.MemberNetworkVisibility": "PUBLIC",
+      },
+    }
+
+    const response = await fetch("https://api.linkedin.com/v2/ugcPosts", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        "X-Restli-Protocol-Version": "2.0.0",
+      },
+      body: JSON.stringify(postPayload),
+    })
+
+    if (!response.ok) {
+      const errorBody = await response.text()
+      throw new Error(`LinkedIn API error ${response.status}: ${errorBody}`)
+    }
+
+    const responseData = await response.json()
+    const postId = responseData.id || `linkedin_${Date.now()}`
+
+    const post: PlatformPost = {
+      id: postId,
+      text: textContent,
+      authorId: urn,
+      createdAt: new Date(),
+      likes: 0,
+      shares: 0,
+      replies: 0,
+      url: `https://linkedin.com/posts/${personSub}_${postId}`,
+      metadata: {
+        platform: "linkedin",
+        hasImages: true,
+        imageCount: assetUrns.length,
+      },
+    }
+
+    logger.info(`LinkedIn post with ${assetUrns.length} images created successfully:`, post.id)
+    return post
+  } catch (error) {
+    logger.error("Failed to create LinkedIn post with images:", error)
     throw error
   }
 }

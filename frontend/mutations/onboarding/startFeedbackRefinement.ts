@@ -2,38 +2,16 @@
 
 import {
   AGENT_START_FEEDBACK_REFINEMENT_URL,
-  AGENT_API_GENERATE_POSTS_URL,
-  AGENT_API_GENERATE_REPLIES_URL,
 } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { fullFeedbackSchema } from "@/schemas/onboarding/feedback-schemas"
 import {
-  charactersTable,
   db,
   eq,
   onboardingTable,
-  agentsTable,
-  and,
-  postFeedbackDisplayTable,
 } from "@squib/db"
-import { getPrivateEnv } from "@/utils/getPrivateEnv"
 import z from "zod"
-
-type GeneratedPost = {
-  post: string
-  thought: string
-  selectedAdjective: string
-  selectedTopic: string
-}
-
-type GeneratedReply = {
-  originalPost: string
-  reply: string
-  thought: string
-  selectedAdjective: string
-  selectedTopic: string
-}
 
 export default async function startFeedbackRefinement(
   data: z.infer<typeof fullFeedbackSchema>,
@@ -76,12 +54,22 @@ export default async function startFeedbackRefinement(
       console.error("Already refining, returning true but skipping")
       return { error: null }
     }
+
+    // Transform feedback data to the new format
+    const feedbackData = validatedData.data
+      .filter(item => item.isRejected !== null) // Only send items with feedback
+      .map(item => ({
+        rowId: item.id,
+        approved: item.isRejected === false, // isRejected false means approved
+        feedback: item.feedback || ""
+      }))
+
     const res = await fetchWithAuthServer(AGENT_START_FEEDBACK_REFINEMENT_URL, {
       method: "POST",
       body: JSON.stringify({
         agentId: currentOnboarding.agentId,
         characterId: currentOnboarding.characterId,
-        feedbackItems: validatedData.data,
+        feedbackData: feedbackData,
       }),
     })
     if (!res.ok) {
