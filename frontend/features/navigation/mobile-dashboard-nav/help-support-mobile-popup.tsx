@@ -124,7 +124,7 @@ export default function HelpSupportPopup({
                   <Tooltip>
                     <TooltipTrigger asChild>
                       <Link
-                        href="https://discord.gg/squib"
+                        href="https://discord.gg/9hWp7mzJ"
                         target="_blank"
                         className="group flex items-center"
                       >
