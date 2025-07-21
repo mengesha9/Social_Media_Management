@@ -221,7 +221,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
     },
     publisher: {
       "@type": "Organization",
-      name: "SquibLabs",
+      name: "Squib Labs",
       logo: {
         "@type": "ImageObject",
         url: "https://heysquib.com/logo.png", //TODO: update with actual logo URL
