@@ -59,7 +59,7 @@ export class TwitterAuthClient {
   private credentials: TwitterCredentials
   private runtime: SigmaRuntime | null = null
   private proxyConfig: AgentProxyConfig
-  private bearerToken: string = process.env.TWITTER_BEARER_TOKEN!
+  private bearerToken: string
   private guestToken: string | null = null
   private isAuthenticated: boolean = false
 
@@ -68,6 +68,11 @@ export class TwitterAuthClient {
     runtime?: SigmaRuntime,
     proxyConfig?: AgentProxyConfig,
   ) {
+    if (!process.env.TWITTER_BEARER_TOKEN) {
+      logger.error("TWITTER_BEARER_TOKEN is not set")
+      throw new Error("TWITTER_BEARER_TOKEN is not set")
+    }
+    this.bearerToken = process.env.TWITTER_BEARER_TOKEN
     this.credentials = credentials
     this.runtime = runtime || null
     this.proxyConfig = proxyConfig || { enabled: false }

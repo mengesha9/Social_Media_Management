@@ -106,6 +106,8 @@ router.post("/generate-image-summary", async (req, res) => {
       .where(eq(imageUploadsTable.id, res.id))
   }
 
+  logger.info(`[EXPRESS] ${summary.length} image summaries generated successfully for ${userId}`)
+
   return res.status(200).json({
     message: "Image summaries generated successfully",
   })
