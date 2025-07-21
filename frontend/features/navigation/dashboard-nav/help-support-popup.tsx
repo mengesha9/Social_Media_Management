@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Separator } from "@/components/ui/separator"
 import HoverArrow from "@/components/custom/hover-arrow"
 import { CheckCircle } from "lucide-react"
-import { sendSupportMessage } from "@/mutations/user/support"
+import { createSupportMessage } from "@/mutations/user/support"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   Select,
@@ -24,7 +24,7 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
   const [supportType, setSupportType] = useState("")
 
   const handleSubmit = async () => {
-    await sendSupportMessage(message, supportType)
+    await createSupportMessage(message, supportType)
     setMessage("")
     setSupportType("")
     setIsSuccess(true)
