@@ -49,8 +49,6 @@ export default function FeedItemContentWithVariationsLinkedIn({
   const displayContent =
     selectedVariation === -1 ? content : variations?.[selectedVariation]?.post || content
 
-  console.log(action)
-
   const hasVariations = variations && variations.length > 0
 
   React.useEffect(() => {
