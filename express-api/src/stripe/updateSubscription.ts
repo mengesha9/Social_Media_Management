@@ -104,9 +104,9 @@ const updatePlanSubscription = async (
 
     // Update agent limits based on plan type
     if (planType === "standard") {
-      updateData.agentLimit = 5 // Standard plan allows 5 agents
+      updateData.agentLimit = 1 // Standard plan allows 1 agent only
     } else if (planType === "pro") {
-      updateData.agentLimit = 10 // Pro plan allows 10 agents
+      updateData.agentLimit = 10 // Pro plan allows up to 10 agents ($350 per additional agent)
     }
 
     const [updatedUser] = await db

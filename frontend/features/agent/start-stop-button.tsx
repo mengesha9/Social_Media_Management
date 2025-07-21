@@ -38,7 +38,7 @@ export default function StartStopButton({
           </div>
         </TooltipTrigger>
         <TooltipContent variant="outline" className="max-w-xs">
-          <div className="space-y-1 p-2 text-center">
+          <div className="space-y-1 text-center">
             {agent.isDraft ? (
               <p className="text-muted-foreground">
                 Agent is in draft mode. Please complete onboarding to use this agent.

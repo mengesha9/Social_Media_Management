@@ -16,14 +16,6 @@ export default async function SubscriptionPage() {
   return (
     <div className="flex flex-grow flex-col gap-3">
       <EmailVerifyAlert />
-      <div className="mb-6 flex flex-col">
-        <h2 className="text-2xl font-medium">Subscription</h2>
-        <p className="text-muted-foreground text-sm">
-          Manage your subscription plan, billing details, and agent allocation
-        </p>
-      </div>
-
-      {/* Pass user data to client component */}
       <SubscriptionView user={data} />
     </div>
   )

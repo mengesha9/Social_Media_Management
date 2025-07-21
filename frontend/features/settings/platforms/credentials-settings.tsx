@@ -52,13 +52,7 @@ export default function CredentialsSettings({
       />
       
       <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-xl font-medium">Platform Accounts</h3>
-            <p className="text-sm text-muted-foreground mt-1">
-              Connect your social media accounts and assign them to AI agents
-            </p>
-          </div>
+        <div className="flex justify-end">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm" variant="outline">
