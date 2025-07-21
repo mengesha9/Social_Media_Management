@@ -344,7 +344,12 @@ export default function CreateOneOffPost() {
             )}
           />
           <div className="flex justify-end gap-2">
-            <Button variant="ghost" disabled={isSubmitting} onClick={() => form.reset()}>
+            <Button
+              variant="ghost"
+              disabled={isSubmitting}
+              type="button"
+              onClick={() => form.reset()}
+            >
               Clear
             </Button>
             <CreateOneOffSubmitDialog
