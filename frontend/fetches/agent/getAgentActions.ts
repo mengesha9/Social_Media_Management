@@ -35,7 +35,7 @@ export async function getAgentActions({
   includeLastPeriod,
 }: GetAgentActionsProps) {
   try {
-    const { data, error } = await getUserInfo()
+    const { data, error } = await getUserInfo({ withAgents: true })
     if (error || !data) {
       return { data: null, error: "User not found" }
     }
@@ -52,29 +52,30 @@ export async function getAgentActions({
       from !== undefined &&
       to !== undefined &&
       userId !== undefined &&
-      agentId === undefined &&
       includeLastPeriod === true
     ) {
+      // Fetch recent actions within the date range
       const recentActions = await db.query.actionsTable.findMany({
         where: and(
           inArray(actionsTable.agentId, userAgentIds),
           gte(actionsTable.createdAt, from),
           lte(actionsTable.createdAt, to)
         ),
+        orderBy: desc(actionsTable.createdAt),
       })
-      // if the current peiod is 0-14 days from now, then the last period is 15-29 days from now
+      // if the current period is 0-14 days from now, then the last period is 15-29 days from now
       const lastPeriodFrom = new Date(from.getTime() - 14 * 24 * 60 * 60 * 1000)
       const lastPeriodTo = new Date(to.getTime() - 14 * 24 * 60 * 60 * 1000)
+      
       const lastPeriodActions = await db.query.actionsTable.findMany({
         where: and(
           inArray(actionsTable.agentId, userAgentIds),
           gte(actionsTable.createdAt, lastPeriodFrom),
           lte(actionsTable.createdAt, lastPeriodTo)
         ),
+        orderBy: desc(actionsTable.createdAt),
       })
-      if (!recentActions || !lastPeriodActions) {
-        return { data: null, error: "No agent actions found" }
-      }
+      
       return {
         data: { thisPeriod: recentActions, lastPeriod: lastPeriodActions },
         error: null,

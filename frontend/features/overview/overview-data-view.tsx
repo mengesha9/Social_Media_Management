@@ -1,10 +1,12 @@
 import { getAgentActions } from "@/fetches/agent/getAgentActions"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { getScheduledActions, transformActionToCalendarEvent } from "@/fetches/agent/getScheduledActions"
 import { UserInfo } from "@/types/user"
 import React from "react"
 import { OverviewDataViewClient } from "./overview-data-view-client"
 import { Skeleton } from "@/components/ui/skeleton"
 import BuildAgentDropdown from "@/features/navigation/right-side-menu/build-agent-dropdown"
+import { startOfWeek, endOfWeek, addWeeks } from "date-fns"
 
 interface OverviewDataViewProps {
   user: UserInfo<{ withAgents: true; withCredentials: true }>
@@ -19,11 +21,27 @@ export default async function OverviewDataView({
     to: new Date(),
     includeLastPeriod: true,
   })
-  
   const recentActions = error || !data ? { thisPeriod: [], lastPeriod: [] } : data
   
+  // Fetch scheduled actions for the next 4 weeks
+  const now = new Date()
+  const weekStart = startOfWeek(now)
+  const weekEnd = endOfWeek(addWeeks(now, 4))
+  
+  const { data: scheduledActions } = await getScheduledActions(user.id, weekStart, weekEnd)
+  
+  // Transform scheduled actions to calendar events
+  const calendarEvents = scheduledActions
+    ?.map(transformActionToCalendarEvent)
+    .filter((event): event is NonNullable<typeof event> => event !== null) || []
+  
   return (
-    <OverviewDataViewClient user={user} recentActions={recentActions} userWithAgents={user}>
+    <OverviewDataViewClient 
+      user={user} 
+      recentActions={recentActions} 
+      userWithAgents={user}
+      calendarEvents={calendarEvents}
+    >
       <BuildAgentDropdown />
     </OverviewDataViewClient>
   )
@@ -32,52 +50,32 @@ export default async function OverviewDataView({
 export function OverviewDataViewSkeleton() {
   return (
     <div className="space-y-4">
-      {/* Stats cards skeleton */}
-      <div className="bg-background-elevated rounded-lg border p-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <Skeleton className="h-7 w-32 rounded-full" />
-            <Skeleton className="h-7 w-40 rounded-full" />
-          </div>
-          <div className="flex items-center gap-8">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="flex flex-col items-center">
-                <Skeleton className="h-7 w-12 mb-1" />
-                <Skeleton className="h-4 w-16" />
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-      
-      {/* Original skeleton */}
       <div className="bg-card flex flex-col rounded-lg border">
         <div className="flex flex-col gap-2 p-3 md:gap-4 md:p-4">
-        <div className="bg-background-elevated flex flex-col gap-3 rounded-lg border p-4 pb-0 md:gap-4">
-          <h3 className="text-lg font-medium">Total agents running</h3>
-          <div className="flex flex-col gap-2">
-            <Skeleton className="h-[36px] w-[16px]" />
+          <div className="flex items-center justify-between mb-2">
+            <Skeleton className="h-7 w-24" />
+            <Skeleton className="h-9 w-32" />
           </div>
+          
+          <div className="flex items-center justify-between gap-4">
+            {/* Left side - Active Agents skeleton */}
+            <div className="flex flex-col gap-2">
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-10 w-16 rounded-md" />
+            </div>
 
-          <div className="-mx-4 flex flex-row justify-end border-t px-4 py-1 md:py-2">
-            <Skeleton className="h-[20px] w-[90px]" />
-          </div>
-        </div>
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-4">
-          <div className="bg-background-elevated flex-1 rounded-lg border p-4">
-            <h3 className="mb-4 text-sm font-medium">Total interactions</h3>
-            <div className="flex flex-row items-end justify-between">
-              <Skeleton className="h-[36px] w-[16px]" />
-              <Skeleton className="h-[26px] w-[60px] rounded-lg" />
+            {/* Right side - 3 stat cards skeleton */}
+            <div className="flex items-center gap-10">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="flex items-start gap-2">
+                  <Skeleton className="h-5 w-5 mt-0.5" />
+                  <div className="flex flex-col">
+                    <Skeleton className="h-7 w-12 mb-1" />
+                    <Skeleton className="h-4 w-16" />
+                  </div>
+                </div>
+              ))}
             </div>
-          </div>
-          <div className="bg-background-elevated flex-1 rounded-lg border p-4">
-            <h3 className="mb-4 text-sm font-medium">Uptime and reliability</h3>
-            <div className="flex flex-row items-end justify-between">
-              <Skeleton className="h-[36px] w-[80px]" />
-              <Skeleton className="h-[26px] w-[52px] rounded-lg" />
-            </div>
-          </div>
           </div>
         </div>
       </div>

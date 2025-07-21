@@ -94,10 +94,21 @@ export default function AgentListClient({ user, searchTerm = "", selectedStatuse
       agents = filtered.map((result) => result.obj)
     }
     
-    // Finally sort: completed (non-draft) first, then drafts
+    // Finally sort: running → stopped → draft
     const sortedAgents = agents.sort((a, b) => {
-      if (a.isDraft === b.isDraft) return 0
-      return a.isDraft ? 1 : -1
+      // If one is draft and the other isn't, draft goes last
+      if (a.isDraft !== b.isDraft) {
+        return a.isDraft ? 1 : -1
+      }
+      
+      // If both are not drafts, sort by status (running first, then stopped)
+      if (!a.isDraft && !b.isDraft) {
+        if (a.status === "running" && b.status !== "running") return -1
+        if (a.status !== "running" && b.status === "running") return 1
+      }
+      
+      // Otherwise maintain original order
+      return 0
     })
     
     setFilteredAgents(sortedAgents)

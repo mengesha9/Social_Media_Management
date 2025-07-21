@@ -37,10 +37,21 @@ export default function OverviewAgentListClient({ user }: OverviewAgentListClien
       })
     }
     
-    // Sort: completed (non-draft) first, then drafts
+    // Sort: running → stopped → draft
     const sortedAgents = agents.sort((a, b) => {
-      if (a.isDraft === b.isDraft) return 0
-      return a.isDraft ? 1 : -1
+      // If one is draft and the other isn't, draft goes last
+      if (a.isDraft !== b.isDraft) {
+        return a.isDraft ? 1 : -1
+      }
+      
+      // If both are not drafts, sort by status (running first, then stopped)
+      if (!a.isDraft && !b.isDraft) {
+        if (a.status === "running" && b.status !== "running") return -1
+        if (a.status !== "running" && b.status === "running") return 1
+      }
+      
+      // Otherwise maintain original order
+      return 0
     })
     
     setFilteredAgents(sortedAgents)
@@ -48,28 +59,28 @@ export default function OverviewAgentListClient({ user }: OverviewAgentListClien
 
   return (
     <>
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-medium">Your Agents</h2>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <h2 className="text-base sm:text-lg font-medium">Your Agents</h2>
         <AgentStatusFilter 
           selectedStatuses={selectedStatuses}
           onStatusChange={setSelectedStatuses}
         />
       </div>
       {filteredAgents.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-8 text-center">
-          <p className="text-muted-foreground text-sm">
+        <div className="flex flex-col items-center justify-center py-6 sm:py-8 text-center">
+          <p className="text-muted-foreground text-xs sm:text-sm px-4">
             No agents match the selected filters.
           </p>
           <button
             onClick={() => setSelectedStatuses([])}
-            className="text-primary hover:underline text-sm mt-2"
+            className="text-primary hover:underline text-xs sm:text-sm mt-2"
           >
             Clear filters
           </button>
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-4 2xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-3">
             {filteredAgents.slice(0, 6).map((agent) => {
               return <AgentCard key={agent.id} agent={agent} user={user} />
             })}
@@ -87,7 +98,7 @@ export default function OverviewAgentListClient({ user }: OverviewAgentListClien
                   View all agents
                 </Link>
 
-                <p className="text-muted-foreground text-xs">
+                <p className="text-muted-foreground text-xs text-center">
                   Showing 6 of {filteredAgents.length} agents.
                 </p>
               </>
