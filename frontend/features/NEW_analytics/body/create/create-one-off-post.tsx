@@ -4,7 +4,7 @@ import { toast } from "@/utils/toast"
 import { FileRejection, useDropzone } from "react-dropzone"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
 import { Separator } from "@/components/ui/separator"
-import { BookOpenIcon, ExternalLinkIcon, ImagePlusIcon, XIcon, ChevronDownIcon } from "lucide-react"
+import { BookOpenIcon, ExternalLinkIcon, ImagePlusIcon, XIcon, ChevronDownIcon, Sparkles, Info } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import CreateOneOffSubmitDialog from "./create-one-off-submit-dialog"
 import { useForm } from "react-hook-form"
@@ -24,6 +24,7 @@ import { createPost } from "@/mutations/agent/create/createPost"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "../../analytics-provider"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
+import { Alert, AlertDescription } from "@/components/ui/alert"
 import GetFromKnowledgeDialog from "./get-from-knowledge-dialog"
 import {
   Accordion,
@@ -269,6 +270,12 @@ export default function CreateOneOffPost() {
             </div>
           </AccordionTrigger>
           <AccordionContent className="px-4 pb-4">
+            <Alert className="mb-6 border-info bg-info/5">
+              <Info className="size-4 text-info" />
+              <AlertDescription className="text-sm">
+                <span className="font-medium">How it works:</span> Your AI persona will craft a unique post based on your instructions. This typically takes 2-3 minutes, after which the post will automatically appear in your feed.
+              </AlertDescription>
+            </Alert>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-6">
           <FormField
@@ -276,12 +283,15 @@ export default function CreateOneOffPost() {
             name="text"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="mt-2">Text</FormLabel>
+                <FormLabel className="mt-2 flex items-center gap-2">
+                  <Sparkles className="size-4 text-primary" />
+                  Post Instructions
+                </FormLabel>
                 <FormControl>
                   <TextareaWithLimit
                     className="h-full"
                     maxLength={1000}
-                    placeholder="Create a post about anything..."
+                    placeholder="Example: Share insights about the latest tech trends, or discuss your thoughts on productivity..."
                     {...field}
                   />
                 </FormControl>
@@ -295,6 +305,7 @@ export default function CreateOneOffPost() {
             render={({ field }) => (
               <FormItem className="grid grid-cols-3 gap-2">
                 <div className="flex flex-col gap-2">
+                  <FormLabel className="mb-2 text-sm font-medium">Attachments (Optional)</FormLabel>
                   <FormControl className="flex-grow">
                     <div
                       {...getRootProps()}
@@ -372,17 +383,19 @@ export default function CreateOneOffPost() {
               onOpenChange={setIsDialogOpen}
               onSubmit={handleUpload}
               isLoading={isSubmitting}
-            ></CreateOneOffSubmitDialog>
+            />
             {isRunning ? (
-              <Button loading={isSubmitting} type="submit">
-                Create Post
+              <Button loading={isSubmitting} type="submit" className="gap-2">
+                <Sparkles className="size-4" />
+                Generate Post
               </Button>
             ) : (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <div>
-                    <Button disabled type="submit">
-                      Create Post
+                    <Button disabled type="submit" className="gap-2">
+                      <Sparkles className="size-4" />
+                      Generate Post
                     </Button>
                   </div>
                 </TooltipTrigger>
