@@ -227,17 +227,6 @@ export class CharacterFeedbackService {
       // Update progress - starting analysis
       await this.updateRefinementProgress(agentId, "processingFeedback", "analyzingFeedback", 0.3)
 
-      // Separate approved and rejected posts with feedback
-      const rejectedPosts = posts.filter((post) => {
-        const feedback = feedbackMap.get(post.id)
-        return feedback && !feedback.approved && feedback.feedback
-      })
-
-      const approvedPosts = posts.filter((post) => {
-        const feedback = feedbackMap.get(post.id)
-        return feedback && feedback.approved
-      })
-
       // Update progress - analyzing feedback
       await this.updateRefinementProgress(agentId, "processingFeedback", "analyzingFeedback", 0.6)
 

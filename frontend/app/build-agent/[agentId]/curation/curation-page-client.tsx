@@ -892,10 +892,6 @@ function CurationFeedbackReview() {
       return
     }
 
-    // Set refining state immediately to show loading screen
-    setIsRefining(true)
-    setIsRefiningLoading(false)
-
     const { error } = await startFeedbackRefinement(
       validateFullFeedbackState.data,
       onboarding.agentId!,
@@ -906,20 +902,8 @@ function CurationFeedbackReview() {
         description: "Failed to start feedback refinement",
         variant: "destructive",
       })
-      // Reset refining state on error
-      setIsRefining(false)
-    } else {
-      // Wait a moment for the backend to complete the generation and storage
-      setTimeout(() => {
-        refreshPostsAndReplies()
-        setIsRefining(false)
-        toast({
-          title: "Success",
-          description: "Feedback refinement completed! New posts have been generated.",
-          variant: "success",
-        })
-      }, 15000) // Wait 15 seconds for the backend to finish completely
     }
+    setIsRefiningLoading(false)
   }
 
   const itemsAccepted = fullFeedbackState.filter((item) => item.isRejected === false)
