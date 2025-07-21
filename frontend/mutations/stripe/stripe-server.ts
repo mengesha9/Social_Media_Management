@@ -6,7 +6,7 @@ import { headers } from "next/headers"
 import Stripe from "stripe"
 
 const STRIPE_SK = getPrivateEnv("STRIPE_SK")
-export const stripe = STRIPE_SK ? new Stripe(STRIPE_SK) : null
+const stripe = STRIPE_SK ? new Stripe(STRIPE_SK) : null
 
 export const createSubscriptionCheckout = async (
   plan: keyof typeof PRICE_IDS,

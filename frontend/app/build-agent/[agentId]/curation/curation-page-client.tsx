@@ -26,6 +26,7 @@ import { Separator } from "@/components/ui/separator"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import SquibIcon from "@/components/interface/squib-icon"
+import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 import Link from "next/link"
 import HoverArrow from "@/components/custom/hover-arrow"
 import SignoutButton from "@/components/custom/sign-out-button"
@@ -36,6 +37,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 import FeedbackDialogContent from "@/features/agent-onboarding/feedback/feedback-dialog-content"
 
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 interface CurationPageClientProps {
   user: UserInfo
   onboarding: InferSelectModel<typeof onboardingTable>
@@ -166,30 +168,33 @@ function CurationFeedbackProvider({
   }, [postFeedbackDisplay, onboarding.agentId])
 
   useEffect(() => {
-    if (step) {
-      const goToStep = stepMap[step as keyof typeof stepMap]
-
-      if (goToStep !== undefined) {
-        setFormStep(goToStep)
+    // Only set initial form step based on URL
+    if (formStep === null) {
+      if (step) {
+        const goToStep = stepMap[step as keyof typeof stepMap]
+        setFormStep(goToStep !== undefined ? goToStep : 0)
       } else {
-        if (formStep === null) {
-          setFormStep(0)
-        }
+        setFormStep(0)
       }
-    } else {
-      setFormStep(0)
     }
   }, [step, formStep])
 
-  const handleSetFormStep = (step: number) => {
+  const handleSetFormStep = useCallback((step: number) => {
+      // Only update if the step is actually changing
+      if (formStep === step) return
+      
+      // Update local state immediately for instant UI feedback
       setFormStep(step)
+      
       const stepName = Object.keys(stepMap).find(
         (key) => stepMap[key as keyof typeof stepMap] === step,
       )
       if (stepName) {
-        router.push(`/build-agent/${onboarding.agentId}/curation?step=${stepName}`)
+        // Update URL silently without triggering Next.js navigation
+        const newUrl = `/build-agent/${onboarding.agentId}/curation?step=${stepName}`
+        window.history.replaceState({...window.history.state}, '', newUrl)
       }
-  }
+  }, [formStep, onboarding.agentId])
 
   const handleItemStateChange = (
     approvalState: boolean | null,
@@ -332,10 +337,22 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
   // Show loading state while posts are being fetched
   if (isLoadingPosts || postFeedbackDisplay === null) {
     return (
-      <div className="flex h-screen items-center justify-center">
-        <div className="text-center">
-          <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-gray-900"></div>
-          <p className="text-muted-foreground">Loading your content...</p>
+      <div className="bg-accent-background flex min-h-screen items-center justify-center p-4">
+        <div className="flex flex-col items-center space-y-8">
+          <AnimatedLogoOutline className="h-32 w-32" strokeWidth="12px" />
+          <div className="text-center space-y-2">
+            <h2 className="text-xl font-semibold text-foreground">
+              Loading your content
+            </h2>
+            <p className="text-muted-foreground text-sm">
+              We're preparing your {onboarding?.platform === "linkedin" ? "posts" : "posts and replies"} for review
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+            <div className="h-2 w-2 rounded-full bg-primary animate-pulse delay-150" />
+            <div className="h-2 w-2 rounded-full bg-primary animate-pulse delay-300" />
+          </div>
         </div>
       </div>
     )
@@ -381,10 +398,22 @@ function CurationFeedbackUI() {
 
   if (!didValuesLoad) {
     return (
-      <div className="flex h-screen items-center justify-center">
-        <div className="text-center">
-          <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-gray-900"></div>
-          <p className="text-muted-foreground">Loading your content...</p>
+      <div className="bg-accent-background flex min-h-screen items-center justify-center p-4">
+        <div className="flex flex-col items-center space-y-8">
+          <AnimatedLogoOutline className="h-32 w-32" strokeWidth="12px" />
+          <div className="text-center space-y-2">
+            <h2 className="text-xl font-semibold text-foreground">
+              Preparing your feedback form
+            </h2>
+            <p className="text-muted-foreground text-sm">
+              Setting up your content review interface
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+            <div className="h-2 w-2 rounded-full bg-primary animate-pulse delay-150" />
+            <div className="h-2 w-2 rounded-full bg-primary animate-pulse delay-300" />
+          </div>
         </div>
       </div>
     )
@@ -569,7 +598,7 @@ function CurationFeedbackMenu() {
   return (
     <nav className={`${isRefining ? "pointer-events-none opacity-50" : ""}`}>
       <ul
-        className={`flex flex-col gap-2 transition-opacity duration-100 ${didValuesLoad ? "" : "pointer-events-none opacity-50"}`}
+        className={`flex flex-col gap-2 ${didValuesLoad ? "" : "pointer-events-none opacity-50"}`}
       >
         <FormMenuItem
           isActive={isRefining ? false : formStep === 0}
@@ -642,22 +671,22 @@ const FormMenuItem = ({
   return (
     <li
       onClick={isActive ? undefined : onClick}
-      className={`${isActive ? "bg-accent shadow-sm" : "hover:bg-accent cursor-pointer"} flex items-start gap-1.5 rounded-md border p-2 transition-colors duration-100 max-lg:px-3 lg:gap-2`}
+      className={`${isActive ? "bg-accent shadow-sm" : "hover:bg-accent cursor-pointer"} flex items-start gap-1.5 rounded-md border p-2 max-lg:px-3 lg:gap-2`}
     >
       <div
-        className={`${isActive ? "bg-muted text-primary" : "text-foreground/85"} rounded-md border p-2 transition-colors duration-100 max-lg:hidden`}
+        className={`${isActive ? "bg-muted text-primary" : "text-foreground/85"} rounded-md border p-2 max-lg:hidden`}
       >
         {icon}
       </div>
 
       <div className="flex flex-col">
         <h4
-          className={`${isActive ? "text-foreground" : "text-foreground/85"} font-medium transition-colors duration-100`}
+          className={`${isActive ? "text-foreground" : "text-foreground/85"} font-medium`}
         >
           {label}
         </h4>
         <p
-          className={`${isActive ? "text-muted-foreground" : "text-muted-foreground/85"} text-sm transition-colors duration-100`}
+          className={`${isActive ? "text-muted-foreground" : "text-muted-foreground/85"} text-sm`}
         >
           {description}
         </p>

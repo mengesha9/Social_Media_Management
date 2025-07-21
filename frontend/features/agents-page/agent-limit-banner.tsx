@@ -28,7 +28,7 @@ export function AgentLimitBanner({ currentCount, limit, plan }: AgentLimitBanner
         title: "Standard Plan Limit", 
         description: "Upgrade to Pro for up to 10 agents, unlimited actions, and AI scheduling.",
         buttonText: "Upgrade to Pro",
-        href: "/dashboard/agents/checkout"
+        href: "/dashboard/settings/subscription"
       }
     } else if (plan === "pro") {
       return {
@@ -45,20 +45,20 @@ export function AgentLimitBanner({ currentCount, limit, plan }: AgentLimitBanner
   if (!message) return null
   
   return (
-    <Alert className={`mb-6 ${isAtLimit ? 'border-orange-500' : 'border-yellow-500'}`}>
-      <AlertCircle className={`h-4 w-4 ${isAtLimit ? 'text-orange-500' : 'text-yellow-500'}`} />
+    <Alert className="mb-6 bg-muted/50 border-muted-foreground/20">
+      <AlertCircle className="h-4 w-4 text-muted-foreground" />
       <AlertTitle className="flex items-center justify-between">
-        <span>{message.title} ({currentCount}/{limit} agents)</span>
+        <span className="text-base font-medium">{message.title} ({currentCount}/{limit} agents)</span>
         {plan !== "pro" && (
           <Link href={message.href}>
-            <Button size="sm" variant="outline" className="ml-4">
+            <Button size="sm" variant="secondary" className="ml-4">
               <Sparkles className="h-4 w-4 mr-1" />
               {message.buttonText}
             </Button>
           </Link>
         )}
       </AlertTitle>
-      <AlertDescription>
+      <AlertDescription className="text-muted-foreground">
         {message.description}
         {plan === "pro" && (
           <div className="mt-2">

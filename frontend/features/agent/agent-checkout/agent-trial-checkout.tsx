@@ -67,7 +67,6 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
         { text: "Full Twin Customization", included: true, icon: Sparkles },
         { text: "Email Support", included: true, icon: HeadphonesIcon },
         { text: "AI Scheduling", included: false, icon: Calendar },
-        { text: "Run multiple agents", included: false, icon: Users },
         { text: "Slack Connect", included: false, icon: Users },
       ],
     },

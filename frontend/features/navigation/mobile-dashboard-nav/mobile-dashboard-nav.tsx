@@ -15,11 +15,9 @@ import {
   ChevronDown,
   CreditCardIcon,
   LayoutGridIcon,
-  LockIcon,
   SettingsIcon,
   UserIcon,
   BookIcon,
-  MessageSquare,
   HelpCircle,
 } from "lucide-react"
 import Link from "next/link"
@@ -186,14 +184,6 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
         >
           <CreditCardIcon className="h-5 w-5 flex-shrink-0" />
           Subscription
-        </Link>
-        <Link
-          href="/dashboard/settings/security"
-          onClick={() => setIsOpen(false)}
-          className={`${isSettingsOpen ? "translate-y-0 opacity-100 delay-125 duration-300" : "translate-y-4 opacity-5 duration-100"} ${tab! === "security" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
-        >
-          <LockIcon className="h-5 w-5 flex-shrink-0" />
-          Security
         </Link>
         <Separator className="mt-2" />
       </div>
