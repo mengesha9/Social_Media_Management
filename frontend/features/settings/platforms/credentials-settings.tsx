@@ -40,8 +40,6 @@ export default function CredentialsSettings({
   let redirectUrl = "http://localhost:3001"
   if (process.env.NEXT_PUBLIC_APP_URL) {
     redirectUrl = process.env.NEXT_PUBLIC_APP_URL
-  } else {
-    console.error("NEXT_PUBLIC_APP_URL is not set")
   }
 
   // const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/linkedin/callback`
