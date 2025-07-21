@@ -4,7 +4,15 @@ import { toast } from "@/utils/toast"
 import { FileRejection, useDropzone } from "react-dropzone"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
 import { Separator } from "@/components/ui/separator"
-import { BookOpenIcon, ExternalLinkIcon, ImagePlusIcon, XIcon, ChevronDownIcon, Sparkles, Info } from "lucide-react"
+import {
+  BookOpenIcon,
+  ExternalLinkIcon,
+  ImagePlusIcon,
+  XIcon,
+  ChevronDownIcon,
+  Sparkles,
+  Info,
+} from "lucide-react"
 import { Button } from "@/components/ui/button"
 import CreateOneOffSubmitDialog from "./create-one-off-submit-dialog"
 import { useForm } from "react-hook-form"
@@ -252,6 +260,7 @@ export default function CreateOneOffPost() {
         variant: "destructive",
       })
     }
+    form.reset()
     setIsDialogOpen(false)
     setIsSubmitting(false)
   }
@@ -259,152 +268,158 @@ export default function CreateOneOffPost() {
   return (
     <div className="flex flex-col gap-4 px-4">
       <Accordion type="multiple" value={openValue} onValueChange={setOpenValue}>
-        <AccordionItem value="create-post" className="border rounded-lg">
-          <AccordionTrigger className="px-4 hover:no-underline group hover:bg-muted/50 rounded-t-lg">
+        <AccordionItem value="create-post" className="rounded-lg border">
+          <AccordionTrigger className="group hover:bg-muted/50 rounded-t-lg px-4 hover:no-underline">
             <div className="flex w-full items-center justify-between">
               <div className="flex flex-col items-start">
                 <h2 className="text-lg font-semibold">Create a post</h2>
-                <p className="text-muted-foreground text-sm">Tell your persona what to post about</p>
+                <p className="text-muted-foreground text-sm">
+                  Tell your persona what to post about
+                </p>
               </div>
-              <ChevronDownIcon className="size-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+              <ChevronDownIcon className="text-muted-foreground size-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </div>
           </AccordionTrigger>
           <AccordionContent className="px-4 pb-4">
-            <Alert className="mb-6 border-info bg-info/5">
-              <Info className="size-4 text-info" />
+            <Alert className="border-info bg-info/5 mb-6">
+              <Info className="text-info size-4" />
               <AlertDescription className="text-sm">
-                <span className="font-medium">How it works:</span> Your AI persona will craft a unique post based on your instructions. This typically takes 2-3 minutes, after which the post will automatically appear in your feed.
+                <span className="font-medium">How it works:</span> Your AI persona will craft a
+                unique post based on your instructions. This typically takes 2-3 minutes, after
+                which the post will automatically appear in your feed.
               </AlertDescription>
             </Alert>
             <Form {...form}>
               <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-6">
-          <FormField
-            control={form.control}
-            name="text"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="mt-2 flex items-center gap-2">
-                  <Sparkles className="size-4 text-primary" />
-                  Post Instructions
-                </FormLabel>
-                <FormControl>
-                  <TextareaWithLimit
-                    className="h-full"
-                    maxLength={1000}
-                    placeholder="Example: Share insights about the latest tech trends, or discuss your thoughts on productivity..."
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="images"
-            render={({ field }) => (
-              <FormItem className="grid grid-cols-3 gap-2">
-                <div className="flex flex-col gap-2">
-                  <FormLabel className="mb-2 text-sm font-medium">Attachments (Optional)</FormLabel>
-                  <FormControl className="flex-grow">
-                    <div
-                      {...getRootProps()}
-                      className={`flex flex-grow cursor-pointer items-center rounded-lg border-2 border-dashed p-6 text-center transition-colors ${
-                        isDragActive
-                          ? "border-primary bg-primary/5"
-                          : "border-muted-foreground/25 hover:border-primary/50"
-                      }`}
-                    >
-                      <input {...getInputProps()} />
-                      <div className="flex flex-col items-center gap-2">
-                        <ImagePlusIcon className="text-muted-foreground size-6" />
-                        <p className="text-muted-foreground text-sm">
-                          {isDragActive ? "Drop the images here" : "Add images to your post"}
-                        </p>
-                        <p className="text-muted-foreground text-xs">
-                          Accepted formats: PNG, JPEG, GIF, WebP (max{" "}
-                          {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB)
-                        </p>
+                <FormField
+                  control={form.control}
+                  name="text"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="mt-2 flex items-center gap-2">
+                        <Sparkles className="text-primary size-4" />
+                        Post Instructions
+                      </FormLabel>
+                      <FormControl>
+                        <TextareaWithLimit
+                          className="h-full"
+                          maxLength={1000}
+                          placeholder="Example: Share insights about the latest tech trends, or discuss your thoughts on productivity..."
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="images"
+                  render={({ field }) => (
+                    <FormItem className="grid grid-cols-3 gap-2">
+                      <div className="flex flex-col gap-2">
+                        <FormLabel className="mb-2 text-sm font-medium">
+                          Attachments (Optional)
+                        </FormLabel>
+                        <FormControl className="flex-grow">
+                          <div
+                            {...getRootProps()}
+                            className={`flex flex-grow cursor-pointer items-center rounded-lg border-2 border-dashed p-6 text-center transition-colors ${
+                              isDragActive
+                                ? "border-primary bg-primary/5"
+                                : "border-muted-foreground/25 hover:border-primary/50"
+                            }`}
+                          >
+                            <input {...getInputProps()} />
+                            <div className="flex flex-col items-center gap-2">
+                              <ImagePlusIcon className="text-muted-foreground size-6" />
+                              <p className="text-muted-foreground text-sm">
+                                {isDragActive ? "Drop the images here" : "Add images to your post"}
+                              </p>
+                              <p className="text-muted-foreground text-xs">
+                                Accepted formats: PNG, JPEG, GIF, WebP (max{" "}
+                                {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB)
+                              </p>
+                            </div>
+                          </div>
+                        </FormControl>
+                        <GetFromKnowledgeDialog
+                          selectedImages={field.value.map((image) => image.name)}
+                          addImage={(image) => {
+                            field.onChange([...field.value, image])
+                          }}
+                        />
                       </div>
-                    </div>
-                  </FormControl>
-                  <GetFromKnowledgeDialog
-                    selectedImages={field.value.map((image) => image.name)}
-                    addImage={(image) => {
-                      field.onChange([...field.value, image])
-                    }}
+                      {[0, 1].map((slotIdx) => {
+                        if (field.value[slotIdx]) {
+                          const image = field.value[slotIdx]
+                          const fileName = image.name
+                          const fileSize = image.size
+                          const url =
+                            image instanceof File ? URL.createObjectURL(image) : image.signedUrl!
+                          return (
+                            <FilePreview
+                              key={`${fileName}_${slotIdx}`}
+                              name={fileName}
+                              filePath={url}
+                              fileSize={formatFileSize(fileSize)}
+                              onRemove={async () => {
+                                const updatedImages = field.value.filter((_, i) => i !== slotIdx)
+                                field.onChange(updatedImages)
+                              }}
+                            />
+                          )
+                        } else {
+                          // Render dashed outline placeholder
+                          return (
+                            <div
+                              key={`placeholder_${slotIdx}`}
+                              className="border-muted-foreground/25 flex min-h-[80px] min-w-[80px] flex-col items-center justify-center rounded-lg border border-dashed p-6 text-center opacity-60"
+                              aria-disabled="true"
+                            ></div>
+                          )
+                        }
+                      })}
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <div className="flex justify-end gap-2">
+                  <Button
+                    variant="ghost"
+                    disabled={isSubmitting}
+                    type="button"
+                    onClick={() => form.reset()}
+                  >
+                    Clear
+                  </Button>
+                  <CreateOneOffSubmitDialog
+                    open={isDialogOpen}
+                    onOpenChange={setIsDialogOpen}
+                    onSubmit={handleUpload}
+                    isLoading={isSubmitting}
                   />
-                </div>
-                {[0, 1].map((slotIdx) => {
-                  if (field.value[slotIdx]) {
-                    const image = field.value[slotIdx]
-                    const fileName = image.name
-                    const fileSize = image.size
-                    const url =
-                      image instanceof File ? URL.createObjectURL(image) : image.signedUrl!
-                    return (
-                      <FilePreview
-                        key={`${fileName}_${slotIdx}`}
-                        name={fileName}
-                        filePath={url}
-                        fileSize={formatFileSize(fileSize)}
-                        onRemove={async () => {
-                          const updatedImages = field.value.filter((_, i) => i !== slotIdx)
-                          field.onChange(updatedImages)
-                        }}
-                      />
-                    )
-                  } else {
-                    // Render dashed outline placeholder
-                    return (
-                      <div
-                        key={`placeholder_${slotIdx}`}
-                        className="border-muted-foreground/25 flex min-h-[80px] min-w-[80px] flex-col items-center justify-center rounded-lg border border-dashed p-6 text-center opacity-60"
-                        aria-disabled="true"
-                      ></div>
-                    )
-                  }
-                })}
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <div className="flex justify-end gap-2">
-            <Button
-              variant="ghost"
-              disabled={isSubmitting}
-              type="button"
-              onClick={() => form.reset()}
-            >
-              Clear
-            </Button>
-            <CreateOneOffSubmitDialog
-              open={isDialogOpen}
-              onOpenChange={setIsDialogOpen}
-              onSubmit={handleUpload}
-              isLoading={isSubmitting}
-            />
-            {isRunning ? (
-              <Button loading={isSubmitting} type="submit" className="gap-2">
-                <Sparkles className="size-4" />
-                Generate Post
-              </Button>
-            ) : (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div>
-                    <Button disabled type="submit" className="gap-2">
+                  {isRunning ? (
+                    <Button loading={isSubmitting} type="submit" className="gap-2">
                       <Sparkles className="size-4" />
                       Generate Post
                     </Button>
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent>
-                  <p>Your Persona must be running to create a post.</p>
-                </TooltipContent>
-              </Tooltip>
-            )}
-          </div>
+                  ) : (
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <div>
+                          <Button disabled type="submit" className="gap-2">
+                            <Sparkles className="size-4" />
+                            Generate Post
+                          </Button>
+                        </div>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>Your Persona must be running to create a post.</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  )}
+                </div>
               </form>
             </Form>
           </AccordionContent>
