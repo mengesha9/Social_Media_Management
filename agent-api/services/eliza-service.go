@@ -102,6 +102,10 @@ func (s *ElizaService) StartAgent(agentID string) error {
 	}
 
 	if !elizaStartResponse.Success {
+		// For concurrent limit errors, include the message in the error
+		if elizaStartResponse.Error == "Concurrent agent limit reached" && elizaStartResponse.Message != "" {
+			return fmt.Errorf("%s: %s", elizaStartResponse.Error, elizaStartResponse.Message)
+		}
 		return errors.New(elizaStartResponse.Error)
 	}
 

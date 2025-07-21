@@ -4,7 +4,7 @@ import { toast } from "@/utils/toast"
 import { FileRejection, useDropzone } from "react-dropzone"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
 import { Separator } from "@/components/ui/separator"
-import { BookOpenIcon, ExternalLinkIcon, ImagePlusIcon, XIcon } from "lucide-react"
+import { BookOpenIcon, ExternalLinkIcon, ImagePlusIcon, XIcon, ChevronDownIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import CreateOneOffSubmitDialog from "./create-one-off-submit-dialog"
 import { useForm } from "react-hook-form"
@@ -25,6 +25,12 @@ import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "../../analytics-provider"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import GetFromKnowledgeDialog from "./get-from-knowledge-dialog"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
 
 // Image upload constants
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
@@ -66,6 +72,7 @@ export default function CreateOneOffPost() {
   })
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [openValue, setOpenValue] = useState<string[]>([])
   const { agentData } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
 
@@ -250,18 +257,26 @@ export default function CreateOneOffPost() {
 
   return (
     <div className="flex flex-col gap-4 px-4">
-      <div className="flex flex-col">
-        <h2 className="text-lg font-semibold">Create a post</h2>
-        <p className="text-muted-foreground text-sm">Tell your persona what to post about</p>
-      </div>
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-6">
+      <Accordion type="multiple" value={openValue} onValueChange={setOpenValue}>
+        <AccordionItem value="create-post" className="border rounded-lg">
+          <AccordionTrigger className="px-4 hover:no-underline group hover:bg-muted/50 rounded-t-lg">
+            <div className="flex w-full items-center justify-between">
+              <div className="flex flex-col items-start">
+                <h2 className="text-lg font-semibold">Create a post</h2>
+                <p className="text-muted-foreground text-sm">Tell your persona what to post about</p>
+              </div>
+              <ChevronDownIcon className="size-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+            </div>
+          </AccordionTrigger>
+          <AccordionContent className="px-4 pb-4">
+            <Form {...form}>
+              <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-6">
           <FormField
             control={form.control}
             name="text"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Text</FormLabel>
+                <FormLabel className="mt-2">Text</FormLabel>
                 <FormControl>
                   <TextareaWithLimit
                     className="h-full"
@@ -377,9 +392,11 @@ export default function CreateOneOffPost() {
               </Tooltip>
             )}
           </div>
-        </form>
-      </Form>
-
+              </form>
+            </Form>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
       <Separator />
     </div>
   )

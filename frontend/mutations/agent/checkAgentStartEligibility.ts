@@ -1,12 +1,22 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { db, eq, agentsTable } from "@squib/db"
 
-export async function checkAgentStartEligibility() {
+export async function checkAgentStartEligibility(agentId?: string) {
   const { data: user, error } = await getUserInfo()
 
   if (error || !user) {
     return { eligible: false, error: "User not found" }
+  }
+
+  // Free users can't run any agents
+  if (user.plan === "free") {
+    return {
+      eligible: false,
+      error: "Please subscribe to start your agent",
+      needsCheckout: true,
+    }
   }
 
   // Check if user has a paid plan or active trial
@@ -25,10 +35,44 @@ export async function checkAgentStartEligibility() {
       }
     }
 
+    // Check concurrent agent limits
+    if (agentId) {
+      // Get all user's agents and their status
+      const agents = await db.query.agentsTable.findMany({
+        where: eq(agentsTable.userId, user.id),
+      })
+
+      // Count running agents (excluding the current agent if it's already running)
+      const runningAgents = agents.filter(agent => 
+        agent.id !== agentId && agent.status === "running"
+      )
+
+      if (runningAgents.length >= user.concurrentAgentLimit) {
+        if (user.plan === "standard") {
+          return {
+            eligible: false,
+            error: "Shut off your running agent to start this one, or upgrade to the pro plan to run multiple agents at once.",
+            needsCheckout: false,
+            runningAgents: runningAgents.length,
+            limit: user.concurrentAgentLimit,
+          }
+        } else if (user.plan === "pro") {
+          return {
+            eligible: false,
+            error: "You've reached your concurrent agent limit. Purchase additional agent slots to run more agents simultaneously.",
+            needsCheckout: true,
+            checkoutType: "additional-agent",
+            runningAgents: runningAgents.length,
+            limit: user.concurrentAgentLimit,
+          }
+        }
+      }
+    }
+
     return { eligible: true, error: null }
   }
 
-  // User is on free plan - needs to checkout
+  // Default fallback
   return {
     eligible: false,
     error: "Please subscribe to start your agent",

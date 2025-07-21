@@ -20,10 +20,10 @@ export default function AgentTimelineFeed() {
 
   return (
     <div className="flex flex-grow flex-col gap-4 pt-4 pb-[200vh]">
-      <CreateOneOffPost />
       <div className="max-lg:hidden">
         <ActionOverview />
       </div>
+      <CreateOneOffPost />
       {isLoading ? (
         <div className="flex w-full items-center justify-center py-12">
           <Loader2Icon className="text-muted-foreground size-10 animate-spin" />

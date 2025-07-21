@@ -5,7 +5,7 @@ import { type BusinessFile } from "@squib/db"
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 
-interface UploadedFile {
+type UploadedFile = {
   name: string
   path: string
   size: number

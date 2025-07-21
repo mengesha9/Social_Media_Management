@@ -77,12 +77,19 @@ export default function StartStopButton({
   }
 
   const handleStart = async () => {
-    const eligibility = await checkAgentStartEligibility()
+    const eligibility = await checkAgentStartEligibility(agent.id)
 
     if (!eligibility.eligible) {
       if (eligibility.needsCheckout) {
-        router.push("/dashboard/agents/checkout")
+        if (eligibility.checkoutType === "additional-agent") {
+          // Pro user needs to buy additional agent slot
+          router.push("/dashboard/agents/checkout/additional")
+        } else {
+          // Free user or expired trial
+          router.push("/dashboard/agents/checkout")
+        }
       } else {
+        // Standard user with running agent - show alert
         toast({
           title: "Cannot start agent",
           description: eligibility.error,

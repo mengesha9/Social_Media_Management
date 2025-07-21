@@ -6,12 +6,12 @@ import React, { Suspense } from "react"
 export default function page() {
   return (
     <div className="flex flex-grow flex-col gap-3">
-      <EmailVerifyAlert />
       <div className="space-y-6">
         <div>
           <h2 className="text-2xl font-semibold">Platform settings</h2>
           <p className="text-muted-foreground text-sm mt-1">Manage the platforms you are signed into</p>
         </div>
+        <EmailVerifyAlert />
         <Suspense fallback={<CredentialsSettingsSkeleton />}>
           <PlatformsSettingsWrapper />
         </Suspense>
