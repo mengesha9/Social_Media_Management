@@ -108,8 +108,8 @@ services:
           cpus: "2.5"
           memory: 4.5G
         reservations:
-          cpus: "1"
-          memory: 2G
+          cpus: "2"
+          memory: 4G
       # Ensure sigma-engine only runs on worker node (prod-linode-2)
       placement:
         constraints: [node.role == worker]
