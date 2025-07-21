@@ -128,7 +128,7 @@ export default function AgentKnowledge() {
         if (data && !error) {
           // Trigger AI description generation
           const imageIds = data.map((img) => img.id)
-          await triggerImageDescription(imageIds)
+          triggerImageDescription(imageIds)
 
           // Update local state with new images
           setAgentData((prev) => ({

@@ -180,47 +180,43 @@ const MobileTabSelector = () => {
           }`}
         >
           <div className="flex items-center gap-1">
-            {isExpanded ? (
-              <>
-                <div className="mr-1 transition-opacity duration-200">
-                  <MobileStatusBadge status={status} />
-                </div>
-                <span className="text-muted-foreground text-sm transition-all duration-200">
-                  {agentData?.name || "Agent"}
-                </span>
-                <ChevronRightIcon className="size-3 transition-all duration-200" />
-                <span className="text-foreground text-sm font-medium transition-all duration-200">
-                  {tabMap[activeTab as keyof typeof tabMap]}
-                </span>
-              </>
-            ) : null}
+            <div
+              className={`mr-1 transition-all duration-150 ${isExpanded ? "opacity-100 delay-25" : "translate-y-1.25 opacity-0"}`}
+            >
+              <MobileStatusBadge status={status} />
+            </div>
+            <span
+              className={`text-muted-foreground text-sm transition-all duration-150 ${isExpanded ? "opacity-100 delay-50" : "translate-y-1.25 opacity-0"}`}
+            >
+              {agentData?.name || "Agent"}
+            </span>
+            <ChevronRightIcon
+              className={`size-3 transition-all duration-150 ${isExpanded ? "opacity-100 delay-75" : "translate-y-1.25 opacity-0"}`}
+            />
+            <span
+              className={`text-foreground text-sm font-medium transition-all duration-150 ${isExpanded ? "opacity-100 delay-100" : "translate-y-1.25 opacity-0"}`}
+            >
+              {tabMap[activeTab as keyof typeof tabMap]}
+            </span>
           </div>
           <div className="flex items-center gap-2">
-            {isExpanded ? (
-              <>
-                <div className="transition-all duration-200">
-                  <StartStopButton agent={agentData} />
-                </div>
-                <Button variant="outline" size="icon" className="transition-all duration-200">
-                  <AnimatedHamburger isOpen={isDrawerOpen} className="size-4" />
-                </Button>
-              </>
-            ) : (
-              <div className="flex items-center gap-1">
-                <span className="text-foreground text-sm font-medium">
-                  {tabMap[activeTab as keyof typeof tabMap]}
-                </span>
-                <MenuIcon className="text-muted-foreground size-4" />
-              </div>
-            )}
+            <div
+              className={`transition-all duration-150 ${isExpanded ? "opacity-100" : "translate-y-1.25 opacity-0"}`}
+            >
+              <StartStopButton agent={agentData} />
+            </div>
+
+            <Button variant="outline" size="icon" className="transition-all duration-200">
+              <AnimatedHamburger isOpen={isDrawerOpen} className="size-4" />
+            </Button>
           </div>
         </div>
       </DrawerTrigger>
       <DrawerContent>
         <DrawerHeader>
-          <DrawerTitle>Navigation</DrawerTitle>
+          <DrawerTitle>Manage Agent</DrawerTitle>
           <DrawerDescription className="sr-only">
-            Select a tab to navigate to different sections
+            Select a tab to navigate to different sections of the agent management panel
           </DrawerDescription>
         </DrawerHeader>
         <div className="flex flex-col p-4">
@@ -229,11 +225,14 @@ const MobileTabSelector = () => {
               setActiveTab("actions")
               setIsDrawerOpen(false)
             }}
-            className={`flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
+            className={`animate-pop-up-in flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
               activeTab === "actions"
                 ? "bg-muted text-foreground"
                 : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             }`}
+            style={{
+              animationDelay: "0.15s",
+            }}
           >
             <ListIcon className="size-5" />
             <span className="font-medium">Actions</span>
@@ -243,11 +242,14 @@ const MobileTabSelector = () => {
               setActiveTab("training")
               setIsDrawerOpen(false)
             }}
-            className={`flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
+            className={`animate-pop-up-in flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
               activeTab === "training"
                 ? "bg-muted text-foreground"
                 : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             }`}
+            style={{
+              animationDelay: "0.18s",
+            }}
           >
             <BrainIcon className="size-5" />
             <span className="font-medium">Evolution</span>
@@ -257,11 +259,14 @@ const MobileTabSelector = () => {
               setActiveTab("settings")
               setIsDrawerOpen(false)
             }}
-            className={`flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
+            className={`animate-pop-up-in flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
               activeTab === "settings"
                 ? "bg-muted text-foreground"
                 : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             }`}
+            style={{
+              animationDelay: "0.21s",
+            }}
           >
             <SettingsIcon className="size-5" />
             <span className="font-medium">Settings</span>
@@ -271,11 +276,14 @@ const MobileTabSelector = () => {
               setActiveTab("errors")
               setIsDrawerOpen(false)
             }}
-            className={`flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
+            className={`animate-pop-up-in flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
               activeTab === "errors"
                 ? "bg-muted text-foreground"
                 : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             }`}
+            style={{
+              animationDelay: "0.24s",
+            }}
           >
             <LogsIcon className="size-5" />
             <span className="font-medium">Logs</span>
