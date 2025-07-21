@@ -33,9 +33,9 @@ func (s *Scheduler) Stop() {
 
 func (s *Scheduler) runScheduler() {
 	analyticsTicker := time.NewTicker(24 * time.Hour)
-	firefliesTicker := time.NewTicker(5 * time.Minute)   // every 5 minutes
-	crmTicker := time.NewTicker(5 * time.Minute)         // every 5 mins
-	hubspotSyncTicker := time.NewTicker(5 * time.Minute) // every 5 mins
+	firefliesTicker := time.NewTicker(5 * time.Minute)     // every 5 minutes
+	crmTicker := time.NewTicker(5 * time.Minute)           // every 5 mins
+	hubspotSyncTicker := time.NewTicker(5 * time.Minute)   // every 5 mins
 	trialExpirationTicker := time.NewTicker(1 * time.Hour) // check hourly for expired trials
 	defer analyticsTicker.Stop()
 	defer firefliesTicker.Stop()

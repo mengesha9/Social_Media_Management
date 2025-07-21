@@ -86,17 +86,17 @@ func (h *StripeHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 
 	// send a post request with appropriate body based on event type
 	var body map[string]interface{}
-	
+
 	switch event.Type {
 	case "invoice.payment_failed", "invoice.payment_succeeded":
 		body = map[string]interface{}{
-			"invoice": event.Data.Raw,
+			"invoice":   event.Data.Raw,
 			"eventType": event.Type,
 		}
 	case "customer.subscription.trial_will_end":
 		body = map[string]interface{}{
 			"subscription": event.Data.Raw,
-			"eventType": event.Type,
+			"eventType":    event.Type,
 		}
 	default:
 		// Default to subscription for backward compatibility
