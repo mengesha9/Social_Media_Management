@@ -1,6 +1,5 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "crypto"
 import { config } from "dotenv"
-import logger from "@squib/logger"
 
 config({ path: "../.env" })
 
@@ -21,7 +20,7 @@ const encryptToken = (token: string) => {
     encrypted = Buffer.concat([encrypted, cipher.final()])
     return iv.toString("hex") + ":" + encrypted.toString("hex")
   } catch (error) {
-    logger.error("[packages/encryption] Encryption failed", error)
+    console.error("[packages/encryption] Encryption failed", error)
     return null
   }
 }
@@ -36,7 +35,7 @@ const decryptToken = (token: string) => {
     decrypted = Buffer.concat([decrypted, decipher.final()])
     return decrypted.toString()
   } catch (error) {
-    logger.error("[packages/encryption] Decryption failed", error)
+    console.error("[packages/encryption] Decryption failed", error)
     return null
   }
 }
@@ -44,7 +43,7 @@ const decryptToken = (token: string) => {
 const encryptPassword = (password: string) => {
   try {
     if (ENCRYPTION_KEY.length !== 32) {
-      logger.error(
+      console.error(
         "[packages/encryption] ENCRYPTION_KEY must be exactly 32 bytes"
       )
       return null
@@ -67,7 +66,7 @@ const encryptPassword = (password: string) => {
 
     return result.toString("base64")
   } catch (error) {
-    logger.error("[packages/encryption] Encryption failed", error)
+    console.error("[packages/encryption] Encryption failed", error)
     return null
   }
 }
@@ -75,7 +74,7 @@ const encryptPassword = (password: string) => {
 const decryptPassword = (password: string) => {
   try {
     if (ENCRYPTION_KEY.length !== 32) {
-      logger.error(
+      console.error(
         "[packages/encryption] ENCRYPTION_KEY must be exactly 32 bytes"
       )
       return null
@@ -94,7 +93,7 @@ const decryptPassword = (password: string) => {
     decrypted += decipher.final("utf8")
     return decrypted
   } catch (error) {
-    logger.error("[packages/encryption] Decryption failed", error)
+    console.error("[packages/encryption] Decryption failed", error)
     return null
   }
 }
