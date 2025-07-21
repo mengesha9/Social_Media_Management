@@ -1,5 +1,6 @@
 import { LLMProvider } from "../../data/CONFIG-character-build"
 import getModelApi from "./getModelApi"
+import logger from "@squib/logger"
 
 export default async function callLLM(
   prompt: string,
@@ -9,7 +10,7 @@ export default async function callLLM(
   try {
     const { data: client, error: clientError } = await getModelApi(model)
     if (clientError || !client) {
-      console.error(`Error getting model api for ${model}:`, clientError)
+      logger.error(`Error getting model api for ${model}:`, clientError)
       return null
     }
     let response: any
@@ -43,7 +44,7 @@ export default async function callLLM(
         return response.choices[0]?.message?.content?.trim()
     }
   } catch (error) {
-    console.error(`Error calling ${model}:`, error)
+    logger.error(`Error calling ${model}:`, error)
     return null
   }
 }

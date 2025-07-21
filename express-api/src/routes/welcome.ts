@@ -1,5 +1,6 @@
 import express from "express"
 import { sendSignupWelcomeEmail } from "../welcome/sendSignupWelcomeEmail"
+import logger from "@squib/logger"
 
 const router = express.Router()
 
@@ -18,7 +19,7 @@ router.post("/signup", async (req, res) => {
     const result = await sendSignupWelcomeEmail(userId)
 
     if (!result.success) {
-      console.error("[welcome/signup] Failed to send welcome email:", result.error)
+      logger.error("[welcome/signup] Failed to send welcome email:", result.error)
       return res.status(500).json({
         success: false,
         error: result.error
@@ -30,7 +31,7 @@ router.post("/signup", async (req, res) => {
       message: "Welcome email sent successfully"
     })
   } catch (error) {
-    console.error("[welcome/signup] Error:", error)
+    logger.error("[welcome/signup] Error:", error)
     return res.status(500).json({
       success: false,
       error: "Internal server error"

@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express"
 import { isEventProcessed, markEventAsProcessed } from "../utils/webhookIdempotency"
+import logger from "@squib/logger"
 
 interface StripeWebhookRequest extends Request {
   body: {
@@ -19,7 +20,6 @@ export async function idempotencyMiddleware(
   const eventType = req.body.eventType
 
   if (!eventId) {
-    console.warn("No event ID in webhook request, skipping idempotency check")
     return next()
   }
 
@@ -28,7 +28,6 @@ export async function idempotencyMiddleware(
     const isProcessed = await isEventProcessed(eventId)
     
     if (isProcessed) {
-      console.log(`Event ${eventId} already processed, skipping`)
       return res.status(200).send({ 
         data: true, 
         error: null,
@@ -44,7 +43,7 @@ export async function idempotencyMiddleware(
     // Continue to the actual handler
     next()
   } catch (error) {
-    console.error("Error in idempotency middleware:", error)
+    logger.error("Error in idempotency middleware:", error)
     // Continue anyway - we don't want to block webhooks if idempotency check fails
     next()
   }

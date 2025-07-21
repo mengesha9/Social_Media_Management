@@ -26,7 +26,7 @@ router.post("/create", async (req, res) => {
   const { data: user, error: userError } = userResult
 
   if (userError || !user) {
-    console.error(`[Character Creation] Error getting user: ${userError ? userError : userId}`)
+    logger.error(`[Character Creation] Error getting user: ${userError ? userError : userId}`)
     return res.status(404).json({ error: "User not found" })
   }
   if (!agent) {
@@ -49,7 +49,7 @@ router.post("/create", async (req, res) => {
   const { data, error } = await supabase.auth.admin.getUserById(user.id)
 
   if (!data.user || error) {
-    console.error("Failed to update user, no user returned or error", error)
+    logger.error("Failed to update user, no user returned or error", error)
     return { data: null, error: "User not found" }
   }
 
@@ -69,7 +69,7 @@ router.post("/generate-image-summary", async (req, res) => {
   // values have already been validated by the frontend server
   const { userId, uploadedImages } = req.body as { userId: string; uploadedImages: string[] }
   if (!userId || !uploadedImages) {
-    console.error(
+    logger.error(
       "[Express API] Missing userId or uploadedImages - userId:",
       userId,
       "uploadedImages:",
@@ -86,7 +86,7 @@ router.post("/generate-image-summary", async (req, res) => {
   const needsSummary = imageRows.filter((imageRow) => !imageRow.ai_summary)
 
   if (needsSummary.length === 0) {
-    console.log("No images need summary generation, early exit")
+    // No images need summary generation, early exit
     return res.status(200).json({ message: "No images need summary generation" })
   }
 
@@ -114,43 +114,22 @@ router.post("/generate-image-summary", async (req, res) => {
 })
 
 router.post("/generate-mbti", async (req, res) => {
-  console.log("[EXPRESS] === MBTI Generation Route Started ===")
-  console.log("[EXPRESS] Request body:", JSON.stringify(req.body, null, 2))
-  console.log("[EXPRESS] Request headers:", JSON.stringify(req.headers, null, 2))
-
   const { userId, characterId, userName } = req.body
 
-  console.log("[EXPRESS] Extracted userId:", userId)
-  console.log("[EXPRESS] Extracted agentId (received as characterId):", characterId)
-
   if (!userId || !characterId) {
-    console.log("[EXPRESS] Missing required fields - userId:", !!userId, "agentId:", !!characterId)
     return res.status(400).json({ error: "Missing userId or agentId" })
   }
 
   try {
-    console.log("[EXPRESS] About to query agent from database...")
 
     // Verify user owns this agent
     const agent = await db.query.agentsTable.findFirst({
       where: eq(agentsTable.id, characterId),
     })
 
-    console.log("[EXPRESS] Database query result:", agent ? "Agent found" : "Agent not found")
-    console.log("[EXPRESS] Agent userId:", agent?.userId)
-    console.log("[EXPRESS] Request userId:", userId)
-
     if (!agent || agent.userId !== userId) {
-      console.log(
-        "[EXPRESS] Authorization failed - agent exists:",
-        !!agent,
-        "user match:",
-        agent?.userId === userId,
-      )
       return res.status(403).json({ error: "Unauthorized access to agent" })
     }
-
-    console.log("[EXPRESS] Authorization successful, calling generateMBTI service...")
 
     // Start MBTI generation with agentId
     const result = await generateMBTI({
@@ -159,21 +138,13 @@ router.post("/generate-mbti", async (req, res) => {
       userName,
     })
 
-    console.log("[EXPRESS] generateMBTI service result:", {
-      hasData: !!result?.data,
-      hasError: !!result?.error,
-      error: result?.error,
-    })
-
     if (result?.error) {
-      console.log("[EXPRESS] MBTI generation failed:", result?.error)
       return res.status(500).json({ error: result?.error })
     }
 
-    console.log("[EXPRESS] MBTI generation successful")
     return res.status(200).json(result)
   } catch (error) {
-    console.error("[EXPRESS] Exception in MBTI generation route:", error)
+    logger.error("[EXPRESS] Exception in MBTI generation route:", error)
     return res.status(500).json({ error: "Internal server error" })
   }
 })
@@ -213,7 +184,7 @@ router.post("/validate-ownership", async (req, res) => {
 
     return res.status(200).json({ message: "Agent ownership validated" })
   } catch (error) {
-    console.error("Error validating agent ownership:", error)
+    logger.error("Error validating agent ownership:", error)
     return res.status(500).json({ error: "Internal server error" })
   }
 })
@@ -226,7 +197,7 @@ router.post("/validate-ownership", async (req, res) => {
 //       return res.status(404).json({ error: "[Scheduled Refinement] No actions found" })
 //     }
 
-//     console.log(`[Scheduled Refinement] Found ${actions.length} actions to process`)
+//     logger.info(`[Scheduled Refinement] Found ${actions.length} actions to process`)
 
 //     const agentActionMap = new Map<string, AgentActions[]>()
 
@@ -237,7 +208,7 @@ router.post("/validate-ownership", async (req, res) => {
 //       agentActionMap.get(action.agentId)!.push(action)
 //     }
 
-//     console.log(`[Scheduled Refinement] Processing ${agentActionMap.size} unique agents`)
+//     logger.info(`[Scheduled Refinement] Processing ${agentActionMap.size} unique agents`)
 
 //     for (const [agentId, agentActions] of agentActionMap) {
 //       try {
@@ -247,20 +218,20 @@ router.post("/validate-ownership", async (req, res) => {
 //         })
 
 //         if (!agent) {
-//           console.error(`[Scheduled Refinement] Agent not found for agentId ${agentId}`)
+//           logger.error(`[Scheduled Refinement] Agent not found for agentId ${agentId}`)
 //           continue
 //         }
 
 //         scheduledRefinement(agentActions)
 
 //       } catch (error) {
-//         console.error(`[Scheduled Refinement] Error processing agent ${agentId}:`, error)
+//         logger.error(`[Scheduled Refinement] Error processing agent ${agentId}:`, error)
 //       }
 //     }
 
 //     return res.status(200).json({ message: "Refinement completed" })
 //   } catch (error) {
-//     console.error("[Scheduled Refinement] Error:", error)
+//     logger.error("[Scheduled Refinement] Error:", error)
 //     return res.status(500).json({ error: "Internal server error" })
 //   }
 // })

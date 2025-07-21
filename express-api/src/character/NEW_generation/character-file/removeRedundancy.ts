@@ -17,18 +17,18 @@ type RedundancyAnalysis = {
 export default async function removeRedundancy(
   characterFile: CharacterFile,
 ): Promise<CharacterFile> {
-  console.log("[Remove Redundancy] Starting redundancy analysis and removal")
+  logger.info("[Remove Redundancy] Starting redundancy analysis and removal")
 
   try {
     // Step 1: Identify redundancies using LLM analysis
     const redundancyAnalysis = await analyzeRedundancies(characterFile)
 
     if (redundancyAnalysis.redundantItems.length === 0) {
-      console.log("[Remove Redundancy] No redundancies found")
+      logger.info("[Remove Redundancy] No redundancies found")
       return characterFile
     }
 
-    console.log(
+    logger.info(
       `[Remove Redundancy] Found ${redundancyAnalysis.redundantItems.length} redundant items to clean up`,
     )
 
@@ -36,18 +36,18 @@ export default async function removeRedundancy(
     const validatedAnalysis = validateRedundancyAnalysis(redundancyAnalysis)
     
     if (validatedAnalysis.redundantItems.length === 0) {
-      console.log("[Remove Redundancy] No valid redundancies after validation")
+      logger.info("[Remove Redundancy] No valid redundancies after validation")
       return characterFile
     }
 
     // Step 3: Remove redundancies based on analysis
     const cleanedCharacterFile = removeIdentifiedRedundancies(characterFile, validatedAnalysis)
 
-    console.log("[Remove Redundancy] Redundancy removal completed")
+    logger.info("[Remove Redundancy] Redundancy removal completed")
     return cleanedCharacterFile
   } catch (error) {
-    console.error("[Remove Redundancy] Error during redundancy removal:", error)
-    console.log("[Remove Redundancy] Returning original character file due to error")
+    logger.error("[Remove Redundancy] Error during redundancy removal:", error)
+    logger.info("[Remove Redundancy] Returning original character file due to error")
     return characterFile
   }
 }
@@ -143,7 +143,7 @@ Focus on significant redundancies, not minor word overlaps. Only include items t
     }
     return response
   } catch (error) {
-    console.error("[Remove Redundancy] Error analyzing redundancies:", error)
+    logger.error("[Remove Redundancy] Error analyzing redundancies:", error)
     return { redundantItems: [] }
   }
 }
@@ -153,19 +153,19 @@ function validateRedundancyAnalysis(analysis: RedundancyAnalysis): RedundancyAna
   const validatedItems = analysis.redundantItems.filter(item => {
     // Check if all required fields are present
     if (!item.content || !item.foundIn || !item.shouldRemoveFrom || !item.keepIn) {
-      console.warn(`[Remove Redundancy] Skipping invalid redundancy item: missing required fields`)
+      logger.warn(`[Remove Redundancy] Skipping invalid redundancy item: missing required fields`)
       return false
     }
 
     // Check if arrays are valid
     if (!Array.isArray(item.foundIn) || !Array.isArray(item.shouldRemoveFrom)) {
-      console.warn(`[Remove Redundancy] Skipping invalid redundancy item: invalid arrays`)
+      logger.warn(`[Remove Redundancy] Skipping invalid redundancy item: invalid arrays`)
       return false
     }
 
     // Check if content is not empty
     if (item.content.trim().length === 0) {
-      console.warn(`[Remove Redundancy] Skipping redundancy item with empty content`)
+      logger.warn(`[Remove Redundancy] Skipping redundancy item with empty content`)
       return false
     }
 
@@ -184,7 +184,7 @@ function validateRedundancyAnalysis(analysis: RedundancyAnalysis): RedundancyAna
     const invalidProperties = allProperties.filter(prop => !validProperties.includes(prop))
     
     if (invalidProperties.length > 0) {
-      console.warn(`[Remove Redundancy] Skipping redundancy item with invalid properties: ${invalidProperties.join(", ")}`)
+      logger.warn(`[Remove Redundancy] Skipping redundancy item with invalid properties: ${invalidProperties.join(", ")}`)
       return false
     }
 
@@ -218,7 +218,7 @@ function removeIdentifiedRedundancies(
   }
 
   for (const redundantItem of analysis.redundantItems) {
-    console.log(
+    logger.info(
       `[Remove Redundancy] Removing "${redundantItem.content}" from ${redundantItem.shouldRemoveFrom.join(", ")}, keeping in ${redundantItem.keepIn}`,
     )
 
@@ -243,7 +243,7 @@ function removeFromProperty(
   const normalizedProperty = normalizePropertyName(property)
   
   if (!normalizedProperty) {
-    console.warn(`[Remove Redundancy] Unknown property: ${property}. Skipping removal.`)
+    logger.warn(`[Remove Redundancy] Unknown property: ${property}. Skipping removal.`)
     return
   }
 
@@ -319,20 +319,20 @@ function removeFromProperty(
         break
 
       default:
-        console.warn(`[Remove Redundancy] Unhandled property: ${normalizedProperty}`)
+        logger.warn(`[Remove Redundancy] Unhandled property: ${normalizedProperty}`)
     }
     
     const newLength = getPropertyLength(characterFile, normalizedProperty)
     const removedCount = originalLength - newLength
     
     if (removedCount > 0) {
-      console.log(`[Remove Redundancy] Removed ${removedCount} items from ${property}`)
+      logger.info(`[Remove Redundancy] Removed ${removedCount} items from ${property}`)
     } else {
-      console.log(`[Remove Redundancy] No matching items found to remove from ${property}`)
+      logger.info(`[Remove Redundancy] No matching items found to remove from ${property}`)
     }
     
   } catch (error) {
-    console.error(`[Remove Redundancy] Error removing from property ${property}:`, error)
+    logger.error(`[Remove Redundancy] Error removing from property ${property}:`, error)
   }
 }
 

@@ -58,7 +58,7 @@ export default async function getCosineSimilarity(
     // Return average of best matches
     return validComparisons > 0 ? totalSimilarity / validComparisons : 0
   } catch (error) {
-    console.error("[Cosine Similarity] Error:", error)
+    logger.error("[Cosine Similarity] Error:", error)
     return 0
   }
 }

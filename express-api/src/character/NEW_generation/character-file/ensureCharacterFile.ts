@@ -23,7 +23,7 @@ export default async function ensureCharacterFile(
     websiteData?: any
   },
 ): Promise<CharacterFile> {
-  console.log(
+  logger.info(
     `[Ensure Character File] Starting validation and enhancement for ${data.user.onboarding.name}`,
   )
 
@@ -45,16 +45,16 @@ export default async function ensureCharacterFile(
   const allMissingContent = [...onboardingGaps, ...linkedinGaps, ...twitterGaps]
 
   if (allMissingContent.length === 0) {
-    console.log("[Ensure Character File] No gaps found in character file")
+    logger.info("[Ensure Character File] No gaps found in character file")
     return characterFile
   }
 
-  console.log(`[Ensure Character File] Found ${allMissingContent.length} areas for enhancement`)
+  logger.info(`[Ensure Character File] Found ${allMissingContent.length} areas for enhancement`)
 
   // Step 5: Enhance character file with missing content
   const enhancedCharacterFile = await enhanceCharacterFile(characterFile, allMissingContent, data)
 
-  console.log("[Ensure Character File] Character file enhancement completed")
+  logger.info("[Ensure Character File] Character file enhancement completed")
   return enhancedCharacterFile
 }
 
@@ -297,7 +297,7 @@ If nothing is missing for a category, return an empty array for that category. D
 
     return missingContent
   } catch (error) {
-    console.error("[Ensure Character File] Error analyzing personality traits:", error)
+    logger.error("[Ensure Character File] Error analyzing personality traits:", error)
     return []
   }
 }
@@ -372,7 +372,7 @@ Focus on significant patterns that appear in multiple tweets. Limit each categor
 
     return missingContent
   } catch (error) {
-    console.error("[Ensure Character File] Error analyzing Twitter patterns:", error)
+    logger.error("[Ensure Character File] Error analyzing Twitter patterns:", error)
     return []
   }
 }
@@ -392,7 +392,7 @@ async function enhanceCharacterFile(
 
   // Process each missing content item
   for (const missing of missingContent) {
-    console.log(
+    logger.info(
       `[Ensure Character File] Enhancing ${missing.property}${missing.subcategory ? ` (${missing.subcategory})` : ""}: ${missing.reasoning}`,
     )
 
@@ -409,7 +409,7 @@ async function enhanceCharacterFile(
       // Add small delay to avoid rate limiting
       await new Promise((resolve) => setTimeout(resolve, 1000))
     } catch (error) {
-      console.error(
+      logger.error(
         `[Ensure Character File] Failed to generate content for ${missing.property}:`,
         error,
       )
@@ -438,7 +438,7 @@ async function generateMissingContent(
   })
 
   if (!response) {
-    console.error("No response from LLM for content generation")
+    logger.error("No response from LLM for content generation")
     return []
   }
   return Array.isArray(response) ? response : []

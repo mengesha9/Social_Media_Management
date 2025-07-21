@@ -55,8 +55,7 @@ app.use((req, res, next) => {
 
   if (!apiKey || apiKey !== process.env.SIGMA_SECRET) {
     // Log detailed information about unauthorized access attempts
-    console.warn({
-      message: "UNAUTHORIZED ACCESS ATTEMPT !!!",
+    logger.warn("UNAUTHORIZED ACCESS ATTEMPT !!!", {
       timestamp: new Date().toISOString(),
       ip: req.ip,
       method: req.method,

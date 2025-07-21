@@ -44,7 +44,7 @@ export default async function extractAdjectives(fileContent: string, userName: s
   })
 
   if (!response) {
-    console.log(`[Extract Adjectives Info] Failed to extract adjectives information from file`)
+    logger.info(`[Extract Adjectives Info] Failed to extract adjectives information from file`)
     return {
       summary: "",
       adjectives: [],

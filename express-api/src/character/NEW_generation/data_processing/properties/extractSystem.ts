@@ -43,7 +43,7 @@ export default async function extractSystem(fileContent: string, userName: strin
   })
 
   if (!response) {
-    console.log(`[Extract System Info] Failed to extract system information from file`)
+    logger.info(`[Extract System Info] Failed to extract system information from file`)
     return {
       summary: "",
       characteristics: [],

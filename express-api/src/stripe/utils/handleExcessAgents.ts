@@ -1,5 +1,6 @@
 import { db, eq, agentsTable, usersTable } from "@squib/db"
 import fetch from "node-fetch"
+import logger from "@squib/logger"
 
 /**
  * Calls the Sigma engine to stop an agent
@@ -9,7 +10,7 @@ async function stopAgentInSigmaEngine(agentId: string): Promise<boolean> {
   const sigmaSecret = process.env.SIGMA_SECRET
   
   if (!sigmaUrl || !sigmaSecret) {
-    console.error("[stopAgentInSigmaEngine] Missing SIGMA_URL or SIGMA_SECRET env vars")
+    logger.error("[stopAgentInSigmaEngine] Missing SIGMA_URL or SIGMA_SECRET env vars")
     return false
   }
   
@@ -23,14 +24,13 @@ async function stopAgentInSigmaEngine(agentId: string): Promise<boolean> {
     })
     
     if (!response.ok) {
-      console.error(`[stopAgentInSigmaEngine] Failed to stop agent ${agentId}: ${response.status} ${response.statusText}`)
+      logger.error(`[stopAgentInSigmaEngine] Failed to stop agent ${agentId}: ${response.status} ${response.statusText}`)
       return false
     }
     
-    console.log(`[stopAgentInSigmaEngine] Successfully stopped agent ${agentId} in Sigma engine`)
     return true
   } catch (error) {
-    console.error(`[stopAgentInSigmaEngine] Error stopping agent ${agentId}:`, error)
+    logger.error(`[stopAgentInSigmaEngine] Error stopping agent ${agentId}:`, error)
     return false
   }
 }
@@ -47,13 +47,9 @@ export async function handleExcessAgents(userId: string, newAgentLimit: number) 
       orderBy: (agents, { asc }) => [asc(agents.createdAt)],
     })
 
-    console.log(`[handleExcessAgents] User ${userId} has ${userAgents.length} agents, new limit is ${newAgentLimit}`)
-
     // If user has more agents than allowed, stop the excess ones
     if (userAgents.length > newAgentLimit) {
       const agentsToStop = userAgents.slice(newAgentLimit)
-      
-      console.log(`[handleExcessAgents] Stopping ${agentsToStop.length} excess agents for user ${userId}`)
       
       // Stop each excess agent
       for (const agent of agentsToStop) {
@@ -72,11 +68,7 @@ export async function handleExcessAgents(userId: string, newAgentLimit: number) 
             })
             .where(eq(agentsTable.id, agent.id))
           
-          if (stoppedInEngine) {
-            console.log(`[handleExcessAgents] Successfully stopped agent ${agent.id} (${agent.name}) in both Sigma engine and database`)
-          } else {
-            console.log(`[handleExcessAgents] Stopped agent ${agent.id} (${agent.name}) in database only - Sigma engine stop failed`)
-          }
+          // Agent stopped (logged in stopAgentInSigmaEngine if needed)
         }
       }
       
@@ -91,7 +83,7 @@ export async function handleExcessAgents(userId: string, newAgentLimit: number) 
       stoppedAgents: []
     }
   } catch (error) {
-    console.error("[handleExcessAgents] Error handling excess agents:", error)
+    logger.error("[handleExcessAgents] Error handling excess agents:", error)
     throw error
   }
 }

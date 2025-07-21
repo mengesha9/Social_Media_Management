@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { CalService, CalWebhookPayload } from "./cal-service";
+import logger from "@squib/logger";
 
 const router = Router();
 const calService = new CalService();
@@ -10,7 +11,7 @@ router.post("/webhook", async (req, res) => {
   try {
     const webhookData: CalWebhookPayload = req.body;
 
-    console.log("📅 Cal.com webhook received:", {
+    logger.info("📅 Cal.com webhook received:", {
       event: webhookData.triggerEvent,
       bookingId: webhookData.payload?.uid,
     });
@@ -23,7 +24,7 @@ router.post("/webhook", async (req, res) => {
       data: result,
     });
   } catch (error) {
-    console.error("❌ Error processing Cal.com webhook:", error);
+    logger.error("❌ Error processing Cal.com webhook:", error);
     res.status(500).json({
       success: false,
       message: "Failed to process Cal.com webhook",
@@ -44,7 +45,7 @@ router.get("/bookings/contact/:contactId", async (req, res) => {
       data: bookings,
     });
   } catch (error) {
-    console.error("❌ Error fetching contact bookings:", error);
+    logger.error("❌ Error fetching contact bookings:", error);
     res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
@@ -64,7 +65,7 @@ router.get("/bookings/upcoming", async (req, res) => {
       data: bookings,
     });
   } catch (error) {
-    console.error("❌ Error fetching upcoming bookings:", error);
+    logger.error("❌ Error fetching upcoming bookings:", error);
     res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
@@ -83,7 +84,7 @@ router.get("/bookings/stats", async (req, res) => {
       data: stats,
     });
   } catch (error) {
-    console.error("❌ Error fetching booking stats:", error);
+    logger.error("❌ Error fetching booking stats:", error);
     res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
@@ -102,7 +103,7 @@ router.get("/meeting-types", async (req, res) => {
       data: meetingTypes,
     });
   } catch (error) {
-    console.error("❌ Error fetching meeting types:", error);
+    logger.error("❌ Error fetching meeting types:", error);
     res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",

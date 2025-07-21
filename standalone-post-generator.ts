@@ -1,3 +1,5 @@
+import logger from "@squib/logger";
+
 export type TargetCharacterAttributes = {
   system: string
   bio: string[]
@@ -119,7 +121,7 @@ function createCharacterProvider(
 
   const characterPostExamples =
     formattedCharacterPostExamples &&
-    formattedCharacterPostExamples.replaceAll("\n", "").length > 0
+    formattedCharacterPostExamples.replace(/\n/g, "").length > 0
       ? addHeader(
           `# Example Posts for ${agentName}`,
           formattedCharacterPostExamples
@@ -316,7 +318,7 @@ export function parsePostResponse(xmlResponse: string): {
   // Find the main XML block (e.g., <response>...</response>)
   const xmlBlockMatch = xmlResponse.match(/<(\w+)>([\s\S]*?)<\/\1>/)
   if (!xmlBlockMatch) {
-    console.warn("Could not find XML block in response")
+    logger.warn("Could not find XML block in response")
     return null
   }
 
@@ -353,7 +355,7 @@ export function cleanupPostText(text: string): string {
   // Remove quotes
   let cleanedText = text.replace(/^['"](.*)['"]$/, "$1")
   // Fix newlines
-  cleanedText = cleanedText.replaceAll(/\\n/g, "\n\n")
+  cleanedText = cleanedText.replace(/\\n/g, "\n\n")
   // Truncate to Twitter's character limit (280)
   if (cleanedText.length > 280) {
     cleanedText = truncateToCompleteSentence(cleanedText, 280)

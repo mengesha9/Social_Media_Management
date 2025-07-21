@@ -3,6 +3,7 @@ import { charactersTable } from "@squib/db"
 import { z } from "zod"
 import { CharacterFile } from "../NEW_generation/character-file/initial/createInitialCharacterFile"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
 
 const characterUpdateSchema = z.object({
   updatedCharacter: z.object({
@@ -111,7 +112,7 @@ export default async function applyOverallFeedback(
   feedback: string,
   agentId: string,
 ) {
-  console.log(
+  logger.info(
     `[Apply Overall Feedback] Starting feedback application for user ${userId} and agent ${agentId}`,
   )
   try {
@@ -126,7 +127,7 @@ export default async function applyOverallFeedback(
       return { error: "Failed to update character" }
     }
     const { updatedCharacter, changes } = applyFeedbackResult
-    console.log("[Apply Overall Feedback] Changes applied:", changes)
+    logger.info("[Apply Overall Feedback] Changes applied:", changes)
 
     // final step
     const [newChar] = await db
@@ -160,12 +161,12 @@ export default async function applyOverallFeedback(
       })
       .where(eq(agentsTable.id, agentId))
 
-    console.log(
+    logger.info(
       `[Apply Overall Feedback] Character updated for user ${userId} and agent ${agentId}`,
     )
     return { message: "Overall feedback applied" }
   } catch (error) {
-    console.error("Error applying overall feedback", error)
+    logger.error("Error applying overall feedback", error)
   }
 }
 
@@ -175,6 +176,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const feedback = "Be less funny and more serious."
 
   applyOverallFeedback(userId, feedback, agentId).then((result) => {
-    console.log(result)
+    logger.info(result?.message || "Feedback application completed")
   })
 }

@@ -1,5 +1,6 @@
 import { UserInfoWithOnboarding } from "../../types"
 import dotenv from "dotenv"
+import logger from "@squib/logger"
 
 dotenv.config()
 
@@ -11,19 +12,15 @@ interface EmailResponse {
 export default async function sendEmailOnCompletion(
   user: UserInfoWithOnboarding
 ): Promise<EmailResponse> {
-  console.log(`[sendEmailOnCompletion] Starting email send to ${user.email}`)
-  
   const apiKey = process.env.SENDGRID_API_KEY
 
   if (!apiKey) {
-    console.error("[sendEmailOnCompletion] SENDGRID_API_KEY is not set")
+    logger.error("[sendEmailOnCompletion] SENDGRID_API_KEY is not set")
     throw new Error("SENDGRID_API_KEY is not set")
   }
 
   const agentId = user.onboarding.agentId
   const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "https://heysquib.com"
-
-  console.log(`[sendEmailOnCompletion] Agent ID: ${agentId}, App URL: ${APP_URL}`)
 
   const emailData = {
     email: user.email,
@@ -103,7 +100,7 @@ export default async function sendEmailOnCompletion(
 
     if (!response.ok) {
       const errorBody = await response.text()
-      console.error(
+      logger.error(
         `[sendEmailOnCompletion] Failed to send email: ${response.status} ${response.statusText}`,
         errorBody
       )
@@ -113,10 +110,9 @@ export default async function sendEmailOnCompletion(
       }
     }
 
-    console.log(`[sendEmailOnCompletion] Email sent successfully to ${user.email}`)
     return { success: true }
   } catch (error) {
-    console.error(`[Send Email On Completion] Error sending email: `, error)
+    logger.error(`[Send Email On Completion] Error sending email: `, error)
     return {
       success: false,
       error:

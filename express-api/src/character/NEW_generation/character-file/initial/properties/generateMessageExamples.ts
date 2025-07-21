@@ -25,7 +25,7 @@ async function isLinkedInAgent(agentId: string): Promise<boolean> {
     
     return agent?.client === "linkedin"
   } catch (error) {
-    console.error("Error looking up agent platform:", error)
+    logger.error("Error looking up agent platform:", error)
     return false // Default to Twitter if lookup fails
   }
 }
@@ -36,7 +36,7 @@ export default async function generateMessageExamples(data: CharacterFileData) {
   
   // Skip message examples for LinkedIn agents - they don't reply to posts
   if (isLinkedInAgentResult) {
-    console.log("[Generate Message Examples] Skipping message examples for LinkedIn agent - LinkedIn agents don't reply to posts")
+    logger.info("[Generate Message Examples] Skipping message examples for LinkedIn agent - LinkedIn agents don't reply to posts")
     return []
   }
   const promptData = {
@@ -122,7 +122,7 @@ IMPORTANT: Return only valid XML. Do not include any other text or explanation.
     zodSchema: messageExamplesResponseSchema,
   })
   if (!response) {
-    console.log("[Generate Message Examples] Failed to generate message examples")
+    logger.info("[Generate Message Examples] Failed to generate message examples")
     return []
   }
   return response

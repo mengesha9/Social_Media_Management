@@ -43,7 +43,7 @@ export default async function extractTopics(fileContent: string, userName: strin
   })
 
   if (!response) {
-    console.log(`[Extract Topic Info] Failed to extract topic information from file`)
+    logger.info(`[Extract Topic Info] Failed to extract topic information from file`)
     return {
       summary: "",
       topics: [],

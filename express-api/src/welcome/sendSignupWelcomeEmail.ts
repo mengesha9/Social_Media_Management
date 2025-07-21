@@ -1,5 +1,6 @@
 import { db, eq, usersTable } from "@squib/db"
 import dotenv from "dotenv"
+import logger from "@squib/logger"
 
 dotenv.config()
 
@@ -11,7 +12,7 @@ interface WelcomeEmailData {
 export async function sendSignupWelcomeEmail(userId: string) {
   const apiKey = process.env.SENDGRID_API_KEY
   if (!apiKey) {
-    console.error("[sendSignupWelcomeEmail] SENDGRID_API_KEY is not set")
+    logger.error("[sendSignupWelcomeEmail] SENDGRID_API_KEY is not set")
     return { success: false, error: "Email service not configured" }
   }
 
@@ -22,7 +23,7 @@ export async function sendSignupWelcomeEmail(userId: string) {
     })
 
     if (!user) {
-      console.error("[sendSignupWelcomeEmail] User not found")
+      logger.error("[sendSignupWelcomeEmail] User not found")
       return { success: false, error: "User not found" }
     }
 
@@ -61,14 +62,13 @@ export async function sendSignupWelcomeEmail(userId: string) {
     })
 
     if (!response.ok) {
-      console.error(`[sendSignupWelcomeEmail] Failed to send email: ${response.statusText}`)
+      logger.error(`[sendSignupWelcomeEmail] Failed to send email: ${response.statusText}`)
       return { success: false, error: `Failed to send email: ${response.statusText}` }
     }
 
-    console.log(`[sendSignupWelcomeEmail] Successfully sent welcome email to ${emailData.email}`)
     return { success: true }
   } catch (error) {
-    console.error("[sendSignupWelcomeEmail] Error:", error)
+    logger.error("[sendSignupWelcomeEmail] Error:", error)
     return { success: false, error: "Failed to send welcome email" }
   }
 }

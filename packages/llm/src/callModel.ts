@@ -1,6 +1,7 @@
 import { OptionsParams } from "./index"
 import { zodToXML } from "./XMLUtils"
 import { zodResponseFormat } from "openai/helpers/zod"
+import logger from "@squib/logger"
 
 // for retrying incase it added the fence
 
@@ -96,7 +97,7 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
         model = new OpenAIVision({ apiKey: options.apiKey })
         
         if (!options.zodSchema) {
-          console.error("[callModel] Vision provider requires zodSchema")
+          logger.error("[callModel] Vision provider requires zodSchema")
           return null
         }
         
@@ -132,11 +133,11 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
           ? response.content[0].text
           : null
       default:
-        console.error("[callModel] Invalid provider")
+        logger.error("[callModel] Invalid provider")
         return null
     }
   } catch (error) {
-    console.error("[callModel] Error calling model", error)
+    logger.error("[callModel] Error calling model", error)
     return null
   }
 }

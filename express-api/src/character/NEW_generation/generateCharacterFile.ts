@@ -9,6 +9,7 @@ import {
   agentsTable,
   usersTable,
 } from "@squib/db"
+import logger from "@squib/logger"
 // LinkedIn types for mock data
 interface MockLinkedInProfile {
   name: string
@@ -443,7 +444,7 @@ export default async function generateCharacterFile(
   let websiteResults: any = null
   
   if (providedLinkedInResults) {
-    console.log(`[Generate Character File] Using provided LinkedIn results (${providedLinkedInResults.length} results)`)
+    logger.info(`[Generate Character File] Using provided LinkedIn results (${providedLinkedInResults.length} results)`)
     linkedinResults = providedLinkedInResults
     // Skip scraping since we have LinkedIn data already
     twitterResults = []
@@ -489,7 +490,7 @@ export default async function generateCharacterFile(
     await new Promise((resolve) => setTimeout(resolve, 5000))
   } catch (error) {
     if (error instanceof InsufficientDataError) {
-      console.log(`[Generate Character File] Insufficient data error: ${error.message}`)
+      logger.info(`[Generate Character File] Insufficient data error: ${error.message}`)
 
       // Store error information in generationStepData
       progressObject.generation.data[0].error = "insufficient_data"
@@ -508,7 +509,7 @@ export default async function generateCharacterFile(
     }
 
     // Handle other errors
-    console.error(`[Generate Character File] Unexpected error: ${error}`)
+    logger.error(`[Generate Character File] Unexpected error: ${error}`)
 
     // Store error information in generationStepData
     progressObject.generation.data[0].error = "generation_failed"
@@ -556,7 +557,7 @@ export default async function generateCharacterFile(
   //     onboardingId: user.onboarding.id,
   //   })
   // } else {
-  //   console.log("[Refinement loop], No twitter data, skipping refinement loop")
+  //   logger.info("[Refinement loop], No twitter data, skipping refinement loop")
   //   refinedData = { refinedCharacterFile: redundancyRemovedCharacterFile }
   // }
   const refinedData = { refinedCharacterFile: redundancyRemovedCharacterFile }
@@ -564,16 +565,16 @@ export default async function generateCharacterFile(
   // Validate character data against character.md specifications
   const characterValidation = validateCharacterData(refinedData.refinedCharacterFile)
   if (characterValidation.errors.length > 0) {
-    console.error("[Generate Character File] Character validation failed:", characterValidation.errors)
+    logger.error("[Generate Character File] Character validation failed:", characterValidation.errors)
     return { error: `Character validation failed: ${characterValidation.errors.join(", ")}` }
   }
 
   if (characterValidation.warnings.length > 0) {
-    console.warn("[Generate Character File] Character validation warnings:", characterValidation.warnings)
+    logger.warn("[Generate Character File] Character validation warnings:", characterValidation.warnings)
   }
 
   // Create character in database first so training loop can reference it
-  console.log(`[Generate Character File] Creating character for user ${user.id} with name: ${user.onboarding.name}`)
+  logger.info(`[Generate Character File] Creating character for user ${user.id} with name: ${user.onboarding.name}`)
   
   // Check if character already exists for this user to prevent duplicates
   const existingCharacter = await db.query.charactersTable.findFirst({
@@ -581,14 +582,14 @@ export default async function generateCharacterFile(
   })
   
   if (existingCharacter) {
-    console.log(`[Generate Character File] Character already exists for user ${user.id}, character ID: ${existingCharacter.id}`)
-    console.log(`[Generate Character File] Using existing character instead of creating new one`)
+    logger.info(`[Generate Character File] Character already exists for user ${user.id}, character ID: ${existingCharacter.id}`)
+    logger.info(`[Generate Character File] Using existing character instead of creating new one`)
     const characterRow = existingCharacter
     
     // Continue with existing character instead of creating new one
-    console.log("[Generate Character File] Using existing character with validation passed")
+    logger.info("[Generate Character File] Using existing character with validation passed")
   } else {
-    console.log(`[Generate Character File] No existing character found for user ${user.id}, creating new character`)
+    logger.info(`[Generate Character File] No existing character found for user ${user.id}, creating new character`)
   }
   
   const [characterRow] = existingCharacter ? [existingCharacter] : await db
@@ -608,18 +609,18 @@ export default async function generateCharacterFile(
     })
     .returning({ id: charactersTable.id })
     
-  console.log(`[Generate Character File] ${existingCharacter ? 'Using existing' : 'Created new'} character in database: ${characterRow.id}`)
-  console.log("[Generate Character File] Character creation/retrieval completed with validation passed")
+  logger.info(`[Generate Character File] ${existingCharacter ? 'Using existing' : 'Created new'} character in database: ${characterRow.id}`)
+  logger.info("[Generate Character File] Character creation/retrieval completed with validation passed")
 
   // Check agent limit before creating agent
   const existingAgents = await db.query.agentsTable.findMany({
     where: eq(agentsTable.userId, user.id),
   })
   
-  console.log(`[Generate Character File] User ${user.id} has ${existingAgents.length} agents, limit is ${user.agentLimit}`)
+  logger.info(`[Generate Character File] User ${user.id} has ${existingAgents.length} agents, limit is ${user.agentLimit}`)
   
   // if (existingAgents.length >= user.agentLimit) {
-  //   console.error(`[Generate Character File] User ${user.id} has reached agent limit (${user.agentLimit})`)
+  //   logger.error(`[Generate Character File] User ${user.id} has reached agent limit (${user.agentLimit})`)
   //   // Delete the character we just created since we can't create an agent for it
   //   await db.delete(charactersTable).where(eq(charactersTable.id, characterRow.id))
   //   return { 
@@ -628,7 +629,7 @@ export default async function generateCharacterFile(
   //   }
   // }
   // if (existingAgents.length >= user.agentLimit) {
-  //   console.error(`[Generate Character File] User ${user.id} has reached agent limit (${user.agentLimit})`)
+  //   logger.error(`[Generate Character File] User ${user.id} has reached agent limit (${user.agentLimit})`)
   //   // Delete the character we just created since we can't create an agent for it
   //   await db.delete(charactersTable).where(eq(charactersTable.id, characterRow.id))
   //   return { 
@@ -647,7 +648,7 @@ export default async function generateCharacterFile(
     ? twitterResults.reduce((sum: number, result: any) => sum + result.selectedTweets.length, 0)
     : 0
 
-  console.log(
+  logger.info(
     `[Generate Character File] Using platform ${primaryClient} from onboarding record (LinkedIn: ${linkedinPostCount} posts, Twitter: ${twitterPostCount} tweets)`,
   )
 
@@ -657,12 +658,12 @@ export default async function generateCharacterFile(
       characterId: characterRow.id,
     })
     .where(eq(agentsTable.id, agentId))
-  console.log(
+  logger.info(
     `[Generate Character File] Created ${primaryClient} agent ${agentId} for character ${characterRow.id}`,
   )
 
   // Generate sample posts and replies for user review (independent of training)
-  console.log("[Generate Character File] Generating sample posts and replies for user review")
+  logger.info("[Generate Character File] Generating sample posts and replies for user review")
   progressObject.fineTuning.data[5].progress = 0.02
   await updateDbProgress(progressObject, user.onboarding.id)
 
@@ -673,7 +674,7 @@ export default async function generateCharacterFile(
     agentId,
   )
   if (postsForGrading.length === 0) {
-    console.error(`[Generate Character File] Error generating posts`)
+    logger.error(`[Generate Character File] Error generating posts`)
     return { error: "Error generating posts" }
   }
   progressObject.fineTuning.data[5].progress = 0.59
@@ -759,9 +760,9 @@ export default async function generateCharacterFile(
   }
 
   // Run training loop if we have sufficient Twitter data
-  // console.log(`[Generate Character File] Twitter results length: ${twitterResults.length}`)
+  // logger.info(`[Generate Character File] Twitter results length: ${twitterResults.length}`)
   // if (twitterResults.length >= 5) {
-  //   console.log(`[Generate Character File] Starting training loop`)
+  //   logger.info(`[Generate Character File] Starting training loop`)
   //   progressObject.fineTuning.data[0].progress = 0.1 // Simulate persona
   // }
 
@@ -780,30 +781,30 @@ export default async function generateCharacterFile(
     totalLinkedInPosts = 0
   }
 
-  console.log(
+  logger.info(
     `[Generate Character File] Twitter users: ${Array.isArray(twitterResults) ? twitterResults.length : 0}, Total tweets: ${totalTweets}`,
   )
   
   // Better logging for LinkedIn status
   if (Array.isArray(linkedinResults)) {
-    console.log(
+    logger.info(
       `[Generate Character File] LinkedIn data: ${linkedinResults.length} results, Total posts: ${totalLinkedInPosts}`,
     )
   } else if (linkedinResults && linkedinResults.scrapingInitiated) {
-    console.log(
+    logger.info(
       `[Generate Character File] LinkedIn scraping: Successfully initiated, waiting for webhook results`,
     )
   } else if (linkedinResults && linkedinResults.scrapingFailed) {
-    console.log(
+    logger.info(
       `[Generate Character File] LinkedIn scraping: Failed to initiate - ${linkedinResults.error}`,
     )
   } else {
-    console.log(
+    logger.info(
       `[Generate Character File] LinkedIn data: No scraping attempted or no data available`,
     )
   }
   
-  console.log(
+  logger.info(
     `[Generate Character File] Platform priority: LinkedIn (${totalLinkedInPosts} posts) vs Twitter (${totalTweets} tweets)`,
   )
 
@@ -824,7 +825,7 @@ export default async function generateCharacterFile(
         .slice(0, 50),
       platform: "linkedin",
     }
-    console.log(
+    logger.info(
       `[Generate Character File] Selected LinkedIn for training (${totalLinkedInPosts} scraped posts ≥ 5)`,
     )
   } else if (Array.isArray(twitterResults) && totalTweets >= 5) {
@@ -838,13 +839,13 @@ export default async function generateCharacterFile(
         .slice(0, 50),
       platform: "twitter",
     }
-    console.log(
+    logger.info(
       `[Generate Character File] Selected Twitter for training (${totalTweets} tweets ≥ 5, LinkedIn: ${totalLinkedInPosts} posts)`,
     )
   } 
   // Check if LinkedIn scraping was initiated successfully but results are pending
   else if (user.onboarding.linkedinUrl && linkedinResults && linkedinResults.scrapingInitiated) {
-    console.log(
+    logger.info(
       `[Generate Character File] LinkedIn scraping initiated successfully for ${user.onboarding.linkedinUrl}. Setting generation status to pending and waiting for webhook results.`
     )
     
@@ -858,7 +859,7 @@ export default async function generateCharacterFile(
       })
       .where(eq(onboardingTable.id, user.onboarding.id))
     
-    console.log(`[Generate Character File] Generation paused for user ${user.id}. Will resume when LinkedIn webhooks arrive with real data.`)
+    logger.info(`[Generate Character File] Generation paused for user ${user.id}. Will resume when LinkedIn webhooks arrive with real data.`)
     
     // Set up a fallback timeout (5 minutes) to use mock data if webhooks don't arrive
     setTimeout(async () => {
@@ -869,7 +870,7 @@ export default async function generateCharacterFile(
         })
         
         if (currentOnboarding?.generationStatus === "pending") {
-          console.log(`[Generate Character File] LinkedIn webhook timeout for user ${user.id}. Falling back to mock data.`)
+          logger.info(`[Generate Character File] LinkedIn webhook timeout for user ${user.id}. Falling back to mock data.`)
           
           // Create mock LinkedIn data as fallback
           const mockLinkedInProfile: MockLinkedInProfile = {
@@ -909,7 +910,7 @@ export default async function generateCharacterFile(
             profileUrl: user.onboarding.linkedinUrl,
           }]
           
-          console.log(`[Generate Character File] Created fallback mock LinkedIn data with ${mockLinkedInPosts.length} posts`)
+          logger.info(`[Generate Character File] Created fallback mock LinkedIn data with ${mockLinkedInPosts.length} posts`)
           
           // Find the agent for this user
           const agent = await db.query.agentsTable.findFirst({
@@ -925,14 +926,14 @@ export default async function generateCharacterFile(
             )
             
             if (fallbackResult.success) {
-              console.log(`[Generate Character File] Successfully completed character generation with mock data fallback for user ${user.id}`)
+              logger.info(`[Generate Character File] Successfully completed character generation with mock data fallback for user ${user.id}`)
             } else {
-              console.error(`[Generate Character File] Failed to complete character generation with mock data fallback: ${fallbackResult.error}`)
+              logger.error(`[Generate Character File] Failed to complete character generation with mock data fallback: ${fallbackResult.error}`)
             }
           }
         }
       } catch (error) {
-        console.error(`[Generate Character File] Error in LinkedIn fallback timeout for user ${user.id}:`, error)
+        logger.error(`[Generate Character File] Error in LinkedIn fallback timeout for user ${user.id}:`, error)
       }
     }, 5 * 60 * 1000) // 5 minute timeout
     
@@ -945,7 +946,7 @@ export default async function generateCharacterFile(
   }
   // Check if LinkedIn scraping failed - log error and don't use mock data
   else if (user.onboarding.linkedinUrl && linkedinResults && linkedinResults.scrapingFailed) {
-    console.error(
+    logger.error(
       `[Generate Character File] LinkedIn scraping failed for ${user.onboarding.linkedinUrl}: ${linkedinResults.error}. Will not use mock data.`
     )
     // Reset linkedinResults to proceed with other fallbacks
@@ -955,19 +956,19 @@ export default async function generateCharacterFile(
   else if (isLinkedInOnboarding(user)) {
     trainingPlatform = "linkedin"
     trainingContent = createLinkedInTrainingContent(user)
-    console.log(
+    logger.info(
       `[Generate Character File] Using LinkedIn form-based fallback training (${trainingContent.selectedContent.length} synthetic posts)`,
     )
-    console.log(`[Generate Character File] Note: Using form data since no scraped LinkedIn posts were available`)
+    logger.info(`[Generate Character File] Note: Using form data since no scraped LinkedIn posts were available`)
   }
   else {
-    console.log(
+    logger.info(
       `[Generate Character File] No platform has sufficient data for training (LinkedIn: ${totalLinkedInPosts} posts, Twitter: ${totalTweets} tweets, need ≥5 of either)`,
     )
   }
 
   if (trainingPlatform && trainingContent) {
-    console.log(
+    logger.info(
       `[Generate Character File] Starting ${trainingPlatform} training loop for character refinement`,
     )
     progressObject.fineTuning.data[0].progress = 0.1 // Starting training
@@ -977,7 +978,7 @@ export default async function generateCharacterFile(
     await updateDbProgress(progressObject, user.onboarding.id)
 
     try {
-      console.log(
+      logger.info(
         `[Generate Character File] Calling training API at ${process.env.SIGMA_URL}/train/loop`,
       )
 
@@ -988,7 +989,7 @@ export default async function generateCharacterFile(
 
       for (let attempt = 1; attempt <= maxRetries; attempt++) {
         try {
-          console.log(`[Generate Character File] Training attempt ${attempt}/${maxRetries}`)
+          logger.info(`[Generate Character File] Training attempt ${attempt}/${maxRetries}`)
 
           // Create AbortController for timeout management
           const controller = new AbortController()
@@ -1016,31 +1017,31 @@ export default async function generateCharacterFile(
           if (trainingResponse.ok) {
             break
           } else {
-            console.warn(
+            logger.warn(
               `[Generate Character File] Training attempt ${attempt} failed with status: ${trainingResponse.status}`,
             )
             if (attempt === maxRetries) {
-              console.error(
+              logger.error(
                 `[Generate Character File] All training attempts failed after ${maxRetries} tries`,
               )
             }
           }
         } catch (fetchError) {
           if (fetchError instanceof Error && fetchError.name === "AbortError") {
-            console.warn(
+            logger.warn(
               `[Generate Character File] Training attempt ${attempt} timed out after 20 minutes`,
             )
           } else {
-            console.warn(
+            logger.warn(
               `[Generate Character File] Training attempt ${attempt} failed with error: ${fetchError}`,
             )
           }
 
           if (attempt < maxRetries) {
-            console.log(`[Generate Character File] Retrying in ${retryDelay}ms...`)
+            logger.info(`[Generate Character File] Retrying in ${retryDelay}ms...`)
             await new Promise((resolve) => setTimeout(resolve, retryDelay))
           } else {
-            console.error(
+            logger.error(
               `[Generate Character File] All training attempts failed after ${maxRetries} tries`,
             )
             throw fetchError
@@ -1052,11 +1053,11 @@ export default async function generateCharacterFile(
       await updateDbProgress(progressObject, user.onboarding.id)
 
       if (trainingResponse && trainingResponse.ok) {
-        console.log(
+        logger.info(
           `[Generate Character File] Training API response status: ${trainingResponse.status}`,
         )
         const trainingData = await trainingResponse.json()
-        console.log(
+        logger.info(
           `[Generate Character File] ${trainingPlatform} training completed: ${trainingData.data?.memoriesCreated || 0} memories created`,
         )
 
@@ -1064,7 +1065,7 @@ export default async function generateCharacterFile(
         progressObject.fineTuning.data[4].progress = 1 // Memories created for agent
         progressObject.fineTuning.data[5].progress = 1 // Final post generation completed
       } else {
-        console.error(
+        logger.error(
           `[Generate Character File] Training failed: ${trainingResponse?.statusText || "No response received"}`,
         )
 
@@ -1074,7 +1075,7 @@ export default async function generateCharacterFile(
         progressObject.fineTuning.data[5].progress = 1
       }
     } catch (error) {
-      console.error(`[Generate Character File] Training error after all retries: ${error}`)
+      logger.error(`[Generate Character File] Training error after all retries: ${error}`)
 
       // Mark as completed even if training fails
       progressObject.fineTuning.data[2].progress = 1
@@ -1085,10 +1086,10 @@ export default async function generateCharacterFile(
 
     await updateDbProgress(progressObject, user.onboarding.id)
   } else {
-    console.log(
+    logger.info(
       `[Generate Character File] Insufficient content for training (${totalTweets} tweets, ${totalLinkedInPosts} LinkedIn posts, need ≥5 of either), skipping training loop`,
     )
-    console.log(
+    logger.info(
       `[Generate Character File] Character will be used as-is without training refinement`,
     )
 
@@ -1100,7 +1101,7 @@ export default async function generateCharacterFile(
   }
 
   // this will be the final thing that happens
-  console.log(`[Generate Character File] Checking if email should be sent for onboarding ${user.onboarding.id}`)
+  logger.info(`[Generate Character File] Checking if email should be sent for onboarding ${user.onboarding.id}`)
   const notifyUser = await db
     .select({
       notifyUserOnComplete: onboardingTable.notifyUserOnComplete,
@@ -1108,22 +1109,22 @@ export default async function generateCharacterFile(
     .from(onboardingTable)
     .where(eq(onboardingTable.id, user.onboarding.id))
   
-  console.log(`[Generate Character File] notifyUserOnComplete flag: ${notifyUser[0]?.notifyUserOnComplete}`)
+  logger.info(`[Generate Character File] notifyUserOnComplete flag: ${notifyUser[0]?.notifyUserOnComplete}`)
   
   if (notifyUser[0]?.notifyUserOnComplete) {
     try {
-      console.log(`[Generate Character File] Sending completion email to ${user.email}`)
+      logger.info(`[Generate Character File] Sending completion email to ${user.email}`)
       const { success, error } = await sendEmailOnCompletion(user)
       if (!success || error) {
-        console.error(`[Generate Character File] Error sending email: `, error)
+        logger.error(`[Generate Character File] Error sending email: `, error)
       } else {
-        console.log(`[Generate Character File] Successfully sent completion email to ${user.email}`)
+        logger.info(`[Generate Character File] Successfully sent completion email to ${user.email}`)
       }
     } catch (error) {
-      console.error(`[Generate Character File] Error sending email: `, error)
+      logger.error(`[Generate Character File] Error sending email: `, error)
     }
   } else {
-    console.log(`[Generate Character File] Email notification not requested by user`)
+    logger.info(`[Generate Character File] Email notification not requested by user`)
   }
 
   // set all values in progress object to 1 incase some bugged out
@@ -1167,7 +1168,7 @@ export async function resumeLinkedInCharacterGeneration(
   profileData: any,
 ): Promise<{ success: boolean; message?: string; error?: string }> {
   try {
-    console.log(`[Resume LinkedIn Generation] Starting for user ${userId} with ${linkedinPosts.length} LinkedIn posts`)
+    logger.info(`[Resume LinkedIn Generation] Starting for user ${userId} with ${linkedinPosts.length} LinkedIn posts`)
     
     // Find the pending onboarding record
     const user = await db.query.usersTable.findFirst({
@@ -1180,7 +1181,7 @@ export async function resumeLinkedInCharacterGeneration(
     })
     
     if (!user || !user.onboarding || user.onboarding.length === 0) {
-      console.log(`[Resume LinkedIn Generation] No pending onboarding found for user ${userId}`)
+      logger.info(`[Resume LinkedIn Generation] No pending onboarding found for user ${userId}`)
       return { success: false, error: "No pending onboarding found" }
     }
     
@@ -1199,11 +1200,11 @@ export async function resumeLinkedInCharacterGeneration(
     })
     
     if (!agent) {
-      console.log(`[Resume LinkedIn Generation] No agent found for user ${userId}`)
+      logger.info(`[Resume LinkedIn Generation] No agent found for user ${userId}`)
       return { success: false, error: "No agent found" }
     }
     
-    console.log(`[Resume LinkedIn Generation] Found agent ${agent.id}, resuming character generation`)
+    logger.info(`[Resume LinkedIn Generation] Found agent ${agent.id}, resuming character generation`)
     
     // Resume character generation with LinkedIn data
     const resumeResult = await generateCharacterFile(
@@ -1213,15 +1214,15 @@ export async function resumeLinkedInCharacterGeneration(
     )
     
     if (resumeResult.success) {
-      console.log(`[Resume LinkedIn Generation] Successfully resumed character generation for user ${userId}`)
+      logger.info(`[Resume LinkedIn Generation] Successfully resumed character generation for user ${userId}`)
       return { success: true, message: "Character generation resumed successfully" }
     } else {
-      console.log(`[Resume LinkedIn Generation] Failed to resume character generation: ${resumeResult.error}`)
+      logger.info(`[Resume LinkedIn Generation] Failed to resume character generation: ${resumeResult.error}`)
       return { success: false, error: resumeResult.error }
     }
     
   } catch (error) {
-    console.error(`[Resume LinkedIn Generation] Error:`, error)
+    logger.error(`[Resume LinkedIn Generation] Error:`, error)
     return { 
       success: false, 
       error: error instanceof Error ? error.message : "Unknown error"

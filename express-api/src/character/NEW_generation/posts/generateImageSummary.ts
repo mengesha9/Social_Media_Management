@@ -3,6 +3,7 @@ import callLLM from "@squib/llm"
 import { ANTHROPIC_CHAR_KEY, OPENAI_CHAR_KEY } from "express-api/src"
 import createClient from "../../../utils/createClient"
 import { imageUploadsTable, InferSelectModel } from "@squib/db"
+import logger from "@squib/logger"
 
 type GenerateImageSummaryResponse = {
   id: string
@@ -92,7 +93,7 @@ export default async function generateImageSummary(
       .from("agent-create-files")
       .createSignedUrl(imageRow.path, 600)
     if (!signedUrl || signedUrlError) {
-      console.error("Error creating signed URL:", signedUrlError)
+      logger.error("Error creating signed URL:", signedUrlError)
       return { id: imageRow.id, imageSummary: null, error: "Error creating signed URL" }
     }
 
@@ -210,8 +211,8 @@ Omit any fields that are not applicable or determinable from the image. Ensure a
         provider: "openai-vision",
       })
     } catch (error) {
-      console.error("Error generating image summary with open ai:", error)
-      console.error("Falling back to anthropic")
+      logger.error("Error generating image summary with open ai:", error)
+      logger.error("Falling back to anthropic")
       imageSummary = await callLLM<z.infer<typeof imageSummarySchema>>(signedUrl.signedUrl, {
         apiKey: ANTHROPIC_CHAR_KEY,
         maxTokens: 2000,
@@ -223,7 +224,7 @@ Omit any fields that are not applicable or determinable from the image. Ensure a
 
     return { id: imageRow.id, imageSummary: imageSummary, error: null }
   } catch (error) {
-    console.error("Error generating image summary:", error)
+    logger.error("Error generating image summary:", error)
     return {
       id: imageRow.id,
       imageSummary: null,

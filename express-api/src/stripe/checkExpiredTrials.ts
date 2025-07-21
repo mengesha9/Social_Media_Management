@@ -1,14 +1,13 @@
 import { db, eq, usersTable, and, lte } from "@squib/db"
 import { Request, Response } from "express"
 import { handleExcessAgents } from "./utils/handleExcessAgents"
+import logger from "@squib/logger"
 
 /**
  * Checks for expired trials and converts users back to free plan
  * This should be called periodically by a scheduler
  */
 export default async function checkExpiredTrials(req: Request, res: Response) {
-  console.log("[checkExpiredTrials] Checking for expired trials...")
-  
   try {
     const now = new Date()
     
@@ -20,13 +19,10 @@ export default async function checkExpiredTrials(req: Request, res: Response) {
       ),
     })
     
-    console.log(`[checkExpiredTrials] Found ${expiredTrialUsers.length} users with expired trials`)
-    
     const results = []
     
     for (const user of expiredTrialUsers) {
       try {
-        console.log(`[checkExpiredTrials] Processing expired trial for user ${user.id} (${user.email})`)
         
         // Update user to free plan
         const [updatedUser] = await db
@@ -50,13 +46,11 @@ export default async function checkExpiredTrials(req: Request, res: Response) {
             success: true
           })
           
-          console.log(`[checkExpiredTrials] Successfully converted user ${updatedUser.id} to free plan and stopped ${agentResult.stoppedCount} agents`)
-          
           // TODO: Send email notification about trial expiration
           // You would call your email service here
         }
       } catch (userError) {
-        console.error(`[checkExpiredTrials] Error processing user ${user.id}:`, userError)
+        logger.error(`[checkExpiredTrials] Error processing user ${user.id}:`, userError)
         const errorMessage = userError instanceof Error ? userError.message : String(userError)
         results.push({
           userId: user.id,
@@ -67,8 +61,6 @@ export default async function checkExpiredTrials(req: Request, res: Response) {
       }
     }
     
-    console.log(`[checkExpiredTrials] Completed processing ${results.length} expired trials`)
-    
     return res.status(200).json({
       success: true,
       processedCount: results.length,
@@ -76,7 +68,7 @@ export default async function checkExpiredTrials(req: Request, res: Response) {
     })
     
   } catch (error) {
-    console.error("[checkExpiredTrials] Error checking expired trials:", error)
+    logger.error("[checkExpiredTrials] Error checking expired trials:", error)
     return res.status(500).json({
       success: false,
       error: "Failed to check expired trials"

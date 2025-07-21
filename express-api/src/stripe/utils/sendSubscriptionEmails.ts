@@ -1,5 +1,6 @@
 import { db, eq, usersTable } from "@squib/db"
 import dotenv from "dotenv"
+import logger from "@squib/logger"
 
 dotenv.config()
 
@@ -13,7 +14,7 @@ interface EmailData {
 export async function sendWelcomeEmail(userId: string, planType: "trial" | "standard" | "pro") {
   const apiKey = process.env.SENDGRID_API_KEY
   if (!apiKey) {
-    console.error("[sendWelcomeEmail] SENDGRID_API_KEY is not set")
+    logger.error("[sendWelcomeEmail] SENDGRID_API_KEY is not set")
     return { success: false, error: "Email service not configured" }
   }
 
@@ -24,7 +25,7 @@ export async function sendWelcomeEmail(userId: string, planType: "trial" | "stan
     })
 
     if (!user) {
-      console.error("[sendWelcomeEmail] User not found")
+      logger.error("[sendWelcomeEmail] User not found")
       return { success: false, error: "User not found" }
     }
 
@@ -68,14 +69,13 @@ export async function sendWelcomeEmail(userId: string, planType: "trial" | "stan
     })
 
     if (!response.ok) {
-      console.error(`[sendWelcomeEmail] Failed to send email: ${response.statusText}`)
+      logger.error(`[sendWelcomeEmail] Failed to send email: ${response.statusText}`)
       return { success: false, error: `Failed to send email: ${response.statusText}` }
     }
 
-    console.log(`[sendWelcomeEmail] Successfully sent welcome email to ${emailData.email}`)
     return { success: true }
   } catch (error) {
-    console.error("[sendWelcomeEmail] Error:", error)
+    logger.error("[sendWelcomeEmail] Error:", error)
     return { success: false, error: "Failed to send welcome email" }
   }
 }
@@ -205,7 +205,7 @@ function getWelcomeEmailHtml(data: EmailData): string {
 export async function sendPurchaseConfirmationEmail(userId: string, invoiceUrl?: string) {
   const apiKey = process.env.SENDGRID_API_KEY
   if (!apiKey) {
-    console.error("[sendPurchaseConfirmationEmail] SENDGRID_API_KEY is not set")
+    logger.error("[sendPurchaseConfirmationEmail] SENDGRID_API_KEY is not set")
     return { success: false, error: "Email service not configured" }
   }
 
@@ -217,7 +217,7 @@ export async function sendPurchaseConfirmationEmail(userId: string, invoiceUrl?:
     })
 
     if (!user) {
-      console.error("[sendPurchaseConfirmationEmail] User not found")
+      logger.error("[sendPurchaseConfirmationEmail] User not found")
       return { success: false, error: "User not found" }
     }
 
@@ -301,14 +301,13 @@ export async function sendPurchaseConfirmationEmail(userId: string, invoiceUrl?:
     })
 
     if (!response.ok) {
-      console.error(`[sendPurchaseConfirmationEmail] Failed to send email: ${response.statusText}`)
+      logger.error(`[sendPurchaseConfirmationEmail] Failed to send email: ${response.statusText}`)
       return { success: false, error: `Failed to send email: ${response.statusText}` }
     }
 
-    console.log(`[sendPurchaseConfirmationEmail] Successfully sent confirmation email to ${user.email}`)
     return { success: true }
   } catch (error) {
-    console.error("[sendPurchaseConfirmationEmail] Error:", error)
+    logger.error("[sendPurchaseConfirmationEmail] Error:", error)
     return { success: false, error: "Failed to send confirmation email" }
   }
 }

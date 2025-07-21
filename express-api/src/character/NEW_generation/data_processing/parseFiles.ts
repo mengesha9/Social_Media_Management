@@ -8,6 +8,7 @@ import createClient from "../../../utils/createClient"
 import updateDbProgress from "../utils/updateDbProgress"
 import { UserInfoWithOnboarding } from "../../../types"
 import officeparser from "officeparser"
+import logger from "@squib/logger"
 import pdfParse from "pdf-parse"
 import extractInfoFromFiles from "./extractInfoFromFiles"
 
@@ -110,7 +111,7 @@ export default async function parseFiles(
         .download(file.path)
 
       if (error) {
-        console.error(`Error downloading file ${file.path}: ${error}`)
+        logger.error(`Error downloading file ${file.path}: ${error}`)
         progressObject.parseFiles.data[0].error.push(
           `Failed to download ${formatFileName(file.name)}`
         )
@@ -122,7 +123,7 @@ export default async function parseFiles(
         name: file.name,
       }
     } catch (error) {
-      console.error(`Unexpected error downloading file ${file.path}:`, error)
+      logger.error(`Unexpected error downloading file ${file.path}:`, error)
       progressObject.parseFiles.data[0].error.push(
         `Failed to download ${formatFileName(file.name)}`
       )
@@ -155,14 +156,14 @@ export default async function parseFiles(
         const data = await file.data.text()
         return data
       } else {
-        console.error(`Unsupported file type: ${extension}`)
+        logger.error(`Unsupported file type: ${extension}`)
         progressObject.parseFiles.data[1].error.push(
           `Unsupported file type: ${extension}`
         )
         return null
       }
     } catch (error) {
-      console.error(`Unexpected error parsing file ${file.name}:`, error)
+      logger.error(`Unexpected error parsing file ${file.name}:`, error)
       progressObject.parseFiles.data[1].error.push(
         `Failed to parse ${formatFileName(file.name)}`
       )

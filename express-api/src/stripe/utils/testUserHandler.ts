@@ -1,5 +1,6 @@
 import { db, eq, usersTable } from "@squib/db"
 import { TEST_MODE_CONFIG } from "./testModeConfig"
+import logger from "@squib/logger"
 
 /**
  * Creates or finds a test user for Stripe webhook testing
@@ -17,7 +18,6 @@ export async function ensureTestUser(stripeCustomerId: string) {
     })
 
     if (existingUser) {
-      console.log("Found existing test user:", existingUser.id)
       return existingUser
     }
 
@@ -34,14 +34,12 @@ export async function ensureTestUser(stripeCustomerId: string) {
         .where(eq(usersTable.id, testUser.id))
         .returning()
 
-      console.log("Updated test user with new Stripe ID:", updatedUser.id)
       return updatedUser
     }
 
-    console.log("No test user found - webhooks will need a real user")
     return null
   } catch (error) {
-    console.error("Error ensuring test user:", error)
+    logger.error("Error ensuring test user:", error)
     return null
   }
 }
@@ -62,7 +60,6 @@ export async function getUserForWebhook(stripeCustomerId: string) {
 
   // In test mode, try to use or create a test user
   if (TEST_MODE_CONFIG.enableTestMode) {
-    console.log("User not found, attempting to use test user for webhook")
     return await ensureTestUser(stripeCustomerId)
   }
 

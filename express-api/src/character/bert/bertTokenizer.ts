@@ -1,6 +1,7 @@
 import { Tokenizer } from "@anush008/tokenizers"
 import path from "path"
 import { fileURLToPath } from "url"
+import logger from "@squib/logger"
 
 // Get __dirname equivalent for ES modules
 const __filename = fileURLToPath(import.meta.url)
@@ -59,11 +60,11 @@ export async function initializeBertTokenizer(): Promise<void> {
       }
 
       bertTokenizer = await Tokenizer.fromFile(tokenizerPath)
-      console.log(
+      logger.info(
         `BERT tokenizer initialized successfully from: ${tokenizerPath}`
       )
     } catch (error) {
-      console.error("Failed to initialize BERT tokenizer:", error)
+      logger.error("Failed to initialize BERT tokenizer:", error)
       initializationPromise = null // Reset on failure
       throw new Error(`Failed to initialize BERT tokenizer: ${error}`)
     }

@@ -43,7 +43,7 @@ export default async function extractPostExamples(fileContent: string, userName:
   })
 
   if (!response) {
-    console.log(
+    logger.info(
       `[Extract Post Examples Info] Failed to extract post examples information from file`,
     )
     return {

@@ -16,6 +16,6 @@ export default async function updateDbProgress(
       .set({ generationStepData: progressObject })
       .where(eq(onboardingTable.id, onboardingId))
   } catch (error) {
-    console.error("Failed to update database progress:", error)
+    logger.error("Failed to update database progress:", error)
   }
 }

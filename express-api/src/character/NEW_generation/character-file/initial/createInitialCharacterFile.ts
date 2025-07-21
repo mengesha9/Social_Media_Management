@@ -60,7 +60,7 @@ export default async function createInitialCharacterFile(
   data: CharacterFileData,
   progressObject: GenerationStepData
 ) {
-  console.log(
+  logger.info(
     `[Create Initial Character File] Starting character file generation for ${data.user.onboarding.name}`
   )
 
@@ -71,7 +71,7 @@ export default async function createInitialCharacterFile(
 
   try {
     const topics = await generateTopics(data)
-    console.log(
+    logger.info(
       `[Create Initial Character File] Generated ${topics.length} topics`
     )
     await new Promise((resolve) =>
@@ -81,7 +81,7 @@ export default async function createInitialCharacterFile(
       )
     )
     const bio = await generateBio(data)
-    console.log(
+    logger.info(
       `[Create Initial Character File] Generated ${bio.length} bio statements`
     )
     await new Promise((resolve) =>
@@ -91,7 +91,7 @@ export default async function createInitialCharacterFile(
       )
     )
     const lore = await generateLore(data)
-    console.log(
+    logger.info(
       `[Create Initial Character File] Generated ${lore.length} lore statements`
     )
     await new Promise((resolve) =>
@@ -101,7 +101,7 @@ export default async function createInitialCharacterFile(
       )
     )
     const knowledge = await generateKnowledge(data)
-    console.log(
+    logger.info(
       `[Create Initial Character File] Generated ${knowledge.length} knowledge areas`
     )
     await new Promise((resolve) =>
@@ -111,7 +111,7 @@ export default async function createInitialCharacterFile(
       )
     )
     const postExamples = await generatePostExamples(data)
-    console.log(
+    logger.info(
       `[Create Initial Character File] Generated ${postExamples.length} post examples`
     )
     progressObject.generation.data[0].progress = 1
@@ -124,7 +124,7 @@ export default async function createInitialCharacterFile(
       )
     )
     const messageExamples = await generateMessageExamples(data)
-    console.log(
+    logger.info(
       `[Create Initial Character File] Generated ${messageExamples.length} message examples`
     )
 
@@ -135,7 +135,7 @@ export default async function createInitialCharacterFile(
       )
     )
     const style = await generateStyle(data)
-    console.log(`[Create Initial Character File] Generated style`)
+    logger.info(`[Create Initial Character File] Generated style`)
     await new Promise((resolve) =>
       setTimeout(
         resolve,
@@ -143,7 +143,7 @@ export default async function createInitialCharacterFile(
       )
     )
     const adjectives = await generateAdjectives(data)
-    console.log(
+    logger.info(
       `[Create Initial Character File] Generated ${adjectives.length} adjectives`
     )
     await new Promise((resolve) =>
@@ -156,18 +156,18 @@ export default async function createInitialCharacterFile(
     progressObject.generation.data[1].progress = 1
     await updateDbProgress(progressObject, data.onboardingId)
 
-    console.log(`[Create Initial Character File] Generated system`)
-    console.log(`- System: ${system ? "Generated" : "Failed"}`)
-    console.log(`- Bio: ${bio.length} statements`)
-    console.log(`- Lore: ${lore.length} statements`)
-    console.log(`- Knowledge: ${knowledge.length} areas`)
-    console.log(`- Topics: ${topics.length} topics`)
-    console.log(`- Post Examples: ${postExamples.length} posts`)
-    console.log(`- Message Examples: ${messageExamples.length} conversations`)
-    console.log(
+    logger.info(`[Create Initial Character File] Generated system`)
+    logger.info(`- System: ${system ? "Generated" : "Failed"}`)
+    logger.info(`- Bio: ${bio.length} statements`)
+    logger.info(`- Lore: ${lore.length} statements`)
+    logger.info(`- Knowledge: ${knowledge.length} areas`)
+    logger.info(`- Topics: ${topics.length} topics`)
+    logger.info(`- Post Examples: ${postExamples.length} posts`)
+    logger.info(`- Message Examples: ${messageExamples.length} conversations`)
+    logger.info(
       `- Style: all(${style.all.length}), chat(${style.chat.length}), post(${style.post.length})`
     )
-    console.log(`- Adjectives: ${adjectives.length} adjectives`)
+    logger.info(`- Adjectives: ${adjectives.length} adjectives`)
 
     const characterFile: CharacterFile = {
       system,
@@ -185,7 +185,7 @@ export default async function createInitialCharacterFile(
 
   } catch (error) {
     if (error instanceof GenerationError) {
-      console.log(`[Create Initial Character File] Failed to generate ${error.message}`)
+      logger.info(`[Create Initial Character File] Failed to generate ${error.message}`)
       // Check only for topics failure
       if (error.message.includes("topics")) {
         throw new InsufficientDataError("Insufficient data to generate topics. User needs to provide more information.")

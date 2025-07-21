@@ -5,6 +5,7 @@ import callLLM from "@squib/llm"
 import getModelApi from "../utils/getModelApi"
 import updateDbProgress from "../utils/updateDbProgress"
 import { ANTHROPIC_CHAR_KEY } from "express-api/src"
+import logger from "@squib/logger"
 
 export type FilteredTweet = {
   username: string
@@ -18,7 +19,7 @@ export default async function filterTweetsWithLLM(tweets: RettiwtScrapeResult[])
     const startTime = new Date()
     // make sure that atleast 1 user has more than 25 tweets
 
-    console.log(
+    logger.info(
       `[Filtering Tweets] Starting tweet filtering process using ${CHARACTER_GEN_CONFIG.llmProvider}...`,
     )
     const { data: selectedTweetsData, errors } = await selectRelevantPosts(
@@ -37,14 +38,14 @@ export default async function filterTweetsWithLLM(tweets: RettiwtScrapeResult[])
     const endTime = new Date()
     const duration = endTime.getTime() - startTime.getTime()
 
-    console.log(`[Filtering Tweets] Tweet filtering completed successfully in ${duration / 1000}s`)
+    logger.info(`[Filtering Tweets] Tweet filtering completed successfully in ${duration / 1000}s`)
 
     return {
       data: result as FilteredTweet[],
       errors: errors,
     }
   } catch (error) {
-    console.error(`[Filtering Tweets] Critical error in filterTweetsWithLLM:`, error)
+    logger.error(`[Filtering Tweets] Critical error in filterTweetsWithLLM:`, error)
     return {
       data: null,
       errors: [error instanceof Error ? error.message : "Unknown error"],
@@ -60,7 +61,7 @@ async function selectRelevantPosts(
   try {
     const { data: client, error: clientError } = await getModelApi(provider)
     if (clientError || !client) {
-      console.error(`[Filtering Tweets] Error getting model api for ${provider}:`, clientError)
+      logger.error(`[Filtering Tweets] Error getting model api for ${provider}:`, clientError)
       return {
         data: [],
         errors: ["Failed to filter"],
@@ -74,7 +75,7 @@ async function selectRelevantPosts(
       const contentStrings = user.tweets.map((tweet) => tweet.fullText)
 
       if (!contentStrings || contentStrings.length === 0) {
-        console.log(`[Filtering Tweets] No content strings found for user: ${username}`)
+        logger.info(`[Filtering Tweets] No content strings found for user: ${username}`)
         errors.push(`Not enough data for @${username}`)
         allSelectedTweets.push([])
         continue
@@ -162,7 +163,7 @@ async function selectRelevantPosts(
               errors.push(`Failed to process data for @${username}`)
               continue
             }
-            console.error(
+            logger.error(
               `[Filtering Tweets] Error processing group ${groupIndex + 1} for user ${username}, attempt ${attempts}/${maxAttempts}:`,
               error,
             )
@@ -180,7 +181,7 @@ async function selectRelevantPosts(
       errors: errors,
     }
   } catch (error) {
-    console.error(`[Filtering Tweets] Error in selectRelevantPosts using ${provider}:`, error)
+    logger.error(`[Filtering Tweets] Error in selectRelevantPosts using ${provider}:`, error)
     errors.push(error instanceof Error ? error.message : "Unknown error in selectRelevantPosts")
     return {
       data: [],

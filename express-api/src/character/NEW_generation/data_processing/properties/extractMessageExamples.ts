@@ -55,7 +55,7 @@ export default async function extractMessageExamples(fileContent: string, userNa
   })
 
   if (!response) {
-    console.log(
+    logger.info(
       `[Extract Message Examples Info] Failed to extract message examples information from file`,
     )
     return {

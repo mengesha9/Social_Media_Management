@@ -44,7 +44,7 @@ export default async function extractLore(fileContent: string, userName: string)
   })
 
   if (!response) {
-    console.log(`[Extract Lore Info] Failed to extract lore information from file`)
+    logger.info(`[Extract Lore Info] Failed to extract lore information from file`)
     return {
       summary: "",
       lore: [],

@@ -5,6 +5,7 @@ import {
 } from "../prompts/basePrompt";
 import HubSpotTaskService from "./hubspot-task-service";
 import TaskNotificationService from "../slack/task-notification-service";
+import logger from "@squib/logger";
 
 interface HubSpotContact {
   id?: string;
@@ -57,7 +58,7 @@ class HubSpotService {
   constructor() {
     this.apiKey = process.env.HUBSPOT_ACCESS_TOKEN || "";
     if (!this.apiKey) {
-      console.warn("HUBSPOT_ACCESS_TOKEN not found in environment variables");
+      logger.warn("HUBSPOT_ACCESS_TOKEN not found in environment variables");
     }
     this.taskService = new HubSpotTaskService();
     this.taskNotificationService = new TaskNotificationService();
@@ -75,7 +76,7 @@ class HubSpotService {
     } catch (error: any) {
       // Property doesn't exist if we get a 404, so create it
       if (error.message.includes("404")) {
-        console.log("Creating from_where custom property in HubSpot...");
+        logger.info("Creating from_where custom property in HubSpot...");
 
         const propertyData = {
           name: "from_where",
@@ -120,7 +121,7 @@ class HubSpotService {
           propertyData
         );
       } else {
-        console.error("Error checking from_where property:", error);
+        logger.error("Error checking from_where property:", error);
         throw error;
       }
     }
@@ -195,7 +196,7 @@ class HubSpotService {
           throw new Error(`NOT_FOUND`);
         }
 
-        console.error(
+        logger.error(
           `HubSpot API Error: ${response.status} ${response.statusText}`,
           errorText
         );
@@ -211,7 +212,7 @@ class HubSpotService {
       if (error instanceof Error && error.message === "NOT_FOUND") {
         throw error;
       }
-      console.error("HubSpot API request failed:", error);
+      logger.error("HubSpot API request failed:", error);
       throw error;
     }
   }
@@ -550,7 +551,7 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
             // DO NOT update from_where for existing contacts - it should only be set once
             // Log if Claude detected a from_where value for existing contact
             if (claudeParticipant.from_where) {
-              console.log(
+              logger.info(
                 `📝 Claude detected source for existing contact ${email}: ${claudeParticipant.from_where} (not updating existing contact)`
               );
             }
@@ -569,7 +570,7 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
               companyId.toString()
             );
           } catch (error) {
-            console.warn(`Could not associate contact with company:`, error);
+            logger.warn(`Could not associate contact with company:`, error);
             // Don't fail the entire process if association fails
           }
         }
@@ -584,7 +585,7 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
         processedContacts.push(email);
         processedContactIds.push(contact.id);
       } catch (error) {
-        console.error(`Error processing contact ${email}:`, error);
+        logger.error(`Error processing contact ${email}:`, error);
         errors.push(
           `${email}: ${error instanceof Error ? error.message : "Unknown error"}`
         );
@@ -597,7 +598,7 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
 
     if (claudeData?.task_recommendation && processedContacts.length > 0) {
       try {
-        console.log(
+        logger.info(
           "Creating task based on Claude recommendation:",
           claudeData.task_recommendation
         );
@@ -611,7 +612,7 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
               contactIds.push(contact.id);
             }
           } catch (error) {
-            console.warn(`Could not find contact ID for ${email}:`, error);
+            logger.warn(`Could not find contact ID for ${email}:`, error);
           }
         }
 
@@ -636,7 +637,7 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
           );
         }
       } catch (error) {
-        console.error("Failed to create task:", error);
+        logger.error("Failed to create task:", error);
         errors.push(
           `Task creation failed: ${error instanceof Error ? error.message : "Unknown error"}`
         );
@@ -679,7 +680,7 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
         ? result.results[0]
         : null;
     } catch (error: any) {
-      console.error(`Error finding company by domain ${domain}:`, error);
+      logger.error(`Error finding company by domain ${domain}:`, error);
       return null;
     }
   }
@@ -753,11 +754,11 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
           this.extractCompanyFromEmailDomain(email) ||
           domain;
 
-        console.log(
+        logger.info(
           `Creating new company: ${companyName} for domain: ${domain}`
         );
         company = await this.createCompany(companyName, domain);
-        console.log(`Created company with ID: ${company.companyId}`);
+        logger.info(`Created company with ID: ${company.companyId}`);
         return company.companyId;
       }
 
@@ -768,7 +769,7 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
         currentName !== claudeParticipant.company &&
         claudeParticipant.company.length > currentName.length
       ) {
-        console.log(
+        logger.info(
           `Updating company name from "${currentName}" to "${claudeParticipant.company}"`
         );
         await this.updateCompany(company.companyId, claudeParticipant.company);
@@ -776,7 +777,7 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
 
       return company.companyId;
     } catch (error) {
-      console.error(`Error handling company for ${email}:`, error);
+      logger.error(`Error handling company for ${email}:`, error);
       return null;
     }
   }

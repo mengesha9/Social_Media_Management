@@ -1,6 +1,7 @@
 import z from "zod"
 import callLLM from "@squib/llm"
 import { ANTHROPIC_CHAR_KEY } from "express-api/src"
+import logger from "@squib/logger"
 
 const fileBioResponseSchema = z.object({
   summary: z.string(),
@@ -43,7 +44,7 @@ export default async function extractBio(fileContent: string, userName: string) 
   })
 
   if (!response) {
-    console.log(`[Extract Bio Info] Failed to extract bio information from file`)
+    logger.info(`[Extract Bio Info] Failed to extract bio information from file`)
     return {
       summary: "",
       bio: [],

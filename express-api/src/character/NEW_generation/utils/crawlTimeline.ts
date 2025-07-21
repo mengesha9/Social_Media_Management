@@ -45,7 +45,7 @@ export const crawlTimeline = async (
   const MAX_CONSECUTIVE_FAILURES = CHARACTER_GEN_CONFIG.maxRetries
   const REQUEST_TIMEOUT = CHARACTER_GEN_CONFIG.maxTimeout
 
-  console.log(
+  logger.info(
     `[Twitter Scraper] Starting scrape for user [${userId}], getting [${tweetsToGet}] tweets${
       existingTweets.length > 0
         ? `, with [${existingTweets.length}] existing tweets`
@@ -77,7 +77,7 @@ export const crawlTimeline = async (
 
       // Success - reset consecutive failure counter
       if (consecutiveFailures > 0) {
-        console.log(
+        logger.info(
           `[Twitter Scraper] [INFO] Request succeeded after ${consecutiveFailures} previous failures for user [${userId}]`
         )
         consecutiveFailures = 0
@@ -86,12 +86,12 @@ export const crawlTimeline = async (
       consecutiveFailures++
 
       if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
-        console.log(
+        logger.info(
           `[Twitter Scraper] [ERROR] Maximum consecutive failures (${MAX_CONSECUTIVE_FAILURES}) reached for user [${userId}]`
         )
         break
       }
-      console.log(
+      logger.info(
         `[Twitter Scraper] [WARN] Error ${consecutiveFailures}/${MAX_CONSECUTIVE_FAILURES} for user [${userId}] with cookie index [${randomCookieIndex}] and proxy index [${randomProxyIndex}]: ${error instanceof Error ? `${error.message.slice(0, 100)}...` : "Unknown error"}`
       )
 
@@ -167,7 +167,7 @@ export const crawlTimeline = async (
       data.progressObject.scrapingTwitter.data[currentIndex].progress =
         Math.min((tweetsToGet - tweetsLeftToGet) / tweetsToGet, 1)
       await updateDbProgress(data.progressObject, data.onboardingId)
-      console.log(
+      logger.info(
         `[Twitter Scraper] [INFO] Scraping [${tweetsLeftToGet}] more tweets for user [${userId}]`
       )
     }
@@ -181,7 +181,7 @@ export const crawlTimeline = async (
   )
   const dbTweetsToAddOrUpdate = formatTweetsForDB(uniqueTweets)
 
-  console.log(
+  logger.info(
     `[Twitter Scraper] [INFO] Saving [${dbTweetsToAddOrUpdate.length}] tweets to db for user [${userId}]${
       reScrapedTweets.length > 0
         ? `, updating [${reScrapedTweets.length}] tweets`
@@ -207,7 +207,7 @@ export const crawlTimeline = async (
         },
       })
   } catch (error) {
-    console.error(
+    logger.error(
       `[Twitter Scraper] [ERROR] Error saving tweets to db for user [${userId}]`,
       error
     )
@@ -221,7 +221,7 @@ export const crawlTimeline = async (
 
   const endTime = Date.now()
   const duration = (endTime - startTime) / 1000
-  console.log(
+  logger.info(
     `[Twitter Scraper] [INFO] Scraped [${tweets.length}] tweets for user [${userId}] in [${duration.toFixed(2)}s]`
   )
 

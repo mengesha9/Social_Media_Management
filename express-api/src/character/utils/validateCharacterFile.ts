@@ -1,14 +1,15 @@
 import { CharacterFile } from "../../data/CONFIG-character-build"
+import logger from "@squib/logger"
 
 export default function validateCharacterFile(
   characterFile: any,
   originalFile: CharacterFile
 ) {
-  console.log("🔍 Validating character file structure...")
+  logger.info("🔍 Validating character file structure...")
 
   // Ensure we have a valid object
   if (!characterFile || typeof characterFile !== "object") {
-    console.warn("⚠️ Invalid character file object, using original")
+    logger.warn("⚠️ Invalid character file object, using original")
     return originalFile
   }
 
@@ -131,10 +132,10 @@ export default function validateCharacterFile(
     validatedFile.style.post.length >= 5
 
   if (!hasValidData) {
-    console.warn("⚠️ Validated file has insufficient data, using original")
+    logger.warn("⚠️ Validated file has insufficient data, using original")
     return originalFile
   }
 
-  console.log("✅ Character file validation successful")
+  logger.info("✅ Character file validation successful")
   return validatedFile
 }

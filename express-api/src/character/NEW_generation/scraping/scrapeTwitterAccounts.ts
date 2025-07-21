@@ -34,8 +34,6 @@ const scrapeTwitterAccounts = async (
       proxyUrl: new URL(PROXY_LIST[randomProxyIndex]),
     })
   } catch (error) {
-    console.log(`Failed to initialize rettiwt with cookie.`)
-    console.log(error)
     return {
       results: [],
       errors: ["Failed to initialize rettiwt"],
@@ -73,22 +71,14 @@ const scrapeTwitterAccounts = async (
         userDetails = await Promise.race([rettiwt.user.details(username), timeoutPromise])
 
         if (!userDetails) {
-          console.log(`[Twitter Scraper] [ERROR] Couldn't get details for @${username}`)
           break
         }
 
         break
       } catch (error) {
         retryCount++
-        console.log(
-          `[Twitter Scraper] [WARN] Attempt ${retryCount} failed for @${username}:`,
-          error,
-        )
 
         if (retryCount >= maxRetries) {
-          console.log(
-            `[Twitter Scraper] [ERROR] Failed to get details for @${username} after ${maxRetries} retries`,
-          )
           break
         }
 
@@ -143,9 +133,6 @@ const scrapeTwitterAccounts = async (
         data.progressObject.scrapingTwitter.data[currentIndex].progress = 1
         await updateDbProgress(data.progressObject, data.onboardingId)
 
-        console.log(
-          `[Twitter Scraper] [INFO] Skipping @${username} because we have enough tweets in the db`,
-        )
         iteration++
         continue
       }
@@ -172,7 +159,6 @@ const scrapeTwitterAccounts = async (
         `Not enough tweets for @${username}`
       data.progressObject.scrapingTwitter.data[currentIndex].progress = 1
       await updateDbProgress(data.progressObject, data.onboardingId)
-      console.log(`[Twitter Scraper] [ERROR] Not enough tweets for @${username}`)
 
       iteration++
       continue

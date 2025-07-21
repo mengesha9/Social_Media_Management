@@ -90,7 +90,7 @@ async function isLinkedInAgent(agentId: string): Promise<boolean> {
     
     return agent?.client === "linkedin"
   } catch (error) {
-    console.error("Error looking up agent platform:", error)
+    logger.error("Error looking up agent platform:", error)
     return false // Default to Twitter if lookup fails
   }
 }

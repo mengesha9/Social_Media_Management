@@ -1,6 +1,7 @@
 import z from "zod"
 import callLLM from "@squib/llm"
 import { ANTHROPIC_CHAR_KEY } from "express-api/src"
+import logger from "@squib/logger"
 
 const fileKnowledgeResponseSchema = z.object({
   summary: z.string(),
@@ -43,7 +44,7 @@ export default async function extractKnowledge(fileContent: string, userName: st
   })
 
   if (!response) {
-    console.log(`[Extract Knowledge Info] Failed to extract knowledge information from file`)
+    logger.info(`[Extract Knowledge Info] Failed to extract knowledge information from file`)
     return {
       summary: "",
       knowledge: [],

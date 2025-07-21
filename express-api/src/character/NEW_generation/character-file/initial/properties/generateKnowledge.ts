@@ -226,7 +226,7 @@ IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
     zodSchema: knowledgeResponseSchema,
   })
   if (!response || response.length === 0) {
-    console.log("[Generate Knowledge] Failed to generate knowledge")
+    logger.info("[Generate Knowledge] Failed to generate knowledge")
     return []
   }
   return response

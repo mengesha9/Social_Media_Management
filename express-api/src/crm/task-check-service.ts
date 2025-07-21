@@ -2,6 +2,7 @@ import HubSpotTaskService, {
   TaskScheduleData,
 } from "./hubspot/hubspot-task-service";
 import TaskNotificationService from "./slack/task-notification-service";
+import logger from "@squib/logger";
 
 interface TaskCheckResult {
   success: boolean;
@@ -96,7 +97,7 @@ class TaskCheckService {
             const errorMsg = `Failed to send notification for task: ${task.title} (${task.taskId})`;
             result.errors?.push(errorMsg);
 
-            console.error(`❌ ${errorMsg}`);
+            logger.error(`❌ ${errorMsg}`);
 
             result.tasks.push({
               taskId: task.taskId,
@@ -111,7 +112,7 @@ class TaskCheckService {
           result.failedNotifications++;
           const errorMessage = `Error processing task ${task.taskId}: ${error instanceof Error ? error.message : "Unknown error"}`;
           result.errors?.push(errorMessage);
-          console.error(`❌ ${errorMessage}`, error);
+          logger.error(`❌ ${errorMessage}`, error);
 
           result.tasks.push({
             taskId: task.taskId,
@@ -124,24 +125,9 @@ class TaskCheckService {
         }
       }
 
-      // Log summary only if there were tasks processed or errors
-      if (
-        result.totalTasks > 0 ||
-        (result.errors && result.errors.length > 0)
-      ) {
-        console.log(
-          `📊 Task check: ${result.successfulNotifications} sent, ${result.skippedTasks} skipped, ${result.failedNotifications} failed`
-        );
-      }
-
-      if (result.errors && result.errors.length > 0) {
-        console.log(`   🚨 Errors encountered: ${result.errors.length}`);
-        result.errors.forEach((error, index) => {
-          console.log(`      ${index + 1}. ${error}`);
-        });
-      }
+      // Task processing completed
     } catch (error) {
-      console.error("❌ Task check failed:", error);
+      logger.error("❌ Task check failed:", error);
       result.success = false;
       result.errors?.push(
         `Task check failed: ${error instanceof Error ? error.message : "Unknown error"}`
