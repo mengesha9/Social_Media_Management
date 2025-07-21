@@ -138,6 +138,9 @@ export const {
   agentUserLogsTable,
   webhookEventsTable,
   imageUploadsTable,
+
+  // Support
+  supportTable,
 } = schema
 
 export type {
