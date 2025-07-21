@@ -87,7 +87,34 @@ func (h *ElizaHandler) StartAgent(w http.ResponseWriter, r *http.Request) {
 		}
 
 		fmt.Println("Failed to start agent with eliza: ", err)
-		http.Error(w, "Failed to start agent", http.StatusInternalServerError)
+		
+		// Check if it's a concurrent limit error
+		if strings.Contains(err.Error(), "Concurrent agent limit reached") {
+			// Extract the message part after the colon if present
+			errorMessage := "You are able to run 1 concurrent agent at a time on your plan - upgrade to run more."
+			parts := strings.SplitN(err.Error(), ": ", 2)
+			if len(parts) > 1 {
+				errorMessage = parts[1]
+			}
+			
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(http.StatusTooManyRequests)
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"success": false,
+				"error": "Concurrent agent limit reached",
+				"message": errorMessage,
+			})
+			return
+		}
+		
+		// For other errors, return generic message
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusInternalServerError)
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"success": false,
+			"error": "Failed to start agent",
+			"message": "Please try again later",
+		})
 		return
 	}
 

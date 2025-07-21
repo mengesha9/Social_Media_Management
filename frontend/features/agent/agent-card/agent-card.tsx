@@ -22,7 +22,6 @@ import StartStopButton from "../start-stop-button"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import AgentCardSkeleton from "./agent-card-skeleton"
 import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
-import { checkAgentStartEligibility } from "@/mutations/agent/checkAgentStartEligibility"
 import RelinkCredentialsDialog from "./relink-credentials-dialog"
 import { AlertCircle } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
@@ -215,7 +214,9 @@ export default function AgentCard({
             >
               Manage <ChartBarIcon className="h-4 w-4" />
             </Link>
-            <StartStopButton agent={agent} />
+            <StartStopButton 
+              agent={agent} 
+            />
           </>
         )}
       </div>
@@ -237,25 +238,6 @@ const FunctionalDropdownStartStopButtons = ({
   isDraft: boolean
 }) => {
   const router = useRouter()
-
-  const handleStartWithEligibility = async () => {
-    const eligibility = await checkAgentStartEligibility()
-
-    if (!eligibility.eligible) {
-      if (eligibility.needsCheckout) {
-        router.push("/dashboard/agents/checkout")
-      } else {
-        toast({
-          title: "Cannot start agent",
-          description: eligibility.error,
-          variant: "destructive",
-        })
-      }
-      return
-    }
-
-    handleStartAgent()
-  }
 
   if (statusLoading) {
     return (
@@ -290,7 +272,7 @@ const FunctionalDropdownStartStopButtons = ({
     return (
       <DropdownMenuItem asChild>
         <span
-          onClick={handleStartWithEligibility}
+          onClick={handleStartAgent}
           className="!text-success flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm transition-colors duration-75"
         >
           Start agent <PlayIcon className="!text-success h-4 w-4" />

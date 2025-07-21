@@ -38,6 +38,7 @@ export const usersTable = pgTable("users", {
   stripeCustomerId: text("stripe_customer_id").notNull(),
   plan: userPlans("plan").notNull().default("free"),
   agentLimit: integer("agent_limit").notNull().default(1),
+  concurrentAgentLimit: integer("concurrent_agent_limit").notNull().default(0),
   trialStartedAt: timestamp("trial_started_at"),
   trialEndsAt: timestamp("trial_ends_at"),
   hasUsedTrial: boolean("has_used_trial").notNull().default(false),

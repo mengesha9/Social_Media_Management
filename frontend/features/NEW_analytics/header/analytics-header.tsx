@@ -53,7 +53,9 @@ export default function AnalyticsHeader() {
         </span>
       </div>
       <div className="flex items-center gap-2">
-        <StartStopButton agent={agentData} />
+        <StartStopButton 
+          agent={agentData} 
+        />
       </div>
     </div>
   )

@@ -5,7 +5,7 @@ import { DocsBreadcrumb } from "@/components/custom/docs/docs-breadcrumb"
 import { DocsTableOfContents } from "@/components/custom/docs/docs-table-of-contents"
 import type { Metadata } from "next"
 
-interface DocPageProps {
+type DocPageProps = {
   params: Promise<{
     slug: string
   }>

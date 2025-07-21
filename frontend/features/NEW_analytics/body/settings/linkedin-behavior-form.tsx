@@ -33,8 +33,9 @@ import { toast } from "@/utils/toast"
 import { LinkedinAgentSettings } from "@squib/db"
 
 export const LinkedInAgentBehaviorForm = () => {
-  const { agentData, setAgentData } = useAgentAnalytics()
+  const { agentData, setAgentData, user } = useAgentAnalytics()
   const settings = agentData.settings?.settings as LinkedinAgentSettings
+  const isStandardPlan = user.plan === "standard" || user.plan === "trial"
   const form = useForm<z.infer<typeof linkedinAgentBehaviorSchema>>({
     defaultValues: {
       postBehavior: settings.postBehavior,
@@ -73,6 +74,14 @@ export const LinkedInAgentBehaviorForm = () => {
   return (
     <Form {...form}>
       <form className="flex flex-col gap-4" onSubmit={form.handleSubmit(onSubmit)}>
+        {isStandardPlan && (
+          <div className="bg-muted/50 border rounded-lg p-4 text-sm text-muted-foreground">
+            Behavior customization is available on the Pro plan. 
+            <a href="/dashboard/agents/checkout" className="text-primary hover:underline ml-1">
+              Upgrade to unlock
+            </a>
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-3 md:gap-12">
           <Accordion
             type="multiple"
@@ -90,6 +99,7 @@ export const LinkedInAgentBehaviorForm = () => {
                   Posting
                 </span>
               }
+              disabled={isStandardPlan}
             />
           </Accordion>
           <ActionPreviews form={form} client="linkedin" />
@@ -97,7 +107,7 @@ export const LinkedInAgentBehaviorForm = () => {
         <div className="flex items-center gap-2">
           <Button
             type="submit"
-            disabled={!form.formState.isDirty}
+            disabled={!form.formState.isDirty || isStandardPlan}
             loading={form.formState.isSubmitting}
           >
             Update behavior
@@ -105,7 +115,7 @@ export const LinkedInAgentBehaviorForm = () => {
           <Button
             type="button"
             variant="outline"
-            disabled={!form.formState.isDirty || form.formState.isSubmitting}
+            disabled={!form.formState.isDirty || form.formState.isSubmitting || isStandardPlan}
             onClick={() => form.reset()}
           >
             Undo changes
@@ -122,6 +132,7 @@ interface AgentSettingsItemProps {
   sliderName: keyof z.infer<typeof linkedinAgentBehaviorSchema>
   label: React.ReactNode
   sliderLabel: string
+  disabled?: boolean
 }
 
 const AgentSettingsItem = ({
@@ -130,10 +141,11 @@ const AgentSettingsItem = ({
   sliderName,
   label,
   sliderLabel,
+  disabled = false,
 }: AgentSettingsItemProps) => {
   return (
     <AccordionItem value={name}>
-      <AccordionTrigger className="group hover:bg-muted cursor-pointer px-2">
+      <AccordionTrigger className={`group cursor-pointer px-2 ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:bg-muted'}`} disabled={disabled}>
         <div className="flex w-full items-center justify-between">
           {label}
 
@@ -152,6 +164,7 @@ const AgentSettingsItem = ({
                     onValueChange={field.onChange}
                     defaultValue={field.value as string}
                     className="grid grid-cols-1 gap-2 sm:grid-cols-3"
+                    disabled={disabled}
                   >
                     <FormItem className="group">
                       <FormControl>
@@ -210,6 +223,7 @@ const AgentSettingsItem = ({
                     previewValues
                     value={[field.value as number]}
                     onValueChange={(value) => field.onChange(value[0])}
+                    disabled={disabled}
                   />
                 </FormControl>
                 <FormMessage />

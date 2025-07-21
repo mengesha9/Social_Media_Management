@@ -9,12 +9,13 @@ import { TrendingDownIcon, TrendingUpIcon } from "lucide-react"
 import Link from "next/link"
 
 interface OverviewDataViewInnerProps {
-  user: UserInfo
+  user: UserInfo<{ withAgents: true; withCredentials: true }>
   recentActions: { thisPeriod: ActionInfo[]; lastPeriod: ActionInfo[] }
+  userWithAgents?: UserInfo<{ withAgents: true; withCredentials: true }> | null
   children?: React.ReactNode
 }
 
-export const OverviewDataViewClient = ({ recentActions, children }: OverviewDataViewInnerProps) => {
+export const OverviewDataViewClient = ({ user, recentActions, userWithAgents, children }: OverviewDataViewInnerProps) => {
   const { agentStatus } = useAgentStatus()
 
   let trendPercent =
@@ -29,18 +30,20 @@ export const OverviewDataViewClient = ({ recentActions, children }: OverviewData
     trendPercent = 0
   }
 
+  const activeAgents = agentStatus?.filter(agent => agent.status === "running").length || 0
+
   return (
-    <div className="bg-card flex flex-col rounded-lg border">
-      <div className="flex flex-col gap-2 p-3 md:gap-4 md:p-4">
-        {children && (
-          <div className="flex justify-end mb-2">
-            {children}
+    <div className="space-y-4">
+      <div className="bg-card flex flex-col rounded-lg border">
+        <div className="flex flex-col gap-2 p-3 md:gap-4 md:p-4">
+          <div className="flex items-center justify-between mb-2">
+            <h2 className="text-xl font-semibold">Overview</h2>
+            {children && children}
           </div>
-        )}
-        <div className="bg-background-elevated flex flex-col gap-3 rounded-lg border p-4 pb-0 md:gap-4">
+          <div className="bg-background-elevated flex flex-col gap-3 rounded-lg border p-4 pb-0 md:gap-4">
           <h3 className="text-lg font-medium">Total agents running</h3>
           <div className="flex flex-col gap-2">
-            <h3 className="text-3xl font-semibold">{agentStatus?.length || 0}</h3>
+            <h3 className="text-3xl font-semibold">{activeAgents}</h3>
           </div>
 
           <div className="-mx-4 flex flex-row justify-end border-t px-4 py-1 md:py-2">
@@ -87,6 +90,7 @@ export const OverviewDataViewClient = ({ recentActions, children }: OverviewData
           </div>
         </div>
       </div>
+    </div>
     </div>
   )
 }

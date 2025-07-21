@@ -27,7 +27,7 @@ export async function canCreateAgent() {
   let message = ""
   if (!canCreate) {
     if (user.plan === "free") {
-      message = "You've reached the free plan limit. Upgrade to create more agents."
+      message = "Upgrade plans to create more digital twins."
     } else if (user.plan === "standard") {
       message = "You've reached your agent limit. Upgrade to Pro for up to 10 agents."
     } else if (user.plan === "pro") {

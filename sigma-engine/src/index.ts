@@ -10,6 +10,7 @@ import {
   agentUserLogsTable,
   onboardingTable,
   and,
+  usersTable,
 } from "@squib/db"
 import { DirectClient } from "./platforms/direct/client"
 import getAgentById from "./utils/getAgentById"
@@ -404,6 +405,71 @@ app.post("/agents/start/:id", async (req, res) => {
   const agentId = req.params.id
   logger.info(`Starting agent ${agentId}`)
   try {
+    // Get the agent info to find the user
+    const agent = await db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, agentId),
+      with: {
+        user: true
+      }
+    })
+
+    if (!agent || !agent.user) {
+      logger.error(`Agent not found: ${agentId}`)
+      return res.status(404).json({
+        success: false,
+        error: "Agent not found"
+      })
+    }
+
+    // Check concurrent agent limits for the user
+    const user = agent.user
+    
+    // Get all running agents for this user
+    const runningAgents = await db.query.agentsTable.findMany({
+      where: and(
+        eq(agentsTable.userId, user.id),
+        eq(agentsTable.status, "running")
+      )
+    })
+
+    // Check if user has reached their concurrent agent limit
+    if (runningAgents.length >= user.concurrentAgentLimit) {
+      logger.warn(`User ${user.id} has reached concurrent agent limit (${user.concurrentAgentLimit})`)
+      
+      // Different messages based on plan
+      let errorMessage = ""
+      if (user.plan === "standard" || user.plan === "trial") {
+        errorMessage = "You are able to run 1 concurrent agent at a time on your plan - upgrade to run more."
+      } else if (user.plan === "pro") {
+        errorMessage = `You've reached your limit of ${user.concurrentAgentLimit} concurrent agents. Purchase additional agent slots to run more agents simultaneously.`
+      } else {
+        errorMessage = "You've reached your concurrent agent limit."
+      }
+
+      await db.insert(agentUserLogsTable).values({
+        agentId: agentId,
+        level: "error",
+        data: {
+          code: 429,
+          message: "Concurrent agent limit reached",
+          hasAction: false,
+          data: {
+            currentRunning: runningAgents.length,
+            limit: user.concurrentAgentLimit,
+            plan: user.plan
+          }
+        }
+      })
+
+      return res.status(429).json({
+        success: false,
+        error: "Concurrent agent limit reached",
+        message: errorMessage,
+        currentRunning: runningAgents.length,
+        limit: user.concurrentAgentLimit
+      })
+    }
+
     const result = await agentManager.startAgent(agentId)
 
     if (result.success) {

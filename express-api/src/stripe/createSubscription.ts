@@ -11,6 +11,7 @@ const proPriceId = process.env.NEXT_PUBLIC_PRO_PRICE_ID
 const standardYearlyPriceId = process.env.NEXT_PUBLIC_STANDARD_YEARLY_PRICE_ID
 const proYearlyPriceId = process.env.NEXT_PUBLIC_PRO_YEARLY_PRICE_ID
 const monthlyPriceId = process.env.NEXT_PUBLIC_MONTHLY_PRICE_ID // Legacy
+const additionalAgentPriceId = process.env.NEXT_PUBLIC_ADDITIONAL_AGENT_PRICE_ID
 
 if (!standardPriceId || !proPriceId) {
   throw new Error("Required monthly Stripe price IDs are not set")
@@ -26,6 +27,18 @@ export default async function createSubscription(req: Request, res: Response) {
   const { subscription } = req.body as { subscription: Stripe.Subscription }
   const priceId = subscription.items.data[0].price.id
   console.log("Subscription price ID: ", priceId)
+  
+  // Check if this is an additional agent purchase
+  if (priceId === additionalAgentPriceId) {
+    console.log("Creating additional agent subscription")
+    const { data, error } = await createAdditionalAgentSubscription(subscription)
+    if (error || !data) {
+      console.log("Error creating additional agent subscription: ", error)
+      return res.status(500).send({ error: error, data: null })
+    }
+    console.log("Additional agent subscription created")
+    return res.status(200).send({ data: data, error: null })
+  }
   
   let planType: "standard" | "pro" | "trial" | null = null
   let billingInterval: "monthly" | "yearly" = "monthly"
@@ -124,10 +137,12 @@ const createPlanSubscription = async (
     }
 
     // Update agent limits based on plan type
-    if (planType === "standard") {
-      updateData.agentLimit = 1 // Standard plan allows 1 agent only
+    if (planType === "standard" || isTrialSubscription) {
+      updateData.agentLimit = 3 // Standard plan and trials allow creating 3 agents
+      updateData.concurrentAgentLimit = 1 // Can only run 1 at a time
     } else if (planType === "pro") {
-      updateData.agentLimit = 10 // Pro plan allows up to 10 agents ($350 per additional agent)
+      updateData.agentLimit = 10 // Pro plan allows up to 10 agents
+      updateData.concurrentAgentLimit = 1 // Starts with 1, can buy more at $350/month each
     }
 
     const [updatedUser] = await db
@@ -181,6 +196,56 @@ const createPlanSubscription = async (
     return { data: true, error: null }
   } catch (error) {
     console.error(error)
+    return { data: null, error: error }
+  }
+}
+
+const createAdditionalAgentSubscription = async (subscription: Stripe.Subscription) => {
+  const stripeCustomerId =
+    typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id
+
+  try {
+    console.log("Processing additional agent subscription for customer: ", stripeCustomerId)
+
+    // Get user by stripe customer ID
+    const [user] = await db
+      .select()
+      .from(usersTable)
+      .where(eq(usersTable.stripeCustomerId, stripeCustomerId))
+      .limit(1)
+
+    if (!user) {
+      console.log("User not found for stripe customer: ", stripeCustomerId)
+      return { data: null, error: "User not found" }
+    }
+
+    // Only pro users can purchase additional agents
+    if (user.plan !== "pro") {
+      console.log("User is not on pro plan, cannot purchase additional agents")
+      return { data: null, error: "Only Pro plan users can purchase additional agents" }
+    }
+
+    // Increment concurrent agent limit
+    const [updatedUser] = await db
+      .update(usersTable)
+      .set({
+        concurrentAgentLimit: user.concurrentAgentLimit + 1,
+      })
+      .where(eq(usersTable.id, user.id))
+      .returning({ id: usersTable.id, concurrentAgentLimit: usersTable.concurrentAgentLimit })
+
+    if (!updatedUser) {
+      console.log("Failed to update user concurrent agent limit")
+      return { data: null, error: "Failed to update user" }
+    }
+
+    console.log(`Updated user ${updatedUser.id} concurrent agent limit to ${updatedUser.concurrentAgentLimit}`)
+
+    // TODO: Send confirmation email about additional agent purchase
+
+    return { data: true, error: null }
+  } catch (error) {
+    console.error("Error creating additional agent subscription:", error)
     return { data: null, error: error }
   }
 }

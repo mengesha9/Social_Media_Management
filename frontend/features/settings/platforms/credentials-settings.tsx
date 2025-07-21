@@ -4,8 +4,8 @@ import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { Button } from "@/components/ui/button"
 import { UserInfo } from "@/types/user"
 import { format } from "date-fns"
-import { InfoIcon, PlusIcon, RepeatIcon } from "lucide-react"
-import React, { useState } from "react"
+import { InfoIcon, PlusIcon, RepeatIcon, SearchIcon } from "lucide-react"
+import React, { useState, useMemo } from "react"
 import AddTwitterAccountDialog from "./add-twitter-account-dialog"
 import {
   DropdownMenu,
@@ -22,6 +22,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import AgentCredentialSelector from "./agent-credential-selector"
 import StartStopButton from "@/features/agent/start-stop-button"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { Input } from "@/components/ui/input"
 
 export default function CredentialsSettings({
   user: initialUser,
@@ -31,6 +32,7 @@ export default function CredentialsSettings({
   const [user] = useState(initialUser)
   const [credentials, setCredentials] = useState(user.credentials)
   const [isAddTwitterAccountDialogOpen, setIsAddTwitterAccountDialogOpen] = useState(false)
+  const [searchQuery, setSearchQuery] = useState("")
   const router = useRouter()
   const { agentStatus } = useAgentStatus()
 
@@ -42,6 +44,26 @@ export default function CredentialsSettings({
 
   const hasAgents = user.agents && user.agents.length > 0
 
+  // Filter credentials based on search query
+  const filteredCredentials = useMemo(() => {
+    if (!searchQuery) return credentials
+    
+    const query = searchQuery.toLowerCase()
+    return credentials.filter((credential) => {
+      const platformName = credential.client === "twitter" ? "x" : "linkedin"
+      const accountName = credential.data.client === "twitter" 
+        ? credential.data.username 
+        : credential.data.name
+      const email = credential.data.email || ""
+      
+      return (
+        platformName.includes(query) ||
+        accountName?.toLowerCase().includes(query) ||
+        email.toLowerCase().includes(query)
+      )
+    })
+  }, [credentials, searchQuery])
+
   return (
     <div className="flex flex-col gap-6">
       <AddTwitterAccountDialog
@@ -52,7 +74,16 @@ export default function CredentialsSettings({
       />
       
       <div className="flex flex-col gap-4">
-        <div className="flex justify-end">
+        <div className="flex items-center justify-between gap-4">
+          <div className="relative w-80">
+            <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <Input
+              placeholder="Search platforms..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10 w-full"
+            />
+          </div>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm" variant="outline">
@@ -84,32 +115,38 @@ export default function CredentialsSettings({
       </div>
 
       <div className="rounded-lg border">
-        <table className="w-full">
+        <table className="w-full table-fixed">
           <thead className="border-b bg-muted/30">
             <tr>
-              <th className="px-4 py-3 text-left text-sm font-medium">Platform</th>
-              <th className="px-4 py-3 text-left text-sm font-medium">Account</th>
-              <th className="px-4 py-3 text-left text-sm font-medium">Email</th>
-              <th className="px-4 py-3 text-left text-sm font-medium">Added</th>
-              <th className="px-4 py-3 text-left text-sm font-medium">Agent</th>
-              <th className="px-4 py-3 text-left text-sm font-medium">Status</th>
-              <th className="px-4 py-3 text-right text-sm font-medium">Actions</th>
+              <th className="w-[140px] px-4 py-3 text-left text-sm font-medium">Platform</th>
+              <th className="w-[200px] px-4 py-3 text-left text-sm font-medium">Account</th>
+              <th className="w-[250px] px-4 py-3 text-left text-sm font-medium">Email</th>
+              <th className="w-[100px] px-4 py-3 text-left text-sm font-medium">Added</th>
+              <th className="w-[150px] px-4 py-3 text-left text-sm font-medium">Agent</th>
+              <th className="w-[120px] px-4 py-3 text-left text-sm font-medium">Status</th>
+              <th className="w-[140px] px-4 py-3 text-right text-sm font-medium">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {credentials.length === 0 ? (
+            {filteredCredentials.length === 0 ? (
               <tr>
                 <td colSpan={7} className="px-4 py-8 text-center">
                   <div className="flex flex-col items-center gap-2">
-                    <p className="text-muted-foreground">No platform accounts connected yet</p>
+                    <p className="text-muted-foreground">
+                      {credentials.length === 0 
+                        ? "No platform accounts connected yet" 
+                        : "No platforms found matching your search"}
+                    </p>
                     <p className="text-sm text-muted-foreground">
-                      Add a Twitter or LinkedIn account to get started
+                      {credentials.length === 0 
+                        ? "Add a Twitter or LinkedIn account to get started"
+                        : "Try a different search term"}
                     </p>
                   </div>
                 </td>
               </tr>
             ) : (
-              credentials.map((credential) => {
+              filteredCredentials.map((credential) => {
                 const connectedAgents = hasAgents
                   ? user.agents.filter((agent) => agent.credentialsId === credential.id)
                   : []
@@ -172,6 +209,8 @@ export default function CredentialsSettings({
                           onAgentUpdate={async () => {
                             // Refresh the page to get updated data
                             router.refresh()
+                            // Force a hard refresh if needed
+                            window.location.reload()
                           }}
                         />
                       )}
@@ -179,11 +218,8 @@ export default function CredentialsSettings({
                     <td className="px-4 py-3 align-middle">
                       {agentForButton ? (
                         <StartStopButton 
-                          agent={{
-                            ...agentForButton,
-                            credentials: credential
-                          }} 
-                          className="w-24" 
+                          agent={agentForButton} 
+                          className="w-24"
                         />
                       ) : (
                         <span className="text-sm text-muted-foreground">-</span>

@@ -153,9 +153,23 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
               })
               if (res.status !== 200) {
                 setStatus(agentId, "stopped")
+                
+                // Try to parse error message from response
+                let errorMessage = "Please try again later"
+                try {
+                  const errorData = await res.json()
+                  if (errorData.message) {
+                    errorMessage = errorData.message
+                  } else if (errorData.error) {
+                    errorMessage = errorData.error
+                  }
+                } catch (e) {
+                  // Use default error message if parsing fails
+                }
+                
                 toast({
-                  title: "Error starting agent",
-                  description: "Please try again later",
+                  title: "Cannot start agent",
+                  description: errorMessage,
                   variant: "destructive",
                 })
                 channelRef.current?.unsubscribe()
@@ -171,9 +185,15 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
               channelRef.current = null
             } catch (apiError) {
               setStatus(agentId, "stopped")
+              
+              let errorMessage = "Please try again later"
+              if (apiError instanceof Error) {
+                errorMessage = apiError.message
+              }
+              
               toast({
                 title: "Error starting agent",
-                description: "Please try again later",
+                description: errorMessage,
                 variant: "destructive",
               })
               channelRef.current?.unsubscribe()

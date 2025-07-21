@@ -58,9 +58,7 @@ export function OverviewAgentListSkeleton() {
       <div className="flex flex-col gap-2 p-3 md:gap-4 md:p-4">
         <h2 className="text-lg font-medium">Your Agents</h2>
         <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-4 2xl:grid-cols-3">
-          {Array.from({ length: 3 }).map((_, index) => (
-            <AgentCardSkeleton key={index} />
-          ))}
+          <AgentCardSkeleton />
         </div>
       </div>
     </div>
