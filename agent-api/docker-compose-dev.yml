@@ -230,7 +230,6 @@ networks:
   backend:
     external: true
     name: staging-stack_backend
-
 configs:
   app-env:
     external: true
