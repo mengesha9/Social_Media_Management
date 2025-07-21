@@ -118,7 +118,7 @@ export async function startGettingLinkedinProfile(
   try {
     // Validate required environment variables
     const brightDataBearer = process.env.BRIGHTDATA_BEARER
-    const webhookBaseUrl = "https://aece23cd8cd4.ngrok-free.app"
+    const webhookBaseUrl = process.env.NEXT_PUBLIC_GO_API_URL
     const authHeader = process.env.BRIGHT_DATA_WEBHOOK_SECRET
 
     if (!brightDataBearer) {
@@ -199,7 +199,7 @@ export async function startGettingLinkedinPosts(
   try {
     // Validate required environment variables
     const brightDataBearer = process.env.BRIGHTDATA_BEARER
-    const webhookBaseUrl = "https://4293dde59b00.ngrok-free.app"
+    const webhookBaseUrl = process.env.NEXT_PUBLIC_GO_API_URL
     const authHeader = process.env.BRIGHT_DATA_WEBHOOK_SECRET
 
     if (!brightDataBearer) {
