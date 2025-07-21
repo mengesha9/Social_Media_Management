@@ -29,13 +29,13 @@ export default async function createSubscription(req: Request, res: Response) {
   
   // Check if this is an additional agent purchase
   if (priceId === additionalAgentPriceId) {
-    console.log("Creating additional agent subscription")
+          logger.info("Creating additional agent subscription")
     const { data, error } = await createAdditionalAgentSubscription(subscription)
     if (error || !data) {
-      console.log("Error creating additional agent subscription: ", error)
+              logger.error("Error creating additional agent subscription: ", error)
       return res.status(500).send({ error: error, data: null })
     }
-    console.log("Additional agent subscription created")
+          logger.info("Additional agent subscription created")
     return res.status(200).send({ data: data, error: null })
   }
   
@@ -195,7 +195,7 @@ const createAdditionalAgentSubscription = async (subscription: Stripe.Subscripti
     typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id
 
   try {
-    console.log("Processing additional agent subscription for customer: ", stripeCustomerId)
+    logger.info("Processing additional agent subscription for customer: ", stripeCustomerId)
 
     // Get user by stripe customer ID
     const [user] = await db
@@ -205,13 +205,13 @@ const createAdditionalAgentSubscription = async (subscription: Stripe.Subscripti
       .limit(1)
 
     if (!user) {
-      console.log("User not found for stripe customer: ", stripeCustomerId)
+      logger.warn("User not found for stripe customer: ", stripeCustomerId)
       return { data: null, error: "User not found" }
     }
 
     // Only pro users can purchase additional agents
     if (user.plan !== "pro") {
-      console.log("User is not on pro plan, cannot purchase additional agents")
+      logger.warn("User is not on pro plan, cannot purchase additional agents")
       return { data: null, error: "Only Pro plan users can purchase additional agents" }
     }
 
@@ -225,17 +225,17 @@ const createAdditionalAgentSubscription = async (subscription: Stripe.Subscripti
       .returning({ id: usersTable.id, concurrentAgentLimit: usersTable.concurrentAgentLimit })
 
     if (!updatedUser) {
-      console.log("Failed to update user concurrent agent limit")
+      logger.error("Failed to update user concurrent agent limit")
       return { data: null, error: "Failed to update user" }
     }
 
-    console.log(`Updated user ${updatedUser.id} concurrent agent limit to ${updatedUser.concurrentAgentLimit}`)
+    logger.info(`Updated user ${updatedUser.id} concurrent agent limit to ${updatedUser.concurrentAgentLimit}`)
 
     // TODO: Send confirmation email about additional agent purchase
 
     return { data: true, error: null }
   } catch (error) {
-    console.error("Error creating additional agent subscription:", error)
+    logger.error("Error creating additional agent subscription:", error)
     return { data: null, error: error }
   }
 }

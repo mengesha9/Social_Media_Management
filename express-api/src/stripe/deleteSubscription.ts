@@ -17,7 +17,7 @@ export default async function deleteSubscription(req: Request, res: Response) {
     // Check if this is an additional agent subscription being cancelled
     const priceId = subscription.items.data[0]?.price.id
     if (priceId === additionalAgentPriceId) {
-      console.log("Cancelling additional agent subscription")
+      logger.info("Cancelling additional agent subscription")
       
       // Get current user
       const [user] = await db
@@ -27,7 +27,7 @@ export default async function deleteSubscription(req: Request, res: Response) {
         .limit(1)
 
       if (!user) {
-        console.log("User not found for stripe customer: ", stripeCustomerId)
+        logger.warn("User not found for stripe customer: ", stripeCustomerId)
         return res.status(404).send({ data: null, error: "User not found" })
       }
 
@@ -40,7 +40,7 @@ export default async function deleteSubscription(req: Request, res: Response) {
         .where(eq(usersTable.id, user.id))
         .returning({ id: usersTable.id, concurrentAgentLimit: usersTable.concurrentAgentLimit })
 
-      console.log(`Decreased concurrent agent limit for user ${updatedUser.id} to ${updatedUser.concurrentAgentLimit}`)
+      logger.info(`Decreased concurrent agent limit for user ${updatedUser.id} to ${updatedUser.concurrentAgentLimit}`)
       
       // Stop excess agents if necessary
       const agents = await db.query.agentsTable.findMany({
@@ -50,7 +50,7 @@ export default async function deleteSubscription(req: Request, res: Response) {
       const runningAgents = agents.filter(agent => agent.status === "running")
       if (runningAgents.length > newLimit) {
         const result = await handleExcessAgents(user.id, newLimit)
-        console.log(`Stopped ${result.stoppedCount} excess agents after additional agent cancellation`)
+        logger.info(`Stopped ${result.stoppedCount} excess agents after additional agent cancellation`)
       }
       
       return res.status(200).send({ data: true, error: null })
