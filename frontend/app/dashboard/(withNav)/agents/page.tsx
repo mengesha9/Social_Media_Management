@@ -1,18 +1,20 @@
-import PageHeader from "@/components/interface/page-header"
 import EmailVerifyAlert from "@/features/accounts/email-verify-alert/email-verify-alert"
 import AgentsPage from "@/features/agents-page/agents-page"
-import RightSideMenu from "@/features/navigation/right-side-menu/right-side-menu"
+import { AgentsPageSkeleton } from "@/features/agents-page/agents-page"
+import { Suspense } from "react"
 
 export default function page() {
   return (
-    <div className="flex flex-col">
-      <PageHeader>Agents</PageHeader>
-      <div className="flex gap-3">
-        <div className="flex flex-grow flex-col gap-3">
-          <EmailVerifyAlert />
-          <AgentsPage />  
+    <div className="flex flex-col gap-3">
+      <EmailVerifyAlert />
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-2xl font-semibold">Agents</h2>
+          <p className="text-muted-foreground text-sm mt-1">Manage and monitor your AI agents</p>
         </div>
-        <RightSideMenu />
+        <Suspense fallback={<AgentsPageSkeleton />}>
+          <AgentsPage />
+        </Suspense>
       </div>
     </div>
   )

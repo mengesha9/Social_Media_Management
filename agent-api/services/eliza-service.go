@@ -922,3 +922,43 @@ func (s *ElizaService) ValidateAgentOwnership(userID, agentID string) (bool, err
 		return false, fmt.Errorf("validation failed with status %d: %s", response.StatusCode, string(responseBody))
 	}
 }
+
+func (s *ElizaService) CreatePost(agentID string, context string, imageIds []string) ([]byte, error) {
+	url := fmt.Sprintf("%s/create-post", s.elizaApiUrl)
+
+	requestBody := map[string]interface{}{
+		"agentId":  agentID,
+		"context":  context,
+		"imageIds": imageIds,
+	}
+
+	jsonBody, err := json.Marshal(requestBody)
+	if err != nil {
+		return nil, err
+	}
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonBody))
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}

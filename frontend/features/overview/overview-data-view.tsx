@@ -1,8 +1,9 @@
 import { getAgentActions } from "@/fetches/agent/getAgentActions"
 import { UserInfo } from "@/types/user"
-import React, { Suspense } from "react"
+import React from "react"
 import { OverviewDataViewClient } from "./overview-data-view-client"
 import { Skeleton } from "@/components/ui/skeleton"
+import BuildAgentDropdown from "@/features/navigation/right-side-menu/build-agent-dropdown"
 
 interface OverviewDataViewProps {
   user: UserInfo
@@ -11,24 +12,20 @@ interface OverviewDataViewProps {
 export default async function OverviewDataView({
   user,
 }: OverviewDataViewProps) {
-  return (
-    <Suspense fallback={<OverviewDataViewSkeleton />}>
-      <OverviewDataViewInner user={user} />
-    </Suspense>
-  )
-}
-
-async function OverviewDataViewInner({ user }: OverviewDataViewProps) {
   const { data, error } = await getAgentActions({
     userId: user.id,
     from: new Date(Date.now() - 14 * 24 * 60 * 60 * 1000),
     to: new Date(),
     includeLastPeriod: true,
   })
-  if (error || !data) {
-    return <></>
-  }
-  return <OverviewDataViewClient user={user} recentActions={data} />
+  
+  const recentActions = error || !data ? { thisPeriod: [], lastPeriod: [] } : data
+  
+  return (
+    <OverviewDataViewClient user={user} recentActions={recentActions}>
+      <BuildAgentDropdown />
+    </OverviewDataViewClient>
+  )
 }
 
 export function OverviewDataViewSkeleton() {

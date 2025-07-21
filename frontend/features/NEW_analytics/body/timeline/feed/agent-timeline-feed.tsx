@@ -1,5 +1,6 @@
+"use client"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import React, { useEffect, useLayoutEffect, useRef } from "react"
+import React, { useLayoutEffect, useRef } from "react"
 import FeedItem from "./feed-item-twitter"
 import { Loader2Icon } from "lucide-react"
 import ActionOverview from "./timeline-overview"
@@ -7,17 +8,19 @@ import FeedItemLinkedin from "./feed-item-linkedin"
 import { actionsTable, InferSelectModel, LinkedInActionData, TwitterActionData } from "@squib/db"
 import ActionsEmptyState from "./empty-state"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import CreateOneOffPost from "../../create/create-one-off-post"
 
 export default function AgentTimelineFeed() {
   const { actions, isLoading, user, agentData } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
 
   // Find the current agent's status from the live status array
-  const currentAgentStatus = agentStatus?.find(status => status.id === agentData.id)
+  const currentAgentStatus = agentStatus?.find((status) => status.id === agentData.id)
   const isAgentRunning = currentAgentStatus?.status === "running"
 
   return (
     <div className="flex flex-grow flex-col gap-4 pt-4 pb-[200vh]">
+      <CreateOneOffPost />
       <div className="max-lg:hidden">
         <ActionOverview />
       </div>
@@ -28,9 +31,9 @@ export default function AgentTimelineFeed() {
       ) : actions.length > 0 ? (
         <ActionList />
       ) : (
-        <ActionsEmptyState 
-          userId={user.id} 
-          agentId={agentData.id} 
+        <ActionsEmptyState
+          userId={user.id}
+          agentId={agentData.id}
           agentName={agentData.name}
           isAgentRunning={isAgentRunning}
         />

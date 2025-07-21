@@ -51,4 +51,7 @@ export const AGENT_NEW_SCRAPE_URL = `${GO_API_URL}/enigma/create`
 
 export const AGENT_START_FEEDBACK_REFINEMENT_URL = `${GO_API_URL}/sigma/onboarding/process-feedback`
 
+export const AGENT_GENERATE_IMAGE_SUMMARY_URL = `${GO_API_URL}/delta/generate-image-summary`
 export const AGENT_GENERATE_MBTI_URL = `${GO_API_URL}/delta/generate-mbti`
+
+export const CREATE_POST_URL = `${GO_API_URL}/sigma/create-post`

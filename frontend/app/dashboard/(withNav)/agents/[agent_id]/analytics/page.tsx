@@ -16,6 +16,7 @@ export default async function page({ params }: { params: Promise<{ agent_id: str
       withCredentials: true,
       withLogs: true,
       withCharacter: true,
+      withImages: true,
     }),
   ])
   if (user.error || !user.data) {

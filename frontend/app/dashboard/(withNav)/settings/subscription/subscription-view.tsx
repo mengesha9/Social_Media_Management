@@ -18,16 +18,26 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 import { toast } from "@/utils/toast"
 import { UserInfo } from "@/types/user"
 import { createStandardCheckout, createProCheckout, createStandardYearlyCheckout, createProYearlyCheckout } from "@/mutations/stripe/stripe-client"
 import { renewUserPlan } from "@/mutations/stripe/renewUserPlan"
 import { suspendUserPlan } from "@/mutations/stripe/suspendUserPlan"
 import { getSubscriptionInfo } from "@/fetches/user/getSubscriptionInfo"
-import { Download } from "lucide-react"
+import { Download, InfoIcon } from "lucide-react"
 import Stripe from "stripe"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { VisaIcon, MastercardIcon, AmexIcon, DiscoverIcon, GenericCardIcon } from "./payment-icons"
 import { cn } from "@/utils/ui/utils"
+import { Skeleton } from "@/components/ui/skeleton"
 
 interface SubscriptionViewProps {
   user: UserInfo
@@ -50,8 +60,9 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
   const [isRenewingSubscription, setIsRenewingSubscription] = useState(false)
   const [subscriptionInfo, setSubscriptionInfo] =
     useState<SubscriptionInfo | null>(null)
-  const [isLoadingSubscription, setIsLoadingSubscription] = useState(true)
+  const [isLoadingSubscription, setIsLoadingSubscription] = useState(user.plan === "standard" || user.plan === "pro" || user.plan === "trial")
   const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly")
+  const [showCancelModal, setShowCancelModal] = useState(false)
 
   useEffect(() => {
     const fetchSubscriptionInfo = async () => {
@@ -113,14 +124,16 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
 
   const handleCancelSubscription = async () => {
     setIsCancellingSubscription(true)
+    setShowCancelModal(false)
 
-    const { error } = await suspendUserPlan()
+    const { error, data } = await suspendUserPlan()
     if (error) {
       toast({
         title: "Failed to cancel subscription",
         description: error,
         variant: "destructive",
       })
+      setIsCancellingSubscription(false)
       return
     }
 
@@ -130,9 +143,26 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
         "You will retain access until the end of your current billing period.",
       variant: "default",
     })
-    window.location.reload()
+    
+    // Update subscription info to reflect cancellation
+    if (data) {
+      setSubscriptionInfo(prev => prev ? {
+        ...prev,
+        cancelAtPeriodEnd: true,
+        cancelAt: data.cancelAt,
+        currentPeriodEnd: data.currentPeriodEnd || prev.currentPeriodEnd,
+      } : null)
+    }
 
     setIsCancellingSubscription(false)
+    
+    // Optionally refetch to ensure we have the latest data
+    if (user.plan !== "free" && user.stripeCustomerId) {
+      const { data: updatedInfo } = await getSubscriptionInfo()
+      if (updatedInfo) {
+        setSubscriptionInfo(updatedInfo)
+      }
+    }
   }
 
   const handleRenewSubscription = async () => {
@@ -288,8 +318,30 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
           
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="border rounded-lg p-4 space-y-3">
-              <h4 className="font-semibold">Standard Plan</h4>
-              <p className="text-sm text-muted-foreground">Up to 5 agents</p>
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <h4 className="font-semibold">Standard Plan</h4>
+                  <p className="text-sm text-muted-foreground">1 agent with essential features</p>
+                </div>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent variant="outline" side="left" className="max-w-xs">
+                    <div className="space-y-2">
+                      <p className="font-semibold">Standard Plan includes:</p>
+                      <ul className="text-xs space-y-1">
+                        <li>• 1 Platform</li>
+                        <li>• Limited Actions</li>
+                        <li>• 5 Images/month</li>
+                        <li>• Digital Twin with RL</li>
+                        <li>• Full Twin Customization</li>
+                        <li>• Email Support</li>
+                      </ul>
+                    </div>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <p className="text-2xl font-bold">
                 {billingInterval === "monthly" ? "$250" : "$2,400"}
                 <span className="text-sm font-normal text-muted-foreground">/{billingInterval === "monthly" ? "month" : "year"}</span>
@@ -307,8 +359,33 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
               </Button>
             </div>
             <div className="border rounded-lg p-4 space-y-3">
-              <h4 className="font-semibold">Pro Plan</h4>
-              <p className="text-sm text-muted-foreground">Up to 10 agents</p>
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <h4 className="font-semibold">Pro Plan</h4>
+                  <p className="text-sm text-muted-foreground">Up to 10 agents +$350/month per additional agent</p>
+                </div>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent variant="outline" side="left" className="max-w-xs">
+                    <div className="space-y-2">
+                      <p className="font-semibold">Pro Plan includes:</p>
+                      <ul className="text-xs space-y-1">
+                        <li>• 1 Platform</li>
+                        <li>• Unlimited Actions</li>
+                        <li>• Unlimited Images</li>
+                        <li>• Digital Twin with RL</li>
+                        <li>• Full Twin Customization</li>
+                        <li>• AI Scheduling</li>
+                        <li>• Hands-off Mode</li>
+                        <li>• Slack Connect</li>
+                        <li>• Additional Agents ($350/ea)</li>
+                      </ul>
+                    </div>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <p className="text-2xl font-bold">
                 {billingInterval === "monthly" ? "$500" : "$4,800"}
                 <span className="text-sm font-normal text-muted-foreground">/{billingInterval === "monthly" ? "month" : "year"}</span>
@@ -325,13 +402,27 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
               </Button>
             </div>
           </div>
+          <div className="mt-4 space-y-2 text-center">
+            <p className="text-sm text-muted-foreground">
+              Start with 1 agent and grow your social presence organically
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Upgrade anytime as your needs expand. No long-term commitments.
+            </p>
+          </div>
         </CardContent>
       </Card>
     )
   }
 
-  const isCancelled = subscriptionInfo?.cancelAtPeriodEnd
+  // For trials, we need to check if there's a subscription with cancel_at_period_end
+  // If no subscription info is loaded for a trial user, they haven't cancelled
+  const isCancelled = subscriptionInfo?.cancelAtPeriodEnd || false
   const isTrialing = subscriptionInfo?.status === "trialing" || user.plan === "trial"
+  
+  // Special handling for trial users - they might have cancelled but still show as "trial" plan
+  // until the webhook updates their plan to "free"
+  const isCancelledTrial = isTrialing && isCancelled
 
   const periodEndDate = subscriptionInfo?.currentPeriodEnd
     ? new Date(subscriptionInfo.currentPeriodEnd * 1000).toLocaleDateString()
@@ -361,19 +452,99 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
     }
   }
 
+  // Show loading skeleton while fetching subscription info
+  if (isLoadingSubscription) {
+    return (
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-2xl font-semibold">Subscription settings</h2>
+          <p className="text-muted-foreground text-sm mt-1">Manage your subscription plan, billing details, and agent allocation</p>
+        </div>
+        
+        <Card>
+          <CardHeader>
+            <div className="flex justify-between items-start">
+              <div className="space-y-1.5 flex-1">
+                <Skeleton className="h-6 w-32" />
+                <Skeleton className="h-4 w-64" />
+              </div>
+              <Skeleton className="h-9 w-32" />
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-24" />
+                <div className="space-y-1">
+                  <Skeleton className="h-3 w-40" />
+                  <Skeleton className="h-3 w-36" />
+                  <Skeleton className="h-3 w-32" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-24" />
+                <div className="space-y-1">
+                  <Skeleton className="h-3 w-48" />
+                  <Skeleton className="h-3 w-44" />
+                </div>
+              </div>
+            </div>
+            <div className="border-t pt-4">
+              <Skeleton className="h-10 w-full" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="mt-6">
+          <CardHeader>
+            <Skeleton className="h-6 w-32" />
+            <Skeleton className="h-4 w-48" />
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-12 w-full" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
   return (
-    <div>
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-semibold">Subscription settings</h2>
+        <p className="text-muted-foreground text-sm mt-1">Manage your subscription plan, billing details, and agent allocation</p>
+      </div>
+      
       <Card>
         <CardHeader>
-          <CardTitle>{getPlanDisplayName()}</CardTitle>
-          <CardDescription>
-            {isTrialing
-              ? `Your free trial gives you access to ${user.agentLimit} agents and ends on ${periodEndDate}.`
-              : isCancelled 
-              ? "Your subscription has been cancelled and will expire at the end of your current billing period."
-              : `You're currently subscribed to the ${user.plan} plan with access to ${user.agentLimit} agents.`
-            }
-          </CardDescription>
+          <div className="flex justify-between items-start">
+            <div className="space-y-1.5">
+              <CardTitle>{getPlanDisplayName()}</CardTitle>
+              <CardDescription>
+                {isTrialing
+                  ? `Your free trial gives you access to ${user.agentLimit} agents and ends on ${periodEndDate}.`
+                  : isCancelled 
+                  ? "Your subscription has been cancelled and will expire at the end of your current billing period."
+                  : `You're currently subscribed to the ${user.plan} plan with access to ${user.agentLimit} agents.`
+                }
+              </CardDescription>
+            </div>
+            {/* Cancel button at top right - only show for active subscriptions */}
+            {!isCancelled && (user.plan === "standard" || user.plan === "pro" || user.plan === "trial") && (
+              <Button
+                onClick={() => setShowCancelModal(true)}
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground hover:text-destructive transition-colors"
+              >
+                Cancel Subscription
+              </Button>
+            )}
+          </div>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -408,7 +579,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
           </div>
 
           <div className="border-t pt-4">
-            {isTrialing ? (
+            {isTrialing && !isCancelled ? (
               <div className="space-y-4">
                 <div className="flex justify-center mb-4">
                   <div className="inline-flex rounded-lg bg-muted p-1">
@@ -439,8 +610,30 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="border rounded-lg p-4 space-y-3">
-                    <h4 className="font-semibold">Standard Plan</h4>
-                    <p className="text-sm text-muted-foreground">Up to 5 agents</p>
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <h4 className="font-semibold">Standard Plan</h4>
+                        <p className="text-sm text-muted-foreground">1 agent with essential features</p>
+                      </div>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
+                        </TooltipTrigger>
+                        <TooltipContent variant="outline" side="left" className="max-w-xs">
+                          <div className="space-y-2">
+                            <p className="font-semibold">Standard Plan includes:</p>
+                            <ul className="text-xs space-y-1">
+                              <li>• 1 Platform</li>
+                              <li>• Limited Actions</li>
+                              <li>• 5 Images/month</li>
+                              <li>• Digital Twin with RL</li>
+                              <li>• Full Twin Customization</li>
+                              <li>• Email Support</li>
+                            </ul>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    </div>
                     <p className="text-2xl font-bold">
                       {billingInterval === "monthly" ? "$250" : "$2,400"}
                       <span className="text-sm font-normal text-muted-foreground">/{billingInterval === "monthly" ? "month" : "year"}</span>
@@ -458,8 +651,33 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                     </Button>
                   </div>
                   <div className="border rounded-lg p-4 space-y-3">
-                    <h4 className="font-semibold">Pro Plan</h4>
-                    <p className="text-sm text-muted-foreground">Up to 10 agents</p>
+                    <div className="flex items-start justify-between">
+                      <div className="flex-1">
+                        <h4 className="font-semibold">Pro Plan</h4>
+                        <p className="text-sm text-muted-foreground">Up to 10 agents +$350/month per additional agent</p>
+                      </div>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
+                        </TooltipTrigger>
+                        <TooltipContent variant="outline" side="left" className="max-w-xs">
+                          <div className="space-y-2">
+                            <p className="font-semibold">Pro Plan includes:</p>
+                            <ul className="text-xs space-y-1">
+                              <li>• 1 Platform</li>
+                              <li>• Unlimited Actions</li>
+                              <li>• Unlimited Images</li>
+                              <li>• Digital Twin with RL</li>
+                              <li>• Full Twin Customization</li>
+                              <li>• AI Scheduling</li>
+                              <li>• Hands-off Mode</li>
+                              <li>• Slack Connect</li>
+                              <li>• Additional Agents ($350/ea)</li>
+                            </ul>
+                          </div>
+                        </TooltipContent>
+                      </Tooltip>
+                    </div>
                     <p className="text-2xl font-bold">
                       {billingInterval === "monthly" ? "$500" : "$4,800"}
                       <span className="text-sm font-normal text-muted-foreground">/{billingInterval === "monthly" ? "month" : "year"}</span>
@@ -476,22 +694,158 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                     </Button>
                   </div>
                 </div>
-                <p className="text-muted-foreground text-xs text-center">
-                  Your trial ends on {periodEndDate}. Upgrade anytime to keep your agents.
-                </p>
+                <div className="mt-4 space-y-2 text-center">
+                  <p className="text-sm text-muted-foreground">
+                    Experience the full power of AI agents during your trial
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Upgrade before {periodEndDate} to seamlessly continue growing your digital presence.
+                  </p>
+                </div>
               </div>
             ) : isCancelled ? (
-              <div className="space-y-3">
-                <Button
-                  onClick={handleRenewSubscription}
-                  loading={isRenewingSubscription || isLoadingSubscription}
-                  className="w-full"
-                >
-                  Renew Subscription
-                </Button>
-                <p className="text-muted-foreground text-xs">
-                  {periodEndDate && `You'll retain access until ${periodEndDate}.`}
-                </p>
+              // For cancelled subscriptions
+              <div className="space-y-4">
+                {isCancelledTrial ? (
+                  // Cancelled trial - show upgrade options
+                  <>
+                    <div className="flex justify-center mb-2">
+                      <div className="inline-flex rounded-lg bg-muted p-1">
+                        <button
+                          onClick={() => setBillingInterval("monthly")}
+                          className={cn(
+                            "px-4 py-2 rounded-md text-sm font-medium transition-all",
+                            billingInterval === "monthly"
+                              ? "bg-background text-foreground shadow-sm"
+                              : "text-muted-foreground hover:text-foreground"
+                          )}
+                        >
+                          Monthly
+                        </button>
+                        <button
+                          onClick={() => setBillingInterval("yearly")}
+                          className={cn(
+                            "px-4 py-2 rounded-md text-sm font-medium transition-all",
+                            billingInterval === "yearly"
+                              ? "bg-background text-foreground shadow-sm"
+                              : "text-muted-foreground hover:text-foreground"
+                          )}
+                        >
+                          Yearly
+                          <Badge variant="secondary" className="ml-2 -my-1">Save 20%</Badge>
+                        </button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="border rounded-lg p-4 space-y-2">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <h4 className="font-semibold">Standard Plan</h4>
+                            <p className="text-sm text-muted-foreground">1 agent with essential features</p>
+                          </div>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent variant="outline" side="left" className="max-w-xs">
+                              <div className="space-y-2">
+                                <p className="font-semibold">Standard Plan includes:</p>
+                                <ul className="text-xs space-y-1">
+                                  <li>• 1 Platform</li>
+                                  <li>• Limited Actions</li>
+                                  <li>• 5 Images/month</li>
+                                  <li>• Digital Twin with RL</li>
+                                  <li>• Full Twin Customization</li>
+                                  <li>• Email Support</li>
+                                </ul>
+                              </div>
+                            </TooltipContent>
+                          </Tooltip>
+                        </div>
+                        <p className="text-2xl font-bold">
+                          {billingInterval === "monthly" ? "$250" : "$2,400"}
+                          <span className="text-sm font-normal text-muted-foreground">/{billingInterval === "monthly" ? "month" : "year"}</span>
+                        </p>
+                        {billingInterval === "yearly" && (
+                          <p className="text-sm text-green-600">Save $600/year</p>
+                        )}
+                        <Button
+                          loading={isCheckoutLoading}
+                          onClick={() => handleStripeCheckout("STANDARD")}
+                          className="w-full"
+                          variant="outline"
+                        >
+                          Choose Standard
+                        </Button>
+                      </div>
+                      <div className="border rounded-lg p-4 space-y-2">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <h4 className="font-semibold">Pro Plan</h4>
+                            <p className="text-sm text-muted-foreground">Up to 10 agents +$350/month per additional agent</p>
+                          </div>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent variant="outline" side="left" className="max-w-xs">
+                              <div className="space-y-2">
+                                <p className="font-semibold">Pro Plan includes:</p>
+                                <ul className="text-xs space-y-1">
+                                  <li>• 1 Platform</li>
+                                  <li>• Unlimited Actions</li>
+                                  <li>• Unlimited Images</li>
+                                  <li>• Digital Twin with RL</li>
+                                  <li>• Full Twin Customization</li>
+                                  <li>• AI Scheduling</li>
+                                  <li>• Hands-off Mode</li>
+                                  <li>• Slack Connect</li>
+                                  <li>• Additional Agents ($350/ea)</li>
+                                </ul>
+                              </div>
+                            </TooltipContent>
+                          </Tooltip>
+                        </div>
+                        <p className="text-2xl font-bold">
+                          {billingInterval === "monthly" ? "$500" : "$4,800"}
+                          <span className="text-sm font-normal text-muted-foreground">/{billingInterval === "monthly" ? "month" : "year"}</span>
+                        </p>
+                        {billingInterval === "yearly" && (
+                          <p className="text-sm text-green-600">Save $1,200/year</p>
+                        )}
+                        <Button
+                          loading={isCheckoutLoading}
+                          onClick={() => handleStripeCheckout("PRO")}
+                          className="w-full"
+                        >
+                          Choose Pro
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="mt-4 space-y-2 text-center">
+                      <p className="text-sm text-muted-foreground">
+                        Don't lose your progress! Choose a plan to continue after {periodEndDate}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Your agents and data will remain safe until your trial expires.
+                      </p>
+                    </div>
+                  </>
+                ) : (
+                  // Cancelled paid subscription - show renew button
+                  <>
+                    <Button
+                      onClick={handleRenewSubscription}
+                      loading={isRenewingSubscription || isLoadingSubscription}
+                      className="w-full"
+                    >
+                      Renew Subscription
+                    </Button>
+                    <p className="text-muted-foreground text-xs text-center">
+                      {periodEndDate && `You'll retain access until ${periodEndDate}.`}
+                    </p>
+                  </>
+                )}
               </div>
             ) : (
               <div className="space-y-4">
@@ -530,15 +884,6 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                     </div>
                   </div>
                 )}
-                
-                <Button
-                  onClick={handleCancelSubscription}
-                  loading={isCancellingSubscription || isLoadingSubscription}
-                  variant="destructive"
-                  className="w-full"
-                >
-                  Cancel Subscription
-                </Button>
               </div>
             )}
           </div>
@@ -612,6 +957,40 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
           </Table>
         </CardContent>
       </Card>
+
+      {/* Cancel Subscription Modal */}
+      <Dialog open={showCancelModal} onOpenChange={setShowCancelModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Cancel Subscription</DialogTitle>
+            <DialogDescription className="space-y-2">
+              <p>Are you sure you want to cancel your {getPlanDisplayName()}?</p>
+              <p className="font-medium">What happens when you cancel:</p>
+              <ul className="list-disc list-inside space-y-1 text-sm">
+                <li>You'll keep access until {periodEndDate}</li>
+                <li>Your agents will continue running until then</li>
+                <li>You can renew anytime before expiration</li>
+                <li>After expiration, you'll be downgraded to the free plan (1 agent limit)</li>
+              </ul>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowCancelModal(false)}
+            >
+              Keep Subscription
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleCancelSubscription}
+              loading={isCancellingSubscription}
+            >
+              Yes, Cancel Subscription
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

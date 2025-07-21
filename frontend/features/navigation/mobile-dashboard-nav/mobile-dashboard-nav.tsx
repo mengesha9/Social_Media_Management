@@ -18,12 +18,16 @@ import {
   LockIcon,
   SettingsIcon,
   UserIcon,
+  BookIcon,
+  MessageSquare,
+  HelpCircle,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import React, { useEffect, useRef, useState } from "react"
 import DarkModeToggle from "../dark-mode-toggle"
 import MobileAgentDropdown from "../right-side-menu/mobile-agent-dropdown"
+import HoverArrow from "@/components/custom/hover-arrow"
 
 // !! make sure to update this if you change the height of the main nav
 const ANALYTICS_HEADER_HEIGHT_PX = 55
@@ -84,7 +88,7 @@ export default function MobileDashboardNav({
           />
         </DrawerTrigger>
       </nav>
-      <DrawerContent className="h-full max-h-[75vh]">
+      <DrawerContent className="h-full max-h-[75vh] flex flex-col">
         <DrawerHeader className="flex flex-col items-stretch gap-4 pb-0">
           <div
             style={{
@@ -99,13 +103,16 @@ export default function MobileDashboardNav({
             </DrawerTitle>
             <MobileAgentDropdown />
           </div>
-          <MobileDrawerLinks setIsOpen={setIsOpen} />
         </DrawerHeader>
+        <div className="flex-1 overflow-y-auto px-4">
+          <MobileDrawerLinks setIsOpen={setIsOpen} />
+        </div>
         <DrawerFooter className="flex flex-col gap-2 pt-0">
-          <div className="flex gap-2">
+          <MobileDrawerBottomLinks setIsOpen={setIsOpen} />
+          <div className="flex items-center gap-2">
+            {children}
             <DarkModeToggle />
           </div>
-          {children}
         </DrawerFooter>
       </DrawerContent>
     </Drawer>
@@ -204,6 +211,71 @@ const MobileDrawerLinks = ({
         </Link>
         <Separator className="mt-2" />
       </div>
+      <Separator
+        className="animate-pop-up-in"
+        style={{
+          animationDelay: "0.3s",
+        }}
+      />
+      <div
+        className="animate-pop-up-in relative overflow-hidden rounded-lg bg-gradient-to-br from-purple-600/20 via-purple-500/30 to-purple-600/20 p-4 mt-2"
+        style={{
+          animationDelay: "0.33s",
+        }}
+      >
+        <div className="relative z-10 flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <h3 className="text-sm font-semibold text-foreground">
+              Join our Discord
+            </h3>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Connect with founders, marketers, and early adopters shaping the future of AI agents
+            </p>
+          </div>
+          <Link
+            href="https://discord.gg/squib"
+            target="_blank"
+            onClick={() => setIsOpen(false)}
+            className="group flex items-center justify-center gap-2 w-full rounded-full bg-purple-600 hover:bg-purple-700 px-4 py-2 text-xs font-medium text-white transition-colors"
+          >
+            Join Discord
+            <HoverArrow className="text-white" />
+          </Link>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+const MobileDrawerBottomLinks = ({
+  setIsOpen,
+}: {
+  setIsOpen: (isOpen: boolean) => void
+}) => {
+  return (
+    <div className="flex flex-col gap-2">
+      <Link
+        href="/docs"
+        onClick={() => setIsOpen(false)}
+        className={`animate-pop-up-in flex items-center gap-2 rounded-md border border-transparent px-3 py-2 transition-all`}
+        style={{
+          animationDelay: "0.36s",
+        }}
+      >
+        <BookIcon className="h-5 w-5 flex-shrink-0" />
+        Docs
+      </Link>
+      <Link
+        href="/help"
+        onClick={() => setIsOpen(false)}
+        className={`animate-pop-up-in flex items-center gap-2 rounded-md border border-transparent px-3 py-2 transition-all`}
+        style={{
+          animationDelay: "0.39s",
+        }}
+      >
+        <HelpCircle className="h-5 w-5 flex-shrink-0" />
+        Help & Support
+      </Link>
     </div>
   )
 }

@@ -141,6 +141,16 @@ export class TwitterClient extends PlatformClient {
     return await this.authClient.getAuthenticatedFetch()
   }
 
+  /**
+   * Get authentication capabilities for custom requests (like media upload)
+   */
+  async getAuthCapabilities() {
+    return {
+      installAuthHeaders: this.authClient.installAuthHeaders.bind(this.authClient),
+      createProxiedFetch: this.authClient.createProxiedFetch.bind(this.authClient),
+    }
+  }
+
   async approveAction(action: InferSelectModel<typeof actionsTable>): Promise<void> {
     this.ensureAuthenticated()
     if (action.data.client !== "twitter" || action.client !== "twitter") {
@@ -167,6 +177,14 @@ export class TwitterClient extends PlatformClient {
         },
       })
       .where(eq(actionsTable.id, action.id))
+  }
+
+  async createPost(context: string, imageIds: string[]): Promise<void> {
+    if (!this.postClient) {
+      logger.error("Post client not initialized")
+      throw new Error("Post client not initialized")
+    }
+    await this.postClient.manualCreatePost(context, imageIds)
   }
 
   // Public methods for monitoring fetch and interaction clients

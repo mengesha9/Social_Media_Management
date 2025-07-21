@@ -1,22 +1,15 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { notFound } from "next/navigation"
-import React, { Suspense } from "react"
+import React from "react"
 import StandardInput from "@/components/custom/standard-input"
 import NoAgentsView from "./no-agents-view"
 import AgentListClient from "./agent-list-client"
 import AgentCardSkeleton from "../agent/agent-card/agent-card-skeleton"
 import { UserInfo } from "@/types/user"
 import { AgentLimitBanner } from "./agent-limit-banner"
+import BuildAgentDropdown from "@/features/navigation/right-side-menu/build-agent-dropdown"
 
 export default async function AgentsPage() {
-  return (
-    <Suspense fallback={<AgentsPageSkeleton />}>
-      <AgentsPageInner />
-    </Suspense>
-  )
-}
-
-async function AgentsPageInner() {
   const { data, error } = await getUserInfo({ withAgents: true, withCredentials: true })
   if (!data || error) {
     notFound()
@@ -24,26 +17,32 @@ async function AgentsPageInner() {
 
   if (data.agents.length === 0) {
     return (
-      <>
+      <div className="space-y-4">
+        <div className="flex justify-end">
+          <BuildAgentDropdown />
+        </div>
         <AgentLimitBanner 
           currentCount={0} 
           limit={data.agentLimit} 
           plan={data.plan} 
         />
         <NoAgentsView />
-      </>
+      </div>
     )
   }
 
   return (
-    <>
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <BuildAgentDropdown />
+      </div>
       <AgentLimitBanner 
         currentCount={data.agents.length} 
         limit={data.agentLimit} 
         plan={data.plan} 
       />
       <AgentListClient user={data as UserInfo<{ withAgents: true; withCredentials: true }>} />
-    </>
+    </div>
   )
 }
 

@@ -61,7 +61,7 @@ function TooltipContent({
   sideOffset = 0,
   collisionPadding = 16,
   children,
-  variant,
+  variant = "outline",
   size,
   ...props
 }: TooltipContentProps) {

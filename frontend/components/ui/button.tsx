@@ -23,8 +23,7 @@ const buttonVariants = cva(
           "border bg-background dark:bg-background-secondary shadow-xs dark:hover:bg-accent hover:bg-accent hover:border-border-hover transition-colors duration-75",
         "outline-primary":
           "border border-primary bg-primary/10 text-primary hover:bg-primary/20 shadow-sm",
-        secondary:
-          "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
+        secondary: "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
         input:
@@ -44,7 +43,7 @@ const buttonVariants = cva(
       variant: "primary",
       size: "default",
     },
-  }
+  },
 )
 
 export interface ButtonProps
@@ -57,25 +56,16 @@ export interface ButtonProps
 
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (
-    {
-      className,
-      variant,
-      size,
-      asChild = false,
-      loading = false,
-      hoverArrow = false,
-      ...props
-    },
-    ref
+    { className, variant, size, asChild = false, loading = false, hoverArrow = false, ...props },
+    ref,
   ) => {
     const Comp = asChild ? Slot : "button"
     return (
       <Comp
         className={cn(
-          !hoverArrow &&
-            "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+          !hoverArrow && "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
           buttonVariants({ variant, size, className }),
-          hoverArrow && "group pr-3"
+          hoverArrow && "group/arrow pr-3",
         )}
         ref={ref}
         disabled={loading || props.disabled}
@@ -89,12 +79,12 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
         ) : (
           <>
             {props.children}
-            {hoverArrow && <HoverArrow />}
+            {hoverArrow && <HoverArrow overrideGroupName />}
           </>
         )}
       </Comp>
     )
-  }
+  },
 )
 Button.displayName = "Button"
 

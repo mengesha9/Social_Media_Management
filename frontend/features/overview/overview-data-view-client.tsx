@@ -11,9 +11,10 @@ import Link from "next/link"
 interface OverviewDataViewInnerProps {
   user: UserInfo
   recentActions: { thisPeriod: ActionInfo[]; lastPeriod: ActionInfo[] }
+  children?: React.ReactNode
 }
 
-export const OverviewDataViewClient = ({ user, recentActions }: OverviewDataViewInnerProps) => {
+export const OverviewDataViewClient = ({ recentActions, children }: OverviewDataViewInnerProps) => {
   const { agentStatus } = useAgentStatus()
 
   let trendPercent =
@@ -31,11 +32,15 @@ export const OverviewDataViewClient = ({ user, recentActions }: OverviewDataView
   return (
     <div className="bg-card flex flex-col rounded-lg border">
       <div className="flex flex-col gap-2 p-3 md:gap-4 md:p-4">
-        <h2 className="text-lg font-medium">Overview</h2>
+        {children && (
+          <div className="flex justify-end mb-2">
+            {children}
+          </div>
+        )}
         <div className="bg-background-elevated flex flex-col gap-3 rounded-lg border p-4 pb-0 md:gap-4">
           <h3 className="text-lg font-medium">Total agents running</h3>
           <div className="flex flex-col gap-2">
-            <h3 className="animate-fade-in text-3xl font-semibold">{agentStatus?.length || 0}</h3>
+            <h3 className="text-3xl font-semibold">{agentStatus?.length || 0}</h3>
           </div>
 
           <div className="-mx-4 flex flex-row justify-end border-t px-4 py-1 md:py-2">
@@ -43,7 +48,7 @@ export const OverviewDataViewClient = ({ user, recentActions }: OverviewDataView
               href="/dashboard/agents"
               className={cn(
                 buttonVariants({ variant: "link" }),
-                "animate-fade-in text-primary hover:text-primary-hover p-0 text-sm font-medium",
+                "text-primary hover:text-primary-hover p-0 text-sm font-medium"
               )}
             >
               Go to agents
@@ -54,10 +59,10 @@ export const OverviewDataViewClient = ({ user, recentActions }: OverviewDataView
           <div className="bg-background-elevated flex-1 rounded-lg border p-4">
             <h3 className="mb-4 text-sm font-medium">Total interactions</h3>
             <div className="flex flex-row items-end justify-between">
-              <h3 className="animate-fade-in text-3xl font-semibold">
+              <h3 className="text-3xl font-semibold">
                 {recentActions.thisPeriod.length.toLocaleString()}
               </h3>
-              <div className="animate-fade-in flex flex-row items-center gap-1 rounded-lg border px-2 py-1">
+              <div className="flex flex-row items-center gap-1 rounded-lg border px-2 py-1">
                 {trendPercent >= 0 ? (
                   <TrendingUpIcon className="text-success mb-[1px] h-3 w-3 stroke-[2.5]" />
                 ) : (
@@ -73,8 +78,8 @@ export const OverviewDataViewClient = ({ user, recentActions }: OverviewDataView
           <div className="bg-background-elevated flex-1 rounded-lg border p-4">
             <h3 className="mb-4 text-sm font-medium">Uptime and reliability</h3>
             <div className="flex flex-row items-end justify-between">
-              <h3 className="animate-fade-in text-3xl font-semibold">98.2%</h3>
-              <div className="animate-fade-in flex flex-row items-center gap-1 rounded-lg border px-2 py-1">
+              <h3 className="text-3xl font-semibold">98.2%</h3>
+              <div className="flex flex-row items-center gap-1 rounded-lg border px-2 py-1">
                 <TrendingUpIcon className="text-success mb-[1px] h-3 w-3 stroke-[2.5]" />
                 <p className="text-muted-foreground text-xs font-medium">1.2%</p>
               </div>

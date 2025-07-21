@@ -3,8 +3,9 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Loader2, Rocket, CheckCircle, X, Sparkles, Zap, Image, Calendar, Users, Brain, Building, Shield, Palette, HeadphonesIcon } from "lucide-react"
+import { Loader2, Rocket, CheckCircle, X, Sparkles, Zap, Image, Calendar, Users, Brain, Building, Shield, Palette, HeadphonesIcon, InfoIcon } from "lucide-react"
 import { toast } from "@/utils/toast"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useState } from "react"
 import { createTrialCheckout } from "@/mutations/stripe/createTrialCheckout"
 import { UserInfo } from "@/types/user"
@@ -163,8 +164,30 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
             )}
             
             <CardHeader className="p-4 sm:p-6">
-              <CardTitle className="text-xl sm:text-2xl">{plan.name}</CardTitle>
-              <CardDescription className="text-sm sm:text-base">{plan.description}</CardDescription>
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <CardTitle className="text-xl sm:text-2xl">{plan.name}</CardTitle>
+                  <CardDescription className="text-sm sm:text-base">{plan.description}</CardDescription>
+                </div>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent side="left" className="max-w-xs">
+                    <div className="space-y-2">
+                      <p className="font-semibold">{plan.name} Plan Features:</p>
+                      <ul className="text-xs space-y-1">
+                        {plan.features.filter(f => f.included).map((feature, idx) => (
+                          <li key={idx} className="flex items-start gap-1">
+                            <CheckCircle className="h-3 w-3 text-green-500 mt-0.5 flex-shrink-0" />
+                            <span>{feature.text}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <div className="mt-3 sm:mt-4">
                 <span className="text-3xl sm:text-4xl font-bold">{plan.price}</span>
                 <span className="text-muted-foreground text-sm sm:text-base">/{billingInterval === "monthly" ? "month" : "year"}</span>

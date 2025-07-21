@@ -84,6 +84,7 @@ services:
       - BRIGHT_DATA_WEBHOOK_SECRET=${BRIGHT_DATA_WEBHOOK_SECRET}
       - BRIGHT_DATA_CA=${BRIGHT_DATA_CA}
       - NEXT_PUBLIC_GO_API_URL=${NEXT_PUBLIC_GO_API_URL}
+      - TWITTER_BEARER_TOKEN=${TWITTER_BEARER_TOKEN}
     deploy:
       replicas: 1
       update_config:
@@ -107,7 +108,13 @@ services:
       placement:
         max_replicas_per_node: 1 # Allow 2 replicas on single node
     healthcheck:
-      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/health', (res) => process.exit(res.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "require('http').get('http://localhost:3000/health', (res) => process.exit(res.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))",
+        ]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -223,4 +230,4 @@ networks:
 configs:
   app-env:
     external: true
-    name: app-env-staging-1752978064
+    name: app-env-staging-1753058404

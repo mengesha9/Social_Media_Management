@@ -1,24 +1,25 @@
 import {
   PlatformClient,
-  PostContent,
   PlatformPost,
-  PlatformUser,
+  PostContent,
   TimelineOptions,
   SearchOptions,
+  PlatformUser,
 } from "../PlatformClient"
 import logger from "@squib/logger"
+import { decryptToken } from "@squib/encryption"
 import {
-  LinkedInCredentials,
-  LinkedinAgentSettings,
   actionsTable,
   db,
   eq,
   InferSelectModel,
+  LinkedinAgentSettings,
+  LinkedInCredentials,
 } from "@squib/db"
-import { decryptToken } from "@squib/encryption"
 import { LinkedInPostClient } from "./post"
 import { FullLinkedinAgent } from "../../types/agent"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
+import { sendLinkedInPostWithImages } from "./utils"
 
 export class LinkedInClient extends PlatformClient {
   private tokenExpirationCheck: NodeJS.Timeout | null = null
@@ -28,6 +29,7 @@ export class LinkedInClient extends PlatformClient {
   private personSub: string = ""
   private personUrn: string = ""
   private postClient: LinkedInPostClient
+  private runtime: SigmaRuntime
 
   constructor(agentData: FullLinkedinAgent, runtime?: SigmaRuntime) {
     super()
@@ -35,6 +37,7 @@ export class LinkedInClient extends PlatformClient {
     this.agentSettings = agentData.settings.settings
     this.credentials = agentData.credentials.data
     this.postClient = new LinkedInPostClient(agentData, runtime!)
+    this.runtime = runtime!
   }
 
   async authenticate(): Promise<boolean> {
@@ -151,6 +154,11 @@ export class LinkedInClient extends PlatformClient {
     }
   }
 
+  async manualCreatePost(context: string, imageIds: string[]) {
+    this.ensureAuthenticated()
+    await this.postClient.manualCreatePost(context, imageIds)
+  }
+
   async approveAction(action: InferSelectModel<typeof actionsTable>): Promise<void> {
     this.ensureAuthenticated()
     if (action.data.client !== "linkedin" || action.client !== "linkedin") {
@@ -161,7 +169,34 @@ export class LinkedInClient extends PlatformClient {
 
     const actionData = action.data as any
     if (actionData.type === "post") {
-      const postResult = await this.postClient.sendPost(actionData.content)
+      // Get memory ID if it exists for this action
+      const memoryId = await this.runtime.getCache(`action_memory_${action.id}`)
+
+      let postResult
+      if (actionData.content.type === "image") {
+        // Use image posting method for image content
+        if (!this.credentials.accessToken || this.credentials.accessToken.trim() === "") {
+          throw new Error("LinkedIn access token is not configured")
+        }
+
+        const decryptedToken = decryptToken(this.credentials.accessToken)
+        if (!decryptedToken || decryptedToken.trim() === "") {
+          throw new Error("Failed to decrypt LinkedIn access token or token is empty")
+        }
+
+        postResult = await sendLinkedInPostWithImages(
+          actionData.content,
+          this.personSub,
+          decryptedToken,
+        )
+      } else {
+        // Use text posting method for text content
+        postResult = await this.postClient.sendPost(
+          actionData.content,
+          memoryId as string,
+          action.id,
+        )
+      }
 
       // Update the action with the result
       await db
@@ -173,6 +208,8 @@ export class LinkedInClient extends PlatformClient {
             type: "post",
             content: actionData.content,
             url: postResult.url,
+            variations: actionData.variations,
+            originalVersion: actionData.originalVersion,
           },
         })
         .where(eq(actionsTable.id, action.id))

@@ -177,6 +177,11 @@ export interface TwitterActionMetadata extends BaseActionMetadata {
     style: string
     objectives: string[]
   }
+  imageIds?: string[]
+  imageData?: Array<{
+    imageId: string
+    summary: any
+  }>
 }
 
 /**

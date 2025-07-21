@@ -52,7 +52,15 @@ export const suspendUserPlan = async () => {
       }
     )
 
-    return { data: cancelledSubscription, error: null }
+    // Return only serializable data
+    return { 
+      data: {
+        id: cancelledSubscription.id,
+        cancelAt: cancelledSubscription.cancel_at,
+        currentPeriodEnd: cancelledSubscription.current_period_end,
+      }, 
+      error: null 
+    }
   } catch (error) {
     console.error("Stripe subscription cancellation failed:", error)
     return {

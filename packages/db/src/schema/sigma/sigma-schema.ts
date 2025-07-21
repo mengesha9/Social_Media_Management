@@ -21,6 +21,7 @@ import {
   agentUserLogsLevelEnum,
   agentStatusEnum,
 } from "../shared/enums-schema"
+import { imageUploadsTable } from "../images/images-schema"
 
 export const agentSchema = pgSchema("agents")
 
@@ -56,11 +57,12 @@ export type BehaviorEnum = "auto" | "approval" | "disabled"
 
 // {
 //   "client": "twitter",
-//   "likeBehavior": "auto",
-//   "postBehavior": "auto",
-//   "quoteBehavior": "auto",
-//   "replyBehavior": "auto",
-//   "repostBehavior": "auto",
+//   "likeBehavior": "approval",
+//   "postBehavior": "approval",
+//   "quoteBehavior": "approval",
+//   "replyBehavior": "approval",
+//   "repostBehavior": "approval",
+//   "canPostImages": true,
 //   "maxLikesPerWeek": 700,
 //   "maxPostsPerWeek": 700,
 //   "maxQuotesPerWeek": 700,
@@ -98,6 +100,7 @@ export type TwitterAgentSettings = {
   maxRepostsPerWeek: number
   maxQuotesPerWeek: number
   maxLikesPerWeek: number
+  canPostImages: boolean
 
   timelines: TimelineOption[]
 }
@@ -107,6 +110,7 @@ export type TwitterAgentSettings = {
 //   "postBehavior": "approval",
 //   "replyBehavior": "approval",
 //   "reactionBehavior": "approval",
+//   "canPostImages": true,
 //   "maxPostsPerWeek": 7,
 //   "maxRepliesPerWeek": 7,
 //   "maxReactionsPerWeek": 7
@@ -120,6 +124,7 @@ export type LinkedinAgentSettings = {
   maxPostsPerWeek: number
   maxRepliesPerWeek: number
   maxReactionsPerWeek: number
+  canPostImages: boolean
 }
 
 export type AgentSettings = TwitterAgentSettings | LinkedinAgentSettings
@@ -188,6 +193,7 @@ export const agentRelations = relations(agentsTable, ({ many, one }) => ({
   logs: many(agentLogsTable),
   memories: many(memoriesTable),
   actions: many(actionsTable),
+  images: many(imageUploadsTable),
 }))
 
 // ik this is shitty but i just want ts and to get this done quickly

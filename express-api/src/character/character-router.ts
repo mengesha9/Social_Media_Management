@@ -1,8 +1,9 @@
 import { Router } from "express"
 import getUserInfo from "../utils/getUserInfo"
-import { db, eq, onboardingTable, agentsTable, charactersTable } from "@squib/db"
+import { db, eq, onboardingTable, imageUploadsTable, agentsTable, inArray } from "@squib/db"
 import createClient from "../utils/createClient"
 import generateCharacterFile from "./NEW_generation/generateCharacterFile"
+import generateImageSummary from "./NEW_generation/posts/generateImageSummary"
 import generateMBTI from "./brigs/generateMBTI"
 import applyOverallFeedback from "./feedback/applyOverallFeedback"
 import logger from "@squib/logger"
@@ -64,6 +65,54 @@ router.post("/create", async (req, res) => {
   return res.status(200).json({ message: "Character generation started" })
 })
 
+router.post("/generate-image-summary", async (req, res) => {
+  // values have already been validated by the frontend server
+  const { userId, uploadedImages } = req.body as { userId: string; uploadedImages: string[] }
+  if (!userId || !uploadedImages) {
+    console.error(
+      "[Express API] Missing userId or uploadedImages - userId:",
+      userId,
+      "uploadedImages:",
+      uploadedImages,
+    )
+    return res.status(400).json({ error: "Missing userId or uploadedImages" })
+  }
+
+  const imageRows = await db
+    .select()
+    .from(imageUploadsTable)
+    .where(inArray(imageUploadsTable.id, uploadedImages))
+
+  const needsSummary = imageRows.filter((imageRow) => !imageRow.ai_summary)
+
+  if (needsSummary.length === 0) {
+    console.log("No images need summary generation, early exit")
+    return res.status(200).json({ message: "No images need summary generation" })
+  }
+
+  logger.info(`Generating ${needsSummary.length} image summaries for user ${userId}`)
+  logger.debug(`Image rows: ${JSON.stringify(needsSummary, null, 2)}`)
+
+  const summaryPromises = needsSummary.map(async (imageRow) => {
+    const response = await generateImageSummary(imageRow)
+    return response
+  })
+
+  const summary = await Promise.all(summaryPromises)
+  for (const res of summary) {
+    await db
+      .update(imageUploadsTable)
+      .set({ ai_summary: res.imageSummary })
+      .where(eq(imageUploadsTable.id, res.id))
+  }
+
+  logger.info(`[EXPRESS] ${summary.length} image summaries generated successfully for ${userId}`)
+
+  return res.status(200).json({
+    message: "Image summaries generated successfully",
+  })
+})
+
 router.post("/generate-mbti", async (req, res) => {
   const { userId, characterId, userName } = req.body
 
@@ -105,8 +154,6 @@ router.post("/submit-overall-feedback", async (req, res) => {
 
   return res.status(200).json({ message: "Overall feedback submitted" })
 })
-
-
 
 router.post("/validate-ownership", async (req, res) => {
   const { userId, agentId } = req.body

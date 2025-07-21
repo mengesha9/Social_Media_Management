@@ -6,11 +6,15 @@ import {
   actionsTable,
   charactersTable,
   db,
+  eq,
+  imageUploadsTable,
+  ImageSummary,
   InferSelectModel,
   LinkedinAgentSettings,
   LinkedInCredentials,
+  LinkedInPostContent,
 } from "@squib/db"
-import { draftLinkedInPost, sendLinkedInTextPost } from "./utils"
+import { draftLinkedInPost, sendLinkedInTextPost, sendLinkedInPostWithImages } from "./utils"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { ContextManager } from "../../memory/context"
 import { BaseMemoryContext } from "../../memory/context-types"
@@ -19,12 +23,14 @@ import z from "zod"
 import { ANTHROPIC_KEY, agentManager } from "../../index"
 import { CONFIG } from "sigma-engine/src/config"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
+import { getSupabase } from "../../utils/getSupabase"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
   content: string
   filename?: string // For documents
   url?: string // For URLs
+  imageIds?: string[] // For image uploads
 }
 
 export class LinkedInPostClient {
@@ -94,7 +100,12 @@ export class LinkedInPostClient {
           throw new Error("Failed to decrypt LinkedIn access token or token is empty")
         }
 
-        const posted = await sendLinkedInTextPost(content, this.personSub, decryptedToken)
+        const linkedinContent: LinkedInPostContent = {
+          type: "text",
+          text: content,
+        }
+
+        const posted = await sendLinkedInTextPost(linkedinContent, this.personSub, decryptedToken)
         const autoActionResult = await db
           .insert(actionsTable)
           .values({
@@ -105,7 +116,7 @@ export class LinkedInPostClient {
             data: {
               client: "linkedin",
               type: "post",
-              content: content,
+              content: linkedinContent,
               url: posted.url,
               variations: variations,
               originalVersion: {
@@ -125,6 +136,11 @@ export class LinkedInPostClient {
 
         return posted
       } else if (this.agentSettings.postBehavior === "approval") {
+        const linkedinContent: LinkedInPostContent = {
+          type: "text",
+          text: content,
+        }
+
         const pendingActionResult = await db
           .insert(actionsTable)
           .values({
@@ -135,7 +151,7 @@ export class LinkedInPostClient {
             data: {
               client: "linkedin",
               type: "post",
-              content: content,
+              content: linkedinContent,
               variations: variations,
               originalVersion: {
                 post: content,
@@ -173,20 +189,183 @@ export class LinkedInPostClient {
     }
   }
 
+  async manualCreatePost(context: string, imageIds: string[]): Promise<void> {
+    this.ensureAuthenticated()
+
+    try {
+      const userContent: UserContentInput =
+        imageIds.length > 0
+          ? {
+              type: "image",
+              content: context,
+              imageIds: imageIds,
+            }
+          : {
+              type: "string",
+              content: context,
+            }
+
+      logger.debug("Sending to handleCreatePost with context: ", userContent)
+      const { post, variations, thought, imageData } = await this.handleCreatePost(userContent)
+
+      // Create the appropriate content type
+      const postContent: LinkedInPostContent =
+        imageData && imageData.length > 0
+          ? {
+              type: "image",
+              url: imageData.map((img) => img.url),
+              text: post,
+            }
+          : {
+              type: "text",
+              text: post,
+            }
+
+      // Check behavior setting
+      if (this.agentSettings.postBehavior === "auto") {
+        if (!this.credentials.accessToken || this.credentials.accessToken.trim() === "") {
+          throw new Error("LinkedIn access token is not configured")
+        }
+
+        const decryptedToken = decryptToken(this.credentials.accessToken)
+
+        if (!decryptedToken || decryptedToken.trim() === "") {
+          throw new Error("Failed to decrypt LinkedIn access token or token is empty")
+        }
+
+        // Use the new LinkedIn posting function for images or text
+        const posted =
+          postContent.type === "image"
+            ? await sendLinkedInPostWithImages(postContent, this.personSub, decryptedToken)
+            : await sendLinkedInTextPost(postContent, this.personSub, decryptedToken)
+
+        const actionResult = await db
+          .insert(actionsTable)
+          .values({
+            agentId: this.agentData.id,
+            client: "linkedin",
+            type: "post",
+            status: "approved",
+            data: {
+              client: "linkedin",
+              type: "post",
+              content: postContent,
+              url: posted.url,
+              variations: variations,
+              originalVersion: {
+                post: post,
+                thought: thought,
+                style: "original",
+                objectives: ["Manual post created by user"],
+              },
+            },
+          })
+          .returning({ id: actionsTable.id })
+
+        logger.info(`LinkedIn post created successfully: ${posted.id}`)
+        return
+      } else {
+        await db
+          .insert(actionsTable)
+          .values({
+            agentId: this.agentData.id,
+            client: "linkedin",
+            type: "post",
+            status: "pending",
+            data: {
+              client: "linkedin",
+              type: "post",
+              content: postContent,
+              variations: variations,
+              originalVersion: {
+                post: post,
+                thought: thought,
+                style: "original",
+                objectives: ["Manual post created by user"],
+              },
+            },
+          })
+          .returning({ id: actionsTable.id })
+        return
+      }
+    } catch (error) {
+      logger.error("Failed to create manual LinkedIn post:", error)
+      throw error
+    }
+  }
+
   /**
    * Generate post content using AI
    */
-  async handleCreatePost(
-    userContent?: UserContentInput,
-  ): Promise<{ post: string; variations: any[]; thought: string }> {
+  async handleCreatePost(userContent?: UserContentInput): Promise<{
+    post: string
+    variations: any[]
+    thought: string
+    imageData?: Array<{ url: string; summary: ImageSummary }>
+  }> {
     try {
       const character = this.agentData.character
       if (!character) {
         throw new Error("No character data available for agent")
       }
 
-      // Handle non-string content types (not implemented yet)
-      if (userContent && userContent.type !== "string") {
+      // Handle image content type by fetching image data and summaries
+      let imageContext = ""
+      let imageData: Array<{ url: string; summary: ImageSummary }> = []
+
+      if (userContent && userContent.type === "image" && userContent.imageIds?.length) {
+        try {
+          for (const imageId of userContent.imageIds) {
+            const image = await db.query.imageUploadsTable.findFirst({
+              where: eq(imageUploadsTable.id, imageId),
+            })
+
+            if (!image || !image.ai_summary) {
+              logger.warn(`Image ${imageId} not found or has no summary`)
+              continue
+            }
+
+            // Create a fresh signed URL for the image
+            let imageUrl = image.path
+            try {
+              const supabase = getSupabase()
+              const { data: signedUrl } = await supabase.storage
+                .from("agent-create-files")
+                .createSignedUrl(image.path, 3600) // 1 hour expiry
+
+              if (signedUrl?.signedUrl) {
+                imageUrl = signedUrl.signedUrl
+              }
+            } catch (error) {
+              logger.warn(`Failed to create signed URL for image ${image.path}, using path:`, error)
+              // Fall back to the path if signed URL creation fails
+            }
+
+            imageData.push({
+              url: imageUrl,
+              summary: image.ai_summary,
+            })
+          }
+
+          if (imageData.length > 0) {
+            // Build image context from AI summaries
+            imageContext = imageData
+              .map((img, index) => {
+                const summary = img.summary
+                return `Image ${index + 1}: ${summary.subjects.join(", ")} in ${summary.setting.location} (${summary.setting.environment}). ${summary.activity}. Mood: ${summary.mood}. Visual style: ${summary.style}, ${summary.quality} quality. Colors: ${summary.colors.dominant_colors.join(", ")} with ${summary.colors.color_mood} mood. ${summary.lighting.type} lighting that is ${summary.lighting.quality}.`
+              })
+              .join("\n")
+          }
+
+          logger.info(`Loaded ${imageData.length} images for LinkedIn post generation with context`)
+        } catch (error) {
+          logger.error("Failed to fetch image data:", error)
+          // Continue without image data rather than failing completely
+        }
+      }
+
+      // Handle non-string content types (url, document) - not implemented yet
+      if (userContent && !["string", "image"].includes(userContent.type)) {
         logger.warn(`Content type "${userContent.type}" is not supported yet`)
         return { post: "", variations: [], thought: "" }
       }
@@ -275,6 +454,7 @@ export class LinkedInPostClient {
             userContent?.content,
             minLength,
             maxLength,
+            imageContext,
           )
 
           // Generate post using LLM
@@ -388,7 +568,7 @@ export class LinkedInPostClient {
                 relatedContexts: {
                   platformContext: "linkedin",
                   actionContext: "post_creation",
-                  userInteractionContext: `user_${this.agentData.userId || 'unknown'}_linkedin`,
+                  userInteractionContext: `user_${this.agentData.userId || "unknown"}_linkedin`,
                 },
                 postType: "original",
                 characterName: character.name,
@@ -404,13 +584,13 @@ export class LinkedInPostClient {
               memorySystemVersion: "1.0.0",
               schemaCompliance: "memories.md-v1",
               createdBy: "LinkedInPostClient",
-              
+
               // Temporal metadata
               creationTimestamp: Date.now(),
               creationDate: new Date().toISOString(),
               timeOfDay: new Date().getHours(),
               dayOfWeek: new Date().getDay(),
-              
+
               // Content metadata
               generatedAt: new Date().toISOString(),
               selectedTopic: selectedTopic,
@@ -419,7 +599,7 @@ export class LinkedInPostClient {
               thought: thought,
               retryCount: retryCount,
               finalLength: generatedPost.length,
-              
+
               // Clustering insights
               rulesApplied: rulesApplied,
               avoidedPatterns: avoidedPatterns,
@@ -458,7 +638,7 @@ export class LinkedInPostClient {
         avoidedPatterns: avoidedPatterns.length,
       })
 
-      return { post: generatedPost, variations, thought }
+      return { post: generatedPost, variations, thought, imageData }
     } catch (error) {
       logger.error("Failed to generate LinkedIn post:", error)
       throw error
@@ -521,6 +701,7 @@ Create variations that give the user meaningful options to choose from.`
     userContent?: string,
     minLength?: number,
     maxLength?: number,
+    imageContext?: string,
   ): string {
     const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
     const loreText = character.lore?.join(" ") || ""
@@ -606,6 +787,14 @@ ${contextSections.join("\n\n")}
 <applicable_rules>
 ${applicableRulesText}
 </applicable_rules>
+
+${
+  imageContext
+    ? `<images>
+${imageContext}
+</images>`
+    : ""
+}
 
 <content_focus>
 ${focusInstruction}
@@ -858,7 +1047,7 @@ Follow the applicable rules, avoid mentioned patterns, and track which professio
             relatedContexts: {
               platformContext: "linkedin",
               actionContext: "post_creation",
-              userInteractionContext: `user_${this.agentData.userId || 'unknown'}_linkedin`,
+              userInteractionContext: `user_${this.agentData.userId || "unknown"}_linkedin`,
             },
             actionType: "post",
             postLength: content.length,
@@ -878,20 +1067,20 @@ Follow the applicable rules, avoid mentioned patterns, and track which professio
           memorySystemVersion: "1.0.0",
           schemaCompliance: "memories.md-v1",
           createdBy: "LinkedInPostClient",
-          
+
           // Temporal metadata
           creationTimestamp: Date.now(),
           creationDate: new Date().toISOString(),
           timeOfDay: new Date().getHours(),
           dayOfWeek: new Date().getDay(),
-          
+
           // Content metadata
           postContent: content,
           decisionMade: true,
           executed: false, // Will be updated when post is executed
           queuedAt: new Date().toISOString(),
           status: "queued",
-          
+
           // Context features for clustering (following memories.md specification)
           contextFeatures: {
             platform: "linkedin",
@@ -902,14 +1091,19 @@ Follow the applicable rules, avoid mentioned patterns, and track which professio
             hasHashtags: content.includes("#"),
             hasMentions: content.includes("@"),
             hasLinks: content.includes("http"),
-            hasEmojis: /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(content),
+            hasEmojis:
+              /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(
+                content,
+              ),
             hasQuestions: content.includes("?"),
             hasExclamations: content.includes("!"),
             timeOfDay: new Date().getHours(),
             dayOfWeek: new Date().getDay(),
             isDecisionMemory: true,
-            sentenceCount: content.split(/[.!?]+/).filter(s => s.trim().length > 0).length,
-            readabilityScore: content.split(" ").length / Math.max(1, content.split(/[.!?]+/).filter(s => s.trim().length > 0).length),
+            sentenceCount: content.split(/[.!?]+/).filter((s) => s.trim().length > 0).length,
+            readabilityScore:
+              content.split(" ").length /
+              Math.max(1, content.split(/[.!?]+/).filter((s) => s.trim().length > 0).length),
           },
         },
       })

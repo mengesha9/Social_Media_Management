@@ -1,0 +1,1 @@
+ALTER TABLE "image_uploads" ADD COLUMN "can_use" boolean DEFAULT true NOT NULL;

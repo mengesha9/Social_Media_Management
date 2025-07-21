@@ -30,13 +30,11 @@ export default function FeedItemLinkedin({
             <FeedItemContentWithVariationsLinkedIn
               agentName={agentData.name}
               action={action}
-              content={action.data.content}
+              content={action.data.content.text}
               variations={action.data.variations}
               originalVersion={action.data.originalVersion}
             />
-            {action.status === "pending" && (
-              <FeedItemFooter action={action} />
-            )}
+            {action.status === "pending" && <FeedItemFooter action={action} />}
             {action.status === "rejected" && (
               <FeedItemRejected rejectionReason={action.rejectionReason} />
             )}
@@ -46,9 +44,7 @@ export default function FeedItemLinkedin({
           <>
             <FeedItemHeader agentName={agentData.name} action={action} />
             <FeedItemContent action={action} />
-            {action.status === "pending" && (
-              <FeedItemFooter action={action} />
-            )}
+            {action.status === "pending" && <FeedItemFooter action={action} />}
             {action.status === "rejected" && (
               <FeedItemRejected rejectionReason={action.rejectionReason} />
             )}

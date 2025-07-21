@@ -105,96 +105,127 @@ export default function SecuritySettings() {
   }
 
   return (
-    <div className="mt-6 flex flex-col gap-4">
-      <div className="flex flex-col">
-        <h2 className="text-2xl font-medium">Security settings</h2>
-        <p className="text-muted-foreground text-sm">
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-2xl font-semibold">Security settings</h2>
+        <p className="text-muted-foreground text-sm mt-1">
           Enter your current password, then choose a new one.
         </p>
       </div>
-      <Separator />
+      
       <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          className="flex flex-col gap-4"
-        >
-          {/* Current password */}
-          <FormField
-            control={form.control}
-            name="currentPassword"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Current password</FormLabel>
-                <FormControl>
-                  <PasswordInput
-                    {...field}
-                    placeholder="Enter current password"
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="password"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>New password</FormLabel>
-                <FormControl>
-                  <PasswordInput {...field} placeholder="Set a new password" />
-                </FormControl>
-                <FormMessage />
-                <div className="mt-2 flex flex-col gap-1">
-                  <PasswordCheckItem
-                    label="Must be at least 8 characters"
-                    condition={checks.longEnough}
-                  />
-                  <PasswordCheckItem
-                    label="Must contain at least one capital letter"
-                    condition={checks.hasCapital}
-                  />
-                  <PasswordCheckItem
-                    label="Must contain at least one special character"
-                    condition={checks.hasSpecial}
-                  />
-                  <PasswordCheckItem
-                    label="Must contain at least one number"
-                    condition={checks.hasNumber}
-                  />
-                </div>
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="confirmPassword"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Confirm new password</FormLabel>
-                <FormControl>
-                  <PasswordInput
-                    {...field}
-                    placeholder="Re-enter new password"
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <Separator />
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              type="button"
-              disabled={form.formState.isSubmitting || !form.formState.isDirty}
-              onClick={() => form.reset()}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={!form.formState.isDirty}>
-              Save changes
-            </Button>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+          <div className="rounded-lg border bg-card">
+            <div className="p-6 space-y-6">
+              {/* Current password */}
+              <FormField
+                control={form.control}
+                name="currentPassword"
+                render={({ field }) => (
+                  <FormItem>
+                    <div className="space-y-2">
+                      <FormLabel className="text-sm font-medium">Current password</FormLabel>
+                      <div className="max-w-md">
+                        <FormControl>
+                          <PasswordInput
+                            {...field}
+                            placeholder="Enter current password"
+                          />
+                        </FormControl>
+                      </div>
+                      <FormMessage />
+                    </div>
+                  </FormItem>
+                )}
+              />
+              
+              <Separator />
+              
+              {/* New password */}
+              <FormField
+                control={form.control}
+                name="password"
+                render={({ field }) => (
+                  <FormItem>
+                    <div className="space-y-2">
+                      <FormLabel className="text-sm font-medium">New password</FormLabel>
+                      <div className="max-w-md">
+                        <FormControl>
+                          <PasswordInput 
+                            {...field} 
+                            placeholder="Set a new password" 
+                          />
+                        </FormControl>
+                      </div>
+                      <FormMessage />
+                      <div className="mt-3 space-y-2 rounded-lg bg-muted/50 p-4">
+                        <p className="text-xs font-medium text-muted-foreground mb-2">Password requirements:</p>
+                        <PasswordCheckItem
+                          label="At least 8 characters"
+                          condition={checks.longEnough}
+                        />
+                        <PasswordCheckItem
+                          label="One capital letter"
+                          condition={checks.hasCapital}
+                        />
+                        <PasswordCheckItem
+                          label="One special character"
+                          condition={checks.hasSpecial}
+                        />
+                        <PasswordCheckItem
+                          label="One number"
+                          condition={checks.hasNumber}
+                        />
+                      </div>
+                    </div>
+                  </FormItem>
+                )}
+              />
+              
+              <Separator />
+              
+              {/* Confirm password */}
+              <FormField
+                control={form.control}
+                name="confirmPassword"
+                render={({ field }) => (
+                  <FormItem>
+                    <div className="space-y-2">
+                      <FormLabel className="text-sm font-medium">Confirm new password</FormLabel>
+                      <div className="max-w-md">
+                        <FormControl>
+                          <PasswordInput
+                            {...field}
+                            placeholder="Re-enter new password"
+                          />
+                        </FormControl>
+                      </div>
+                      <FormMessage />
+                    </div>
+                  </FormItem>
+                )}
+              />
+            </div>
+            
+            <div className="border-t bg-muted/50 px-6 py-4">
+              <div className="flex justify-end gap-3">
+                <Button
+                  variant="outline"
+                  type="button"
+                  disabled={form.formState.isSubmitting || !form.formState.isDirty}
+                  onClick={() => form.reset()}
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  type="submit" 
+                  disabled={!form.formState.isDirty}
+                  loading={form.formState.isSubmitting}
+                >
+                  Save changes
+                </Button>
+              </div>
+            </div>
           </div>
         </form>
       </Form>

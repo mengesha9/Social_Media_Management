@@ -1,15 +1,72 @@
-import { pgTable, uuid, text, timestamp, integer } from "drizzle-orm/pg-core"
-import { usersTable } from "../user/user-schema"
+import { pgTable, uuid, text, timestamp, integer, jsonb, boolean } from "drizzle-orm/pg-core"
+import { agentsTable } from "../sigma/sigma-schema"
+import { relations } from "drizzle-orm"
+
+export type ImageSummary = {
+  // Core visual elements
+  subjects: string[]
+
+  setting: {
+    location: string
+    environment: string
+    time_of_day: "morning" | "afternoon" | "evening" | "night" | "unknown" | null
+    weather: string | null
+  }
+
+  // Visual characteristics
+  composition: {
+    viewpoint: "close-up" | "medium shot" | "wide shot" | "aerial" | "ground level" | "other"
+    angle: "straight on" | "from below" | "from above" | "side view" | "diagonal" | "other"
+    focal_point: string
+  }
+
+  colors: {
+    dominant_colors: string[]
+    color_mood: "warm" | "cool" | "vibrant" | "muted" | "monochrome" | "mixed"
+  }
+
+  lighting: {
+    type: "natural" | "artificial" | "mixed"
+    quality: "bright" | "dim" | "dramatic" | "soft" | "harsh"
+    direction: "front-lit" | "back-lit" | "side-lit" | "top-lit" | "mixed"
+  }
+
+  // Emotional and contextual elements
+  mood: string
+  activity: string
+  relationships: string | null
+
+  // Technical details
+  style: "photograph" | "illustration" | "artwork" | "screenshot" | "digital art" | "other"
+  quality: "sharp" | "blurry" | "grainy" | "professional" | "candid" | "filtered"
+
+  // Contextual hints
+  cultural_elements: string[] | null
+  time_indicators: string[] | null
+
+  // Notable details
+  interesting_details: string[] | null
+  text_visible: string[] | null
+  brand_elements: string[] | null
+}
 
 export const imageUploadsTable = pgTable("image_uploads", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
-  userId: uuid("user_id").references(() => usersTable.id, {
+  agentId: uuid("agent_id").references(() => agentsTable.id, {
     onDelete: "cascade",
   }),
   name: text("name").notNull(),
   path: text("path").notNull(),
   size: integer("size").notNull(),
-  ai_summary: text("ai_summary"),
+  ai_summary: jsonb("ai_summary").$type<ImageSummary>(),
+  canUse: boolean("can_use").notNull().default(true),
   created_at: timestamp("created_at").notNull().defaultNow(),
   updated_at: timestamp("updated_at").notNull().defaultNow(),
 })
+
+export const imageRelations = relations(imageUploadsTable, ({ one }) => ({
+  agent: one(agentsTable, {
+    fields: [imageUploadsTable.agentId],
+    references: [agentsTable.id],
+  }),
+}))

@@ -48,9 +48,7 @@ export default function MobileNav({ children }: { children: React.ReactNode }) {
                   key={index}
                   href={href}
                   style={{
-                    transitionDelay: isOpen
-                      ? `${index * 0.05 + 0.12}s`
-                      : ".24s",
+                    transitionDelay: isOpen ? `${index * 0.05 + 0.12}s` : ".24s",
                   }}
                   onClick={() => setIsOpen(false)}
                   className={` ${isOpen ? "translate-y-0 opacity-100" : "translate-y-6 opacity-5"} border-border text-foreground-secondary hover:text-foreground flex flex-row items-center gap-2 border-b py-4 transition-[transform,opacity,color] duration-100`}
@@ -64,9 +62,7 @@ export default function MobileNav({ children }: { children: React.ReactNode }) {
               ))}
               <div
                 style={{
-                  transitionDelay: isOpen
-                    ? `${links.length * 0.05 + 0.12}s`
-                    : ".24s",
+                  transitionDelay: isOpen ? `${links.length * 0.05 + 0.12}s` : ".24s",
                 }}
                 className={` ${isOpen ? "translate-y-0 opacity-100" : "translate-y-6 opacity-5"} transition-[transform,opacity] duration-350`}
               >

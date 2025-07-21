@@ -1,0 +1,429 @@
+"use client"
+import React, { useState } from "react"
+import { toast } from "@/utils/toast"
+import { FileRejection, useDropzone } from "react-dropzone"
+import TextareaWithLimit from "@/components/ui/textarea-with-limit"
+import { Separator } from "@/components/ui/separator"
+import { BookOpenIcon, ExternalLinkIcon, ImagePlusIcon, XIcon } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import CreateOneOffSubmitDialog from "./create-one-off-submit-dialog"
+import { useForm } from "react-hook-form"
+import z from "zod"
+import { createOneOffPostSchema } from "@/schemas/create/upload-schema"
+import { zodResolver } from "@hookform/resolvers/zod"
+import {
+  Form,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormControl,
+  FormMessage,
+} from "@/components/ui/form"
+import { uploadImagesToSupabase } from "./create-one-off-utils"
+import { createPost } from "@/mutations/agent/create/createPost"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { useAgentAnalytics } from "../../analytics-provider"
+import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
+import GetFromKnowledgeDialog from "./get-from-knowledge-dialog"
+
+// Image upload constants
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
+const MAX_IMAGE_COUNT = 2
+const ACCEPTED_IMAGE_TYPES = {
+  "image/png": [".png"],
+  "image/jpeg": [".jpg", ".jpeg"],
+  "image/gif": [".gif"],
+  "image/webp": [".webp"],
+}
+
+const formatFileSize = (size: number) => {
+  if (size < 1024) {
+    return `${size}B`
+  } else if (size < 1024 * 1024) {
+    return `${(size / 1024).toFixed(0)}KB`
+  } else if (size < 1024 * 1024 * 1024) {
+    return `${(size / 1024 / 1024).toFixed(0)}MB`
+  } else {
+    return `${(size / 1024 / 1024 / 1024).toFixed(0)}GB`
+  }
+}
+
+const formatFileName = (name: string, cutoff: number = 25) => {
+  const [baseName, extension] = name.split(".")
+  if (baseName.length > cutoff) {
+    return [`${baseName.slice(0, cutoff)}...`, extension]
+  }
+  return [baseName, extension]
+}
+
+export default function CreateOneOffPost() {
+  const form = useForm<z.infer<typeof createOneOffPostSchema>>({
+    resolver: zodResolver(createOneOffPostSchema),
+    defaultValues: {
+      text: "",
+      images: [],
+    },
+  })
+  const [isDialogOpen, setIsDialogOpen] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const { agentData } = useAgentAnalytics()
+  const { agentStatus } = useAgentStatus()
+
+  const isRunning =
+    agentStatus?.find((agent) => agent.id === agentData.id)?.status === "running" || false
+
+  const onDrop = async (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
+    // Handle rejected files
+    const errorCounts = {
+      "file-too-large": 0,
+      "file-too-small": 0,
+      "file-not-supported": 0,
+      duplicates: 0,
+      other: 0,
+    }
+
+    rejectedFiles.forEach((rejection) => {
+      const errorCode = rejection.errors[0].code
+      if (errorCode in errorCounts) {
+        errorCounts[errorCode as keyof typeof errorCounts]++
+      } else {
+        errorCounts["other"]++
+      }
+    })
+
+    const images = form.getValues("images")
+
+    if (acceptedFiles.length > 0) {
+      if (images.length + acceptedFiles.length > MAX_IMAGE_COUNT) {
+        toast({
+          title: "Too many images",
+          description: `You can only add up to ${MAX_IMAGE_COUNT} images`,
+          variant: "destructive",
+        })
+        return
+      }
+
+      const newImages = acceptedFiles.filter(
+        (file) => !images.some((f) => f.name === file.name && f.size === file.size),
+      )
+
+      if (newImages.length === 0) {
+        errorCounts["duplicates"] += acceptedFiles.length
+      } else if (newImages.length !== acceptedFiles.length) {
+        const duplicateCount = acceptedFiles.length - newImages.length
+        errorCounts["duplicates"] += duplicateCount
+      }
+
+      // Helper to load image and check dimensions
+      const checkImageDimensions = (file: File) =>
+        new Promise<File | null>((resolve) => {
+          const img = new Image()
+          img.src = URL.createObjectURL(file)
+          img.onload = () => {
+            if (img.width < 400 || img.height < 400) {
+              errorCounts["file-too-small"]++
+              resolve(null)
+            } else if (img.width > 8000 || img.height > 8000) {
+              errorCounts["file-too-large"]++
+              resolve(null)
+            } else {
+              resolve(file)
+            }
+          }
+          img.onerror = () => {
+            toast({
+              title: "Error loading image",
+              description: "Please try again with a different image.",
+              variant: "destructive",
+            })
+            errorCounts["other"]++
+            resolve(null)
+          }
+        })
+      const checkedImages = await Promise.all(newImages.map((file) => checkImageDimensions(file)))
+
+      const validImages = checkedImages.filter((img): img is File => !!img)
+      form.setValue("images", [...form.getValues("images"), ...validImages])
+    }
+
+    const errorCountSum = Object.values(errorCounts).reduce((acc, curr) => acc + curr, 0)
+    if (errorCountSum > 0) {
+      toast({
+        title: "Image upload error",
+        variant: "destructive",
+        description: (
+          <span className="flex flex-col text-xs">
+            {errorCounts["file-too-large"] > 0 && (
+              <span>
+                {errorCounts["file-too-large"]} image
+                {errorCounts["file-too-large"] === 1 ? " was too large" : "s were too large"}
+              </span>
+            )}
+            {errorCounts["file-too-small"] > 0 && (
+              <span>
+                {errorCounts["file-too-small"]} image
+                {errorCounts["file-too-small"] === 1
+                  ? " under 400x400px"
+                  : "s were under 400x400px"}
+              </span>
+            )}
+
+            {errorCounts["file-not-supported"] > 0 && (
+              <span>
+                {errorCounts["file-not-supported"]} file
+                {errorCounts["file-not-supported"] === 1
+                  ? " was not supported"
+                  : "s were not supported"}
+              </span>
+            )}
+            {errorCounts["file-not-supported"] > 0 && (
+              <span>
+                {errorCounts["file-not-supported"]} file
+                {errorCounts["file-not-supported"] === 1
+                  ? " was not supported"
+                  : "s were not supported"}
+              </span>
+            )}
+            {errorCounts["duplicates"] > 0 && (
+              <span>
+                {errorCounts["duplicates"]} image
+                {errorCounts["duplicates"] === 1 ? " was a duplicate" : "s were duplicates"}
+              </span>
+            )}
+            {errorCounts["other"] > 0 && (
+              <span>
+                {errorCounts["other"]} file
+                {errorCounts["other"] === 1
+                  ? " was rejected for other reasons"
+                  : "s were rejected for other reasons"}
+              </span>
+            )}
+          </span>
+        ),
+      })
+    }
+  }
+
+  const handleSubmit = () => {
+    setIsDialogOpen(true)
+  }
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    accept: ACCEPTED_IMAGE_TYPES,
+    maxSize: MAX_IMAGE_SIZE,
+    multiple: true,
+  })
+
+  const handleUpload = async () => {
+    setIsSubmitting(true)
+    // add images to our supabase
+    let formValues = form.getValues()
+    if (formValues.images.length !== 0) {
+      const { data, error } = await uploadImagesToSupabase(formValues.images, agentData.id)
+      if (!data || error) {
+        console.error("Error uploading images:", error)
+        toast({
+          title: "Error uploading images",
+          description: "Please try again.",
+          variant: "destructive",
+        })
+        return
+      }
+      formValues.images = data
+      form.setValue("images", data)
+    }
+
+    // now start the job to create the post
+    const { data: createData, error: createError } = await createPost(formValues, agentData.id)
+    if (createError || !createData) {
+      console.error("Error creating post: ", createError)
+      toast({
+        title: "Error creating post",
+        description: "Please try again later.",
+        variant: "destructive",
+      })
+    }
+    setIsDialogOpen(false)
+    setIsSubmitting(false)
+  }
+
+  return (
+    <div className="flex flex-col gap-4 px-4">
+      <div className="flex flex-col">
+        <h2 className="text-lg font-semibold">Create a post</h2>
+        <p className="text-muted-foreground text-sm">Tell your persona what to post about</p>
+      </div>
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-6">
+          <FormField
+            control={form.control}
+            name="text"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Text</FormLabel>
+                <FormControl>
+                  <TextareaWithLimit
+                    className="h-full"
+                    maxLength={1000}
+                    placeholder="Create a post about anything..."
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="images"
+            render={({ field }) => (
+              <FormItem className="grid grid-cols-3 gap-2">
+                <div className="flex flex-col gap-2">
+                  <FormControl className="flex-grow">
+                    <div
+                      {...getRootProps()}
+                      className={`flex flex-grow cursor-pointer items-center rounded-lg border-2 border-dashed p-6 text-center transition-colors ${
+                        isDragActive
+                          ? "border-primary bg-primary/5"
+                          : "border-muted-foreground/25 hover:border-primary/50"
+                      }`}
+                    >
+                      <input {...getInputProps()} />
+                      <div className="flex flex-col items-center gap-2">
+                        <ImagePlusIcon className="text-muted-foreground size-6" />
+                        <p className="text-muted-foreground text-sm">
+                          {isDragActive ? "Drop the images here" : "Add images to your post"}
+                        </p>
+                        <p className="text-muted-foreground text-xs">
+                          Accepted formats: PNG, JPEG, GIF, WebP (max{" "}
+                          {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB)
+                        </p>
+                      </div>
+                    </div>
+                  </FormControl>
+                  <GetFromKnowledgeDialog
+                    selectedImages={field.value.map((image) => image.name)}
+                    addImage={(image) => {
+                      field.onChange([...field.value, image])
+                    }}
+                  />
+                </div>
+                {[0, 1].map((slotIdx) => {
+                  if (field.value[slotIdx]) {
+                    const image = field.value[slotIdx]
+                    const fileName = image.name
+                    const fileSize = image.size
+                    const url =
+                      image instanceof File ? URL.createObjectURL(image) : image.signedUrl!
+                    return (
+                      <FilePreview
+                        key={`${fileName}_${slotIdx}`}
+                        name={fileName}
+                        filePath={url}
+                        fileSize={formatFileSize(fileSize)}
+                        onRemove={async () => {
+                          const updatedImages = field.value.filter((_, i) => i !== slotIdx)
+                          field.onChange(updatedImages)
+                        }}
+                      />
+                    )
+                  } else {
+                    // Render dashed outline placeholder
+                    return (
+                      <div
+                        key={`placeholder_${slotIdx}`}
+                        className="border-muted-foreground/25 flex min-h-[80px] min-w-[80px] flex-col items-center justify-center rounded-lg border border-dashed p-6 text-center opacity-60"
+                        aria-disabled="true"
+                      ></div>
+                    )
+                  }
+                })}
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <div className="flex justify-end gap-2">
+            <Button
+              variant="ghost"
+              disabled={isSubmitting}
+              type="button"
+              onClick={() => form.reset()}
+            >
+              Clear
+            </Button>
+            <CreateOneOffSubmitDialog
+              open={isDialogOpen}
+              onOpenChange={setIsDialogOpen}
+              onSubmit={handleUpload}
+              isLoading={isSubmitting}
+            ></CreateOneOffSubmitDialog>
+            {isRunning ? (
+              <Button loading={isSubmitting} type="submit">
+                Create Post
+              </Button>
+            ) : (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div>
+                    <Button disabled type="submit">
+                      Create Post
+                    </Button>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>Your Persona must be running to create a post.</p>
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </div>
+        </form>
+      </Form>
+
+      <Separator />
+    </div>
+  )
+}
+
+interface FilePreviewProps {
+  name: string
+  filePath: string
+  fileSize: string
+  onRemove: () => Promise<void>
+  isUploading?: boolean
+}
+
+const FilePreview = ({ name, filePath, fileSize, onRemove }: FilePreviewProps) => {
+  const [fileName, fileExtension] = formatFileName(name, 25)
+  return (
+    <div className="flex flex-col items-center justify-center gap-2 rounded-lg border p-1">
+      <div className="group relative cursor-pointer overflow-hidden rounded-md">
+        <img
+          src={filePath}
+          alt={fileName}
+          className="aspect-video w-full rounded-md object-cover object-center"
+        />
+        <a
+          target="_blank"
+          href={filePath}
+          className="bg-background/75 absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-150 group-hover:opacity-100"
+        >
+          <ExternalLinkIcon className="text-foreground size-4" />
+        </a>
+      </div>
+
+      <div className="flex w-full items-center justify-between text-xs">
+        <div className="flex flex-grow flex-col">
+          <p className="text-foreground line-clamp-1 font-medium">{fileName}</p>
+          <span className="flex items-center gap-2">
+            <p className="text-muted-foreground">{fileSize}</p>
+            <p className="text-muted-foreground">.{fileExtension.toUpperCase()}</p>
+          </span>
+        </div>
+        <Button variant="ghost" size="icon" className="flex-shrink-0" onClick={onRemove}>
+          <XIcon className="text-muted-foreground hover:text-destructive size-4" />
+        </Button>
+      </div>
+    </div>
+  )
+}

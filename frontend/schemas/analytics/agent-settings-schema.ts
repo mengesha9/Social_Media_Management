@@ -21,6 +21,8 @@ export const twitterAgentBehaviorSchema = z.object({
 
   quoteBehavior: behaviorEnum,
   maxQuotesPerDay: z.number().min(1).max(126),
+
+  canPostImages: z.boolean().default(true),
 })
 
 export const agentTwitterCredsSchema = z.object({
