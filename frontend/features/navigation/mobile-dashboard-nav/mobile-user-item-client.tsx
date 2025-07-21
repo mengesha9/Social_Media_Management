@@ -25,7 +25,7 @@ export default function MobileUserItemClient({ user }: { user: UserInfo }) {
           style={{
             animationDelay: "0.36s",
           }}
-          className="animate-pop-up-in flex items-center justify-between rounded-md border p-2"
+          className="animate-pop-up-in flex flex-1 items-center justify-between rounded-md border p-2"
         >
           <div className="flex flex-row items-center gap-2">
             <div className="bg-muted flex h-10 w-10 items-center justify-center rounded-full">

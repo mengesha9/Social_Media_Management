@@ -4,7 +4,7 @@ import MobileUserItem from "@/features/navigation/mobile-dashboard-nav/mobile-us
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex max-md:flex-col max-md:pt-18">
+    <div className="flex max-md:flex-col max-md:pt-16">
       <div className="max-md:hidden">
         <DashboardNav />
       </div>
