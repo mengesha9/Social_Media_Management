@@ -1,6 +1,6 @@
 import { Router } from "express"
 import getUserInfo from "../utils/getUserInfo"
-import { db, eq, onboardingTable, agentsTable } from "@squib/db"
+import { db, eq, onboardingTable, agentsTable, charactersTable } from "@squib/db"
 import createClient from "../utils/createClient"
 import generateCharacterFile from "./NEW_generation/generateCharacterFile"
 import generateMBTI from "./brigs/generateMBTI"
@@ -65,66 +65,31 @@ router.post("/create", async (req, res) => {
 })
 
 router.post("/generate-mbti", async (req, res) => {
-  console.log("[EXPRESS] === MBTI Generation Route Started ===")
-  console.log("[EXPRESS] Request body:", JSON.stringify(req.body, null, 2))
-  console.log("[EXPRESS] Request headers:", JSON.stringify(req.headers, null, 2))
-
   const { userId, characterId, userName } = req.body
 
-  console.log("[EXPRESS] Extracted userId:", userId)
-  console.log("[EXPRESS] Extracted agentId (received as characterId):", characterId)
-
   if (!userId || !characterId) {
-    console.log("[EXPRESS] Missing required fields - userId:", !!userId, "agentId:", !!characterId)
-    return res.status(400).json({ error: "Missing userId or agentId" })
+    console.log("[EXPRESS] Missing required fields - userId:", !!userId, "characterId:", !!characterId)
+    return res.status(400).json({ error: "Missing userId or characterId" })
   }
-
   try {
-    console.log("[EXPRESS] About to query agent from database...")
-
-    // Verify user owns this agent
-    const agent = await db.query.agentsTable.findFirst({
-      where: eq(agentsTable.id, characterId),
-    })
-
-    console.log("[EXPRESS] Database query result:", agent ? "Agent found" : "Agent not found")
-    console.log("[EXPRESS] Agent userId:", agent?.userId)
-    console.log("[EXPRESS] Request userId:", userId)
-
-    if (!agent || agent.userId !== userId) {
-      console.log(
-        "[EXPRESS] Authorization failed - agent exists:",
-        !!agent,
-        "user match:",
-        agent?.userId === userId,
-      )
-      return res.status(403).json({ error: "Unauthorized access to agent" })
+    // check character belongs to user
+    const character = await db.select({ userId: charactersTable.userId }).from(charactersTable).where(eq(charactersTable.id, characterId)).limit(1)
+    if (character[0].userId !== userId) {
+      return res.status(403).json({ error: "Unauthorized access to character" })
     }
 
-    console.log("[EXPRESS] Authorization successful, calling generateMBTI service...")
-
-    // Start MBTI generation with agentId
     const result = await generateMBTI({
       userId,
-      agentId: characterId,
+      characterId,
       userName,
     })
 
-    console.log("[EXPRESS] generateMBTI service result:", {
-      hasData: !!result?.data,
-      hasError: !!result?.error,
-      error: result?.error,
-    })
-
     if (result?.error) {
-      console.log("[EXPRESS] MBTI generation failed:", result?.error)
       return res.status(500).json({ error: result?.error })
     }
 
-    console.log("[EXPRESS] MBTI generation successful")
     return res.status(200).json(result)
   } catch (error) {
-    console.error("[EXPRESS] Exception in MBTI generation route:", error)
     return res.status(500).json({ error: "Internal server error" })
   }
 })

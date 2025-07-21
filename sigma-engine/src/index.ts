@@ -1612,6 +1612,41 @@ app.get("/direct/status/:agentId", async (req, res) => {
   }
 })
 
+export async function generateMBTI({ userId, characterId, userName }: 
+  { 
+    userId: string, 
+    characterId: string, 
+    userName: string 
+  }): Promise<any> {
+  try {
+    logger.info(`Generating MBTI for user ${userId} and character ${characterId}`)
+    const expressApiUrl = process.env.EXPRESS_API_URL || "http://localhost:3001"
+    const response = await fetch(`${expressApiUrl}/character/generate-mbti`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Express-Secret": process.env.EXPRESS_SECRET!,
+      },
+      body: JSON.stringify({ userId, characterId, userName }),
+    })
+    if (!response.ok) {
+      const errorText = await response.text()
+      logger.error(`Failed to generate MBTI: ${response.status} ${errorText}`)
+      return
+    }
+
+    const result = await response.json()
+    logger.info(`MBTI generated successfully for user ${userId}:`, {
+      success: result.success,
+      result: result.result,
+    })
+    return result
+  } catch (error) {
+    logger.error("Error generating MBTI:", error)
+    return null
+  }
+}
+
 // Error handling middleware
 app.use((error: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
   logger.error("Unhandled error:", error)

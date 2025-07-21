@@ -1,4 +1,4 @@
-import { agentsTable, brigsTable, charactersTable, db, eq } from "@squib/db"
+import { brigsTable, charactersTable, db, eq } from "@squib/db"
 import { readFileSync } from "fs"
 import OpenAI from "openai"
 import { join, dirname } from "path"
@@ -18,7 +18,7 @@ const openai = new OpenAI({
 
 interface MBTIGenerationParams {
   userId: string
-  agentId: string
+  characterId: string
   userName: string
 }
 
@@ -30,102 +30,49 @@ interface MBTIScores {
   identity: string
 }
 
-export default async function generateMBTI({ userId, agentId, userName }: MBTIGenerationParams) {
+const MBTIAnswers = z.object({
+  responses: z
+    .array(
+      z.object({
+        question_number: z.number().min(1).max(61),
+        score: z.number().min(-3).max(3),
+        reasoning: z.string(),
+      }),
+    )
+    .length(61),
+})
+
+export default async function generateMBTI({ userId, characterId, userName }: MBTIGenerationParams) {
   console.log("[MBTI_SERVICE] === Starting MBTI Generation ===")
-  console.log("[MBTI_SERVICE] Input params:", { userId, agentId, userName })
+  console.log("[MBTI_SERVICE] Input params:", { userId, characterId, userName })
 
   try {
-    console.log("[MBTI_SERVICE] Fetching agent from database...")
-
-    // Debug: Check database connection by listing all agents
-    console.log("[MBTI_SERVICE] DEBUG: Checking database connection...")
-    try {
-      const allAgents = await db.query.agentsTable.findMany({
-        columns: { id: true, name: true, userId: true },
-        limit: 10,
-      })
-      console.log("[MBTI_SERVICE] DEBUG: Found", allAgents.length, "agents in database")
-      console.log(
-        "[MBTI_SERVICE] DEBUG: Agent IDs:",
-        allAgents.map((a) => ({ id: a.id, name: a.name, userId: a.userId })),
-      )
-    } catch (dbError) {
-      console.error("[MBTI_SERVICE] DEBUG: Database connection error:", dbError)
+    // Get the character data
+    const character = await db.query.charactersTable.findFirst({
+      where: eq(charactersTable.id, characterId),
+    })
+    console.log("[MBTI_SERVICE] Character query result:", character ? "Found" : "Not found")
+    if (!character) {
+      console.log("[MBTI_SERVICE] Character not found, returning error")
+      throw new Error("Character not found")
     }
 
-    // Get the agent data
-    const agent = await db.query.agentsTable.findFirst({
-      where: eq(agentsTable.id, agentId),
-      with: {
-        character: true,
-      },
-    })
-
-    console.log("[MBTI_SERVICE] Agent query result:", agent ? "Found" : "Not found")
-
-    if (!agent) {
-      console.log("[MBTI_SERVICE] Agent not found, returning error")
-      throw new Error("Agent not found")
-    }
-
-    console.log("[MBTI_SERVICE] Agent details:", {
-      id: agent.id,
-      name: agent.name,
-      userId: agent.userId,
-      bioLength: Array.isArray(agent.character?.bio)
-        ? agent.character?.bio.length
-        : typeof agent.character?.bio === "string"
-          ? 1
-          : 0,
-      loreLength: agent.character?.lore?.length || 0,
-      adjectivesLength: agent.character?.adjectives?.length || 0,
-    })
-
-    // Prepare the agent context for Claude
-    const agentContext = {
-      name: agent.name,
-      bio: Array.isArray(agent.character?.bio)
-        ? agent.character?.bio
-        : agent.character?.bio
-          ? [agent.character?.bio]
+    // Prepare character context for Claude
+    const characterContext = {
+      name: character.name,
+      bio: Array.isArray(character.bio)
+        ? character.bio
+        : character.bio
+          ? [character.bio]
           : [],
-      lore: agent.character?.lore || [],
-      adjectives: agent.character?.adjectives || [],
-      knowledge: agent.character?.knowledge || [],
-      topics: agent.character?.topics || [],
-      style: agent.character?.style || { all: [], chat: [], post: [] },
-      messageExamples: agent.character?.messageExamples || [],
-      system: agent.character?.system || "",
+      lore: character.lore || [],
+      adjectives: character.adjectives || [],
+      knowledge: character.knowledge || [],
+      topics: character.topics || [],
+      style: character.style || { all: [], chat: [], post: [] },
+      messageExamples: character.messageExamples || [],
+      system: character.system || "",
     }
-
-    console.log("[MBTI_SERVICE] Prepared agent context for Claude")
-    console.log("[MBTI_SERVICE] Context size:", JSON.stringify(agentContext).length, "characters")
-
-    console.log("[MBTI_SERVICE] Checking Anthropic API key...")
-    const apiKey = process.env.ANTHROPIC_API_KEY
-    console.log("[MBTI_SERVICE] API key exists:", !!apiKey)
-    console.log("[MBTI_SERVICE] API key length:", apiKey?.length || 0)
-
-    if (!apiKey) {
-      console.log("[MBTI_SERVICE] No Anthropic API key found!")
-      throw new Error("Anthropic API key not configured")
-    }
-
-    console.log("[MBTI_SERVICE] Creating Anthropic client...")
-    console.log("[MBTI_SERVICE] About to call Claude API...")
-
-    // Generate MBTI scores using OpenAI
-    const MBTIAnswers = z.object({
-      responses: z
-        .array(
-          z.object({
-            question_number: z.number().min(1).max(61),
-            score: z.number().min(-3).max(3),
-            reasoning: z.string(),
-          }),
-        )
-        .length(61),
-    })
 
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
@@ -133,7 +80,7 @@ export default async function generateMBTI({ userId, agentId, userName }: MBTIGe
       messages: [
         {
           role: "system",
-          content: `You are a clone of ${userName}, these are your traits, behaviors, and communication style formatted as a JSON string: ${JSON.stringify(agentContext, null, 2)}. 
+          content: `You are a clone of ${userName}, these are your traits, behaviors, and communication style formatted as a JSON string: ${JSON.stringify(characterContext, null, 2)}. 
             You will take the Myers Briggs Personality Test and provide scores from -3 to 3 for each question. 
             This is what the scores mean:
             -3 means you disagree strongly
@@ -221,19 +168,10 @@ export default async function generateMBTI({ userId, agentId, userName }: MBTIGe
       identity: personalityTypeData?.scores.identity || "",
     }
 
-    // console.log("[MBTI_SERVICE] Final scores:", scores);
-
-    // Calculate the 4-letter MBTI type
-    // const mbtiType = calculateMBTIType(scores);
-    // console.log("[MBTI_SERVICE] Calculated MBTI type:", mbtiType);
-
-    // console.log("[MBTI_SERVICE] Inserting into database...");
-
-    // Store the results in the database using agentId instead of characterId
     const [brigsResult] = await db
       .insert(brigsTable)
       .values({
-        agentId,
+        characterId: characterId,
         mbti: personalityTypeData?.mbti,
         ...mbtiScores,
         responses: {
@@ -250,21 +188,21 @@ export default async function generateMBTI({ userId, agentId, userName }: MBTIGe
     console.log(
       "[MBTI_SERVICE] Generated MBTI type",
       personalityTypeData?.mbti,
-      "for agent",
-      agent.name,
+      "for character",
+      character.name,
     )
 
-    // return {
-    //   data: {
-    //     id: brigsResult.id,
-    //     agentId: agentId,
-    //     // result: mbtiType,
-    //     // scores: scores,
-    //     reasoning: content,
-    //     createdAt: brigsResult.createdAt,
-    //   },
-    //   error: null,
-    // };
+    return {
+      data: {
+        id: brigsResult.id,
+        characterId: characterId,
+        result: personalityTypeData?.mbti,
+        scores: mbtiScores,
+        reasoning: content,
+        createdAt: brigsResult.createdAt,
+      },
+      error: null,
+    }
   } catch (error) {
     console.error("[MBTI_SERVICE] Error generating MBTI:", error)
     return {
@@ -277,7 +215,7 @@ export default async function generateMBTI({ userId, agentId, userName }: MBTIGe
 if (import.meta.url === `file://${process.argv[1]}`) {
   generateMBTI({
     userId: "6d65aa61-4639-44ec-897b-f2a7520328cb",
-    agentId: "e5219b6f-41ec-4ccd-adf7-9313e5aab03d",
+    characterId: "e5219b6f-41ec-4ccd-adf7-9313e5aab03d",
     userName: "Aryan",
   }).then((result) => {
     console.log("[MBTI_SERVICE] Result:", result)

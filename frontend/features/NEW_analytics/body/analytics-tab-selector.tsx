@@ -14,7 +14,7 @@ import {
 import AgentSettings from "./settings/agent-settings"
 import AgentTimeline from "./timeline/agent-timeline"
 import AnalyticsErrors from "./errors/analytics-errors"
-// import AgentBrigs from "./brigs/brigs"
+import AgentBrigs from "./brigs/brigs"
 import AgentTraining from "./training/agent-training"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { 
@@ -31,7 +31,7 @@ import StartStopButton from "@/features/agent/start-stop-button"
 import MobileStatusBadge from "@/features/agent/agent-card/mobile-status-badge"
 
 export default function AnalyticsTabSelector() {
-  const { activeTab, setActiveTab, errorData } = useAgentAnalytics()
+  const { activeTab, setActiveTab, errorData, agentData } = useAgentAnalytics()
   const tabContainerRef = useRef<HTMLDivElement>(null)
   const tabIndicatorRef = useRef<HTMLDivElement>(null)
 

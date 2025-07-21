@@ -36,6 +36,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import AgentBrigs from "../brigs/brigs"
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024 // 250MB
 const ACCEPTED_FILE_TYPES = {
@@ -729,6 +730,10 @@ export default function AgentTraining() {
             </div>
           </CardContent>
         </Card>
+      </div>
+
+      <div className="w-full">
+        <AgentBrigs />
       </div>
     </div>
   )

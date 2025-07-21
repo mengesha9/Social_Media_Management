@@ -52,6 +52,7 @@ import {
 } from "./utils/callManager"
 import sendEmailOnCompletion from "../utils/sendEmailOnCompletion"
 import parseFiles, { GenerationStepDataWithArrayErrors } from "./data_processing/parseFiles"
+import generateMBTI from "../brigs/generateMBTI"
 
 // Helper function to detect LinkedIn onboarding from form data
 function isLinkedInOnboarding(user: UserInfoWithOnboarding): boolean {
@@ -606,11 +607,14 @@ export default async function generateCharacterFile(
       messageExamples: refinedData.refinedCharacterFile.messageExamples || [],
       style: refinedData.refinedCharacterFile.style || { all: [], chat: [], post: [] },
     })
-    .returning({ id: charactersTable.id })
+    .returning({ id: charactersTable.id, name: charactersTable.name })
     
   console.log(`[Generate Character File] ${existingCharacter ? 'Using existing' : 'Created new'} character in database: ${characterRow.id}`)
   console.log("[Generate Character File] Character creation/retrieval completed with validation passed")
 
+  // take briggs test
+  generateMBTI({ userId: user.id, characterId: characterRow.id, userName: characterRow.name })
+    
   // Check agent limit before creating agent
   const existingAgents = await db.query.agentsTable.findMany({
     where: eq(agentsTable.userId, user.id),

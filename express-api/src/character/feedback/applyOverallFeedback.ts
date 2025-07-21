@@ -3,6 +3,7 @@ import { charactersTable } from "@squib/db"
 import { z } from "zod"
 import { CharacterFile } from "../NEW_generation/character-file/initial/createInitialCharacterFile"
 import callLLM from "@squib/llm"
+import generateMBTI from "../brigs/generateMBTI"
 
 const characterUpdateSchema = z.object({
   updatedCharacter: z.object({
@@ -159,6 +160,9 @@ export default async function applyOverallFeedback(
         characterId: newChar.id,
       })
       .where(eq(agentsTable.id, agentId))
+
+    // take briggs test
+    generateMBTI({ userId, characterId: newChar.id, userName: character.name })
 
     console.log(
       `[Apply Overall Feedback] Character updated for user ${userId} and agent ${agentId}`,
