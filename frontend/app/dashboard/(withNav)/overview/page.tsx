@@ -19,7 +19,7 @@ async function OverviewContent() {
         <div className="flex gap-3">
           <div className="flex flex-grow flex-col gap-3">
             <div className="bg-card rounded-lg border p-4">
-              <p className="text-muted-foreground">Unable to load data. Please try again.</p>
+              <p className="text-muted-foreground">Unable to load data. Please reload the page or contact support if the problem persists.</p>
             </div>
           </div>
         </div>
