@@ -34,7 +34,7 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
   }
 
   const maxRetries = optionsParams.maxRetries || 3
-  let maxTimeout = optionsParams.maxTimeout || 15000 // 15 seconds
+  let maxTimeout = optionsParams.maxTimeout || 30000 // 15 seconds
   let retryCount = 0
   let finalResponse: T | null = null
   let errors = []
@@ -62,7 +62,11 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
       continue
     }
     try {
-      if (optionsParams.zodSchema && optionsParams.provider !== "openai-vision" && optionsParams.provider !== "anthropic-vision") {
+      if (
+        optionsParams.zodSchema &&
+        optionsParams.provider !== "openai-vision" &&
+        optionsParams.provider !== "anthropic-vision"
+      ) {
         // just incase
         const fencesRemoved = stripJsonMarkdown(response)
         const xmlTagRemoved = stripXMLHeaderTag(fencesRemoved)

@@ -1,8 +1,9 @@
 "use server"
 
-import { stripe } from "./stripe-server"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { notFound } from "next/navigation"
+import Stripe from "stripe"
+import { getPrivateEnv } from "@/utils/getPrivateEnv"
 
 const ADDITIONAL_AGENT_PRICE_ID = process.env.NEXT_PUBLIC_ADDITIONAL_AGENT_PRICE_ID
 
@@ -15,12 +16,15 @@ export async function createAdditionalAgentCheckout() {
       }
     }
 
-    if (!stripe) {
+    const STRIPE_SK = getPrivateEnv("STRIPE_SK")
+    if (!STRIPE_SK) {
       return {
         data: null,
         error: "Stripe is not configured",
       }
     }
+
+    const stripe = new Stripe(STRIPE_SK)
 
     const { data: user, error } = await getUserInfo()
 

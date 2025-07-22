@@ -87,7 +87,7 @@ func (h *ElizaHandler) StartAgent(w http.ResponseWriter, r *http.Request) {
 		}
 
 		fmt.Println("Failed to start agent with eliza: ", err)
-		
+
 		// Check if it's a concurrent limit error
 		if strings.Contains(err.Error(), "Concurrent agent limit reached") {
 			// Extract the message part after the colon if present
@@ -96,23 +96,23 @@ func (h *ElizaHandler) StartAgent(w http.ResponseWriter, r *http.Request) {
 			if len(parts) > 1 {
 				errorMessage = parts[1]
 			}
-			
+
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(http.StatusTooManyRequests)
 			json.NewEncoder(w).Encode(map[string]interface{}{
 				"success": false,
-				"error": "Concurrent agent limit reached",
+				"error":   "Concurrent agent limit reached",
 				"message": errorMessage,
 			})
 			return
 		}
-		
+
 		// For other errors, return generic message
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusInternalServerError)
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"success": false,
-			"error": "Failed to start agent",
+			"error":   "Failed to start agent",
 			"message": "Please try again later",
 		})
 		return
@@ -373,6 +373,9 @@ func (h *ElizaHandler) CancelScheduledAction(w http.ResponseWriter, r *http.Requ
 
 func (h *ElizaHandler) HandleLinkedInWebhook(w http.ResponseWriter, r *http.Request) {
 
+	vars := mux.Vars(r)
+	jobId := vars["id"]
+
 	body, err := io.ReadAll(r.Body)
 	if err != nil {
 		fmt.Println("Failed to read request body", err)
@@ -395,7 +398,7 @@ func (h *ElizaHandler) HandleLinkedInWebhook(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	err = h.elizaService.HandleLinkedInWebhook(body, r.URL.Path)
+	err = h.elizaService.HandleLinkedInWebhook(body, r.URL.Path, jobId)
 	if err != nil {
 		fmt.Println("Failed to handle LinkedIn webhook: ", err)
 		http.Error(w, "Failed to handle LinkedIn webhook", http.StatusInternalServerError)
@@ -555,6 +558,24 @@ func (h *ElizaHandler) ProcessOnboardingFeedback(w http.ResponseWriter, r *http.
 		return
 	}
 
+	// Check if this is a creation feedback request by looking for feedbackData field
+	var requestData map[string]interface{}
+	if err := json.Unmarshal(body, &requestData); err == nil {
+		if _, hasFeedbackData := requestData["feedbackData"]; hasFeedbackData {
+			// This is a creation feedback request, route to the new endpoint
+			response, err := h.elizaService.ProcessCreationFeedback(body)
+			if err != nil {
+				fmt.Println("Failed to process creation feedback: ", err)
+				http.Error(w, "Failed to process creation feedback", http.StatusInternalServerError)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.Write(response)
+			return
+		}
+	}
+
+	// Otherwise, use the original onboarding feedback endpoint
 	response, err := h.elizaService.ProcessOnboardingFeedback(body)
 	if err != nil {
 		fmt.Println("Failed to process onboarding feedback: ", err)
@@ -576,6 +597,7 @@ func (h *ElizaHandler) StartLinkedInScraping(w http.ResponseWriter, r *http.Requ
 
 	var requestData struct {
 		LinkedinUrl string `json:"linkedinUrl"`
+		AgentId     string `json:"agentId"`
 	}
 
 	if len(body) > 0 {
@@ -592,7 +614,9 @@ func (h *ElizaHandler) StartLinkedInScraping(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	response, err := h.elizaService.StartLinkedInScraping(requestData.LinkedinUrl)
+	fmt.Printf("[AGENT-API] Received LinkedIn scraping request - linkedinUrl: %s, agentId: %s\n", requestData.LinkedinUrl, requestData.AgentId)
+
+	response, err := h.elizaService.StartLinkedInScraping(requestData.LinkedinUrl, requestData.AgentId)
 	if err != nil {
 		fmt.Println("Failed to start LinkedIn scraping: ", err)
 		http.Error(w, "Failed to start LinkedIn scraping", http.StatusInternalServerError)

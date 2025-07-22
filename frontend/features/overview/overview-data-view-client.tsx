@@ -1,96 +1,254 @@
 "use client"
 
-import { buttonVariants } from "@/components/ui/button"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { ActionInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
-import { cn } from "@/utils/ui/utils"
-import { TrendingDownIcon, TrendingUpIcon } from "lucide-react"
-import Link from "next/link"
+import { CheckCircleIcon, ZapIcon, UsersIcon } from "lucide-react"
+import { StatDisplay } from "@/components/ui/stat-display"
+import { AgentProfileCard } from "./components/agent-profile-card"
+import { DailyReportCard } from "./components/daily-report-card"
+import { TimeTrackerCard } from "./components/time-tracker-card"
+import { EvolutionCard } from "./components/evolution-card"
+import { RecentActionsCard } from "./components/recent-actions-card"
+import { CalendarViewCard } from "./components/calendar-view-card"
+import { ActiveAgentsCard } from "./components/active-agents-card"
+import { useState, useCallback, useMemo } from "react"
 
 interface OverviewDataViewInnerProps {
   user: UserInfo<{ withAgents: true; withCredentials: true }>
   recentActions: { thisPeriod: ActionInfo[]; lastPeriod: ActionInfo[] }
   userWithAgents?: UserInfo<{ withAgents: true; withCredentials: true }> | null
+  calendarEvents?: Array<{
+    id: string
+    title: string
+    startTime: Date
+    endTime: Date
+    type: "post" | "reply" | "quote" | "repost" | "like" | "sync" | "report" | "task"
+    agentId?: string
+    platform?: "twitter" | "instagram" | "linkedin"
+  }>
   children?: React.ReactNode
 }
 
-export const OverviewDataViewClient = ({ user, recentActions, userWithAgents, children }: OverviewDataViewInnerProps) => {
-  const { agentStatus } = useAgentStatus()
+export const OverviewDataViewClient = ({ user, recentActions, calendarEvents = [], children }: OverviewDataViewInnerProps) => {
+  const { agentStatus, handleStartAgent, handleStopAgent } = useAgentStatus()
+  const [currentAgentIndex, setCurrentAgentIndex] = useState(0)
 
-  let trendPercent =
-    ((recentActions.thisPeriod.length - recentActions.lastPeriod.length) /
-      recentActions.lastPeriod.length) *
-    100
+  // Sort agents by status hierarchy: running → stopped → draft
+  const sortedAgents = useMemo(() => {
+    if (!user.agents) return []
+    
+    return [...user.agents].sort((a, b) => {
+      // Get status for each agent
+      const statusA = a.isDraft ? "draft" : agentStatus?.find(s => s.id === a.id)?.status || "stopped"
+      const statusB = b.isDraft ? "draft" : agentStatus?.find(s => s.id === b.id)?.status || "stopped"
+      
+      // Define priority (lower number = higher priority)
+      const getPriority = (status: string) => {
+        switch (status) {
+          case "running": return 0
+          case "starting": return 1
+          case "stopped": return 2
+          case "draft": return 3
+          default: return 4
+        }
+      }
+      
+      return getPriority(statusA) - getPriority(statusB)
+    })
+  }, [user.agents, agentStatus])
 
-  if (isNaN(trendPercent)) {
-    trendPercent = 0
-  }
-  if (!isFinite(trendPercent)) {
-    trendPercent = 0
-  }
+  const allAgents = sortedAgents
+  
+  const totalAgents = allAgents.length
+  const approvedActions = recentActions.thisPeriod.filter(action => action.status === "approved").length
+  const totalActions = recentActions.thisPeriod.length
+  const runningAgentsCount = agentStatus?.filter(agent => agent.status === "running").length || 0
+  
+  // Get current agent from all agents (including drafts)
+  const currentAgent = allAgents[currentAgentIndex]
+  const currentAgentStatus = currentAgent?.isDraft 
+    ? "draft" as const
+    : agentStatus?.find(a => a.id === currentAgent?.id)?.status || "stopped"
 
-  const activeAgents = agentStatus?.filter(agent => agent.status === "running").length || 0
+  // Get actions for current agent only, sorted by most recent
+  const currentAgentActions = currentAgent 
+    ? recentActions.thisPeriod
+        .filter(action => action.agentId === currentAgent.id)
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    : []
+
+  const handlePreviousAgent = useCallback(() => {
+    setCurrentAgentIndex(prev => Math.max(0, prev - 1))
+  }, [])
+
+  const handleNextAgent = useCallback(() => {
+    setCurrentAgentIndex(prev => Math.min(allAgents.length - 1, prev + 1))
+  }, [allAgents.length])
+
+  const handleTimeTrackerStart = useCallback(() => {
+    if (currentAgent && !currentAgent.isDraft) {
+      handleStartAgent(currentAgent.id)
+    }
+  }, [currentAgent, handleStartAgent])
+
+  const handleTimeTrackerStop = useCallback(() => {
+    if (currentAgent && !currentAgent.isDraft) {
+      handleStopAgent(currentAgent.id)
+    }
+  }, [currentAgent, handleStopAgent])
+
+  // Calculate work time based on agent logs or activity
+  const calculateWorkTime = useCallback(() => {
+    if (!currentAgent || currentAgent.isDraft) return { time: "00:00:00", hours: 0 }
+    
+    const agent = agentStatus?.find(a => a.id === currentAgent.id)
+    
+    // If agent is running, calculate time since last activity
+    if (agent && agent.status === "running" && agent.lastActivity) {
+      const startTime = new Date(agent.lastActivity)
+      const now = new Date()
+      const diffMs = now.getTime() - startTime.getTime()
+      
+      // Convert to hours, minutes, and seconds
+      const hours = Math.floor(diffMs / (1000 * 60 * 60))
+      const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60))
+      const seconds = Math.floor((diffMs % (1000 * 60)) / 1000)
+      const totalHours = diffMs / (1000 * 60 * 60)
+      
+      // Format time as HH:MM:SS
+      const timeString = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
+      
+      return { time: timeString, hours: totalHours }
+    }
+    
+    // For stopped agents, we'll show accumulated time for today
+    // In a real system this would come from session tracking
+    // For now, default to showing today's session time
+    const defaultHours = 1.7  // Today's session time
+    const hours = Math.floor(defaultHours)
+    const minutes = Math.floor((defaultHours - hours) * 60)
+    const seconds = Math.floor(((defaultHours - hours) * 60 - minutes) * 60)
+    
+    const timeString = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`
+    
+    return { time: timeString, hours: defaultHours }
+  }, [currentAgent, agentStatus])
+
+  const { time: workTime, hours: hoursWorked } = calculateWorkTime()
 
   return (
     <div className="space-y-4">
       <div className="bg-card flex flex-col rounded-lg border">
-        <div className="flex flex-col gap-2 p-3 md:gap-4 md:p-4">
-          <div className="flex items-center justify-between mb-2">
-            <h2 className="text-xl font-semibold">Overview</h2>
-            {children && children}
+        <div className="flex flex-col gap-3 p-3 md:p-4">
+          {/* Header Section - Active Agents and Build Button + Stats */}
+          <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-3 md:gap-0">
+            <ActiveAgentsCard runningAgentsCount={runningAgentsCount} />
+            
+            <div className="flex flex-col gap-3">
+              {children && children}
+              
+              {/* Stats Section - Desktop */}
+              <div className="hidden md:flex items-center gap-6">
+                <StatDisplay 
+                  icon={UsersIcon}
+                  label="Twins"
+                  value={totalAgents}
+                />
+                
+                <StatDisplay 
+                  icon={CheckCircleIcon}
+                  label="Approved"
+                  value={approvedActions}
+                />
+                
+                <StatDisplay 
+                  icon={ZapIcon}
+                  label="Actions"
+                  value={totalActions}
+                />
+              </div>
+            </div>
           </div>
-          <div className="bg-background-elevated flex flex-col gap-3 rounded-lg border p-4 pb-0 md:gap-4">
-          <h3 className="text-lg font-medium">Total agents running</h3>
-          <div className="flex flex-col gap-2">
-            <h3 className="text-3xl font-semibold">{activeAgents}</h3>
+          
+          {/* Stats Section - Mobile */}
+          <div className="flex md:hidden items-center justify-around gap-2 pb-2 border-b">
+            <StatDisplay 
+              icon={UsersIcon}
+              label="Twins"
+              value={totalAgents}
+            />
+            
+            <StatDisplay 
+              icon={CheckCircleIcon}
+              label="Approved"
+              value={approvedActions}
+            />
+            
+            <StatDisplay 
+              icon={ZapIcon}
+              label="Actions"
+              value={totalActions}
+            />
           </div>
 
-          <div className="-mx-4 flex flex-row justify-end border-t px-4 py-1 md:py-2">
-            <Link
-              href="/dashboard/agents"
-              className={cn(
-                buttonVariants({ variant: "link" }),
-                "text-primary hover:text-primary-hover p-0 text-sm font-medium"
-              )}
-            >
-              Go to agents
-            </Link>
-          </div>
-        </div>
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-4">
-          <div className="bg-background-elevated flex-1 rounded-lg border p-4">
-            <h3 className="mb-4 text-sm font-medium">Total interactions</h3>
-            <div className="flex flex-row items-end justify-between">
-              <h3 className="text-3xl font-semibold">
-                {recentActions.thisPeriod.length.toLocaleString()}
-              </h3>
-              <div className="flex flex-row items-center gap-1 rounded-lg border px-2 py-1">
-                {trendPercent >= 0 ? (
-                  <TrendingUpIcon className="text-success mb-[1px] h-3 w-3 stroke-[2.5]" />
-                ) : (
-                  <TrendingDownIcon className="text-destructive mb-[1px] h-3 w-3 stroke-[2.5]" />
-                )}
-                <p className="text-muted-foreground text-xs font-medium">
-                  {trendPercent.toFixed(1)}%
-                </p>
+          {/* Grid Layout Section */}
+          {currentAgent ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 md:gap-3 auto-rows-[260px]">
+              {/* Row 1 */}
+              <AgentProfileCard
+                agent={currentAgent}
+                status={currentAgentStatus}
+                onPrevious={handlePreviousAgent}
+                onNext={handleNextAgent}
+                hasPrevious={currentAgentIndex > 0}
+                hasNext={currentAgentIndex < totalAgents - 1}
+              />
+              
+              <DailyReportCard
+                hoursWorked={hoursWorked}
+                agentId={currentAgent.id}
+                agentName={currentAgent.name}
+              />
+              
+              <TimeTrackerCard
+                workTime={workTime}
+                isRunning={currentAgentStatus === "running"}
+                onStart={handleTimeTrackerStart}
+                onStop={handleTimeTrackerStop}
+                loading={currentAgentStatus === "starting"}
+                agentId={currentAgent.id}
+                hoursWorked={hoursWorked}
+                isDraft={currentAgent.isDraft}
+              />
+              
+              <div className="md:row-span-2">
+                <EvolutionCard
+                  agent={currentAgent}
+                />
+              </div>
+              
+              {/* Row 2 */}
+              <RecentActionsCard
+                actions={currentAgentActions.slice(0, 5)}
+                agentId={currentAgent.id}
+                agentStatus={currentAgentStatus}
+                isDraft={currentAgent.isDraft}
+              />
+              
+              <div className="md:col-span-2 xl:col-span-2">
+                <CalendarViewCard 
+                  events={calendarEvents.filter(event => event.agentId === currentAgent.id)} 
+                />
               </div>
             </div>
-          </div>
-          {/* TODO: Add uptime and reliability */}
-          <div className="bg-background-elevated flex-1 rounded-lg border p-4">
-            <h3 className="mb-4 text-sm font-medium">Uptime and reliability</h3>
-            <div className="flex flex-row items-end justify-between">
-              <h3 className="text-3xl font-semibold">98.2%</h3>
-              <div className="flex flex-row items-center gap-1 rounded-lg border px-2 py-1">
-                <TrendingUpIcon className="text-success mb-[1px] h-3 w-3 stroke-[2.5]" />
-                <p className="text-muted-foreground text-xs font-medium">1.2%</p>
-              </div>
+          ) : (
+            <div className="text-center py-8">
+              <p className="text-muted-foreground">No agents found. Create your first agent to get started.</p>
             </div>
-          </div>
+          )}
         </div>
       </div>
-    </div>
     </div>
   )
 }

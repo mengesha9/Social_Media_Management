@@ -112,11 +112,13 @@ const CharacterImprovementSchema = z.object({
     adjectives: z.array(z.string()).optional(),
     postExamples: z.array(z.string()).optional(),
     topics: z.array(z.string()).optional(),
-    style: z.object({
-      all: z.array(z.string()).optional(),
-      chat: z.array(z.string()).optional(),
-      post: z.array(z.string()).optional(),
-    }).optional(),
+    style: z
+      .object({
+        all: z.array(z.string()).optional(),
+        chat: z.array(z.string()).optional(),
+        post: z.array(z.string()).optional(),
+      })
+      .optional(),
   }),
   priority: z.number().min(1).max(10).optional(),
   improvementType: z.enum(["style", "topics", "personality", "voice", "examples"]).optional(),
@@ -136,46 +138,51 @@ async function triggerLinkedInScraping(
   trainingInput: TrainingLoopInput,
 ): Promise<{ success: false; pending: true; requestId: string }> {
   const requestId = generateRequestId()
-  
+
   logger.info(`Triggering LinkedIn scraping for profile: ${profileUrl}, requestId: ${requestId}`)
-  
+
   try {
     // Validate profile URL
     const urlSchema = z.string().url("Invalid LinkedIn profile URL")
     urlSchema.parse(profileUrl)
-    
-    if (!profileUrl.includes('linkedin.com')) {
+
+    if (!profileUrl.includes("linkedin.com")) {
       throw new Error("URL must be a LinkedIn profile URL")
     }
-    
+
     logger.info(`Starting BrightData scraping jobs for LinkedIn profile: ${profileUrl}`)
-    
+
     // Start BrightData scraping for both profile and posts
     const [profileResult, postsResult] = await Promise.allSettled([
-      startGettingLinkedinProfile(profileUrl),
-      startGettingLinkedinPosts([profileUrl])
+      startGettingLinkedinProfile(profileUrl, ""),
+      startGettingLinkedinPosts([profileUrl], ""),
     ])
-    
+
     // Check if both jobs started successfully
-    const profileSuccess = profileResult.status === 'fulfilled' && profileResult.value.success
-    const postsSuccess = postsResult.status === 'fulfilled' && postsResult.value.success
-    
+    const profileSuccess = profileResult.status === "fulfilled" && profileResult.value.success
+    const postsSuccess = postsResult.status === "fulfilled" && postsResult.value.success
+
     if (!profileSuccess && !postsSuccess) {
       logger.error(`Failed to start both LinkedIn scraping jobs for ${profileUrl}:`, {
-        profileResult: profileResult.status === 'rejected' ? profileResult.reason : profileResult.value,
-        postsResult: postsResult.status === 'rejected' ? postsResult.reason : postsResult.value,
+        profileResult:
+          profileResult.status === "rejected" ? profileResult.reason : profileResult.value,
+        postsResult: postsResult.status === "rejected" ? postsResult.reason : postsResult.value,
       })
       throw new Error("Failed to start LinkedIn scraping jobs")
     }
-    
+
     if (!profileSuccess) {
-      logger.warn(`Failed to start LinkedIn profile scraping for ${profileUrl}, but posts job started successfully`)
+      logger.warn(
+        `Failed to start LinkedIn profile scraping for ${profileUrl}, but posts job started successfully`,
+      )
     }
-    
+
     if (!postsSuccess) {
-      logger.warn(`Failed to start LinkedIn posts scraping for ${profileUrl}, but profile job started successfully`)
+      logger.warn(
+        `Failed to start LinkedIn posts scraping for ${profileUrl}, but profile job started successfully`,
+      )
     }
-    
+
     // Create pending training request with timeout
     const pendingRequest: PendingTrainingRequest = {
       requestId,
@@ -185,22 +192,25 @@ async function triggerLinkedInScraping(
       platform: trainingInput.platformContent.platform,
       profileUrl,
       initiatedAt: new Date(),
-      timeout: setTimeout(() => {
-        // Clean up timed out request
-        const request = pendingTrainingRequests.get(requestId)
-        if (request) {
-          logger.warn(`LinkedIn scraping request timed out after 10 minutes: ${requestId}`)
-          request.reject(new Error("LinkedIn scraping timed out after 10 minutes"))
-          pendingTrainingRequests.delete(requestId)
-        }
-      }, 10 * 60 * 1000), // 10 minute timeout
+      timeout: setTimeout(
+        () => {
+          // Clean up timed out request
+          const request = pendingTrainingRequests.get(requestId)
+          if (request) {
+            logger.warn(`LinkedIn scraping request timed out after 10 minutes: ${requestId}`)
+            request.reject(new Error("LinkedIn scraping timed out after 10 minutes"))
+            pendingTrainingRequests.delete(requestId)
+          }
+        },
+        10 * 60 * 1000,
+      ), // 10 minute timeout
       resolve: () => {}, // Will be set by promise
-      reject: () => {},  // Will be set by promise
+      reject: () => {}, // Will be set by promise
     }
-    
+
     // Store the pending request
     pendingTrainingRequests.set(requestId, pendingRequest)
-    
+
     logger.info(`LinkedIn scraping initiated successfully, requestId: ${requestId}`, {
       profileUrl,
       characterId: trainingInput.characterId,
@@ -209,13 +219,12 @@ async function triggerLinkedInScraping(
       profileJobStarted: profileSuccess,
       postsJobStarted: postsSuccess,
     })
-    
+
     return {
       success: false,
       pending: true,
-      requestId
+      requestId,
     }
-    
   } catch (error) {
     logger.error(`Failed to trigger LinkedIn scraping for ${profileUrl}:`, {
       error: error instanceof Error ? error.message : String(error),
@@ -225,7 +234,7 @@ async function triggerLinkedInScraping(
       userId: trainingInput.userId,
       agentId: trainingInput.agentId,
     })
-    
+
     // Clean up any pending request that might have been created
     if (pendingTrainingRequests.has(requestId)) {
       const request = pendingTrainingRequests.get(requestId)
@@ -234,8 +243,10 @@ async function triggerLinkedInScraping(
       }
       pendingTrainingRequests.delete(requestId)
     }
-    
-    throw new Error(`Failed to trigger LinkedIn scraping: ${error instanceof Error ? error.message : 'Unknown error'}`)
+
+    throw new Error(
+      `Failed to trigger LinkedIn scraping: ${error instanceof Error ? error.message : "Unknown error"}`,
+    )
   }
 }
 
@@ -250,16 +261,16 @@ export async function processLinkedInWebhookData(
   profileUrl: string,
 ): Promise<void> {
   logger.info(`Processing LinkedIn webhook data for profile: ${profileUrl}`)
-  
+
   try {
     // Validate profile URL
     const urlSchema = z.string().url("Invalid LinkedIn profile URL")
     urlSchema.parse(profileUrl)
-    
-    if (!profileUrl.includes('linkedin.com')) {
+
+    if (!profileUrl.includes("linkedin.com")) {
       throw new Error("URL must be a LinkedIn profile URL")
     }
-    
+
     // Validate webhook data
     if (!profileData && !timelineData) {
       logger.error("No profile or timeline data provided for LinkedIn webhook processing:", {
@@ -269,27 +280,29 @@ export async function processLinkedInWebhookData(
       })
       throw new Error("No profile or timeline data provided")
     }
-    
+
     // Find pending training requests for this profile
     const pendingRequests = Array.from(pendingTrainingRequests.values()).filter(
-      req => req.profileUrl === profileUrl && req.platform === "linkedin"
+      (req) => req.profileUrl === profileUrl && req.platform === "linkedin",
     )
-    
+
     if (pendingRequests.length === 0) {
       logger.warn(`No pending training requests found for LinkedIn profile: ${profileUrl}`)
       return
     }
-    
-    logger.info(`Found ${pendingRequests.length} pending training requests for LinkedIn profile: ${profileUrl}`)
-    
+
+    logger.info(
+      `Found ${pendingRequests.length} pending training requests for LinkedIn profile: ${profileUrl}`,
+    )
+
     // Process each pending request
     for (const pendingRequest of pendingRequests) {
       try {
         logger.info(`Processing pending LinkedIn training request: ${pendingRequest.requestId}`)
-        
+
         // Clear timeout
         clearTimeout(pendingRequest.timeout)
-        
+
         // Extract and validate posts from timeline data
         let posts: string[] = []
         if (timelineData?.data && Array.isArray(timelineData.data)) {
@@ -301,25 +314,27 @@ export async function processLinkedInWebhookData(
             .map((post: any) => post?.text || post?.content || post?.post_text)
             .filter((text: string) => text && text.trim().length > 0)
         }
-        
+
         if (posts.length === 0) {
           logger.warn(`No posts found in timeline data for profile: ${profileUrl}`, {
             requestId: pendingRequest.requestId,
             timelineDataKeys: timelineData ? Object.keys(timelineData) : [],
-            timelineDataType: Array.isArray(timelineData?.data) ? 'array' : typeof timelineData?.data,
+            timelineDataType: Array.isArray(timelineData?.data)
+              ? "array"
+              : typeof timelineData?.data,
           })
-          
+
           // Don't fail completely if we have no posts, but warn
           posts = [] // Continue with empty posts array
         }
-        
+
         // Extract profile information
         let profileInfo = {
           public_id: "linkedin-user",
           full_name: "LinkedIn User",
           about: null,
         }
-        
+
         if (profileData?.data) {
           profileInfo = {
             public_id: profileData.data.public_id || profileData.data.username || "linkedin-user",
@@ -327,19 +342,19 @@ export async function processLinkedInWebhookData(
             about: profileData.data.about || profileData.data.bio || null,
           }
         }
-        
+
         // Create and validate platform content from scraped data
         const platformContent: PlatformContentType = {
           username: profileInfo.public_id,
           displayName: profileInfo.full_name,
           bio: profileInfo.about,
           selectedContent: posts,
-          platform: "linkedin"
+          platform: "linkedin",
         }
-        
+
         // Validate platform content
         const validatedPlatformContent = PlatformContentSchema.parse(platformContent)
-        
+
         logger.info(`Extracted LinkedIn data for training:`, {
           requestId: pendingRequest.requestId,
           profileUrl,
@@ -348,55 +363,60 @@ export async function processLinkedInWebhookData(
           bioLength: validatedPlatformContent.bio?.length || 0,
           postsCount: validatedPlatformContent.selectedContent.length,
         })
-        
+
         // Create training input
         const trainingInput: TrainingLoopInput = {
           characterId: pendingRequest.characterId,
           userId: pendingRequest.userId,
           agentId: pendingRequest.agentId,
-          platformContent: validatedPlatformContent
+          platformContent: validatedPlatformContent,
         }
-        
+
         // Validate training input
         const validatedTrainingInput = TrainingLoopInputSchema.parse(trainingInput)
-        
+
         logger.info(`Resuming LinkedIn training for requestId: ${pendingRequest.requestId}`, {
           characterId: validatedTrainingInput.characterId,
           userId: validatedTrainingInput.userId,
           agentId: validatedTrainingInput.agentId,
           contentCount: validatedTrainingInput.platformContent.selectedContent.length,
         })
-        
+
         // Resume training with scraped data
         const client = new LinkedInTrainingClient()
         const result = await client.runTrainingLoop(validatedTrainingInput)
-        
+
         if (result.success) {
-          logger.info(`LinkedIn training completed successfully for requestId: ${pendingRequest.requestId}`, {
-            iterations: result.iterations.length,
-            finalAccuracy: result.iterations[result.iterations.length - 1]?.accuracy,
-            memoriesCreated: result.memoriesCreated,
-          })
+          logger.info(
+            `LinkedIn training completed successfully for requestId: ${pendingRequest.requestId}`,
+            {
+              iterations: result.iterations.length,
+              finalAccuracy: result.iterations[result.iterations.length - 1]?.accuracy,
+              memoriesCreated: result.memoriesCreated,
+            },
+          )
         } else {
           logger.error(`LinkedIn training failed for requestId: ${pendingRequest.requestId}`, {
             error: result.error,
             iterations: result.iterations.length,
           })
         }
-        
+
         // Clean up pending request
         pendingTrainingRequests.delete(pendingRequest.requestId)
-        
       } catch (error) {
-        logger.error(`Failed to process LinkedIn webhook data for requestId: ${pendingRequest.requestId}:`, {
-          error: error instanceof Error ? error.message : String(error),
-          requestId: pendingRequest.requestId,
-          profileUrl,
-          characterId: pendingRequest.characterId,
-          userId: pendingRequest.userId,
-          agentId: pendingRequest.agentId,
-        })
-        
+        logger.error(
+          `Failed to process LinkedIn webhook data for requestId: ${pendingRequest.requestId}:`,
+          {
+            error: error instanceof Error ? error.message : String(error),
+            requestId: pendingRequest.requestId,
+            profileUrl,
+            characterId: pendingRequest.characterId,
+            userId: pendingRequest.userId,
+            agentId: pendingRequest.agentId,
+          },
+        )
+
         // Clean up pending request even on error
         if (pendingRequest.timeout) {
           clearTimeout(pendingRequest.timeout)
@@ -404,9 +424,8 @@ export async function processLinkedInWebhookData(
         pendingTrainingRequests.delete(pendingRequest.requestId)
       }
     }
-    
+
     logger.info(`Completed processing LinkedIn webhook data for profile: ${profileUrl}`)
-    
   } catch (error) {
     logger.error(`Failed to process LinkedIn webhook data for profile ${profileUrl}:`, {
       error: error instanceof Error ? error.message : String(error),
@@ -414,12 +433,12 @@ export async function processLinkedInWebhookData(
       hasProfileData: !!profileData,
       hasTimelineData: !!timelineData,
     })
-    
+
     // Clean up any pending requests for this profile on critical error
     const pendingRequests = Array.from(pendingTrainingRequests.values()).filter(
-      req => req.profileUrl === profileUrl && req.platform === "linkedin"
+      (req) => req.profileUrl === profileUrl && req.platform === "linkedin",
     )
-    
+
     for (const request of pendingRequests) {
       if (request.timeout) {
         clearTimeout(request.timeout)
@@ -469,7 +488,7 @@ abstract class PlatformTrainingClient {
         userId: validatedInput.userId,
         agentId: validatedInput.agentId,
         platform: validatedInput.platformContent.platform,
-        contentCount: validatedInput.platformContent.selectedContent.length
+        contentCount: validatedInput.platformContent.selectedContent.length,
       })
 
       // For LinkedIn, check if we have enough content for training
@@ -538,7 +557,7 @@ abstract class PlatformTrainingClient {
       )
 
       // Run up to 5 iterations or until accuracy is low enough
-      const MAX_ITERATIONS = 5
+      const MAX_ITERATIONS = 2
       const TARGET_ACCURACY = 0.6 // We want the LLM to be only 60% accurate
 
       for (let i = 0; i < MAX_ITERATIONS; i++) {
@@ -594,9 +613,9 @@ abstract class PlatformTrainingClient {
           generatedContent,
           realContent: sampledRealContent,
           accuracy: classification.overallAccuracy,
-          improvements: improvements || { 
-            reasoning: "No improvements needed", 
-            improvements: {} 
+          improvements: improvements || {
+            reasoning: "No improvements needed",
+            improvements: {},
           },
           timestamp: new Date(),
         })
@@ -956,7 +975,7 @@ export class TwitterTrainingClient extends PlatformTrainingClient {
     platformContent: PlatformContentType,
   ): Promise<string[]> {
     const xmlInstructions = zodToXML(ContentGenerationSchema)
-    
+
     const characterData = JSON.stringify(
       {
         name: character.name,
@@ -973,20 +992,31 @@ export class TwitterTrainingClient extends PlatformTrainingClient {
 
     const exampleTweets = platformContent.selectedContent
       .slice(0, 10)
-      .map((tweet, i) => (i + 1) + ". " + tweet)
+      .map((tweet, i) => i + 1 + ". " + tweet)
       .join("\n")
 
-    const prompt = "You are tasked with generating tweets that match the style and voice of " + character.name + ".\n\n" +
+    const prompt =
+      "You are tasked with generating tweets that match the style and voice of " +
+      character.name +
+      ".\n\n" +
       "<character>\n" +
-      characterData + "\n" +
+      characterData +
+      "\n" +
       "</character>\n\n" +
       "<target_user>\n" +
-      "Username: " + platformContent.username + "\n" +
-      "Display Name: " + platformContent.displayName + "\n" +
-      "Bio: " + (platformContent.bio || "No bio available") + "\n" +
+      "Username: " +
+      platformContent.username +
+      "\n" +
+      "Display Name: " +
+      platformContent.displayName +
+      "\n" +
+      "Bio: " +
+      (platformContent.bio || "No bio available") +
+      "\n" +
       "</target_user>\n\n" +
       "<example_tweets>\n" +
-      exampleTweets + "\n" +
+      exampleTweets +
+      "\n" +
       "</example_tweets>\n\n" +
       "Generate 10 tweets that could have been written by this user. The tweets should:\n" +
       "1. Match their writing style, tone, and voice\n" +
@@ -1033,14 +1063,18 @@ export class TwitterTrainingClient extends PlatformTrainingClient {
 
     const xmlInstructions = zodToXML(ContentClassificationSchema)
 
-    const mixedTweets = mixedContent.map((item, i) => (i + 1) + ". " + item.content).join("\n")
-    
-    const prompt = "You are a detective trying to identify which tweets are real and which are AI-generated.\n\n" +
+    const mixedTweets = mixedContent.map((item, i) => i + 1 + ". " + item.content).join("\n")
+
+    const prompt =
+      "You are a detective trying to identify which tweets are real and which are AI-generated.\n\n" +
       "<character_info>\n" +
-      "The AI is trying to imitate tweets from a user named " + character.name + ".\n" +
+      "The AI is trying to imitate tweets from a user named " +
+      character.name +
+      ".\n" +
       "</character_info>\n\n" +
       "<mixed_tweets>\n" +
-      mixedTweets + "\n" +
+      mixedTweets +
+      "\n" +
       "</mixed_tweets>\n\n" +
       "For each tweet, determine if it's REAL (written by the actual user) or GENERATED (written by AI).\n" +
       "Analyze patterns like:\n" +
@@ -1089,7 +1123,7 @@ export class TwitterTrainingClient extends PlatformTrainingClient {
     platformContent: PlatformContentType,
   ): Promise<z.infer<typeof CharacterImprovementSchema>> {
     const xmlInstructions = zodToXML(CharacterImprovementSchema)
-    
+
     const characterData = JSON.stringify(
       {
         name: character.name,
@@ -1103,35 +1137,49 @@ export class TwitterTrainingClient extends PlatformTrainingClient {
       null,
       2,
     )
-    
+
     const realPatterns = classification.patterns.realContentPatterns.join("\n- ")
     const generatedPatterns = classification.patterns.generatedContentPatterns.join("\n- ")
     const suggestions = classification.patterns.suggestions.join("\n- ")
-    
+
     const sampleTweets = platformContent.selectedContent
       .slice(0, 5)
-      .map((tweet, i) => (i + 1) + ". " + tweet)
+      .map((tweet, i) => i + 1 + ". " + tweet)
       .join("\n")
-    
-    const prompt = "You need to improve the AI character to better match the real user's tweets.\n\n" +
+
+    const prompt =
+      "You need to improve the AI character to better match the real user's tweets.\n\n" +
       "<current_character>\n" +
-      characterData + "\n" +
+      characterData +
+      "\n" +
       "</current_character>\n\n" +
       "<classification_results>\n" +
-      "Accuracy: " + classification.overallAccuracy + " (The AI wants LOWER accuracy, meaning the detective can't tell the difference)\n\n" +
+      "Accuracy: " +
+      classification.overallAccuracy +
+      " (The AI wants LOWER accuracy, meaning the detective can't tell the difference)\n\n" +
       "Real Tweet Patterns:\n" +
-      realPatterns + "\n\n" +
+      realPatterns +
+      "\n\n" +
       "Generated Tweet Patterns:\n" +
-      generatedPatterns + "\n\n" +
+      generatedPatterns +
+      "\n\n" +
       "Suggestions from Analysis:\n" +
-      suggestions + "\n" +
+      suggestions +
+      "\n" +
       "</classification_results>\n\n" +
       "<real_user_info>\n" +
-      "Username: " + platformContent.username + "\n" +
-      "Display Name: " + platformContent.displayName + "\n" +
-      "Bio: " + (platformContent.bio || "No bio available") + "\n\n" +
+      "Username: " +
+      platformContent.username +
+      "\n" +
+      "Display Name: " +
+      platformContent.displayName +
+      "\n" +
+      "Bio: " +
+      (platformContent.bio || "No bio available") +
+      "\n\n" +
       "Sample Real Tweets:\n" +
-      sampleTweets + "\n" +
+      sampleTweets +
+      "\n" +
       "</real_user_info>\n\n" +
       "Generate specific improvements to make the AI-generated tweets indistinguishable from real ones.\n" +
       "Focus on:\n" +
@@ -1162,13 +1210,15 @@ export class TwitterTrainingClient extends PlatformTrainingClient {
   }
 
   protected getQualityEvaluationCriteria(): string {
-    return "- Natural, authentic language that sounds human\n" +
+    return (
+      "- Natural, authentic language that sounds human\n" +
       "- Engaging content that would get likes/retweets\n" +
       "- Appropriate length and structure\n" +
       "- Clear, coherent messaging\n" +
       "- Avoids spam, promotion, or artificial-sounding language\n" +
       "- Shows personality and voice\n" +
       "- Uses appropriate tone and style"
+    )
   }
 
   protected getContentSeparator(): string {
@@ -1256,8 +1306,10 @@ Focus on creating authentic professional content that reflects their expertise a
       ;[mixedContent[i], mixedContent[j]] = [mixedContent[j], mixedContent[i]]
     }
 
-    const mixedPosts = mixedContent.map((item, i) => `${i + 1}. ${item.content}`).join("\n\n---\n\n")
-    
+    const mixedPosts = mixedContent
+      .map((item, i) => `${i + 1}. ${item.content}`)
+      .join("\n\n---\n\n")
+
     const prompt = `You are a detective trying to identify which LinkedIn posts are real and which are AI-generated.
 
 <character_info>
@@ -1331,16 +1383,16 @@ IMPORTANT:
       null,
       2,
     )
-    
+
     const realPatterns = classification.patterns.realContentPatterns.join("\n- ")
     const generatedPatterns = classification.patterns.generatedContentPatterns.join("\n- ")
     const suggestions = classification.patterns.suggestions.join("\n- ")
-    
+
     const samplePosts = platformContent.selectedContent
       .slice(0, 5)
       .map((post, i) => `${i + 1}. ${post}`)
       .join("\n\n---\n\n")
-    
+
     const prompt = `You need to improve the AI character to better match the real user's LinkedIn posts.
 
 <current_character>
@@ -1402,7 +1454,8 @@ Be specific and actionable in your improvements, considering LinkedIn's professi
   }
 
   protected getQualityEvaluationCriteria(): string {
-    return "- Professional, authentic language that sounds genuinely human\n" +
+    return (
+      "- Professional, authentic language that sounds genuinely human\n" +
       "- Engaging content that would get likes, comments, and shares\n" +
       "- Appropriate length and professional structure\n" +
       "- Clear, coherent messaging with valuable insights\n" +
@@ -1412,6 +1465,7 @@ Be specific and actionable in your improvements, considering LinkedIn's professi
       "- Demonstrates thought leadership or valuable perspective\n" +
       "- Includes relevant professional experiences or insights\n" +
       "- Shows understanding of LinkedIn's professional context"
+    )
   }
 
   protected getContentSeparator(): string {
@@ -1435,13 +1489,16 @@ Be specific and actionable in your improvements, considering LinkedIn's professi
       // Validate input with detailed error reporting
       const validatedInput = TrainingLoopInputSchema.parse(input)
 
-      logger.info(`Starting LinkedIn training refinement loop for character ${validatedInput.characterId}:`, {
-        characterId: validatedInput.characterId,
-        userId: validatedInput.userId,
-        agentId: validatedInput.agentId,
-        platform: validatedInput.platformContent.platform,
-        contentCount: validatedInput.platformContent.selectedContent.length
-      })
+      logger.info(
+        `Starting LinkedIn training refinement loop for character ${validatedInput.characterId}:`,
+        {
+          characterId: validatedInput.characterId,
+          userId: validatedInput.userId,
+          agentId: validatedInput.agentId,
+          platform: validatedInput.platformContent.platform,
+          contentCount: validatedInput.platformContent.selectedContent.length,
+        },
+      )
 
       // Check if we have enough content for training
       if (
@@ -1450,20 +1507,22 @@ Be specific and actionable in your improvements, considering LinkedIn's professi
       ) {
         // If we have a LinkedIn profile URL, trigger BrightData scraping
         if (validatedInput.linkedinProfileUrl) {
-          logger.info(`Insufficient LinkedIn content, triggering BrightData scraping for: ${validatedInput.linkedinProfileUrl}`)
-          
+          logger.info(
+            `Insufficient LinkedIn content, triggering BrightData scraping for: ${validatedInput.linkedinProfileUrl}`,
+          )
+
           const result = await triggerLinkedInScraping(
             validatedInput.linkedinProfileUrl,
-            validatedInput
+            validatedInput,
           )
-          
+
           return {
             success: false,
             pending: true,
             requestId: result.requestId,
             iterations: [],
             memoriesCreated: 0,
-            error: `LinkedIn scraping initiated. Training will resume when data is available.`
+            error: `LinkedIn scraping initiated. Training will resume when data is available.`,
           }
         } else {
           logger.warn(
@@ -1487,27 +1546,22 @@ Be specific and actionable in your improvements, considering LinkedIn's professi
         throw new Error(`Character ${validatedInput.characterId} not found`)
       }
 
-      // Initialize character if empty - create initial character file
-      if (!character.bio || character.bio.length === 0) {
-        logger.info(`Initializing character ${validatedInput.characterId} with LinkedIn-specific content`)
-        
-        // Create initial character based on user's LinkedIn data
-        const initialCharacter = await this.createInitialCharacterFile(character, validatedInput.platformContent)
-        
-        // Update character in database
-        await db
-          .update(charactersTable)
-          .set({
-            bio: initialCharacter.bio,
-            lore: initialCharacter.lore,
-            topics: initialCharacter.topics,
-            adjectives: initialCharacter.adjectives,
-            style: initialCharacter.style,
-            postExamples: initialCharacter.postExamples,
-          })
-          .where(eq(charactersTable.id, validatedInput.characterId))
-          
-        logger.info(`Character ${validatedInput.characterId} initialized successfully`)
+      // Validate character has required fields for training
+      if (
+        !character.bio ||
+        character.bio.length === 0 ||
+        !character.topics ||
+        character.topics.length === 0 ||
+        !character.style ||
+        !character.adjectives
+      ) {
+        logger.error(`Character ${validatedInput.characterId} is incomplete for training`)
+        return {
+          success: false,
+          iterations: [],
+          memoriesCreated: 0,
+          error: `Character is not fully initialized. Required fields missing.`,
+        }
       }
 
       // Refetch updated character
@@ -1536,29 +1590,31 @@ Be specific and actionable in your improvements, considering LinkedIn's professi
       // Prepare real content sampling strategy
       const allRealPosts = validatedInput.platformContent.selectedContent
       const totalRealPosts = allRealPosts.length
-      
+
       logger.info(`Available real posts for training: ${totalRealPosts}`)
-      
+
       // If we have fewer than 10 posts total, we'll need to use what we have
       const postsPerIteration = Math.min(10, totalRealPosts)
-      
+
       // Create rotation strategy - shuffle posts and divide into batches
       const shuffledPosts = [...allRealPosts].sort(() => Math.random() - 0.5)
       const postBatches: string[][] = []
-      
+
       // Create enough batches for all iterations, rotating if necessary
       for (let i = 0; i < MAX_ITERATIONS; i++) {
         const startIndex = (i * postsPerIteration) % totalRealPosts
         const batch: string[] = []
-        
+
         // Fill batch with posts, wrapping around if necessary
         for (let j = 0; j < postsPerIteration; j++) {
           const postIndex = (startIndex + j) % totalRealPosts
           batch.push(shuffledPosts[postIndex])
         }
-        
+
         postBatches.push(batch)
-        logger.info(`Iteration ${i + 1} will use ${batch.length} real posts (indices ${startIndex} to ${(startIndex + postsPerIteration - 1) % totalRealPosts})`)
+        logger.info(
+          `Iteration ${i + 1} will use ${batch.length} real posts (indices ${startIndex} to ${(startIndex + postsPerIteration - 1) % totalRealPosts})`,
+        )
       }
 
       for (let i = 0; i < MAX_ITERATIONS; i++) {
@@ -1573,10 +1629,14 @@ Be specific and actionable in your improvements, considering LinkedIn's professi
 
         // Use rotated real posts for this iteration
         const sampledRealContent = postBatches[i]
-        logger.info(`Iteration ${i + 1}: Using ${sampledRealContent.length} real posts for comparison`)
+        logger.info(
+          `Iteration ${i + 1}: Using ${sampledRealContent.length} real posts for comparison`,
+        )
 
         // Mix and classify posts
-        logger.info(`Iteration ${i + 1}: Mixing and classifying ${generatedContent.length + sampledRealContent.length} posts (${sampledRealContent.length} real + ${generatedContent.length} generated)`)
+        logger.info(
+          `Iteration ${i + 1}: Mixing and classifying ${generatedContent.length + sampledRealContent.length} posts (${sampledRealContent.length} real + ${generatedContent.length} generated)`,
+        )
         const classification = await this.classifyContent(
           generatedContent,
           sampledRealContent,
@@ -1615,9 +1675,9 @@ Be specific and actionable in your improvements, considering LinkedIn's professi
           generatedContent,
           realContent: sampledRealContent,
           accuracy: classification.overallAccuracy,
-          improvements: improvements || { 
-            reasoning: "No improvements needed", 
-            improvements: {} 
+          improvements: improvements || {
+            reasoning: "No improvements needed",
+            improvements: {},
           },
           timestamp: new Date(),
         })
@@ -1679,87 +1739,6 @@ Be specific and actionable in your improvements, considering LinkedIn's professi
         memoriesCreated: 0,
         error: error instanceof Error ? error.message : "Unknown error",
       }
-    }
-  }
-
-  /**
-   * Create initial character file based on user's LinkedIn data
-   */
-  private async createInitialCharacterFile(
-    character: InferSelectModel<typeof charactersTable>,
-    platformContent: PlatformContentType,
-  ): Promise<InferSelectModel<typeof charactersTable>> {
-    logger.info(`Creating initial character file for LinkedIn user: ${platformContent.displayName}`)
-
-    const samplePosts = platformContent.selectedContent
-      .slice(0, 10)
-      .map((post, i) => `${i + 1}. ${post}`)
-      .join("\n\n")
-
-    const InitialCharacterSchema = z.object({
-      bio: z.array(z.string()).min(1),
-      lore: z.array(z.string()).min(1),
-      topics: z.array(z.string()).min(3),
-      adjectives: z.array(z.string()).min(3),
-      style: z.object({
-        all: z.array(z.string()).min(1),
-        chat: z.array(z.string()).min(1),
-        post: z.array(z.string()).min(1),
-      }),
-      postExamples: z.array(z.string()).min(3),
-    })
-
-    const prompt = `Create an initial character file for a LinkedIn professional based on their posts.
-
-<user_info>
-Username: ${platformContent.username}
-Display Name: ${platformContent.displayName}
-Bio: ${platformContent.bio || "No bio available"}
-</user_info>
-
-<sample_posts>
-${samplePosts}
-</sample_posts>
-
-Analyze their posts and create a character file with:
-
-1. **Bio**: 2-3 sentences describing who they are professionally
-2. **Lore**: 3-5 background facts about their professional journey, expertise, and experiences
-3. **Topics**: 5-8 professional topics they care about and post about
-4. **Adjectives**: 5-7 adjectives that describe their professional personality and tone
-5. **Style**: Writing style guidelines for all content, chat responses, and posts
-6. **PostExamples**: 5-7 example posts that capture their typical content style
-
-Focus on:
-- Professional expertise and industry knowledge
-- Communication style and tone
-- Topics of interest and thought leadership areas
-- Level of formality and engagement approach
-- Storytelling patterns and content types
-- Professional values and perspectives`
-
-    const response = await callLLM<z.infer<typeof InitialCharacterSchema>>(prompt, {
-      provider: "anthropic",
-      modelSize: "large",
-      maxTokens: 2500,
-      temperature: 0.7,
-      apiKey: ANTHROPIC_KEY,
-      zodSchema: InitialCharacterSchema,
-      maxTimeout: 180000,
-    })
-
-    if (!response) {
-      throw new Error("Failed to create initial character file")
-    }
-
-    return {
-      ...character,
-      bio: response.bio,
-      lore: response.lore,
-      topics: response.topics,
-      adjectives: response.adjectives,
-      style: response.style,
-      postExamples: response.postExamples,
     }
   }
 }

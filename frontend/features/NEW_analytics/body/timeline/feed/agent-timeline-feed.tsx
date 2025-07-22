@@ -36,6 +36,7 @@ export default function AgentTimelineFeed() {
           agentId={agentData.id}
           agentName={agentData.name}
           isAgentRunning={isAgentRunning}
+          agentClient={agentData.client === "twitter" ? "X" : "LinkedIn"}
         />
       )}
     </div>

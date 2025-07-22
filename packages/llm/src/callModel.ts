@@ -34,110 +34,173 @@ const modelMap = {
   },
 }
 
-export async function callModel(prompt: string, optionsParams: OptionsParams) {
-  try {
-    const options = { ...defaultOptions, ...optionsParams }
+// Helper function to check if error is API overload/downtime
+function isAPIOverloadError(error: any): boolean {
+  if (!error) return false
 
-    let systemPrompt = options.systemPrompt
-    if (options.zodSchema && !systemPrompt) {
-      systemPrompt = zodToXML(options.zodSchema)
-    } else if (options.zodSchema && systemPrompt) {
-      systemPrompt = `${systemPrompt}\n\n${zodToXML(options.zodSchema)}`
-    }
-
-    let model
-    let response
-
-    switch (options.provider) {
-      case "anthropic":
-        const Anthropic = (await import("@anthropic-ai/sdk")).default
-        model = new Anthropic({ apiKey: options.apiKey })
-        response = await model.messages.create({
-          model: modelMap.anthropic[options.modelSize],
-          system: systemPrompt ? systemPrompt : undefined,
-          messages: [{ role: "user", content: prompt }],
-          max_tokens: options.maxTokens,
-          temperature: options.temperature,
-        })
-        return response.content[0].type === "text"
-          ? response.content[0].text
-          : null
-
-      case "openai":
-        const OpenAI = (await import("openai")).default
-        model = new OpenAI({ apiKey: options.apiKey })
-        response = await model.chat.completions.create({
-          model: modelMap.openai[options.modelSize],
-          messages: systemPrompt
-            ? [
-                { role: "developer", content: systemPrompt },
-                { role: "user", content: prompt },
-              ]
-            : [{ role: "user", content: prompt }],
-        })
-        return response.choices[0].message.content
-          ? response.choices[0].message.content
-          : null
-      case "together":
-        const Together = (await import("together-ai")).default
-        model = new Together({ apiKey: options.apiKey })
-        response = await model.chat.completions.create({
-          model: modelMap.together[options.modelSize],
-          messages: systemPrompt
-            ? [
-                { role: "system", content: systemPrompt },
-                { role: "user", content: prompt },
-              ]
-            : [{ role: "user", content: prompt }],
-        })
-        return response.choices[0].text ? response.choices[0].text : null
-
-      case "openai-vision":
-        const OpenAIVision = (await import("openai")).default
-        model = new OpenAIVision({ apiKey: options.apiKey })
-        
-        if (!options.zodSchema) {
-          logger.error("[callModel] Vision provider requires zodSchema")
-          return null
-        }
-        
-        response = await model.chat.completions.create({
-          model: modelMap.openai.vision,
-          messages: [{
-              role: "user",
-              content: systemPrompt ? [
-                { type: "text", text: systemPrompt },
-                { type: "image_url", image_url: { url: prompt } }
-              ] : [
-                { type: "image_url", image_url: { url: prompt } },
-              ]
-          }],
-          response_format: zodResponseFormat(options.zodSchema, "imageSummary"),
-          
-        })
-        return response.choices[0].message.content
-          ? response.choices[0].message.content
-          : null
-
-      case "anthropic-vision":
-        const AnthropicVision = (await import("@anthropic-ai/sdk")).default
-        model = new AnthropicVision({ apiKey: options.apiKey })
-        response = await model.messages.create({
-          model: modelMap.anthropic.vision,
-          system: systemPrompt ? systemPrompt : undefined,
-          messages: [{ role: "user", content: prompt }],
-          max_tokens: options.maxTokens,
-          temperature: options.temperature,
-        })
-        return response.content[0].type === "text"
-          ? response.content[0].text
-          : null
-      default:
-        logger.error("[callModel] Invalid provider")
-        return null
-    }
-  } catch (error) {
-    logger.error("[callModel] Error calling model", error)
-    return null
+  // Check for common overload/rate limit status codes
+  const overloadStatusCodes = [429, 503, 529]
+  if (error.status && overloadStatusCodes.includes(error.status)) {
+    return true
   }
+
+  // Check for specific error messages
+  const errorMessage = error.message?.toLowerCase() || ""
+  const errorType = error.error?.error?.type?.toLowerCase() || ""
+
+  return (
+    errorMessage.includes("overloaded") ||
+    errorMessage.includes("rate limit") ||
+    errorMessage.includes("too many requests") ||
+    errorMessage.includes("service unavailable") ||
+    errorType.includes("overloaded") ||
+    errorType.includes("rate_limit")
+  )
+}
+
+// Define fallback order for providers
+const providerFallbackOrder: Record<string, string[]> = {
+  anthropic: ["openai", "together"],
+  openai: ["anthropic", "together"],
+  together: ["anthropic", "openai"],
+  "anthropic-vision": ["openai-vision"],
+  "openai-vision": ["anthropic-vision"],
+}
+
+export async function callModel(prompt: string, optionsParams: OptionsParams) {
+  const options = { ...defaultOptions, ...optionsParams }
+  const originalProvider = options.provider
+  const fallbackProviders = providerFallbackOrder[originalProvider] || []
+
+  // Try original provider first, then fallbacks
+  const providersToTry = [originalProvider, ...fallbackProviders]
+
+  for (const provider of providersToTry) {
+    try {
+      if (provider !== originalProvider) {
+        logger.info(`[callModel] Falling back from ${originalProvider} to ${provider}`)
+      }
+
+      // Update provider for this attempt
+      options.provider = provider as typeof options.provider
+
+      let systemPrompt = options.systemPrompt
+      if (options.zodSchema && !systemPrompt) {
+        systemPrompt = zodToXML(options.zodSchema)
+      } else if (options.zodSchema && systemPrompt) {
+        systemPrompt = `${systemPrompt}\n\n${zodToXML(options.zodSchema)}`
+      }
+
+      let model
+      let response
+
+      switch (options.provider) {
+        case "anthropic":
+          const Anthropic = (await import("@anthropic-ai/sdk")).default
+          model = new Anthropic({ apiKey: options.apiKey })
+          response = await model.messages.create({
+            model: modelMap.anthropic[options.modelSize],
+            system: systemPrompt ? systemPrompt : undefined,
+            messages: [{ role: "user", content: prompt }],
+            max_tokens: options.maxTokens,
+            temperature: options.temperature,
+          })
+          return response.content[0].type === "text" ? response.content[0].text : null
+
+        case "openai":
+          const OpenAI = (await import("openai")).default
+          model = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+          response = await model.chat.completions.create({
+            model: modelMap.openai[options.modelSize],
+            messages: systemPrompt
+              ? [
+                  { role: "developer", content: systemPrompt },
+                  { role: "user", content: prompt },
+                ]
+              : [{ role: "user", content: prompt }],
+            max_tokens: options.maxTokens,
+            temperature: options.temperature,
+          })
+          return response.choices[0].message.content ? response.choices[0].message.content : null
+        case "together":
+          const Together = (await import("together-ai")).default
+          model = new Together({ apiKey: process.env.TOGETHER_API_KEY })
+          response = await model.chat.completions.create({
+            model: modelMap.together[options.modelSize],
+            messages: systemPrompt
+              ? [
+                  { role: "system", content: systemPrompt },
+                  { role: "user", content: prompt },
+                ]
+              : [{ role: "user", content: prompt }],
+            max_tokens: options.maxTokens,
+            temperature: options.temperature,
+          })
+          return response.choices[0].text ? response.choices[0].text : null
+
+        case "openai-vision":
+          const OpenAIVision = (await import("openai")).default
+          model = new OpenAIVision({ apiKey: process.env.OPENAI_API_KEY })
+
+          if (!options.zodSchema) {
+            logger.error("[callModel] Vision provider requires zodSchema")
+            return null
+          }
+
+          response = await model.chat.completions.create({
+            model: modelMap.openai.vision,
+            messages: [
+              {
+                role: "user",
+                content: systemPrompt
+                  ? [
+                      { type: "text", text: systemPrompt },
+                      { type: "image_url", image_url: { url: prompt } },
+                    ]
+                  : [{ type: "image_url", image_url: { url: prompt } }],
+              },
+            ],
+            response_format: zodResponseFormat(options.zodSchema, "imageSummary"),
+          })
+          return response.choices[0].message.content ? response.choices[0].message.content : null
+
+        case "anthropic-vision":
+          const AnthropicVision = (await import("@anthropic-ai/sdk")).default
+          model = new AnthropicVision({ apiKey: options.apiKey })
+          response = await model.messages.create({
+            model: modelMap.anthropic.vision,
+            system: systemPrompt ? systemPrompt : undefined,
+            messages: [{ role: "user", content: prompt }],
+            max_tokens: options.maxTokens,
+            temperature: options.temperature,
+          })
+          return response.content[0].type === "text" ? response.content[0].text : null
+        default:
+          logger.error("[callModel] Invalid provider")
+          return null
+      }
+    } catch (error) {
+      // Check if this is an API overload error
+      if (isAPIOverloadError(error)) {
+        logger.error(`[callModel] API overload error with ${options.provider}:`)
+
+        // If this was the last provider in our list, throw the error
+        if (provider === providersToTry[providersToTry.length - 1]) {
+          logger.error("[callModel] All providers failed due to API overload")
+          throw error
+        }
+
+        // Otherwise, continue to next provider
+        continue
+      }
+
+      // For non-overload errors, throw immediately
+      logger.error(`[callModel] Error calling model with ${options.provider}:`, error)
+      throw error
+    }
+  }
+
+  // If we've exhausted all providers without success
+  logger.error("[callModel] All providers failed")
+  return null
 }

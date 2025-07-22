@@ -1,6 +1,6 @@
 import { Character, useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { Edge, Node, Position, ReactFlow, ReactFlowInstance, Viewport } from "@xyflow/react"
-import React, { useCallback, useState, useMemo, useRef, useEffect } from "react"
+import { Edge, Node, Position, ReactFlow } from "@xyflow/react"
+import React, { useCallback, useState, useMemo, useRef } from "react"
 import CustomNode from "./graph-node"
 import "@xyflow/react/dist/style.css"
 import "./flowstyles.css"

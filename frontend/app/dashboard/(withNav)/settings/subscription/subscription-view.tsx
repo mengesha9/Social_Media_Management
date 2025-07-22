@@ -31,6 +31,7 @@ import { UserInfo } from "@/types/user"
 import { createStandardCheckout, createProCheckout, createStandardYearlyCheckout, createProYearlyCheckout } from "@/mutations/stripe/stripe-client"
 import { renewUserPlan } from "@/mutations/stripe/renewUserPlan"
 import { suspendUserPlan } from "@/mutations/stripe/suspendUserPlan"
+import { updateSubscriptionPlan } from "@/mutations/stripe/updateSubscriptionPlan"
 import { getSubscriptionInfo } from "@/fetches/user/getSubscriptionInfo"
 import { Download, InfoIcon } from "lucide-react"
 import Stripe from "stripe"
@@ -63,6 +64,8 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
   const [isLoadingSubscription, setIsLoadingSubscription] = useState(user.plan === "standard" || user.plan === "pro" || user.plan === "trial")
   const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly")
   const [showCancelModal, setShowCancelModal] = useState(false)
+  const [showPlanChangeModal, setShowPlanChangeModal] = useState(false)
+  const [pendingPlanChange, setPendingPlanChange] = useState<"STANDARD" | "PRO" | null>(null)
 
   useEffect(() => {
     const fetchSubscriptionInfo = async () => {
@@ -431,25 +434,62 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
     : ""
 
   const getPlanDisplayName = () => {
-    if (isTrialing) return "Free Trial"
-    if (user.plan === "standard") return "Standard Plan"
-    if (user.plan === "pro") return "Pro Plan"
+    if (isTrialing) {
+      // During trial, show which plan they're trialing
+      return user.agentLimit === 3 ? "Free Trial (Standard)" : "Free Trial (Pro)"
+    }
+    if (user.plan === "standard" || user.agentLimit === 3) return "Standard Plan"
+    if (user.plan === "pro" || user.agentLimit === 10) return "Pro Plan"
     return "Monthly Plan"
   }
 
   const handlePlanChange = async (newPlan: "STANDARD" | "PRO") => {
     // If user is on a paid plan, they need to change their subscription
     if (user.plan === "standard" || user.plan === "pro") {
-      // TODO: Implement plan change logic
-      toast({
-        title: "Plan Change",
-        description: "Please contact support to change your plan.",
-        variant: "default",
-      })
+      // Show confirmation modal
+      setPendingPlanChange(newPlan)
+      setShowPlanChangeModal(true)
     } else {
       // Otherwise, redirect to checkout
       await handleStripeCheckout(newPlan)
     }
+  }
+
+  const confirmPlanChange = async () => {
+    if (!pendingPlanChange) return
+    
+    setShowPlanChangeModal(false)
+    setIsCheckoutLoading(true)
+    
+    const { data, error } = await updateSubscriptionPlan({
+      targetPlan: pendingPlanChange,
+      billingInterval: user.billingInterval || "monthly"
+    })
+    
+    if (error) {
+      toast({
+        title: "Failed to update plan",
+        description: error,
+        variant: "destructive",
+      })
+    } else if (data) {
+      // Format the upcoming invoice amount
+      const formattedAmount = formatAmount(data.upcomingInvoice.amountDue, data.upcomingInvoice.currency)
+      
+      toast({
+        title: "Plan Updated Successfully",
+        description: `Your plan has been updated. ${data.upcomingInvoice.amountDue > 0 ? `You'll be charged ${formattedAmount} on your next billing date.` : `You'll receive a credit of ${formatAmount(-data.upcomingInvoice.amountDue, data.upcomingInvoice.currency)} on your next invoice.`}`,
+        variant: "default",
+      })
+      
+      // Reload the page to reflect the changes
+      setTimeout(() => {
+        window.location.reload()
+      }, 2000)
+    }
+    
+    setIsCheckoutLoading(false)
+    setPendingPlanChange(null)
   }
 
   // Show loading skeleton while fetching subscription info
@@ -529,7 +569,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                   ? `Your free trial gives you access to ${user.agentLimit} agents and ends on ${periodEndDate}.`
                   : isCancelled 
                   ? "Your subscription has been cancelled and will expire at the end of your current billing period."
-                  : `You're currently subscribed to the ${user.plan} plan with access to ${user.agentLimit} agents.`
+                  : `You're currently subscribed to the ${user.agentLimit === 3 ? 'standard' : 'pro'} plan with access to ${user.agentLimit} agents.`
                 }
               </CardDescription>
             </div>
@@ -609,90 +649,96 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                   </div>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="border rounded-lg p-4 space-y-3">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <h4 className="font-semibold">Standard Plan</h4>
-                        <p className="text-sm text-muted-foreground">1 agent with essential features</p>
+                  {/* Only show Standard plan if user is not already on a Standard trial */}
+                  {user.agentLimit !== 3 && (
+                    <div className="border rounded-lg p-4 space-y-3">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h4 className="font-semibold">Standard Plan</h4>
+                          <p className="text-sm text-muted-foreground">3 agents with essential features</p>
+                        </div>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent variant="outline" side="left" className="max-w-xs">
+                            <div className="space-y-2">
+                              <p className="font-semibold">Standard Plan includes:</p>
+                              <ul className="text-xs space-y-1">
+                                <li>• 1 Platform</li>
+                                <li>• Limited Actions</li>
+                                <li>• 5 Images/month</li>
+                                <li>• Digital Twin with RL</li>
+                                <li>• Full Twin Customization</li>
+                                <li>• Email Support</li>
+                              </ul>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
                       </div>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
-                        </TooltipTrigger>
-                        <TooltipContent variant="outline" side="left" className="max-w-xs">
-                          <div className="space-y-2">
-                            <p className="font-semibold">Standard Plan includes:</p>
-                            <ul className="text-xs space-y-1">
-                              <li>• 1 Platform</li>
-                              <li>• Limited Actions</li>
-                              <li>• 5 Images/month</li>
-                              <li>• Digital Twin with RL</li>
-                              <li>• Full Twin Customization</li>
-                              <li>• Email Support</li>
-                            </ul>
-                          </div>
-                        </TooltipContent>
-                      </Tooltip>
+                      <p className="text-2xl font-bold">
+                        {billingInterval === "monthly" ? "$250" : "$2,400"}
+                        <span className="text-sm font-normal text-muted-foreground">/{billingInterval === "monthly" ? "month" : "year"}</span>
+                      </p>
+                      {billingInterval === "yearly" && (
+                        <p className="text-sm text-green-600">Save $600/year</p>
+                      )}
+                      <Button
+                        loading={isCheckoutLoading}
+                        onClick={() => handleStripeCheckout("STANDARD")}
+                        className="w-full"
+                        variant="outline"
+                      >
+                        Upgrade to Standard
+                      </Button>
                     </div>
-                    <p className="text-2xl font-bold">
-                      {billingInterval === "monthly" ? "$250" : "$2,400"}
-                      <span className="text-sm font-normal text-muted-foreground">/{billingInterval === "monthly" ? "month" : "year"}</span>
-                    </p>
-                    {billingInterval === "yearly" && (
-                      <p className="text-sm text-green-600">Save $600/year</p>
-                    )}
-                    <Button
-                      loading={isCheckoutLoading}
-                      onClick={() => handleStripeCheckout("STANDARD")}
-                      className="w-full"
-                      variant="outline"
-                    >
-                      Upgrade to Standard
-                    </Button>
-                  </div>
-                  <div className="border rounded-lg p-4 space-y-3">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <h4 className="font-semibold">Pro Plan</h4>
-                        <p className="text-sm text-muted-foreground">Up to 10 agents +$350/month per additional agent</p>
+                  )}
+                  {/* Only show Pro plan if user is not already on a Pro trial */}
+                  {user.agentLimit !== 10 && (
+                    <div className="border rounded-lg p-4 space-y-3">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h4 className="font-semibold">Pro Plan</h4>
+                          <p className="text-sm text-muted-foreground">Up to 10 agents +$350/month per additional agent</p>
+                        </div>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent variant="outline" side="left" className="max-w-xs">
+                            <div className="space-y-2">
+                              <p className="font-semibold">Pro Plan includes:</p>
+                              <ul className="text-xs space-y-1">
+                                <li>• 1 Platform</li>
+                                <li>• Unlimited Actions</li>
+                                <li>• Unlimited Images</li>
+                                <li>• Digital Twin with RL</li>
+                                <li>• Full Twin Customization</li>
+                                <li>• AI Scheduling</li>
+                                <li>• Hands-off Mode</li>
+                                <li>• Slack Connect</li>
+                                <li>• Additional Agents ($350/ea)</li>
+                              </ul>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
                       </div>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
-                        </TooltipTrigger>
-                        <TooltipContent variant="outline" side="left" className="max-w-xs">
-                          <div className="space-y-2">
-                            <p className="font-semibold">Pro Plan includes:</p>
-                            <ul className="text-xs space-y-1">
-                              <li>• 1 Platform</li>
-                              <li>• Unlimited Actions</li>
-                              <li>• Unlimited Images</li>
-                              <li>• Digital Twin with RL</li>
-                              <li>• Full Twin Customization</li>
-                              <li>• AI Scheduling</li>
-                              <li>• Hands-off Mode</li>
-                              <li>• Slack Connect</li>
-                              <li>• Additional Agents ($350/ea)</li>
-                            </ul>
-                          </div>
-                        </TooltipContent>
-                      </Tooltip>
+                      <p className="text-2xl font-bold">
+                        {billingInterval === "monthly" ? "$500" : "$4,800"}
+                        <span className="text-sm font-normal text-muted-foreground">/{billingInterval === "monthly" ? "month" : "year"}</span>
+                      </p>
+                      {billingInterval === "yearly" && (
+                        <p className="text-sm text-green-600">Save $1,200/year</p>
+                      )}
+                      <Button
+                        loading={isCheckoutLoading}
+                        onClick={() => handleStripeCheckout("PRO")}
+                        className="w-full"
+                      >
+                        Upgrade to Pro
+                      </Button>
                     </div>
-                    <p className="text-2xl font-bold">
-                      {billingInterval === "monthly" ? "$500" : "$4,800"}
-                      <span className="text-sm font-normal text-muted-foreground">/{billingInterval === "monthly" ? "month" : "year"}</span>
-                    </p>
-                    {billingInterval === "yearly" && (
-                      <p className="text-sm text-green-600">Save $1,200/year</p>
-                    )}
-                    <Button
-                      loading={isCheckoutLoading}
-                      onClick={() => handleStripeCheckout("PRO")}
-                      className="w-full"
-                    >
-                      Upgrade to Pro
-                    </Button>
-                  </div>
+                  )}
                 </div>
                 <div className="mt-4 space-y-2 text-center">
                   <p className="text-sm text-muted-foreground">
@@ -862,6 +908,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                             onClick={() => handlePlanChange("PRO")}
                             size="sm"
                             className="w-full"
+                            loading={isCheckoutLoading}
                           >
                             Upgrade to Pro
                           </Button>
@@ -870,12 +917,13 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                       {user.plan === "pro" && (
                         <div className="border rounded-lg p-3 space-y-2">
                           <h5 className="font-medium text-sm">Downgrade to Standard</h5>
-                          <p className="text-xs text-muted-foreground">Limited to 5 agents</p>
+                          <p className="text-xs text-muted-foreground">Limited to 3 agents</p>
                           <Button
                             onClick={() => handlePlanChange("STANDARD")}
                             variant="outline"
                             size="sm"
                             className="w-full"
+                            loading={isCheckoutLoading}
                           >
                             Downgrade to Standard
                           </Button>
@@ -987,6 +1035,63 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
               loading={isCancellingSubscription}
             >
               Yes, Cancel Subscription
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Plan Change Modal */}
+      <Dialog open={showPlanChangeModal} onOpenChange={setShowPlanChangeModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              {pendingPlanChange === "PRO" && user.plan === "standard" ? "Upgrade" : "Change"} to {pendingPlanChange === "PRO" ? "Pro" : "Standard"} Plan
+            </DialogTitle>
+            <DialogDescription className="space-y-2">
+              <p>
+                {pendingPlanChange === "PRO" && user.plan === "standard" 
+                  ? "You're upgrading from Standard to Pro plan."
+                  : pendingPlanChange === "STANDARD" && user.plan === "pro"
+                  ? "You're downgrading from Pro to Standard plan."
+                  : `You're changing to the ${pendingPlanChange === "PRO" ? "Pro" : "Standard"} plan.`
+                }
+              </p>
+              
+              {pendingPlanChange === "STANDARD" && user.plan === "pro" && (
+                <>
+                  <p className="font-medium text-destructive">Important:</p>
+                  <ul className="list-disc list-inside space-y-1 text-sm">
+                    <li>Your agent limit will be reduced from 10 to 3</li>
+                    <li>If you have more than 3 agents, excess agents will be stopped</li>
+                    <li>You'll lose access to Pro features (AI Scheduling, Hands-off Mode, etc.)</li>
+                  </ul>
+                </>
+              )}
+              
+              <p className="font-medium mt-4">Billing:</p>
+              <ul className="list-disc list-inside space-y-1 text-sm">
+                <li>Changes take effect immediately</li>
+                <li>We'll calculate prorated charges/credits automatically</li>
+                <li>You'll see the adjusted amount on your next invoice</li>
+              </ul>
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setShowPlanChangeModal(false)
+                setPendingPlanChange(null)
+              }}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={confirmPlanChange}
+              loading={isCheckoutLoading}
+              variant={pendingPlanChange === "STANDARD" && user.plan === "pro" ? "destructive" : "primary"}
+            >
+              Confirm {pendingPlanChange === "PRO" && user.plan === "standard" ? "Upgrade" : "Change"}
             </Button>
           </DialogFooter>
         </DialogContent>

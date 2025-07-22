@@ -11,19 +11,23 @@ interface AgentsPageWrapperProps {
 
 export default function AgentsPageWrapper({ user, searchComponent }: AgentsPageWrapperProps) {
   const [searchTerm, setSearchTerm] = useState("")
+  const [selectedStatuses, setSelectedStatuses] = useState<string[]>([])
 
   return (
     <>
       <div className="flex items-center justify-between gap-4">
         <AgentsSearch 
           searchValue={searchTerm} 
-          onSearchChange={setSearchTerm} 
+          onSearchChange={setSearchTerm}
+          selectedStatuses={selectedStatuses}
+          onStatusFilterChange={setSelectedStatuses}
         />
         {searchComponent}
       </div>
       <AgentListClient 
         user={user} 
         searchTerm={searchTerm}
+        selectedStatuses={selectedStatuses}
       />
     </>
   )

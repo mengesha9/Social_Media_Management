@@ -12,9 +12,10 @@ import { toast } from "@/utils/toast"
 interface AgentListClientProps {
   user: UserInfo<{ withAgents: true; withCredentials: true }>
   searchTerm?: string
+  selectedStatuses?: string[]
 }
 
-export default function AgentListClient({ user, searchTerm = "" }: AgentListClientProps) {
+export default function AgentListClient({ user, searchTerm = "", selectedStatuses = [] }: AgentListClientProps) {
   const [filteredAgents, setFilteredAgents] = useState(user.agents)
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -23,15 +24,35 @@ export default function AgentListClient({ user, searchTerm = "" }: AgentListClie
   useEffect(() => {
     const trialSuccess = searchParams?.get("trial")
     if (trialSuccess === "success" && user.agents.length > 0) {
-      const firstAgent = user.agents[0]
+      const firstAgent = user.agents[0] as AgentInfo<{ withCredentials: true; withIsDraft: true }>
+      
+      // Check if agent is ready to start (not in draft mode and has credentials)
+      const isAgentReady = !firstAgent.isDraft && firstAgent.credentials !== null
 
-      handleStartAgent(firstAgent.id)
+      if (isAgentReady) {
+        handleStartAgent(firstAgent.id)
 
-      toast({
-        title: "Trial started successfully!",
-        description: `Your agent "${firstAgent.name}" is now starting up.`,
-        variant: "default",
-      })
+        toast({
+          title: "Trial started successfully!",
+          description: `Your agent "${firstAgent.name}" is now starting up.`,
+          variant: "default",
+        })
+      } else {
+        // Show appropriate message based on what's missing
+        if (firstAgent.isDraft) {
+          toast({
+            title: "Trial started successfully!",
+            description: `Please complete setting up your agent "${firstAgent.name}" before starting it.`,
+            variant: "default",
+          })
+        } else if (!firstAgent.credentials) {
+          toast({
+            title: "Trial started successfully!",
+            description: `Please connect your social media accounts for "${firstAgent.name}" before starting it.`,
+            variant: "default",
+          })
+        }
+      }
 
       const newUrl = new URL(window.location.href)
       newUrl.searchParams.delete("trial")
@@ -40,21 +61,63 @@ export default function AgentListClient({ user, searchTerm = "" }: AgentListClie
   }, [searchParams, user.agents, handleStartAgent, router])
 
   useEffect(() => {
-    const trimmedSearchTerm = searchTerm.trim().toLowerCase()
-    if (trimmedSearchTerm.length === 0) {
-      setFilteredAgents(user.agents)
-      return
+    let agents = [...user.agents]
+    
+    // Apply status filter first
+    if (selectedStatuses.length > 0) {
+      agents = agents.filter((agent) => {
+        // Check if agent matches any of the selected statuses
+        return selectedStatuses.some(status => {
+          switch (status) {
+            case "running":
+              return agent.status === "running" && !agent.isDraft
+            case "stopped":
+              return agent.status === "stopped" && !agent.isDraft
+            case "completed":
+              // Completed means non-draft agents
+              return !agent.isDraft
+            case "draft":
+              return agent.isDraft
+            default:
+              return false
+          }
+        })
+      })
     }
-    const filtered = fuzzysort.go(trimmedSearchTerm, user.agents, {
-      keys: ["name"],
+    
+    // Then apply search filter
+    const trimmedSearchTerm = searchTerm.trim().toLowerCase()
+    if (trimmedSearchTerm.length > 0) {
+      const filtered = fuzzysort.go(trimmedSearchTerm, agents, {
+        keys: ["name"],
+      })
+      agents = filtered.map((result) => result.obj)
+    }
+    
+    // Finally sort: running → stopped → draft
+    const sortedAgents = agents.sort((a, b) => {
+      // If one is draft and the other isn't, draft goes last
+      if (a.isDraft !== b.isDraft) {
+        return a.isDraft ? 1 : -1
+      }
+      
+      // If both are not drafts, sort by status (running first, then stopped)
+      if (!a.isDraft && !b.isDraft) {
+        if (a.status === "running" && b.status !== "running") return -1
+        if (a.status !== "running" && b.status === "running") return 1
+      }
+      
+      // Otherwise maintain original order
+      return 0
     })
-    setFilteredAgents(filtered.map((result) => result.obj))
-  }, [searchTerm, user.agents])
+    
+    setFilteredAgents(sortedAgents)
+  }, [searchTerm, user.agents, selectedStatuses])
 
   return (
     <div className="grid grid-cols-1 gap-2 md:gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {filteredAgents.length === 0 ? (
-          <div className="3xl:col-span-3 col-span-2 mt-12 flex flex-col items-center justify-center gap-2">
+          <div className="col-span-full mt-12 flex flex-col items-center justify-center gap-2">
             <InfoIcon className="text-muted-foreground h-12 w-12" />
             <p className="text-lg font-medium">No agents found</p>
             <p className="text-muted-foreground text-sm">

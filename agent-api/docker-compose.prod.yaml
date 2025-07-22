@@ -1,7 +1,7 @@
 
 services:
   manager:
-    image: magacek/prod-squib:prod-20250712-9de4ca11
+    image: magacek/prod-squib:latest
     ports:
       - "8080:8080" # Exposed to nodebalancer for health checks and user access
     networks:
@@ -60,7 +60,7 @@ services:
         max-file: "3"
 
   sigma-engine:
-    image: magacek/prod-sigma-engine:prod-20250712-9de4ca11
+    image: magacek/prod-sigma-engine:latest
     # Internal service - no ports exposed publicly
     command: ["sh", "-c", "cd /app/sigma-engine && node ../dist/sigma-engine/src/index.js"]
     networks:
@@ -108,8 +108,8 @@ services:
           cpus: "2.5"
           memory: 4.5G
         reservations:
-          cpus: "1"
-          memory: 2G
+          cpus: "2"
+          memory: 4G
       # Ensure sigma-engine only runs on worker node (prod-linode-2)
       placement:
         constraints: [node.role == worker]
@@ -129,7 +129,7 @@ services:
         max-file: "3"
 
   express-api:
-    image: magacek/express-api:prod-20250712-9de4ca11
+    image: magacek/express-api:latest
     # Internal service - no ports exposed publicly
     networks:
       backend:
@@ -148,6 +148,10 @@ services:
       - TOGETHER_API_KEY=${TOGETHER_API_KEY}
       - MONTHLY_PRICE_ID=${MONTHLY_PRICE_ID}
       - NEXT_PUBLIC_MONTHLY_PRICE_ID=${NEXT_PUBLIC_MONTHLY_PRICE_ID}
+      - NEXT_PUBLIC_PRO_PRICE_ID=${NEXT_PUBLIC_PRO_PRICE_ID}
+      - NEXT_PUBLIC_PRO_YEARLY_PRICE_ID=${NEXT_PUBLIC_PRO_YEARLY_PRICE_ID}
+      - NEXT_PUBLIC_STANDARD_PRICE_ID=${NEXT_PUBLIC_STANDARD_PRICE_ID}
+      - NEXT_PUBLIC_STANDARD_YEARLY_PRICE_ID=${NEXT_PUBLIC_STANDARD_YEARLY_PRICE_ID}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
       - SIGMA_SECRET=${SIGMA_SECRET}
       - SIGMA_URL=${SIGMA_URL}

@@ -77,7 +77,7 @@ export const LinkedInAgentBehaviorForm = () => {
         {isStandardPlan && (
           <div className="bg-muted/50 border rounded-lg p-4 text-sm text-muted-foreground">
             Behavior customization is available on the Pro plan. 
-            <a href="/dashboard/agents/checkout" className="text-primary hover:underline ml-1">
+            <a href="/dashboard/settings/subscription" className="text-primary hover:underline ml-1">
               Upgrade to unlock
             </a>
           </div>

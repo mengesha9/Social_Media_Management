@@ -1,0 +1,1 @@
+ALTER TABLE "onboarding" ALTER COLUMN "generation_step_data" SET DEFAULT '[]'::jsonb;

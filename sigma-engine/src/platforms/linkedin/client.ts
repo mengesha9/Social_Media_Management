@@ -185,9 +185,10 @@ export class LinkedInClient extends PlatformClient {
         }
 
         postResult = await sendLinkedInPostWithImages(
-          actionData.content,
+          actionData.content.text,
           this.personSub,
           decryptedToken,
+          actionData.content.url as string[],
         )
       } else {
         // Use text posting method for text content

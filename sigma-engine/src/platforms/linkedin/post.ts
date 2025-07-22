@@ -84,7 +84,7 @@ export class LinkedInPostClient {
     try {
       logger.info("Creating LinkedIn post")
 
-      const { post: content, variations, thought } = await this.handleCreatePost()
+      const { post: content, variations, thought, imageData } = await this.handleCreatePost()
 
       // Store post decision as memory for learning purposes
       const memoryId = await this.storePostDecisionMemory(content)
@@ -100,12 +100,27 @@ export class LinkedInPostClient {
           throw new Error("Failed to decrypt LinkedIn access token or token is empty")
         }
 
-        const linkedinContent: LinkedInPostContent = {
-          type: "text",
-          text: content,
-        }
+        const linkedinContent: LinkedInPostContent =
+          imageData && imageData.length > 0
+            ? {
+                type: "image",
+                url: imageData.map((img) => img.url),
+                text: content,
+              }
+            : {
+                type: "text",
+                text: content,
+              }
 
-        const posted = await sendLinkedInTextPost(linkedinContent, this.personSub, decryptedToken)
+        const posted =
+          linkedinContent.type === "image"
+            ? await sendLinkedInPostWithImages(
+                linkedinContent.text,
+                this.personSub,
+                decryptedToken,
+                linkedinContent.url as string[],
+              )
+            : await sendLinkedInTextPost(linkedinContent.text, this.personSub, decryptedToken)
         const autoActionResult = await db
           .insert(actionsTable)
           .values({
@@ -125,6 +140,7 @@ export class LinkedInPostClient {
                 style: "original",
                 objectives: ["Primary version following character voice and guidelines"],
               },
+              imageData: imageData && imageData.length > 0 ? imageData : undefined,
             },
           })
           .returning({ id: actionsTable.id })
@@ -136,10 +152,17 @@ export class LinkedInPostClient {
 
         return posted
       } else if (this.agentSettings.postBehavior === "approval") {
-        const linkedinContent: LinkedInPostContent = {
-          type: "text",
-          text: content,
-        }
+        const linkedinContent: LinkedInPostContent =
+          imageData && imageData.length > 0
+            ? {
+                type: "image",
+                url: imageData.map((img) => img.url),
+                text: content,
+              }
+            : {
+                type: "text",
+                text: content,
+              }
 
         const pendingActionResult = await db
           .insert(actionsTable)
@@ -159,6 +182,7 @@ export class LinkedInPostClient {
                 style: "original",
                 objectives: ["Primary version following character voice and guidelines"],
               },
+              imageData: imageData && imageData.length > 0 ? imageData : undefined,
             },
           })
           .returning({ id: actionsTable.id })
@@ -236,8 +260,13 @@ export class LinkedInPostClient {
         // Use the new LinkedIn posting function for images or text
         const posted =
           postContent.type === "image"
-            ? await sendLinkedInPostWithImages(postContent, this.personSub, decryptedToken)
-            : await sendLinkedInTextPost(postContent, this.personSub, decryptedToken)
+            ? await sendLinkedInPostWithImages(
+                postContent.text,
+                this.personSub,
+                decryptedToken,
+                postContent.url as string[],
+              )
+            : await sendLinkedInTextPost(postContent.text, this.personSub, decryptedToken)
 
         const actionResult = await db
           .insert(actionsTable)
@@ -258,6 +287,7 @@ export class LinkedInPostClient {
                 style: "original",
                 objectives: ["Manual post created by user"],
               },
+              imageData: imageData && imageData.length > 0 ? imageData : undefined,
             },
           })
           .returning({ id: actionsTable.id })
@@ -283,6 +313,7 @@ export class LinkedInPostClient {
                 style: "original",
                 objectives: ["Manual post created by user"],
               },
+              imageData: imageData && imageData.length > 0 ? imageData : undefined,
             },
           })
           .returning({ id: actionsTable.id })
@@ -840,10 +871,8 @@ Follow this professional LinkedIn post structure:
 <professional_formatting>
 **LinkedIn Formatting Best Practices:**
 - Use line breaks and white space for readability
+- DO NOT USE MARKDOWN FORMATTING
 - Include bullet points (→ •) or numbered lists for key insights
-- Use professional emojis sparingly (📊 💡 🎯 ✅ 🔑)
-- Add 2-5 relevant hashtags at the end
-- Bold key phrases with **text** when appropriate
 - Use questions to drive engagement
 
 **Professional Language:**
@@ -886,7 +915,11 @@ Follow the applicable rules, avoid mentioned patterns, and track which professio
   /**
    * Send a post directly (for approved actions)
    */
-  async sendPost(content: string, memoryId?: string, actionId?: string): Promise<PlatformPost> {
+  async sendPost(
+    content: string | LinkedInPostContent,
+    memoryId?: string,
+    actionId?: string,
+  ): Promise<PlatformPost> {
     this.ensureAuthenticated()
     // Validate token before decryption
     if (!this.credentials.accessToken || this.credentials.accessToken.trim() === "") {
@@ -898,7 +931,24 @@ Follow the applicable rules, avoid mentioned patterns, and track which professio
       throw new Error("Failed to decrypt LinkedIn access token or token is empty")
     }
 
-    const postData = await sendLinkedInTextPost(content, this.personSub, decryptedToken)
+    let postData: PlatformPost
+
+    if (typeof content === "string") {
+      // Simple text post
+      postData = await sendLinkedInTextPost(content, this.personSub, decryptedToken)
+    } else {
+      // Handle LinkedInPostContent object
+      if (content.type === "image" && content.url && content.url.length > 0) {
+        postData = await sendLinkedInPostWithImages(
+          content.text,
+          this.personSub,
+          decryptedToken,
+          content.url as string[],
+        )
+      } else {
+        postData = await sendLinkedInTextPost(content.text, this.personSub, decryptedToken)
+      }
+    }
 
     // Update memory if provided (for approved actions)
     if (memoryId && actionId) {

@@ -640,19 +640,23 @@ func (s *ElizaService) getAgentIDFromAction(actionID string) (string, error) {
 	return actionInfo.AgentID, nil
 }
 
-func (s *ElizaService) HandleLinkedInWebhook(body []byte, path string) error {
+func (s *ElizaService) HandleLinkedInWebhook(body []byte, path string, jobId string) error {
 
 	// forward also with last segment of path
 	segments := strings.Split(path, "/")
-	if len(segments) < 2 {
+	if len(segments) < 3 {
 		return errors.New("invalid path")
 	}
-	lastSegment := segments[len(segments)-1]
-	if lastSegment != "profile" && lastSegment != "timeline" {
+	secondToLastIndex := len(segments) - 2
+	if secondToLastIndex < 0 {
+		return errors.New("invalid path")
+	}
+	secondToLastSegment := segments[secondToLastIndex]
+	if secondToLastSegment != "profile" && secondToLastSegment != "timeline" {
 		return errors.New("invalid path")
 	}
 
-	url := fmt.Sprintf("%s/linkedin/webhook/%s", s.elizaApiUrl, lastSegment)
+	url := fmt.Sprintf("%s/linkedin/webhook/%s/%s", s.elizaApiUrl, secondToLastSegment, jobId)
 	request, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
 	if err != nil {
 		return err
@@ -674,10 +678,13 @@ func (s *ElizaService) HandleLinkedInWebhook(body []byte, path string) error {
 	return nil
 }
 
-func (s *ElizaService) StartLinkedInScraping(linkedinUrl string) ([]byte, error) {
+func (s *ElizaService) StartLinkedInScraping(linkedinUrl string, agentId string) ([]byte, error) {
+	fmt.Printf("[AGENT-API] Starting LinkedIn scraping - linkedinUrl: %s, agentId: %s\n", linkedinUrl, agentId)
+
 	// Create request body
 	requestBody := map[string]interface{}{
 		"linkedinUrl": linkedinUrl,
+		"agentId":     agentId,
 	}
 
 	body, err := json.Marshal(requestBody)
@@ -860,7 +867,35 @@ func (s *ElizaService) GenerateOnboardingReplies(body []byte) ([]byte, error) {
 }
 
 func (s *ElizaService) ProcessOnboardingFeedback(body []byte) ([]byte, error) {
-	url := fmt.Sprintf("%s/onboarding/process-feedback", s.elizaApiUrl)
+	url := fmt.Sprintf("%s/creation/post-feedback", s.elizaApiUrl)
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+func (s *ElizaService) ProcessCreationFeedback(body []byte) ([]byte, error) {
+	url := fmt.Sprintf("%s/creation/post-feedback", s.elizaApiUrl)
 	request, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
 	if err != nil {
 		return nil, err

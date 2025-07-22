@@ -37,8 +37,13 @@ export default function CredentialsSettings({
   const { agentStatus } = useAgentStatus()
 
   const clientId = process.env.NEXT_PUBLIC_LINKEDIN_CLIENT_ID!
+  let redirectUrl = "http://localhost:3001"
+  if (process.env.NEXT_PUBLIC_APP_URL) {
+    redirectUrl = process.env.NEXT_PUBLIC_APP_URL
+  }
+
   // const redirectUri = `${process.env.NEXT_PUBLIC_APP_URL}/api/linkedin/callback`
-  const redirectUri = `http://localhost:3001/api/linkedin/callback`
+  const redirectUri = `${redirectUrl}/api/linkedin/callback`
   const scope = "openid profile w_member_social email"
   const linkedinAuthUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}`
 
@@ -47,15 +52,14 @@ export default function CredentialsSettings({
   // Filter credentials based on search query
   const filteredCredentials = useMemo(() => {
     if (!searchQuery) return credentials
-    
+
     const query = searchQuery.toLowerCase()
     return credentials.filter((credential) => {
       const platformName = credential.client === "twitter" ? "x" : "linkedin"
-      const accountName = credential.data.client === "twitter" 
-        ? credential.data.username 
-        : credential.data.name
+      const accountName =
+        credential.data.client === "twitter" ? credential.data.username : credential.data.name
       const email = credential.data.email || ""
-      
+
       return (
         platformName.includes(query) ||
         accountName?.toLowerCase().includes(query) ||
@@ -72,16 +76,16 @@ export default function CredentialsSettings({
         isOpen={isAddTwitterAccountDialogOpen}
         setIsOpen={setIsAddTwitterAccountDialogOpen}
       />
-      
+
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">
           <div className="relative w-80">
-            <SearchIcon className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
             <Input
               placeholder="Search platforms..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 w-full"
+              className="w-full pl-10"
             />
           </div>
           <DropdownMenu>
@@ -108,7 +112,8 @@ export default function CredentialsSettings({
           <Alert className="border-muted-foreground/20">
             <InfoIcon className="h-4 w-4" />
             <AlertDescription>
-              You don't have any AI agents yet. Create an agent first to assign platform accounts to it.
+              You don't have any AI agents yet. Create an agent first to assign platform accounts to
+              it.
             </AlertDescription>
           </Alert>
         )}
@@ -116,7 +121,7 @@ export default function CredentialsSettings({
 
       <div className="rounded-lg border">
         <table className="w-full table-fixed">
-          <thead className="border-b bg-muted/30">
+          <thead className="bg-muted/30 border-b">
             <tr>
               <th className="w-[140px] px-4 py-3 text-left text-sm font-medium">Platform</th>
               <th className="w-[200px] px-4 py-3 text-left text-sm font-medium">Account</th>
@@ -133,12 +138,12 @@ export default function CredentialsSettings({
                 <td colSpan={7} className="px-4 py-8 text-center">
                   <div className="flex flex-col items-center gap-2">
                     <p className="text-muted-foreground">
-                      {credentials.length === 0 
-                        ? "No platform accounts connected yet" 
+                      {credentials.length === 0
+                        ? "No platform accounts connected yet"
                         : "No platforms found matching your search"}
                     </p>
-                    <p className="text-sm text-muted-foreground">
-                      {credentials.length === 0 
+                    <p className="text-muted-foreground text-sm">
+                      {credentials.length === 0
                         ? "Add a Twitter or LinkedIn account to get started"
                         : "Try a different search term"}
                     </p>
@@ -151,14 +156,14 @@ export default function CredentialsSettings({
                   ? user.agents.filter((agent) => agent.credentialsId === credential.id)
                   : []
                 const activeAgent = connectedAgents.find(
-                  (agent) => agentStatus?.find((s) => s.id === agent.id)?.status === "running"
+                  (agent) => agentStatus?.find((s) => s.id === agent.id)?.status === "running",
                 )
-                
+
                 // Find any connected agent for the start/stop button
                 const agentForButton = activeAgent || connectedAgents[0]
 
                 return (
-                  <tr className="border-b last:border-0 hover:bg-muted/10" key={credential.id}>
+                  <tr className="hover:bg-muted/10 border-b last:border-0" key={credential.id}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <div className="text-muted-foreground w-fit rounded-md border p-2">
@@ -178,7 +183,7 @@ export default function CredentialsSettings({
                         {credential.data.client === "twitter" ? (
                           <a
                             href={`https://x.com/${credential.data.username}`}
-                            className="text-foreground hover:text-primary group flex items-center gap-2 transition-colors duration-75 font-medium"
+                            className="text-foreground hover:text-primary group flex items-center gap-2 font-medium transition-colors duration-75"
                             target="_blank"
                             rel="noopener noreferrer"
                           >
@@ -191,12 +196,10 @@ export default function CredentialsSettings({
                       </span>
                     </td>
                     <td className="px-4 py-3 align-middle">
-                      <span className="text-muted-foreground text-sm">
-                        {credential.data.email}
-                      </span>
+                      <span className="text-muted-foreground text-sm">{credential.data.email}</span>
                     </td>
                     <td className="px-4 py-3 text-left align-middle">
-                      <span className="text-sm text-muted-foreground">
+                      <span className="text-muted-foreground text-sm">
                         {format(credential.createdAt, "MMM d")}
                       </span>
                     </td>
@@ -217,12 +220,9 @@ export default function CredentialsSettings({
                     </td>
                     <td className="px-4 py-3 align-middle">
                       {agentForButton ? (
-                        <StartStopButton 
-                          agent={agentForButton} 
-                          className="w-24"
-                        />
+                        <StartStopButton agent={agentForButton} className="w-24" />
                       ) : (
-                        <span className="text-sm text-muted-foreground">-</span>
+                        <span className="text-muted-foreground text-sm">-</span>
                       )}
                     </td>
                     <td className="px-4 py-3 align-middle">
@@ -247,9 +247,9 @@ export default function CredentialsSettings({
                             <RepeatIcon className="h-4 w-4" />
                           </Button>
                         )}
-                        <DeleteCredentialDialog 
-                          credId={credential.id} 
-                          setCredentials={setCredentials} 
+                        <DeleteCredentialDialog
+                          credId={credential.id}
+                          setCredentials={setCredentials}
                           agents={user.agents}
                         />
                       </div>

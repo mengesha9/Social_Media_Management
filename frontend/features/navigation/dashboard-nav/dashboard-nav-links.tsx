@@ -16,14 +16,12 @@ import {
   CreditCardIcon,
   GlobeIcon,
   LayoutGridIcon,
-  LockIcon,
   SettingsIcon,
-  MessageSquare,
   HelpCircle,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { useEffect, useRef, startTransition } from "react"
+import { useEffect, useRef } from "react"
 import HelpSupportPopup from "./help-support-popup"
 
 export default function DashboardNavLinks() {
@@ -134,13 +132,6 @@ export default function DashboardNavLinks() {
                     href="/dashboard/settings/subscription"
                     icon={<CreditCardIcon className="h-5 w-5" />}
                     label="Subscription"
-                    pathname={pathname}
-                    overrideActive
-                  />
-                  <DashboardNavLink
-                    href="/dashboard/settings/security"
-                    icon={<LockIcon className="h-5 w-5" />}
-                    label="Security"
                     pathname={pathname}
                     overrideActive
                   />
