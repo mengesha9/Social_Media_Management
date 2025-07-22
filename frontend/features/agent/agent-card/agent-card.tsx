@@ -97,7 +97,6 @@ export default function AgentCard({
         description: "Agent deleted successfully",
       })
       setDeleteModalOpen(false)
-      router.refresh()
     } finally {
       setIsDeleting(false)
     }
