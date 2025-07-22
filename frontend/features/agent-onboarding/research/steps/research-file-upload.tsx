@@ -96,7 +96,23 @@ export default function ResearchFileUpload({ form }: ResearchFileUploadProps) {
       })
     }
     const errorCountSum = Object.values(errorCounts).reduce((acc, curr) => acc + curr, 0)
-    if (errorCountSum > 0) {
+    
+    // Handle duplicates separately with a warning toast
+    if (errorCounts["duplicates"] > 0) {
+      toast({
+        title: "Duplicate files detected",
+        variant: "warning",
+        description: (
+          <span className="text-xs">
+            {errorCounts["duplicates"]} file{errorCounts["duplicates"] === 1 ? " was" : "s were"} already uploaded and {errorCounts["duplicates"] === 1 ? "has" : "have"} been skipped.
+          </span>
+        ),
+      })
+    }
+    
+    // Handle other errors with destructive toast (excluding duplicates)
+    const otherErrorCount = errorCountSum - errorCounts["duplicates"]
+    if (otherErrorCount > 0) {
       toast({
         title: "File upload error",
         variant: "destructive",
@@ -114,12 +130,6 @@ export default function ResearchFileUpload({ form }: ResearchFileUploadProps) {
                 {errorCounts["file-not-supported"] === 1
                   ? " was not supported"
                   : " s were not supported"}
-              </span>
-            )}
-            {errorCounts["duplicates"] > 0 && (
-              <span>
-                {errorCounts["duplicates"]} file
-                {errorCounts["duplicates"] === 1 ? " was a duplicate" : " s were duplicates"}
               </span>
             )}
             {errorCounts["other"] > 0 && (
