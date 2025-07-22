@@ -1,3 +1,4 @@
+import logger from "@squib/logger";
 import { TaskScheduleData } from "../hubspot/hubspot-task-service";
 import HubSpotTaskService from "../hubspot/hubspot-task-service";
 import EmailGeneratorService, {

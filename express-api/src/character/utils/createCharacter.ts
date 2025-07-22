@@ -261,6 +261,7 @@ export default async function createCharacterFile(data: CharacterFileData) {
     }
 
     // Character file generation completed
+    logger.info("Character file generation completed:", {
       styleAll: style.all.length,
       styleChat: style.chat.length,
       stylePost: style.post.length,

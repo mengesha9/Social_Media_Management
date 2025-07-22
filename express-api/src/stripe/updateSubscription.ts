@@ -139,7 +139,7 @@ const updatePlanSubscription = async (
 
     return { data: true, error: null }
   } catch (error) {
-    logger.error(error)
+    logger.error("Error in updateSubscription:", error)
     return { data: null, error: error }
   }
 }

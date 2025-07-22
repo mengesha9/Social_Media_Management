@@ -439,30 +439,6 @@ app.post("/agents/start/:id", async (req, res) => {
     // Get the agent info to find the user
     const agent = await db.query.agentsTable.findFirst({
       where: eq(agentsTable.id, agentId),
-<<<<<<< HEAD
-      with: {
-        user: true
-      }
-    })
-
-    if (!agent || !agent.user) {
-      logger.error(`Agent not found: ${agentId}`)
-      return res.status(404).json({
-        success: false,
-        error: "Agent not found"
-      })
-    }
-
-    // Check concurrent agent limits for the user
-    const user = agent.user
-    
-    // Get all running agents for this user
-    const runningAgents = await db.query.agentsTable.findMany({
-      where: and(
-        eq(agentsTable.userId, user.id),
-        eq(agentsTable.status, "running")
-      )
-=======
     })
 
     if (!agent) {
@@ -488,19 +464,10 @@ app.post("/agents/start/:id", async (req, res) => {
     // Get all running agents for this user
     const runningAgents = await db.query.agentsTable.findMany({
       where: and(eq(agentsTable.userId, user.id), eq(agentsTable.status, "running")),
->>>>>>> origin/preview-deployment
     })
 
     // Check if user has reached their concurrent agent limit
     if (runningAgents.length >= user.concurrentAgentLimit) {
-<<<<<<< HEAD
-      logger.warn(`User ${user.id} has reached concurrent agent limit (${user.concurrentAgentLimit})`)
-      
-      // Different messages based on plan
-      let errorMessage = ""
-      if (user.plan === "standard" || user.plan === "trial") {
-        errorMessage = "You are able to run 1 concurrent agent at a time on your plan - upgrade to run more."
-=======
       logger.warn(
         `User ${user.id} has reached concurrent agent limit (${user.concurrentAgentLimit})`,
       )
@@ -510,7 +477,6 @@ app.post("/agents/start/:id", async (req, res) => {
       if (user.plan === "standard" || user.plan === "trial") {
         errorMessage =
           "You are able to run 1 concurrent agent at a time on your plan - upgrade to run more."
->>>>>>> origin/preview-deployment
       } else if (user.plan === "pro") {
         errorMessage = `You've reached your limit of ${user.concurrentAgentLimit} concurrent agents. Purchase additional agent slots to run more agents simultaneously.`
       } else {
@@ -527,15 +493,9 @@ app.post("/agents/start/:id", async (req, res) => {
           data: {
             currentRunning: runningAgents.length,
             limit: user.concurrentAgentLimit,
-<<<<<<< HEAD
-            plan: user.plan
-          }
-        }
-=======
             plan: user.plan,
           },
         },
->>>>>>> origin/preview-deployment
       })
 
       return res.status(429).json({
@@ -543,11 +503,7 @@ app.post("/agents/start/:id", async (req, res) => {
         error: "Concurrent agent limit reached",
         message: errorMessage,
         currentRunning: runningAgents.length,
-<<<<<<< HEAD
-        limit: user.concurrentAgentLimit
-=======
         limit: user.concurrentAgentLimit,
->>>>>>> origin/preview-deployment
       })
     }
 
