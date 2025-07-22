@@ -17,12 +17,30 @@ export default function DarkModeToggle({
   className?: string
 }) {
   const [theme, setTheme] = useState<"light" | "dark" | "system">("system")
+  const [actualTheme, setActualTheme] = useState<"light" | "dark">("light")
 
   useEffect(() => {
-    const theme = localStorage.getItem("theme")
-    if (theme) {
-      setTheme(theme as "light" | "dark" | "system")
+    const savedTheme = localStorage.getItem("theme")
+    if (savedTheme) {
+      setTheme(savedTheme as "light" | "dark" | "system")
     }
+    
+    // Update actual theme based on current state
+    const updateActualTheme = () => {
+      const isDark = document.documentElement.classList.contains("dark")
+      setActualTheme(isDark ? "dark" : "light")
+    }
+    
+    updateActualTheme()
+    
+    // Watch for changes to dark class
+    const observer = new MutationObserver(updateActualTheme)
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    })
+    
+    return () => observer.disconnect()
   }, [])
 
   const handleSetTheme = (theme: "light" | "dark" | "system") => {
@@ -52,11 +70,7 @@ export default function DarkModeToggle({
       <DropdownMenuTrigger asChild>
         {size === "icon" && (
           <Button variant="outline" size="icon" className={className}>
-            {theme === "light" ? (
-              <MoonIcon className="size-4" />
-            ) : (
-              <SunIcon className="size-4" />
-            )}
+            {actualTheme === "light" ? <SunIcon className="size-4" /> : <MoonIcon className="size-4" />}
           </Button>
         )}
       </DropdownMenuTrigger>
