@@ -1,3 +1,5 @@
+import { ImageSummary } from "../images/images-schema"
+
 export type Tweet = {
   id?: string
   text?: string
@@ -142,6 +144,7 @@ export type LinkedInPostData = {
   url?: string
   variations?: PostVariation[]
   originalVersion?: PostVariation
+  imageData?: Array<{ url: string; summary: ImageSummary }>
 }
 
 export type LinkedInActionData = LinkedInPostData

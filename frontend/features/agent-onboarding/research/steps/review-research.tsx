@@ -20,7 +20,6 @@ import { toast } from "@/utils/toast"
 import ReviewModal from "./review-modal"
 import { useRouter } from "next/navigation"
 import { getPlatformConfig } from "../../configuration/platform-config"
-import HoverArrow from "@/components/custom/hover-arrow"
 import { clearAgentResearchData } from "@/utils/local-storage"
 
 export default function ReviewResearch() {

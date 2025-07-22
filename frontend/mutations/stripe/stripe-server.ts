@@ -5,6 +5,9 @@ import { getPrivateEnv } from "@/utils/getPrivateEnv"
 import { headers } from "next/headers"
 import Stripe from "stripe"
 
+const STRIPE_SK = getPrivateEnv("STRIPE_SK")
+const stripe = STRIPE_SK ? new Stripe(STRIPE_SK) : null
+
 export const createSubscriptionCheckout = async (
   plan: keyof typeof PRICE_IDS,
   redirectBase: string = "/onboarding/checkout/success",
@@ -28,20 +31,10 @@ export const createSubscriptionCheckout = async (
       error: "User not found",
     })
   }
-  const STRIPE_SK = getPrivateEnv("STRIPE_SK")
-  if (!STRIPE_SK) {
-    return JSON.stringify({
-      data: null,
-      error: "STRIPE_SK is not set",
-    })
-  }
-
-  const stripe = new Stripe(STRIPE_SK)
-
   if (!stripe) {
     return JSON.stringify({
       data: null,
-      error: "Stripe is not set",
+      error: "Stripe is not configured",
     })
   }
 

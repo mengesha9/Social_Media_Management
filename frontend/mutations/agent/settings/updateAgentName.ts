@@ -4,7 +4,7 @@ import { db, agentsTable, eq } from "@squib/db"
 
 export default async function updateAgentName(name: string, agentId: string) {
   try {
-    const { data: user, error } = await getUserInfo()
+    const { data: user, error } = await getUserInfo({ withAgents: true })
     if (error || !user) {
       return { error: "Could not get user info" }
     }

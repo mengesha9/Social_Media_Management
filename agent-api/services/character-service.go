@@ -12,25 +12,27 @@ type CharacterService struct {
 	elizaService  *ElizaService
 	expressApiUrl string
 	expressSecret string
+	elizaUrl      string
+	elizaSecret   string
 }
 
-func NewCharacterService(elizaService *ElizaService, expressApiUrl string, expressSecret string) *CharacterService {
+func NewCharacterService(elizaService *ElizaService, expressApiUrl string, expressSecret string, elizaUrl string, elizaSecret string) *CharacterService {
 	return &CharacterService{
 		elizaService:  elizaService,
 		expressApiUrl: expressApiUrl,
 		expressSecret: expressSecret,
+		elizaUrl:      elizaUrl,
+		elizaSecret:   elizaSecret,
 	}
 }
 
-func (s *CharacterService) CreateCharacter(userId string, agentId string, formValues json.RawMessage) ([]byte, error) {
+func (s *CharacterService) CreateCharacter(onboardingId string) ([]byte, error) {
 	// later we will add rpc with the express-api, but for now we will just
 	// directly call the url http://host.docker.internal/character/create
 	// with the body { username: string, name: string, websites: string[], userId: string }
 
 	body, err := json.Marshal(map[string]interface{}{
-		"userId":     userId,
-		"agentId":    agentId,
-		"formValues": formValues,
+		"onboardingId": onboardingId,
 	})
 
 	if err != nil {
@@ -39,12 +41,12 @@ func (s *CharacterService) CreateCharacter(userId string, agentId string, formVa
 
 	fmt.Println("sending request to express-api")
 
-	req, err := http.NewRequest("POST", s.expressApiUrl+"/character/create", bytes.NewBuffer(body))
+	req, err := http.NewRequest("POST", s.elizaUrl+"/create-agent", bytes.NewBuffer(body))
 	if err != nil {
 		return nil, err
 	}
 
-	req.Header.Set("X-Express-Secret", s.expressSecret)
+	req.Header.Set("X-Sigma-Secret", s.elizaSecret)
 	req.Header.Set("Content-Type", "application/json")
 
 	client := &http.Client{}

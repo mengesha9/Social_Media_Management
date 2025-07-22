@@ -41,3 +41,5 @@ export * from "./schema/onboarding/onboarding-schema"
 export * from "./schema/errors/errors-schema"
 
 export * from "./schema/webhook-events/webhook-events-schema"
+
+export * from "./schema/support/support-schema"

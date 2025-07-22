@@ -16,11 +16,18 @@ export async function GET(req: NextRequest) {
   }
 
   try {
+    let redirectUrl = "http://localhost:3001"
+    if (process.env.NEXT_PUBLIC_APP_URL) {
+      redirectUrl = process.env.NEXT_PUBLIC_APP_URL
+    } else {
+      console.error("NEXT_PUBLIC_APP_URL is not set")
+    }
+
     // LEG 2: Exchange authorization code for an access token using fetch
     const tokenParams = new URLSearchParams({
       grant_type: "authorization_code",
       code: code,
-      redirect_uri: `http://localhost:3001/api/linkedin/callback`,
+      redirect_uri: `${redirectUrl}/api/linkedin/callback`,
       client_id: process.env.NEXT_PUBLIC_LINKEDIN_CLIENT_ID!,
       client_secret: process.env.LINKEDIN_CLIENT_SECRET!,
     })

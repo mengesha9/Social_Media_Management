@@ -1,0 +1,351 @@
+import logger from "@squib/logger"
+import { CharacterFile, CharacterFileData } from "./client"
+import {
+  db,
+  eq,
+  postFeedbackDisplayTable,
+  InferSelectModel,
+  charactersTable,
+  onboardingTable,
+  agentsTable,
+  imageUploadsTable,
+  isNotNull,
+  and,
+  ImageSummary,
+} from "@squib/db"
+import callLLM from "@squib/llm"
+import z from "zod"
+import { MemoryAdapter } from "../memory/MemoryAdapter"
+import { agentManager, ANTHROPIC_KEY } from "../index"
+import { randomUUID } from "crypto"
+
+export interface PostGenerationResult {
+  id: string
+  post: string
+  thought: string
+  topic: string
+  selectedAdjective: string
+  platform: "twitter" | "linkedin"
+  memoryId?: string
+  imageData?: Array<{ url: string; summary: ImageSummary; imageId: string }>
+}
+
+export class CreationPostGenerationService {
+  private memoryAdapter: MemoryAdapter
+
+  constructor() {
+    this.memoryAdapter = new MemoryAdapter()
+  }
+
+  /**
+   * Generate posts for a given character file and agent during creation
+   */
+  async generatePosts(
+    characterFile: CharacterFile,
+    agentId: string,
+    count: number = 12,
+    platform: "twitter" | "linkedin" = "twitter",
+    progressCallback?: (progress: number) => Promise<void>,
+  ): Promise<PostGenerationResult[]> {
+    try {
+      logger.info(`Generating ${count} ${platform} posts for agent ${agentId} during creation`)
+
+      const results: PostGenerationResult[] = []
+
+      // Get agent and character data
+      const agent = await db.query.agentsTable.findFirst({
+        where: eq(agentsTable.id, agentId),
+      })
+
+      if (!agent) {
+        throw new Error(`Agent ${agentId} not found`)
+      }
+
+      // Get onboarding data for user context
+      const onboarding = await db.query.onboardingTable.findFirst({
+        where: eq(onboardingTable.agentId, agentId),
+      })
+
+      // Generate posts one by one to ensure variety
+      for (let i = 0; i < count; i++) {
+        try {
+          // Update progress at the start of each post generation
+          if (progressCallback) {
+            const progress = i / count
+            await progressCallback(progress)
+          }
+
+          const result = await this.generateSinglePost(
+            characterFile,
+            agentId,
+            platform,
+            agent.characterId || undefined,
+            onboarding?.userId,
+          )
+          results.push(result)
+
+          // Update progress after successful generation
+          if (progressCallback) {
+            const progress = (i + 1) / count
+            await progressCallback(progress)
+          }
+
+          // Add a small delay between generations to avoid overwhelming the LLM
+          if (i < count - 1) {
+            await new Promise((resolve) => setTimeout(resolve, 1000))
+          }
+        } catch (error) {
+          logger.error(`Failed to generate post ${i + 1}:`, error)
+          // Continue generating other posts even if one fails
+        }
+      }
+
+      logger.info(`Successfully generated ${results.length} posts for agent ${agentId}`)
+      return results
+    } catch (error) {
+      logger.error("Failed to generate posts:", error)
+      throw error
+    }
+  }
+
+  /**
+   * Generate a single post
+   */
+  private async generateSinglePost(
+    characterFile: CharacterFile,
+    agentId: string,
+    platform: "twitter" | "linkedin",
+    characterId?: string,
+    userId?: string,
+  ): Promise<PostGenerationResult> {
+    // Select random topic and adjective
+    const selectedTopic =
+      characterFile.topics?.[Math.floor(Math.random() * characterFile.topics.length)] || "general"
+    const selectedAdjective =
+      characterFile.adjectives?.[Math.floor(Math.random() * characterFile.adjectives.length)] ||
+      "engaging"
+
+    // Get temporal learning service for memory context
+    const temporalService = agentManager.getTemporalLearningService()
+    const contextAwareMemoryService = temporalService.getContextAwareMemoryService()
+
+    // Build memory context
+    const memoryContext = {
+      platform,
+      actionType: "post" as const,
+      agentId,
+      characterId,
+      topic: selectedTopic,
+      adjective: selectedAdjective,
+    }
+
+    // Get categorized memories
+    const memoryResponse = await contextAwareMemoryService.getDefaultMemoryContext(memoryContext)
+
+    // Define post schema
+    const postSchema = z.object({
+      post: z.string(),
+      thought: z.string(),
+    })
+
+    // Set length constraints based on platform
+    const maxLength = platform === "twitter" ? 280 : 3000
+    const minLength = platform === "twitter" ? 60 : 150
+
+    // Build prompt
+    const prompt = this.buildPostGenerationPrompt(
+      characterFile,
+      selectedTopic,
+      selectedAdjective,
+      platform,
+      minLength,
+      maxLength,
+      memoryResponse.categorizedMemories,
+    )
+
+    // Generate post
+    const response = await callLLM<z.infer<typeof postSchema>>(prompt, {
+      apiKey: ANTHROPIC_KEY,
+      provider: "anthropic",
+      modelSize: "large",
+      maxTokens: 6000,
+      maxTimeout: 30000,
+      temperature: 0.8,
+      zodSchema: postSchema,
+    })
+
+    if (!response || !response.post || !response.thought) {
+      throw new Error("Invalid response from LLM")
+    }
+
+    // Create memory for the generated post
+    const memoryId = await this.createPostMemory(
+      agentId,
+      response.post,
+      response.thought,
+      selectedTopic,
+      selectedAdjective,
+      platform,
+      characterId,
+      userId,
+    )
+
+    return {
+      id: randomUUID(),
+      post: response.post.trim(),
+      thought: response.thought.trim(),
+      topic: selectedTopic,
+      selectedAdjective,
+      platform,
+      memoryId,
+    }
+  }
+
+  /**
+   * Build prompt for post generation
+   */
+  private buildPostGenerationPrompt(
+    characterFile: CharacterFile,
+    selectedTopic: string,
+    selectedAdjective: string,
+    platform: "twitter" | "linkedin",
+    minLength: number,
+    maxLength: number,
+    categorizedMemories: any,
+  ): string {
+    const bioText = Array.isArray(characterFile.bio)
+      ? characterFile.bio.join(" ")
+      : characterFile.bio
+    const loreText = characterFile.lore?.join(" ") || ""
+    const postExamples = characterFile.postExamples?.slice(0, 5).join("\n- ") || ""
+    const styleAll = characterFile.style?.all?.join(", ") || ""
+    const stylePost = characterFile.style?.post?.join(", ") || ""
+
+    // Build memory context sections
+    const contextSections: string[] = []
+
+    if (categorizedMemories.successfulExamples?.length > 0) {
+      const examples = categorizedMemories.successfulExamples
+        .slice(0, 3)
+        .map((m: any) => `- ${m.content.text || m.metadata?.postContent || ""}`)
+        .join("\n")
+      contextSections.push(`<successful_examples>\n${examples}\n</successful_examples>`)
+    }
+
+    if (categorizedMemories.constraints?.length > 0) {
+      const constraints = categorizedMemories.constraints
+        .slice(0, 5)
+        .map((m: any) => `- ${m.feedback?.reason || "Avoid this pattern"}`)
+        .join("\n")
+      contextSections.push(`<constraints>\n${constraints}\n</constraints>`)
+    }
+
+    return `You are an AI agent, creating a ${platform} post that reflects your unique voice and perspective.
+
+<character>
+<bio>${bioText}</bio>
+<lore>${loreText}</lore>
+<topics>${characterFile.topics?.join(", ") || selectedTopic}</topics>
+<adjectives>${characterFile.adjectives?.join(", ") || selectedAdjective}</adjectives>
+<style_guidelines>${styleAll} ${stylePost}</style_guidelines>
+</character>
+
+<post_examples>
+${postExamples}
+</post_examples>
+
+${contextSections.join("\n\n")}
+
+<task>
+Create a ${platform} post about "${selectedTopic}" with a ${selectedAdjective} tone/perspective.
+</task>
+
+<requirements>
+- Write in the character's authentic voice
+- Length: ${minLength}-${maxLength} characters
+- Be engaging and true to the character
+- ${platform === "linkedin" ? "Professional tone appropriate for LinkedIn" : "Casual and engaging for Twitter"}
+- First think about what you want to communicate, then write the post
+- DO NOT copy the example posts
+</requirements>
+
+Respond with your thought process and the final post.`
+  }
+
+  /**
+   * Create a memory for the generated post
+   */
+  private async createPostMemory(
+    agentId: string,
+    post: string,
+    thought: string,
+    topic: string,
+    adjective: string,
+    platform: "twitter" | "linkedin",
+    characterId?: string,
+    userId?: string,
+  ): Promise<string> {
+    try {
+      const memoryId = await this.memoryAdapter.createMemory({
+        agentId,
+        type: "interaction",
+        content: {
+          text: `Generated ${platform} post during creation: "${post}"`,
+        },
+        context: {
+          platform,
+          id: `${platform}_creation_post_${Date.now()}`,
+          type: "creation_post",
+          metadata: {
+            contextHierarchy: [
+              platform,
+              "creation_post",
+              `${platform}_creation_post_${Date.now()}`,
+            ],
+            actionType: "post",
+            postLength: post.length,
+            creationType: "user_feedback_flow",
+          },
+        },
+        platformId: platform,
+        userId,
+        importance: 1.0,
+        metadata: {
+          postContent: post,
+          thought,
+          selectedTopic: topic,
+          selectedAdjective: adjective,
+          platform,
+          characterId,
+          creationType: "user_feedback_flow",
+          status: "pending_feedback",
+          createdAt: new Date().toISOString(),
+        },
+      })
+
+      return memoryId
+    } catch (error) {
+      logger.error("Failed to create post memory:", error)
+      return ""
+    }
+  }
+
+  /**
+   * Get available images for autonomous image selection
+   */
+  async getAvailableImages(agentId: string): Promise<InferSelectModel<typeof imageUploadsTable>[]> {
+    try {
+      const images = await db.query.imageUploadsTable.findMany({
+        where: and(
+          eq(imageUploadsTable.agentId, agentId),
+          eq(imageUploadsTable.canUse, true),
+          isNotNull(imageUploadsTable.ai_summary),
+        ),
+      })
+      return images
+    } catch (error) {
+      logger.error("Failed to get available images:", error)
+      return []
+    }
+  }
+}

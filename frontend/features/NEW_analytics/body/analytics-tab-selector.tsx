@@ -140,7 +140,7 @@ const tabMap = {
 }
 
 const MobileTabSelector = () => {
-  const { agentData, activeTab, setActiveTab, errorData } = useAgentAnalytics()
+  const { agentData, activeTab, setActiveTab, errorData, user } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
   const barRef = useRef<HTMLDivElement>(null)
   const lastTop = useRef(0)
@@ -206,7 +206,9 @@ const MobileTabSelector = () => {
             <div
               className={`transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100"}`}
             >
-              <StartStopButton agent={agentData} />
+              <StartStopButton 
+                agent={agentData} 
+              />
             </div>
 
             <Button variant="outline" size="icon" className="transition-all duration-200">
@@ -228,7 +230,9 @@ const MobileTabSelector = () => {
               <StatusBadge status={status} />
             </div>
 
-            <StartStopButton agent={agentData} />
+            <StartStopButton 
+              agent={agentData} 
+            />
           </span>
           <DrawerDescription className="sr-only">
             Select a tab to navigate to different sections of the agent management panel

@@ -2,15 +2,16 @@
 
 import { UserInfo, UserInfoWithOnboarding } from "@/types/user"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useEffect, useState, createContext, useContext, useCallback } from "react"
+import { useEffect, useState, createContext, useContext, useCallback, useRef } from "react"
 import GenerationCheckClient from "@/features/agent-onboarding/curation/generation-check-client"
 import { fetchOnboardingPostsAndOrReplies } from "@/fetches/agent/getOnboardingPostsAndOrReplies"
-import { InferSelectModel, onboardingTable, postFeedbackDisplayTable } from "@squib/db"
 import {
-  feedbackPostSchema,
-  feedbackReplySchema,
-  fullFeedbackSchema,
-} from "@/schemas/onboarding/feedback-schemas"
+  InferSelectModel,
+  onboardingTable,
+  postFeedbackDisplayTable,
+  ProgressData,
+} from "@squib/db"
+import { feedbackPostSchema, fullFeedbackSchema } from "@/schemas/onboarding/feedback-schemas"
 import z from "zod"
 import { Button } from "@/components/ui/button"
 import {
@@ -26,6 +27,7 @@ import { Separator } from "@/components/ui/separator"
 import { Input } from "@/components/ui/input"
 import { Progress } from "@/components/ui/progress"
 import SquibIcon from "@/components/interface/squib-icon"
+import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 import Link from "next/link"
 import HoverArrow from "@/components/custom/hover-arrow"
 import SignoutButton from "@/components/custom/sign-out-button"
@@ -36,6 +38,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 import FeedbackDialogContent from "@/features/agent-onboarding/feedback/feedback-dialog-content"
 
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 interface CurationPageClientProps {
   user: UserInfo
   onboarding: InferSelectModel<typeof onboardingTable>
@@ -80,8 +83,7 @@ const FeedbackContext = createContext<{
 
 const stepMap = {
   posts: 0,
-  replies: 1,
-  review: 2,
+  review: 1,
 }
 
 function CurationFeedbackProvider({
@@ -108,30 +110,9 @@ function CurationFeedbackProvider({
   const step = params?.get("step")
 
   useEffect(() => {
-    const loadValuesFromLocalStorage = () => {
-      setDidValuesLoad(false)
-      const storedData = localStorage.getItem(`feedback-form-data-${onboarding.agentId}`)
-      if (storedData) {
-        try {
-          const parsedData = fullFeedbackSchema.safeParse(JSON.parse(storedData))
-          if (parsedData.success) {
-            setFullFeedbackState(parsedData.data)
-            setDidValuesLoad(true)
-          }
-        } catch (error) {
-          console.error(error)
-          localStorage.removeItem(`feedback-form-data-${onboarding.agentId}`)
-          loadFromDb()
-        }
-      } else {
-        loadFromDb()
-      }
-    }
-
     const loadFromDb = () => {
       setDidValuesLoad(false)
       const userPosts: z.infer<typeof feedbackPostSchema>[] = []
-      const userReplies: z.infer<typeof feedbackReplySchema>[] = []
       postFeedbackDisplay.forEach((post) => {
         if (post.type === "post") {
           userPosts.push({
@@ -144,52 +125,46 @@ function CurationFeedbackProvider({
             isRejected: null,
             feedback: null,
           })
-        } else {
-          userReplies.push({
-            id: post.id,
-            type: "reply",
-            post: post.post,
-            replyingTo: post.replyingTo!,
-            thought: post.thought,
-            selectedAdjective: post.selectedAdjective,
-            topic: post.topic,
-            isRejected: null,
-            feedback: null,
-          })
         }
       })
-      setFullFeedbackState([...userPosts, ...userReplies])
+      setFullFeedbackState(userPosts)
       setDidValuesLoad(true)
     }
 
-    loadValuesFromLocalStorage()
+    loadFromDb()
   }, [postFeedbackDisplay, onboarding.agentId])
 
   useEffect(() => {
-    if (step) {
-      const goToStep = stepMap[step as keyof typeof stepMap]
-
-      if (goToStep !== undefined) {
-        setFormStep(goToStep)
+    // Only set initial form step based on URL
+    if (formStep === null) {
+      if (step) {
+        const goToStep = stepMap[step as keyof typeof stepMap]
+        setFormStep(goToStep !== undefined ? goToStep : 0)
       } else {
-        if (formStep === null) {
-          setFormStep(0)
-        }
+        setFormStep(0)
       }
-    } else {
-      setFormStep(0)
     }
   }, [step, formStep])
 
-  const handleSetFormStep = (step: number) => {
+  const handleSetFormStep = useCallback(
+    (step: number) => {
+      // Only update if the step is actually changing
+      if (formStep === step) return
+
+      // Update local state immediately for instant UI feedback
       setFormStep(step)
+
       const stepName = Object.keys(stepMap).find(
         (key) => stepMap[key as keyof typeof stepMap] === step,
       )
       if (stepName) {
-        router.push(`/build-agent/${onboarding.agentId}/curation?step=${stepName}`)
+        // Update URL silently without triggering Next.js navigation
+        const newUrl = `/build-agent/${onboarding.agentId}/curation?step=${stepName}`
+        window.history.replaceState({ ...window.history.state }, "", newUrl)
       }
-  }
+    },
+    [formStep, onboarding.agentId],
+  )
 
   const handleItemStateChange = (
     approvalState: boolean | null,
@@ -202,12 +177,7 @@ function CurationFeedbackProvider({
       }
       return item
     })
-    // Use platform-specific local storage for curation feedback
-    try {
-      localStorage.setItem(`feedback-form-data-${onboarding.agentId}`, JSON.stringify(newState))
-    } catch (error) {
-      console.error("Error saving feedback data:", error)
-    }
+
     setFullFeedbackState(newState)
   }
 
@@ -268,31 +238,17 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
 
       setIsLoadingPosts(true)
       try {
-        if (onboarding?.platform === "linkedin") {
-          const posts = await fetchOnboardingPostsAndOrReplies("post", onboarding.agentId)
+        const posts = await fetchOnboardingPostsAndOrReplies("post", onboarding.agentId)
 
-          if (posts.error) {
-            console.error("[Curation] Error fetching posts:", posts.error)
-            setPostFeedbackDisplay([])
-            return
-          }
-
-          // For LinkedIn, the posts should already be in the correct format from the database
-          console.log(`[Curation] Loaded posts:`, posts.data)
-          setPostFeedbackDisplay(posts.data || [])
-        } else {
-          // Twitter's flow
-          const postsAndReplies = await fetchOnboardingPostsAndOrReplies("all", onboarding.agentId)
-          console.log(`[Curation] Loaded posts and replies:`, postsAndReplies)
-
-          if (postsAndReplies.error) {
-            console.error("[Curation] Error fetching posts and replies:", postsAndReplies.error)
-            setPostFeedbackDisplay([])
-            return
-          }
-
-          setPostFeedbackDisplay(postsAndReplies.data || [])
+        if (posts.error) {
+          console.error("[Curation] Error fetching posts:", posts.error)
+          setPostFeedbackDisplay([])
+          return
         }
+
+        // For LinkedIn, the posts should already be in the correct format from the database
+        console.log(`[Curation] Loaded posts:`, posts.data)
+        setPostFeedbackDisplay(posts.data || [])
       } catch (error) {
         console.error("Error loading posts and replies:", error)
         setPostFeedbackDisplay([])
@@ -332,10 +288,21 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
   // Show loading state while posts are being fetched
   if (isLoadingPosts || postFeedbackDisplay === null) {
     return (
-      <div className="flex h-screen items-center justify-center">
-        <div className="text-center">
-          <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-gray-900"></div>
-          <p className="text-muted-foreground">Loading your content...</p>
+      <div className="bg-accent-background flex min-h-screen items-center justify-center p-4">
+        <div className="flex flex-col items-center space-y-8">
+          <AnimatedLogoOutline className="h-32 w-32" strokeWidth="12px" />
+          <div className="space-y-2 text-center">
+            <h2 className="text-foreground text-xl font-semibold">Loading your content</h2>
+            <p className="text-muted-foreground text-sm">
+              We're preparing your{" "}
+              {onboarding?.platform === "linkedin" ? "posts" : "posts and replies"} for review
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="bg-primary h-2 w-2 animate-pulse rounded-full" />
+            <div className="bg-primary h-2 w-2 animate-pulse rounded-full delay-150" />
+            <div className="bg-primary h-2 w-2 animate-pulse rounded-full delay-300" />
+          </div>
         </div>
       </div>
     )
@@ -348,9 +315,8 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
         <div className="max-w-md text-center">
           <h2 className="mb-2 text-xl font-semibold">No content found</h2>
           <p className="text-muted-foreground mb-4">
-            We couldn't find any generated{" "}
-            {onboarding?.platform === "linkedin" ? "posts" : "posts or replies"} for your agent.
-            This might be because the generation process is still completing.
+            We couldn't find any generated posts for your agent. This might be because the
+            generation process is still completing.
           </p>
           <button
             onClick={() => loadPostsAndReplies(true)}
@@ -381,10 +347,20 @@ function CurationFeedbackUI() {
 
   if (!didValuesLoad) {
     return (
-      <div className="flex h-screen items-center justify-center">
-        <div className="text-center">
-          <div className="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-gray-900"></div>
-          <p className="text-muted-foreground">Loading your content...</p>
+      <div className="bg-accent-background flex min-h-screen items-center justify-center p-4">
+        <div className="flex flex-col items-center space-y-8">
+          <AnimatedLogoOutline className="h-32 w-32" strokeWidth="12px" />
+          <div className="space-y-2 text-center">
+            <h2 className="text-foreground text-xl font-semibold">Preparing your feedback form</h2>
+            <p className="text-muted-foreground text-sm">
+              Setting up your content review interface
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="bg-primary h-2 w-2 animate-pulse rounded-full" />
+            <div className="bg-primary h-2 w-2 animate-pulse rounded-full delay-150" />
+            <div className="bg-primary h-2 w-2 animate-pulse rounded-full delay-300" />
+          </div>
         </div>
       </div>
     )
@@ -411,13 +387,8 @@ function CurationFeedbackUI() {
 
         <CurationFeedbackMenu />
         <CurationFeedbackProgress />
-
-        <div className="flex gap-2">
-          <SignoutButton className="flex-grow" />
-          <DarkModeToggle />
-        </div>
       </div>
-      <div className="bg-background flex-grow rounded-lg border px-4 py-3 lg:px-6 lg:py-5">
+      <div className="bg-background mt-24 flex-grow rounded-lg border px-4 py-3 lg:mt-12 lg:px-6 lg:py-5">
         <CurationFeedbackContent />
       </div>
     </div>
@@ -427,42 +398,56 @@ function CurationFeedbackUI() {
 // Refinement Loading Screen Component
 function CurationRefinementLoader() {
   const { onboarding } = useFeedback()
-  const [generationProgress, setGenerationProgress] = useState(0.15)
+  const [refinementProgress, setRefinementProgress] = useState<ProgressData>([])
+  const [isCompleted, setIsCompleted] = useState(false)
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
-    let interval: NodeJS.Timeout
+    const checkRefinementProgress = async () => {
+      try {
+        const response = await fetch(`/api/refinement/status?agentId=${onboarding.agentId}`, {
+          method: "GET",
+        })
 
-    const incrementProgress = () => {
-      setGenerationProgress((currentProgress) => {
-        // Stop incrementing if we've reached 88% or higher
-        if (currentProgress >= 0.88) {
-          return currentProgress
+        if (!response.ok) {
+          console.error("Failed to fetch refinement progress", response.status)
+          // Wait longer if it fails
+          timeoutRef.current = setTimeout(checkRefinementProgress, 30000)
+          return
         }
 
-        // Random increment between 1-5%
-        const increment = (Math.random() * 4 + 1) / 100 // 1-5% as decimal
-        const newProgress = Math.min(currentProgress + increment, 0.88)
-        return newProgress
-      })
-    }
+        const data = await response.json()
 
-    // Set up interval with random timing between 1-10 seconds
-    const setRandomInterval = () => {
-      const randomDelay = Math.random() * 1000 + 6000 // 1-10 seconds in milliseconds
-      interval = setTimeout(() => {
-        incrementProgress()
-        setRandomInterval() // Schedule next increment
-      }, randomDelay)
-    }
+        if (data.data && Array.isArray(data.data)) {
+          setRefinementProgress(data.data)
 
-    setRandomInterval()
+          // Check if all steps are completed
+          const allCompleted = data.data.every((section: any) =>
+            section.data.every((item: any) => item.progress === 1),
+          )
 
-    return () => {
-      if (interval) {
-        clearTimeout(interval)
+          if (allCompleted || data.status !== "refining") {
+            window.location.reload()
+            return // Stop polling
+          }
+        }
+
+        // Continue polling every 10 seconds
+        timeoutRef.current = setTimeout(checkRefinementProgress, 10000)
+      } catch (error) {
+        console.error("Error fetching refinement progress:", error)
+        timeoutRef.current = setTimeout(checkRefinementProgress, 30000)
       }
     }
-  }, [])
+
+    checkRefinementProgress()
+
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current)
+      }
+    }
+  }, [onboarding.agentId])
 
   return (
     <div className="bg-accent-background flex min-h-screen gap-4 px-4 py-6 lg:gap-8 lg:px-8 lg:py-8">
@@ -488,33 +473,73 @@ function CurationRefinementLoader() {
           <section className="text-center">
             <h1 className="mb-2 text-2xl font-medium">We are currently refining your Persona</h1>
             <p className="text-muted-foreground mb-8 text-sm">
-              This should only take a couple minutes. Your new{" "}
-              {onboarding.platform === "linkedin" ? "posts" : "posts and replies"} are being
-              generated based on your feedback.
+              This should only take a couple minutes. Your new posts are being generated based on
+              your feedback.
             </p>
             <div className="mx-auto flex max-w-lg flex-col gap-2">
-              <RefinementItem
-                progress={1}
-                isRunning={false}
-                isDone={true}
-                text="Processing your feedback"
-              />
-              <RefinementItem
-                progress={generationProgress}
-                isRunning={true}
-                isDone={false}
-                text={
-                  onboarding.platform === "linkedin"
-                    ? "Generating new posts..."
-                    : "Generating new posts and replies..."
-                }
-              />
-              <RefinementItem
-                progress={0}
-                isRunning={false}
-                isDone={false}
-                text="Updating your Persona"
-              />
+              {refinementProgress.length > 0 ? (
+                refinementProgress.map((section) => {
+                  const sectionProgress =
+                    section.data.reduce((acc, item) => acc + item.progress, 0) / section.data.length
+                  const isRunning = section.data.some(
+                    (item) => item.progress > 0 && item.progress < 1,
+                  )
+                  const isDone = section.data.every((item) => item.progress === 1)
+
+                  return (
+                    <div key={section.name} className="flex flex-col gap-1">
+                      <RefinementItem
+                        progress={sectionProgress}
+                        isRunning={isRunning}
+                        isDone={isDone}
+                        text={section.label}
+                      />
+                      {/* Show sub-items if section is active */}
+                      {isRunning && (
+                        <div className="ml-8 flex flex-col gap-1">
+                          {section.data.map((item) => (
+                            <div
+                              key={item.name}
+                              className="text-muted-foreground flex items-center gap-2 text-xs"
+                            >
+                              {item.progress === 1 ? (
+                                <CheckCircle2Icon className="text-primary-foreground size-3" />
+                              ) : item.progress > 0 ? (
+                                <Loader2Icon className="size-3 animate-spin" />
+                              ) : (
+                                <div className="border-muted-foreground/30 size-3 rounded-full border" />
+                              )}
+                              <span>{item.label}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )
+                })
+              ) : (
+                // Fallback if no progress data yet
+                <>
+                  <RefinementItem
+                    progress={0.1}
+                    isRunning={true}
+                    isDone={false}
+                    text="Processing your feedback"
+                  />
+                  <RefinementItem
+                    progress={0}
+                    isRunning={false}
+                    isDone={false}
+                    text="Updating your Persona"
+                  />
+                  <RefinementItem
+                    progress={0}
+                    isRunning={false}
+                    isDone={false}
+                    text="Generating new content"
+                  />
+                </>
+              )}
             </div>
           </section>
         </div>
@@ -568,13 +593,10 @@ function CurationFeedbackMenu() {
   const { didValuesLoad, formStep, handleSetFormStep, isRefining, refinementCount, onboarding } =
     useFeedback()
 
-  // Don't show replies step for LinkedIn agents
-  const showRepliesStep = onboarding?.platform === "twitter"
-
   return (
     <nav className={`${isRefining ? "pointer-events-none opacity-50" : ""}`}>
       <ul
-        className={`flex flex-col gap-2 transition-opacity duration-100 ${didValuesLoad ? "" : "pointer-events-none opacity-50"}`}
+        className={`flex flex-col gap-2 ${didValuesLoad ? "" : "pointer-events-none opacity-50"}`}
       >
         <FormMenuItem
           isActive={isRefining ? false : formStep === 0}
@@ -583,23 +605,14 @@ function CurationFeedbackMenu() {
           description="Provide feedback on the posts generated by your character."
           icon={<MessageSquare className="size-5 lg:size-6" />}
         />
-        {showRepliesStep && (
-          <FormMenuItem
-            isActive={isRefining ? false : formStep === 1}
-            onClick={() => handleSetFormStep(1)}
-            label="Replies"
-            description="Provide feedback on the replies generated by your character."
-            icon={<MessagesSquare className="size-5 lg:size-6" />}
-          />
-        )}
         <FormMenuItem
-          isActive={isRefining ? false : formStep === (showRepliesStep ? 2 : 1)}
-          onClick={() => handleSetFormStep(showRepliesStep ? 2 : 1)}
+          isActive={isRefining ? false : formStep === 1}
+          onClick={() => handleSetFormStep(1)}
           label="Review"
           description="Review the feedback you have provided and apply it to your character."
           icon={<CheckCircle2Icon className="size-5 lg:size-6" />}
         />
-        {refinementCount > 0 && (
+        {refinementCount >= 3 && (
           <Dialog>
             <DialogTrigger asChild>
               <li
@@ -647,23 +660,19 @@ const FormMenuItem = ({
   return (
     <li
       onClick={isActive ? undefined : onClick}
-      className={`${isActive ? "bg-accent shadow-sm" : "hover:bg-accent cursor-pointer"} flex items-start gap-1.5 rounded-md border p-2 transition-colors duration-100 max-lg:px-3 lg:gap-2`}
+      className={`${isActive ? "bg-accent shadow-sm" : "hover:bg-accent cursor-pointer"} flex items-start gap-1.5 rounded-md border p-2 max-lg:px-3 lg:gap-2`}
     >
       <div
-        className={`${isActive ? "bg-muted text-primary" : "text-foreground/85"} rounded-md border p-2 transition-colors duration-100 max-lg:hidden`}
+        className={`${isActive ? "bg-muted text-primary" : "text-foreground/85"} rounded-md border p-2 max-lg:hidden`}
       >
         {icon}
       </div>
 
       <div className="flex flex-col">
-        <h4
-          className={`${isActive ? "text-foreground" : "text-foreground/85"} font-medium transition-colors duration-100`}
-        >
+        <h4 className={`${isActive ? "text-foreground" : "text-foreground/85"} font-medium`}>
           {label}
         </h4>
-        <p
-          className={`${isActive ? "text-muted-foreground" : "text-muted-foreground/85"} text-sm transition-colors duration-100`}
-        >
+        <p className={`${isActive ? "text-muted-foreground" : "text-muted-foreground/85"} text-sm`}>
           {description}
         </p>
       </div>
@@ -696,22 +705,18 @@ function CurationFeedbackProgress() {
 
 // Custom Content Component
 function CurationFeedbackContent() {
-  const { formStep, onboarding } = useFeedback()
-
-  // Don't show replies step for LinkedIn agents
-  const showRepliesStep = onboarding?.platform === "twitter"
+  const { formStep } = useFeedback()
 
   return (
     <>
       {formStep === 0 && <CurationFeedbackForm type="post" />}
-      {showRepliesStep && formStep === 1 && <CurationFeedbackForm type="reply" />}
-      {formStep === (showRepliesStep ? 2 : 1) && <CurationFeedbackReview />}
+      {formStep === 1 && <CurationFeedbackReview />}
     </>
   )
 }
 
 // Custom Form Component
-function CurationFeedbackForm({ type }: { type: "post" | "reply" }) {
+function CurationFeedbackForm({ type }: { type: "post" }) {
   const { handleSetFormStep, fullFeedbackState } = useFeedback()
 
   const data = fullFeedbackState.filter((item) => item.type === type)
@@ -720,21 +725,14 @@ function CurationFeedbackForm({ type }: { type: "post" | "reply" }) {
     <div className="flex flex-col gap-2">
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-col gap-2">
-          <h2 className="text-2xl font-medium">{type === "post" ? "Post" : "Reply"} feedback</h2>
+          <h2 className="text-2xl font-medium">Post feedback</h2>
           <p className="text-muted-foreground text-sm">
-            Please provide feedback for the
-            {type === "post" ? " posts " : " replies "}generated by your persona. The more specific
+            Please provide feedback for the posts generated by your persona. The more specific
             feedback you give the better your Persona will be.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {type === "reply" && (
-            <Button variant="outline" onClick={() => handleSetFormStep(0)}>
-              <ChevronLeftIcon className="size-4" />
-              Back
-            </Button>
-          )}
-          <Button onClick={() => handleSetFormStep(type === "post" ? 1 : 2)}>
+          <Button onClick={() => handleSetFormStep(1)}>
             Save & Continue
             <ChevronRightIcon className="size-4" />
           </Button>
@@ -750,11 +748,7 @@ function CurationFeedbackForm({ type }: { type: "post" | "reply" }) {
   )
 }
 
-const CurationFeedbackItem = ({
-  post,
-}: {
-  post: z.infer<typeof feedbackPostSchema> | z.infer<typeof feedbackReplySchema>
-}) => {
+const CurationFeedbackItem = ({ post }: { post: z.infer<typeof feedbackPostSchema> }) => {
   const { handleItemStateChange } = useFeedback()
   const [isRejecting, setIsRejecting] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -790,17 +784,6 @@ const CurationFeedbackItem = ({
     >
       <div className="mb-4 flex flex-col">
         <div className="flex flex-col gap-2">
-          {post.type === "reply" && (
-            <div className="bg-background text-muted-foreground flex flex-col gap-2 rounded-md border px-2 py-2 text-sm text-[15px] sm:px-3">
-              <div className="flex items-center gap-2">
-                <div className="bg-accent text-muted-foreground rounded-full p-1">
-                  <UserIcon className="h-4 w-4" />
-                </div>
-                <p className="text-[15px] font-medium">Other user</p>
-              </div>
-              <p className="whitespace-pre-wrap">{post.replyingTo?.replace(/\\n/g, "\n")}</p>
-            </div>
-          )}
           <div
             className={`bg-background flex flex-col gap-2 rounded-md border px-2 py-2 text-sm text-[15px] sm:px-3`}
           >
@@ -909,10 +892,6 @@ function CurationFeedbackReview() {
       return
     }
 
-    // Set refining state immediately to show loading screen
-    setIsRefining(true)
-    setIsRefiningLoading(false)
-
     const { error } = await startFeedbackRefinement(
       validateFullFeedbackState.data,
       onboarding.agentId!,
@@ -923,26 +902,8 @@ function CurationFeedbackReview() {
         description: "Failed to start feedback refinement",
         variant: "destructive",
       })
-      // Reset refining state on error
-      setIsRefining(false)
-    } else {
-      // Wait a moment for the backend to complete the generation and storage
-      setTimeout(() => {
-        console.log("[Curation] Refreshing posts after refinement...")
-        // Clear localStorage to ensure new posts are displayed
-        localStorage.removeItem(`feedback-form-data-${onboarding.agentId}`)
-        refreshPostsAndReplies()
-        setIsRefining(false)
-        toast({
-          title: "Success",
-          description:
-            onboarding.platform === "linkedin"
-              ? "Feedback refinement completed! New posts have been generated."
-              : "Feedback refinement completed! New posts and replies have been generated.",
-          variant: "success",
-        })
-      }, 15000) // Wait 15 seconds for the backend to finish completely
     }
+    setIsRefiningLoading(false)
   }
 
   const itemsAccepted = fullFeedbackState.filter((item) => item.isRejected === false)
@@ -959,10 +920,7 @@ function CurationFeedbackReview() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            onClick={() => handleSetFormStep(onboarding?.platform === "twitter" ? 1 : 0)}
-          >
+          <Button variant="outline" onClick={() => handleSetFormStep(0)}>
             <ChevronLeftIcon className="size-4" />
             Back
           </Button>
@@ -978,6 +936,20 @@ function CurationFeedbackReview() {
                   <p>You must reject a post or reply to refine the persona.</p>
                 </TooltipContent>
               </Tooltip>
+            ) : refinementCount >= 3 ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div>
+                    <Button disabled>Refine Persona</Button>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>
+                    You have reached the maximum number of refinements (3). Please complete the
+                    refinement process to finalize your persona.
+                  </p>
+                </TooltipContent>
+              </Tooltip>
             ) : (
               <Button onClick={handleBeginRefining} loading={isRefiningLoading}>
                 Refine Persona
@@ -991,13 +963,11 @@ function CurationFeedbackReview() {
                 </div>
               </TooltipTrigger>
               <TooltipContent>
-                <p>
-                  You must give feedback to all content before you can continue.
-                </p>
+                <p>You must give feedback to all content before you can continue.</p>
               </TooltipContent>
             </Tooltip>
           )}
-          {(refinementCount > 4 || (itemsPending.length === 0 && itemsRejected.length <= 4)) && (
+          {(refinementCount >= 3 || (itemsPending.length === 0 && itemsRejected.length === 0)) && (
             <Dialog>
               <DialogTrigger asChild>
                 <Button>Complete Refinement</Button>

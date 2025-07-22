@@ -59,16 +59,15 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
       monthlyPrice: "$250",
       description: "Perfect for getting started with AI automation",
       features: [
-        { text: "1 Platform", included: true, icon: Rocket },
+        { text: "Create up to 3 agents", included: true, icon: Users },
+        { text: "Run 1 agent at a time", included: true, icon: Rocket },
         { text: "Limited Actions", included: true, icon: Zap },
         { text: "5 Images/month", included: true, icon: Image },
         { text: "Digital Twin with RL", included: true, icon: Brain },
         { text: "Full Twin Customization", included: true, icon: Sparkles },
         { text: "Email Support", included: true, icon: HeadphonesIcon },
         { text: "AI Scheduling", included: false, icon: Calendar },
-        { text: "Action Customization", included: false, icon: Zap },
         { text: "Slack Connect", included: false, icon: Users },
-        { text: "Additional Agents", included: false, icon: Users },
       ],
     },
     {
@@ -80,7 +79,8 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
       badge: "Most Popular",
       description: "Complete automation solution for professionals",
       features: [
-        { text: "1 Platform", included: true, icon: Rocket },
+        { text: "Create up to 10 agents", included: true, icon: Users },
+        { text: "Run 1 agent (add more $350/ea)", included: true, icon: Rocket },
         { text: "Unlimited Actions", included: true, icon: Zap },
         { text: "Unlimited Images", included: true, icon: Image },
         { text: "Digital Twin with RL", included: true, icon: Brain },
@@ -88,7 +88,6 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
         { text: "AI Scheduling", included: true, icon: Calendar },
         { text: "Hands-off Mode", included: true, icon: Sparkles },
         { text: "Slack Connect", included: true, icon: Users },
-        { text: "Additional Agents ($350/ea)", included: true, icon: Users },
       ],
     },
     {

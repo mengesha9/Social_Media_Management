@@ -1,5 +1,5 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { RefinementProgressObject } from "@squib/db"
+import { ProgressData } from "@squib/db"
 import { NextResponse } from "next/server"
 
 export async function GET(request: Request) {
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       status: onboarding.generationStatus,
-      data: onboarding.generationStepData as RefinementProgressObject,
+      data: onboarding.generationStepData as ProgressData,
     })
   } catch (error) {
     console.error(error)

@@ -92,7 +92,7 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
       title: "References",
       description: "Provide some references and context for your Twitter persona.",
       fields: {
-        mainTwitterAccount: { show: true, label: "Main X Account" },
+        mainTwitterAccount: { show: true, label: "If you already have content, enter your X username and your agent will use your posts as content. ( Enter X handle without '@')" },
         otherTwitterAccounts: { show: true, label: "Other X Accounts" },
         linkedinUrl: { show: true },
         websites: { show: true },
@@ -115,7 +115,7 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         },
         background: {
           show: true,
-          label: "Breifly, what is your background?",
+          label: "Briefly, what is your background?",
           placeholder: "Describe your career journey, key experiences, and professional expertise",
           description: "Detailed overview of your professional experience and career highlights",
         },

@@ -705,26 +705,6 @@ export default function AgentTraining() {
                 </Button>
               </div>
               <div className="flex gap-2">
-                <Button
-                  onClick={() => handleMemorySearch("What do you remember about recent posts?")}
-                  variant="outline"
-                  size="sm"
-                  disabled={!isConnected || isLoading}
-                  className="flex-1"
-                >
-                  <BrainIcon className="mr-2 h-4 w-4" />
-                  Search Recent Posts
-                </Button>
-                <Button
-                  onClick={() => handleMemorySearch("What interactions have you had recently?")}
-                  variant="outline"
-                  size="sm"
-                  disabled={!isConnected || isLoading}
-                  className="flex-1"
-                >
-                  <UserIcon className="mr-2 h-4 w-4" />
-                  Search Interactions
-                </Button>
               </div>
             </div>
           </CardContent>
