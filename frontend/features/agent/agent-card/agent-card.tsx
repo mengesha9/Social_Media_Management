@@ -18,6 +18,7 @@ import { ChartBarIcon, EllipsisVerticalIcon, Loader2, TrashIcon, EditIcon, LinkI
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import StatusBadge from "./status-badge"
+import { DeleteAgentModal } from "./delete-agent-modal"
 import StartStopButton from "../start-stop-button"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import AgentCardSkeleton from "./agent-card-skeleton"
@@ -25,6 +26,7 @@ import LinkedInIcon from "@/components/interface/brand-icons/linkedin-icon"
 import RelinkCredentialsDialog from "./relink-credentials-dialog"
 import { AlertCircle } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
+import { useState } from "react"
 
 // Helper function to determine which onboarding step to resume from
 const getResumeStep = async (agent: AgentInfo<{ withCredentials: true; withIsDraft: true }>) => {
@@ -71,27 +73,34 @@ export default function AgentCard({
 }) {
   const { agentStatus, handleStartAgent, handleStopAgent } = useAgentStatus()
   const router = useRouter()
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   const status =
     agentStatus?.find((agentStatus) => agentStatus.id === agent.id)?.status || "starting"
 
   const handleDelete = async () => {
+    setIsDeleting(true)
     console.log("deleting agent:", agent.id)
-    const result = await deleteAgent(agent.id)
-    if (result.error) {
+    try {
+      const result = await deleteAgent(agent.id)
+      if (result.error) {
+        toast({
+          title: "Error deleting agent",
+          description: result.error,
+          variant: "destructive",
+        })
+        return
+      }
       toast({
-        title: "Error deleting agent",
-        description: result.error,
-        variant: "destructive",
+        title: "Agent deleted",
+        description: "Agent deleted successfully",
       })
-      return
+      setDeleteModalOpen(false)
+      window.location.reload()
+    } finally {
+      setIsDeleting(false)
     }
-    toast({
-      title: "Agent deleted",
-      description: "Agent deleted successfully",
-    })
-
-    window.location.reload()
   }
 
   const handleResumeBuild = async () => {
@@ -111,6 +120,7 @@ export default function AgentCard({
   }
 
   return (
+    <>
     <div
       className={`bg-background-elevated flex h-full flex-col rounded-md border p-3.5 xl:p-4 ${agent.isDraft ? "background-muted-less border-3 border-dashed grayscale-50" : ""}`}
     >
@@ -180,7 +190,10 @@ export default function AgentCard({
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
               <button
-                onClick={handleDelete}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setDeleteModalOpen(true)
+                }}
                 disabled={status === "starting"}
                 className="hover:!bg-destructive-background group text-destructive flex w-full cursor-pointer items-center justify-between gap-6 rounded px-1.5 py-1 text-sm font-medium transition-colors duration-75 disabled:pointer-events-none disabled:cursor-default disabled:opacity-50"
               >
@@ -221,6 +234,15 @@ export default function AgentCard({
         )}
       </div>
     </div>
+
+    <DeleteAgentModal
+      agentName={agent.name}
+      open={deleteModalOpen}
+      onOpenChange={setDeleteModalOpen}
+      onConfirm={handleDelete}
+      isDeleting={isDeleting}
+    />
+    </>
   )
 }
 
