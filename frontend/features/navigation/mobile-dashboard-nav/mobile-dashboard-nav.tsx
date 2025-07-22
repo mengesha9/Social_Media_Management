@@ -142,12 +142,6 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
         <BotIcon className="h-5 w-5 flex-shrink-0" />
         Agents
       </Link>
-      <Separator
-        className="animate-pop-up-in"
-        style={{
-          animationDelay: "0.225s",
-        }}
-      />
       <div
         onClick={() => setIsSettingsOpen(!isSettingsOpen)}
         className={`animate-pop-up-in ${isSettingsOpen || splitPath === "settings" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
