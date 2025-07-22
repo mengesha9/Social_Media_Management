@@ -40,6 +40,7 @@ export function DeleteAgentModal({
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
+          <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
           <AlertDialogAction
             onClick={(e) => {
               e.preventDefault()
@@ -60,7 +61,6 @@ export function DeleteAgentModal({
               </>
             )}
           </AlertDialogAction>
-          <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

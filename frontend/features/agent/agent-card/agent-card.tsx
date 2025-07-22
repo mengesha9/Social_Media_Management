@@ -97,7 +97,7 @@ export default function AgentCard({
         description: "Agent deleted successfully",
       })
       setDeleteModalOpen(false)
-      window.location.reload()
+      router.refresh()
     } finally {
       setIsDeleting(false)
     }
@@ -184,7 +184,6 @@ export default function AgentCard({
                     </button>
                   </RelinkCredentialsDialog>
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
               </>
             )}
             <DropdownMenuSeparator />
