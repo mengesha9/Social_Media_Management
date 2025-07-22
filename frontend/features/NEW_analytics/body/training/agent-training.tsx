@@ -599,14 +599,14 @@ export default function AgentTraining() {
   }
 
   return (
-    <div className="flex flex-col gap-6 p-6">
+    <div className="flex flex-col gap-6 p-4 md:p-6">
       {/* Main Content */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Left Side - Evolution Map */}
         <CharacterFileHistory />
         
         {/* Right Side - Chat Interface */}
-        <Card className="flex h-[700px] flex-col rounded-lg">
+        <Card className="flex h-[500px] md:h-[700px] flex-col rounded-lg">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BrainIcon className="h-5 w-5" />

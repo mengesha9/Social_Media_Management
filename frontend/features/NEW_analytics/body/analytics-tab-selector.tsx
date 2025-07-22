@@ -9,7 +9,7 @@ import {
   ListIcon,
   LogsIcon,
   SettingsIcon,
-  MenuIcon,
+  MoreVerticalIcon,
   BookOpenIcon,
 } from "lucide-react"
 import AgentSettings from "./settings/agent-settings"
@@ -27,7 +27,7 @@ import {
   DrawerDescription,
 } from "@/components/ui/drawer"
 import { Button } from "@/components/ui/button"
-import AnimatedHamburger from "@/components/custom/animated-hamburger"
+
 import StartStopButton from "@/features/agent/start-stop-button"
 import MobileStatusBadge from "@/features/agent/agent-card/mobile-status-badge"
 import StatusBadge from "@/features/agent/agent-card/status-badge"
@@ -212,7 +212,7 @@ const MobileTabSelector = () => {
             </div>
 
             <Button variant="outline" size="icon" className="transition-all duration-200">
-              <AnimatedHamburger isOpen={isDrawerOpen} className="size-4" />
+              <MoreVerticalIcon className={`size-4 transition-transform duration-200 ${isDrawerOpen ? 'rotate-90' : ''}`} />
             </Button>
           </div>
         </div>

@@ -19,7 +19,7 @@ export default function AgentTimelineFeed() {
   const isAgentRunning = currentAgentStatus?.status === "running"
 
   return (
-    <div className="flex flex-grow flex-col gap-4 pt-4 pb-[200vh]">
+    <div className="flex flex-grow flex-col gap-4 pt-4 pb-20 md:pb-[200vh]">
       <div className="max-lg:hidden">
         <ActionOverview />
       </div>
