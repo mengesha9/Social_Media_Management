@@ -172,51 +172,51 @@ const MobileTabSelector = () => {
 
   return (
     <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
-      <DrawerTrigger asChild>
-        <div
-          id="analytics-mobile-header"
-          ref={barRef}
-          className={`sticky top-0 left-0 z-50 flex items-center justify-between border-b py-2 transition-all duration-150 md:hidden ${
-            isExpanded
-              ? "bg-background -ml-2 w-[calc(100%+1rem)] px-4 shadow-sm"
-              : "bg-background-elevated w-full rounded-t-lg px-2 shadow-none"
-          }`}
-        >
-          <div className="flex items-center gap-1">
-            <div
-              className={`mr-1 transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100 delay-25"}`}
-            >
-              <MobileStatusBadge status={status} />
-            </div>
-            <span
-              className={`text-muted-foreground text-sm transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100 delay-50"}`}
-            >
-              {agentData?.name || "Agent"}
-            </span>
-            <ChevronRightIcon
-              className={`size-3 transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100 delay-75"}`}
-            />
-            <span
-              className={`text-foreground text-sm font-medium transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100 delay-100"}`}
-            >
-              {tabMap[activeTab as keyof typeof tabMap]}
-            </span>
+      <div
+        id="analytics-mobile-header"
+        ref={barRef}
+        className={`sticky top-0 left-0 z-50 flex items-center justify-between border-b py-2 transition-all duration-150 md:hidden ${
+          isExpanded
+            ? "bg-background -ml-2 w-[calc(100%+1rem)] px-4 shadow-sm"
+            : "bg-background-elevated w-full rounded-t-lg px-2 shadow-none"
+        }`}
+      >
+        <div className="flex items-center gap-1">
+          <div
+            className={`mr-1 transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100 delay-25"}`}
+          >
+            <MobileStatusBadge status={status} />
           </div>
-          <div className="flex items-center gap-2">
-            <div
-              className={`transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100"}`}
-            >
-              <StartStopButton 
-                agent={agentData} 
-              />
-            </div>
+          <span
+            className={`text-muted-foreground text-sm transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100 delay-50"}`}
+          >
+            {agentData?.name || "Agent"}
+          </span>
+          <ChevronRightIcon
+            className={`size-3 transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100 delay-75"}`}
+          />
+          <span
+            className={`text-foreground text-sm font-medium transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100 delay-100"}`}
+          >
+            {tabMap[activeTab as keyof typeof tabMap]}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <div
+            className={`transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100"}`}
+          >
+            <StartStopButton 
+              agent={agentData} 
+            />
+          </div>
 
+          <DrawerTrigger asChild>
             <Button variant="outline" size="icon" className="transition-all duration-200">
               <MoreVerticalIcon className={`size-4 transition-transform duration-200 ${isDrawerOpen ? 'rotate-90' : ''}`} />
             </Button>
-          </div>
+          </DrawerTrigger>
         </div>
-      </DrawerTrigger>
+      </div>
       <DrawerContent>
         <DrawerHeader>
           <span

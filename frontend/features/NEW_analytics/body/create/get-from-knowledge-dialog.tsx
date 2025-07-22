@@ -42,7 +42,7 @@ export default function GetFromKnowledgeDialog({
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" type="button" className="flex-shrink-0">
+        <Button variant="outline" type="button" className="w-full md:flex-shrink-0">
           Add from Knowledge <BookOpenIcon className="ml-2 size-4" />
         </Button>
       </DialogTrigger>

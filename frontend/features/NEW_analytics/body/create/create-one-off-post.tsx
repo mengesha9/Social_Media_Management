@@ -266,10 +266,10 @@ export default function CreateOneOffPost() {
   }
 
   return (
-    <div className="flex flex-col gap-4 px-4">
+    <div className="flex flex-col gap-4 px-2 md:px-4">
       <Accordion type="multiple" value={openValue} onValueChange={setOpenValue}>
         <AccordionItem value="create-post" className="rounded-lg border">
-          <AccordionTrigger className="group hover:bg-muted/50 rounded-t-lg px-4 hover:no-underline">
+          <AccordionTrigger className="group hover:bg-muted/50 rounded-t-lg px-2 md:px-4 hover:no-underline">
             <div className="flex w-full items-center justify-between">
               <div className="flex flex-col items-start">
                 <h2 className="text-lg font-semibold">Create a post</h2>
@@ -280,7 +280,7 @@ export default function CreateOneOffPost() {
               <ChevronDownIcon className="text-muted-foreground size-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </div>
           </AccordionTrigger>
-          <AccordionContent className="px-4 pb-4">
+          <AccordionContent className="px-2 pb-4 md:px-4">
             <Alert className="border-info bg-info/5 mb-6">
               <Info className="text-info size-4" />
               <AlertDescription className="text-sm">
@@ -290,19 +290,19 @@ export default function CreateOneOffPost() {
               </AlertDescription>
             </Alert>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-6">
+              <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-4 md:gap-6">
                 <FormField
                   control={form.control}
                   name="text"
                   render={({ field }) => (
-                    <FormItem>
+                    <FormItem className="w-full">
                       <FormLabel className="mt-2 flex items-center gap-2">
                         <Sparkles className="text-primary size-4" />
                         Post Instructions
                       </FormLabel>
-                      <FormControl>
+                      <FormControl className="w-full">
                         <TextareaWithLimit
-                          className="h-full"
+                          className="min-h-[120px] w-full resize-none"
                           maxLength={1000}
                           placeholder="Example: Share insights about the latest tech trends, or discuss your thoughts on productivity..."
                           {...field}
@@ -316,7 +316,7 @@ export default function CreateOneOffPost() {
                   control={form.control}
                   name="images"
                   render={({ field }) => (
-                    <FormItem className="grid grid-cols-3 gap-2">
+                    <FormItem className="flex flex-col gap-4 md:grid md:grid-cols-3 md:gap-2">
                       <div className="flex flex-col gap-2">
                         <FormLabel className="mb-2 text-sm font-medium">
                           Attachments (Optional)
@@ -324,67 +324,71 @@ export default function CreateOneOffPost() {
                         <FormControl className="flex-grow">
                           <div
                             {...getRootProps()}
-                            className={`flex flex-grow cursor-pointer items-center rounded-lg border-2 border-dashed p-6 text-center transition-colors ${
+                            className={`flex flex-grow cursor-pointer items-center rounded-lg border-2 border-dashed p-4 text-center transition-colors min-h-[120px] ${
                               isDragActive
                                 ? "border-primary bg-primary/5"
                                 : "border-muted-foreground/25 hover:border-primary/50"
                             }`}
                           >
                             <input {...getInputProps()} />
-                            <div className="flex flex-col items-center gap-2">
+                            <div className="flex flex-col items-center gap-2 w-full">
                               <ImagePlusIcon className="text-muted-foreground size-6" />
-                              <p className="text-muted-foreground text-sm">
+                              <p className="text-muted-foreground text-sm text-center">
                                 {isDragActive ? "Drop the images here" : "Add images to your post"}
                               </p>
-                              <p className="text-muted-foreground text-xs">
+                              <p className="text-muted-foreground text-xs text-center">
                                 Accepted formats: PNG, JPEG, GIF, WebP (max{" "}
                                 {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB)
                               </p>
                             </div>
                           </div>
                         </FormControl>
-                        <GetFromKnowledgeDialog
-                          selectedImages={field.value.map((image) => image.name)}
-                          addImage={(image) => {
-                            field.onChange([...field.value, image])
-                          }}
-                        />
+                        <div className="w-full">
+                          <GetFromKnowledgeDialog
+                            selectedImages={field.value.map((image) => image.name)}
+                            addImage={(image) => {
+                              field.onChange([...field.value, image])
+                            }}
+                          />
+                        </div>
                       </div>
-                      {[0, 1].map((slotIdx) => {
-                        if (field.value[slotIdx]) {
-                          const image = field.value[slotIdx]
-                          const fileName = image.name
-                          const fileSize = image.size
-                          const url =
-                            image instanceof File ? URL.createObjectURL(image) : image.signedUrl!
-                          return (
-                            <FilePreview
-                              key={`${fileName}_${slotIdx}`}
-                              name={fileName}
-                              filePath={url}
-                              fileSize={formatFileSize(fileSize)}
-                              onRemove={async () => {
-                                const updatedImages = field.value.filter((_, i) => i !== slotIdx)
-                                field.onChange(updatedImages)
-                              }}
-                            />
-                          )
-                        } else {
-                          // Render dashed outline placeholder
-                          return (
-                            <div
-                              key={`placeholder_${slotIdx}`}
-                              className="border-muted-foreground/25 flex min-h-[80px] min-w-[80px] flex-col items-center justify-center rounded-lg border border-dashed p-6 text-center opacity-60"
-                              aria-disabled="true"
-                            ></div>
-                          )
-                        }
-                      })}
+                      <div className="flex flex-col gap-2 md:contents">
+                        {[0, 1].map((slotIdx) => {
+                          if (field.value[slotIdx]) {
+                            const image = field.value[slotIdx]
+                            const fileName = image.name
+                            const fileSize = image.size
+                            const url =
+                              image instanceof File ? URL.createObjectURL(image) : image.signedUrl!
+                            return (
+                              <FilePreview
+                                key={`${fileName}_${slotIdx}`}
+                                name={fileName}
+                                filePath={url}
+                                fileSize={formatFileSize(fileSize)}
+                                onRemove={async () => {
+                                  const updatedImages = field.value.filter((_, i) => i !== slotIdx)
+                                  field.onChange(updatedImages)
+                                }}
+                              />
+                            )
+                          } else {
+                            // Render dashed outline placeholder
+                            return (
+                              <div
+                                key={`placeholder_${slotIdx}`}
+                                className="border-muted-foreground/25 flex min-h-[100px] w-full flex-col items-center justify-center rounded-lg border border-dashed p-4 text-center opacity-60 md:min-w-[80px]"
+                                aria-disabled="true"
+                              ></div>
+                            )
+                                                    }
+                        })}
+                      </div>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                <div className="flex justify-end gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
                   <Button
                     variant="ghost"
                     disabled={isSubmitting}

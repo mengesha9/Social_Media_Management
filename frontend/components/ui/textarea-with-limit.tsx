@@ -19,9 +19,9 @@ export default function TextareaWithLimit({
   }, [props.value])
 
   return (
-    <div className="relative">
+    <div className="relative w-full">
       <Textarea {...props} maxLength={maxLength} onChange={handleChange} />
-      <p className="text-muted-foreground absolute right-0 text-right text-sm">
+      <p className="text-muted-foreground absolute right-2 bottom-2 text-right text-sm bg-background/80 px-1 rounded">
         {length}/{maxLength}
       </p>
     </div>
