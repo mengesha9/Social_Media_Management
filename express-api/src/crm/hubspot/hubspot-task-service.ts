@@ -1,5 +1,6 @@
 import { ClaudeTaskRecommendation, FirefliesData } from "../prompts/basePrompt";
 import { db, notifiedTasksTable, eq, sql, lt } from "@squib/db";
+import logger from "@squib/logger";
 
 interface HubSpotTask {
   properties: {
@@ -49,7 +50,7 @@ class HubSpotTaskService {
   constructor() {
     this.apiKey = process.env.HUBSPOT_ACCESS_TOKEN || "";
     if (!this.apiKey) {
-      console.warn("HUBSPOT_ACCESS_TOKEN not found in environment variables");
+      logger.warn("HUBSPOT_ACCESS_TOKEN not found in environment variables");
     }
   }
 
@@ -86,7 +87,7 @@ class HubSpotTaskService {
           throw new Error(`NOT_FOUND`);
         }
 
-        console.error(
+        logger.error(
           `HubSpot API Error: ${response.status} ${response.statusText}`,
           errorText
         );
@@ -102,7 +103,7 @@ class HubSpotTaskService {
       if (error instanceof Error && error.message === "NOT_FOUND") {
         throw error;
       }
-      console.error("HubSpot API request failed:", error);
+      logger.error("HubSpot API request failed:", error);
       throw error;
     }
   }
@@ -191,7 +192,7 @@ class HubSpotTaskService {
         reminderTimestamp,
       };
     } catch (error) {
-      console.error("Failed to create HubSpot task:", error);
+      logger.error("Failed to create HubSpot task:", error);
       return null;
     }
   }
@@ -266,7 +267,7 @@ Task Details:
 
       return response.results || [];
     } catch (error) {
-      console.error("Failed to get tasks by reminder:", error);
+      logger.error("Failed to get tasks by reminder:", error);
       return [];
     }
   }
@@ -280,7 +281,7 @@ Task Details:
 
       return response.results?.map((assoc: any) => assoc.id) || [];
     } catch (error) {
-      console.error(`Failed to get contacts for task ${taskId}:`, error);
+      logger.error(`Failed to get contacts for task ${taskId}:`, error);
       return [];
     }
   }
@@ -296,7 +297,7 @@ Task Details:
 
       return true;
     } catch (error) {
-      console.error(`❌ Failed to mark task ${taskId} as completed:`, error);
+      logger.error(`❌ Failed to mark task ${taskId} as completed:`, error);
       return false;
     }
   }
@@ -310,7 +311,7 @@ Task Details:
     contactEmails: string[];
   } | null> {
     try {
-      console.log(`🔍 Fetching details for task ${taskId}...`);
+      logger.info(`🔍 Fetching details for task ${taskId}...`);
 
       // Get task details
       const task = await this.makeRequest(
@@ -333,7 +334,7 @@ Task Details:
             contactEmails.push(contactResponse.properties.email);
           }
         } catch (error) {
-          console.warn(`Failed to get email for contact ${contactId}:`, error);
+          logger.warn(`Failed to get email for contact ${contactId}:`, error);
         }
       }
 
@@ -346,7 +347,7 @@ Task Details:
         contactEmails,
       };
     } catch (error) {
-      console.error(`❌ Failed to get task details for ${taskId}:`, error);
+      logger.error(`❌ Failed to get task details for ${taskId}:`, error);
       return null;
     }
   }
@@ -355,10 +356,10 @@ Task Details:
   async deleteTask(taskId: string): Promise<boolean> {
     try {
       await this.makeRequest(`/crm/v3/objects/tasks/${taskId}`, "DELETE");
-      console.log(`✅ Deleted task ${taskId}`);
+      logger.info(`✅ Deleted task ${taskId}`);
       return true;
     } catch (error) {
-      console.error(`Failed to delete task ${taskId}:`, error);
+      logger.error(`Failed to delete task ${taskId}:`, error);
       return false;
     }
   }
@@ -377,7 +378,7 @@ Task Details:
 
       // Log the result
       if (!(insertResult && insertResult.length > 0)) {
-        console.log(
+        logger.info(
           `⚠️ Task ${taskId} was not inserted (may already exist in notified_tasks)`
         );
       }
@@ -393,14 +394,14 @@ Task Details:
 
       // Log cleanup only if records were actually deleted
       if (deleteResult && deleteResult.length > 0) {
-        console.log(
+        logger.info(
           `🗑️ Cleaned up ${deleteResult.length} old notification records`
         );
       }
 
       return true;
     } catch (error) {
-      console.error("❌ Failed to mark task as notified - Error details:", {
+      logger.error("❌ Failed to mark task as notified - Error details:", {
         error,
         taskId,
         errorMessage: error instanceof Error ? error.message : "Unknown error",
@@ -410,7 +411,7 @@ Task Details:
 
       // Check if it's a database connection error
       if (error instanceof Error && error.message.includes("relation")) {
-        console.error(
+        logger.error(
           "🚨 Database table 'notified_tasks' may not exist. Please run migrations."
         );
       }
@@ -432,7 +433,7 @@ Task Details:
 
       return hasBeenNotified;
     } catch (error) {
-      console.error(
+      logger.error(
         "❌ Failed to check if task has been notified - Error details:",
         {
           error,
@@ -446,7 +447,7 @@ Task Details:
 
       // Check if it's a database connection error
       if (error instanceof Error && error.message.includes("relation")) {
-        console.error(
+        logger.error(
           "🚨 Database table 'notified_tasks' may not exist. Please run migrations."
         );
       }
@@ -472,7 +473,7 @@ Task Details:
 
       return notYetNotified;
     } catch (error) {
-      console.error("Failed to get due tasks not yet notified:", error);
+      logger.error("Failed to get due tasks not yet notified:", error);
       return [];
     }
   }
@@ -519,7 +520,7 @@ Task Details:
                 contactEmails.push(contactResponse.properties.email);
               }
             } catch (error) {
-              console.warn(
+              logger.warn(
                 `Failed to get email for contact ${contactId}:`,
                 error
               );
@@ -552,12 +553,12 @@ Task Details:
 
           taskScheduleData.push(scheduleData);
         } catch (error) {
-          console.error(`Failed to process task ${task.id}:`, error);
+          logger.error(`Failed to process task ${task.id}:`, error);
         }
       }
       return taskScheduleData;
     } catch (error) {
-      console.error("Failed to get due tasks from HubSpot:", error);
+      logger.error("Failed to get due tasks from HubSpot:", error);
       return [];
     }
   }
@@ -584,7 +585,7 @@ Task Details:
 
       return hubspotTasks;
     } catch (error) {
-      console.error("Failed to get all due tasks:", error);
+      logger.error("Failed to get all due tasks:", error);
       return [];
     }
   }
@@ -601,7 +602,7 @@ Task Details:
 
       return overdueTasks;
     } catch (error) {
-      console.error("Failed to get overdue tasks:", error);
+      logger.error("Failed to get overdue tasks:", error);
       return [];
     }
   }
@@ -621,7 +622,7 @@ Task Details:
 
       return notYetNotified;
     } catch (error) {
-      console.error("Failed to get overdue tasks not yet notified:", error);
+      logger.error("Failed to get overdue tasks not yet notified:", error);
       return [];
     }
   }
@@ -647,7 +648,7 @@ Task Details:
       const taskDetails = await this.getTaskDetails(taskId);
 
       if (!taskDetails) {
-        console.error(`❌ Could not fetch task details for ${taskId}`);
+        logger.error(`❌ Could not fetch task details for ${taskId}`);
         return {
           success: false,
           error: "Task not found or inaccessible",
@@ -658,7 +659,7 @@ Task Details:
       const success = await this.markTaskCompleted(taskId);
 
       if (!success) {
-        console.error(
+        logger.error(
           `❌ Failed to mark task ${taskId} as completed in HubSpot`
         );
         return {
@@ -677,7 +678,7 @@ Task Details:
             completedBy
           );
         } catch (notificationError) {
-          console.warn(
+          logger.warn(
             `❌ Failed to send completion notification for task ${taskId}:`,
             notificationError
           );
@@ -690,7 +691,7 @@ Task Details:
         taskDetails,
       };
     } catch (error) {
-      console.error(`❌ Error handling task completion for ${taskId}:`, error);
+      logger.error(`❌ Error handling task completion for ${taskId}:`, error);
       return {
         success: false,
         error:

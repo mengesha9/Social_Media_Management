@@ -6,6 +6,7 @@ import {
 } from "../prompts/basePrompt"
 import { GeneralPrompt } from "../prompts/generalPrompt"
 import { DemoPrompt } from "../prompts/demoPrompt"
+import logger from "@squib/logger"
 
 class ClaudeService {
   private client: Anthropic
@@ -16,7 +17,7 @@ class ClaudeService {
     })
 
     if (!process.env.CRM_ANTHROPIC_KEY) {
-      console.warn("CRM_ANTHROPIC_KEY not found in environment variables")
+      logger.warn("CRM_ANTHROPIC_KEY not found in environment variables")
     }
   }
 
@@ -81,7 +82,7 @@ class ClaudeService {
 
       return analysis
     } catch (error) {
-      console.error("❌ Claude analysis failed:", error)
+      logger.error("❌ Claude analysis failed:", error)
       return null
     }
   }

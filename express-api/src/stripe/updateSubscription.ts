@@ -5,6 +5,7 @@ import { db, eq, usersTable } from "@squib/db"
 import { handleExcessAgents } from "./utils/handleExcessAgents"
 import { TEST_MODE_CONFIG, getTestPlanFromPrice } from "./utils/testModeConfig"
 import { getUserForWebhook } from "./utils/testUserHandler"
+import logger from "@squib/logger"
 
 const standardPriceId = process.env.NEXT_PUBLIC_STANDARD_PRICE_ID
 const proPriceId = process.env.NEXT_PUBLIC_PRO_PRICE_ID
@@ -18,21 +19,18 @@ if (!standardPriceId || !proPriceId) {
 
 // Yearly price IDs are optional during migration
 if (!standardYearlyPriceId || !proYearlyPriceId) {
-  console.warn("Yearly price IDs not set - yearly billing will not be available")
+  logger.warn("Yearly price IDs not set - yearly billing will not be available")
 }
 
 export default async function updateSubscription(req: Request, res: Response) {
-  console.log("Updating subscription")
   const { subscription } = req.body as { subscription: Stripe.Subscription }
   const priceId = subscription.items.data[0].price.id
-  console.log("Subscription price ID: ", priceId)
   
   let planType: "standard" | "pro" | "trial" | null = null
   let billingInterval: "monthly" | "yearly" = "monthly"
   
   // Check if we're in test mode first
   if (TEST_MODE_CONFIG.enableTestMode && priceId.startsWith("price_")) {
-    console.log("Test mode enabled - using default plan mapping")
     const testPlan = getTestPlanFromPrice(priceId)
     planType = testPlan.planType
     billingInterval = testPlan.billingInterval
@@ -59,18 +57,15 @@ export default async function updateSubscription(req: Request, res: Response) {
         billingInterval = "monthly"
         break
       default:
-        console.log("Invalid price ID: ", priceId)
         return res.status(400).send("Invalid price ID")
     }
   }
 
-  console.log(`Updating to ${planType} ${billingInterval} subscription`)
   const { data, error } = await updatePlanSubscription(subscription, planType, billingInterval)
   if (error || !data) {
-    console.log(`Error updating to ${planType} ${billingInterval} subscription: `, error)
+    logger.error(`Error updating to ${planType} ${billingInterval} subscription: `, error)
     return res.status(500).send({ error: error, data: null })
   }
-  console.log(`${planType} ${billingInterval} subscription updated`)
   return res.status(200).send({ data: data, error: null })
 }
 
@@ -84,7 +79,6 @@ const updatePlanSubscription = async (
 
   try {
     const supabase = createClient()
-    console.log("Updating user with stripe customer id: ", stripeCustomerId)
     const isTrialSubscription = subscription.status === "trialing"
 
     const updateData: any = {
@@ -118,24 +112,21 @@ const updatePlanSubscription = async (
       .returning({ id: usersTable.id, agentLimit: usersTable.agentLimit, plan: usersTable.plan })
 
     if (!updatedUser) {
-      console.log("Failed to update user, no user returned: ", updatedUser)
+      logger.error("Failed to update user, no user returned: ", updatedUser)
       return { data: null, error: "User not found" }
     }
 
     // Handle excess agents if plan was downgraded
     if (planType === "standard" && !isTrialSubscription) {
       const result = await handleExcessAgents(updatedUser.id, updatedUser.agentLimit)
-      if (result.stoppedCount > 0) {
-        console.log(`Stopped ${result.stoppedCount} excess agents for user ${updatedUser.id} after downgrade to ${planType}`)
-        // TODO: Send notification to user about stopped agents
-      }
+      // TODO: Send notification to user about stopped agents
     }
 
     // check their metadata first
     const { data, error } = await supabase.auth.admin.getUserById(updatedUser.id)
 
     if (!data.user || error) {
-      console.log("Failed to update user, no user returned or error")
+      logger.error("Failed to update user, no user returned or error")
       return { data: null, error: "User not found" }
     }
 
@@ -148,7 +139,7 @@ const updatePlanSubscription = async (
 
     return { data: true, error: null }
   } catch (error) {
-    console.error(error)
+    logger.error("Error in updateSubscription:", error)
     return { data: null, error: error }
   }
 }

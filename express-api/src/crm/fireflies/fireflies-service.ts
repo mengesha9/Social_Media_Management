@@ -1,4 +1,5 @@
 import { FirefliesData } from "../prompts/basePrompt";
+import logger from "@squib/logger";
 
 export interface FirefliesWebhookPayload {
   meetingId: string;
@@ -23,8 +24,6 @@ export class FirefliesGraphQLService {
   // participants, and summary information.
   async fetchMeetingData(meetingId: string): Promise<FirefliesData | null> {
     try {
-      console.log(`🔍 Fetching meeting data for ID: ${meetingId}`);
-
       const query = `
         query GetTranscript($transcriptId: String!) {
           transcript(id: $transcriptId) {
@@ -72,7 +71,7 @@ export class FirefliesGraphQLService {
       });
 
       if (!response.ok) {
-        console.error(
+        logger.error(
           `❌ Fireflies API request failed: ${response.status} ${response.statusText}`
         );
         return null;
@@ -81,12 +80,12 @@ export class FirefliesGraphQLService {
       const result = await response.json();
 
       if (result.errors) {
-        console.error("❌ Fireflies GraphQL errors:", result.errors);
+        logger.error("❌ Fireflies GraphQL errors:", result.errors);
         return null;
       }
 
       if (!result.data?.transcript) {
-        console.warn("⚠️ No transcript data found for meeting ID:", meetingId);
+        logger.warn("⚠️ No transcript data found for meeting ID:", meetingId);
         return null;
       }
 
@@ -127,7 +126,7 @@ export class FirefliesGraphQLService {
 
       return firefliesData;
     } catch (error) {
-      console.error("❌ Error fetching meeting data from Fireflies:", error);
+      logger.error("❌ Error fetching meeting data from Fireflies:", error);
       return null;
     }
   }
@@ -140,10 +139,6 @@ export class FirefliesGraphQLService {
 
     // Only process transcription completed events
     if (webhookPayload.eventType !== "Transcription completed") {
-      console.log(
-        "⏭️ Skipping non-transcription event:",
-        webhookPayload.eventType
-      );
       return null;
     }
 

@@ -8,6 +8,7 @@ import {
   desc,
   gt,
 } from "@squib/db";
+import logger from "@squib/logger";
 import HubSpotService from "../hubspot/hubspot-service";
 
 export interface CalWebhookPayload {
@@ -78,7 +79,7 @@ export class CalService {
 
       return result;
     } catch (error) {
-      console.error("❌ Error processing Cal.com webhook:", error);
+      logger.error("❌ Error processing Cal.com webhook:", error);
 
       // Update webhook log with error
       await db
@@ -144,7 +145,7 @@ export class CalService {
 
       hubspotContact = await this.hubspotService.createContact(contactData);
       hubspotContactId = hubspotContact.id;
-      console.log(`✅ Created HubSpot contact with ID: ${hubspotContactId}`);
+      logger.info(`✅ Created HubSpot contact with ID: ${hubspotContactId}`);
     } else {
       // Step 3: Update existing HubSpot contact
       hubspotContactId = hubspotContact.id;

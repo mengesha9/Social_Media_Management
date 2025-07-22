@@ -6,6 +6,7 @@ import {
 } from "@squib/db";
 import { eq, desc, sql } from "drizzle-orm";
 import HubSpotService from "../hubspot/hubspot-service";
+import logger from "@squib/logger";
 
 interface HubSpotContactFull {
   id: string;
@@ -138,7 +139,7 @@ export class CRMSyncService {
         duration,
       };
     } catch (error) {
-      console.error("CRM sync failed:", error);
+      logger.error("CRM sync failed:", error);
 
       await this.updateSyncLogStatus(syncLog.id, "failed", {
         error: error instanceof Error ? error.message : "Unknown error",
@@ -196,12 +197,12 @@ export class CRMSyncService {
 
           processed++;
         } catch (error) {
-          console.error(`Failed to sync company ${hubspotCompany.id}:`, error);
+          logger.error(`Failed to sync company ${hubspotCompany.id}:`, error);
           skipped++;
         }
       }
     } catch (error) {
-      console.error("Failed to fetch companies from HubSpot:", error);
+      logger.error("Failed to fetch companies from HubSpot:", error);
       throw error;
     }
 
@@ -251,12 +252,12 @@ export class CRMSyncService {
 
           processed++;
         } catch (error) {
-          console.error(`Failed to sync contact ${hubspotContact.id}:`, error);
+          logger.error(`Failed to sync contact ${hubspotContact.id}:`, error);
           skipped++;
         }
       }
     } catch (error) {
-      console.error("Failed to fetch contacts from HubSpot:", error);
+      logger.error("Failed to fetch contacts from HubSpot:", error);
       throw error;
     }
 
@@ -299,7 +300,7 @@ export class CRMSyncService {
 
       return companies;
     } catch (error) {
-      console.error("❌ Failed to fetch companies from HubSpot:", error);
+      logger.error("❌ Failed to fetch companies from HubSpot:", error);
       throw error;
     }
   }
@@ -340,7 +341,7 @@ export class CRMSyncService {
 
       return contacts;
     } catch (error) {
-      console.error("❌ Failed to fetch contacts from HubSpot:", error);
+      logger.error("❌ Failed to fetch contacts from HubSpot:", error);
       throw error;
     }
   }

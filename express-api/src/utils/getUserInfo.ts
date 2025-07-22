@@ -1,4 +1,5 @@
 import { agentsTable, db, eq, usersTable } from "@squib/db"
+import logger from "@squib/logger"
 
 export default async function getUserInfo(
   userId: string,
@@ -60,7 +61,7 @@ export default async function getUserInfo(
       error: null,
     }
   } catch (error) {
-    console.error("Error getting user info:", error)
+    logger.error("Error getting user info:", error)
     return {
       data: null,
       error: "Error getting user info",

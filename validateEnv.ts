@@ -1,13 +1,14 @@
 import * as dotenv from "dotenv"
 import * as fs from "fs"
 import * as path from "path"
+import logger from "@squib/logger"
 
 // Load .env file
 const envPath = path.resolve(process.cwd(), ".env")
 if (fs.existsSync(envPath)) {
   dotenv.config({ path: envPath })
 } else {
-  console.error(".env file not found in project root")
+  logger.error(".env file not found in project root")
   process.exit(1)
 }
 
@@ -58,11 +59,11 @@ for (const key of requiredEnvVars) {
 }
 
 if (missingVars.length > 0) {
-  console.error(
+  logger.error(
     "The following required environment variables are missing or not set in your .env file:\n" +
       missingVars.map((v) => `- ${v}`).join("\n"),
   )
   process.exit(1)
 }
 
-console.log(`All required environment variables are set for ${process.env.NODE_ENV} environment.`)
+logger.info(`All required environment variables are set for ${process.env.NODE_ENV} environment.`)

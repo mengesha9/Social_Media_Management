@@ -3,14 +3,13 @@ import { Request, Response } from "express"
 import Stripe from "stripe"
 import createClient from "../utils/createClient"
 import { trialEndingSchema, TrialEndingPayload } from "./schemas/webhook-schemas"
+import logger from "@squib/logger"
 
 export default async function handleTrialEnding(req: Request, res: Response) {
-  console.log("Trial ending notification received")
-  
   // Validate request body
   const parseResult = trialEndingSchema.safeParse(req.body)
   if (!parseResult.success) {
-    console.error("Invalid trial ending payload:", parseResult.error.errors)
+    logger.error("Invalid trial ending payload:", parseResult.error.errors)
     return res.status(400).send({ data: null, error: "Invalid payload" })
   }
   
@@ -28,13 +27,11 @@ export default async function handleTrialEnding(req: Request, res: Response) {
     })
 
     if (!user) {
-      console.log("User not found for trial ending notification")
       return res.status(404).send({ data: null, error: "User not found" })
     }
 
     // TODO: Send email notification to user about trial ending
     // This is where you would integrate with your email service
-    console.log(`Trial ending in 3 days for user ${user.id}`)
 
     // You could also update user metadata to track that notification was sent
     const supabase = createClient()
@@ -46,7 +43,7 @@ export default async function handleTrialEnding(req: Request, res: Response) {
 
     return res.status(200).send({ data: true, error: null })
   } catch (error) {
-    console.error("Error handling trial ending:", error)
+    logger.error("Error handling trial ending:", error)
     return res.status(500).send({ data: null, error: "Internal server error" })
   }
 }

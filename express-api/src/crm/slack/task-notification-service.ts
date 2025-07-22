@@ -1,3 +1,4 @@
+import logger from "@squib/logger";
 import { TaskScheduleData } from "../hubspot/hubspot-task-service";
 import HubSpotTaskService from "../hubspot/hubspot-task-service";
 import EmailGeneratorService, {
@@ -30,7 +31,7 @@ class TaskNotificationService {
     this.hubspotTaskService = new HubSpotTaskService();
 
     if (!this.webhookUrl && !this.fallbackWebhookUrl) {
-      console.warn("No Slack webhook URLs configured for task notifications");
+      logger.warn("No Slack webhook URLs configured for task notifications");
     }
   }
 
@@ -41,7 +42,7 @@ class TaskNotificationService {
     const webhookUrl = this.webhookUrl || this.fallbackWebhookUrl;
 
     if (!webhookUrl) {
-      console.error("No Slack webhook URL available for task notification");
+      logger.error("No Slack webhook URL available for task notification");
       return false;
     }
 
@@ -65,19 +66,19 @@ class TaskNotificationService {
         const errorText = await response
           .text()
           .catch(() => "Unable to read response");
-        console.error(
+        logger.error(
           `Slack webhook failed: ${response.status} ${response.statusText}`
         );
-        console.error(`Response body: ${errorText}`);
-        console.error(`Payload sent:`, JSON.stringify(payload, null, 2));
+        logger.error(`Response body: ${errorText}`);
+        logger.error(`Payload sent:`, JSON.stringify(payload, null, 2));
         return false;
       }
 
       const responseText = await response.text();
       return true;
     } catch (error) {
-      console.error("Failed to send task notification to Slack:", error);
-      console.error("Payload that failed:", JSON.stringify(payload, null, 2));
+      logger.error("Failed to send task notification to Slack:", error);
+      logger.error("Payload that failed:", JSON.stringify(payload, null, 2));
       return false;
     }
   }
@@ -106,7 +107,7 @@ class TaskNotificationService {
       });
 
       if (!emailResult.success || !emailResult.email) {
-        console.error(
+        logger.error(
           "Failed to generate email, falling back to basic notification"
         );
         return this.sendBasicTaskReminder(taskData);
@@ -114,7 +115,7 @@ class TaskNotificationService {
 
       return this.sendEmailTaskNotification(taskData, emailResult.email);
     } catch (error) {
-      console.error("Error in sendTaskReminder:", error);
+      logger.error("Error in sendTaskReminder:", error);
       return this.sendBasicTaskReminder(taskData);
     }
   }
@@ -369,7 +370,7 @@ class TaskNotificationService {
 
       return await this.sendSlackMessage(message);
     } catch (error) {
-      console.error("Failed to send task created notification:", error);
+      logger.error("Failed to send task created notification:", error);
       return false;
     }
   }
@@ -398,7 +399,7 @@ class TaskNotificationService {
 
       return await this.sendSlackMessage(message);
     } catch (error) {
-      console.error("Failed to send task completed notification:", error);
+      logger.error("Failed to send task completed notification:", error);
       return false;
     }
   }
@@ -426,7 +427,7 @@ class TaskNotificationService {
 
       return await this.sendSlackMessage(message);
     } catch (error) {
-      console.error("Failed to send task error notification:", error);
+      logger.error("Failed to send task error notification:", error);
       return false;
     }
   }
@@ -477,7 +478,7 @@ class TaskNotificationService {
 
       return await this.sendSlackMessage(slackMessage);
     } catch (error) {
-      console.error("Failed to send system notification:", error);
+      logger.error("Failed to send system notification:", error);
       return false;
     }
   }
@@ -572,7 +573,7 @@ class TaskNotificationService {
         };
       }
     } catch (error) {
-      console.error("❌ Slack task completion error:", error);
+      logger.error("❌ Slack task completion error:", error);
 
       return {
         success: false,

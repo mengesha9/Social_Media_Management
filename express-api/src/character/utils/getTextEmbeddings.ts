@@ -2,6 +2,7 @@ import { Together } from "together-ai"
 import CHARACTER_BUILD_CONFIG, {
   RefinementConfig,
 } from "../../data/CONFIG-character-build"
+import logger from "@squib/logger"
 
 const togetherKey = process.env.TOGETHER_API_KEY
 if (!togetherKey) {
@@ -37,7 +38,7 @@ export default async function getTextEmbeddings(
 
       for (let i = 0; i < uncachedTexts.length; i += batchSize) {
         const batch = uncachedTexts.slice(i, i + batchSize)
-        console.log(
+        logger.info(
           `📊 Fetching embeddings for batch ${Math.floor(i / batchSize) + 1}/${Math.ceil(uncachedTexts.length / batchSize)} (${batch.length} texts)`
         )
 
@@ -64,7 +65,7 @@ export default async function getTextEmbeddings(
         cachedEmbeddings.get(text) || embeddingCache.get(`embedding:${text}`)!
     )
   } catch (error) {
-    console.error("Failed to get embeddings:", error)
+    logger.error("Failed to get embeddings:", error)
     throw error
   }
 }

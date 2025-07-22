@@ -2,6 +2,7 @@ import { CursoredData, Rettiwt, Tweet } from "rettiwt-api"
 import { db, sql, tweetDumpTable } from "@squib/db"
 import { PROXY_LIST } from "../data/twitter-proxies"
 import { COOKIE_LIST } from "../data/twitter-cookies"
+import logger from "@squib/logger"
 
 export const crawlTimeline = async (
   userId: string,
@@ -28,15 +29,8 @@ export const crawlTimeline = async (
   const MAX_CONSECUTIVE_FAILURES = 3
   const REQUEST_TIMEOUT = 30000 // 30 seconds
 
-  console.log(
-    `[Loop] Going to get up to [${MAX_TWEETS}] tweets for user [${userId}]`
-  )
-
   while (true) {
     let timeline: CursoredData<Tweet>
-    console.log(
-      `[Loop] Starting fetch for user [${userId}] with [${tweets.length}] tweets stored`
-    )
 
     try {
       // Wrap the request with timeout logic
@@ -56,22 +50,15 @@ export const crawlTimeline = async (
 
       // Success - reset consecutive failure counter
       if (consecutiveFailures > 0) {
-        console.log(
-          `[Loop] Request succeeded after ${consecutiveFailures} previous failures for user [${userId}]`
-        )
         consecutiveFailures = 0
       }
     } catch (error) {
       consecutiveFailures++
-      console.error(
+      logger.error(
         `[Loop] Error ${consecutiveFailures}/${MAX_CONSECUTIVE_FAILURES} for user [${userId}]: ${error instanceof Error ? error.message : "Unknown error"}`
       )
-      console.error(
-        `[Loop] Failed with cookie index: ${randomCookieIndex} and proxy index: ${randomProxyIndex}`
-      )
-
       if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
-        console.error(
+        logger.error(
           `[BREAKING LOOP] Maximum consecutive failures (${MAX_CONSECUTIVE_FAILURES}) reached for user [${userId}]`
         )
         break
@@ -83,9 +70,7 @@ export const crawlTimeline = async (
       rettiwt.apiKey = COOKIE_LIST[randomCookieIndex]
       rettiwt.proxyUrl = new URL(PROXY_LIST[randomProxyIndex])
 
-      console.log(
-        `[Loop] Swapping to new cookie index: ${randomCookieIndex} and proxy index: ${randomProxyIndex} for retry attempt ${consecutiveFailures}`
-      )
+      // Swapping to new cookie and proxy for retry
 
       // Continue to next iteration for retry
       continue
@@ -112,17 +97,10 @@ export const crawlTimeline = async (
     rettiwt.proxyUrl = new URL(PROXY_LIST[randomProxyIndex])
   }
 
-  console.log(
-    `[Loop] Finished fetch for user [${userId}] with [${tweets.length}] tweets stored`
-  )
-
   // save new tweets to db in dump table
   try {
     const databaseTweets = formatTweetsForDB(tweets)
     // too lazy to add update logic rn, so we just ignore if it exists.
-    console.log(
-      `[Loop] Saving [${databaseTweets.length}] tweets to db for user [${userId}]`
-    )
     await db
       .insert(tweetDumpTable)
       .values(databaseTweets)
@@ -139,11 +117,8 @@ export const crawlTimeline = async (
           viewCount: sql`excluded.view_count`,
         },
       })
-    console.log(
-      `[Loop] Saved [${databaseTweets.length}] tweets to db for user [${userId}]`
-    )
   } catch (error) {
-    console.error(
+    logger.error(
       `[Loop] Error saving tweets to db for user [${userId}]`,
       error
     )
