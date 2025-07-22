@@ -16,7 +16,7 @@ import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { toast } from "@/utils/toast"
-import { actionsTable, InferSelectModel, TwitterPostData } from "@squib/db"
+import { actionsTable, InferSelectModel, TwitterPostData, TwitterReplyData, TwitterQuoteData } from "@squib/db"
 import { format } from "date-fns"
 import { BotIcon, CalendarIcon, SquarePenIcon, ZapIcon } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip"
@@ -38,7 +38,7 @@ export default function FeedItemFooter({
   const { agentStatus } = useAgentStatus()
 
   const status = agentStatus?.find((status) => status.id === action.agentId)?.status || "starting"
-  const actionData = action.data as TwitterPostData
+  const actionData = action.data as TwitterPostData | TwitterReplyData | TwitterQuoteData
 
   // Reset rejecting state when action status changes to rejected
   useEffect(() => {
@@ -193,9 +193,9 @@ export default function FeedItemFooter({
                           actionData.type === "post"
                             ? (actionData.content.text ?? "")
                             : actionData.type === "reply"
-                              ? (actionData.content.text ?? "")
+                              ? actionData.content
                               : actionData.type === "quote"
-                                ? (actionData.content.text ?? "")
+                                ? actionData.content
                                 : ""
                         }
                         actionId={action.id}
