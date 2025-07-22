@@ -294,13 +294,12 @@ export default function AgentKnowledge() {
           </span>
           <Tooltip>
             <TooltipTrigger>
-              <InfoIcon className="text-muted-foreground size-3.5" />
+              <InfoIcon className="text-muted-foreground size-4" />
             </TooltipTrigger>
             <TooltipContent>
-              <p className="max-w-xs text-xs">
-                Images must be between 400x400 and 8000x8000 pixels, and under 5MB in size.
-                Supported formats: PNG, JPEG, GIF, WebP.
-              </p>
+              Images must be between 400x400 and 8000x8000 pixels,<br />
+              and under 5MB in size.<br />
+              Supported formats: PNG, JPEG, GIF, WebP.
             </TooltipContent>
           </Tooltip>
         </div>
@@ -444,7 +443,8 @@ const ImageCard = ({ image, onDelete, onToggleCanUse }: ImageCardProps) => {
                 </div>
               </TooltipTrigger>
               <TooltipContent>
-                <p>This image has been analyzed by AI and can be understood by your agent.</p>
+                This image has been analyzed by AI<br />
+                and can be understood by your agent.
               </TooltipContent>
             </Tooltip>
             {isUsed && (
@@ -463,7 +463,8 @@ const ImageCard = ({ image, onDelete, onToggleCanUse }: ImageCardProps) => {
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>This image has been used in a post. Click to reset and allow reuse.</p>
+                  This image has been used in a post.<br />
+                  Click to reset and allow reuse.
                 </TooltipContent>
               </Tooltip>
             )}
@@ -477,7 +478,8 @@ const ImageCard = ({ image, onDelete, onToggleCanUse }: ImageCardProps) => {
               </div>
             </TooltipTrigger>
             <TooltipContent>
-              <p>This image is currently being analyzed and will be ready soon.</p>
+              This image is currently being analyzed<br />
+              and will be ready soon.
             </TooltipContent>
           </Tooltip>
         )}

@@ -48,11 +48,12 @@ export function DailyReportCard({ hoursWorked, reports = [], agentId, agentName 
         <Tooltip>
           <TooltipTrigger asChild>
             <button className="text-muted-foreground hover:text-foreground transition-colors">
-              <InfoIcon className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
+              <InfoIcon className="h-4 w-4" />
             </button>
           </TooltipTrigger>
-          <TooltipContent>
-            <p className="max-w-xs">Daily reports provide insights into your agent's performance and behavior patterns.</p>
+          <TooltipContent side="bottom" sideOffset={8}>
+            Daily reports provide insights into your<br />
+            agent's performance and behavior patterns.
           </TooltipContent>
         </Tooltip>
       </div>

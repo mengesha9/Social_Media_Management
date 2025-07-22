@@ -74,10 +74,10 @@ export function TimeTrackerCard({
         <Tooltip>
           <TooltipTrigger asChild>
             <button className="text-muted-foreground hover:text-foreground transition-colors">
-              <InfoIcon className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
+              <InfoIcon className="h-4 w-4" />
             </button>
           </TooltipTrigger>
-          <TooltipContent className="max-w-xs">
+          <TooltipContent side="bottom" sideOffset={8}>
             <div className="space-y-1">
               <p className="font-medium">Money Saved This Session</p>
               <p className="text-sm text-muted-foreground">

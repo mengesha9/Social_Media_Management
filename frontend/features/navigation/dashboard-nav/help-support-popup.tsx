@@ -8,7 +8,6 @@ import { Separator } from "@/components/ui/separator"
 import HoverArrow from "@/components/custom/hover-arrow"
 import { CheckCircle } from "lucide-react"
 import { createSupportMessage } from "@/mutations/user/support"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import {
   Select,
   SelectContent,
@@ -101,7 +100,7 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
             </div>
           )}
 
-          {/* Discord Section - Horizontal with Tooltip */}
+          {/* Discord Section - Horizontal without Tooltip */}
           <div className="bg-muted relative overflow-hidden rounded-lg p-4">
             <div className="relative z-10 flex flex-row items-center justify-between gap-4">
               <div className="flex min-w-0 flex-col gap-1.5">
@@ -112,22 +111,15 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
                   Join our community of power users
                 </p>
               </div>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Link
-                    href="https://discord.gg/9hWp7mzJ"
-                    target="_blank"
-                    className="group flex items-center"
-                  >
-                    <Button variant="primary" className="w-full">
-                      Join Discord
-                    </Button>
-                  </Link>
-                </TooltipTrigger>
-                <TooltipContent side="top" className="z-50">
-                  Join our Discord community for real-time support and networking!
-                </TooltipContent>
-              </Tooltip>
+              <Link
+                href="https://discord.gg/9hWp7mzJ"
+                target="_blank"
+                className="group flex items-center"
+              >
+                <Button variant="primary" className="w-full">
+                  Join Discord
+                </Button>
+              </Link>
             </div>
           </div>
         </div>

@@ -63,19 +63,18 @@ export function RecentActionsCard({ actions, agentId, agentStatus, isDraft }: Re
   }
 
   return (
-    <div className="bg-card rounded-lg border h-full flex flex-col">
+    <div className="bg-card rounded-lg border h-full flex flex-col relative">
       <div className="px-3 sm:px-4 pt-3 sm:pt-4 pb-2 flex items-center justify-between">
         <h3 className="font-semibold text-sm sm:text-base">Recent Actions</h3>
         <Tooltip>
           <TooltipTrigger asChild>
-            <button className="text-muted-foreground hover:text-foreground transition-colors">
-              <InfoIcon className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
+            <button className="absolute top-3 right-3 text-muted-foreground hover:text-foreground transition-colors">
+              <InfoIcon className="h-4 w-4" />
             </button>
           </TooltipTrigger>
-          <TooltipContent variant="outline" className="max-w-xs">
-            <p className="text-muted-foreground">
-              Recent agent activity. Click any action to view details in analytics.
-            </p>
+          <TooltipContent variant="outline" side="bottom" sideOffset={8}>
+            Recent agent activity.<br />
+            Click any action to view details in analytics.
           </TooltipContent>
         </Tooltip>
       </div>

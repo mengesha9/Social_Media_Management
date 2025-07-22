@@ -30,13 +30,12 @@ export function AgentProfileCard({
       <Tooltip>
         <TooltipTrigger asChild>
           <button className="absolute top-2 left-2 sm:top-3 sm:left-3 text-muted-foreground hover:text-foreground transition-colors">
-            <InfoIcon className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
+            <InfoIcon className="h-4 w-4" />
           </button>
         </TooltipTrigger>
-        <TooltipContent variant="outline" className="max-w-xs">
-          <p className="text-muted-foreground">
-            Agent overview and status. Navigate between multiple agents using the arrows.
-          </p>
+        <TooltipContent variant="outline" side="bottom" sideOffset={8}>
+          Agent overview and status.<br />
+          Navigate between multiple agents using the arrows.
         </TooltipContent>
       </Tooltip>
       

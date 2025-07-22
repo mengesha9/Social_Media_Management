@@ -627,7 +627,7 @@ export default function AgentTraining() {
                   </TooltipTrigger>
                   <TooltipContent 
                     side="top"
-                    className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
+                    className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm"
                   >
                     <div className="space-y-2">
                       <p>Chat with your digital twin to understand its personality and capabilities.</p>

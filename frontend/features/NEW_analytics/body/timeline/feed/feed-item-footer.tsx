@@ -214,7 +214,7 @@ export default function FeedItemFooter({
               </TooltipTrigger>
               <TooltipContent 
                 side="left"
-                className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
+                className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm"
               >
                 <div className="space-y-2">
                   <p>Your agent intelligently created this action card based on current relevance.</p>
