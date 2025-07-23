@@ -1610,10 +1610,10 @@ app.post("/creation/post-feedback", async (req, res) => {
     }
 
     // Check refinement count limit
-    if (onboarding.refinementCount >= 3) {
+    if (onboarding.refinementCount >= 2) {
       return res.status(400).json({
         success: false,
-        error: "Maximum refinement limit (3) reached for this agent",
+        error: "Maximum refinement limit (2) reached for this agent",
       })
     }
 

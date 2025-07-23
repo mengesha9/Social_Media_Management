@@ -612,7 +612,7 @@ function CurationFeedbackMenu() {
           description="Review the feedback you have provided and apply it to your character."
           icon={<CheckCircle2Icon className="size-5 lg:size-6" />}
         />
-        {refinementCount >= 3 && (
+        {refinementCount >= 2 && (
           <Dialog>
             <DialogTrigger asChild>
               <li
@@ -932,7 +932,7 @@ function CurationFeedbackReview() {
                   <p>You must reject a post or reply to refine the persona.</p>
                 </TooltipContent>
               </Tooltip>
-            ) : refinementCount >= 3 ? (
+            ) : refinementCount >= 2 ? (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <div>
@@ -941,7 +941,7 @@ function CurationFeedbackReview() {
                 </TooltipTrigger>
                 <TooltipContent>
                   <p>
-                    You have reached the maximum number of refinements (3). Please complete the
+                    You have reached the maximum number of refinements (2). Please complete the
                     refinement process to finalize your persona.
                   </p>
                 </TooltipContent>
@@ -963,7 +963,7 @@ function CurationFeedbackReview() {
               </TooltipContent>
             </Tooltip>
           )}
-          {(refinementCount >= 3 || (itemsPending.length === 0 && itemsRejected.length === 0)) && (
+          {(refinementCount >= 2 || (itemsPending.length === 0 && itemsRejected.length === 0)) && (
             <Dialog>
               <DialogTrigger asChild>
                 <Button>Complete Refinement</Button>
