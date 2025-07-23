@@ -111,11 +111,6 @@ export class CharacterFeedbackService {
             progress: 0,
           },
           {
-            label: "Creating new replies",
-            name: "creatingReplies",
-            progress: 0,
-          },
-          {
             label: "Finalizing content",
             name: "finalizingContent",
             progress: 0,

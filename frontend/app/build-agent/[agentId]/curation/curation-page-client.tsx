@@ -870,14 +870,7 @@ const CurationFeedbackItem = ({ post }: { post: z.infer<typeof feedbackPostSchem
 // Custom Review Component
 function CurationFeedbackReview() {
   const [isRefiningLoading, setIsRefiningLoading] = useState(false)
-  const {
-    fullFeedbackState,
-    setIsRefining,
-    handleSetFormStep,
-    refinementCount,
-    refreshPostsAndReplies,
-    onboarding,
-  } = useFeedback()
+  const { fullFeedbackState, handleSetFormStep, refinementCount, onboarding } = useFeedback()
 
   const handleBeginRefining = async () => {
     setIsRefiningLoading(true)
@@ -896,14 +889,17 @@ function CurationFeedbackReview() {
       validateFullFeedbackState.data,
       onboarding.agentId!,
     )
+
     if (error) {
       toast({
         title: "Error",
         description: "Failed to start feedback refinement",
         variant: "destructive",
       })
+      setIsRefiningLoading(false)
+      return
     }
-    setIsRefiningLoading(false)
+    window.location.reload()
   }
 
   const itemsAccepted = fullFeedbackState.filter((item) => item.isRejected === false)

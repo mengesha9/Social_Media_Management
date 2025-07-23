@@ -25,7 +25,7 @@ import generateSystem from "./generateProperties/system"
 import removeRedundancy from "./validation/removeRedundancy"
 import ensureCharacterFile from "./validation/ensureCharacterFile"
 import { CharacterRefinement } from "./refinement"
-import { filterScrapedTweets, FilteredScrapeResult } from "./tweet-filter"
+import { filterScrapedTweets } from "./tweet-filter"
 import { CreationPostGenerationService } from "./CreationPostGenerationService"
 
 export type CharacterFile = {
@@ -348,9 +348,6 @@ export class CreationClient {
 
       // Update progress - starting character generation
       await this.updateProgress("generateCharacter", "generateCharacter", 0.1)
-
-      // Generate character file properties one by one with simulated progress
-      const generationStartTime = Date.now()
 
       // Start progress simulation
       const progressSimulation = this.simulateCharacterGenerationProgress()
@@ -704,35 +701,6 @@ export class CreationClient {
       logger.error(`[CreationClient] Failed to regenerate ${property}:`, error)
     }
   }
-
-  // Helper function to save character to database
-  private async saveCharacterToDatabase(
-    characterId: string,
-    characterFile: CharacterFile,
-  ): Promise<void> {
-    try {
-      await db
-        .update(charactersTable)
-        .set({
-          system: characterFile.system,
-          bio: characterFile.bio,
-          lore: characterFile.lore,
-          knowledge: characterFile.knowledge,
-          messageExamples: characterFile.messageExamples,
-          postExamples: characterFile.postExamples,
-          topics: characterFile.topics,
-          style: characterFile.style,
-          adjectives: characterFile.adjectives,
-        })
-        .where(eq(charactersTable.id, characterId))
-
-      logger.info(`[CreationClient] Saved character ${characterId} to database`)
-    } catch (error) {
-      logger.error(`[CreationClient] Failed to save character to database:`, error)
-      throw error
-    }
-  }
-
   // Generate initial posts for user feedback
   private async generateInitialPosts(characterFile: CharacterFile): Promise<void> {
     try {

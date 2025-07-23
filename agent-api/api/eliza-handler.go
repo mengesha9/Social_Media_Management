@@ -558,23 +558,6 @@ func (h *ElizaHandler) ProcessOnboardingFeedback(w http.ResponseWriter, r *http.
 		return
 	}
 
-	// Check if this is a creation feedback request by looking for feedbackData field
-	var requestData map[string]interface{}
-	if err := json.Unmarshal(body, &requestData); err == nil {
-		if _, hasFeedbackData := requestData["feedbackData"]; hasFeedbackData {
-			// This is a creation feedback request, route to the new endpoint
-			response, err := h.elizaService.ProcessCreationFeedback(body)
-			if err != nil {
-				fmt.Println("Failed to process creation feedback: ", err)
-				http.Error(w, "Failed to process creation feedback", http.StatusInternalServerError)
-				return
-			}
-			w.Header().Set("Content-Type", "application/json")
-			w.Write(response)
-			return
-		}
-	}
-
 	// Otherwise, use the original onboarding feedback endpoint
 	response, err := h.elizaService.ProcessOnboardingFeedback(body)
 	if err != nil {
