@@ -17,10 +17,10 @@ export default function AgentsSearch({
   onStatusFilterChange 
 }: AgentsSearchProps) {
   return (
-    <div className="flex items-center gap-2">
+    <>
       <StandardInput
         placeholder="Search agents"
-        className="w-full md:w-64"
+        className="w-full sm:flex-1 sm:max-w-md"
         leftIconElement={MagnifyingGlassIcon}
         value={searchValue}
         onChange={(e) => onSearchChange(e.target.value)}
@@ -29,6 +29,6 @@ export default function AgentsSearch({
         selectedStatuses={selectedStatuses}
         onStatusChange={onStatusFilterChange}
       />
-    </div>
+    </>
   )
 }
