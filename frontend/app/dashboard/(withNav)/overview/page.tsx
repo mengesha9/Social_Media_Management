@@ -12,39 +12,36 @@ import { OnboardingChecklist } from "@/features/overview/components/onboarding-c
 async function OverviewContent() {
   const { data, error } = await getUserInfo({ withAgents: true, withCredentials: true })
   
-  // Sample stepper data - replace with actual user progress data
   const stepperSteps = [
     {
       id: 1,
       title: "Choose shop system",
       description: "What is the system of your store",
-      completed: true
+      completed: true,
+      route: "/setup/shop-system"
     },
     {
       id: 2,
       title: "Provide industry",
       description: "What is your industry of store",
-      completed: true
+      completed: true,
+      route: "/setup/industry"
     },
     {
       id: 3,
       title: "Provide domain",
       description: "Provide your primary domain",
-      completed: true
+      completed: true,
+      route: "/setup/domain"
     },
     {
       id: 4,
       title: "Connect Google Accounts",
       description: "Google Ads, Google Analytics, Google Tag Manager, and Google Search Analytics",
       completed: false,
-      current: true
+      current: true,
+      route: "/setup/google-accounts"
     },
-    {
-      id: 5,
-      title: "Add product URL",
-      description: "Dummy text of the printing",
-      completed: false
-    }
   ]
   
   if (error || !data) {
