@@ -2,6 +2,10 @@ import * as Sentry from "@sentry/nextjs"
 
 export async function register() {
   if (process.env.NODE_ENV === "development") {
+    // In development, still load client instrumentation for PostHog
+    if (process.env.NEXT_RUNTIME === "browser") {
+      await import("./instrumentation-client")
+    }
     return
   }
 
@@ -11,6 +15,10 @@ export async function register() {
 
   if (process.env.NEXT_RUNTIME === "edge") {
     await import("./sentry.edge.config")
+  }
+
+  if (process.env.NEXT_RUNTIME === "browser") {
+    await import("./instrumentation-client")
   }
 }
 

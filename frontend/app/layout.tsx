@@ -7,6 +7,7 @@ import localFont from "next/font/local"
 import AdminBoundary from "@/features/admin/admin-boundary"
 import SentryUserWrapper from "@/components/providers/sentry-user-wrapper"
 import GlobalHeader from "@/features/navigation/global-header/global-header"
+import PostHogProvider from "@/components/providers/posthog-provider"
 // import FlowgladProvider from "@/providers/flowglad-provider"
 
 export const metadata: Metadata = {
@@ -166,9 +167,11 @@ export default async function RootLayout({
           />
         </div>
         <SentryUserWrapper>
-          <GlobalHeader />
-          {children}
-        <AdminBoundary />
+          <PostHogProvider>
+            <GlobalHeader />
+            {children}
+            <AdminBoundary />
+          </PostHogProvider>
         </SentryUserWrapper>
         {/* </FlowgladProvider> */}
       </body>

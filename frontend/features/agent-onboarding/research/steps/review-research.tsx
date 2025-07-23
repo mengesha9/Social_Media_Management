@@ -21,6 +21,7 @@ import ReviewModal from "./review-modal"
 import { useRouter } from "next/navigation"
 import { getPlatformConfig } from "../../configuration/platform-config"
 import { clearAgentResearchData } from "@/utils/local-storage"
+import { trackOnboardingStep } from "@/lib/posthog-product-events"
 
 export default function ReviewResearch() {
   const [isTrainingLoading, setIsTrainingLoading] = useState(false)
@@ -47,6 +48,8 @@ export default function ReviewResearch() {
       // Clear research data for this platform/agent when training starts successfully
       clearResearchData()
       clearAgentResearchData(agentId)
+      // Track research step completion
+      trackOnboardingStep('research', 'completed', agentId)
       router.push(`/build-agent/${agentId}/curation`)
     } catch (error) {
       toast({
