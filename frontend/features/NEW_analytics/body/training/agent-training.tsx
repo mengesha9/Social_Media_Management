@@ -680,7 +680,7 @@ export default function AgentTraining() {
 
             {/* Input - Fixed height area */}
             <div className="mt-4 space-y-2 flex-shrink-0">
-              <div className="flex gap-2">
+              <div className="flex gap-2 items-end">
                 <Textarea
                   placeholder={isConnected ? "Type your message here..." : "Connecting to agent..."}
                   value={message}
@@ -691,15 +691,15 @@ export default function AgentTraining() {
                       handleSendMessage()
                     }
                   }}
-                  className="min-h-[60px] max-h-[120px] flex-1 rounded-lg resize-none"
+                  className="min-h-[40px] max-h-[100px] flex-1 rounded-lg resize-none"
                   disabled={!isConnected}
-                  rows={2}
+                  rows={1}
                 />
                 <Button
                   onClick={handleSendMessage}
                   disabled={!message.trim() || isLoading || !isConnected}
-                  size="icon"
-                  className="h-[60px] w-[60px] rounded-lg flex-shrink-0"
+                  size="sm"
+                  className="h-[40px] w-[40px] rounded-full flex-shrink-0 p-0"
                 >
                   <SendIcon className="h-4 w-4" />
                 </Button>
