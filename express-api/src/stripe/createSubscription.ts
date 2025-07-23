@@ -5,6 +5,7 @@ import createClient from "../utils/createClient"
 import { sendWelcomeEmail } from "./utils/sendSubscriptionEmails"
 import { TEST_MODE_CONFIG, getTestPlanFromPrice } from "./utils/testModeConfig"
 import { getUserForWebhook } from "./utils/testUserHandler"
+import logger from "@squib/logger"
 
 const standardPriceId = process.env.NEXT_PUBLIC_STANDARD_PRICE_ID
 const proPriceId = process.env.NEXT_PUBLIC_PRO_PRICE_ID
@@ -19,14 +20,24 @@ if (!standardPriceId || !proPriceId) {
 
 // Yearly price IDs are optional during migration
 if (!standardYearlyPriceId || !proYearlyPriceId) {
-  console.warn("Yearly price IDs not set - yearly billing will not be available")
+  logger.warn("Yearly price IDs not set - yearly billing will not be available")
 }
 
 export default async function createSubscription(req: Request, res: Response) {
-  console.log("Creating subscription! ")
   const { subscription } = req.body as { subscription: Stripe.Subscription }
   const priceId = subscription.items.data[0].price.id
-  console.log("Subscription price ID: ", priceId)
+  
+  // Check if this is an additional agent purchase
+  if (priceId === additionalAgentPriceId) {
+          logger.info("Creating additional agent subscription")
+    const { data, error } = await createAdditionalAgentSubscription(subscription)
+    if (error || !data) {
+              logger.error("Error creating additional agent subscription: ", error)
+      return res.status(500).send({ error: error, data: null })
+    }
+          logger.info("Additional agent subscription created")
+    return res.status(200).send({ data: data, error: null })
+  }
   
   // Check if this is an additional agent purchase
   if (priceId === additionalAgentPriceId) {
@@ -45,7 +56,6 @@ export default async function createSubscription(req: Request, res: Response) {
   
   // Check if we're in test mode first
   if (TEST_MODE_CONFIG.enableTestMode && priceId.startsWith("price_")) {
-    console.log("Test mode enabled - using default plan mapping")
     const testPlan = getTestPlanFromPrice(priceId)
     planType = testPlan.planType
     billingInterval = testPlan.billingInterval
@@ -72,18 +82,15 @@ export default async function createSubscription(req: Request, res: Response) {
         billingInterval = "monthly"
         break
       default:
-        console.log("Invalid price ID: ", priceId)
         return res.status(400).send("Invalid price ID")
     }
   }
 
-  console.log(`Creating ${planType} ${billingInterval} subscription`)
   const { data, error } = await createPlanSubscription(subscription, planType, billingInterval)
   if (error || !data) {
-    console.log(`Error creating ${planType} ${billingInterval} subscription: `, error)
+    logger.error(`Error creating ${planType} ${billingInterval} subscription: `, error)
     return res.status(500).send({ error: error, data: null })
   }
-  console.log(`${planType} ${billingInterval} subscription created`)
   return res.status(200).send({ data: data, error: null })
 }
 
@@ -98,23 +105,20 @@ const createPlanSubscription = async (
   // Handle all possible subscription statuses
   const allowedStatuses = ["active", "trialing", "incomplete"]
   if (!allowedStatuses.includes(subscription.status)) {
-    console.warn(`Unexpected subscription status: ${subscription.status}`)
+    logger.warn(`Unexpected subscription status: ${subscription.status}`)
     // Don't process subscriptions in unexpected states
     if (["incomplete_expired", "canceled", "unpaid"].includes(subscription.status)) {
-      console.log(`Skipping subscription creation for status: ${subscription.status}`)
       return { data: null, error: `Cannot create subscription with status: ${subscription.status}` }
     }
   }
 
   try {
     const supabase = createClient()
-    console.log("Updating user with stripe customer id: ", stripeCustomerId)
     
     // In test mode, ensure we have a user to work with
     if (TEST_MODE_CONFIG.enableTestMode) {
       const testUser = await getUserForWebhook(stripeCustomerId)
       if (!testUser) {
-        console.log("No user found for test webhook - skipping")
         return { data: true, error: null } // Return success to acknowledge webhook
       }
     }
@@ -152,7 +156,7 @@ const createPlanSubscription = async (
       .returning({ id: usersTable.id })
 
     if (!updatedUser) {
-      console.log("Failed to update user, no user returned: ", updatedUser)
+      logger.error("Failed to update user, no user returned: ", updatedUser)
       return { data: null, error: "User not found" }
     }
 
@@ -160,7 +164,7 @@ const createPlanSubscription = async (
     const { data, error } = await supabase.auth.admin.getUserById(updatedUser.id)
 
     if (!data.user || error) {
-      console.log("Failed to update user, no user returned or error")
+      logger.error("Failed to update user, no user returned or error")
       return { data: null, error: "User not found" }
     }
 
@@ -175,27 +179,25 @@ const createPlanSubscription = async (
     try {
       const isTrialing = subscription.status === "trialing"
       if (isTrialing) {
-        console.log("Sending trial welcome email to user:", updatedUser.id)
         const emailResult = await sendWelcomeEmail(updatedUser.id, "trial")
         if (!emailResult.success) {
-          console.error("Failed to send trial welcome email:", emailResult.error)
+          logger.error("Failed to send trial welcome email:", emailResult.error)
         }
       } else {
         // Use the planType we already determined above
-        console.log(`Sending ${planType} welcome email to user:`, updatedUser.id)
         const emailResult = await sendWelcomeEmail(updatedUser.id, planType as "standard" | "pro")
         if (!emailResult.success) {
-          console.error(`Failed to send ${planType} welcome email:`, emailResult.error)
+          logger.error(`Failed to send ${planType} welcome email:`, emailResult.error)
         }
       }
     } catch (emailError) {
-      console.error("Error sending welcome email:", emailError)
+      logger.error("Error sending welcome email:", emailError)
       // Continue with the subscription process even if email fails
     }
 
     return { data: true, error: null }
   } catch (error) {
-    console.error(error)
+    logger.error("Error in createSubscription:", error)
     return { data: null, error: error }
   }
 }
@@ -205,7 +207,7 @@ const createAdditionalAgentSubscription = async (subscription: Stripe.Subscripti
     typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id
 
   try {
-    console.log("Processing additional agent subscription for customer: ", stripeCustomerId)
+    logger.info("Processing additional agent subscription for customer: ", stripeCustomerId)
 
     // Get user by stripe customer ID
     const [user] = await db
@@ -215,13 +217,13 @@ const createAdditionalAgentSubscription = async (subscription: Stripe.Subscripti
       .limit(1)
 
     if (!user) {
-      console.log("User not found for stripe customer: ", stripeCustomerId)
+      logger.warn("User not found for stripe customer: ", stripeCustomerId)
       return { data: null, error: "User not found" }
     }
 
     // Only pro users can purchase additional agents
     if (user.plan !== "pro") {
-      console.log("User is not on pro plan, cannot purchase additional agents")
+      logger.warn("User is not on pro plan, cannot purchase additional agents")
       return { data: null, error: "Only Pro plan users can purchase additional agents" }
     }
 
@@ -235,17 +237,19 @@ const createAdditionalAgentSubscription = async (subscription: Stripe.Subscripti
       .returning({ id: usersTable.id, concurrentAgentLimit: usersTable.concurrentAgentLimit })
 
     if (!updatedUser) {
-      console.log("Failed to update user concurrent agent limit")
+      logger.error("Failed to update user concurrent agent limit")
       return { data: null, error: "Failed to update user" }
     }
 
-    console.log(`Updated user ${updatedUser.id} concurrent agent limit to ${updatedUser.concurrentAgentLimit}`)
+    logger.info(`Updated user ${updatedUser.id} concurrent agent limit to ${updatedUser.concurrentAgentLimit}`)
 
     // TODO: Send confirmation email about additional agent purchase
 
     return { data: true, error: null }
   } catch (error) {
-    console.error("Error creating additional agent subscription:", error)
+    logger.error("Error creating additional agent subscription:", error)
     return { data: null, error: error }
   }
 }
+
+

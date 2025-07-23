@@ -12,10 +12,6 @@ config({ path: "../.env" })
 const showAllErrors = process.env.NODE_ENV === "development"
 const saveAllResponses = process.env.NODE_ENV === "development"
 
-if (showAllErrors) {
-  console.log("[@squib/llm] Showing all errors bc NODE_ENV is set to 'development'")
-}
-
 export type OptionsParams = {
   provider?: "together" | "anthropic" | "openai" | "openai-vision" | "anthropic-vision"
   modelSize?: "small" | "medium" | "large"
@@ -53,7 +49,6 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
       new Promise<null>((_, reject) => setTimeout(() => reject(new Error("Timeout")), maxTimeout)),
     ]).catch(() => {
       maxTimeout *= 2 // Double the timeout for next retry
-      console.error(`[callLLM] Model timed out, retrying after ${Math.round(maxTimeout / 1000)}s`)
       return null
     })
     if (!response) {
@@ -78,7 +73,6 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
         const xml = XMLTextToJSON(xmlTagRemoved, optionsParams.zodSchema)
         if (!xml) {
           if (showAllErrors) {
-            console.error("[@squib/llm] XML parsing failed")
             errors.push({
               iteration: retryCount,
               prompt: prompt,
@@ -94,7 +88,6 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
         const zodParsed = optionsParams.zodSchema?.safeParse(xml)
         if (!zodParsed?.success) {
           if (showAllErrors) {
-            console.error("[@squib/llm] Zod validation failed")
             errors.push({
               iteration: retryCount,
               prompt: prompt,
@@ -117,7 +110,6 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
       break
     } catch (error) {
       if (showAllErrors) {
-        console.error("[@squib/llm] Error in catch block")
         errors.push({
           iteration: retryCount,
           prompt: prompt,
@@ -133,7 +125,7 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
   }
 
   if (!finalResponse) {
-    console.error("[@squib/llm] Failed to get a valid response from the model")
+    logger.error("[@squib/llm] Failed to get a valid response from the model")
   }
   if (errors.length > 0 && showAllErrors) {
     writeErrorsToFile(errors)
@@ -166,9 +158,8 @@ const writeResponsesToFile = (prompt: string, systemPrompt: string | undefined, 
     const responseFilePath = path.join(responsesDir, responseFileName)
 
     fs.writeFileSync(responseFilePath, JSON.stringify({ prompt, systemPrompt, response }, null, 2))
-    console.log(`[@squib/llm] Responses written to: ${responseFilePath}`)
   } catch (writeError) {
-    console.error("[@squib/llm] Failed to write response file:", writeError)
+    logger.error("[@squib/llm] Failed to write response file:", writeError)
   }
 }
 
@@ -192,8 +183,7 @@ const writeErrorsToFile = (errors: any[]) => {
     const errorFilePath = path.join(errorsDir, errorFileName)
 
     fs.writeFileSync(errorFilePath, JSON.stringify(errors, null, 2))
-    console.log(`[@squib/llm] Errors written to: ${errorFilePath}`)
   } catch (writeError) {
-    console.error("[@squib/llm] Failed to write error file:", writeError)
+    logger.error("[@squib/llm] Failed to write error file:", writeError)
   }
 }

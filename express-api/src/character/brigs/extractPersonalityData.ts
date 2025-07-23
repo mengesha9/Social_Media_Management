@@ -1,4 +1,5 @@
 import { JSDOM } from "jsdom"
+import logger from "@squib/logger"
 
 export default async function extractPersonalityData(
   personalityTypeUrl: string
@@ -63,7 +64,7 @@ export default async function extractPersonalityData(
 
     return extracted
   } catch (error) {
-    console.error(
+    logger.error(
       "Error extracting personality data:",
       error instanceof Error ? error.message : "Unknown error"
     )
@@ -76,9 +77,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     "https://www.16personalities.com/profiles/isfp-t/m/dheezpy7q"
   ).then((result) => {
     if (result) {
-      console.log("Extraction completed successfully")
+      logger.info("Extraction completed successfully")
     } else {
-      console.log("Extraction failed")
+      logger.info("Extraction failed")
     }
   })
 }

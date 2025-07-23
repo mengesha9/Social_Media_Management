@@ -8,6 +8,7 @@ import {
   gte,
 } from "@squib/db"
 import { Router } from "express"
+import logger from "@squib/logger"
 
 const router = Router()
 
@@ -28,14 +29,14 @@ router.post("/approved/:id", async (req, res) => {
     await db.update(actionsTable).set(updateData).where(eq(actionsTable.id, id))
     res.json({ message: "Action approved successfully" })
   } catch (error) {
-    console.error("Error approving action:", error)
+    logger.error("Error approving action:", error)
     res.status(500).json({ error: "Failed to approve action" })
   }
 })
 
 router.put("/status/:id", async (req, res) => {
   const { id } = req.params
-  console.log("Scheduling action", id)
+        // Scheduling action
   if (!id) {
     return res.status(400).json({ error: "Missing action ID" })
   }
@@ -58,7 +59,7 @@ router.put("/status/:id", async (req, res) => {
     await db.update(actionsTable).set(updateData).where(eq(actionsTable.id, id))
     res.json({ message: "Action status updated successfully" })
   } catch (error) {
-    console.error("Error updating action status:", error)
+    logger.error("Error updating action status:", error)
     res.status(500).json({ error: "Failed to update action status" })
   }
 })
@@ -83,7 +84,7 @@ router.get("/scheduled/:agentId", async (req, res) => {
 
     res.json(scheduledActions)
   } catch (error) {
-    console.error("Error retrieving scheduled actions:", error)
+    logger.error("Error retrieving scheduled actions:", error)
     res.status(500).json({ error: "Failed to retrieve scheduled actions" })
   }
 })
@@ -106,7 +107,7 @@ router.get("/info/:id", async (req, res) => {
 
     res.json(action)
   } catch (error) {
-    console.error("Error retrieving action info:", error)
+    logger.error("Error retrieving action info:", error)
     res.status(500).json({ error: "Failed to retrieve action info" })
   }
 })

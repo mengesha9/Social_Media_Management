@@ -19,8 +19,6 @@ export default async function getTwitterTimelineByUsername(
       proxyUrl: new URL(PROXY_LIST[randomProxyIndex]),
     })
   } catch (error) {
-    console.log(`Failed to initialize rettiwt with cookie.`)
-    console.log(error)
     return { results: [], errors: ["Failed to initialize rettiwt"] }
   }
 
@@ -28,7 +26,6 @@ export default async function getTwitterTimelineByUsername(
   let errors: string[] = []
 
   for (const username of usernames) {
-    console.log(`[Loop] Getting user details for [${username}]`)
     let userDetails: User | undefined
     // first we need to get the users id
     try {
@@ -38,8 +35,6 @@ export default async function getTwitterTimelineByUsername(
         continue
       }
     } catch (error) {
-      console.log(`Failed to get user details for ${username}.`)
-      console.log(error)
       errors.push(`User not found: ${username}`)
       continue
     }

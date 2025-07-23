@@ -3,7 +3,7 @@ import handleTrialEnding from "./trialEnding"
 import Stripe from "stripe"
 
 export default async function testTrialEnding(req: Request, res: Response) {
-  console.log("TEST: Simulating trial ending webhook")
+  // TEST: Simulating trial ending webhook
   
   // Get the user's stripe customer ID from query params
   const { customerId } = req.query as { customerId?: string }

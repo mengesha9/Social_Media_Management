@@ -1,4 +1,5 @@
 import { FirefliesData, ClaudeMeetingAnalysis } from "../prompts/basePrompt";
+import logger from "@squib/logger";
 
 export interface SlackBlock {
   type: string;
@@ -96,10 +97,6 @@ export class SlackService {
           options?.channel || message.channel || this.config.defaultChannel,
       };
 
-      console.log(
-        `📨 Sending ${options?.messageType || "generic"} message to Slack channel: ${finalMessage.channel}`
-      );
-
       const response = await fetch(this.config.webhookUrl, {
         method: "POST",
         headers: {
@@ -109,7 +106,6 @@ export class SlackService {
       });
 
       if (response.ok) {
-        console.log("✅ Slack message sent successfully!");
         return {
           success: true,
           channel: finalMessage.channel,
@@ -119,7 +115,7 @@ export class SlackService {
 
       const responseText = await response.text();
       const error = `HTTP ${response.status}: ${responseText}`;
-      console.error("❌ Failed to send Slack message:", error);
+      logger.error("❌ Failed to send Slack message:", error);
 
       return {
         success: false,
@@ -130,7 +126,7 @@ export class SlackService {
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : "Unknown error";
-      console.error("❌ Error sending Slack message:", errorMessage);
+      logger.error("❌ Error sending Slack message:", errorMessage);
 
       return {
         success: false,

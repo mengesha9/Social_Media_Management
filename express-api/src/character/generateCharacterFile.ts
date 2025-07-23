@@ -33,7 +33,7 @@
 //   // const { results, errors } = twitter_shamus
 
 //   if (errors.length > 0) {
-//     console.error(
+//     logger.error(
 //       `[Character Creation] Error getting users timeline: ${errors}`
 //     )
 //     await db.insert(charactersTable).values({
@@ -68,7 +68,7 @@
 //       CHARACTER_BUILD_CONFIG.TWEET_FILTER_MODEL
 //     )
 //   if (filteredTweetsError || !filteredTweets) {
-//     console.error(
+//     logger.error(
 //       `[Character Creation] Error filtering tweets: ${filteredTweetsError}`
 //     )
 //     return {
@@ -83,7 +83,7 @@
 //       model: CHARACTER_BUILD_CONFIG.CHARACTER_FILE_GEN_MODEL,
 //     })
 //   if (characterFileError || !characterFile) {
-//     console.error(
+//     logger.error(
 //       `[Character Creation] Error creating character file: ${characterFileError}`
 //     )
 //     await db.insert(charactersTable).values({
@@ -153,7 +153,7 @@
 //   )
 
 //   if (postsTrainedError || !postsTrained) {
-//     console.error(
+//     logger.error(
 //       `[Character Creation] Error generating posts: ${postsTrainedError}`
 //     )
 //   } else {
@@ -182,7 +182,7 @@
 //     )
 
 //   if (repliesTrainedError || !repliesTrained) {
-//     console.error(
+//     logger.error(
 //       `[Character Creation] Error generating replies: ${repliesTrainedError}`
 //     )
 //   } else {

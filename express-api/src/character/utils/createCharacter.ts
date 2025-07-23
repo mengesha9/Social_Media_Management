@@ -1,6 +1,7 @@
 import { CharacterFile, LLMProvider } from "../../data/CONFIG-character-build"
 import callLLM from "./callLLM"
 import { FilteredTweet } from "./filterTweetsWithLLM"
+import logger from "@squib/logger"
 
 type CharacterFileData = {
   filteredTweets: FilteredTweet[]
@@ -14,27 +15,25 @@ function safeJSONParse<T>(
   propertyName: string
 ): T {
   if (!jsonString) {
-    console.warn(`No response for ${propertyName}, using fallback`)
+    logger.warn(`No response for ${propertyName}, using fallback`)
     return fallback
   }
 
   try {
     const parsed = JSON.parse(jsonString)
-    console.log(`Successfully parsed ${propertyName}`)
     return parsed
   } catch (error) {
-    console.error(`Failed to parse JSON for ${propertyName}:`, error)
-    console.error(`Raw response was:`, jsonString)
+    logger.error(`Failed to parse JSON for ${propertyName}:`, error)
+    logger.error(`Raw response was:`, jsonString)
 
     // Try to extract JSON from response if it's wrapped in text
     const jsonMatch = jsonString.match(/\[.*\]|\{.*\}/s)
     if (jsonMatch) {
       try {
         const extracted = JSON.parse(jsonMatch[0])
-        console.log(`Successfully extracted JSON for ${propertyName}`)
         return extracted
       } catch (extractError) {
-        console.error(
+        logger.error(
           `Failed to extract JSON for ${propertyName}:`,
           extractError
         )
@@ -240,28 +239,14 @@ async function generateMessageExamples(
 
 export default async function createCharacterFile(data: CharacterFileData) {
   try {
-    console.log(
-      `Starting character file generation for ${data.filteredTweets[0].twitterName} using ${data.model}`
-    )
-
     const topics = await generateTopics(data)
-    console.log(`Generated ${topics.length} topics`)
     const bio = await generateBio(data, topics)
-    console.log(`Generated ${bio.length} bio statements`)
     const lore = await generateLore(data, topics)
-    console.log(`Generated ${lore.length} lore statements`)
     const knowledge = await generateKnowledge(data, topics)
-    console.log(`Generated ${knowledge.length} knowledge areas`)
     const postExamples = await generatePostExamples(data)
-    console.log(`Generated ${postExamples.length} post examples`)
     const style = await generateStyle(data, postExamples)
-    console.log(
-      `Generated style - all: ${style.all.length}, chat: ${style.chat.length}, post: ${style.post.length}`
-    )
     const adjectives = await generateAdjectives(data)
-    console.log(`Generated ${adjectives.length} adjectives`)
     const messageExamples = await generateMessageExamples(data, style)
-    console.log(`Generated ${messageExamples.length} message examples`)
 
     const characterFile: CharacterFile = {
       system: "",
@@ -275,16 +260,8 @@ export default async function createCharacterFile(data: CharacterFileData) {
       adjectives,
     }
 
-    console.log(
-      `Character file generation completed for ${data.filteredTweets[0].twitterName}`
-    )
-    console.log("Final counts:", {
-      bio: bio.length,
-      lore: lore.length,
-      knowledge: knowledge.length,
-      messageExamples: messageExamples.length,
-      postExamples: postExamples.length,
-      topics: topics.length,
+    // Character file generation completed
+    logger.info("Character file generation completed:", {
       styleAll: style.all.length,
       styleChat: style.chat.length,
       stylePost: style.post.length,
@@ -293,7 +270,7 @@ export default async function createCharacterFile(data: CharacterFileData) {
 
     return { data: characterFile, error: null }
   } catch (error) {
-    console.error("Error in createCharacterFile:", error)
+    logger.error("Error in createCharacterFile:", error)
     return {
       data: null,
       error: error instanceof Error ? error.message : "Unknown error",

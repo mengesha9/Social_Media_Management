@@ -7,6 +7,7 @@ import {
 } from "@squib/db";
 import https from "https";
 import url from "url";
+import logger from "@squib/logger";
 
 export interface FirefliesUser {
   id: string;
@@ -78,7 +79,7 @@ export class FirefliesAnalyticsService {
     for (let i = 0; i < this.apiKey.length; i++) {
       const charCode = this.apiKey.charCodeAt(i);
       if (charCode > 127) {
-        console.warn(
+        logger.warn(
           `⚠️ Non-ASCII character in API key at position ${i}: code ${charCode}`
         );
       }
@@ -105,7 +106,7 @@ export class FirefliesAnalyticsService {
       const response = await this.makeGraphQLRequest(query);
 
       if (!response.data?.users) {
-        console.warn("⚠️ No users data found in Fireflies response");
+        logger.warn("⚠️ No users data found in Fireflies response");
         return [];
       }
 
@@ -117,7 +118,7 @@ export class FirefliesAnalyticsService {
         minutes_consumed: user.minutes_consumed,
       }));
     } catch (error) {
-      console.error("❌ Error fetching users from Fireflies:", error);
+      logger.error("❌ Error fetching users from Fireflies:", error);
       throw error;
     }
   }
@@ -167,7 +168,7 @@ export class FirefliesAnalyticsService {
       const response = await this.makeGraphQLRequest(query, variables);
 
       if (!response.data?.transcripts) {
-        console.warn("⚠️ No transcripts data found in Fireflies response");
+        logger.warn("⚠️ No transcripts data found in Fireflies response");
         return [];
       }
 
@@ -202,7 +203,7 @@ export class FirefliesAnalyticsService {
 
       return analyticsData;
     } catch (error) {
-      console.error("❌ Error fetching analytics from Fireflies:", error);
+      logger.error("❌ Error fetching analytics from Fireflies:", error);
       throw error;
     }
   }
@@ -241,7 +242,7 @@ export class FirefliesAnalyticsService {
       const response = await this.makeGraphQLRequest(query, variables);
 
       if (!response.data?.transcripts) {
-        console.warn("⚠️ No transcripts data found in Fireflies response");
+        logger.warn("⚠️ No transcripts data found in Fireflies response");
         return [];
       }
 
@@ -257,7 +258,7 @@ export class FirefliesAnalyticsService {
         participants: transcript.participants || [],
       }));
     } catch (error) {
-      console.error("❌ Error fetching transcripts from Fireflies:", error);
+      logger.error("❌ Error fetching transcripts from Fireflies:", error);
       throw error;
     }
   }
@@ -293,7 +294,7 @@ export class FirefliesAnalyticsService {
       } catch (error) {
         const errorMsg = `Failed to sync users: ${error instanceof Error ? error.message : "Unknown error"}`;
         result.errors.push(errorMsg);
-        console.error("❌", errorMsg);
+        logger.error("❌", errorMsg);
       }
 
       // 2. Sync Analytics
@@ -303,7 +304,7 @@ export class FirefliesAnalyticsService {
       } catch (error) {
         const errorMsg = `Failed to sync analytics: ${error instanceof Error ? error.message : "Unknown error"}`;
         result.errors.push(errorMsg);
-        console.error("❌", errorMsg);
+        logger.error("❌", errorMsg);
       }
 
       // 3. Sync Meetings/Transcripts
@@ -312,7 +313,7 @@ export class FirefliesAnalyticsService {
       } catch (error) {
         const errorMsg = `Failed to sync meetings: ${error instanceof Error ? error.message : "Unknown error"}`;
         result.errors.push(errorMsg);
-        console.error("❌", errorMsg);
+        logger.error("❌", errorMsg);
       }
 
       // 4. Calculate and sync team analytics
@@ -324,7 +325,7 @@ export class FirefliesAnalyticsService {
       } catch (error) {
         const errorMsg = `Failed to calculate team analytics: ${error instanceof Error ? error.message : "Unknown error"}`;
         result.errors.push(errorMsg);
-        console.error("❌", errorMsg);
+        logger.error("❌", errorMsg);
       }
 
       // Consider sync successful if we have any data processed and not all operations failed
@@ -343,10 +344,10 @@ export class FirefliesAnalyticsService {
         (result.endTime.getTime() - result.startTime.getTime()) / 1000;
 
       if (result.errors.length > 0) {
-        console.log(
+        logger.info(
           `⚠️ Sync completed with ${result.errors.length} errors (${successfulOperations}/${totalOperations} operations succeeded, duration: ${duration}s)`
         );
-        result.errors.forEach((error) => console.log(`   - ${error}`));
+        result.errors.forEach((error) => logger.info(`   - ${error}`));
       }
 
       return result;
@@ -354,7 +355,7 @@ export class FirefliesAnalyticsService {
       const errorMsg = `Critical error during sync: ${error instanceof Error ? error.message : "Unknown error"}`;
       result.errors.push(errorMsg);
       result.endTime = new Date();
-      console.error("💥", errorMsg);
+      logger.error("💥", errorMsg);
       return result;
     }
   }
@@ -388,7 +389,7 @@ export class FirefliesAnalyticsService {
 
         processed++;
       } catch (error) {
-        console.error(`❌ Error syncing user ${user.id}:`, error);
+        logger.error(`❌ Error syncing user ${user.id}:`, error);
       }
     }
 
@@ -411,7 +412,7 @@ export class FirefliesAnalyticsService {
           .limit(1);
 
         if (existingUser.length === 0) {
-          console.warn(
+          logger.warn(
             `⚠️ Skipping analytics for non-existent user ${record.user_id} on ${record.date}`
           );
           continue;
@@ -457,7 +458,7 @@ export class FirefliesAnalyticsService {
 
         processed++;
       } catch (error) {
-        console.error(
+        logger.error(
           `❌ Error syncing analytics for user ${record.user_id} on ${record.date}:`,
           error
         );
@@ -534,11 +535,11 @@ export class FirefliesAnalyticsService {
 
           processed++;
         } catch (error) {
-          console.error(`❌ Error syncing meeting ${transcript.id}:`, error);
+          logger.error(`❌ Error syncing meeting ${transcript.id}:`, error);
         }
       }
     } catch (error) {
-      console.error(`❌ Error fetching transcripts:`, error);
+      logger.error(`❌ Error fetching transcripts:`, error);
     }
 
     return processed;
@@ -655,7 +656,7 @@ export class FirefliesAnalyticsService {
 
         processed++;
       } catch (error) {
-        console.error(
+        logger.error(
           `❌ Error calculating team analytics for ${date}:`,
           error
         );
@@ -707,7 +708,7 @@ export class FirefliesAnalyticsService {
 
         if (isRetryableError && retryCount < maxRetries) {
           const delay = baseDelay * Math.pow(2, retryCount); // Exponential backoff
-          console.warn(
+          logger.warn(
             `⚠️ Fireflies API error ${response.status}, retrying in ${delay}ms (attempt ${retryCount + 1}/${maxRetries})`
           );
 
@@ -715,7 +716,7 @@ export class FirefliesAnalyticsService {
           return this.makeGraphQLRequest(query, variables, retryCount + 1);
         }
 
-        console.error(
+        logger.error(
           `❌ Fireflies API error response: error code: ${response.status}`
         );
         throw new Error(
@@ -727,14 +728,14 @@ export class FirefliesAnalyticsService {
       try {
         result = JSON.parse(responseText);
       } catch (parseError) {
-        console.error(`❌ Failed to parse Fireflies response:`, responseText);
+        logger.error(`❌ Failed to parse Fireflies response:`, responseText);
         throw new Error(
           `Invalid JSON response from Fireflies API: ${responseText}`
         );
       }
 
       if (result.errors) {
-        console.error(`❌ Fireflies GraphQL errors:`, result.errors);
+        logger.error(`❌ Fireflies GraphQL errors:`, result.errors);
         throw new Error(
           `Fireflies GraphQL errors: ${JSON.stringify(result.errors)}`
         );
@@ -751,7 +752,7 @@ export class FirefliesAnalyticsService {
           error.message.includes("timeout"))
       ) {
         const delay = baseDelay * Math.pow(2, retryCount);
-        console.warn(
+        logger.warn(
           `⚠️ Network error connecting to Fireflies API, retrying in ${delay}ms (attempt ${retryCount + 1}/${maxRetries}): ${error.message}`
         );
 

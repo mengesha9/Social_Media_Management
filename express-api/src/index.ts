@@ -9,6 +9,7 @@ import crmRouter from "./crm/crm-router"
 import calRouter from "./crm/cal/cal-router"
 import welcomeRouter from "./routes/welcome"
 import os from "os"
+import logger from "@squib/logger"
 
 config({
   path: `../.env`,
@@ -44,22 +45,11 @@ app.get("/health", (req, res) => {
 app.use((req, res, next) => {
   const apiKey = req.get("X-Express-Secret")
 
-  // Add debug logging for MBTI endpoint
-  if (req.path.includes("generate-mbti")) {
-    console.log(`[DEBUG] MBTI request headers:`, {
-      "X-Express-Secret": apiKey ? `${apiKey.substring(0, 10)}...` : "missing",
-      "Content-Type": req.get("Content-Type"),
-      "User-Agent": req.get("User-Agent"),
-      method: req.method,
-      path: req.path,
-    })
-    console.log(`[DEBUG] Expected secret length: ${process.env.EXPRESS_SECRET?.length || 0}`)
-  }
+  // Debug logging for MBTI endpoint (removed)
 
   if (!apiKey || apiKey !== process.env.EXPRESS_SECRET) {
     // Log detailed information about unauthorized access attempts
-    console.warn({
-      message: "UNAUTHORIZED ACCESS ATTEMPT",
+    logger.warn("UNAUTHORIZED ACCESS ATTEMPT", {
       timestamp: new Date().toISOString(),
       ip: req.ip,
       method: req.method,
@@ -89,23 +79,22 @@ app.use("/welcome", welcomeRouter)
 
 // Error handling middleware
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
-  console.error("Error:", err)
+  logger.error("Error:", err)
   res.status(500).json({ error: "Internal Server Error" })
 })
 
 // Start the server
 app.listen(port, "0.0.0.0", () => {
-  console.log(`Server is running on port ${port}`)
-  console.log("✅ Express server started successfully")
+  logger.info(`Server is running on port ${port}`)
 })
 
 // Graceful shutdown
 process.on("SIGTERM", async () => {
-  console.log("SIGTERM received, shutting down gracefully")
+  logger.info("SIGTERM received, shutting down gracefully")
   process.exit(0)
 })
 
 process.on("SIGINT", async () => {
-  console.log("SIGINT received, shutting down gracefully")
+  logger.info("SIGINT received, shutting down gracefully")
   process.exit(0)
 })

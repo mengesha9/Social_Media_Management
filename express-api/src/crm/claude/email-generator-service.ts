@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk"
 import { TaskScheduleData } from "../hubspot/hubspot-task-service"
+import logger from "@squib/logger"
 
 export interface EmailGenerationRequest {
   taskData: TaskScheduleData
@@ -28,7 +29,7 @@ class EmailGeneratorService {
     })
 
     if (!process.env.CRM_ANTHROPIC_KEY) {
-      console.warn("CRM_ANTHROPIC_KEY not found in environment variables")
+      logger.warn("CRM_ANTHROPIC_KEY not found in environment variables")
     }
   }
 
@@ -38,14 +39,7 @@ class EmailGeneratorService {
     request: EmailGenerationRequest
   ): Promise<EmailGenerationResult> {
     try {
-      console.log("🤖 Starting Claude email generation for task...")
-
       const prompt = this.buildEmailGenerationPrompt(request)
-      console.log(
-        "📝 Email generation prompt length:",
-        prompt.length,
-        "characters"
-      )
 
       const message = await this.client.messages.create({
         model: "claude-3-7-sonnet-20250219",
@@ -62,11 +56,6 @@ class EmailGeneratorService {
       if (response.type !== "text") {
         throw new Error("Unexpected response type from Claude")
       }
-
-      console.log(
-        "🔍 Raw Claude email response:",
-        response.text.substring(0, 200) + "..."
-      )
 
       let jsonText = response.text.trim()
 
@@ -86,13 +75,12 @@ class EmailGeneratorService {
       // Parse the extracted JSON
       const generatedEmail = JSON.parse(jsonText) as GeneratedEmail
 
-      console.log("✅ Claude email generation completed successfully")
       return {
         success: true,
         email: generatedEmail,
       }
     } catch (error) {
-      console.error("❌ Claude email generation failed:", error)
+      logger.error("❌ Claude email generation failed:", error)
       return {
         success: false,
         error: error instanceof Error ? error.message : "Unknown error",

@@ -12,6 +12,7 @@ import {
 import { FirefliesAnalyticsService } from "./fireflies/fireflies-analytics-service";
 import { CRMSyncService } from "./sync/crm-sync-service";
 import { db, sql, notifiedTasksTable, desc } from "@squib/db";
+import logger from "@squib/logger";
 
 const router = Router();
 
@@ -42,8 +43,8 @@ let firefliesService: FirefliesGraphQLService | null = null;
 try {
   firefliesService = new FirefliesGraphQLService();
 } catch (error) {
-  console.warn("⚠️ Fireflies service initialization failed:", error);
-  console.warn(
+  logger.warn("⚠️ Fireflies service initialization failed:", error);
+  logger.warn(
     "Fireflies webhook processing will be limited to basic functionality"
   );
 }
@@ -53,8 +54,8 @@ let slackService: SlackService | null = null;
 try {
   slackService = new SlackService();
 } catch (error) {
-  console.warn("⚠️ Slack service initialization failed:", error);
-  console.warn("Internal meetings will not be sent to Slack");
+  logger.warn("⚠️ Slack service initialization failed:", error);
+  logger.warn("Internal meetings will not be sent to Slack");
 }
 
 // Triggers automated task checking and notification system for due HubSpot tasks,
@@ -85,7 +86,7 @@ router.post("/tasks/check-and-notify", async (req, res) => {
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
-    console.error("❌ Task check endpoint failed:", error);
+    logger.error("❌ Task check endpoint failed:", error);
     res.status(500).json({
       success: false,
       message: "Internal server error during task check",
@@ -104,7 +105,7 @@ router.post("/process-meeting", async (req, res) => {
 
     // Basic validation
     if (!meetingId || !eventType) {
-      console.error("Missing required fields: meetingId or eventType");
+      logger.error("Missing required fields: meetingId or eventType");
       return res.status(400).json({
         error: "Missing required fields",
         required: ["meetingId", "eventType"],
@@ -129,7 +130,7 @@ router.post("/process-meeting", async (req, res) => {
           await firefliesService.processWebhookNotification(webhookPayload);
 
         if (!firefliesData) {
-          console.warn("❌ Failed to fetch meeting data from Fireflies API");
+          logger.warn("❌ Failed to fetch meeting data from Fireflies API");
           return res.status(202).json({
             success: true,
             message:
@@ -143,7 +144,7 @@ router.post("/process-meeting", async (req, res) => {
           });
         }
       } else {
-        console.warn(
+        logger.warn(
           "⚠️ Fireflies service not available - cannot fetch meeting data"
         );
         return res.status(202).json({
@@ -168,13 +169,9 @@ router.post("/process-meeting", async (req, res) => {
     const claudeAnalysis = await claudeService.analyzeMeeting(firefliesData);
 
     if (!claudeAnalysis) {
-      console.log(
-        "⚠️ Claude analysis failed - treating as external meeting for safety"
-      );
       // TODO: Continue with HubSpot processing as fallback
     } else {
       if (claudeAnalysis.flow_stage === "Internal") {
-        console.log("🏢 Claude detected internal meeting - sending to Slack");
 
         // Send to Slack if service is available
         if (slackService) {
@@ -184,13 +181,13 @@ router.post("/process-meeting", async (req, res) => {
               claudeAnalysis
             );
           if (!slackResult.success) {
-            console.error(
+            logger.error(
               "❌ Failed to send Slack notification:",
               slackResult.error
             );
           }
         } else {
-          console.warn("⚠️ Slack service not available, skipping notification");
+          logger.warn("⚠️ Slack service not available, skipping notification");
         }
 
         return res.status(200).json({
@@ -231,7 +228,7 @@ router.post("/process-meeting", async (req, res) => {
         },
       });
     } else {
-      console.error("HubSpot processing had errors:", hubspotResult.errors);
+      logger.error("HubSpot processing had errors:", hubspotResult.errors);
       return res.status(207).json({
         success: false,
         message: "Meeting data processed with errors",
@@ -252,7 +249,7 @@ router.post("/process-meeting", async (req, res) => {
       });
     }
   } catch (error) {
-    console.error("Error processing meeting data:", error);
+    logger.error("Error processing meeting data:", error);
     return res.status(500).json({
       error: "Internal server error",
       message: error instanceof Error ? error.message : "Unknown error",
@@ -274,7 +271,7 @@ router.get("/hubspot/health", async (req, res) => {
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
-    console.error("HubSpot health check failed:", error);
+    logger.error("HubSpot health check failed:", error);
     return res.status(500).json({
       success: false,
       message: "HubSpot integration health check failed",
@@ -306,7 +303,7 @@ router.get("/tasks/due", async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Failed to get due tasks:", error);
+    logger.error("Failed to get due tasks:", error);
     res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
@@ -351,7 +348,7 @@ router.get("/tasks/overdue", async (req, res) => {
       },
     });
   } catch (error) {
-    console.error("Failed to get overdue tasks:", error);
+    logger.error("Failed to get overdue tasks:", error);
     res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
@@ -394,7 +391,7 @@ router.post("/tasks/:taskId/complete", async (req, res) => {
       });
     }
   } catch (error) {
-    console.error("Failed to complete task:", error);
+    logger.error("Failed to complete task:", error);
     res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
@@ -416,7 +413,7 @@ router.post("/slack/interactive", async (req, res) => {
     // Return the formatted Slack response
     res.status(200).json(result.slackResponse);
   } catch (error) {
-    console.error("❌ Slack interactive endpoint error:", error);
+    logger.error("❌ Slack interactive endpoint error:", error);
 
     // Always respond to Slack to avoid timeout
     res.status(200).json({
@@ -452,7 +449,7 @@ router.post("/sync", async (req, res) => {
       });
     }
   } catch (error) {
-    console.error("❌ CRM sync endpoint failed:", error);
+    logger.error("❌ CRM sync endpoint failed:", error);
     res.status(500).json({
       success: false,
       message: "CRM sync failed with internal error",
@@ -473,7 +470,7 @@ router.get("/sync/logs", async (req, res) => {
       data: logs,
     });
   } catch (error) {
-    console.error("❌ Failed to get sync logs:", error);
+    logger.error("❌ Failed to get sync logs:", error);
     res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
@@ -492,7 +489,7 @@ router.get("/sync/stats", async (req, res) => {
       data: stats,
     });
   } catch (error) {
-    console.error("❌ Failed to get sync stats:", error);
+    logger.error("❌ Failed to get sync stats:", error);
     res.status(500).json({
       success: false,
       error: error instanceof Error ? error.message : "Unknown error",
@@ -541,7 +538,7 @@ router.post("/fireflies/sync", async (req, res) => {
       });
     }
   } catch (error) {
-    console.error("❌ Fireflies sync endpoint failed:", error);
+    logger.error("❌ Fireflies sync endpoint failed:", error);
     res.status(500).json({
       success: false,
       message: "Fireflies sync failed with internal error",

@@ -1,6 +1,7 @@
 import { OptionsParams } from "./index"
 import { zodToXML } from "./XMLUtils"
 import { zodResponseFormat } from "openai/helpers/zod"
+import logger from "@squib/logger"
 
 // for retrying incase it added the fence
 
@@ -77,7 +78,7 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
   for (const provider of providersToTry) {
     try {
       if (provider !== originalProvider) {
-        console.log(`[callModel] Falling back from ${originalProvider} to ${provider}`)
+        logger.info(`[callModel] Falling back from ${originalProvider} to ${provider}`)
       }
 
       // Update provider for this attempt
@@ -142,7 +143,7 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
           model = new OpenAIVision({ apiKey: process.env.OPENAI_API_KEY })
 
           if (!options.zodSchema) {
-            console.error("[callModel] Vision provider requires zodSchema")
+            logger.error("[callModel] Vision provider requires zodSchema")
             return null
           }
 
@@ -175,17 +176,17 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
           })
           return response.content[0].type === "text" ? response.content[0].text : null
         default:
-          console.error("[callModel] Invalid provider")
+          logger.error("[callModel] Invalid provider")
           return null
       }
     } catch (error) {
       // Check if this is an API overload error
       if (isAPIOverloadError(error)) {
-        console.error(`[callModel] API overload error with ${options.provider}:`)
+        logger.error(`[callModel] API overload error with ${options.provider}:`)
 
         // If this was the last provider in our list, throw the error
         if (provider === providersToTry[providersToTry.length - 1]) {
-          console.error("[callModel] All providers failed due to API overload")
+          logger.error("[callModel] All providers failed due to API overload")
           throw error
         }
 
@@ -194,12 +195,12 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
       }
 
       // For non-overload errors, throw immediately
-      console.error(`[callModel] Error calling model with ${options.provider}:`, error)
+      logger.error(`[callModel] Error calling model with ${options.provider}:`, error)
       throw error
     }
   }
 
   // If we've exhausted all providers without success
-  console.error("[callModel] All providers failed")
+  logger.error("[callModel] All providers failed")
   return null
 }

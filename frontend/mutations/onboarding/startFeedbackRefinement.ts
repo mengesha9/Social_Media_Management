@@ -1,16 +1,9 @@
 "use server"
 
-import {
-  AGENT_START_FEEDBACK_REFINEMENT_URL,
-} from "@/constants/api"
+import { AGENT_START_FEEDBACK_REFINEMENT_URL } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { fullFeedbackSchema } from "@/schemas/onboarding/feedback-schemas"
-import {
-  db,
-  eq,
-  onboardingTable,
-} from "@squib/db"
 import z from "zod"
 
 export default async function startFeedbackRefinement(
@@ -56,22 +49,18 @@ export default async function startFeedbackRefinement(
     }
 
     // Transform feedback data to the new format
-    const feedbackData = validatedData.data
-      .filter(item => item.isRejected !== null) // Only send items with feedback
-      .map(item => ({
-        rowId: item.id,
-        approved: item.isRejected === false, // isRejected false means approved
-        feedback: item.feedback || ""
-      }))
+    const feedbackData = validatedData.data.filter((item) => item.isRejected !== null) // Only send items with feedback
 
     const res = await fetchWithAuthServer(AGENT_START_FEEDBACK_REFINEMENT_URL, {
       method: "POST",
       body: JSON.stringify({
+        client: currentOnboarding.platform,
         agentId: currentOnboarding.agentId,
         characterId: currentOnboarding.characterId,
         feedbackData: feedbackData,
       }),
     })
+
     if (!res.ok) {
       const errorText = await res.text()
       console.error(`Failed to tell go api to start feedback refinement: ${errorText}`)

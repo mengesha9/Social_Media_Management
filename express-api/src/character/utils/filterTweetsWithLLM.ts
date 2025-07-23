@@ -3,6 +3,7 @@ import {
   RettiwtScrapeResult,
 } from "../../data/CONFIG-character-build"
 import getModelApi from "./getModelApi"
+import logger from "@squib/logger"
 
 export type FilteredTweet = {
   username: string
@@ -17,7 +18,7 @@ export default async function filterTweetsWithLLM(
   provider: LLMProvider = "together"
 ) {
   try {
-    console.log(`Starting tweet filtering process using ${provider}...`)
+    // Starting tweet filtering process
 
     const { data: selectedTweetsData, error } = await selectRelevantPosts(
       tweets,
@@ -40,14 +41,12 @@ export default async function filterTweetsWithLLM(
       selectedTweets: selectedTweetsData[index] || [],
     }))
 
-    console.log(`Tweet filtering completed successfully using ${provider}`)
-
     return {
       data: result as FilteredTweet[],
       error: null,
     }
   } catch (error) {
-    console.error(`Error in filterTweetsWithLLM using ${provider}:`, error)
+    logger.error(`Error in filterTweetsWithLLM using ${provider}:`, error)
     return {
       data: null,
       error: error instanceof Error ? error.message : "Unknown error",
@@ -63,7 +62,7 @@ async function selectRelevantPosts(
     // Initialize the appropriate client based on provider
     const { data: client, error: clientError } = await getModelApi(provider)
     if (clientError || !client) {
-      console.error(`Error getting model api for ${provider}:`, clientError)
+      logger.error(`Error getting model api for ${provider}:`, clientError)
       return {
         data: [],
         error: clientError,
@@ -76,7 +75,6 @@ async function selectRelevantPosts(
       const { contentStrings, username } = user
 
       if (!contentStrings || contentStrings.length === 0) {
-        console.log(`No content strings found for user: ${username}`)
         allSelectedTweets.push([])
         continue
       }
@@ -99,8 +97,6 @@ async function selectRelevantPosts(
         const endIndex = startIndex + 25
         groups.push(tweetsToProcess.slice(startIndex, endIndex))
       }
-
-      console.log(`Processing ${groups.length} groups for user: ${username}`)
 
       // Step 2: Process each group with LLM
       const userSelectedTweets: string[] = []
@@ -191,11 +187,8 @@ async function selectRelevantPosts(
               }
             })
 
-            console.log(
-              `Group ${groupIndex + 1}/${groups.length} for ${username}: Selected ${indices.length} tweets using ${provider}`
-            )
           } else {
-            console.warn(
+            logger.warn(
               `No valid response for group ${groupIndex + 1} for user ${username} using ${provider}`
             )
           }
@@ -203,7 +196,7 @@ async function selectRelevantPosts(
           // Add a small delay to avoid rate limiting
           await new Promise((resolve) => setTimeout(resolve, 200))
         } catch (error) {
-          console.error(
+          logger.error(
             `Error processing group ${groupIndex + 1} for user ${username} using ${provider}:`,
             error
           )
@@ -212,9 +205,6 @@ async function selectRelevantPosts(
       }
 
       allSelectedTweets.push(userSelectedTweets)
-      console.log(
-        `Completed processing for ${username}: ${userSelectedTweets.length} total selected tweets using ${provider}`
-      )
     }
 
     return {
@@ -222,7 +212,7 @@ async function selectRelevantPosts(
       error: null,
     }
   } catch (error) {
-    console.error(`Error in selectRelevantPosts using ${provider}:`, error)
+    logger.error(`Error in selectRelevantPosts using ${provider}:`, error)
     return {
       data: [],
       error: error instanceof Error ? error.message : "Unknown error",

@@ -1,3 +1,5 @@
+import logger from "@squib/logger";
+
 export interface FirefliesData {
   transcript: {
     id: string;
@@ -139,7 +141,7 @@ export abstract class BasePrompt {
 
       return formattedLines.join("\n");
     } catch (error) {
-      console.error("Error formatting raw transcript:", error);
+      logger.error("Error formatting raw transcript:", error);
       return "Error formatting raw transcript.";
     }
   }
