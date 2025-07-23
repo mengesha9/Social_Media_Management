@@ -11,8 +11,11 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { toast } from "@/utils/toast"
 import { InferSelectModel, actionsTable, LinkedInCredentials, LinkedInAction } from "@squib/db"
 import HoverArrow from "@/components/custom/hover-arrow"
+import { EditableText } from "@/components/custom/editable-text"
+import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 
 const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
@@ -42,7 +45,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
   variations?: any[]
   originalVersion?: any
 }) {
-  const { agentData } = useAgentAnalytics()
+  const { agentData, setActions } = useAgentAnalytics()
   const [createdAt, setCreatedAt] = useState(action.createdAt)
   const [selectedVariation, setSelectedVariation] = useState<number>(-1) // -1 means original
 
@@ -191,7 +194,71 @@ export default function FeedItemContentWithVariationsLinkedIn({
             {agentData.name}
           </span>
         </div>
-        <p className="w-full text-sm break-words whitespace-pre-wrap">{displayContent}</p>
+        <EditableText
+          value={displayContent}
+          onSave={async (newValue) => {
+            const { data, error } = await updateActionContent(
+              action.id,
+              newValue,
+              action.type as "post" | "reply" | "quote",
+              selectedVariation === -1 ? undefined : selectedVariation, // Pass variation index
+            )
+            if (error || !data) {
+                           toast({
+               title: "Error",
+               description: error || "Failed to update content",
+               variant: "destructive",
+             })
+             throw new Error(error || "Failed to update content")
+           }
+           
+           // Update local state to reflect the changes
+           setActions((prev) => {
+             const newActions = [...prev]
+             const index = newActions.findIndex((a) => a.id === action.id)
+             if (index !== -1) {
+               const currentAction = newActions[index]
+               const updatedData = { ...currentAction.data } as any
+               
+               // Check if we're updating a variation
+               const isEditingVariation = selectedVariation !== -1
+               
+               if (isEditingVariation) {
+                 // Update the specific variation
+                 if (updatedData.variations && Array.isArray(updatedData.variations)) {
+                   updatedData.variations[selectedVariation] = {
+                     ...updatedData.variations[selectedVariation],
+                     post: newValue,
+                   }
+                 }
+               } else {
+                 // Update the original content (LinkedIn format)
+                 updatedData.content = newValue
+                 
+                 // Also update the originalVersion if it exists
+                 if (updatedData.originalVersion) {
+                   updatedData.originalVersion.post = newValue
+                 }
+               }
+               
+               newActions[index] = {
+                 ...currentAction,
+                 data: updatedData,
+               }
+             }
+             return newActions
+           })
+           
+           toast({
+             title: "Content updated",
+             description: selectedVariation === -1 
+               ? "The original post content has been updated successfully." 
+               : `Variation ${selectedVariation + 2} has been updated successfully.`,
+           })
+          }}
+          className="w-full text-sm break-words whitespace-pre-wrap"
+          disabled={action.status === "approved"}
+        />
         {/* Display images if present in the action data */}
         {(action.data as any).imageData && (action.data as any).imageData.length > 0 && (
           <div className="grid grid-cols-1 gap-2">
