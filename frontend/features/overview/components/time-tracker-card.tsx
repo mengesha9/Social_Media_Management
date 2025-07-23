@@ -7,6 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { AgentInfo } from "@/types/agent"
 import Link from "next/link"
 import { useEffect, useState } from "react"
+import StartStopButton from "@/features/agent/start-stop-button"
 
 interface TimeTrackerCardProps {
   workTime: string
@@ -14,7 +15,7 @@ interface TimeTrackerCardProps {
   onStart: () => void
   onStop: () => void
   loading?: boolean
-  agentId: string
+  agent: AgentInfo<{ withCredentials: true }>
   hoursWorked?: number
   isDraft?: boolean
 }
@@ -25,14 +26,14 @@ export function TimeTrackerCard({
   onStart,
   onStop,
   loading = false,
-  agentId,
+  agent,
   hoursWorked = 6.1,
-  isDraft = false
+  isDraft = false,
 }: TimeTrackerCardProps) {
   // State for real-time updates
   const [workTime, setWorkTime] = useState(initialWorkTime)
   const [currentHours, setCurrentHours] = useState(hoursWorked)
-  
+
   // Update time every second when running
   useEffect(() => {
     if (!isRunning) {
@@ -40,74 +41,84 @@ export function TimeTrackerCard({
       setCurrentHours(hoursWorked)
       return
     }
-    
+
     const interval = setInterval(() => {
       // Parse current time and add 1 second
-      const parts = workTime.split(':').map(Number)
+      const parts = workTime.split(":").map(Number)
       const hours = parts[0] || 0
       const minutes = parts[1] || 0
       const seconds = parts[2] || 0
       let totalSeconds = hours * 3600 + minutes * 60 + seconds + 1
-      
+
       const newHours = Math.floor(totalSeconds / 3600)
       const newMinutes = Math.floor((totalSeconds % 3600) / 60)
       const newSeconds = totalSeconds % 60
-      
-      setWorkTime(`${newHours.toString().padStart(2, '0')}:${newMinutes.toString().padStart(2, '0')}:${newSeconds.toString().padStart(2, '0')}`)
+
+      setWorkTime(
+        `${newHours.toString().padStart(2, "0")}:${newMinutes.toString().padStart(2, "0")}:${newSeconds.toString().padStart(2, "0")}`,
+      )
       setCurrentHours(totalSeconds / 3600)
     }, 1000)
-    
+
     return () => clearInterval(interval)
   }, [isRunning, workTime, initialWorkTime, hoursWorked])
-  
+
   // Calculate money saved (example: $50/hour * hours worked)
   const hourlyRate = 50
   const moneySaved = (currentHours * hourlyRate).toFixed(0)
-  
+
   // Calculate progress for 12-hour cycles
   const progressPercentage = ((currentHours % 12) / 12) * 100
-  
+
   return (
-    <div className="bg-card rounded-lg border p-3 sm:p-4 h-full flex flex-col relative">
-      <div className="flex items-start justify-between mb-2 sm:mb-auto">
-        <h3 className="font-semibold text-sm sm:text-base">Time Sheet</h3>
+    <div className="bg-card relative flex h-full flex-col rounded-lg border p-3 sm:p-4">
+      <div className="mb-2 flex items-start justify-between sm:mb-auto">
+        <h3 className="text-sm font-semibold sm:text-base">Time Sheet</h3>
         <Tooltip>
           <TooltipTrigger asChild>
             <button className="text-muted-foreground hover:text-foreground transition-colors">
-              <InfoIcon className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
+              <InfoIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
           </TooltipTrigger>
           <TooltipContent className="max-w-xs">
             <div className="space-y-1">
               <p className="font-medium">Money Saved This Session</p>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-muted-foreground text-sm">
                 ${moneySaved} saved ({currentHours.toFixed(2)}h × ${hourlyRate}/hour)
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-muted-foreground text-xs">
                 Based on average social media manager hourly rate
               </p>
             </div>
           </TooltipContent>
         </Tooltip>
       </div>
-      
-      <div className="flex-1 flex items-center justify-center">
+
+      <div className="flex flex-1 items-center justify-center">
         <div className="relative">
           {/* Clock face with tick marks */}
-          <svg className="w-32 h-32 sm:w-48 sm:h-48" viewBox="0 0 192 192">
+          <svg className="h-32 w-32 sm:h-48 sm:w-48" viewBox="0 0 192 192">
             {/* Tick marks around the entire circle */}
             {Array.from({ length: 60 }, (_, i) => {
-              const angle = (i * 6) - 90; // 6 degrees per tick (360/60)
-              const isHour = i % 5 === 0; // Every 5th tick is an hour mark
-              const innerRadius = isHour ? 86 : 89;
-              const outerRadius = isHour ? 96 : 93;
-              
+              const angle = i * 6 - 90 // 6 degrees per tick (360/60)
+              const isHour = i % 5 === 0 // Every 5th tick is an hour mark
+              const innerRadius = isHour ? 86 : 89
+              const outerRadius = isHour ? 96 : 93
+
               // Calculate positions and round to avoid hydration mismatches
-              const x1 = parseFloat((96 + innerRadius * Math.cos(angle * Math.PI / 180)).toFixed(6));
-              const y1 = parseFloat((96 + innerRadius * Math.sin(angle * Math.PI / 180)).toFixed(6));
-              const x2 = parseFloat((96 + outerRadius * Math.cos(angle * Math.PI / 180)).toFixed(6));
-              const y2 = parseFloat((96 + outerRadius * Math.sin(angle * Math.PI / 180)).toFixed(6));
-              
+              const x1 = parseFloat(
+                (96 + innerRadius * Math.cos((angle * Math.PI) / 180)).toFixed(6),
+              )
+              const y1 = parseFloat(
+                (96 + innerRadius * Math.sin((angle * Math.PI) / 180)).toFixed(6),
+              )
+              const x2 = parseFloat(
+                (96 + outerRadius * Math.cos((angle * Math.PI) / 180)).toFixed(6),
+              )
+              const y2 = parseFloat(
+                (96 + outerRadius * Math.sin((angle * Math.PI) / 180)).toFixed(6),
+              )
+
               return (
                 <line
                   key={i}
@@ -119,9 +130,9 @@ export function TimeTrackerCard({
                   strokeWidth={isHour ? "2" : "1"}
                   className={isHour ? "text-foreground" : "text-muted-foreground"}
                 />
-              );
+              )
             })}
-            
+
             {/* Progress arc (purple fill) - drawn over tick marks */}
             <circle
               cx="96"
@@ -137,51 +148,33 @@ export function TimeTrackerCard({
               strokeLinecap="round"
             />
           </svg>
-          
+
           {/* Time display */}
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <div className="text-lg sm:text-2xl font-bold tabular-nums tracking-wider">{workTime}</div>
-            <div className="text-xs sm:text-sm text-muted-foreground">Work Time</div>
+            <div className="text-lg font-bold tracking-wider tabular-nums sm:text-2xl">
+              {workTime}
+            </div>
+            <div className="text-muted-foreground text-xs sm:text-sm">Work Time</div>
           </div>
         </div>
       </div>
-      
-      <div className="flex items-center gap-1 -mt-2 sm:-mt-4">
+
+      <div className="-mt-2 flex items-center gap-1 sm:-mt-4">
         {!isDraft && (
           <Link
-            className={buttonVariants({ variant: "outline", size: "sm", className: "h-7 sm:h-8 text-xs sm:text-sm px-2 sm:px-3" })}
-            href={`/dashboard/agents/${agentId}/analytics`}
+            className={buttonVariants({
+              variant: "outline",
+              size: "sm",
+              className: "h-7 px-2 text-xs sm:h-8 sm:px-3 sm:text-sm",
+            })}
+            href={`/dashboard/agents/${agent.id}/analytics`}
           >
             <span className="hidden sm:inline">Manage</span>
-            <ChartBarIcon className="h-3.5 sm:h-4 w-3.5 sm:w-4 sm:ml-1" />
+            <ChartBarIcon className="h-3.5 w-3.5 sm:ml-1 sm:h-4 sm:w-4" />
           </Link>
         )}
-        
-        <Button
-          onClick={isRunning ? onStop : onStart}
-          size="sm"
-          loading={loading}
-          disabled={isDraft}
-          className={`gap-1 sm:gap-2 h-7 sm:h-8 text-xs sm:text-sm px-2 sm:px-3 ${!isDraft ? 'ml-auto' : ''}`}
-        >
-          {isDraft ? (
-            <>
-              <PlayIcon className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
-              Draft
-            </>
-          ) : isRunning ? (
-            <>
-              <PauseIcon className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
-              Pause
-            </>
-          ) : (
-            <>
-              <PlayIcon className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
-              <span className="hidden sm:inline">Manage</span>
-              <span className="sm:hidden">Start</span>
-            </>
-          )}
-        </Button>
+
+        <StartStopButton size="sm" className="ml-auto" agent={agent} />
       </div>
     </div>
   )

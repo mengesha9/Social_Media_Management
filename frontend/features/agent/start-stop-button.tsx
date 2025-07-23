@@ -11,9 +11,11 @@ import { useRouter } from "next/navigation"
 
 export default function StartStopButton({
   agent,
+  size = "default",
   className,
 }: {
   agent: AgentInfo<{ withCredentials: true }>
+  size?: "sm" | "default" | "lg"
   className?: string
 }) {
   const { handleStartAgent, handleStopAgent, agentStatus } = useAgentStatus()
@@ -25,13 +27,14 @@ export default function StartStopButton({
     !agent.credentials ||
     (agent.credentials?.data?.client === "twitter" &&
       agent.credentials?.data?.username?.trim() === "") ||
-    (agent.credentials?.data?.client === "linkedin" && agent.credentials?.data?.expiresAt < new Date())
+    (agent.credentials?.data?.client === "linkedin" &&
+      agent.credentials?.data?.expiresAt < new Date())
   ) {
     return (
       <Tooltip>
         <TooltipTrigger asChild>
           <div className={className}>
-            <Button className="w-full" disabled>
+            <Button className="w-full" disabled size={size}>
               <PlayIcon className="h-4 w-4" />
               Start
             </Button>
@@ -49,7 +52,10 @@ export default function StartStopButton({
                   To start your agent, connect your X account.
                 </p>
                 <p className="text-muted-foreground">
-                  <Link href="/dashboard/settings/platforms" className="underline hover:text-foreground">
+                  <Link
+                    href="/dashboard/settings/platforms"
+                    className="hover:text-foreground underline"
+                  >
                     Go to platform settings
                   </Link>
                 </p>
@@ -60,15 +66,16 @@ export default function StartStopButton({
                   To start your agent, connect your LinkedIn account.
                 </p>
                 <p className="text-muted-foreground">
-                  <Link href="/dashboard/settings/platforms" className="underline hover:text-foreground">
+                  <Link
+                    href="/dashboard/settings/platforms"
+                    className="hover:text-foreground underline"
+                  >
                     Go to platform settings
                   </Link>
                 </p>
               </>
             ) : (
-              <p className="text-muted-foreground">
-                Your account has expired or is not connected.
-              </p>
+              <p className="text-muted-foreground">Your account has expired or is not connected.</p>
             )}
           </div>
         </TooltipContent>
