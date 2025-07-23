@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Home, Search, ArrowLeft, Rocket, Users, FileQuestion, HelpCircle } from "lucide-react"
+import { Home, Search, ArrowLeft, Rocket, Users, FileQuestion, LifeBuoy } from "lucide-react"
 import Link from "next/link"
 
 export default function NotFound() {
@@ -100,7 +100,7 @@ export default function NotFound() {
           <CardContent className="flex items-center justify-between p-6">
             <div className="flex items-center gap-4">
               <div className="rounded-full bg-background p-3">
-                <HelpCircle className="h-6 w-6 text-primary" />
+                <LifeBuoy className="h-6 w-6 text-primary" />
               </div>
               <div>
                 <h4 className="font-semibold">Need Help?</h4>

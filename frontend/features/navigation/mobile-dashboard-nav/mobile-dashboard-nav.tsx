@@ -18,7 +18,7 @@ import {
   SettingsIcon,
   UserIcon,
   BookIcon,
-  HelpCircle,
+  LifeBuoy,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -215,7 +215,7 @@ const MobileDrawerBottomLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) =
           }}
           onClick={() => setHelpDrawerOpen(true)}
         >
-          <HelpCircle className="h-5 w-5 flex-shrink-0" />
+          <LifeBuoy className="h-5 w-5 flex-shrink-0" />
           Help & Support
         </button>
       </HelpSupportPopup>
