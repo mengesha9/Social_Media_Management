@@ -25,6 +25,7 @@ services:
       - CRM_ANTHROPIC_KEY=${CRM_ANTHROPIC_KEY}
       - BRIGHTDATA_BEARER=${BRIGHTDATA_BEARER}
       - BRIGHT_DATA_WEBHOOK_SECRET=${BRIGHT_DATA_WEBHOOK_SECRET}
+      - LOG_LEVEL=warn
     deploy:
       labels:
         com.app.deploy.timestamp: "20250705223305"
@@ -70,7 +71,7 @@ services:
     environment:
       - DATABASE_URL=${DATABASE_URL}
       - PORT=3000
-      - LOG_LEVEL=info
+      - LOG_LEVEL=warn
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
       - LINKEDIN_CLIENT_ID=${LINKEDIN_CLIENT_ID}
       - LINKEDIN_CLIENT_SECRET=${LINKEDIN_CLIENT_SECRET}
@@ -91,7 +92,7 @@ services:
     deploy:
       labels:
         com.app.deploy.timestamp: "20250705223305"
-      replicas: 1 # Run only on manager node
+      replicas: 1 
       update_config:
         parallelism: 1
         delay: 10s
@@ -165,6 +166,7 @@ services:
       - SENDGRID_API_KEY=${SENDGRID_API_KEY}
       - CRM_ANTHROPIC_KEY=${CRM_ANTHROPIC_KEY}
       - AGENT_API_URL=${AGENT_API_URL}
+      - LOG_LEVEL=warn
     deploy:
       labels:
         com.app.deploy.timestamp: "20250705223305"
