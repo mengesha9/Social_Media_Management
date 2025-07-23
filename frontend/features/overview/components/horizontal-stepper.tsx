@@ -21,12 +21,12 @@ export function HorizontalStepper({ steps }: HorizontalStepperProps) {
     <div className="bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 rounded-lg overflow-hidden">
       <div className="flex">
         {/* Left side - Compact vertical stepper */}
-        <div className="flex flex-col py-6 px-4 bg-gray-50 dark:bg-gray-800/50 border-r border-gray-200 dark:border-gray-700">
+        <div className="flex flex-col py-8 px-6 bg-gray-50 dark:bg-gray-800/50 border-r border-gray-200 dark:border-gray-700">
           {steps.map((step, index) => (
-            <div key={step.id} className="flex items-center relative">
+            <div key={step.id} className="flex items-center relative py-2">
               {/* Connecting line to next step */}
               {index < steps.length - 1 && (
-                <div className="absolute left-4 top-6 w-0.5 h-6 bg-gray-300 dark:bg-gray-600" />
+                <div className="absolute left-[11px] top-6 w-0.5 h-6 bg-gray-300 dark:bg-gray-600" />
               )}
               
               {/* Step indicator */}
@@ -63,10 +63,10 @@ export function HorizontalStepper({ steps }: HorizontalStepperProps) {
         </div>
         
         {/* Right side - Current step content */}
-        <div className="flex-1 p-6">
-          <div className="flex items-center justify-between">
+        <div className="flex-1 p-8">
+          <div className="flex items-center justify-between min-h-[120px]">
             <div className="flex-1">
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-2">
+              <h3 className="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-3">
                 {currentStep.title}
               </h3>
               <p className="text-gray-700 dark:text-gray-300 leading-relaxed">
@@ -76,7 +76,7 @@ export function HorizontalStepper({ steps }: HorizontalStepperProps) {
             
             {/* Action Button */}
             {currentStep.route && (
-              <div className="ml-6">
+              <div className="ml-8">
                 <Link href={currentStep.route}>
                   <button className="inline-flex items-center gap-2 px-6 py-3 bg-purple-500 text-white font-medium rounded-md hover:bg-purple-600 transition-colors duration-200">
                     {currentStep.completed ? "Review" : "Continue"}
