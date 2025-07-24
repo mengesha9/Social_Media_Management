@@ -22,6 +22,7 @@
     "sigma-engine"
   ],
   "dependencies": {
+    "@slack/web-api": "^7.9.3",
     "dotenv": "^16.5.0",
     "mammoth": "^1.9.1",
     "officeparser": "^5.1.1",

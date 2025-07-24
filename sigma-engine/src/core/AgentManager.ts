@@ -114,10 +114,11 @@ export class AgentManager {
     return this.agents.get(agentId)
   }
 
-  async startAgent(agentId: string): Promise<StartAgentResult> {
+  async startAgent(agentId: string, force: boolean = false): Promise<StartAgentResult> {
     try {
       // Check if agent is already running locally
       if (this.agents.has(agentId)) {
+        logger.info(`Agent ${agentId} is already running on this instance`)
         return {
           success: false,
           error: "Agent is already running on this instance",
@@ -126,20 +127,23 @@ export class AgentManager {
 
       const agentData = await getAgentById(agentId)
       if (!agentData) {
+        logger.error(`Agent ${agentId} is not found in db`)
         return {
           success: false,
           error: "Agent is not found",
         }
       }
 
-      if (agentData.status === "running") {
+      if (agentData.status === "running" && !force) {
+        logger.info(`Agent ${agentId} is already running`)
         return {
           success: false,
           error: "Agent is already running",
         }
       }
 
-      if (agentData.status === "starting") {
+      if (agentData.status === "starting" && !force) {
+        logger.info(`Agent ${agentId} is already starting`)
         return {
           success: false,
           error: "Agent is already starting",
@@ -613,7 +617,7 @@ export class AgentManager {
           )
 
           try {
-            const result = await this.startAgent(dbAgent.id)
+            const result = await this.startAgent(dbAgent.id, true)
 
             if (!result.success) {
               failedAgents.push(dbAgent.id)
