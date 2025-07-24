@@ -34,6 +34,9 @@ const formatNumber = (number: number) => {
   return number.toLocaleString()
 }
 
+const getContentText = (content: any): string => 
+  typeof content === 'string' ? content : content?.text || ''
+
 export function PostWithVariations({
   content,
   variations,
@@ -172,7 +175,7 @@ export default function FeedItemContent({
           </span>
         </div>
         <EditableText
-          value={action.data.content.text}
+          value={getContentText(action.data.content)}
           onSave={async (newValue) => {
             const { data, error } = await updateActionContent(
               action.id,
@@ -228,7 +231,7 @@ export default function FeedItemContent({
           </span>
         </a>
         <EditableText
-          value={action.data.content.text}
+          value={getContentText(action.data.content)}
           onSave={async (newValue) => {
             const { data, error } = await updateActionContent(action.id, newValue, "post")
             if (error || !data) {
@@ -450,7 +453,7 @@ export default function FeedItemContent({
             </span>
           </a>
           <EditableText
-            value={action.data.content}
+            value={getContentText(action.data.content)}
             onSave={async (newValue) => {
               const { data, error } = await updateActionContent(
                 action.id,

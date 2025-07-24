@@ -21,6 +21,7 @@ import {
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { Switch } from "@/components/ui/switch"
 import { PasswordCheckItem } from "@/components/custom/password-check-item"
 import { PasswordInput } from "@/components/custom/password-input"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
@@ -36,6 +37,22 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/client"
 
+interface EmailPreferencesFormData {
+  retention: boolean
+  marketing: boolean
+  weekly_digest: boolean
+  product_updates: boolean
+  first_action: boolean
+}
+
+const emailPreferencesSchema = z.object({
+  retention: z.boolean(),
+  marketing: z.boolean(),
+  weekly_digest: z.boolean(),
+  product_updates: z.boolean(),
+  first_action: z.boolean(),
+})
+
 export default function AccountSettings({ user }: { user: UserInfo }) {
   const router = useRouter()
   const { agentStatus } = useAgentStatus()
@@ -48,6 +65,17 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
       email: user.email,
       // country: "",
       // shareData: true,
+    },
+  })
+  
+  const emailPreferencesForm = useForm<EmailPreferencesFormData>({
+    resolver: zodResolver(emailPreferencesSchema),
+    defaultValues: {
+      retention: user.emailPreferences?.retention ?? true,
+      marketing: user.emailPreferences?.marketing ?? true,
+      weekly_digest: user.emailPreferences?.weekly_digest ?? true,
+      product_updates: user.emailPreferences?.product_updates ?? true,
+      first_action: user.emailPreferences?.first_action ?? true,
     },
   })
   
@@ -94,6 +122,35 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
       description: "Your account has been updated successfully",
     })
     form.reset(values)
+  }
+  
+  const onEmailPreferencesSubmit = async (values: EmailPreferencesFormData) => {
+    try {
+      const response = await fetch("/api/user/email-preferences", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(values),
+      })
+      
+      if (!response.ok) {
+        throw new Error("Failed to update preferences")
+      }
+      
+      toast({
+        title: "Success",
+        description: "Your email preferences have been updated",
+      })
+      
+      emailPreferencesForm.reset(values)
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to update email preferences",
+        variant: "destructive",
+      })
+    }
   }
   
   const onPasswordSubmit = async (values: SecuritySchemaType) => {
@@ -389,6 +446,153 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
                     loading={passwordForm.formState.isSubmitting}
                   >
                     Update password
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </form>
+        </Form>
+        
+        {/* Email Preferences Form */}
+        <Form {...emailPreferencesForm}>
+          <form onSubmit={emailPreferencesForm.handleSubmit(onEmailPreferencesSubmit)} className="space-y-8">
+            <div className="rounded-lg border bg-card">
+              <div className="p-6 space-y-6">
+                <div>
+                  <h3 className="text-lg font-semibold">Email Notifications</h3>
+                  <p className="text-muted-foreground text-sm mt-1">Manage when and how you receive emails from Squib</p>
+                </div>
+                
+                <FormField
+                  control={emailPreferencesForm.control}
+                  name="retention"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between">
+                      <div className="space-y-0.5">
+                        <FormLabel className="text-base">Retention emails</FormLabel>
+                        <p className="text-sm text-muted-foreground">
+                          Helpful reminders to keep you engaged with your agents
+                        </p>
+                      </div>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                
+                <Separator />
+                
+                <FormField
+                  control={emailPreferencesForm.control}
+                  name="first_action"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between">
+                      <div className="space-y-0.5">
+                        <FormLabel className="text-base">First action notifications</FormLabel>
+                        <p className="text-sm text-muted-foreground">
+                          Get notified when your agent takes their first action
+                        </p>
+                      </div>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                
+                <Separator />
+                
+                <FormField
+                  control={emailPreferencesForm.control}
+                  name="weekly_digest"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between">
+                      <div className="space-y-0.5">
+                        <FormLabel className="text-base">Weekly scheduling reminders</FormLabel>
+                        <p className="text-sm text-muted-foreground">
+                          Sunday reminders to schedule your week's posts
+                        </p>
+                      </div>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                
+                <Separator />
+                
+                <FormField
+                  control={emailPreferencesForm.control}
+                  name="product_updates"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between">
+                      <div className="space-y-0.5">
+                        <FormLabel className="text-base">Product updates</FormLabel>
+                        <p className="text-sm text-muted-foreground">
+                          New features, improvements, and important announcements
+                        </p>
+                      </div>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                
+                <Separator />
+                
+                <FormField
+                  control={emailPreferencesForm.control}
+                  name="marketing"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between">
+                      <div className="space-y-0.5">
+                        <FormLabel className="text-base">Marketing emails</FormLabel>
+                        <p className="text-sm text-muted-foreground">
+                          Tips, best practices, and occasional promotional offers
+                        </p>
+                      </div>
+                      <FormControl>
+                        <Switch
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              </div>
+              
+              <div className="border-t bg-muted/50 px-6 py-4">
+                <div className="flex justify-end gap-3">
+                  <Button
+                    variant="outline"
+                    type="button"
+                    disabled={emailPreferencesForm.formState.isSubmitting || !emailPreferencesForm.formState.isDirty}
+                    onClick={() => emailPreferencesForm.reset()}
+                  >
+                    Cancel
+                  </Button>
+                  <Button 
+                    type="submit" 
+                    disabled={!emailPreferencesForm.formState.isDirty}
+                    loading={emailPreferencesForm.formState.isSubmitting}
+                  >
+                    Save preferences
                   </Button>
                 </div>
               </div>

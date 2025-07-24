@@ -6,7 +6,6 @@ import { UserInfo } from "@/types/user"
 import React, { Suspense } from "react"
 import OverviewPageSkeleton from "@/features/overview/overview-skeleton"
 import PageHeader from "@/components/interface/page-header"
-import { OnboardingChecklist } from "@/features/overview/components/onboarding-checklist"
 
 // Main overview content component
 async function OverviewContent() {
@@ -68,11 +67,6 @@ async function OverviewContent() {
       <div className="flex gap-3">
         <div className="flex flex-grow flex-col gap-3">
           {!data.emailVerified && <EmailAlert user={data} />}
-          <OnboardingChecklist 
-            steps={stepperSteps}
-            title="Complete Your Setup"
-            subtitle="Follow these steps to get your Squib account fully configured"
-          />
           <OverviewDataView user={data as UserInfo<{ withAgents: true; withCredentials: true }>} />
           <OverviewAgentList user={data as UserInfo<{ withAgents: true; withCredentials: true }>} />
         </div>
