@@ -72,7 +72,7 @@ export default function BasicInformationResearch({
 
       <Separator className="my-4" />
 
-      <div className="rounded-lg lg:border lg:p-4 lg:pb-8">
+      <div className="rounded-lg pb-4 lg:border lg:p-4 lg:pb-8">
         <Form {...form}>
           <form
             className="space-y-4 lg:space-y-6"
@@ -85,14 +85,16 @@ export default function BasicInformationResearch({
               }
             }}
           >
-            <div className="grid grid-cols-2 items-start gap-6">
+            <div className="grid grid-cols-1 items-start gap-6 sm:grid-cols-2">
               <PlatformFieldWrapper fieldName="personalOrBrand" stepName="basicInformation">
                 <FormField
                   control={form.control}
                   name="personalOrBrand"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Is this agent for your personal or your company brand?</FormLabel>
+                      <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+                        Is this agent for your personal or your company brand?
+                      </FormLabel>
                       <Select
                         onValueChange={(value) => {
                           field.onChange(value)
@@ -130,7 +132,7 @@ export default function BasicInformationResearch({
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>
+                      <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
                         What is the name {isPersonal ? "of the person" : "of the business"}?
                       </FormLabel>
                       <FormControl>
@@ -163,7 +165,7 @@ export default function BasicInformationResearch({
                   const fieldConfig = config.basicInformation.fields.shortDescription
                   return (
                     <FormItem>
-                      <FormLabel>
+                      <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
                         {fieldConfig?.label ||
                           `In 1-3 sentences, what do${isPersonal ? " you" : "es your business"} do?`}
                       </FormLabel>
@@ -204,7 +206,7 @@ export default function BasicInformationResearch({
                     const fieldConfig = config.basicInformation.fields.background
                     return (
                       <FormItem>
-                        <FormLabel>
+                        <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
                           {fieldConfig?.label || "Briefly, what is your background?"}
                         </FormLabel>
                         <FormControl>
@@ -242,7 +244,7 @@ export default function BasicInformationResearch({
                   const fieldConfig = config.basicInformation.fields.serviceDescription
                   return (
                     <FormItem>
-                      <FormLabel>
+                      <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
                         {fieldConfig?.label ||
                           (isPersonal
                             ? "If applicable, what is the main service or value you offer?"
@@ -270,7 +272,7 @@ export default function BasicInformationResearch({
                 }}
               />
             </PlatformFieldWrapper>
-            <div className="grid grid-cols-2 items-start gap-6">
+            <div className="grid grid-cols-1 items-start gap-6 sm:grid-cols-2">
               <PlatformFieldWrapper fieldName="location" stepName="basicInformation">
                 <FormField
                   control={form.control}
@@ -279,7 +281,7 @@ export default function BasicInformationResearch({
                     const fieldConfig = config.basicInformation.fields.location
                     return (
                       <FormItem>
-                        <FormLabel>
+                        <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
                           Where
                           {isPersonal ? " are you " : " is your business "}
                           {isPersonal ? "located?" : "headquartered?"}
@@ -308,7 +310,7 @@ export default function BasicInformationResearch({
                     const fieldConfig = config.basicInformation.fields.industry
                     return (
                       <FormItem>
-                        <FormLabel>
+                        <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
                           What is the main industry
                           {isPersonal ? " you are " : " your business "}
                           {isPersonal ? "in?" : "operates?"}

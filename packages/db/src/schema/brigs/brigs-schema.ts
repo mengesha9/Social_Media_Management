@@ -1,11 +1,11 @@
 import { pgTable, uuid, text, timestamp, jsonb } from "drizzle-orm/pg-core"
-import { agentsTable } from "../sigma/sigma-schema"
+import { charactersTable } from "../character/character-schema"
 
 export const brigsTable = pgTable("brigs", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
 
-  agentId: uuid("agent_id")
-    .references(() => agentsTable.id, { onDelete: "cascade" })
+  characterId: uuid("character_id")
+    .references(() => charactersTable.id, { onDelete: "cascade" })
     .notNull(),
 
   // when the test was taken

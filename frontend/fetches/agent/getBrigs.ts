@@ -1,8 +1,10 @@
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 
-export async function getBrigs(agentId: string) {
+export async function getBrigs() {
   try {
-    const response = await fetchWithAuthClient(`/api/agent/${agentId}/brigs`)
+    const response = await fetchWithAuthClient(`/api/agent/brigs`, {
+      method: "GET",
+    })
 
     if (!response.ok) {
       const errorData = await response.json()

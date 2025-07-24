@@ -15,6 +15,7 @@ import { ANTHROPIC_KEY } from "../index"
 import { CONFIG } from "../config"
 import Together from "together-ai"
 import { generateChangeSummaries } from "./utils"
+import { generateMBTI } from "../index"
 
 // Schema for character evolution analysis
 const evolutionAnalysisSchema = z.object({
@@ -1286,6 +1287,13 @@ For each suggested change, provide:
           summaries: changeSummaries,
         },
       )
+
+      // take briggs test
+      if (character.userId) {
+        generateMBTI({ userId: character.userId, characterId: newCharacter.id, userName: newName })
+      } else {
+        logger.error(`Failed to take briggs test: missing ${character.userId ? "agentId" : "userId"}`)
+      }
 
       return isBatch ? rollbackData : rollbackData[0]
     } catch (error) {

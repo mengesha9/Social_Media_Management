@@ -76,7 +76,7 @@ export default function VoiceResearch({
       </div>
       <Separator className="my-4" />
 
-      <div className="rounded-lg lg:border lg:p-4 lg:pb-8">
+      <div className="rounded-lg pb-4 lg:border lg:p-4 lg:pb-8">
         <Form {...form}>
           <form
             className="space-y-4 lg:space-y-6"
@@ -94,7 +94,7 @@ export default function VoiceResearch({
               name="phrases"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
+                  <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
                     {config.voice.fields.phrases.label ||
                       `Do${isPersonal ? " you " : "es your company "} have any phrases or mottos your agent should use?`}
                   </FormLabel>
@@ -213,7 +213,9 @@ export default function VoiceResearch({
               name="additionalVoiceInfo"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Anything else you would like to add?</FormLabel>
+                  <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+                    Anything else you would like to add?
+                  </FormLabel>
                   <TextareaWithLimit
                     {...field}
                     className="h-24"
@@ -318,7 +320,7 @@ const SliderInputWithPreview = ({
               <p className="text-muted-foreground text-sm">
                 {name === "typicalPostLength" ? "Post" : "Reply"} preview
               </p>
-              <div className="flex items-center gap-4 text-sm">
+              <div className="flex flex-col sm:flex-row items-center gap-4 text-sm">
                 <span className="text-muted-foreground/75 flex items-center gap-1.5">
                   <div className="bg-muted-foreground/75 h-2 w-2 rounded-full" /> Maximum
                 </span>
@@ -329,7 +331,7 @@ const SliderInputWithPreview = ({
             </div>
             <Separator className="my-2" />
             {/* for box positioning */}
-            <div className="relative max-h-40 overflow-hidden">
+            <div className="relative max-h-40 overflow-auto">
               <p className="pointer-events-none break-words whitespace-pre-wrap opacity-0 select-none">
                 Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
                 incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud

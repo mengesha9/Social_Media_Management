@@ -88,7 +88,7 @@ export default function ReferencesResearch({
       </div>
       <Separator className="my-4" />
 
-      <div className="rounded-lg lg:border lg:p-4 lg:pb-8">
+      <div className="rounded-lg pb-4 lg:border lg:p-4 lg:pb-8">
         <Form {...form}>
           {/* @ts-ignore - we can safely ignore this because we are using the form prop */}
           <form
@@ -109,7 +109,7 @@ export default function ReferencesResearch({
                   const fieldConfig = config.references.fields.mainTwitterAccount
                   return (
                     <FormItem>
-                      <FormLabel>
+                      <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
                         {fieldConfig?.label ||
                           "If you want your persona to clone your X profile, enter your X handle without the '@' (Optional and should be if you have post history)"}
                       </FormLabel>
@@ -134,7 +134,7 @@ export default function ReferencesResearch({
                 name="otherTwitterAccounts"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>
+                    <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
                       Do you want your persona to take inspiration from any other X accounts? (Enter
                       X handle without '@').
                     </FormLabel>
@@ -164,7 +164,7 @@ export default function ReferencesResearch({
                   const fieldConfig = config.references.fields.linkedinUrl
                   return (
                     <FormItem>
-                      <FormLabel>
+                      <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
                         {fieldConfig?.label ||
                           "Would you like your agent to analyze your LinkedIn profile? If so, enter your full LinkedIn profile URL."}
                       </FormLabel>
@@ -190,7 +190,7 @@ export default function ReferencesResearch({
               name="websites"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>
+                  <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
                     What websites do you want your persona to take inspiration from? (Enter full website
                     URL)
                   </FormLabel>
@@ -219,7 +219,9 @@ export default function ReferencesResearch({
               name="additionalReferencesInfo"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Anything else you would like your Persona to know?</FormLabel>
+                  <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+                    Anything else you would like your Persona to know?
+                  </FormLabel>
                   <TextareaWithLimit
                     {...field}
                     className="h-24"

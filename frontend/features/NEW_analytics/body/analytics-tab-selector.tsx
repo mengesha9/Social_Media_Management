@@ -34,7 +34,7 @@ import StatusBadge from "@/features/agent/agent-card/status-badge"
 import { Separator } from "@/components/ui/separator"
 
 export default function AnalyticsTabSelector() {
-  const { activeTab, setActiveTab, errorData } = useAgentAnalytics()
+  const { activeTab, setActiveTab, errorData, agentData } = useAgentAnalytics()
   const tabContainerRef = useRef<HTMLDivElement>(null)
   const tabIndicatorRef = useRef<HTMLDivElement>(null)
 

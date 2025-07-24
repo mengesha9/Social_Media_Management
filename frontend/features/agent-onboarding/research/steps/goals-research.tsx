@@ -64,7 +64,7 @@ export default function GoalsResearch({
       </div>
       <Separator className="my-4" />
 
-      <div className="rounded-lg lg:border lg:p-4 lg:pb-8">
+      <div className="rounded-lg pb-4 lg:border lg:p-4 lg:pb-8">
         <Form {...form}>
           <form
             className="space-y-4 lg:space-y-6"
@@ -81,7 +81,7 @@ export default function GoalsResearch({
               name="overallGoals"
               render={() => (
                 <FormItem>
-                  <FormLabel>
+                  <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
                     What are your overall goals you hope to achieve using Persona by Squib?
                   </FormLabel>
                   <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-4">
@@ -132,7 +132,9 @@ export default function GoalsResearch({
               name="audienceTarget"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Who is your target audience?</FormLabel>
+                  <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+                    Who is your target audience?
+                  </FormLabel>
                   <TextareaWithLimit
                     {...field}
                     className="h-24"
@@ -272,7 +274,9 @@ export default function GoalsResearch({
               name="additionalGoals"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Any additional goals or KPIs you would like to add?</FormLabel>
+                  <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+                    Any additional goals or KPIs you would like to add?
+                  </FormLabel>
                   <TextareaWithLimit
                     {...field}
                     className="h-24"
