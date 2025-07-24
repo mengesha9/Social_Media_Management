@@ -1,19 +1,23 @@
 "use client"
 
-import { usePathname } from "next/navigation"
-import { ReactNode } from "react"
+import { useScrollVisibility } from "@/hooks/use-scroll-visibility"
 
 interface GlobalHeaderWrapperProps {
-  children: ReactNode
+  children: React.ReactNode
 }
 
 export default function GlobalHeaderWrapper({ children }: GlobalHeaderWrapperProps) {
-  const pathname = usePathname()
-  
-  // Don't render the global header on auth pages
-  if (pathname?.startsWith("/accounts/")) {
-    return null
-  }
-  
-  return <>{children}</>
-}
+  const isVisible = useScrollVisibility({ threshold: 30, debounceMs: 0 })
+
+  return (
+    <header 
+      className={`fixed top-4 right-4 z-50 hidden md:flex items-center gap-2 transition-all duration-150 ease-out ${
+        isVisible 
+          ? "translate-y-0 opacity-100 scale-100" 
+          : "-translate-y-3 opacity-0 scale-95 pointer-events-none"
+      }`}
+    >
+      {children}
+    </header>
+  )
+} 

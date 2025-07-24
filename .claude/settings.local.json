@@ -10,7 +10,17 @@
       "Bash(sudo rm /usr/local/bin/code)",
       "Bash(ls:*)",
       "Bash(grep:*)",
-      "Bash(mv:*)"
+      "Bash(find:*)",
+      "Bash(npx drizzle-kit:*)",
+      "Bash(rm:*)",
+      "Bash(find:*)",
+      "Bash(find:*)",
+      "Bash(cat:*)",
+      "mcp__ide__getDiagnostics",
+      "Bash(supabase migration:*)",
+      "Bash(mv:*)",
+      "Bash(chmod:*)",
+      "Bash(supabase db reset:*)"
     ],
     "deny": []
   }

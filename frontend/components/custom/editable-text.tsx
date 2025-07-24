@@ -145,7 +145,7 @@ export function EditableText({
           <TooltipContent
             side="bottom"
             align="end"
-            className="bg-background/95 border-border text-muted-foreground text-xs backdrop-blur-sm"
+            className="text-muted-foreground text-xs"
           >
             Click to edit
           </TooltipContent>

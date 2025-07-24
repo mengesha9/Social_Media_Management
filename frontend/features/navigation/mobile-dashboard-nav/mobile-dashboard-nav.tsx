@@ -18,7 +18,7 @@ import {
   SettingsIcon,
   UserIcon,
   BookIcon,
-  HelpCircle,
+  LifeBuoy,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -142,12 +142,6 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
         <BotIcon className="h-5 w-5 flex-shrink-0" />
         Agents
       </Link>
-      <Separator
-        className="animate-pop-up-in"
-        style={{
-          animationDelay: "0.225s",
-        }}
-      />
       <div
         onClick={() => setIsSettingsOpen(!isSettingsOpen)}
         className={`animate-pop-up-in ${isSettingsOpen || splitPath === "settings" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
@@ -221,7 +215,7 @@ const MobileDrawerBottomLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) =
           }}
           onClick={() => setHelpDrawerOpen(true)}
         >
-          <HelpCircle className="h-5 w-5 flex-shrink-0" />
+          <LifeBuoy className="h-5 w-5 flex-shrink-0" />
           Help & Support
         </button>
       </HelpSupportPopup>

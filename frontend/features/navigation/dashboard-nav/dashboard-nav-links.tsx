@@ -17,7 +17,7 @@ import {
   GlobeIcon,
   LayoutGridIcon,
   SettingsIcon,
-  HelpCircle,
+  LifeBuoy,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -155,7 +155,7 @@ export default function DashboardNavLinks() {
         <HelpSupportPopup>
           <div className="group hover:bg-muted z-10 flex cursor-pointer items-center gap-2 rounded-lg border border-transparent p-1 transition-colors duration-75 select-none">
             <div className="text-muted-foreground group-hover:text-foreground flex items-center justify-center rounded-md border border-transparent p-2 transition-colors duration-75">
-              <HelpCircle />
+              <LifeBuoy />
             </div>
             <div className="flex w-full items-center justify-between pr-2">
               <span className="text-muted-foreground group-hover:text-foreground font-medium">

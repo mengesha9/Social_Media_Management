@@ -12,6 +12,38 @@ import { SlackConnectButton } from "@/features/slack-connect/SlackConnectButton"
 async function OverviewContent() {
   const { data, error } = await getUserInfo({ withAgents: true, withCredentials: true })
   
+  const stepperSteps = [
+    {
+      id: 1,
+      title: "Choose shop system",
+      description: "What is the system of your store",
+      completed: true,
+      route: "/setup/shop-system"
+    },
+    {
+      id: 2,
+      title: "Provide industry",
+      description: "What is your industry of store",
+      completed: true,
+      route: "/setup/industry"
+    },
+    {
+      id: 3,
+      title: "Provide domain",
+      description: "Provide your primary domain",
+      completed: true,
+      route: "/setup/domain"
+    },
+    {
+      id: 4,
+      title: "Connect Google Accounts",
+      description: "Google Ads, Google Analytics, Google Tag Manager, and Google Search Analytics",
+      completed: false,
+      current: true,
+      route: "/setup/google-accounts"
+    },
+  ]
+  
   if (error || !data) {
     return (
       <div className="flex flex-col">
@@ -20,7 +52,7 @@ async function OverviewContent() {
         <div className="flex gap-3">
           <div className="flex flex-grow flex-col gap-3">
             <div className="bg-card rounded-lg border p-4">
-              <p className="text-muted-foreground">Unable to load data. Please try again.</p>
+              <p className="text-muted-foreground">Unable to load data. Please reload the page or contact support if the problem persists.</p>
             </div>
           </div>
         </div>

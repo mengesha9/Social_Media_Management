@@ -190,18 +190,18 @@ export function CalendarViewCard({ events = [], onEventUpdate }: CalendarViewCar
   const today = new Date()
 
   return (
-    <div className="bg-card rounded-lg border p-3 sm:p-4 h-full flex flex-col">
-      <div className="flex items-center justify-between mb-3 sm:mb-4 relative">
+    <div className="bg-card rounded-lg border p-3 sm:p-4 h-full flex flex-col relative">
+      <div className="flex items-center justify-between mb-3 sm:mb-4">
         <Tooltip>
           <TooltipTrigger asChild>
-            <button className="absolute left-0 sm:left-3 top-0 text-muted-foreground hover:text-foreground transition-colors">
-              <InfoIcon className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
+            <button className="absolute top-3 left-3 text-muted-foreground hover:text-foreground transition-colors">
+              <InfoIcon className="h-4 w-4" />
             </button>
           </TooltipTrigger>
-          <TooltipContent variant="outline" className="max-w-xs">
-            <p className="text-muted-foreground">
-              Your scheduled posts appear here. When you approve an action with a scheduled time, it will show up on this calendar as a 15-minute block.
-            </p>
+          <TooltipContent variant="outline" side="bottom" sideOffset={8}>
+            Your scheduled posts appear here.<br />
+            When you approve an action with a scheduled time,<br />
+            it will show up on this calendar as a 15-minute block.
           </TooltipContent>
         </Tooltip>
         

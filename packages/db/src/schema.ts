@@ -17,6 +17,9 @@ export * from "./schema/images/images-schema"
 
 export * from "./schema/metrics/metrics-schema"
 
+export * from "./schema/notifications/notification-schema"
+export * from "./schema/notifications/notification-relations"
+
 export * from "./schema/crm/crm-schema"
 export * from "./schema/crm/crm-relations"
 export * from "./schema/crm/cal-booking-schema"
@@ -25,6 +28,8 @@ export * from "./schema/tracking/business-tracking-schema"
 export * from "./schema/tracking/inbound-contact-schema"
 export * from "./schema/tracking/newsletter-schema"
 export * from "./schema/tracking/blog-schema"
+
+export * from "./schema/retention/retention-schema"
 export * from "./schema/tracking/blog-relations"
 export * from "./schema/tracking/inbound-contact-schema"
 

@@ -32,16 +32,24 @@ func (s *Scheduler) Stop() {
 }
 
 func (s *Scheduler) runScheduler() {
+	// Run retention email check on startup
+	log.Println("Running initial retention email check...")
+	s.checkRetentionEmails()
+	
 	analyticsTicker := time.NewTicker(24 * time.Hour)
 	firefliesTicker := time.NewTicker(5 * time.Minute)     // every 5 minutes
 	crmTicker := time.NewTicker(5 * time.Minute)           // every 5 mins
 	hubspotSyncTicker := time.NewTicker(5 * time.Minute)   // every 5 mins
 	trialExpirationTicker := time.NewTicker(1 * time.Hour) // check hourly for expired trials
+	retentionEmailTicker := time.NewTicker(1 * time.Hour) // check hourly for retention emails to catch users at exact thresholds
+	firstActionNotificationTicker := time.NewTicker(5 * time.Minute) // check every 5 minutes for first actions
 	defer analyticsTicker.Stop()
 	defer firefliesTicker.Stop()
 	defer crmTicker.Stop()
 	defer hubspotSyncTicker.Stop()
 	defer trialExpirationTicker.Stop()
+	defer retentionEmailTicker.Stop()
+	defer firstActionNotificationTicker.Stop()
 
 	for {
 		select {
@@ -55,6 +63,10 @@ func (s *Scheduler) runScheduler() {
 			s.syncHubspotData()
 		case <-trialExpirationTicker.C:
 			s.checkExpiredTrials()
+		case <-retentionEmailTicker.C:
+			s.checkRetentionEmails()
+		case <-firstActionNotificationTicker.C:
+			s.checkFirstActionNotifications()
 		case <-s.stopChan:
 			return
 		}
@@ -200,5 +212,65 @@ func (s *Scheduler) checkExpiredTrials() {
 		log.Printf("✅ Expired trials check completed: %s", bodyString)
 	} else {
 		log.Printf("❌ Expired trials check failed with status %d: %s", resp.StatusCode, bodyString)
+	}
+}
+
+func (s *Scheduler) checkRetentionEmails() {
+	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
+	endpoint := "/retention/scheduled-check"
+	fullUrl := baseUrl + endpoint
+
+	req, err := http.NewRequest("POST", fullUrl, nil)
+	if err != nil {
+		log.Printf("Error creating retention email check request: %v", err)
+		return
+	}
+	req.Header.Set("X-Express-Secret", s.expressSecret)
+
+	client := &http.Client{Timeout: 10 * time.Minute}
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Printf("Error checking retention emails: %v", err)
+		return
+	}
+	defer resp.Body.Close()
+
+	bodyBytes, _ := io.ReadAll(resp.Body)
+	bodyString := string(bodyBytes)
+
+	if resp.StatusCode == 200 {
+		log.Printf("✅ Retention email check completed: %s", bodyString)
+	} else {
+		log.Printf("❌ Retention email check failed with status %d: %s", resp.StatusCode, bodyString)
+	}
+}
+
+func (s *Scheduler) checkFirstActionNotifications() {
+	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
+	endpoint := "/notifications/check-first-actions"
+	fullUrl := baseUrl + endpoint
+
+	req, err := http.NewRequest("POST", fullUrl, nil)
+	if err != nil {
+		log.Printf("Error creating first action notification check request: %v", err)
+		return
+	}
+	req.Header.Set("X-Express-Secret", s.expressSecret)
+
+	client := &http.Client{Timeout: 5 * time.Minute}
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Printf("Error checking first action notifications: %v", err)
+		return
+	}
+	defer resp.Body.Close()
+
+	bodyBytes, _ := io.ReadAll(resp.Body)
+	bodyString := string(bodyBytes)
+
+	if resp.StatusCode == 200 {
+		log.Printf("✅ First action notification check completed: %s", bodyString)
+	} else {
+		log.Printf("❌ First action notification check failed with status %d: %s", resp.StatusCode, bodyString)
 	}
 }

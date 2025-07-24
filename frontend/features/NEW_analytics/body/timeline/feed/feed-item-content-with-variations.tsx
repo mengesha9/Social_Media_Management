@@ -69,7 +69,7 @@ export default function FeedItemContentWithVariations({
   variations?: any[]
   originalVersion?: any
 }) {
-  const { agentData } = useAgentAnalytics()
+  const { agentData, setActions } = useAgentAnalytics()
   const [createdAt, setCreatedAt] = useState(action.createdAt)
   const [selectedVariation, setSelectedVariation] = useState<number>(-1) // -1 means original
 
@@ -225,6 +225,7 @@ export default function FeedItemContentWithVariations({
               action.id,
               newValue,
               action.type as "post" | "reply" | "quote",
+              selectedVariation === -1 ? undefined : selectedVariation, // Pass variation index
             )
             if (error || !data) {
               toast({
@@ -234,9 +235,53 @@ export default function FeedItemContentWithVariations({
               })
               throw new Error(error || "Failed to update content")
             }
+            
+            // Update local state to reflect the changes
+            setActions((prev) => {
+              const newActions = [...prev]
+              const index = newActions.findIndex((a) => a.id === action.id)
+              if (index !== -1) {
+                const currentAction = newActions[index]
+                const updatedData = { ...currentAction.data } as any
+                
+                // Check if we're updating a variation
+                const isEditingVariation = selectedVariation !== -1
+                
+                if (isEditingVariation) {
+                  // Update the specific variation
+                  if (updatedData.variations && Array.isArray(updatedData.variations)) {
+                    updatedData.variations[selectedVariation] = {
+                      ...updatedData.variations[selectedVariation],
+                      post: newValue,
+                    }
+                  }
+                } else {
+                  // Update the original content
+                  if (typeof updatedData.content === "object" && updatedData.content.text !== undefined) {
+                    updatedData.content.text = newValue
+                  } else {
+                    updatedData.content = { type: "text", text: newValue }
+                  }
+                  
+                  // Also update the originalVersion if it exists
+                  if (updatedData.originalVersion) {
+                    updatedData.originalVersion.post = newValue
+                  }
+                }
+                
+                newActions[index] = {
+                  ...currentAction,
+                  data: updatedData,
+                }
+              }
+              return newActions
+            })
+            
             toast({
               title: "Content updated",
-              description: "The post content has been updated successfully.",
+              description: selectedVariation === -1 
+                ? "The original post content has been updated successfully." 
+                : `Variation ${selectedVariation + 2} has been updated successfully.`,
             })
           }}
           className="w-full text-sm break-words whitespace-pre-wrap"

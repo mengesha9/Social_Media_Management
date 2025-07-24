@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { db, eq, userPreferences } from "@squib/db"
+import { db, eq, notificationPreferencesTable, and } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
 
 export async function POST(request: Request) {
@@ -19,22 +19,37 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
 
-    // Get existing user preferences
-    const existingPrefs = await db.query.userPreferences.findFirst({
-      where: eq(userPreferences.userId, userId),
+    // Check if preference already exists
+    const existing = await db.query.notificationPreferencesTable.findFirst({
+      where: and(
+        eq(notificationPreferencesTable.userId, userId),
+        eq(notificationPreferencesTable.agentId, agentId),
+        eq(notificationPreferencesTable.type, type)
+      ),
     })
 
-    // For now, we'll just log this notification request
-    // In a production system, you would store this in a notifications table
-    // or update the user preferences schema to include notification settings
+    if (!existing) {
+      // Create new notification preference
+      await db.insert(notificationPreferencesTable).values({
+        userId,
+        agentId,
+        type,
+        enabled: true,
+      })
+    } else {
+      // Update existing preference to enabled
+      await db.update(notificationPreferencesTable)
+        .set({ enabled: true, updatedAt: new Date() })
+        .where(
+          and(
+            eq(notificationPreferencesTable.userId, userId),
+            eq(notificationPreferencesTable.agentId, agentId),
+            eq(notificationPreferencesTable.type, type)
+          )
+        )
+    }
+
     console.log(`User ${userId} requested notification for agent ${agentId} first action`)
-
-    // TODO: Implement actual notification storage
-    // This would require adding notification fields to the userPreferences table
-    // or creating a new notifications table
-
-    // TODO: Send confirmation email about notification setup
-    // This would be implemented when the agent takes its first action
 
     return NextResponse.json({ success: true })
   } catch (error) {

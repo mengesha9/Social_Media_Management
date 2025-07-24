@@ -9,6 +9,8 @@ import crmRouter from "./crm/crm-router"
 import calRouter from "./crm/cal/cal-router"
 import slackConnectRouter from "./slack-connect/slack-connect-router"
 import welcomeRouter from "./routes/welcome"
+import retentionRouter from "./retention/retention-router"
+import notificationsRouter from "./notifications/notifications-router"
 import os from "os"
 import logger from "@squib/logger"
 
@@ -78,6 +80,8 @@ app.use("/crm", crmRouter)
 app.use("/cal", calRouter)
 app.use("/slack-connect", slackConnectRouter)
 app.use("/welcome", welcomeRouter)
+app.use("/retention", retentionRouter)
+app.use("/notifications", notificationsRouter)
 
 // Error handling middleware
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {

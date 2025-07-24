@@ -1,6 +1,7 @@
 import {
   boolean,
   integer,
+  jsonb,
   pgEnum,
   pgSchema,
   pgTable,
@@ -43,6 +44,14 @@ export const usersTable = pgTable("users", {
   trialEndsAt: timestamp("trial_ends_at"),
   hasUsedTrial: boolean("has_used_trial").notNull().default(false),
   billingInterval: billingIntervals("billing_interval").notNull().default("monthly"),
+  emailPreferences: jsonb("email_preferences").$type<{
+    retention?: boolean
+    marketing?: boolean
+    weekly_digest?: boolean
+    product_updates?: boolean
+    first_action?: boolean
+  }>().default({ retention: true, marketing: true, weekly_digest: true, product_updates: true, first_action: true }),
+  unsubscribeToken: uuid("unsubscribe_token"),
 })
 
 // this will be a dump for tracking users data

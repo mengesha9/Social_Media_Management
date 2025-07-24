@@ -66,21 +66,21 @@ export async function startTrainingNewCharacter(
       })
     }
     initialProgressObject.push({
-      label: "Create Initial Persona",
+      label: "Create initial persona",
       name: "generateCharacter",
       data: [
         {
-          label: "Create Persona",
+          label: "Create persona",
           name: "generateCharacter",
           progress: 0,
         },
         {
-          label: "Validate Persona Integrity",
+          label: "Validate persona integrity",
           name: "ensurePersona",
           progress: 0,
         },
         {
-          label: "Clean Up",
+          label: "Clean up",
           name: "removeRedundancies",
           progress: 0,
         },
@@ -89,31 +89,31 @@ export async function startTrainingNewCharacter(
     // this will just progress based on the iteration of the loop, so it slowly goes up
     if (parsed.data.mainTwitterAccount && returnedAgent.client === "twitter") {
       initialProgressObject.push({
-        label: "Train Persona",
+        label: "Train persona",
         name: "refinementLoop",
         data: [
           {
-            label: "Create Simulation Environment",
+            label: "Create simulation environment",
             name: "firstIteration",
             progress: 0,
           },
           {
-            label: "Validate Environment",
+            label: "Validate environment",
             name: "secondIteration",
             progress: 0,
           },
           {
-            label: "Create Actions",
+            label: "Create actions",
             name: "thirdIteration",
             progress: 0,
           },
           {
-            label: "Evaluate Actions",
+            label: "Evaluate actions",
             name: "fourthIteration",
             progress: 0,
           },
           {
-            label: "Refine Persona",
+            label: "Refine persona",
             name: "fifthIteration",
             progress: 0,
           },

@@ -5,25 +5,26 @@ import { db, usersTable } from "@squib/db"
 import { NextResponse } from "next/server"
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url)
-  const target = searchParams.get("target")
-
-  if (!target) {
-    return NextResponse.json({ data: false, error: "Target plan is required" }, { status: 400 })
-  }
-
-  const { data: user, error } = await getUserInfo()
-
-  if (error || !user) {
-    return NextResponse.json({ data: false, error: "User not found" }, { status: 401 })
-  }
-
-  const validPlans = ["free", "trial", "standard", "pro"] as const
-  if (!validPlans.includes(target as (typeof validPlans)[number])) {
-    return NextResponse.json({ data: false, error: "Invalid plan type" }, { status: 400 })
-  }
-
   try {
+    const { searchParams } = new URL(request.url)
+    const target = searchParams.get("target")
+
+    if (!target) {
+      console.warn(`[get-plan-update-data] Missing target parameter from ${request.headers.get('referer') || 'unknown'}`)
+      return NextResponse.json({ data: false, error: "Target plan is required" }, { status: 400 })
+    }
+
+    const { data: user, error } = await getUserInfo()
+
+    if (error || !user) {
+      return NextResponse.json({ data: false, error: "User not found" }, { status: 401 })
+    }
+
+    const validPlans = ["free", "trial", "standard", "pro"] as const
+    if (!validPlans.includes(target as (typeof validPlans)[number])) {
+      console.warn(`[get-plan-update-data] Invalid plan type: ${target}`)
+      return NextResponse.json({ data: false, error: "Invalid plan type" }, { status: 400 })
+    }
     await db
       .update(usersTable)
       .set({
@@ -48,7 +49,8 @@ export async function GET(request: Request) {
     }
 
     return NextResponse.json({ data: true, error: null }, { status: 200 })
-  } catch {
+  } catch (error) {
+    console.error(`[get-plan-update-data] Error updating plan:`, error)
     return NextResponse.json({ data: false, error: "Failed to update user plan" }, { status: 500 })
   }
 }

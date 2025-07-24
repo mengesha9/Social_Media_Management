@@ -172,7 +172,7 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
                   <TooltipTrigger asChild>
                     <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
                   </TooltipTrigger>
-                  <TooltipContent side="left" className="max-w-xs">
+                  <TooltipContent side="left">
                     <div className="space-y-2">
                       <p className="font-semibold">{plan.name} Plan Features:</p>
                       <ul className="text-xs space-y-1">
