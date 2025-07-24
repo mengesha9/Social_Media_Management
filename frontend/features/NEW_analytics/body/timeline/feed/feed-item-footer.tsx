@@ -16,13 +16,12 @@ import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { toast } from "@/utils/toast"
-import { actionsTable, InferSelectModel, TwitterPostData } from "@squib/db"
+import { actionsTable, InferSelectModel, TwitterPostData, TwitterReplyData, TwitterQuoteData } from "@squib/db"
 import { format } from "date-fns"
-import { BotIcon, CalendarIcon, SquarePenIcon, ZapIcon } from "lucide-react"
+import { BotIcon, CalendarIcon, ZapIcon } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip"
 import React, { useRef, useState, useEffect } from "react"
-import TextareaWithLimit from "@/components/ui/textarea-with-limit"
-import { updateActionContent } from "@/mutations/agent/updateActionContent"
+
 
 export default function FeedItemFooter({
   action,
@@ -32,13 +31,13 @@ export default function FeedItemFooter({
   const { setActions } = useAgentAnalytics()
   const [isLoading, setIsLoading] = useState(false)
   const [isOpen, setIsOpen] = useState(false)
-  const [isEditOpen, setIsEditOpen] = useState(false)
+
   const [isRejecting, setIsRejecting] = useState(false)
   const rejectionRef = useRef<HTMLInputElement>(null)
   const { agentStatus } = useAgentStatus()
 
   const status = agentStatus?.find((status) => status.id === action.agentId)?.status || "starting"
-  const actionData = action.data as TwitterPostData
+  const actionData = action.data as TwitterPostData | TwitterReplyData | TwitterQuoteData
 
   // Reset rejecting state when action status changes to rejected
   useEffect(() => {
@@ -116,20 +115,7 @@ export default function FeedItemFooter({
             <p>This agent is not running. Please start the agent to reject actions.</p>
           </TooltipContent>
         </Tooltip>
-        {(action.type === "post" || action.type === "reply" || action.type === "quote") && (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div>
-                <Button variant="ghost" size="icon-sm" disabled>
-                  <SquarePenIcon />
-                </Button>
-              </div>
-            </TooltipTrigger>
-            <TooltipContent variant="outline">
-              <p>This agent is not running. Please start the agent to edit actions.</p>
-            </TooltipContent>
-          </Tooltip>
-        )}
+
       </div>
     )
   }
@@ -178,32 +164,7 @@ export default function FeedItemFooter({
             >
               {isRejecting ? "Cancel" : "Reject"}
             </Button>
-            {isRejecting
-              ? null
-              : (action.type === "post" || action.type === "reply" || action.type === "quote") && (
-                  <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-                    <DialogTrigger asChild>
-                      <Button variant="ghost" size="icon-sm">
-                        <SquarePenIcon />
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="max-w-2xl!">
-                      <EditPostDialog
-                        defaultValue={
-                          actionData.type === "post"
-                            ? (actionData.content.text ?? "")
-                            : actionData.type === "reply"
-                              ? (actionData.content.text ?? "")
-                              : actionData.type === "quote"
-                                ? (actionData.content.text ?? "")
-                                : ""
-                        }
-                        actionId={action.id}
-                        setIsEditOpen={setIsEditOpen}
-                      />
-                    </DialogContent>
-                  </Dialog>
-                )}
+
           </div>
           <TooltipProvider>
             <Tooltip delayDuration={0}>
@@ -214,7 +175,7 @@ export default function FeedItemFooter({
               </TooltipTrigger>
               <TooltipContent 
                 side="left"
-                className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
+                className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm"
               >
                 <div className="space-y-2">
                   <p>Your agent intelligently created this action card based on current relevance.</p>
@@ -238,84 +199,6 @@ export default function FeedItemFooter({
   }
 }
 
-const EditPostDialog = ({
-  defaultValue,
-  actionId,
-  setIsEditOpen,
-}: {
-  defaultValue: string
-  actionId: string
-  setIsEditOpen: (isEditOpen: boolean) => void
-}) => {
-  const { setActions } = useAgentAnalytics()
-  const [post, setPost] = useState(defaultValue)
-  const [error, setError] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-
-  const handleSave = async () => {
-    if (post.trim().length === 0) {
-      setError("Post cannot be empty")
-      return
-    }
-    try {
-      setIsLoading(true)
-      const { error } = await updateActionContent(actionId, post, "post")
-      if (error) {
-        throw new Error(error)
-      }
-      setActions((prev) => {
-        const newActions = [...prev]
-        const index = newActions.findIndex((a) => a.id === actionId)
-        newActions[index] = {
-          ...newActions[index],
-          data: {
-            ...newActions[index].data,
-            type: "post",
-            client: "twitter",
-            content: { type: "text", text: post },
-          },
-        }
-        return newActions
-      })
-      setIsEditOpen(false)
-    } catch (error) {
-      console.error(error)
-      toast({
-        title: "Failed to update post",
-        description: "Please try again",
-        variant: "destructive",
-      })
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  return (
-    <>
-      <DialogHeader>
-        <DialogTitle>Edit Post</DialogTitle>
-      </DialogHeader>
-
-      <TextareaWithLimit
-        value={post}
-        onChange={(e) => {
-          setError(null)
-          setPost(e.target.value)
-        }}
-        maxLength={500}
-        className="bg-background-secondary min-h-52"
-      />
-      {error && <p className="text-destructive">{error}</p>}
-
-      <DialogFooter className="mt-4">
-        <DialogClose asChild>
-          <Button variant="ghost">Cancel</Button>
-        </DialogClose>
-        <Button onClick={handleSave} loading={isLoading}>Save</Button>
-      </DialogFooter>
-    </>
-  )
-}
 
 const formatTime = (date: Date) => {
   const pad = (n: number) => n.toString().padStart(2, "0")

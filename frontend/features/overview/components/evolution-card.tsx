@@ -28,13 +28,12 @@ export function EvolutionCard({ agent }: EvolutionCardProps) {
         <Tooltip>
           <TooltipTrigger asChild>
             <button className="text-muted-foreground hover:text-foreground transition-colors">
-              <InfoIcon className="h-3.5 sm:h-4 w-3.5 sm:w-4" />
+              <InfoIcon className="h-4 w-4" />
             </button>
           </TooltipTrigger>
-          <TooltipContent variant="outline" className="max-w-xs">
-            <p className="text-muted-foreground">
-              Track your agent's evolution over time. Run your agent for 3-7 days to see optimal finetuning results.
-            </p>
+          <TooltipContent variant="outline" side="bottom" sideOffset={8}>
+            Track your agent's evolution over time.<br />
+            Run your agent for 3-7 days to see optimal finetuning results.
           </TooltipContent>
         </Tooltip>
       </div>

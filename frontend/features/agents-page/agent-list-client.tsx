@@ -115,12 +115,12 @@ export default function AgentListClient({ user, searchTerm = "", selectedStatuse
   }, [searchTerm, user.agents, selectedStatuses])
 
   return (
-    <div className="grid grid-cols-1 gap-2 md:gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {filteredAgents.length === 0 ? (
-          <div className="col-span-full mt-12 flex flex-col items-center justify-center gap-2">
-            <InfoIcon className="text-muted-foreground h-12 w-12" />
-            <p className="text-lg font-medium">No agents found</p>
-            <p className="text-muted-foreground text-sm">
+          <div className="col-span-full mt-8 sm:mt-12 flex flex-col items-center justify-center gap-2 px-4">
+            <InfoIcon className="text-muted-foreground h-10 w-10 sm:h-12 sm:w-12" />
+            <p className="text-base sm:text-lg font-medium text-center">No agents found</p>
+            <p className="text-muted-foreground text-sm text-center">
               Try searching with a different name or description.
             </p>
           </div>

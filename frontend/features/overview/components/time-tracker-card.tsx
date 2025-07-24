@@ -80,7 +80,7 @@ export function TimeTrackerCard({
               <InfoIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
           </TooltipTrigger>
-          <TooltipContent className="max-w-xs">
+          <TooltipContent side="bottom" sideOffset={8}>
             <div className="space-y-1">
               <p className="font-medium">Money Saved This Session</p>
               <p className="text-muted-foreground text-sm">

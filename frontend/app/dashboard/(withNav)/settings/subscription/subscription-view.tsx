@@ -330,7 +330,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                   <TooltipTrigger asChild>
                     <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
                   </TooltipTrigger>
-                  <TooltipContent variant="outline" side="left" className="max-w-xs">
+                  <TooltipContent variant="outline" side="left">
                     <div className="space-y-2">
                       <p className="font-semibold">Standard Plan includes:</p>
                       <ul className="text-xs space-y-1">
@@ -371,7 +371,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                   <TooltipTrigger asChild>
                     <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
                   </TooltipTrigger>
-                  <TooltipContent variant="outline" side="left" className="max-w-xs">
+                  <TooltipContent variant="outline" side="left">
                     <div className="space-y-2">
                       <p className="font-semibold">Pro Plan includes:</p>
                       <ul className="text-xs space-y-1">
@@ -661,7 +661,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                           <TooltipTrigger asChild>
                             <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
                           </TooltipTrigger>
-                          <TooltipContent variant="outline" side="left" className="max-w-xs">
+                          <TooltipContent variant="outline" side="left">
                             <div className="space-y-2">
                               <p className="font-semibold">Standard Plan includes:</p>
                               <ul className="text-xs space-y-1">
@@ -705,7 +705,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                           <TooltipTrigger asChild>
                             <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
                           </TooltipTrigger>
-                          <TooltipContent variant="outline" side="left" className="max-w-xs">
+                          <TooltipContent variant="outline" side="left">
                             <div className="space-y-2">
                               <p className="font-semibold">Pro Plan includes:</p>
                               <ul className="text-xs space-y-1">
@@ -793,7 +793,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                             <TooltipTrigger asChild>
                               <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
                             </TooltipTrigger>
-                            <TooltipContent variant="outline" side="left" className="max-w-xs">
+                            <TooltipContent variant="outline" side="left">
                               <div className="space-y-2">
                                 <p className="font-semibold">Standard Plan includes:</p>
                                 <ul className="text-xs space-y-1">
@@ -834,7 +834,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                             <TooltipTrigger asChild>
                               <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
                             </TooltipTrigger>
-                            <TooltipContent variant="outline" side="left" className="max-w-xs">
+                            <TooltipContent variant="outline" side="left">
                               <div className="space-y-2">
                                 <p className="font-semibold">Pro Plan includes:</p>
                                 <ul className="text-xs space-y-1">

@@ -36,10 +36,11 @@ export default function ActionPreviews({ form, client }: ActionPreviewsProps) {
                   Per week
                   <Tooltip>
                     <TooltipTrigger>
-                      <InfoIcon className="size-3.5" />
+                      <InfoIcon className="size-4" />
                     </TooltipTrigger>
                     <TooltipContent variant="outline">
-                      <p>The number of times your agent will perform this action per week.</p>
+                      The number of times your agent will<br />
+                      perform this action per week.
                     </TooltipContent>
                   </Tooltip>
                 </div>
@@ -49,10 +50,11 @@ export default function ActionPreviews({ form, client }: ActionPreviewsProps) {
                   Frequency
                   <Tooltip>
                     <TooltipTrigger>
-                      <InfoIcon className="size-3.5" />
+                      <InfoIcon className="size-4" />
                     </TooltipTrigger>
                     <TooltipContent variant="outline">
-                      <p>Roughly how often your agent will perform this action.</p>
+                      Roughly how often your agent will<br />
+                      perform this action.
                     </TooltipContent>
                   </Tooltip>
                 </div>
@@ -185,7 +187,7 @@ const ActionPreviewItem = memo(({ icon, value, behavior }: ActionPreviewItemProp
               <BotIcon className="text-foreground size-4" />
             </TooltipTrigger>
             <TooltipContent variant="outline">
-              <p>Auto mode - Agent acts independently</p>
+              Auto mode - Agent acts independently
             </TooltipContent>
           </Tooltip>
         )}
@@ -195,7 +197,7 @@ const ActionPreviewItem = memo(({ icon, value, behavior }: ActionPreviewItemProp
               <CheckCircleIcon className="text-foreground size-4" />
             </TooltipTrigger>
             <TooltipContent variant="outline">
-              <p>Approval mode - Requires your approval</p>
+              Approval mode - Requires your approval
             </TooltipContent>
           </Tooltip>
         )}
@@ -205,7 +207,7 @@ const ActionPreviewItem = memo(({ icon, value, behavior }: ActionPreviewItemProp
               <XSquareIcon className="text-muted-foreground size-4" />
             </TooltipTrigger>
             <TooltipContent variant="outline">
-              <p>Disabled - This action is turned off</p>
+              Disabled - This action is turned off
             </TooltipContent>
           </Tooltip>
         )}

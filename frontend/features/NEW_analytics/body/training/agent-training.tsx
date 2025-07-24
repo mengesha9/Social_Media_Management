@@ -600,14 +600,14 @@ export default function AgentTraining() {
   }
 
   return (
-    <div className="flex flex-col gap-6 p-6">
+    <div className="flex flex-col gap-6 p-4 md:p-6">
       {/* Main Content */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Left Side - Evolution Map */}
         <CharacterFileHistory />
         
         {/* Right Side - Chat Interface */}
-        <Card className="flex h-[700px] flex-col rounded-lg">
+        <Card className="flex h-[500px] md:h-[700px] flex-col rounded-lg">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <BrainIcon className="h-5 w-5" />
@@ -628,7 +628,7 @@ export default function AgentTraining() {
                   </TooltipTrigger>
                   <TooltipContent 
                     side="top"
-                    className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
+                    className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm"
                   >
                     <div className="space-y-2">
                       <p>Chat with your digital twin to understand its personality and capabilities.</p>
@@ -681,7 +681,7 @@ export default function AgentTraining() {
 
             {/* Input - Fixed height area */}
             <div className="mt-4 space-y-2 flex-shrink-0">
-              <div className="flex gap-2">
+              <div className="flex gap-2 items-end">
                 <Textarea
                   placeholder={isConnected ? "Type your message here..." : "Connecting to agent..."}
                   value={message}
@@ -692,15 +692,15 @@ export default function AgentTraining() {
                       handleSendMessage()
                     }
                   }}
-                  className="min-h-[60px] max-h-[120px] flex-1 rounded-lg resize-none"
+                  className="min-h-[40px] max-h-[100px] flex-1 rounded-lg resize-none"
                   disabled={!isConnected}
-                  rows={2}
+                  rows={1}
                 />
                 <Button
                   onClick={handleSendMessage}
                   disabled={!message.trim() || isLoading || !isConnected}
-                  size="icon"
-                  className="h-[60px] w-[60px] rounded-lg flex-shrink-0"
+                  size="sm"
+                  className="h-[40px] w-[40px] rounded-full flex-shrink-0 p-0"
                 >
                   <SendIcon className="h-4 w-4" />
                 </Button>

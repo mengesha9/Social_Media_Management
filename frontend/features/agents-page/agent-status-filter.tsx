@@ -41,12 +41,17 @@ export default function AgentStatusFilter({ selectedStatuses, onStatusChange }: 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="default" className="gap-1.5 px-3">
-          <FilterIcon className="h-4 w-4" />
-          <span className="max-w-[100px] truncate">{getFilterLabel()}</span>
+        <Button variant="outline" size="default" className="w-full sm:w-auto gap-1.5 px-3 justify-between sm:justify-center">
+          <div className="flex items-center gap-1.5">
+            <FilterIcon className="h-4 w-4" />
+            <span className="truncate">{getFilterLabel()}</span>
+          </div>
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-[160px] p-1">
+      <DropdownMenuContent 
+        align="end" 
+        className="w-[var(--radix-dropdown-menu-trigger-width)] min-w-[160px] p-1"
+      >
         {statusOptions.map((option) => (
           <div
             key={option.value}

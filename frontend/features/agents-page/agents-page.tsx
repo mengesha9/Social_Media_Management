@@ -17,10 +17,10 @@ export default async function AgentsPage() {
   }
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col min-w-0">
       <PageHeader>Agents</PageHeader>
       <p className="text-muted-foreground text-sm -mt-3 mb-4">Manage and monitor your AI agents</p>
-      <div className="space-y-4">
+      <div className="space-y-4 min-w-0">
         <AgentLimitBanner 
           currentCount={data.agents.length} 
           limit={data.agentLimit} 
@@ -28,13 +28,15 @@ export default async function AgentsPage() {
         />
         {data.agents.length === 0 ? (
           <>
-            <div className="flex items-center justify-between gap-4">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <StandardInput
                 placeholder="Search agents"
-                className="w-full md:w-64"
+                className="w-full sm:w-64"
                 disabled
               />
-              <BuildAgentDropdown />
+              <div className="flex-shrink-0">
+                <BuildAgentDropdown />
+              </div>
             </div>
             <EmailVerifyAlert />
             <NoAgentsView />

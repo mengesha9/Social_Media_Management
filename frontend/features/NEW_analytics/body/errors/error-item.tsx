@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button"
 import { AgentErrorInfo } from "@/types/agent"
 import { AgentError } from "@squib/db"
-import { HelpCircleIcon } from "lucide-react"
+import { LifeBuoy } from "lucide-react"
 import React, { useState } from "react"
 import { useAgentAnalytics } from "../../analytics-provider"
 import { deleteAgentLog } from "@/mutations/analytics/deleteAgentLog"
@@ -124,7 +124,7 @@ export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
       <div className="flex items-center justify-end gap-2">
         <a href="https://cal.com/team/squib/support" target="_blank">
           <Button variant={"ghost"}>
-            <HelpCircleIcon />
+            <LifeBuoy />
             Contact support
           </Button>
         </a>

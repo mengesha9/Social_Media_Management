@@ -23,7 +23,7 @@ export default function CharacterFileHistory() {
                   </TooltipTrigger>
                   <TooltipContent 
                     side="right"
-                    className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
+                    className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm"
                   >
                     <div className="space-y-2">
                       <p>Monitor how your persona adapts and evolves over time.</p>
