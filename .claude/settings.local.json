@@ -9,7 +9,8 @@
       "Bash(ls -la /usr/local/bin/code)",
       "Bash(sudo rm /usr/local/bin/code)",
       "Bash(ls:*)",
-      "Bash(grep:*)"
+      "Bash(grep:*)",
+      "Bash(mv:*)"
     ],
     "deny": []
   }
