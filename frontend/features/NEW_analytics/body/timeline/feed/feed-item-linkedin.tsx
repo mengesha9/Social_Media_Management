@@ -7,6 +7,9 @@ import FeedItemContent from "./feed-item-content"
 import FeedItemContentWithVariationsLinkedIn from "./feed-item-content-with-variations-linkedin"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 
+const getContentText = (content: any): string => 
+  typeof content === 'string' ? content : content?.text || ''
+
 export default function FeedItemLinkedin({
   action,
 }: {
@@ -30,7 +33,7 @@ export default function FeedItemLinkedin({
             <FeedItemContentWithVariationsLinkedIn
               agentName={agentData.name}
               action={action}
-              content={action.data.content.text}
+              content={getContentText(action.data.content)}
               variations={action.data.variations}
               originalVersion={action.data.originalVersion}
             />

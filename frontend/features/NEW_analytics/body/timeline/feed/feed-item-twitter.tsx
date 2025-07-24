@@ -12,6 +12,9 @@ import { FeedItemHeader, FeedItemRejected, FeedItemScheduled } from "./feed-item
 import FeedItemContent from "./feed-item-content"
 import FeedItemContentWithVariations from "./feed-item-content-with-variations"
 
+const getContentText = (content: any): string => 
+  typeof content === 'string' ? content : content?.text || ''
+
 export default function FeedItem({
   action,
 }: {
@@ -39,7 +42,7 @@ export default function FeedItem({
             <FeedItemContentWithVariations
               agentName={agentData.name}
               action={action}
-              content={action.data.content.text}
+              content={getContentText(action.data.content)}
               variations={action.data.variations}
               originalVersion={action.data.originalVersion}
             />
