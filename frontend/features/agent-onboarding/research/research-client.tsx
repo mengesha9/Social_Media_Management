@@ -13,6 +13,8 @@ import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/
 import { Button } from "@/components/ui/button"
 import { usePathname } from "next/navigation"
 import { AgentInfo } from "@/types/agent"
+import GlobalHeaderUserClient from "@/features/navigation/global-header/global-header-user-client"
+import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
 
 export default function ResearchClient({
   user,
@@ -32,6 +34,7 @@ export default function ResearchClient({
       <div className="flex flex-col gap-2">
         <Link
           href={backHref}
+          onClick={() => setIsDrawerOpen(false)}
           className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2"
         >
           <HoverArrow
@@ -41,7 +44,7 @@ export default function ResearchClient({
           <SquibIcon className="w-26" />
         </Link>
 
-        <ResearchFormMenu />
+        <ResearchFormMenu setIsDrawerOpen={setIsDrawerOpen} />
       </div>
 
       <div className="flex flex-col gap-2">
@@ -62,6 +65,8 @@ export default function ResearchClient({
         <div className="lg:hidden">
           <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
             <div className="bg-background fixed top-0 left-0 z-10 flex w-full items-center justify-end gap-4 border-b px-4 py-2 shadow-lg">
+            <DarkModeToggle />
+            <GlobalHeaderUserClient user={user} />
               <DrawerTrigger asChild>
                 <Button variant="outline" size="icon">
                   <AnimatedHamburger
@@ -78,7 +83,7 @@ export default function ResearchClient({
           </Drawer>
         </div>
 
-        <div className="bg-background mt-24 flex-grow rounded-lg border px-4 py-3 lg:mt-12 lg:px-6 lg:py-5">
+        <div className="bg-background mt-14 flex-grow rounded-lg border px-4 py-3 lg:mt-12 lg:px-6 lg:py-5">
           <ResearchContent />
         </div>
       </div>

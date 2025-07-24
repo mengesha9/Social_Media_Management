@@ -28,6 +28,7 @@ import { ScrapedLinkedInProfile, ScrapedLinkedInTimeline } from "./platforms/lin
 import { processLinkedInWebhookData } from "./platforms/twitter/train"
 import { FullAgent } from "./types/agent"
 import { CharacterFile, CreationClient } from "./creation/client"
+import processOnboardingFeedback, { FeedbackRow } from "./onboarding/process-feedback"
 
 /**
  * TODO:
@@ -1463,7 +1464,6 @@ app.post("/onboarding/generate-posts", async (req, res) => {
       agentData as FullAgent,
       n,
       typicalPostLength,
-      agentId,
     )
 
     res.json({
@@ -1519,267 +1519,73 @@ app.post("/onboarding/generate-replies", async (req, res) => {
   }
 })
 
-const processFeedback = async (
-  feedbackData: any[],
-  posts: InferSelectModel<typeof postFeedbackDisplayTable>[],
-  onboarding: InferSelectModel<typeof onboardingTable>,
-  currentCharacterFile: CharacterFile,
-  agentId: string,
-  characterId: string,
-  userId: string,
-) => {
-  // Import services
-  const { CharacterFeedbackService } = await import("./creation/CharacterFeedbackService")
-  const { CharacterEvolutionEngine } = await import("./creation/CharacterEvolutionEngine")
-  const { FeedbackValidationService } = await import("./creation/FeedbackValidationService")
-  const { CreationPostGenerationService } = await import("./creation/CreationPostGenerationService")
-
-  // Create a map of feedback by row ID
-  const feedbackMap = new Map(feedbackData.map((item) => [item.rowId, item]))
-
-  // Process feedback through the memory system
-  const temporalService = agentManager.getTemporalLearningService()
-  for (const post of posts) {
-    const feedback = feedbackMap.get(post.id)
-    if (!feedback) continue
-
-    // Store feedback in memory system
-    if (post.id) {
-      try {
-        // Create a memory for this post if it doesn't exist
-        const memoryId = await temporalService.getMemoryAdapter().createMemory({
-          agentId,
-          type: "interaction",
-          content: {
-            text: post.post,
-          },
-          metadata: {
-            postId: post.id,
-            topic: post.topic,
-            adjective: post.selectedAdjective,
-            thought: post.thought,
-            platform: onboarding.platform,
-          },
-          importance: 1.0,
-        })
-
-        // Process the feedback
-        await temporalService.processFeedback(memoryId, agentId, {
-          type: feedback.approved ? "approval" : "user_feedback",
-          feedbackText:
-            feedback.feedback ||
-            (feedback.approved ? "Post approved by user" : "Post needs improvement"),
-          userId,
-          characterId,
-        })
-      } catch (error) {
-        logger.error(`Failed to process feedback for post ${post.id}:`, error)
-      }
-    }
-  }
-
-  // Analyze feedback and generate improvement instructions
-  const feedbackService = new CharacterFeedbackService()
-  const feedbackAnalysis = await feedbackService.analyzeFeedback(
-    feedbackData,
-    currentCharacterFile,
-    agentId,
-  )
-
-  logger.info(
-    `Feedback analysis completed with ${feedbackAnalysis.instructions.length} improvement instructions`,
-  )
-
-  // Apply the improvements to the character file
-  const evolutionEngine = new CharacterEvolutionEngine()
-  const evolutionResult = await evolutionEngine.evolveCharacter(
-    currentCharacterFile,
-    feedbackAnalysis,
-    characterId,
-    agentId,
-    userId,
-  )
-
-  if (!evolutionResult.success) {
-    logger.error("Character evolution failed:", evolutionResult.errors)
-    return false
-  }
-
-  logger.info(`Character evolved with ${evolutionResult.appliedChanges.length} changes`)
-
-  // Validate the evolved character against previous feedback
-  const validationService = new FeedbackValidationService()
-  const validationResult = await validationService.validateAgainstPreviousFeedback(
-    evolutionResult.evolvedCharacter,
-    agentId,
-    onboarding.platform,
-  )
-
-  // If validation fails, apply corrections
-  let finalCharacterFile = evolutionResult.evolvedCharacter
-  if (!validationResult.isValid || validationResult.overallScore < 0.7) {
-    logger.warn(`Validation score too low (${validationResult.overallScore}), applying corrections`)
-    finalCharacterFile = await validationService.applyCorrections(
-      evolutionResult.evolvedCharacter,
-      validationResult.violations,
-    )
-
-    // Store validation results in memory
-    await validationService.storeValidationResults(agentId, validationResult, characterId, userId)
-  }
-
-  // Generate new posts with the improved character
-  const postGenerationService = new CreationPostGenerationService()
-  const postCount = onboarding.platform === "twitter" ? 12 : 3
-
-  // Create progress callback for post generation
-  const postProgressCallback = async (progress: number) => {
-    try {
-      // Calculate overall progress for content generation section
-      const postsProgress = progress * 0.7 // Posts are 70% of content generation
-      const repliesProgress = onboarding.platform === "twitter" ? 0 : progress // No replies for LinkedIn
-
-      // Update progress in database
-      const currentOnboarding = await db.query.onboardingTable.findFirst({
-        where: eq(onboardingTable.id, onboarding.id),
-      })
-
-      if (!currentOnboarding) return
-
-      const progressData = currentOnboarding.generationStepData as ProgressData
-      const updatedProgress = progressData.map((section) => {
-        if (section.name === "generatingContent") {
-          return {
-            ...section,
-            data: section.data.map((item) => {
-              if (item.name === "creatingPosts") {
-                return { ...item, progress: postsProgress }
-              }
-              if (item.name === "creatingReplies" && onboarding.platform === "twitter") {
-                return { ...item, progress: repliesProgress }
-              }
-              if (item.name === "finalizingContent") {
-                return { ...item, progress: progress > 0.9 ? 0.5 : 0 }
-              }
-              return item
-            }),
-          }
-        }
-        return section
-      })
-
-      await db
-        .update(onboardingTable)
-        .set({
-          generationStepData: updatedProgress,
-          updatedAt: new Date(),
-        })
-        .where(eq(onboardingTable.id, onboarding.id))
-    } catch (error) {
-      logger.error("Failed to update post generation progress:", error)
-    }
-  }
-
-  logger.info(
-    `Generating ${postCount} new posts for ${onboarding.platform} with new character`,
-    finalCharacterFile,
-  )
-
-  // since idek we make new character files
-  const newCharacter = await db.query.charactersTable.findFirst({
-    where: eq(charactersTable.agentId, agentId),
-    orderBy: [desc(charactersTable.createdAt)],
-  })
-  if (!newCharacter) {
-    logger.error("No character found for agent", agentId)
-    return
-  }
-
-  await db
-    .update(agentsTable)
-    .set({
-      characterId: newCharacter.id,
-    })
-    .where(eq(agentsTable.id, agentId))
-
-  await db
-    .update(onboardingTable)
-    .set({
-      characterId: newCharacter.id,
-    })
-    .where(eq(onboardingTable.id, onboarding.id))
-
-  const newPosts = await postGenerationService.generatePosts(
-    newCharacter,
-    agentId,
-    postCount,
-    onboarding.platform,
-    postProgressCallback,
-  )
-
-  // Clear old posts from display table
-  await db.delete(postFeedbackDisplayTable).where(eq(postFeedbackDisplayTable.agentId, agentId))
-
-  // Save new posts to display table
-  await db.insert(postFeedbackDisplayTable).values(
-    newPosts.map((post) => ({
-      ...post,
-      userId: userId,
-      agentId: agentId,
-      characterId: characterId,
-      type: "post" as const,
-    })),
-  )
-
-  // Update final progress - mark all content generation as complete
-  const finalOnboarding = await db.query.onboardingTable.findFirst({
-    where: eq(onboardingTable.id, onboarding.id),
-  })
-
-  if (finalOnboarding && Array.isArray(finalOnboarding?.generationStepData)) {
-    const finalProgressData = (finalOnboarding.generationStepData as ProgressData).map(
-      (section) => {
-        if (section.name === "generatingContent") {
-          return {
-            ...section,
-            data: section.data.map((item) => {
-              return { ...item, progress: 1 }
-            }),
-          }
-        }
-        return section
+const stepDataObject = [
+  {
+    label: "Processing Feedback",
+    name: "processingFeedback",
+    data: [
+      {
+        label: "Analyzing user feedback",
+        name: "analyzingFeedback",
+        progress: 0.04,
       },
-    )
+      {
+        label: "Identifying improvement areas",
+        name: "identifyingImprovements",
+        progress: 0,
+      },
+    ],
+  },
+  {
+    label: "Updating Persona",
+    name: "updatingPersona",
+    data: [
+      {
+        label: "Applying feedback to character",
+        name: "applyingFeedback",
+        progress: 0,
+      },
+      {
+        label: "Validating changes",
+        name: "validatingChanges",
+        progress: 0,
+      },
+      {
+        label: "Optimizing character consistency",
+        name: "optimizingConsistency",
+        progress: 0,
+      },
+    ],
+  },
+  {
+    label: "Generating New Content",
+    name: "generatingContent",
+    data: [
+      {
+        label: "Creating new posts",
+        name: "creatingPosts",
+        progress: 0,
+      },
+      {
+        label: "Finalizing content",
+        name: "finalizingContent",
+        progress: 0,
+      },
+    ],
+  },
+]
 
-    // Update refinement count and mark generation as completed
-    await db
-      .update(onboardingTable)
-      .set({
-        refinementCount: onboarding.refinementCount + 1,
-        generationStepData: finalProgressData,
-        generationStatus: "completed",
-        updatedAt: new Date(),
-      })
-      .where(eq(onboardingTable.id, onboarding.id))
-  } else {
-    // Fallback update if we can't get the onboarding record
-    await db
-      .update(onboardingTable)
-      .set({
-        refinementCount: onboarding.refinementCount + 1,
-        generationStatus: "completed",
-        updatedAt: new Date(),
-      })
-      .where(eq(onboardingTable.id, onboarding.id))
-  }
-
-  logger.info(`Successfully processed feedback and generated ${newPosts.length} new posts`)
-}
+export type FeedbackProgressObject = typeof stepDataObject
 
 // Creation feedback endpoint for processing user feedback on generated posts
 app.post("/creation/post-feedback", async (req, res) => {
   try {
-    const { feedbackData } = req.body
+    const { feedbackData, client, characterId, agentId } = req.body as {
+      feedbackData: FeedbackRow[]
+      client: string
+      characterId: string
+      agentId: string
+    }
 
     if (!feedbackData || !Array.isArray(feedbackData) || feedbackData.length === 0) {
       return res.status(400).json({
@@ -1788,43 +1594,12 @@ app.post("/creation/post-feedback", async (req, res) => {
       })
     }
 
-    // Extract row IDs from feedback data
-    const rowIds = feedbackData.map((item) => item.rowId)
-    logger.info(`Processing feedback for ${rowIds.length} posts during creation`)
-
-    // Get the posts and their associated data
-    const posts = await db.query.postFeedbackDisplayTable.findMany({
-      where: inArray(postFeedbackDisplayTable.id, rowIds),
-      with: {
-        agent: true,
-        character: true,
-        user: true,
-      },
-    })
-
-    if (posts.length === 0) {
-      return res.status(404).json({
-        success: false,
-        error: "No posts found for the given row IDs",
-      })
-    }
-
-    // Group posts by agent to ensure we're processing feedback for a single agent
-    const agentId = posts[0].agentId
-    const characterId = posts[0].characterId
-    const userId = posts[0].userId
-
-    // Verify all posts belong to the same agent
-    if (!posts.every((post) => post.agentId === agentId)) {
-      return res.status(400).json({
-        success: false,
-        error: "All posts must belong to the same agent",
-      })
-    }
-
     // Get the current onboarding state
     const onboarding = await db.query.onboardingTable.findFirst({
-      where: eq(onboardingTable.agentId, agentId),
+      where: and(
+        eq(onboardingTable.agentId, agentId),
+        eq(onboardingTable.characterId, characterId),
+      ),
     })
 
     if (!onboarding) {
@@ -1835,10 +1610,10 @@ app.post("/creation/post-feedback", async (req, res) => {
     }
 
     // Check refinement count limit
-    if (onboarding.refinementCount >= 3) {
+    if (onboarding.refinementCount >= 2) {
       return res.status(400).json({
         success: false,
-        error: "Maximum refinement limit (3) reached for this agent",
+        error: "Maximum refinement limit (2) reached for this agent",
       })
     }
 
@@ -1858,93 +1633,11 @@ app.post("/creation/post-feedback", async (req, res) => {
       .update(onboardingTable)
       .set({
         generationStatus: "refining",
-        generationStepData: [
-          {
-            label: "Processing Feedback",
-            name: "processingFeedback",
-            data: [
-              {
-                label: "Analyzing user feedback",
-                name: "analyzingFeedback",
-                progress: 0,
-              },
-              {
-                label: "Identifying improvement areas",
-                name: "identifyingImprovements",
-                progress: 0,
-              },
-            ],
-          },
-          {
-            label: "Updating Persona",
-            name: "updatingPersona",
-            data: [
-              {
-                label: "Applying feedback to character",
-                name: "applyingFeedback",
-                progress: 0,
-              },
-              {
-                label: "Validating changes",
-                name: "validatingChanges",
-                progress: 0,
-              },
-              {
-                label: "Optimizing character consistency",
-                name: "optimizingConsistency",
-                progress: 0,
-              },
-            ],
-          },
-          {
-            label: "Generating New Content",
-            name: "generatingContent",
-            data: [
-              {
-                label: "Creating new posts",
-                name: "creatingPosts",
-                progress: 0,
-              },
-              {
-                label: "Creating new replies",
-                name: "creatingReplies",
-                progress: 0,
-              },
-              {
-                label: "Finalizing content",
-                name: "finalizingContent",
-                progress: 0,
-              },
-            ],
-          },
-        ],
+        generationStepData: stepDataObject,
       })
       .where(eq(onboardingTable.id, onboarding.id))
 
-    // Convert database character to CharacterFile format
-    const currentCharacterFile = {
-      system: character.system || "",
-      bio: character.bio || [],
-      lore: character.lore || [],
-      adjectives: character.adjectives || [],
-      knowledge: character.knowledge || [],
-      postExamples: character.postExamples || [],
-      topics: character.topics || [],
-      messageExamples: Array.isArray(character.messageExamples) ? character.messageExamples : [],
-      style: character.style || { all: [], chat: [], post: [] },
-      name: character.name,
-    }
-
-    processFeedback(
-      feedbackData,
-      posts,
-      onboarding,
-      currentCharacterFile,
-      agentId,
-      characterId,
-      userId,
-    )
-
+    processOnboardingFeedback(feedbackData, client, character, stepDataObject, onboarding, agentId)
     return res.json({
       success: true,
       message: "Feedback processing completed",
@@ -2247,6 +1940,41 @@ app.get("/direct/status/:agentId", async (req, res) => {
     })
   }
 })
+
+export async function generateMBTI({ userId, characterId, userName }: 
+  { 
+    userId: string, 
+    characterId: string, 
+    userName: string 
+  }): Promise<any> {
+  try {
+    logger.info(`Generating MBTI for user ${userId} and character ${characterId}`)
+    const expressApiUrl = process.env.EXPRESS_API_URL || "http://localhost:3001"
+    const response = await fetch(`${expressApiUrl}/character/generate-mbti`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Express-Secret": process.env.EXPRESS_SECRET!,
+      },
+      body: JSON.stringify({ userId, characterId, userName }),
+    })
+    if (!response.ok) {
+      const errorText = await response.text()
+      logger.error(`Failed to generate MBTI: ${response.status} ${errorText}`)
+      return
+    }
+
+    const result = await response.json()
+    logger.info(`MBTI generated successfully for user ${userId}:`, {
+      success: result.success,
+      result: result.result,
+    })
+    return result
+  } catch (error) {
+    logger.error("Error generating MBTI:", error)
+    return null
+  }
+}
 
 // Error handling middleware
 app.use((error: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {

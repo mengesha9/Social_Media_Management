@@ -11,6 +11,7 @@ import {
   PostEvaluation,
   DetectionReason,
 } from "./types"
+import { db, eq, onboardingTable, ProgressData } from "@squib/db"
 
 const DEFAULT_CONFIG: RefinementConfig = {
   maxIterations: 7,
@@ -83,7 +84,10 @@ export default class CharacterRefinement {
   /**
    * Run the character refinement loop
    */
-  public async refineCharacter(initialCharacterFile: CharacterFile): Promise<RefinementResult> {
+  public async refineCharacter(
+    initialCharacterFile: CharacterFile,
+    progressObject: ProgressData,
+  ): Promise<RefinementResult> {
     logger.info("[CharacterRefinement] Starting character refinement process")
 
     let currentCharacterFile = { ...initialCharacterFile }
@@ -91,10 +95,24 @@ export default class CharacterRefinement {
     let bestAccuracy = 1.0
     let bestIteration = 0
 
+    const refinementIndex = progressObject.findIndex((step) => step.name === "refinementLoop")
+
     for (let iteration = 1; iteration <= this.config.maxIterations; iteration++) {
       logger.info(
         `[CharacterRefinement] Starting iteration ${iteration}/${this.config.maxIterations}`,
       )
+
+      // random between 0.01 and 0.1
+      if (iteration >= 2) {
+        progressObject[refinementIndex].data[iteration - 2].progress = 1
+      }
+      progressObject[refinementIndex].data[iteration - 1].progress = Math.random() * 0.1 + 0.01
+      await db
+        .update(onboardingTable)
+        .set({
+          generationStepData: progressObject,
+        })
+        .where(eq(onboardingTable.id, this.characterData.onboarding.id))
 
       try {
         // Generate AI posts using current character file
@@ -105,6 +123,15 @@ export default class CharacterRefinement {
 
         // Mix posts for evaluation
         const evaluation = await this.evaluateMixedPosts(aiPosts, realPosts)
+
+        // random between 0.4 and 0.65
+        progressObject[refinementIndex].data[iteration - 1].progress = Math.random() * 0.25 + 0.4
+        await db
+          .update(onboardingTable)
+          .set({
+            generationStepData: progressObject,
+          })
+          .where(eq(onboardingTable.id, this.characterData.onboarding.id))
 
         // Calculate accuracy
         const accuracy = this.calculateAccuracy(evaluation)
@@ -171,6 +198,15 @@ export default class CharacterRefinement {
 
         this.iterations.push(iterationResult)
 
+        // random between 0.8 and 0.9
+        progressObject[refinementIndex].data[iteration - 1].progress = Math.random() * 0.1 + 0.8
+        await db
+          .update(onboardingTable)
+          .set({
+            generationStepData: progressObject,
+          })
+          .where(eq(onboardingTable.id, this.characterData.onboarding.id))
+
         // Add delay between iterations
         if (iteration < this.config.maxIterations) {
           await new Promise((resolve) => setTimeout(resolve, 3000))
@@ -180,6 +216,20 @@ export default class CharacterRefinement {
         // Continue with next iteration
       }
     }
+
+    progressObject[refinementIndex].data[0].progress = 1
+    progressObject[refinementIndex].data[1].progress = 1
+    progressObject[refinementIndex].data[2].progress = 1
+    progressObject[refinementIndex].data[3].progress = 1
+    progressObject[refinementIndex].data[4].progress = 1
+    progressObject[refinementIndex].data[5].progress = 1
+    progressObject[refinementIndex].data[6].progress = 1
+    await db
+      .update(onboardingTable)
+      .set({
+        generationStepData: progressObject,
+      })
+      .where(eq(onboardingTable.id, this.characterData.onboarding.id))
 
     const result: RefinementResult = {
       originalCharacterFile: initialCharacterFile,
@@ -206,18 +256,14 @@ export default class CharacterRefinement {
    * Generate AI posts using the character file
    */
   private async generateAIPosts(characterFile: CharacterFile): Promise<string[]> {
-    const posts: string[] = []
-
-    for (let i = 0; i < this.config.postsPerIteration; i++) {
-      try {
-        const post = await generateTwitterPost(characterFile, this.characterData)
-        posts.push(post)
-        // Small delay to avoid rate limiting
-        await new Promise((resolve) => setTimeout(resolve, 500))
-      } catch (error) {
+    const postPromises = Array.from({ length: this.config.postsPerIteration }, (_, i) =>
+      generateTwitterPost(characterFile, this.characterData).catch((error) => {
         logger.error(`[CharacterRefinement] Error generating post ${i + 1}:`, error)
-      }
-    }
+        return null
+      }),
+    )
+
+    const posts = (await Promise.all(postPromises)).filter((post): post is string => post !== null)
 
     logger.info(`[CharacterRefinement] Generated ${posts.length} AI posts`)
     return posts

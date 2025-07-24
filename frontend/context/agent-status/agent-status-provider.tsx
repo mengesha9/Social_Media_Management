@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client"
 import { RealtimeChannel } from "@supabase/supabase-js"
 import { AlertDialog } from "@/components/ui/alert-dialog"
 import TwoFactorAlert from "./two-factor-alert"
+import { trackAgentStarted, trackAgentStopped, trackError } from "@/lib/posthog-events"
 
 export type AgentStatus = {
   id: string
@@ -181,6 +182,8 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
                 title: "Agent started",
                 description: "Agent started successfully",
               })
+              // Track successful agent start
+              trackAgentStarted(agentId, 'Agent')
               channelRef.current?.unsubscribe()
               channelRef.current = null
             } catch (apiError) {
@@ -190,6 +193,11 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
               if (apiError instanceof Error) {
                 errorMessage = apiError.message
               }
+              
+              // Track agent start failure
+              trackError('agent_start_failed', errorMessage, {
+                agent_id: agentId,
+              })
               
               toast({
                 title: "Error starting agent",
@@ -242,6 +250,8 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
         title: "Agent stopped",
         description: "Agent stopped successfully",
       })
+      // Track successful agent stop
+      trackAgentStopped(agentId, 'Agent', 'user_requested')
       setStatus(agentId, "stopped")
     } catch (error) {
       console.error("[handleStopAgent] Error stopping agent", error)

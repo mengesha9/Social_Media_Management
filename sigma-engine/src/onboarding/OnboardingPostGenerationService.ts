@@ -48,7 +48,6 @@ export class OnboardingPostGenerationService {
     agentData: FullAgent,
     n: number,
     typicalPostLength?: [number, number],
-    agentId?: string,
   ): Promise<GeneratedPost[]> {
     try {
       // Security: Enforce resource limits to prevent exhaustion attacks
@@ -167,114 +166,112 @@ Respond in JSON format:
   }
 
   async savePostsAsMemories(posts: GeneratedPost[], agentId: string): Promise<void> {
+    // Get agent data to retrieve userId and platform
+    const agentData = await db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, agentId),
+    })
 
-      // Get agent data to retrieve userId and platform
-      const agentData = await db.query.agentsTable.findFirst({
-        where: eq(agentsTable.id, agentId),
-      })
+    if (!agentData) {
+      logger.error(`Agent not found for ID: ${agentId}`)
+      return
+    }
 
-      if (!agentData) {
-        logger.error(`Agent not found for ID: ${agentId}`)
-        return
-      }
+    // Use agent's client as platform (twitter or linkedin)
+    const platform = agentData.client
 
-      // Use agent's client as platform (twitter or linkedin)
-      const platform = agentData.client
+    const batchTimestamp = Date.now()
+    const memoryPromises = posts.map(async (post, index) => {
+      // Create hierarchical context ID as per memories.md
+      const contextId = `onboarding_post_${batchTimestamp}_${index}`
 
-      const batchTimestamp = Date.now()
-      const memoryPromises = posts.map(async (post, index) => {
-        // Create hierarchical context ID as per memories.md
-        const contextId = `onboarding_post_${batchTimestamp}_${index}`
+      return this.memoryAdapter.createMemory({
+        agentId,
+        type: "post", // Memory type for generated original content
+        content: {
+          text: post.post,
+        },
+        context: {
+          id: contextId,
+          platform: platform,
+          type: "topic", // Context type for topic-based content
+          metadata: {
+            // Topic context metadata
+            topic: post.selectedTopic,
+            adjective: post.selectedAdjective,
+            phase: "onboarding",
+            contentType: "original_post",
+            generationBatch: batchTimestamp,
 
-        return this.memoryAdapter.createMemory({
-          agentId,
-          type: "post", // Memory type for generated original content
-          content: {
-            text: post.post,
-          },
-          context: {
-            id: contextId,
-            platform: platform,
-            type: "topic", // Context type for topic-based content
-            metadata: {
-              // Topic context metadata
-              topic: post.selectedTopic,
-              adjective: post.selectedAdjective,
-              phase: "onboarding",
-              contentType: "original_post",
-              generationBatch: batchTimestamp,
+            // Hierarchical context information (following memories.md structure)
+            contextHierarchy: [
+              platform, // Platform level
+              `topic_${post.selectedTopic}_${platform}`, // Topic context with platform
+              contextId, // Specific context ID
+            ],
 
-              // Hierarchical context information (following memories.md structure)
-              contextHierarchy: [
-                platform, // Platform level
-                `topic_${post.selectedTopic}_${platform}`, // Topic context with platform
-                contextId, // Specific context ID
-              ],
-
-              // Context relationships
-              relatedContexts: {
-                platformContext: platform,
-                topicContext: `topic_${post.selectedTopic}_${platform}`,
-                phaseContext: "onboarding_generation",
-              },
+            // Context relationships
+            relatedContexts: {
+              platformContext: platform,
+              topicContext: `topic_${post.selectedTopic}_${platform}`,
+              phaseContext: "onboarding_generation",
             },
           },
-          metadata: {
-            // Core generation metadata
-            thought: post.thought,
-            selectedAdjective: post.selectedAdjective,
-            selectedTopic: post.selectedTopic,
-            imagePrompt: post.imagePrompt,
-            source: "onboarding_generation",
-            generationType: "post",
-            actionType: "post",
-            platform: platform, // Use dynamic platform instead of hardcoded "twitter"
-            phase: "onboarding",
+        },
+        metadata: {
+          // Core generation metadata
+          thought: post.thought,
+          selectedAdjective: post.selectedAdjective,
+          selectedTopic: post.selectedTopic,
+          imagePrompt: post.imagePrompt,
+          source: "onboarding_generation",
+          generationType: "post",
+          actionType: "post",
+          platform: platform, // Use dynamic platform instead of hardcoded "twitter"
+          phase: "onboarding",
 
-            // Content analysis metadata
-            contentLength: post.post.length,
-            wordCount: post.post.split(" ").length,
-            hasHashtags: post.post.includes("#"),
-            hasMentions: post.post.includes("@"),
-            hasLinks: post.post.includes("http"),
-            hasEmojis:
-              /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(
-                post.post,
-              ),
-            hasQuestions: post.post.includes("?"),
-            hasExclamations: post.post.includes("!"),
+          // Content analysis metadata
+          contentLength: post.post.length,
+          wordCount: post.post.split(" ").length,
+          hasHashtags: post.post.includes("#"),
+          hasMentions: post.post.includes("@"),
+          hasLinks: post.post.includes("http"),
+          hasEmojis:
+            /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(
+              post.post,
+            ),
+          hasQuestions: post.post.includes("?"),
+          hasExclamations: post.post.includes("!"),
 
-            timeOfDay: new Date().getHours(),
-            dayOfWeek: new Date().getDay(),
-            batchTimestamp,
-            postIndex: index,
-            totalPosts: posts.length,
-          },
+          timeOfDay: new Date().getHours(),
+          dayOfWeek: new Date().getDay(),
+          batchTimestamp,
+          postIndex: index,
+          totalPosts: posts.length,
+        },
 
-          platformId: platform,
-          parentId: undefined,
-          userId: agentData.userId ? String(agentData.userId) : undefined,
+        platformId: platform,
+        parentId: undefined,
+        userId: agentData.userId ? String(agentData.userId) : undefined,
 
-          importance: 1.5,
-          generateEmbedding: true,
-        })
+        importance: 1.5,
+        generateEmbedding: true,
       })
+    })
 
-      const results = await Promise.allSettled(memoryPromises)
+    const results = await Promise.allSettled(memoryPromises)
 
-      // Log results
-      const successful = results.filter((r) => r.status === "fulfilled").length
-      const failed = results.filter((r) => r.status === "rejected").length
+    // Log results
+    const successful = results.filter((r) => r.status === "fulfilled").length
+    const failed = results.filter((r) => r.status === "rejected").length
 
-      if (failed > 0) {
-        const errors = results
-          .filter((r) => r.status === "rejected")
-          .map((r) => (r as PromiseRejectedResult).reason)
-        logger.error("Memory storage errors:", errors)
-      }
+    if (failed > 0) {
+      const errors = results
+        .filter((r) => r.status === "rejected")
+        .map((r) => (r as PromiseRejectedResult).reason)
+      logger.error("Memory storage errors:", errors)
+    }
 
-      logger.info(`Successfully saved ${successful} onboarding posts as memories`)
-
+    logger.info(`Successfully saved ${successful} onboarding posts as memories`)
   }
 
   /**

@@ -1,4 +1,4 @@
-import { agentsTable, brigsTable, charactersTable, db, eq } from "@squib/db"
+import { brigsTable, charactersTable, db, eq } from "@squib/db"
 import { readFileSync } from "fs"
 import OpenAI from "openai"
 import { join, dirname } from "path"
@@ -19,7 +19,7 @@ const openai = new OpenAI({
 
 interface MBTIGenerationParams {
   userId: string
-  agentId: string
+  characterId: string
   userName: string
 }
 
@@ -132,7 +132,7 @@ export default async function generateMBTI({ userId, agentId, userName }: MBTIGe
       messages: [
         {
           role: "system",
-          content: `You are a clone of ${userName}, these are your traits, behaviors, and communication style formatted as a JSON string: ${JSON.stringify(agentContext, null, 2)}. 
+          content: `You are a clone of ${userName}, these are your traits, behaviors, and communication style formatted as a JSON string: ${JSON.stringify(characterContext, null, 2)}. 
             You will take the Myers Briggs Personality Test and provide scores from -3 to 3 for each question. 
             This is what the scores mean:
             -3 means you disagree strongly
@@ -231,7 +231,7 @@ export default async function generateMBTI({ userId, agentId, userName }: MBTIGe
     const [brigsResult] = await db
       .insert(brigsTable)
       .values({
-        agentId,
+        characterId: characterId,
         mbti: personalityTypeData?.mbti,
         ...mbtiScores,
         responses: {
@@ -248,21 +248,21 @@ export default async function generateMBTI({ userId, agentId, userName }: MBTIGe
     logger.info(
       "[MBTI_SERVICE] Generated MBTI type",
       personalityTypeData?.mbti,
-      "for agent",
-      agent.name,
+      "for character",
+      character.name,
     )
 
-    // return {
-    //   data: {
-    //     id: brigsResult.id,
-    //     agentId: agentId,
-    //     // result: mbtiType,
-    //     // scores: scores,
-    //     reasoning: content,
-    //     createdAt: brigsResult.createdAt,
-    //   },
-    //   error: null,
-    // };
+    return {
+      data: {
+        id: brigsResult.id,
+        characterId: characterId,
+        result: personalityTypeData?.mbti,
+        scores: mbtiScores,
+        reasoning: content,
+        createdAt: brigsResult.createdAt,
+      },
+      error: null,
+    }
   } catch (error) {
     logger.error("[MBTI_SERVICE] Error generating MBTI:", error)
     return {
@@ -275,7 +275,7 @@ export default async function generateMBTI({ userId, agentId, userName }: MBTIGe
 if (import.meta.url === `file://${process.argv[1]}`) {
   generateMBTI({
     userId: "6d65aa61-4639-44ec-897b-f2a7520328cb",
-    agentId: "e5219b6f-41ec-4ccd-adf7-9313e5aab03d",
+    characterId: "e5219b6f-41ec-4ccd-adf7-9313e5aab03d",
     userName: "Aryan",
   }).then((result) => {
     logger.info("[MBTI_SERVICE] Result:", result)

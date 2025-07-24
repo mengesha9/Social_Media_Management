@@ -37,6 +37,7 @@ import { toast } from "@/utils/toast"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 import FeedbackDialogContent from "@/features/agent-onboarding/feedback/feedback-dialog-content"
+import { trackOnboardingStep } from "@/lib/posthog-product-events"
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 interface CurationPageClientProps {
@@ -133,6 +134,12 @@ function CurationFeedbackProvider({
 
     loadFromDb()
   }, [postFeedbackDisplay, onboarding.agentId])
+
+  useEffect(() => {
+    if (didValuesLoad && onboarding.agentId) {
+      trackOnboardingStep('curation', 'started', onboarding.agentId)
+    }
+  }, [didValuesLoad, onboarding.agentId])
 
   useEffect(() => {
     // Only set initial form step based on URL
@@ -612,7 +619,7 @@ function CurationFeedbackMenu() {
           description="Review the feedback you have provided and apply it to your character."
           icon={<CheckCircle2Icon className="size-5 lg:size-6" />}
         />
-        {refinementCount >= 3 && (
+        {refinementCount >= 2 && (
           <Dialog>
             <DialogTrigger asChild>
               <li
@@ -870,14 +877,7 @@ const CurationFeedbackItem = ({ post }: { post: z.infer<typeof feedbackPostSchem
 // Custom Review Component
 function CurationFeedbackReview() {
   const [isRefiningLoading, setIsRefiningLoading] = useState(false)
-  const {
-    fullFeedbackState,
-    setIsRefining,
-    handleSetFormStep,
-    refinementCount,
-    refreshPostsAndReplies,
-    onboarding,
-  } = useFeedback()
+  const { fullFeedbackState, handleSetFormStep, refinementCount, onboarding } = useFeedback()
 
   const handleBeginRefining = async () => {
     setIsRefiningLoading(true)
@@ -896,14 +896,17 @@ function CurationFeedbackReview() {
       validateFullFeedbackState.data,
       onboarding.agentId!,
     )
+
     if (error) {
       toast({
         title: "Error",
         description: "Failed to start feedback refinement",
         variant: "destructive",
       })
+      setIsRefiningLoading(false)
+      return
     }
-    setIsRefiningLoading(false)
+    window.location.reload()
   }
 
   const itemsAccepted = fullFeedbackState.filter((item) => item.isRejected === false)
@@ -936,7 +939,7 @@ function CurationFeedbackReview() {
                   <p>You must reject a post or reply to refine the persona.</p>
                 </TooltipContent>
               </Tooltip>
-            ) : refinementCount >= 3 ? (
+            ) : refinementCount >= 2 ? (
               <Tooltip>
                 <TooltipTrigger asChild>
                   <div>
@@ -945,7 +948,7 @@ function CurationFeedbackReview() {
                 </TooltipTrigger>
                 <TooltipContent>
                   <p>
-                    You have reached the maximum number of refinements (3). Please complete the
+                    You have reached the maximum number of refinements (2). Please complete the
                     refinement process to finalize your persona.
                   </p>
                 </TooltipContent>
@@ -967,7 +970,7 @@ function CurationFeedbackReview() {
               </TooltipContent>
             </Tooltip>
           )}
-          {(refinementCount >= 3 || (itemsPending.length === 0 && itemsRejected.length === 0)) && (
+          {(refinementCount >= 2 || (itemsPending.length === 0 && itemsRejected.length === 0)) && (
             <Dialog>
               <DialogTrigger asChild>
                 <Button>Complete Refinement</Button>

@@ -22,6 +22,7 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { useSearchParams } from "next/navigation"
+import { trackSignIn, trackError } from "@/lib/posthog-events"
 
 const renderErrorAlert = (error: string) => {
   if (error === "invalid_credentials") {
@@ -73,12 +74,22 @@ const SignInPage = () => {
       if (error) {
         console.error(error)
         setError(error.code ?? "An unexpected error occurred")
+        trackError('sign_in_failed', error.message || 'Sign in failed', {
+          error_code: error.code,
+          email: values.email,
+        })
         return
       }
       if (!data.user) {
         setError("generic_failed")
+        trackError('sign_in_failed', 'No user data returned', {
+          email: values.email,
+        })
         return
       }
+
+      // Track successful sign in
+      trackSignIn('email')
 
       // Check if there's a redirect URL in the search params
       const redirectTo = searchParams?.get("redirectTo")

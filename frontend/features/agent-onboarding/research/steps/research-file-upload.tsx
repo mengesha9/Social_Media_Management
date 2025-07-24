@@ -186,7 +186,9 @@ export default function ResearchFileUpload({ form }: ResearchFileUploadProps) {
         name="referenceFiles"
         render={() => (
           <FormItem>
-            <FormLabel>Upload any files that you want your Persona to know about.</FormLabel>
+            <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+              Upload any files that you want your Persona to know about.
+            </FormLabel>
             <FormControl>
               <div
                 {...getRootProps()}

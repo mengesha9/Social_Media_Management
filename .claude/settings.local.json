@@ -5,7 +5,11 @@
       "Bash(npx tsc:*)",
       "Bash(pnpm:*)",
       "Bash(rg:*)",
-      "Bash(npm run build:*)"
+      "Bash(npm run build:*)",
+      "Bash(ls -la /usr/local/bin/code)",
+      "Bash(sudo rm /usr/local/bin/code)",
+      "Bash(ls:*)",
+      "Bash(grep:*)"
     ],
     "deny": []
   }

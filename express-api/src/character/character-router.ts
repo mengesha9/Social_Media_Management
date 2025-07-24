@@ -76,7 +76,7 @@ router.post("/generate-mbti", async (req, res) => {
     // Start MBTI generation with agentId
     const result = await generateMBTI({
       userId,
-      agentId: characterId,
+      characterId,
       userName,
     })
 
