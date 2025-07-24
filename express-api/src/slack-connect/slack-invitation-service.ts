@@ -48,19 +48,6 @@ export class SlackInvitationService {
         }
       }
 
-      // Check rate limiting
-      const rateLimitCheck = await this.checkRateLimit(userId)
-      if (!rateLimitCheck.allowed) {
-        logger.warn("Rate limit exceeded for user", {
-          userId,
-          remainingTime: rateLimitCheck.remainingTime,
-        })
-        return {
-          success: false,
-          error: INVITATION_ERRORS.RATE_LIMIT_EXCEEDED,
-        }
-      }
-
       // Generate channel name
       const channelName = this.generateChannelName(userInfo)
 
@@ -85,13 +72,6 @@ export class SlackInvitationService {
       try {
         // Send Slack Connect invitation
         await this.sendSlackConnectInvitation(data, channelName)
-
-        logger.info("Slack Connect invitation sent successfully", {
-          invitationId: invitation.id,
-          userId,
-          channelName,
-          type: data.email ? "email" : "slack_id",
-        })
 
         // Update invitation status to sent
         await db
@@ -191,39 +171,6 @@ export class SlackInvitationService {
     }
   }
 
-  private async checkRateLimit(
-    userId: string,
-  ): Promise<{ allowed: boolean; remainingTime?: number }> {
-    try {
-      const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000)
-
-      const invitationsToday = await db.query.slackConnectInvitationsTable.findMany({
-        where: (table, { and, eq, gte }) =>
-          and(eq(table.userId, userId), gte(table.createdAt, oneDayAgo)),
-      })
-
-      const maxInvitationsPerDay = 5
-
-      if (invitationsToday.length >= maxInvitationsPerDay) {
-        const oldestInvitation = invitationsToday[0]
-        const remainingTime = oldestInvitation.createdAt
-          ? new Date(oldestInvitation.createdAt.getTime() + 24 * 60 * 60 * 1000).getTime() -
-            Date.now()
-          : 0
-
-        return {
-          allowed: false,
-          remainingTime: Math.max(0, remainingTime),
-        }
-      }
-
-      return { allowed: true }
-    } catch (error) {
-      logger.error("Failed to check rate limit:", error)
-      return { allowed: true }
-    }
-  }
-
   private async getUserInfo(userId: string): Promise<UserInfo | null> {
     try {
       const user = await db.query.usersTable.findFirst({
@@ -266,16 +213,11 @@ export class SlackInvitationService {
     channelName: string,
   ): Promise<void> {
     try {
-      // For Slack Connect, we use conversations.inviteShared
       // First, create or get the channel
       let channelId: string
 
       try {
         // Try to create the channel
-
-        logger.info("Creating Slack channel", {
-          channelName,
-        })
 
         const auth = await this.slackClient.auth.test()
         console.log("auth.test →", auth)
@@ -308,7 +250,7 @@ export class SlackInvitationService {
             (channel: any) => channel.name === channelName,
           )
 
-          if (existingChannel) {
+          if (existingChannel && existingChannel.id) {
             channelId = existingChannel.id
             logger.info("Using existing Slack channel", {
               channelId,

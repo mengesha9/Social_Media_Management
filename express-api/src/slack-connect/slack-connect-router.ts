@@ -15,7 +15,7 @@ const slackInvitationService = new SlackInvitationService({
 router.post("/invite", async (req, res) => {
   const startTime = Date.now()
   const requestId = `req-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-  
+
   try {
     // Get user ID from request body (following Express API pattern)
     const { userId } = req.body
@@ -71,9 +71,10 @@ router.post("/invite", async (req, res) => {
         invitationId: result.invitationId,
         duration,
       })
-      
+
       // Return appropriate HTTP status based on error type
-      const statusCode = result.error?.includes("rate limit") || result.error?.includes("already") ? 429 : 400
+      const statusCode =
+        result.error?.includes("rate limit") || result.error?.includes("already") ? 429 : 400
       res.status(statusCode).json({
         success: false,
         error: result.error || "Failed to send invitation",
@@ -98,7 +99,7 @@ router.post("/invite", async (req, res) => {
 router.get("/status/:id", async (req, res) => {
   const startTime = Date.now()
   const requestId = `status-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-  
+
   try {
     const { id } = req.params
 

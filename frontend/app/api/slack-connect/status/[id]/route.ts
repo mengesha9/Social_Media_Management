@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server"
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  context: { params: { id: string } }
 ) {
   try {
     // Get the authenticated user
@@ -21,7 +21,7 @@ export async function GET(
       )
     }
 
-    const { id } = params
+    const { id } = context.params
 
     if (!id) {
       return NextResponse.json(
