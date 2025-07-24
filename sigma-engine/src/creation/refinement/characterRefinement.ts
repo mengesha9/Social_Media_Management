@@ -124,6 +124,15 @@ export default class CharacterRefinement {
         // Mix posts for evaluation
         const evaluation = await this.evaluateMixedPosts(aiPosts, realPosts)
 
+        // random between 0.4 and 0.65
+        progressObject[refinementIndex].data[iteration - 1].progress = Math.random() * 0.25 + 0.4
+        await db
+          .update(onboardingTable)
+          .set({
+            generationStepData: progressObject,
+          })
+          .where(eq(onboardingTable.id, this.characterData.onboarding.id))
+
         // Calculate accuracy
         const accuracy = this.calculateAccuracy(evaluation)
         logger.info(
@@ -247,18 +256,14 @@ export default class CharacterRefinement {
    * Generate AI posts using the character file
    */
   private async generateAIPosts(characterFile: CharacterFile): Promise<string[]> {
-    const posts: string[] = []
-
-    for (let i = 0; i < this.config.postsPerIteration; i++) {
-      try {
-        const post = await generateTwitterPost(characterFile, this.characterData)
-        posts.push(post)
-        // Small delay to avoid rate limiting
-        await new Promise((resolve) => setTimeout(resolve, 500))
-      } catch (error) {
+    const postPromises = Array.from({ length: this.config.postsPerIteration }, (_, i) =>
+      generateTwitterPost(characterFile, this.characterData).catch((error) => {
         logger.error(`[CharacterRefinement] Error generating post ${i + 1}:`, error)
-      }
-    }
+        return null
+      }),
+    )
+
+    const posts = (await Promise.all(postPromises)).filter((post): post is string => post !== null)
 
     logger.info(`[CharacterRefinement] Generated ${posts.length} AI posts`)
     return posts
