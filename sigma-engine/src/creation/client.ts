@@ -349,9 +349,6 @@ export class CreationClient {
       // Update progress - starting character generation
       await this.updateProgress("generateCharacter", "generateCharacter", 0.1)
 
-      // Start progress simulation
-      const progressSimulation = this.simulateCharacterGenerationProgress()
-
       const [
         topics,
         bio,
@@ -374,8 +371,6 @@ export class CreationClient {
         generateSystem(characterData),
       ])
 
-      // Stop progress simulation and set to complete
-      progressSimulation.cancel()
       await this.updateProgress("generateCharacter", "generateCharacter", 1)
 
       // Log summary
@@ -478,13 +473,10 @@ export class CreationClient {
             // Start initial progress for refinement
             await this.updateProgress("refinementLoop", "firstIteration", 0.1, undefined, true)
 
-            // Start refinement progress simulation
-            const refinementProgressSimulation = this.simulateRefinementProgress()
-
-            const refinementResult = await refinement.refineCharacter(characterFile)
-
-            // Stop simulation
-            refinementProgressSimulation.cancel()
+            const refinementResult = await refinement.refineCharacter(
+              characterFile,
+              this.progressObject,
+            )
 
             // Mark all refinement steps as complete (force updates)
             await this.updateProgress("refinementLoop", "firstIteration", 1, undefined, true)
@@ -493,6 +485,7 @@ export class CreationClient {
             await this.updateProgress("refinementLoop", "fourthIteration", 1, undefined, true)
             await this.updateProgress("refinementLoop", "fifthIteration", 1, undefined, true)
             await this.updateProgress("refinementLoop", "sixthIteration", 1, undefined, true)
+            await this.updateProgress("refinementLoop", "seventhIteration", 1, undefined, true)
 
             if (refinementResult.refinedCharacterFile) {
               logger.info(
@@ -778,81 +771,6 @@ export class CreationClient {
       logger.info("[CreationClient] Marked all progress items as complete")
     } catch (error) {
       logger.error("[CreationClient] Failed to mark progress as complete:", error)
-    }
-  }
-
-  // Helper method to simulate character generation progress
-  private simulateCharacterGenerationProgress(): { cancel: () => void } {
-    let cancelled = false
-    const totalDuration = 30000 // Estimate 30 seconds for character generation
-    const updateInterval = 7000 // Update every 7 seconds
-
-    const simulate = async () => {
-      const startTime = Date.now()
-      while (!cancelled) {
-        const elapsed = Date.now() - startTime
-        const progress = Math.min(elapsed / totalDuration, 0.9) // Cap at 90%
-
-        await this.updateProgress("generateCharacter", "generateCharacter", progress)
-
-        if (progress >= 0.9) break
-        await new Promise((resolve) => setTimeout(resolve, updateInterval))
-      }
-    }
-
-    simulate().catch((error) => {
-      logger.error("[CreationClient] Error in character generation progress simulation:", error)
-    })
-
-    return {
-      cancel: () => {
-        cancelled = true
-      },
-    }
-  }
-
-  // Helper method to simulate refinement progress
-  private simulateRefinementProgress(): { cancel: () => void } {
-    let cancelled = false
-    const steps = [
-      "firstIteration",
-      "secondIteration",
-      "thirdIteration",
-      "fourthIteration",
-      "fifthIteration",
-      "sixthIteration",
-    ]
-    const stepDuration = 15000 // 15 seconds per step
-    const updateInterval = 5000 // Update every 5 seconds
-
-    const simulate = async () => {
-      for (let i = 0; i < steps.length && !cancelled; i++) {
-        const step = steps[i]
-        const stepStartTime = Date.now()
-
-        // Force initial update for each step
-        await this.updateProgress("refinementLoop", step, 0.1, undefined, true)
-
-        while (!cancelled) {
-          const elapsed = Date.now() - stepStartTime
-          const progress = Math.min(elapsed / stepDuration, 1)
-
-          await this.updateProgress("refinementLoop", step, progress)
-
-          if (progress >= 1) break
-          await new Promise((resolve) => setTimeout(resolve, updateInterval))
-        }
-      }
-    }
-
-    simulate().catch((error) => {
-      logger.error("[CreationClient] Error in refinement progress simulation:", error)
-    })
-
-    return {
-      cancel: () => {
-        cancelled = true
-      },
     }
   }
 }
