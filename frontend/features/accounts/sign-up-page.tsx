@@ -123,7 +123,9 @@ export default function SignUpPage() {
     try {
       setError(null)
 
-      const { error: registrationError } = await register(values)
+      const locationData = await getUsersLocationData()
+
+      const { error: registrationError } = await register(values, locationData)
 
       if (registrationError) {
         setError(registrationError)
@@ -202,11 +204,17 @@ export default function SignUpPage() {
                         <div className="flex flex-col">
                           <label className="text-muted-foreground text-sm font-normal">
                             I agree to the{" "}
-                            <a href="/terms" className="underline underline-offset-2 hover:text-foreground">
+                            <a
+                              href="/terms"
+                              className="hover:text-foreground underline underline-offset-2"
+                            >
                               Terms of Service
                             </a>{" "}
                             and{" "}
-                            <a href="/privacy" className="underline underline-offset-2 hover:text-foreground">
+                            <a
+                              href="/privacy"
+                              className="hover:text-foreground underline underline-offset-2"
+                            >
                               Privacy Policy
                             </a>
                             .

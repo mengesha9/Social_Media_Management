@@ -8,10 +8,22 @@ import { sendWelcomeEmail } from "@/utils/sendWelcomeEmail"
 import { sendVerificationEmailOnSignup } from "@/utils/sendVerificationEmailOnSignup"
 import Stripe from "stripe"
 import { z } from "zod"
+import { db, userMetadataTable } from "@squib/db"
 
 type RegistrationData = z.infer<typeof signUpSchema>
 
-export default async function register(values: RegistrationData) {
+interface LocationData {
+  timezone?: string
+  country: string
+  region?: string
+  city?: string
+  zip?: string
+}
+
+export default async function register(
+  values: RegistrationData,
+  locationData: LocationData | null,
+) {
   const stripeSk = getPrivateEnv("STRIPE_SK")
   if (!stripeSk) {
     console.error("STRIPE_SK is not set")
@@ -83,6 +95,18 @@ export default async function register(values: RegistrationData) {
       email: response.data.user.email || userData.email,
       fullName: userData.fullName,
     })
+
+    if (locationData) {
+      await db.insert(userMetadataTable).values({
+        userId: response.data.user.id,
+        timezone: locationData.timezone,
+        country: locationData.country,
+        state: locationData.region,
+        city: locationData.city,
+        zip: locationData.zip,
+      })
+    }
+
     if (!verificationEmailResult.success) {
       console.error("Failed to send verification email:", verificationEmailResult.error)
       // Don't fail the registration if verification email fails
