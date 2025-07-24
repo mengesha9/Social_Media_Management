@@ -4,7 +4,7 @@ import GlobalHeaderUser from "./global-header-user"
 
 export default function GlobalHeader() {
   return (
-    <header className="fixed top-4 right-4 z-50 hidden md:flex items-center gap-2">
+    <header className="fixed top-4 right-4 z-50 hidden lg:flex items-center gap-2">
       <DarkModeToggle />
       <Suspense fallback={<GlobalHeaderUserSkeleton />}>
         <GlobalHeaderUser />

@@ -12,7 +12,11 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { getPlatformConfig } from "../configuration/platform-config"
 
-export default function ResearchFormMenu() {
+export default function ResearchFormMenu({ 
+  setIsDrawerOpen 
+}: { 
+  setIsDrawerOpen: (open: boolean) => void 
+}) {
   const {
     formStep,
     handleSetFormStep,
@@ -24,6 +28,11 @@ export default function ResearchFormMenu() {
 
   const config = getPlatformConfig(platform)
 
+  const handleStepChange = (step: number) => {
+    handleSetFormStep(step)
+    setIsDrawerOpen(false)
+  }
+
   return (
     <nav>
       <ul
@@ -31,21 +40,21 @@ export default function ResearchFormMenu() {
       >
         <FormMenuItem
           isActive={formStep === 0}
-          onClick={() => handleSetFormStep(0)}
+          onClick={() => handleStepChange(0)}
           label={config.basicInformation.title}
           description={config.basicInformation.description}
           icon={<UserIcon className="size-5 lg:size-6" />}
         />
         <FormMenuItem
           isActive={formStep === 1}
-          onClick={() => handleSetFormStep(1)}
+          onClick={() => handleStepChange(1)}
           label={config.goals.title}
           description={config.goals.description}
           icon={<TargetIcon className="size-5 lg:size-6" />}
         />
         <FormMenuItem
           isActive={formStep === 2}
-          onClick={() => handleSetFormStep(2)}
+          onClick={() => handleStepChange(2)}
           label={config.voice.title}
           description={config.voice.description}
           icon={<Volume2Icon className="size-5 lg:size-6" />}
@@ -53,7 +62,7 @@ export default function ResearchFormMenu() {
         {platform === "linkedin" && (
           <FormMenuItem
             isActive={formStep === 3}
-            onClick={() => handleSetFormStep(3)}
+            onClick={() => handleStepChange(3)}
             label="Post Length"
             description="Configure the typical length of your posts"
             icon={<RulerIcon className="size-5 lg:size-6" />}
@@ -61,7 +70,7 @@ export default function ResearchFormMenu() {
         )}
         <FormMenuItem
           isActive={formStep === 4}
-          onClick={() => handleSetFormStep(4)}
+          onClick={() => handleStepChange(4)}
           label={config.references.title}
           description={config.references.description}
           icon={<BookIcon className="size-5 lg:size-6" />}
@@ -69,7 +78,7 @@ export default function ResearchFormMenu() {
         {isReviewAvailable ? (
           <FormMenuItem
             isActive={formStep === 5}
-            onClick={() => handleSetFormStep(5)}
+            onClick={() => handleStepChange(5)}
             label="Review"
             description="Review and finalize your agent configuration"
             icon={<CheckCircleIcon className="size-5 lg:size-6" />}
@@ -85,9 +94,9 @@ export default function ResearchFormMenu() {
                   <CheckCircleIcon className="size-5 lg:size-6" />
                 </div>
 
-                <div className="flex flex-col">
+                <div className="flex flex-col items-start justify-start">
                   <h4 className={`text-foreground/85 font-medium`}>Review</h4>
-                  <p className={`text-muted-foreground/85 text-sm`}>
+                  <p className={`text-muted-foreground/85 text-sm text-left`}>
                     Review and finalize your agent configuration
                   </p>
                 </div>
