@@ -1,0 +1,3 @@
+ALTER TABLE "parsed_documents" DROP CONSTRAINT "parsed_documents_business_id_businesses_id_fk";
+--> statement-breakpoint
+DROP TABLE "parsed_documents";
