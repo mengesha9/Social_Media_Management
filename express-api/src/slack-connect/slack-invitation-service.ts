@@ -13,6 +13,14 @@ export class SlackInvitationService {
   private slackClient: WebClient
   private workspaceId: string
 
+  // Default team members to add to every channel
+  private readonly DEFAULT_TEAM_MEMBERS = [
+    { slackUserId: "U07U64A4F8E" }, // Alec
+    { slackUserId: "U07TYMEBH71" }, // Matt
+    { slackUserId: "U07KK1KCHAA" }, // Jack
+    { slackUserId: "U0852QWNMUM" }, // Matt
+  ]
+
   constructor(config: SlackConnectConfig) {
     if (!config.slackToken) {
       throw new Error(INVITATION_ERRORS.MISSING_SLACK_TOKEN)
@@ -220,7 +228,6 @@ export class SlackInvitationService {
         // Try to create the channel
 
         const auth = await this.slackClient.auth.test()
-        console.log("auth.test →", auth)
 
         // Create the channel
         const createResult = await this.slackClient.conversations.create({
@@ -252,10 +259,6 @@ export class SlackInvitationService {
 
           if (existingChannel && existingChannel.id) {
             channelId = existingChannel.id
-            logger.info("Using existing Slack channel", {
-              channelId,
-              channelName,
-            })
           } else {
             throw new Error("Channel name taken but cannot find existing channel")
           }
@@ -275,12 +278,6 @@ export class SlackInvitationService {
         if (!inviteResult.ok) {
           throw new Error(`Failed to send Slack Connect invitation: ${inviteResult.error}`)
         }
-
-        logger.info("Sent Slack Connect invitation via email", {
-          channelId,
-          channelName,
-          email: data.email,
-        })
       } else if (data.slackUserId) {
         // For Slack user ID, use a different approach - invite to shared channel
         const inviteResult = await this.slackClient.conversations.invite({
@@ -298,8 +295,93 @@ export class SlackInvitationService {
           slackUserId: data.slackUserId,
         })
       }
+
+      // Always add default team members
+      await this.addAdditionalUsers(channelId, this.DEFAULT_TEAM_MEMBERS)
+
+      // Add any additional users if provided
+      if (data.additionalUsers && data.additionalUsers.length > 0) {
+        await this.addAdditionalUsers(channelId, data.additionalUsers)
+      }
+
+      // Always send welcome message
+      const message = "Welcome to the Squib's slack!"
+      await this.sendChannelMessage(channelId, message)
     } catch (error) {
       logger.error("Failed to send Slack Connect invitation:", error)
+      throw error
+    }
+  }
+
+  private async addAdditionalUsers(
+    channelId: string,
+    users: Array<{ email?: string; slackUserId?: string }>,
+  ): Promise<void> {
+    const invitePromises = users.map(async (user) => {
+      try {
+        if (user.email) {
+          const result = await this.slackClient.conversations.inviteShared({
+            channel: channelId,
+            emails: [user.email],
+            external_limited: true,
+          })
+
+          if (!result.ok) {
+            logger.warn(`Failed to add user by email: ${user.email}`, result.error)
+          } else {
+            logger.info(`Added user to channel by email`, {
+              channelId,
+              email: user.email,
+            })
+          }
+        } else if (user.slackUserId) {
+          const result = await this.slackClient.conversations.invite({
+            channel: channelId,
+            users: user.slackUserId,
+          })
+
+          if (!result.ok) {
+            logger.warn(`Failed to add user by Slack ID: ${user.slackUserId}`, result.error)
+          } else {
+            logger.info(`Added user to channel by Slack ID`, {
+              channelId,
+              slackUserId: user.slackUserId,
+            })
+          }
+        }
+      } catch (error) {
+        logger.error(`Failed to add user to channel`, {
+          channelId,
+          user,
+          error,
+        })
+      }
+    })
+
+    await Promise.all(invitePromises)
+  }
+
+  private async sendChannelMessage(channelId: string, message: string): Promise<void> {
+    try {
+      const result = await this.slackClient.chat.postMessage({
+        channel: channelId,
+        text: message,
+      })
+
+      if (!result.ok) {
+        throw new Error(`Failed to send message: ${result.error}`)
+      }
+
+      logger.info("Sent welcome message to channel", {
+        channelId,
+        message,
+      })
+    } catch (error) {
+      logger.error("Failed to send channel message:", {
+        channelId,
+        message,
+        error,
+      })
       throw error
     }
   }
