@@ -31,7 +31,6 @@ export function getAgentProxyConfig(
     // make \n actual newlines
     const ca = process.env.BRIGHT_DATA_CA?.replace(/\\n/g, "\n")
     const proxyUrl = `http://brd-customer-hl_dd284151-zone-squib_isp-country-${country}:tte7tjkgka3n@brd.superproxy.io:33335`
-    // const proxyUrl = `http://brd-customer-${brightDataCustomerId}-zone-squib_main-country-${country}${city ? `-city-${city}` : state ? `-state-${state}` : ""}:f8ip9pd37k19@brd.superproxy.io:33335`
 
     return {
       enabled: true,
