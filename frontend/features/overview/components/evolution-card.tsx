@@ -1,25 +1,70 @@
+"use client"
+
 import { CalendarIcon, CornerLeftUpIcon, SquareDashed, InfoIcon, SparklesIcon } from "lucide-react"
 import { format, formatDistanceToNow } from "date-fns"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
 import { AgentInfo } from "@/types/agent"
-
-interface Character {
-  id: string
-  name: string
-  createdAt: Date
-  previousName?: string
-  feedbackApplied?: string[]
-  isCurrent: boolean
-}
+import { useEffect, useState } from "react"
+import { getCharacterEvolutionClient, CharacterEvolution } from "@/fetches/agent/getCharacterEvolutionClient"
+import { setActiveCharacter } from "@/mutations/agent/setActiveCharacter"
+import { toast } from "@/utils/toast"
 
 interface EvolutionCardProps {
   agent: AgentInfo<{ withCredentials: true }>
 }
 
 export function EvolutionCard({ agent }: EvolutionCardProps) {
-  // In production this would come from the database
-  const characters: Character[] = []
+  const [characters, setCharacters] = useState<CharacterEvolution[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [settingActive, setSettingActive] = useState<string | null>(null)
+
+  useEffect(() => {
+    async function fetchEvolution() {
+      if (!agent.id) return
+      
+      setLoading(true)
+      const { data, error: fetchError } = await getCharacterEvolutionClient(agent.id)
+      
+      if (fetchError) {
+        setError(fetchError)
+      } else {
+        setCharacters(data || [])
+      }
+      
+      setLoading(false)
+    }
+
+    fetchEvolution()
+  }, [agent.id])
+
+  const handleSetActive = async (characterId: string) => {
+    setSettingActive(characterId)
+    
+    const { data, error: setError } = await setActiveCharacter(agent.id, characterId)
+    
+    if (setError) {
+      toast({
+        title: "Error",
+        description: setError,
+        variant: "destructive",
+      })
+    } else {
+      toast({
+        title: "Success",
+        description: "Character set as active successfully",
+      })
+      
+      // Refresh the evolution data to update the isCurrent status
+      const { data: refreshedData } = await getCharacterEvolutionClient(agent.id)
+      if (refreshedData) {
+        setCharacters(refreshedData)
+      }
+    }
+    
+    setSettingActive(null)
+  }
 
   return (
     <div className="bg-card rounded-lg border p-3 sm:p-4 h-full flex flex-col">
@@ -39,7 +84,36 @@ export function EvolutionCard({ agent }: EvolutionCardProps) {
       </div>
       
       <div className="flex-1 overflow-hidden">
-        {characters.length === 0 ? (
+        {loading ? (
+          <div className="h-full flex items-center justify-center p-4 sm:p-6">
+            <div className="relative w-full h-full max-w-xs sm:max-w-sm mx-auto">
+              <div className="relative h-full flex flex-col items-center justify-center text-center px-4 sm:px-6">
+                <div className="rounded-full bg-primary/10 p-3 sm:p-4 mb-3 sm:mb-4 animate-pulse">
+                  <SparklesIcon className="h-6 sm:h-8 w-6 sm:w-8 text-primary" />
+                </div>
+                <p className="text-xs sm:text-sm font-medium text-foreground mb-1.5 sm:mb-2">
+                  Loading evolution history...
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : error ? (
+          <div className="h-full flex items-center justify-center p-4 sm:p-6">
+            <div className="relative w-full h-full max-w-xs sm:max-w-sm mx-auto">
+              <div className="relative h-full flex flex-col items-center justify-center text-center px-4 sm:px-6">
+                <div className="rounded-full bg-destructive/10 p-3 sm:p-4 mb-3 sm:mb-4">
+                  <InfoIcon className="h-6 sm:h-8 w-6 sm:w-8 text-destructive" />
+                </div>
+                <p className="text-xs sm:text-sm font-medium text-foreground mb-1.5 sm:mb-2">
+                  Failed to load evolution history
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {error}
+                </p>
+              </div>
+            </div>
+          </div>
+        ) : characters.length === 0 ? (
           <div className="h-full flex items-center justify-center p-4 sm:p-6">
             <div className="relative w-full h-full max-w-xs sm:max-w-sm mx-auto">
               {/* Dotted border container */}
@@ -124,6 +198,8 @@ export function EvolutionCard({ agent }: EvolutionCardProps) {
                     variant="outline" 
                     size="sm" 
                     className="w-full mt-3"
+                    loading={settingActive === character.id}
+                    onClick={() => handleSetActive(character.id)}
                   >
                     Set as Active
                   </Button>
