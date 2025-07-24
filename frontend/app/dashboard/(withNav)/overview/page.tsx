@@ -71,14 +71,15 @@ async function OverviewContent() {
         <div className="flex flex-grow flex-col gap-3">
           {!data.emailVerified && <EmailAlert user={data} />}
           
-          {/* Slack Connect Integration */}
-          <div className="bg-card rounded-lg border p-4">
-            <h3 className="font-medium mb-2">Connect with our team</h3>
-            <p className="text-muted-foreground text-sm mb-3">
-              Join our Slack workspace to get direct support and connect with other Squib users.
-            </p>
-            <SlackConnectButton />
-          </div>
+          {data.plan === "pro" && (
+            <div className="bg-card rounded-lg border p-4">
+              <h3 className="font-medium mb-2">Connect with our team</h3>
+              <p className="text-muted-foreground text-sm mb-3">
+                Join our Slack workspace to get direct support and connect with other Squib users.
+              </p>
+              <SlackConnectButton />
+            </div>
+          )}
           
           <OverviewDataView user={data as UserInfo<{ withAgents: true; withCredentials: true }>} />
           <OverviewAgentList user={data as UserInfo<{ withAgents: true; withCredentials: true }>} />
