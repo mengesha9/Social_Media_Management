@@ -12,7 +12,7 @@ export function usePostHogIdentity() {
     const identifyUserWithFullData = async (userId: string, email: string | undefined, createdAt: string) => {
       try {
         // Fetch user data via API instead of server function
-        const response = await fetch('/api/user/get-plan-update-data')
+        const response = await fetch('/api/user/plan-data')
         if (response.ok) {
           const userData = await response.json()
           
@@ -28,7 +28,6 @@ export function usePostHogIdentity() {
             concurrent_agent_limit: userData.concurrentAgentLimit,
             // Additional metadata we can get from the response
             stripe_customer_id: userData.stripeCustomerId,
-            subscription_status: userData.subscriptionStatus,
           })
         } else {
           // Fallback to basic identification
