@@ -65,8 +65,6 @@ export class SlackInvitationService {
         .values({
           userId,
           email: data.email,
-          slackUserId: data.slackUserId,
-          invitationType: data.email ? "email" : "slack_id",
           status: "pending",
           metadata: {
             userAgent: "squib-platform",
@@ -165,10 +163,7 @@ export class SlackInvitationService {
           and(
             eq(table.userId, userId),
             gte(table.createdAt, twentyFourHoursAgo),
-            or(
-              data.email ? eq(table.email, data.email) : undefined,
-              data.slackUserId ? eq(table.slackUserId, data.slackUserId) : undefined,
-            ),
+            data.email ? eq(table.email, data.email) : undefined,
           ),
       })
 
