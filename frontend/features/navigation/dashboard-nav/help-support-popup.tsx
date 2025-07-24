@@ -1,11 +1,8 @@
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Button } from "@/components/ui/button"
 import Link from "next/link"
-import { Input } from "@/components/ui/input"
 import { useState } from "react"
 import { Textarea } from "@/components/ui/textarea"
-import { Separator } from "@/components/ui/separator"
-import HoverArrow from "@/components/custom/hover-arrow"
 import { CheckCircle } from "lucide-react"
 import { createSupportMessage } from "@/mutations/user/support"
 import {
@@ -15,6 +12,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import DiscordIcon from "@/components/interface/brand-icons/discord-icon"
+import SlackIcon from "@/components/interface/brand-icons/slack-icon"
 
 export default function HelpSupportPopup({ children }: { children: React.ReactNode }) {
   const [message, setMessage] = useState("")
@@ -114,10 +113,30 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
               <Link
                 href="https://discord.gg/9hWp7mzJ"
                 target="_blank"
-                className="group flex items-center"
+                className="group flex w-40 items-center"
               >
-                <Button variant="primary" className="w-full">
+                <Button variant="outline" size="lg" className="w-full">
+                  <DiscordIcon className="h-4 w-4" />
                   Join Discord
+                </Button>
+              </Link>
+            </div>
+          </div>
+
+          <div className="bg-muted relative overflow-hidden rounded-lg p-4">
+            <div className="relative z-10 flex flex-row items-center justify-between gap-4">
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <h3 className="text-foreground text-sm font-semibold whitespace-nowrap">
+                  Join our Slack
+                </h3>
+                <p className="text-muted-foreground max-w-xs truncate text-xs leading-relaxed">
+                  Join our community of power users
+                </p>
+              </div>
+              <Link href="/slack-connect" className="group flex w-40 items-center">
+                <Button variant="outline" size="lg" className="w-full">
+                  <SlackIcon className="h-4 w-4" />
+                  Join Slack
                 </Button>
               </Link>
             </div>

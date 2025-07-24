@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic"
 async function OverviewContent() {
   const { data, error } = await getUserInfo({ withAgents: true, withCredentials: true })
 
-  // Get user's slack invitation row info
+  
   const slackInvitation = data
     ? await db.query.slackConnectInvitationsTable.findFirst({
         where: eq(slackConnectInvitationsTable.userId, data.id),

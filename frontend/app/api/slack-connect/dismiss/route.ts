@@ -2,11 +2,11 @@ import { NextRequest, NextResponse } from "next/server"
 import { db } from "@squib/db"
 import { slackConnectInvitationsTable } from "@squib/db"
 import { eq } from "drizzle-orm"
-import { createServerClient } from "@/lib/data/supabase/server"
+import { createClient } from "@/lib/supabase/server"
 
 export async function POST(request: NextRequest) {
   try {
-    const supabase = createServerClient()
+    const supabase = await createClient()
     const {
       data: { user },
       error: authError,
