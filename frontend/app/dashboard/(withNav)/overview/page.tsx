@@ -8,6 +8,8 @@ import OverviewPageSkeleton from "@/features/overview/overview-skeleton"
 import PageHeader from "@/components/interface/page-header"
 import { SlackConnectButton } from "@/features/slack-connect/SlackConnectButton"
 
+export const dynamic = 'force-dynamic'
+
 // Main overview content component
 async function OverviewContent() {
   const { data, error } = await getUserInfo({ withAgents: true, withCredentials: true })
