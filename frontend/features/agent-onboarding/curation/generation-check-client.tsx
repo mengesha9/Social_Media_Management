@@ -9,12 +9,14 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { Button } from "@/components/ui/button"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { resetOnboarding } from "@/mutations/onboarding/resetOnboarding"
 import setNotifyUserOnComplete from "@/mutations/onboarding/setNotifyUserOnComplete"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { ProgressData, onboardingTable, InferSelectModel } from "@squib/db"
-import { AlertTriangleIcon, CheckCircle2Icon, CircleHelpIcon, Loader2Icon } from "lucide-react"
+import { AlertTriangleIcon, CheckCircle2Icon, CircleHelpIcon, Loader2Icon, HomeIcon, ChevronRightIcon } from "lucide-react"
+import CreateButton from "@/features/navigation/right-side-menu/create-button"
 
 const Loading = () => (
   <div className="flex h-screen items-center justify-center">
@@ -258,7 +260,35 @@ export default function GenerationCheckClient({
           </>
         )}
         {(generationData.status === "pending" || generationData.status === "running") && (
-          <SendEmailButton onboarding={onboarding} />
+          <>
+            <SendEmailButton onboarding={onboarding} />
+            <div className="mt-8 flex flex-col items-center gap-4">
+              <div className="flex items-center gap-4">
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button className="group/popover">
+                      Build new Agent
+                      <ChevronRightIcon className="h-4 w-4 transition-transform duration-150 group-data-[state=open]/popover:rotate-90" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-80 p-4">
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-2 gap-3">
+                        <CreateButton client="twitter" />
+                        <CreateButton client="linkedin" />
+                      </div>
+                    </div>
+                  </PopoverContent>
+                </Popover>
+                <Link href="/dashboard/overview">
+                  <Button variant="outline" className="gap-2">
+                    <HomeIcon className="size-4" />
+                    Return to Home
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </>
         )}
       </section>
     </main>
