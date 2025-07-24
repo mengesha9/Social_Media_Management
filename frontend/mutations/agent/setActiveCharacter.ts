@@ -1,41 +1,38 @@
-"use client"
+"use server"
 
-import { db, eq, agentsTable } from "@squib/db"
+import { db, agentsTable, eq } from "@squib/db"
+import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { revalidatePath } from "next/cache"
 
 export async function setActiveCharacter(agentId: string, characterId: string): Promise<{
-  data: boolean | null
-  error: string | null
+  success: boolean
+  error?: string
 }> {
   try {
-    const response = await fetch("/api/agent/set-active-character", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        agentId,
-        characterId,
-      }),
-    })
+    const { data: user, error: userError } = await getUserInfo({ withAgents: true })
 
-    if (!response.ok) {
-      const errorData = await response.json()
-      return {
-        data: null,
-        error: errorData.error || `HTTP error! status: ${response.status}`,
-      }
+    if (userError || !user) {
+      return { success: false, error: "User not found" }
     }
 
-    const result = await response.json()
-    return {
-      data: result.success,
-      error: result.error,
+    // Verify user owns this agent
+    const userAgent = user.agents.find((agent) => agent.id === agentId)
+    if (!userAgent) {
+      return { success: false, error: "Agent not found" }
     }
+
+    // Update the agent to use the new character
+    await db
+      .update(agentsTable)
+      .set({ characterId })
+      .where(eq(agentsTable.id, agentId))
+
+    // Revalidate the overview page to show updated data
+    revalidatePath("/dashboard/overview")
+
+    return { success: true }
   } catch (error) {
     console.error("Error setting active character:", error)
-    return {
-      data: null,
-      error: error instanceof Error ? error.message : "Unknown error occurred",
-    }
+    return { success: false, error: "Failed to set active character" }
   }
 } 

@@ -1,69 +1,52 @@
-"use client"
-
 import { CalendarIcon, CornerLeftUpIcon, SquareDashed, InfoIcon, SparklesIcon } from "lucide-react"
 import { format, formatDistanceToNow } from "date-fns"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
 import { AgentInfo } from "@/types/agent"
-import { useEffect, useState } from "react"
-import { getCharacterEvolutionClient, CharacterEvolution } from "@/fetches/agent/getCharacterEvolutionClient"
+import { CharacterEvolution } from "@/fetches/agent/getCharacterEvolution"
 import { setActiveCharacter } from "@/mutations/agent/setActiveCharacter"
 import { toast } from "@/utils/toast"
+import { useState, useTransition } from "react"
 
 interface EvolutionCardProps {
   agent: AgentInfo<{ withCredentials: true }>
+  evolutionData?: CharacterEvolution[]
 }
 
-export function EvolutionCard({ agent }: EvolutionCardProps) {
-  const [characters, setCharacters] = useState<CharacterEvolution[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [settingActive, setSettingActive] = useState<string | null>(null)
-
-  useEffect(() => {
-    async function fetchEvolution() {
-      if (!agent.id) return
-      
-      setLoading(true)
-      const { data, error: fetchError } = await getCharacterEvolutionClient(agent.id)
-      
-      if (fetchError) {
-        setError(fetchError)
-      } else {
-        setCharacters(data || [])
-      }
-      
-      setLoading(false)
-    }
-
-    fetchEvolution()
-  }, [agent.id])
+export function EvolutionCard({ agent, evolutionData = [] }: EvolutionCardProps) {
+  const [isPending, startTransition] = useTransition()
+  const [loadingCharacterId, setLoadingCharacterId] = useState<string | null>(null)
 
   const handleSetActive = async (characterId: string) => {
-    setSettingActive(characterId)
+    setLoadingCharacterId(characterId)
     
-    const { data, error: setError } = await setActiveCharacter(agent.id, characterId)
-    
-    if (setError) {
-      toast({
-        title: "Error",
-        description: setError,
-        variant: "destructive",
-      })
-    } else {
-      toast({
-        title: "Success",
-        description: "Character set as active successfully",
-      })
-      
-      // Refresh the evolution data to update the isCurrent status
-      const { data: refreshedData } = await getCharacterEvolutionClient(agent.id)
-      if (refreshedData) {
-        setCharacters(refreshedData)
+    startTransition(async () => {
+      try {
+        const result = await setActiveCharacter(agent.id, characterId)
+        
+        if (result.success) {
+          toast({
+            title: "Character Updated",
+            description: "Successfully set as active character",
+            variant: "default",
+          })
+        } else {
+          toast({
+            title: "Error",
+            description: result.error || "Failed to set active character",
+            variant: "destructive",
+          })
+        }
+      } catch (error) {
+        toast({
+          title: "Error",
+          description: "An unexpected error occurred",
+          variant: "destructive",
+        })
+      } finally {
+        setLoadingCharacterId(null)
       }
-    }
-    
-    setSettingActive(null)
+    })
   }
 
   return (
@@ -84,36 +67,7 @@ export function EvolutionCard({ agent }: EvolutionCardProps) {
       </div>
       
       <div className="flex-1 overflow-hidden">
-        {loading ? (
-          <div className="h-full flex items-center justify-center p-4 sm:p-6">
-            <div className="relative w-full h-full max-w-xs sm:max-w-sm mx-auto">
-              <div className="relative h-full flex flex-col items-center justify-center text-center px-4 sm:px-6">
-                <div className="rounded-full bg-primary/10 p-3 sm:p-4 mb-3 sm:mb-4 animate-pulse">
-                  <SparklesIcon className="h-6 sm:h-8 w-6 sm:w-8 text-primary" />
-                </div>
-                <p className="text-xs sm:text-sm font-medium text-foreground mb-1.5 sm:mb-2">
-                  Loading evolution history...
-                </p>
-              </div>
-            </div>
-          </div>
-        ) : error ? (
-          <div className="h-full flex items-center justify-center p-4 sm:p-6">
-            <div className="relative w-full h-full max-w-xs sm:max-w-sm mx-auto">
-              <div className="relative h-full flex flex-col items-center justify-center text-center px-4 sm:px-6">
-                <div className="rounded-full bg-destructive/10 p-3 sm:p-4 mb-3 sm:mb-4">
-                  <InfoIcon className="h-6 sm:h-8 w-6 sm:w-8 text-destructive" />
-                </div>
-                <p className="text-xs sm:text-sm font-medium text-foreground mb-1.5 sm:mb-2">
-                  Failed to load evolution history
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {error}
-                </p>
-              </div>
-            </div>
-          </div>
-        ) : characters.length === 0 ? (
+        {evolutionData.length === 0 ? (
           <div className="h-full flex items-center justify-center p-4 sm:p-6">
             <div className="relative w-full h-full max-w-xs sm:max-w-sm mx-auto">
               {/* Dotted border container */}
@@ -135,7 +89,7 @@ export function EvolutionCard({ agent }: EvolutionCardProps) {
           </div>
         ) : (
           <div className="space-y-4 overflow-y-auto max-h-full pr-2">
-            {characters.map((character) => (
+            {evolutionData.map((character) => (
               <div
                 key={character.id}
                 className={`p-4 rounded-lg border ${
@@ -162,10 +116,10 @@ export function EvolutionCard({ agent }: EvolutionCardProps) {
                   )}
                 </div>
 
-                {character.previousName && (
+                {character.previousId && (
                   <div className="flex items-center gap-1 text-sm text-muted-foreground mb-2">
                     <CornerLeftUpIcon className="h-3 w-3" />
-                    <span>{character.previousName}</span>
+                    <span>Evolved from previous version</span>
                   </div>
                 )}
 
@@ -198,8 +152,9 @@ export function EvolutionCard({ agent }: EvolutionCardProps) {
                     variant="outline" 
                     size="sm" 
                     className="w-full mt-3"
-                    loading={settingActive === character.id}
                     onClick={() => handleSetActive(character.id)}
+                    loading={loadingCharacterId === character.id}
+                    disabled={isPending}
                   >
                     Set as Active
                   </Button>

@@ -1,10 +1,13 @@
-import "server-only"
+"use server"
+
+import { db, charactersTable, eq, desc } from "@squib/db"
+import { getUserInfo } from "../user/getUserInfo"
 
 export interface CharacterEvolution {
   id: string
   name: string
   createdAt: Date
-  previousName?: string
+  previousId: string | null
   feedbackApplied: string[]
   isCurrent: boolean
 }
@@ -14,41 +17,44 @@ export async function getCharacterEvolution(agentId: string): Promise<{
   error: string | null
 }> {
   try {
-    const response = await fetch(
-      `${process.env.NEXT_PUBLIC_APP_URL}/api/character/evolution?agentId=${agentId}`,
-      {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      }
-    )
+    const { data: user, error: userError } = await getUserInfo({ withAgents: true })
 
-    if (!response.ok) {
-      const errorData = await response.json()
-      return {
-        data: null,
-        error: errorData.error || `HTTP error! status: ${response.status}`,
-      }
+    if (userError || !user) {
+      return { data: null, error: "User not found" }
     }
 
-    const result = await response.json()
-    
-    // Transform the dates from strings to Date objects
-    const transformedData = result.data?.map((character: any) => ({
-      ...character,
-      createdAt: new Date(character.createdAt),
-    })) || []
-
-    return {
-      data: transformedData,
-      error: result.error,
+    // Verify user owns this agent
+    const userAgent = user.agents.find((agent) => agent.id === agentId)
+    if (!userAgent) {
+      return { data: null, error: "Agent not found" }
     }
+
+    // Get all characters for this agent, ordered by creation date (newest first)
+    const characters = await db.query.charactersTable.findMany({
+      where: eq(charactersTable.agentId, agentId),
+      orderBy: desc(charactersTable.createdAt),
+    })
+
+    if (!characters || characters.length === 0) {
+      return { data: [], error: null }
+    }
+
+    // Find the current character (the one the agent is using)
+    const currentCharacterId = userAgent.characterId
+
+    // Transform to the expected format
+    const evolutionData: CharacterEvolution[] = characters.map((character) => ({
+      id: character.id,
+      name: character.name,
+      createdAt: character.createdAt,
+      previousId: character.previousId,
+      feedbackApplied: character.feedbackApplied,
+      isCurrent: character.id === currentCharacterId,
+    }))
+
+    return { data: evolutionData, error: null }
   } catch (error) {
     console.error("Error fetching character evolution:", error)
-    return {
-      data: null,
-      error: error instanceof Error ? error.message : "Unknown error occurred",
-    }
+    return { data: null, error: "Failed to fetch character evolution" }
   }
 } 
