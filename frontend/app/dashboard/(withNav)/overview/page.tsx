@@ -6,7 +6,6 @@ import { UserInfo } from "@/types/user"
 import React, { Suspense } from "react"
 import OverviewPageSkeleton from "@/features/overview/overview-skeleton"
 import PageHeader from "@/components/interface/page-header"
-import { OnboardingChecklist } from "@/features/overview/components/onboarding-checklist"
 
 // Main overview content component
 async function OverviewContent() {
