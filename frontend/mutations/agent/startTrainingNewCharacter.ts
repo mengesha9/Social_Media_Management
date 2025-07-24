@@ -118,8 +118,13 @@ export async function startTrainingNewCharacter(
             progress: 0,
           },
           {
-            label: "Clean Up",
+            label: "Validate Persona",
             name: "sixthIteration",
+            progress: 0,
+          },
+          {
+            label: "Clean Up",
+            name: "seventhIteration",
             progress: 0,
           },
         ],

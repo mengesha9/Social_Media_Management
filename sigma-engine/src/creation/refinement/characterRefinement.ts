@@ -11,6 +11,7 @@ import {
   PostEvaluation,
   DetectionReason,
 } from "./types"
+import { db, eq, onboardingTable, ProgressData } from "@squib/db"
 
 const DEFAULT_CONFIG: RefinementConfig = {
   maxIterations: 7,
@@ -83,7 +84,10 @@ export default class CharacterRefinement {
   /**
    * Run the character refinement loop
    */
-  public async refineCharacter(initialCharacterFile: CharacterFile): Promise<RefinementResult> {
+  public async refineCharacter(
+    initialCharacterFile: CharacterFile,
+    progressObject: ProgressData,
+  ): Promise<RefinementResult> {
     logger.info("[CharacterRefinement] Starting character refinement process")
 
     let currentCharacterFile = { ...initialCharacterFile }
@@ -91,10 +95,24 @@ export default class CharacterRefinement {
     let bestAccuracy = 1.0
     let bestIteration = 0
 
+    const refinementIndex = progressObject.findIndex((step) => step.name === "refinementLoop")
+
     for (let iteration = 1; iteration <= this.config.maxIterations; iteration++) {
       logger.info(
         `[CharacterRefinement] Starting iteration ${iteration}/${this.config.maxIterations}`,
       )
+
+      // random between 0.01 and 0.1
+      if (iteration >= 2) {
+        progressObject[refinementIndex].data[iteration - 2].progress = 1
+      }
+      progressObject[refinementIndex].data[iteration - 1].progress = Math.random() * 0.1 + 0.01
+      await db
+        .update(onboardingTable)
+        .set({
+          generationStepData: progressObject,
+        })
+        .where(eq(onboardingTable.id, this.characterData.onboarding.id))
 
       try {
         // Generate AI posts using current character file
@@ -171,6 +189,15 @@ export default class CharacterRefinement {
 
         this.iterations.push(iterationResult)
 
+        // random between 0.8 and 0.9
+        progressObject[refinementIndex].data[iteration - 1].progress = Math.random() * 0.1 + 0.8
+        await db
+          .update(onboardingTable)
+          .set({
+            generationStepData: progressObject,
+          })
+          .where(eq(onboardingTable.id, this.characterData.onboarding.id))
+
         // Add delay between iterations
         if (iteration < this.config.maxIterations) {
           await new Promise((resolve) => setTimeout(resolve, 3000))
@@ -180,6 +207,20 @@ export default class CharacterRefinement {
         // Continue with next iteration
       }
     }
+
+    progressObject[refinementIndex].data[0].progress = 1
+    progressObject[refinementIndex].data[1].progress = 1
+    progressObject[refinementIndex].data[2].progress = 1
+    progressObject[refinementIndex].data[3].progress = 1
+    progressObject[refinementIndex].data[4].progress = 1
+    progressObject[refinementIndex].data[5].progress = 1
+    progressObject[refinementIndex].data[6].progress = 1
+    await db
+      .update(onboardingTable)
+      .set({
+        generationStepData: progressObject,
+      })
+      .where(eq(onboardingTable.id, this.characterData.onboarding.id))
 
     const result: RefinementResult = {
       originalCharacterFile: initialCharacterFile,
