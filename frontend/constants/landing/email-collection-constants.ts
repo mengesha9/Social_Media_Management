@@ -1,2 +1,1 @@
-export const EMAIL_COLLECTION_EMAIL_PLACEHOLDER = "Enter your email"
 export const EMAIL_COLLECTION_MAX_LENGTH = 100

@@ -25,12 +25,6 @@ export const twitterAgentBehaviorSchema = z.object({
   canPostImages: z.boolean().default(true),
 })
 
-export const agentTwitterCredsSchema = z.object({
-  username: z.string().min(1, "Username is required").max(100),
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(1, "Password is required").max(100),
-})
-
 const linkedinPostBehaviorEnum = z.enum(["auto", "approval", "disabled", "draft"])
 
 export const linkedinAgentBehaviorSchema = z.object({

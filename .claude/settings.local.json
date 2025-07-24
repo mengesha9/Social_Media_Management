@@ -20,7 +20,8 @@
       "Bash(supabase migration:*)",
       "Bash(mv:*)",
       "Bash(chmod:*)",
-      "Bash(supabase db reset:*)"
+      "Bash(supabase db reset:*)",
+      "WebFetch(domain:knip.dev)"
     ],
     "deny": []
   }

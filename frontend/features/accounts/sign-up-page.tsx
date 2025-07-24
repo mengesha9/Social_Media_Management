@@ -22,6 +22,7 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { signUpSchema } from "../../schemas/accounts/sign-up-schema"
 import getLocationDataFromIP from "@/mutations/user/getLocationDataFromIP"
+import { trackSignUp, trackError } from "@/lib/posthog-events"
 
 const PASSWORD_REQUIREMENTS = {
   minLength: 8,
@@ -129,13 +130,24 @@ export default function SignUpPage() {
 
       if (registrationError) {
         setError(registrationError)
+        trackError('sign_up_failed', registrationError, {
+          email: values.email,
+          full_name: values.fullName,
+        })
         return
       }
+
+      // Track successful sign up
+      trackSignUp('email')
 
       router.push("/dashboard/overview")
     } catch (error) {
       console.error(error)
       setError("An unexpected error occurred")
+      trackError('sign_up_failed', 'Unexpected error occurred', {
+        email: values.email,
+        full_name: values.fullName,
+      })
     }
   }
 

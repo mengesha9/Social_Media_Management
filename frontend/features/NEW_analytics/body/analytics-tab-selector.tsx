@@ -1,6 +1,7 @@
 "use client"
 import React, { useEffect, useRef, useState } from "react"
 import { useAgentAnalytics } from "../analytics-provider"
+import { trackAnalyticsViewed } from "@/lib/posthog-product-events"
 import * as Tabs from "@radix-ui/react-tabs"
 import {
   AlertTriangleIcon,
@@ -37,6 +38,7 @@ export default function AnalyticsTabSelector() {
   const { activeTab, setActiveTab, errorData, agentData } = useAgentAnalytics()
   const tabContainerRef = useRef<HTMLDivElement>(null)
   const tabIndicatorRef = useRef<HTMLDivElement>(null)
+  const [startTime, setStartTime] = useState<number>(Date.now())
 
   useEffect(() => {
     if (tabContainerRef.current && tabIndicatorRef.current) {
@@ -58,9 +60,23 @@ export default function AnalyticsTabSelector() {
     <Tabs.Root
       value={activeTab}
       className="bg-background-elevated rounded-lg border"
-      onValueChange={(value) =>
+      onValueChange={(value) => {
+        // Track time spent on previous tab
+        const timeSpent = Date.now() - startTime
+        if (agentData?.id) {
+          trackAnalyticsViewed(
+            activeTab === 'actions' ? 'timeline' : 
+            activeTab === 'settings' ? 'metrics' : 
+            activeTab === 'errors' ? 'errors' : 
+            activeTab === 'training' ? 'training' : 'timeline',
+            agentData.id,
+            Math.floor(timeSpent / 1000)
+          )
+        }
+        
         setActiveTab(value as "actions" | "settings" | "errors" | "training")
-      }
+        setStartTime(Date.now())
+      }}
     >
       <Tabs.List
         ref={tabContainerRef}

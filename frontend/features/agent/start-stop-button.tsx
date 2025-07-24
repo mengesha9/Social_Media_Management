@@ -8,6 +8,8 @@ import Link from "next/link"
 import { checkAgentStartEligibility } from "@/mutations/agent/checkAgentStartEligibility"
 import { toast } from "@/utils/toast"
 import { useRouter } from "next/navigation"
+import { trackAgentStarted, trackAgentStopped } from "@/lib/posthog-events"
+import { trackTrialBehavior } from "@/lib/posthog-product-events"
 
 export default function StartStopButton({
   agent,
@@ -90,9 +92,20 @@ export default function StartStopButton({
       if (eligibility.needsCheckout) {
         if (eligibility.checkoutType === "additional-agent") {
           // Pro user needs to buy additional agent slot
+          trackTrialBehavior('upgrade_prompt_shown', {
+            agent_id: agent.id,
+            agent_name: agent.name,
+            checkout_type: 'additional-agent',
+            reason: 'agent_limit'
+          })
           router.push("/dashboard/agents/checkout/additional")
         } else {
           // Free user or expired trial
+          trackTrialBehavior('trial_limit_reached', {
+            agent_id: agent.id,
+            agent_name: agent.name,
+            checkout_type: 'trial'
+          })
           router.push("/dashboard/agents/checkout")
         }
       } else {
@@ -106,7 +119,13 @@ export default function StartStopButton({
       return
     }
 
+    trackAgentStarted(agent.id, agent.name)
     handleStartAgent(agent.id)
+  }
+
+  const handleStop = () => {
+    trackAgentStopped(agent.id, agent.name, 'user_stopped')
+    handleStopAgent(agent.id)
   }
 
   return (
@@ -115,7 +134,7 @@ export default function StartStopButton({
         status === "starting"
           ? undefined
           : status === "running"
-            ? handleStopAgent(agent.id)
+            ? handleStop()
             : handleStart()
       }
       className={className}

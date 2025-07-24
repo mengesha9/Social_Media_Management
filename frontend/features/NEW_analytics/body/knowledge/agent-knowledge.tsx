@@ -16,6 +16,7 @@ import {
 import { uploadImagesToSupabase } from "../create/create-one-off-utils"
 import { deleteImageWithStorage } from "@/mutations/agent/create/deleteImageWithStorage"
 import { triggerImageDescription } from "@/mutations/agent/create/triggerImageDescription"
+import { trackKnowledgeBaseUsage, trackFeatureDiscovery } from "@/lib/posthog-product-events"
 import { Separator } from "@/components/ui/separator"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
@@ -55,6 +56,13 @@ export default function AgentKnowledge() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [imageToDelete, setImageToDelete] = useState<ImageUpload | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+
+  // Track feature discovery when component mounts
+  React.useEffect(() => {
+    if (agentData?.id) {
+      trackFeatureDiscovery('knowledge_base', 'discovered', agentData.id)
+    }
+  }, [agentData?.id])
 
   const onDrop = async (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
     // Handle rejected files
@@ -126,6 +134,14 @@ export default function AgentKnowledge() {
         const { data, error } = await uploadImagesToSupabase(validImages, agentData.id)
 
         if (data && !error) {
+          // Track knowledge base file upload
+          trackKnowledgeBaseUsage(
+            'file_uploaded', 
+            'image',
+            data.reduce((total, img) => total + (img.size || 0), 0),
+            agentData.id
+          )
+
           // Trigger AI description generation
           const imageIds = data.map((img) => img.id)
           triggerImageDescription(imageIds)
@@ -224,6 +240,14 @@ export default function AgentKnowledge() {
     const { error } = await deleteImageWithStorage(imageToDelete.id)
 
     if (!error) {
+      // Track knowledge base file deletion
+      trackKnowledgeBaseUsage(
+        'file_deleted',
+        'image',
+        imageToDelete.size || 0,
+        agentData.id
+      )
+
       setAgentData((prev) => ({
         ...prev,
         images: prev.images.filter((img) => img.id !== imageToDelete.id),

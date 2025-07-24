@@ -31,6 +31,8 @@ import { uploadImagesToSupabase } from "./create-one-off-utils"
 import { createPost } from "@/mutations/agent/create/createPost"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "../../analytics-provider"
+import { trackFeatureUsed } from "@/lib/posthog-events"
+import { trackFeatureDiscovery } from "@/lib/posthog-product-events"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import GetFromKnowledgeDialog from "./get-from-knowledge-dialog"
@@ -84,6 +86,13 @@ export default function CreateOneOffPost() {
   const [openValue, setOpenValue] = useState<string[]>([])
   const { agentData } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
+
+  // Track feature discovery when component mounts
+  React.useEffect(() => {
+    if (agentData?.id) {
+      trackFeatureDiscovery('custom_personality', 'discovered', agentData.id)
+    }
+  }, [agentData?.id])
 
   const isRunning =
     agentStatus?.find((agent) => agent.id === agentData.id)?.status === "running" || false
@@ -268,6 +277,13 @@ export default function CreateOneOffPost() {
         title: "Error creating post",
         description: "Please try again later.",
         variant: "destructive",
+      })
+    } else {
+      // Track successful manual content creation
+      trackFeatureUsed('manual_content_creation', {
+        agent_id: agentData.id,
+        has_images: formValues.images.length > 0,
+        text_length: formValues.text.length,
       })
     }
     form.reset()

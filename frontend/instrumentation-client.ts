@@ -26,17 +26,17 @@ if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_POSTHOG_KEY) {
   posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY, {
     api_host: '/ingest',
     ui_host: 'https://us.posthog.com',
-    defaults: '2025-05-24',
-    // Better pageview tracking for SPAs - handled manually below
-    capture_pageview: true,
-    // Capture sessions automatically
+    person_profiles: 'identified_only',
+    capture_pageview: false, // We'll handle pageviews manually for better SPA support
     capture_pageleave: true,
-    // Enable autocapture for clicks, form submissions, etc.
     autocapture: true,
-    // Enable session recording
     disable_session_recording: false,
-    // Enable heatmaps
     enable_heatmaps: true,
+    loaded: (posthog) => {
+      if (process.env.NODE_ENV === 'development') {
+        console.log('PostHog initialized successfully')
+      }
+    }
   });
 
   // Manual pageview tracking for better SPA support

@@ -9,6 +9,7 @@ import {
 } from '@stripe/react-stripe-js'
 import { Appearance, loadStripe, StripePaymentElementOptions } from '@stripe/stripe-js'
 import { toast } from "@/utils/toast";
+import { trackError } from "@/lib/posthog-events";
 
 // Make sure to call loadStripe outside of a component's render to avoid
 // recreating the Stripe object on every render.
@@ -46,12 +47,20 @@ function PaymentForm() {
     // be redirected to an intermediate site first to authorize the payment, then
     // redirected to the `return_url`.
     if (error.type === "card_error" || error.type === "validation_error") {
+      trackError('payment_failed', error.message || 'Card or validation error', {
+        error_type: error.type,
+        error_code: error.code,
+      })
       toast({
         title: "Payment Error",
         description: error.message || "Please check your payment details and try again.",
         variant: "destructive",
       })
     } else {
+      trackError('payment_failed', error.message || 'Unexpected payment error', {
+        error_type: error.type,
+        error_code: error.code,
+      })
       toast({
         title: "Error",
         description: error.message || "An unexpected error occurred.",

@@ -46,39 +46,3 @@ export default async function OverviewDataView({
     </OverviewDataViewClient>
   )
 }
-
-export function OverviewDataViewSkeleton() {
-  return (
-    <div className="space-y-4">
-      <div className="bg-card flex flex-col rounded-lg border">
-        <div className="flex flex-col gap-2 p-3 md:gap-4 md:p-4">
-          <div className="flex items-center justify-between mb-2">
-            <Skeleton className="h-7 w-24" />
-            <Skeleton className="h-9 w-32" />
-          </div>
-          
-          <div className="flex items-center justify-between gap-4">
-            {/* Left side - Active Agents skeleton */}
-            <div className="flex flex-col gap-2">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="h-10 w-16 rounded-md" />
-            </div>
-
-            {/* Right side - 3 stat cards skeleton */}
-            <div className="flex items-center gap-10">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="flex items-start gap-2">
-                  <Skeleton className="h-5 w-5 mt-0.5" />
-                  <div className="flex flex-col">
-                    <Skeleton className="h-7 w-12 mb-1" />
-                    <Skeleton className="h-4 w-16" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  )
-}
