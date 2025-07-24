@@ -141,6 +141,9 @@ export const {
 
   // Support
   supportTable,
+
+  // Slack Connect
+  slackConnectInvitationsTable,
   
   // Notifications
   notificationPreferencesTable,
@@ -167,6 +170,7 @@ export type {
 
 export type * from "./schema/actions/action-types"
 export type * from "./schema/sigma/sigma-types"
+export type * from "./schema/tracking/slack-invitation-schema"
 
 export type { ImageSummary } from "./schema/images/images-schema"
 

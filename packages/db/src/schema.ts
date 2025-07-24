@@ -48,3 +48,5 @@ export * from "./schema/errors/errors-schema"
 export * from "./schema/webhook-events/webhook-events-schema"
 
 export * from "./schema/support/support-schema"
+
+export * from "./schema/tracking/slack-invitation-schema"
