@@ -37,6 +37,7 @@ import { toast } from "@/utils/toast"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 import FeedbackDialogContent from "@/features/agent-onboarding/feedback/feedback-dialog-content"
+import { trackOnboardingStep } from "@/lib/posthog-product-events"
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 interface CurationPageClientProps {
@@ -133,6 +134,12 @@ function CurationFeedbackProvider({
 
     loadFromDb()
   }, [postFeedbackDisplay, onboarding.agentId])
+
+  useEffect(() => {
+    if (didValuesLoad && onboarding.agentId) {
+      trackOnboardingStep('curation', 'started', onboarding.agentId)
+    }
+  }, [didValuesLoad, onboarding.agentId])
 
   useEffect(() => {
     // Only set initial form step based on URL

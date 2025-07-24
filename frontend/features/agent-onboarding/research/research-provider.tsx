@@ -20,6 +20,7 @@ import {
   PlatformType,
 } from "@/utils/local-storage"
 import { AgentInfo } from "@/types/agent"
+import { trackOnboardingStep } from "@/lib/posthog-product-events"
 
 // i hate to DJ-esque this is
 const stepMap = {
@@ -340,6 +341,13 @@ export function ResearchProvider({
 
     loadValuesFromLocalStorage()
   }, [agent.client, agent.id])
+
+  // Track when research step starts
+  useEffect(() => {
+    if (didValuesLoad && agent.id) {
+      trackOnboardingStep('research', 'started', agent.id)
+    }
+  }, [didValuesLoad, agent.id])
 
   const handleSetFormStep = (step: number) => {
     setIsAnimatingStepChange(true)

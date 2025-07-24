@@ -12,7 +12,7 @@ import VerificationMode from "./forgot-password-steps/verification-mode"
 
 // The main content component that uses the context
 function ForgotPasswordContent() {
-  const { isVerifying, emailSent, isResetMode, headerContent, error } =
+  const { isVerifying, emailSent, isResetMode, error } =
     useContext(ForgotPasswordContext)!
 
   let content = null
@@ -32,12 +32,6 @@ function ForgotPasswordContent() {
 
   return (
     <div className="w-full space-y-6">
-      <div className="flex flex-col items-center gap-2">
-        <h3 className="text-2xl font-semibold">{headerContent.title}</h3>
-        <p className="text-center text-base text-gray-500">
-          {headerContent.description}
-        </p>
-      </div>
       {error && !isResetMode && !emailSent && (
         <div className="text-destructive text-sm font-medium">{error}</div>
       )}

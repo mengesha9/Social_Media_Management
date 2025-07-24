@@ -1,15 +1,18 @@
 import { Suspense } from "react"
 import DarkModeToggle from "../dark-mode-toggle"
 import GlobalHeaderUser from "./global-header-user"
+import GlobalHeaderWrapper from "./global-header-wrapper"
 
 export default function GlobalHeader() {
   return (
-    <header className="fixed top-4 right-4 z-50 hidden lg:flex items-center gap-2">
-      <DarkModeToggle />
-      <Suspense fallback={<GlobalHeaderUserSkeleton />}>
-        <GlobalHeaderUser />
-      </Suspense>
-    </header>
+    <GlobalHeaderWrapper>
+      <header className="fixed top-4 right-4 z-50 hidden md:flex items-center gap-2">
+        <DarkModeToggle />
+        <Suspense fallback={<GlobalHeaderUserSkeleton />}>
+          <GlobalHeaderUser />
+        </Suspense>
+      </header>
+    </GlobalHeaderWrapper>
   )
 }
 

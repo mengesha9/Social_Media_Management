@@ -7,6 +7,7 @@ import { toast } from "@/utils/toast"
 import { useRouter } from "next/navigation"
 import React, { useState } from "react"
 import { Loader2 } from "lucide-react"
+import { trackAgentCreated, trackError } from "@/lib/posthog-events"
 
 export default function CreateButton({ client }: { client: "twitter" | "linkedin" }) {
   const router = useRouter()
@@ -17,6 +18,9 @@ export default function CreateButton({ client }: { client: "twitter" | "linkedin
     try {
       const { data, error } = await createNewAgent(client)
       if (error || !data) {
+        trackError('agent_creation_failed', error?.message || 'Failed to create agent', {
+          client,
+        })
         toast({
           title: "Error",
           description: "Failed to create agent",
@@ -24,6 +28,8 @@ export default function CreateButton({ client }: { client: "twitter" | "linkedin
         })
         return
       }
+      // Track successful agent creation
+      trackAgentCreated(data.id, `New ${client} Agent`)
       router.push(`/build-agent/${data.id}/setup`)
     } finally {
       setIsLoading(false)

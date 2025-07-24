@@ -12,6 +12,7 @@ import { clearAllOnboardingData } from "@/utils/local-storage"
 import { toast } from "@/utils/toast"
 import { useRouter } from "next/navigation"
 import React, { useState } from "react"
+import { trackOnboardingStep, trackFirstAgentStarted } from "@/lib/posthog-product-events"
 
 export default function FeedbackDialogContent({ agentId }: { agentId: string }) {
   const router = useRouter()
@@ -29,8 +30,11 @@ export default function FeedbackDialogContent({ agentId }: { agentId: string }) 
     } else {
       toast({
         title: "Refinement complete",
-        description: "You have sucessfully build your agent.",
+        description: "You have successfully built your agent.",
       })
+      // Track completion of curation and feedback steps
+      trackOnboardingStep('curation', 'completed', agentId)
+      trackOnboardingStep('feedback', 'completed', agentId)
       clearAllOnboardingData()
       router.push("/dashboard/overview")
     }
