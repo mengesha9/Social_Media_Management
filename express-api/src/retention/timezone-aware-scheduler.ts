@@ -1,4 +1,4 @@
-import { db, sql, usersTable, eq, and, gte, lte } from "@squib/db"
+import { db, sql, usersTable, userMetadataTable, eq, and, gte, lte } from "@squib/db"
 import logger from "@squib/logger"
 import { sendWeeklySchedulingReminder } from "./sendWeeklySchedulingReminder"
 import { DistributedLock } from "./distributed-lock"
@@ -128,23 +128,31 @@ export class TimezoneAwareScheduler {
     errors: number
   }> {
     try {
-      // Get active users in this timezone
+      // Get active users in this timezone by joining with userMetadataTable
       const users = await db.query.usersTable.findMany({
         where: and(
-          sql`${usersTable.timezone} = ${timezone} OR (${usersTable.timezone} IS NULL AND ${timezone} = 'UTC')`,
           sql`${usersTable.plan} != 'free' OR (${usersTable.trialEndsAt} IS NOT NULL AND ${usersTable.trialEndsAt} > NOW())`
-        )
+        ),
+        with: {
+          metadata: true
+        }
       })
       
-      logger.info(`[TimezoneAwareScheduler] Found ${users.length} active users in timezone ${timezone}`)
+      // Filter users by timezone from metadata
+      const filteredUsers = users.filter(user => {
+        const userTimezone = user.metadata?.timezone || 'UTC'
+        return userTimezone === timezone || (userTimezone === null && timezone === 'UTC')
+      })
+      
+      logger.info(`[TimezoneAwareScheduler] Found ${filteredUsers.length} active users in timezone ${timezone}`)
       
       let sent = 0
       let errors = 0
       
       // Process in batches to avoid overwhelming the email service
       const BATCH_SIZE = 50
-      for (let i = 0; i < users.length; i += BATCH_SIZE) {
-        const batch = users.slice(i, i + BATCH_SIZE)
+      for (let i = 0; i < filteredUsers.length; i += BATCH_SIZE) {
+        const batch = filteredUsers.slice(i, i + BATCH_SIZE)
         
         const results = await Promise.allSettled(
           batch.map(user => sendWeeklySchedulingReminder(user.id))
@@ -159,13 +167,13 @@ export class TimezoneAwareScheduler {
         }
         
         // Rate limiting between batches
-        if (i + BATCH_SIZE < users.length) {
+        if (i + BATCH_SIZE < filteredUsers.length) {
           await new Promise(resolve => setTimeout(resolve, 2000))
         }
       }
       
       return {
-        processed: users.length,
+        processed: filteredUsers.length,
         sent,
         errors
       }

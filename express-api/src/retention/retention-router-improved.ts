@@ -134,7 +134,7 @@ retentionRouter.post("/test/:emailType/:userId", async (req, res) => {
       AND bounced_at > NOW() - INTERVAL '30 days'
     `)
     
-    if (bounceCheck.rows[0]?.bounce_count > 0 && !force) {
+    if ((bounceCheck[0] as any)?.bounce_count > 0 && !force) {
       return res.status(400).json({ 
         error: "User email has hard bounced recently",
         hint: "Use force=true to override"
@@ -185,13 +185,14 @@ retentionRouter.get("/unsubscribe/:token", async (req, res) => {
     }
     
     const emailPrefs = user.emailPreferences as any || {}
+    const typeString = Array.isArray(type) ? String(type[0]) : String(type) || "all"
     
-    if (type === "all") {
+    if (typeString === "all") {
       emailPrefs.retention = false
       emailPrefs.marketing = false
       emailPrefs.weekly_digest = false
     } else {
-      emailPrefs[type] = false
+      emailPrefs[typeString] = false
     }
     
     await db.update(usersTable)
@@ -202,7 +203,7 @@ retentionRouter.get("/unsubscribe/:token", async (req, res) => {
       <html>
         <body style="font-family: Arial, sans-serif; text-align: center; padding: 50px;">
           <h1>Unsubscribed Successfully</h1>
-          <p>You have been unsubscribed from ${type === 'all' ? 'all' : type} emails.</p>
+          <p>You have been unsubscribed from ${typeString === 'all' ? 'all' : typeString} emails.</p>
           <p>You can manage your preferences in your account settings.</p>
           <a href="${process.env.NEXT_PUBLIC_APP_URL}/dashboard/settings">Go to Settings</a>
         </body>
@@ -246,8 +247,8 @@ retentionRouter.get("/analytics", async (req, res) => {
     res.json({
       success: true,
       period: `Last ${days} days`,
-      emails: analytics.rows,
-      bounces: bounces.rows,
+      emails: analytics,
+      bounces: bounces,
     })
   } catch (error) {
     logger.error("[retention-router] Analytics error:", error)
