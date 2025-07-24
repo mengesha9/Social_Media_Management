@@ -66,21 +66,18 @@ The Slack Connect invitation flow will be implemented across the Squib architect
 
 ```sql
 CREATE TABLE slack_connect_invitations (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  email TEXT,
-  slack_user_id TEXT,
-  invitation_type TEXT NOT NULL CHECK (invitation_type IN ('email', 'slack_id')),
-  status TEXT NOT NULL CHECK (status IN ('pending', 'sent', 'failed')) DEFAULT 'pending',
-  error_message TEXT,
-  metadata JSONB,
-  created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-  sent_at TIMESTAMP WITH TIME ZONE
+  id,
+  user_id,
+  email,
+  slack_user_id,
+  invitation_type,
+  status,
+  error_message,
+  metadata,
+  created_at,
+  sent_at
 );
 
-CREATE INDEX idx_slack_invitations_user_id ON slack_connect_invitations(user_id);
-CREATE INDEX idx_slack_invitations_status ON slack_connect_invitations(status);
-CREATE INDEX idx_slack_invitations_created_at ON slack_connect_invitations(created_at DESC);
 ```
 
 ### Drizzle Schema

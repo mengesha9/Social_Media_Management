@@ -13,7 +13,7 @@ import os from "os"
 import logger from "@squib/logger"
 
 config({
-  path: `../.env`,
+  path: `../../.env`,
 })
 
 export const ANTHROPIC_CHAR_KEY = process.env.ANTHROPIC_API_KEY!
