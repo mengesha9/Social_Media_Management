@@ -7,6 +7,7 @@ import analyticsRouter from "./analytics/analytics-router"
 import stripeRouter from "./stripe/stripe-router"
 import crmRouter from "./crm/crm-router"
 import calRouter from "./crm/cal/cal-router"
+import slackConnectRouter from "./slack-connect/slack-connect-router"
 import welcomeRouter from "./routes/welcome"
 import os from "os"
 import logger from "@squib/logger"
@@ -75,6 +76,7 @@ app.use("/analytics", analyticsRouter)
 app.use("/stripe", stripeRouter)
 app.use("/crm", crmRouter)
 app.use("/cal", calRouter)
+app.use("/slack-connect", slackConnectRouter)
 app.use("/welcome", welcomeRouter)
 
 // Error handling middleware

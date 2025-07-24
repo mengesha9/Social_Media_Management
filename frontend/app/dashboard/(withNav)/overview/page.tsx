@@ -6,6 +6,7 @@ import { UserInfo } from "@/types/user"
 import React, { Suspense } from "react"
 import OverviewPageSkeleton from "@/features/overview/overview-skeleton"
 import PageHeader from "@/components/interface/page-header"
+import { SlackConnectButton } from "@/features/slack-connect/SlackConnectButton"
 
 // Main overview content component
 async function OverviewContent() {
@@ -35,6 +36,16 @@ async function OverviewContent() {
       <div className="flex gap-3">
         <div className="flex flex-grow flex-col gap-3">
           {!data.emailVerified && <EmailAlert user={data} />}
+          
+          {/* Slack Connect Integration */}
+          <div className="bg-card rounded-lg border p-4">
+            <h3 className="font-medium mb-2">Connect with our team</h3>
+            <p className="text-muted-foreground text-sm mb-3">
+              Join our Slack workspace to get direct support and connect with other Squib users.
+            </p>
+            <SlackConnectButton />
+          </div>
+          
           <OverviewDataView user={data as UserInfo<{ withAgents: true; withCredentials: true }>} />
           <OverviewAgentList user={data as UserInfo<{ withAgents: true; withCredentials: true }>} />
         </div>
