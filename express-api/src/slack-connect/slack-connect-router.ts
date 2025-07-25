@@ -17,7 +17,6 @@ router.post("/invite", async (req, res) => {
   const requestId = `req-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
 
   try {
-    // Get user ID from request body (following Express API pattern)
     const { userId } = req.body
 
     if (!userId) {
@@ -31,7 +30,6 @@ router.post("/invite", async (req, res) => {
       })
     }
 
-    // Validate request body
     const validation = invitationSchema.safeParse(req.body)
     if (!validation.success) {
       logger.warn("Slack Connect invitation request validation failed", {
@@ -95,62 +93,50 @@ router.post("/invite", async (req, res) => {
   }
 })
 
-// GET /api/slack-connect/status/:id - Check invitation status
-router.get("/status/:id", async (req, res) => {
+// GET /api/slack-connect/user-status/:userId - Check user's invitation eligibility
+router.get("/user-status/:userId", async (req, res) => {
   const startTime = Date.now()
-  const requestId = `status-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
+  const requestId = `user-status-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
 
   try {
-    const { id } = req.params
+    const { userId } = req.params
 
-    logger.info("Slack Connect invitation status request", {
+    logger.info("Slack Connect user status request", {
       requestId,
-      invitationId: id,
+      userId,
       ip: req.ip,
     })
 
-    if (!id) {
-      logger.warn("Slack Connect status request missing invitation ID", {
+    if (!userId) {
+      logger.warn("Slack Connect user status request missing user ID", {
         requestId,
       })
       return res.status(400).json({
         success: false,
-        error: "Invitation ID is required",
+        error: "User ID is required",
       })
     }
 
-    const status = await slackInvitationService.getInvitationStatus(id)
+    const userStatus = await slackInvitationService.checkUserInvitationStatus(userId)
     const duration = Date.now() - startTime
 
-    if (!status) {
-      logger.warn("Slack Connect invitation not found", {
-        requestId,
-        invitationId: id,
-        duration,
-      })
-      return res.status(404).json({
-        success: false,
-        error: "Invitation not found",
-      })
-    }
-
-    logger.info("Slack Connect invitation status retrieved", {
+    logger.info("Slack Connect user status retrieved", {
       requestId,
-      invitationId: id,
-      status: status.status,
+      userId,
+      canSubmitInvitation: userStatus.canSubmitInvitation,
+      hasSuccessfulInvitation: userStatus.hasSuccessfulInvitation,
       duration,
     })
 
     res.json({
       success: true,
-      status: status.status,
-      error: status.error,
+      ...userStatus,
     })
   } catch (error) {
     const duration = Date.now() - startTime
-    logger.error("Error in slack-connect status endpoint:", {
+    logger.error("Error in slack-connect user-status endpoint:", {
       requestId,
-      invitationId: req.params.id,
+      userId: req.params.userId,
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
       duration,
@@ -161,5 +147,6 @@ router.get("/status/:id", async (req, res) => {
     })
   }
 })
+
 
 export default router
