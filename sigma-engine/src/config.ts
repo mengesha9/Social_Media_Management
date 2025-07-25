@@ -41,12 +41,15 @@ export const CONFIG = {
 
     // Memory decay settings (in days for half-life)
     decay: {
+      // "post" | "reply" | "like" | "repost" | "quote" | "interaction" | "knowledge"
       // Different decay rates for different memory types
-      message: 7, // Tweets/posts from timeline decay faster
-      interaction: 30, // Agent's own actions decay slower
       post: 60, // Generated posts decay slowest
+      reply: 14, // Replies are more valuable
+      like: 3, // Likes are less important, decay faster
+      repost: 7, // Reposts somewhere in between
+      quote: 21, // Quotes are most valuable, decay slowest
+      interaction: 30, // Agent's own actions decay slower
       knowledge: 90, // Knowledge-type memories persist longest
-      system: 3, // System messages decay fastest
     },
 
     // Different decay rates for different action types

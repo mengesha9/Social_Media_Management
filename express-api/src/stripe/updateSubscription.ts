@@ -1,7 +1,7 @@
 import { Request, Response } from "express"
 import Stripe from "stripe"
 import createClient from "../utils/createClient"
-import { db, eq, usersTable } from "@squib/db"
+import { db, eq, usersTable, agentsTable, agentSettingsTable } from "@squib/db"
 import { handleExcessAgents } from "./utils/handleExcessAgents"
 import { TEST_MODE_CONFIG, getTestPlanFromPrice } from "./utils/testModeConfig"
 import { getUserForWebhook } from "./utils/testUserHandler"
@@ -12,6 +12,7 @@ const proPriceId = process.env.NEXT_PUBLIC_PRO_PRICE_ID
 const standardYearlyPriceId = process.env.NEXT_PUBLIC_STANDARD_YEARLY_PRICE_ID
 const proYearlyPriceId = process.env.NEXT_PUBLIC_PRO_YEARLY_PRICE_ID
 const monthlyPriceId = process.env.NEXT_PUBLIC_MONTHLY_PRICE_ID // Legacy
+const additionalAgentPriceId = process.env.NEXT_PUBLIC_ADDITIONAL_AGENT_PRICE_ID
 
 if (!standardPriceId || !proPriceId) {
   throw new Error("Required monthly Stripe price IDs are not set")
@@ -26,14 +27,27 @@ export default async function updateSubscription(req: Request, res: Response) {
   const { subscription } = req.body as { subscription: Stripe.Subscription }
   const priceId = subscription.items.data[0].price.id
   
+  logger.info(`[updateSubscription] Processing subscription ${subscription.id} with price ${priceId} and status ${subscription.status}`)
+  
+  // Check if this is an additional agent subscription
+  if (priceId === additionalAgentPriceId) {
+    logger.info(`[updateSubscription] Additional agent subscription detected, no plan update needed`)
+    return res.status(200).send({ data: true, error: null })
+  }
+  
   let planType: "standard" | "pro" | "trial" | null = null
   let billingInterval: "monthly" | "yearly" = "monthly"
   
+  logger.info(`[updateSubscription] Determining plan type for price ID: ${priceId}`)
+  logger.info(`[updateSubscription] Known price IDs - Standard: ${standardPriceId}, Pro: ${proPriceId}, Legacy: ${monthlyPriceId}`)
+  
   // Check if we're in test mode first
   if (TEST_MODE_CONFIG.enableTestMode && priceId.startsWith("price_")) {
+    logger.warn(`[updateSubscription] TEST MODE ACTIVE - Using test plan mapping for price ${priceId}`)
     const testPlan = getTestPlanFromPrice(priceId)
     planType = testPlan.planType
     billingInterval = testPlan.billingInterval
+    logger.warn(`[updateSubscription] TEST MODE - Mapped to plan: ${planType}, interval: ${billingInterval}`)
   } else {
     switch (priceId) {
       case standardPriceId:
@@ -61,11 +75,15 @@ export default async function updateSubscription(req: Request, res: Response) {
     }
   }
 
+  logger.info(`[updateSubscription] Determined plan type: ${planType}, billing interval: ${billingInterval}`)
+  
   const { data, error } = await updatePlanSubscription(subscription, planType, billingInterval)
   if (error || !data) {
     logger.error(`Error updating to ${planType} ${billingInterval} subscription: `, error)
     return res.status(500).send({ error: error, data: null })
   }
+  
+  logger.info(`[updateSubscription] Successfully processed subscription ${subscription.id} as ${planType} plan`)
   return res.status(200).send({ data: data, error: null })
 }
 
@@ -78,6 +96,34 @@ const updatePlanSubscription = async (
     typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id
 
   try {
+    // First, check the current user state to prevent race conditions
+    const currentUser = await db.query.usersTable.findFirst({
+      where: eq(usersTable.stripeCustomerId, stripeCustomerId),
+    })
+    
+    if (!currentUser) {
+      logger.error(`[updateSubscription] User not found for customer ${stripeCustomerId}`)
+      return { data: null, error: "User not found" }
+    }
+    
+    // Prevent downgrading from a higher plan due to webhook race conditions
+    // If user already has a paid plan and we're trying to set a different plan,
+    // verify this is intentional by checking subscription dates
+    if (currentUser.plan === "pro" && planType === "standard") {
+      logger.warn(`[updateSubscription] Attempting to downgrade user ${currentUser.id} from pro to standard. Current plan: ${currentUser.plan}, new plan: ${planType}`)
+      // Check if this is a legitimate downgrade by looking at subscription creation time
+      // If subscription was created in the last minute, this might be a race condition
+      const subscriptionCreatedRecently = subscription.created && 
+        (Date.now() / 1000 - subscription.created) < 60
+      
+      if (subscriptionCreatedRecently) {
+        logger.info(`[updateSubscription] Skipping potential race condition update. Subscription was created ${Date.now() / 1000 - subscription.created} seconds ago`)
+        return { data: true, error: null }
+      }
+    }
+    
+    // Log current state before update
+    logger.info(`[updateSubscription] Current user state - plan: ${currentUser.plan}, agentLimit: ${currentUser.agentLimit}`)
     const supabase = createClient()
     const isTrialSubscription = subscription.status === "trialing"
 
@@ -97,14 +143,17 @@ const updatePlanSubscription = async (
     }
 
     // Update agent limits based on plan type
-    if (planType === "standard" || isTrialSubscription) {
-      updateData.agentLimit = 3 // Standard plan and trials allow creating 3 agents
+    // For trials, we still use the underlying plan type (standard/pro) to set correct limits
+    if (planType === "standard") {
+      updateData.agentLimit = 3 // Standard plan allows creating 3 agents
       updateData.concurrentAgentLimit = 1 // Can only run 1 at a time
     } else if (planType === "pro") {
       updateData.agentLimit = 10 // Pro plan allows up to 10 agents
       updateData.concurrentAgentLimit = 1 // Starts with 1, can buy more at $350/month each
     }
 
+    logger.info(`[updateSubscription] Updating user with data:`, updateData)
+    
     const [updatedUser] = await db
       .update(usersTable)
       .set(updateData)
@@ -114,6 +163,73 @@ const updatePlanSubscription = async (
     if (!updatedUser) {
       logger.error("Failed to update user, no user returned: ", updatedUser)
       return { data: null, error: "User not found" }
+    }
+    
+    logger.info(`[updateSubscription] User updated successfully - id: ${updatedUser.id}, plan: ${updatedUser.plan}, agentLimit: ${updatedUser.agentLimit}`)
+
+    // If upgrading to pro (including trial pro), update all agents' post settings to middle values
+    if (planType === "pro" && currentUser && (currentUser.plan === "free" || currentUser.plan === "standard")) {
+      logger.info(`[updateSubscription] User upgrading to pro from ${currentUser.plan}, updating agent settings`)
+      
+      // Get all user's agents
+      const userAgents = await db.query.agentsTable.findMany({
+        where: eq(agentsTable.userId, updatedUser.id),
+      })
+
+      // Update settings for each agent
+      for (const agent of userAgents) {
+        const agentSettings = await db.query.agentSettingsTable.findFirst({
+          where: eq(agentSettingsTable.agentId, agent.id),
+        })
+
+        if (agentSettings) {
+          const currentSettings = agentSettings.settings as any
+          
+          // Set middle values for Twitter agents
+          if (currentSettings.client === "twitter") {
+            const updatedSettings = {
+              ...currentSettings,
+              postBehavior: "approval",
+              replyBehavior: "approval", 
+              repostBehavior: "approval",
+              quoteBehavior: "approval",
+              likeBehavior: "approval",
+              maxPostsPerWeek: 7,
+              maxRepliesPerWeek: 14,
+              maxRepostsPerWeek: 7,
+              maxQuotesPerWeek: 7,
+              maxLikesPerWeek: 21,
+            }
+            
+            await db
+              .update(agentSettingsTable)
+              .set({ settings: updatedSettings })
+              .where(eq(agentSettingsTable.id, agentSettings.id))
+              
+            logger.info(`[updateSubscription] Updated Twitter agent settings for agent ${agent.id}`)
+          }
+          
+          // Set middle values for LinkedIn agents
+          else if (currentSettings.client === "linkedin") {
+            const updatedSettings = {
+              ...currentSettings,
+              postBehavior: "approval",
+              replyBehavior: "approval",
+              reactionBehavior: "approval",
+              maxPostsPerWeek: 7,
+              maxRepliesPerWeek: 7,
+              maxReactionsPerWeek: 14,
+            }
+            
+            await db
+              .update(agentSettingsTable)
+              .set({ settings: updatedSettings })
+              .where(eq(agentSettingsTable.id, agentSettings.id))
+              
+            logger.info(`[updateSubscription] Updated LinkedIn agent settings for agent ${agent.id}`)
+          }
+        }
+      }
     }
 
     // Handle excess agents if plan was downgraded

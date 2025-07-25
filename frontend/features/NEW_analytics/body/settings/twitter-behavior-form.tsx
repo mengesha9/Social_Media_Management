@@ -39,7 +39,7 @@ import { TwitterAgentSettings } from "@squib/db"
 export const TwitterAgentBehaviorForm = () => {
   const { agentData, setAgentData, user } = useAgentAnalytics()
   const settings = agentData.settings?.settings as TwitterAgentSettings
-  const isStandardPlan = user.plan === "standard" || user.plan === "trial"
+  const isRestrictedPlan = user.plan === "free" || user.plan === "standard"
   const form = useForm<z.infer<typeof twitterAgentBehaviorSchema>>({
     defaultValues: {
       postBehavior: settings.postBehavior,
@@ -94,7 +94,7 @@ export const TwitterAgentBehaviorForm = () => {
   return (
     <Form {...form}>
       <form className="flex flex-col gap-4" onSubmit={form.handleSubmit(onSubmit)}>
-        {isStandardPlan && (
+        {isRestrictedPlan && (
           <div className="bg-muted/50 border rounded-lg p-4 text-sm text-muted-foreground">
             Behavior customization is available on the Pro plan. 
             <a href="/dashboard/settings/subscription" className="text-primary hover:underline ml-1">
@@ -115,7 +115,7 @@ export const TwitterAgentBehaviorForm = () => {
                   Posting
                 </span>
               }
-              disabled={isStandardPlan}
+              disabled={isRestrictedPlan}
             />
 
             <AgentSettingsItem
@@ -129,7 +129,7 @@ export const TwitterAgentBehaviorForm = () => {
                   Replies
                 </span>
               }
-              disabled={isStandardPlan}
+              disabled={isRestrictedPlan}
             />
 
             <AgentSettingsItem
@@ -143,7 +143,7 @@ export const TwitterAgentBehaviorForm = () => {
                   Reposts
                 </span>
               }
-              disabled={isStandardPlan}
+              disabled={isRestrictedPlan}
             />
 
             <AgentSettingsItem
@@ -157,7 +157,7 @@ export const TwitterAgentBehaviorForm = () => {
                   Likes
                 </span>
               }
-              disabled={isStandardPlan}
+              disabled={isRestrictedPlan}
             />
             <AgentSettingsItem
               form={form}
@@ -170,7 +170,7 @@ export const TwitterAgentBehaviorForm = () => {
                   Quotes
                 </span>
               }
-              disabled={isStandardPlan}
+              disabled={isRestrictedPlan}
             />
           </Accordion>
           <ActionPreviews form={form} client="twitter" />
@@ -178,7 +178,7 @@ export const TwitterAgentBehaviorForm = () => {
         <div className="flex items-center gap-2">
           <Button
             type="submit"
-            disabled={!form.formState.isDirty || isStandardPlan}
+            disabled={!form.formState.isDirty || isRestrictedPlan}
             loading={form.formState.isSubmitting}
           >
             Update behavior
@@ -186,7 +186,7 @@ export const TwitterAgentBehaviorForm = () => {
           <Button
             type="button"
             variant="outline"
-            disabled={!form.formState.isDirty || form.formState.isSubmitting || isStandardPlan}
+            disabled={!form.formState.isDirty || form.formState.isSubmitting || isRestrictedPlan}
             onClick={() => form.reset()}
           >
             Undo changes

@@ -1,6 +1,6 @@
 {
-  "id": "b0dbbb70-a132-4943-a7ac-1ece52d7b8d9",
-  "prevId": "bc634eb8-d189-4772-aee2-c75bbe01e816",
+  "id": "4df77cc8-89f7-4b8a-b40b-8392664dbceb",
+  "prevId": "856aa574-0b9b-4ced-9e99-bce07749141c",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2695,6 +2695,19 @@
           "primaryKey": false,
           "notNull": true,
           "default": "'monthly'"
+        },
+        "email_preferences": {
+          "name": "email_preferences",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'{\"retention\":true,\"marketing\":true,\"weekly_digest\":true,\"product_updates\":true,\"first_action\":true}'::jsonb"
+        },
+        "unsubscribe_token": {
+          "name": "unsubscribe_token",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -4987,16 +5000,21 @@
           "primaryKey": false,
           "notNull": true
         },
-        "type": {
-          "name": "type",
-          "type": "memory_type",
-          "typeSchema": "public",
+        "action": {
+          "name": "action",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
         "content": {
           "name": "content",
-          "type": "jsonb",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "platform": {
+          "name": "platform",
+          "type": "text",
           "primaryKey": false,
           "notNull": true
         },
@@ -5006,9 +5024,16 @@
           "primaryKey": false,
           "notNull": false
         },
-        "similarity": {
-          "name": "similarity",
-          "type": "real",
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "feedback": {
+          "name": "feedback",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },
@@ -5018,58 +5043,14 @@
           "primaryKey": false,
           "notNull": false
         },
-        "parent_id": {
-          "name": "parent_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "context_id": {
-          "name": "context_id",
+        "target_user_id": {
+          "name": "target_user_id",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "context_type": {
-          "name": "context_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "importance": {
-          "name": "importance",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": false,
-          "default": 1
-        },
-        "feedback": {
-          "name": "feedback",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "access_count": {
-          "name": "access_count",
-          "type": "real",
-          "primaryKey": false,
-          "notNull": false,
-          "default": 0
-        },
-        "last_accessed": {
-          "name": "last_accessed",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "metadata": {
-          "name": "metadata",
+        "tags": {
+          "name": "tags",
           "type": "jsonb",
           "primaryKey": false,
           "notNull": false
@@ -5081,12 +5062,11 @@
           "notNull": true,
           "default": "now()"
         },
-        "updated_at": {
-          "name": "updated_at",
+        "executed_at": {
+          "name": "executed_at",
           "type": "timestamp",
           "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
+          "notNull": false
         }
       },
       "indexes": {
@@ -5105,17 +5085,41 @@
           "method": "btree",
           "with": {}
         },
-        "memories_context_idx": {
-          "name": "memories_context_idx",
+        "memories_action_idx": {
+          "name": "memories_action_idx",
           "columns": [
             {
-              "expression": "context_id",
+              "expression": "action",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
-            },
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "memories_platform_idx": {
+          "name": "memories_platform_idx",
+          "columns": [
             {
-              "expression": "context_type",
+              "expression": "platform",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "memories_status_idx": {
+          "name": "memories_status_idx",
+          "columns": [
+            {
+              "expression": "status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -5140,21 +5144,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "memories_importance_idx": {
-          "name": "memories_importance_idx",
-          "columns": [
-            {
-              "expression": "importance",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -5165,6 +5154,159 @@
           "schemaTo": "agents",
           "columnsFrom": [
             "agent_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.slack_connect_invitations": {
+      "name": "slack_connect_invitations",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "invitation_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'pending'"
+        },
+        "error_message": {
+          "name": "error_message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "metadata": {
+          "name": "metadata",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dismissal_preference": {
+          "name": "dismissal_preference",
+          "type": "dismissal_preference",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "'active'"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "slack_connect_invitations_user_id_users_id_fk": {
+          "name": "slack_connect_invitations_user_id_users_id_fk",
+          "tableFrom": "slack_connect_invitations",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.retention_emails": {
+      "name": "retention_emails",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email_type": {
+          "name": "email_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sent_at": {
+          "name": "sent_at",
+          "type": "timestamp",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "success": {
+          "name": "success",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "error": {
+          "name": "error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "retention_emails_user_id_users_id_fk": {
+          "name": "retention_emails_user_id_users_id_fk",
+          "tableFrom": "retention_emails",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
           ],
           "columnsTo": [
             "id"
@@ -5458,6 +5600,24 @@
         "interaction",
         "knowledge",
         "system"
+      ]
+    },
+    "public.dismissal_preference": {
+      "name": "dismissal_preference",
+      "schema": "public",
+      "values": [
+        "never_again",
+        "remind_later",
+        "active"
+      ]
+    },
+    "public.invitation_status": {
+      "name": "invitation_status",
+      "schema": "public",
+      "values": [
+        "pending",
+        "sent",
+        "failed"
       ]
     }
   },

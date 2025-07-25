@@ -3,6 +3,8 @@ import { CookieJar, Cookie } from "tough-cookie"
 import { decryptPassword } from "@squib/encryption"
 import { Response as UndiciResponse } from "undici"
 import getProxiedFetch from "./utils/getProxiedFetch"
+import { updateCookiesFromResponse, TWITTER_URLS, TWITTER_HEADERS } from "./utils/common"
+import { validateBearerToken } from "./utils/getAuthenticatedFetch"
 
 interface TwitterFlowRequest {
   flow_name?: string
@@ -49,11 +51,12 @@ interface TwitterCredentials {
 
 export class TwitterAuthChecker {
   private cookieJar: CookieJar
-  private bearerToken: string = process.env.TWITTER_BEARER_TOKEN!
+  private bearerToken: string
   private guestToken: string | null = null
   private userId: string
 
   constructor(userId: string) {
+    this.bearerToken = validateBearerToken()
     this.cookieJar = new CookieJar()
     this.userId = userId
   }
@@ -202,7 +205,7 @@ export class TwitterAuthChecker {
     try {
       const proxiedFetch = getProxiedFetch({ userId: this.userId })
 
-      const response = await proxiedFetch("https://api.twitter.com/1.1/guest/activate.json", {
+      const response = await proxiedFetch(TWITTER_URLS.GUEST_ACTIVATE, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${this.bearerToken}`,
@@ -218,7 +221,7 @@ export class TwitterAuthChecker {
       const data = (await response.json()) as { guest_token: string }
       this.guestToken = data.guest_token
 
-      await this.updateCookiesFromResponse(response)
+      await updateCookiesFromResponse(response, this.cookieJar)
       logger.debug("Updated guest token successfully")
     } catch (error) {
       logger.error("Failed to update guest token:", error)
@@ -404,7 +407,7 @@ export class TwitterAuthChecker {
     error?: string
     twitterErrors?: TwitterError[]
   }> {
-    const onboardingTaskUrl = "https://api.twitter.com/1.1/onboarding/task.json"
+    const onboardingTaskUrl = TWITTER_URLS.ONBOARDING_TASK
 
     if (!this.guestToken) {
       throw new Error("Guest token not available")
@@ -415,12 +418,11 @@ export class TwitterAuthChecker {
     const headers: Record<string, string> = {
       authorization: `Bearer ${this.bearerToken}`,
       "content-type": "application/json",
-      "User-Agent":
-        "Mozilla/5.0 (Linux; Android 11; Nokia G20) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.88 Mobile Safari/537.36",
+      "User-Agent": TWITTER_HEADERS.USER_AGENT,
       "x-guest-token": guestToken,
-      "x-twitter-auth-type": "OAuth2Client",
-      "x-twitter-active-user": "yes",
-      "x-twitter-client-language": "en",
+      "x-twitter-auth-type": TWITTER_HEADERS.AUTH_TYPE,
+      "x-twitter-active-user": TWITTER_HEADERS.ACTIVE_USER,
+      "x-twitter-client-language": TWITTER_HEADERS.CLIENT_LANGUAGE,
     }
 
     // Add cookie header
@@ -445,7 +447,7 @@ export class TwitterAuthChecker {
     })
 
     // Update cookies from response
-    await this.updateCookiesFromResponse(response)
+    await updateCookiesFromResponse(response, this.cookieJar)
 
     if (!response.ok) {
       const errorText = await response.text()
@@ -494,65 +496,6 @@ export class TwitterAuthChecker {
     }
   }
 
-  /**
-   * Update cookies from a response
-   */
-  private async updateCookiesFromResponse(response: UndiciResponse): Promise<void> {
-    const setCookieHeaders = response.headers.get("set-cookie")
-    if (!setCookieHeaders) return
-
-    const cookieStrings = this.splitCookiesString(setCookieHeaders)
-
-    for (const cookieString of cookieStrings) {
-      try {
-        const cookie = Cookie.parse(cookieString)
-        if (cookie) {
-          const protocol = cookie.secure ? "https" : "http"
-          const domain = cookie.domain || ".twitter.com"
-          const path = cookie.path || "/"
-          const cookieUrl = `${protocol}://${domain.startsWith(".") ? domain.substring(1) : domain}${path}`
-
-          await this.cookieJar.setCookie(cookie, cookieUrl)
-        }
-      } catch (error) {
-        logger.debug("Failed to parse cookie:", error)
-      }
-    }
-  }
-
-  /**
-   * Split cookie strings more carefully than simple comma split
-   */
-  private splitCookiesString(setCookieValue: string): string[] {
-    const cookies: string[] = []
-    let current = ""
-    let inQuotes = false
-
-    for (let i = 0; i < setCookieValue.length; i++) {
-      const char = setCookieValue[i]
-
-      if (char === '"') {
-        inQuotes = !inQuotes
-      }
-
-      if (char === "," && !inQuotes) {
-        const remaining = setCookieValue.substring(i + 1).trim()
-        if (remaining && /^[a-zA-Z]/.test(remaining)) {
-          cookies.push(current.trim())
-          current = ""
-          continue
-        }
-      }
-
-      current += char
-    }
-
-    if (current.trim()) {
-      cookies.push(current.trim())
-    }
-
-    return cookies.filter((c) => c.length > 0)
-  }
 }
 
 /**

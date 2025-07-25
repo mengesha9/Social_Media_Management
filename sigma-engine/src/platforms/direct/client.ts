@@ -306,9 +306,9 @@ export class DirectClient {
       // Format memories for response
       const memories = searchResults.memories.map((memory) => ({
         id: memory.id,
-        type: memory.type,
-        text: memory.content.text,
-        importance: memory.importance,
+        type: memory.action,
+        text: memory.content,
+        importance: memory.feedback?.score || 0,
         createdAt: memory.createdAt,
         similarity: memory.similarity,
       }))

@@ -654,7 +654,6 @@ interface TemporalLearningService {
       score?: number // -1 to 1
       feedbackText?: string
       userId?: string
-      characterId?: string
     },
   ): Promise<void>
 

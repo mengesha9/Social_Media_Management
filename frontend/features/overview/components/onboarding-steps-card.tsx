@@ -257,15 +257,6 @@ export function OnboardingStepsCard({ agent, onStartAgent, emailVerified = true,
       </div>
       
       <div className="relative">
-        {/* Progress line background */}
-        <div className="absolute top-[60px] left-[60px] right-[60px] h-0.5 bg-muted hidden sm:block" />
-        
-        {/* Completed progress line (grayed out) */}
-        <div 
-          className="absolute top-[60px] left-[60px] h-0.5 bg-primary/20 transition-all duration-500 hidden sm:block"
-          style={{ width: `calc(${progressWidth}% * (100% - 120px) / 100%)` }}
-        />
-        
         {/* Steps */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
           {steps.map((step) => {

@@ -737,11 +737,10 @@ export class CreationClient {
         logger.info(`[CreationClient] Saved ${posts.length} posts to feedback display table`)
       }
 
-      // Update onboarding status to indicate posts are ready for feedback
+      // Update the timestamp but keep status as "running" during initial generation
       await db
         .update(onboardingTable)
         .set({
-          generationStatus: "refining",
           updatedAt: new Date(),
         })
         .where(eq(onboardingTable.id, this.onboarding.id))

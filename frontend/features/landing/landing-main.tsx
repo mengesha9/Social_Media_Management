@@ -6,6 +6,7 @@ import SectionFeatures from "./section-features"
 import SectionCta from "./ui/section-cta"
 import { SectionBento } from "./section-bento"
 import SectionOnboarding from "./section-onboarding"
+import SectionPricing from "./section-pricing"
 
 const LandingMain = () => {
   return (
@@ -16,6 +17,7 @@ const LandingMain = () => {
         <SectionBento />
         <SectionImpact />
         <SectionFeatures />
+        <SectionPricing />
       </div>
       <SectionCta />
     </main>

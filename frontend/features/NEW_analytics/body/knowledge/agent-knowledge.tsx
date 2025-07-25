@@ -51,7 +51,7 @@ const formatFileName = (name: string, cutoff: number = 25) => {
 }
 
 export default function AgentKnowledge() {
-  const { agentData, setAgentData } = useAgentAnalytics()
+  const { agentData, setAgentData, user } = useAgentAnalytics()
   const [isUploading, setIsUploading] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [imageToDelete, setImageToDelete] = useState<ImageUpload | null>(null)
@@ -63,6 +63,7 @@ export default function AgentKnowledge() {
       trackFeatureDiscovery('knowledge_base', 'discovered', agentData.id)
     }
   }, [agentData?.id])
+
 
   const onDrop = async (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
     // Handle rejected files

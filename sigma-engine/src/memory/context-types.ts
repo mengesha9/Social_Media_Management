@@ -1,3 +1,4 @@
+import { MemoryAction } from "@squib/db"
 import { Memory } from "./types"
 
 /**
@@ -6,16 +7,11 @@ import { Memory } from "./types"
 export type PlatformType = "twitter" | "linkedin"
 
 /**
- * Action types for different platforms
- */
-export type ActionType = "post" | "reply" | "like" | "repost" | "quote" | "comment"
-
-/**
  * Base context for memory retrieval
  */
 export interface BaseMemoryContext {
   platform: PlatformType
-  actionType: ActionType
+  actionType: MemoryAction
   agentId: string
   characterId?: string
   topic?: string
@@ -104,7 +100,7 @@ export interface ActionContextBuilder {
  */
 export interface ActionContextParams {
   platform: PlatformType
-  actionType: ActionType
+  actionType: MemoryAction
   agentId: string
   characterId?: string
   contentData?: Record<string, any>
@@ -118,7 +114,7 @@ export interface ActionContextParams {
 export interface BaseActionMetadata {
   // Core identifiers
   platform: PlatformType
-  actionType: ActionType
+  actionType: MemoryAction
   agentId: string
   characterId?: string
 

@@ -1,5 +1,3 @@
-import { PlatformMemoryContext } from "./types"
-
 export interface ContextScope {
   contextId: string
   contextType: string
@@ -13,7 +11,7 @@ export class ContextManager {
    */
   static createTwitterThreadContext(
     threadId: string,
-    metadata?: Record<string, any>
+    metadata?: Record<string, any>,
   ): ContextScope {
     return {
       contextId: threadId,
@@ -32,7 +30,7 @@ export class ContextManager {
    */
   static createLinkedinConversationContext(
     conversationId: string,
-    metadata?: Record<string, any>
+    metadata?: Record<string, any>,
   ): ContextScope {
     return {
       contextId: conversationId,
@@ -52,7 +50,7 @@ export class ContextManager {
   static createUserInteractionContext(
     userId: string,
     platform: string,
-    metadata?: Record<string, any>
+    metadata?: Record<string, any>,
   ): ContextScope {
     return {
       contextId: `user_${userId}_${platform}`,
@@ -73,7 +71,7 @@ export class ContextManager {
   static createPostChainContext(
     originalPostId: string,
     platform: string,
-    metadata?: Record<string, any>
+    metadata?: Record<string, any>,
   ): ContextScope {
     return {
       contextId: `post_chain_${originalPostId}`,
@@ -94,7 +92,7 @@ export class ContextManager {
   static createTopicContext(
     topic: string,
     platform: string,
-    metadata?: Record<string, any>
+    metadata?: Record<string, any>,
   ): ContextScope {
     const topicSlug = topic.toLowerCase().replace(/[^a-z0-9]/g, "_")
     return {
@@ -116,7 +114,7 @@ export class ContextManager {
   static createEventContext(
     eventId: string,
     platform: string,
-    metadata?: Record<string, any>
+    metadata?: Record<string, any>,
   ): ContextScope {
     return {
       contextId: `event_${eventId}`,
@@ -137,7 +135,7 @@ export class ContextManager {
   static createDiscordChannelContext(
     channelId: string,
     serverId?: string,
-    metadata?: Record<string, any>
+    metadata?: Record<string, any>,
   ): ContextScope {
     return {
       contextId: `discord_${channelId}`,
@@ -158,7 +156,7 @@ export class ContextManager {
   static createSlackChannelContext(
     channelId: string,
     workspaceId?: string,
-    metadata?: Record<string, any>
+    metadata?: Record<string, any>,
   ): ContextScope {
     return {
       contextId: `slack_${channelId}`,
@@ -188,7 +186,7 @@ export class ContextManager {
       parentId?: string
       isReply?: boolean
       metadata?: Record<string, any>
-    }
+    },
   ): ContextScope {
     switch (platform) {
       case "twitter":
@@ -206,27 +204,20 @@ export class ContextManager {
             ...postData.metadata,
           })
         } else if (postData.authorId) {
-          return this.createUserInteractionContext(
-            postData.authorId,
-            platform,
-            {
-              postId: postData.id,
-              ...postData.metadata,
-            }
-          )
+          return this.createUserInteractionContext(postData.authorId, platform, {
+            postId: postData.id,
+            ...postData.metadata,
+          })
         }
         break
 
       case "linkedin":
         if (postData.conversationId) {
-          return this.createLinkedinConversationContext(
-            postData.conversationId,
-            {
-              postId: postData.id,
-              authorId: postData.authorId,
-              ...postData.metadata,
-            }
-          )
+          return this.createLinkedinConversationContext(postData.conversationId, {
+            postId: postData.id,
+            authorId: postData.authorId,
+            ...postData.metadata,
+          })
         } else if (postData.parentId) {
           return this.createPostChainContext(postData.parentId, platform, {
             replyToId: postData.parentId,
@@ -234,56 +225,40 @@ export class ContextManager {
             ...postData.metadata,
           })
         } else if (postData.authorId) {
-          return this.createUserInteractionContext(
-            postData.authorId,
-            platform,
-            {
-              postId: postData.id,
-              ...postData.metadata,
-            }
-          )
+          return this.createUserInteractionContext(postData.authorId, platform, {
+            postId: postData.id,
+            ...postData.metadata,
+          })
         }
         break
 
       case "discord":
         if (postData.channelId) {
-          return this.createDiscordChannelContext(
-            postData.channelId,
-            postData.serverId,
-            {
-              messageId: postData.id,
-              authorId: postData.authorId,
-              ...postData.metadata,
-            }
-          )
+          return this.createDiscordChannelContext(postData.channelId, postData.serverId, {
+            messageId: postData.id,
+            authorId: postData.authorId,
+            ...postData.metadata,
+          })
         }
         break
 
       case "slack":
         if (postData.channelId) {
-          return this.createSlackChannelContext(
-            postData.channelId,
-            postData.serverId,
-            {
-              messageId: postData.id,
-              authorId: postData.authorId,
-              ...postData.metadata,
-            }
-          )
+          return this.createSlackChannelContext(postData.channelId, postData.serverId, {
+            messageId: postData.id,
+            authorId: postData.authorId,
+            ...postData.metadata,
+          })
         }
         break
     }
 
     // Fallback to user interaction context
-    return this.createUserInteractionContext(
-      postData.authorId || "unknown",
-      platform,
-      {
-        postId: postData.id,
-        fallback: true,
-        ...postData.metadata,
-      }
-    )
+    return this.createUserInteractionContext(postData.authorId || "unknown", platform, {
+      postId: postData.id,
+      fallback: true,
+      ...postData.metadata,
+    })
   }
 
   /**
@@ -297,9 +272,7 @@ export class ContextManager {
       case "thread":
         // Thread -> User -> Platform
         if (context.metadata.authorId) {
-          hierarchy.push(
-            `user_${context.metadata.authorId}_${context.platform}`
-          )
+          hierarchy.push(`user_${context.metadata.authorId}_${context.platform}`)
         }
         hierarchy.push(`platform_${context.platform}`)
         break
@@ -326,9 +299,7 @@ export class ContextManager {
           hierarchy.push(`post_${context.metadata.originalPostId}`)
         }
         if (context.metadata.authorId) {
-          hierarchy.push(
-            `user_${context.metadata.authorId}_${context.platform}`
-          )
+          hierarchy.push(`user_${context.metadata.authorId}_${context.platform}`)
         }
         hierarchy.push(`platform_${context.platform}`)
         break
@@ -372,7 +343,7 @@ export class ContextManager {
         ...merged,
         ...context.metadata,
       }),
-      {}
+      {},
     )
 
     // Add information about merged contexts
@@ -391,10 +362,7 @@ export class ContextManager {
   /**
    * Check if two contexts are related (share hierarchy levels)
    */
-  static areContextsRelated(
-    context1: ContextScope,
-    context2: ContextScope
-  ): boolean {
+  static areContextsRelated(context1: ContextScope, context2: ContextScope): boolean {
     const hierarchy1 = this.getContextHierarchy(context1)
     const hierarchy2 = this.getContextHierarchy(context2)
 
@@ -405,48 +373,15 @@ export class ContextManager {
   /**
    * Get similarity score between two contexts (0-1, higher = more similar)
    */
-  static getContextSimilarity(
-    context1: ContextScope,
-    context2: ContextScope
-  ): number {
+  static getContextSimilarity(context1: ContextScope, context2: ContextScope): number {
     if (context1.contextId === context2.contextId) return 1.0
 
     const hierarchy1 = this.getContextHierarchy(context1)
     const hierarchy2 = this.getContextHierarchy(context2)
 
-    const intersection = hierarchy1.filter((level) =>
-      hierarchy2.includes(level)
-    )
+    const intersection = hierarchy1.filter((level) => hierarchy2.includes(level))
     const union = [...new Set([...hierarchy1, ...hierarchy2])]
 
     return intersection.length / union.length
-  }
-
-  /**
-   * Create platform memory context for embedding generation
-   */
-  static toPlatformMemoryContext(context: ContextScope): PlatformMemoryContext {
-    return {
-      platform: context.platform as
-        | "twitter"
-        | "linkedin"
-        | "discord"
-        | "slack",
-      threadId: context.metadata.threadId,
-      conversationId: context.metadata.conversationId,
-      channelId: context.metadata.channelId,
-      serverId: context.metadata.serverId,
-      userId: context.metadata.userId || context.metadata.authorId,
-      username: context.metadata.username,
-      isReply: context.metadata.isReply,
-      isRepost: context.metadata.isRepost,
-      isMention: context.metadata.isMention,
-      tags: context.metadata.tags,
-      topics: context.metadata.topics,
-      sentiment: context.metadata.sentiment,
-      timeOfDay: context.metadata.timeOfDay,
-      dayOfWeek: context.metadata.dayOfWeek,
-      metadata: context.metadata,
-    }
   }
 }

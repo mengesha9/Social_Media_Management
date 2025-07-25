@@ -135,16 +135,11 @@ IMPORTANT: Return only valid XML. Do not include any other text or explanation.`
     throw new GenerationError("style")
   }
 
+  response.all.push("Don't use hashtags")
+  response.all.push("Don't use emojis")
+
   // Add LinkedIn-specific restrictions if this is LinkedIn onboarding
   if (isLinkedIn) {
-    // Add restrictions to all style arrays
-    if (!response.all.some((style) => style.toLowerCase().includes("hashtag"))) {
-      response.all.push("Don't use hashtags")
-    }
-    if (!response.all.some((style) => style.toLowerCase().includes("emoji"))) {
-      response.all.push("Don't use emojis")
-    }
-
     // Add professional LinkedIn-specific guidelines to post style
     if (!response.post.some((style) => style.toLowerCase().includes("professional"))) {
       response.post.push("Maintains professional tone appropriate for LinkedIn")

@@ -7,6 +7,10 @@ import {
   charactersTable,
   db,
   eq,
+  and,
+  asc,
+  inArray,
+  isNotNull,
   imageUploadsTable,
   ImageSummary,
   InferSelectModel,
@@ -84,10 +88,13 @@ export class LinkedInPostClient {
     try {
       logger.info("Creating LinkedIn post")
 
-      const { post: content, variations, thought, imageData } = await this.handleCreatePost()
-
-      // Store post decision as memory for learning purposes
-      const memoryId = await this.storePostDecisionMemory(content)
+      const {
+        post: content,
+        memoryId,
+        variations,
+        thought,
+        imageData,
+      } = await this.handleCreatePost()
 
       if (this.agentSettings.postBehavior === "auto") {
         if (!this.credentials.accessToken || this.credentials.accessToken.trim() === "") {
@@ -230,7 +237,8 @@ export class LinkedInPostClient {
             }
 
       logger.debug("Sending to handleCreatePost with context: ", userContent)
-      const { post, variations, thought, imageData } = await this.handleCreatePost(userContent)
+      const { post, memoryId, variations, thought, imageData } =
+        await this.handleCreatePost(userContent)
 
       // Create the appropriate content type
       const postContent: LinkedInPostContent =
@@ -292,10 +300,15 @@ export class LinkedInPostClient {
           })
           .returning({ id: actionsTable.id })
 
+        // Update memory to mark as executed
+        if (memoryId) {
+          await this.updatePostMemoryAsExecuted(memoryId, actionResult[0].id, true, posted)
+        }
+
         logger.info(`LinkedIn post created successfully: ${posted.id}`)
         return
       } else {
-        await db
+        const pendingActionResult = await db
           .insert(actionsTable)
           .values({
             agentId: this.agentData.id,
@@ -317,6 +330,17 @@ export class LinkedInPostClient {
             },
           })
           .returning({ id: actionsTable.id })
+
+        // Store memory ID mapping for later use in approval/rejection
+        if (memoryId) {
+          await this.runtime.setCache(
+            `action_memory_${pendingActionResult[0].id}`,
+            memoryId,
+            new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+          )
+        }
+
+        logger.debug(`Post queued for approval with action ID ${pendingActionResult[0].id}`)
         return
       }
     } catch (error) {
@@ -330,9 +354,10 @@ export class LinkedInPostClient {
    */
   async handleCreatePost(userContent?: UserContentInput): Promise<{
     post: string
+    memoryId: string
     variations: any[]
     thought: string
-    imageData?: Array<{ url: string; summary: ImageSummary }>
+    imageData?: Array<{ url: string; summary: ImageSummary; imageId: string }>
   }> {
     try {
       const character = this.agentData.character
@@ -342,7 +367,23 @@ export class LinkedInPostClient {
 
       // Handle image content type by fetching image data and summaries
       let imageContext = ""
-      let imageData: Array<{ url: string; summary: ImageSummary }> = []
+      let imageData: Array<{ url: string; summary: ImageSummary; imageId: string }> = []
+      let selectedImageIds: string[] = []
+
+      // Check if we should autonomously include an image
+      const shouldConsiderImage = await this.shouldIncludeImage(userContent)
+
+      if (shouldConsiderImage && !userContent) {
+        // Autonomous image selection
+        const availableImages = await this.getAvailableImages()
+        if (availableImages.length > 0) {
+          // For now, we'll generate content first then select relevant image
+          // This will be refined after initial content generation
+          logger.info(
+            `Agent ${this.agentData.id} considering ${availableImages.length} available images for autonomous posting`,
+          )
+        }
+      }
 
       if (userContent && userContent.type === "image" && userContent.imageIds?.length) {
         try {
@@ -375,7 +416,9 @@ export class LinkedInPostClient {
             imageData.push({
               url: imageUrl,
               summary: image.ai_summary,
+              imageId: image.id,
             })
+            selectedImageIds.push(image.id)
           }
 
           if (imageData.length > 0) {
@@ -395,39 +438,25 @@ export class LinkedInPostClient {
         }
       }
 
-      // Handle non-string content types (url, document) - not implemented yet
+      // Handle unsupported content types
       if (userContent && !["string", "image"].includes(userContent.type)) {
         logger.warn(`Content type "${userContent.type}" is not supported yet`)
-        return { post: "", variations: [], thought: "" }
+        return {
+          post: "",
+          memoryId: "",
+          variations: [],
+          thought: "",
+        }
       }
-
-      // Get temporal learning service and context-aware memory service
-      const temporalService = agentManager.getTemporalLearningService()
-      const contextAwareMemoryService = temporalService.getContextAwareMemoryService()
 
       // Select topic and adjective for context
-      const selectedTopic =
-        character.topics?.[Math.floor(Math.random() * character.topics.length)] || undefined
+      const selectedTopic = character.topics?.[Math.floor(Math.random() * character.topics.length)]
       const selectedAdjective =
-        character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)] || undefined
-
-      // Build memory context for retrieval
-      const memoryContext: BaseMemoryContext = {
-        platform: "linkedin",
-        actionType: "post",
-        agentId: this.agentData.id,
-        characterId: this.agentData.characterId ?? undefined,
-        topic: selectedTopic,
-        adjective: selectedAdjective,
-        userContent: userContent?.content,
-      }
-
-      // Get categorized memories using the new service
-      const memoryResponse = await contextAwareMemoryService.getDefaultMemoryContext(memoryContext)
+        character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)]
 
       // Determine if we should use all topics and adjectives for user content
       let useAllTopicsAndAdjectives = false
-      if (userContent?.type === "string") {
+      if (userContent?.type === "string" || userContent?.type === "image") {
         // User provided content - use all topics and adjectives
         useAllTopicsAndAdjectives = true
       }
@@ -476,11 +505,10 @@ export class LinkedInPostClient {
       while (retryCount < maxRetries && !success) {
         try {
           // Create enhanced prompt with structured memory context
-          const prompt = this.buildEnhancedPostGenerationPrompt(
+          const prompt = await this.buildEnhancedPostGenerationPromptV2(
             character,
-            memoryResponse.categorizedMemories,
-            selectedTopic ?? null,
-            selectedAdjective ?? null,
+            selectedTopic,
+            selectedAdjective,
             useAllTopicsAndAdjectives,
             userContent?.content,
             minLength,
@@ -548,8 +576,8 @@ export class LinkedInPostClient {
           character,
           generatedPost,
           thought,
-          selectedTopic ?? null,
-          selectedAdjective ?? null,
+          selectedTopic,
+          selectedAdjective,
           minLength,
           maxLength,
         )
@@ -575,87 +603,68 @@ export class LinkedInPostClient {
         logger.warn("Failed to generate variations, continuing with original post only:", error)
       }
 
-      // Store the generated post in memory for future reference
+      let memoryId = ""
+
+      // Store the generated post in memory with rich semantic context
       if (this.memoryAdapter) {
         try {
-          await this.memoryAdapter.createMemory({
+          memoryId = await this.memoryAdapter.createMemory({
             agentId: this.agentData.id,
-            type: "interaction",
-            content: {
-              text: generatedPost,
-            },
+            action: "post",
+            content: generatedPost,
+            platform: "linkedin",
             context: {
-              platform: "linkedin",
-              id: `linkedin_user_interaction_posts_${this.agentData.id}`,
-              type: "user_interaction",
-              metadata: {
-                // Hierarchical context information (following memories.md structure)
-                contextHierarchy: [
-                  "linkedin", // Platform level
-                  "user_interaction_linkedin", // Context type with platform
-                  `linkedin_user_interaction_posts_${this.agentData.id}`, // Specific context ID
-                ],
-                // Context relationships
-                relatedContexts: {
-                  platformContext: "linkedin",
-                  actionContext: "post_creation",
-                  userInteractionContext: `user_${this.agentData.userId || "unknown"}_linkedin`,
-                },
-                postType: "original",
-                characterName: character.name,
-              },
-            },
-            metadata: {
-              // Basic metadata
-              postType: "original",
-              postLength: generatedPost.length,
-              characterName: character.name,
-              // Standard metadata fields following memories.md
-              platform: "linkedin",
-              memorySystemVersion: "1.0.0",
-              schemaCompliance: "memories.md-v1",
-              createdBy: "LinkedInPostClient",
-
-              // Temporal metadata
-              creationTimestamp: Date.now(),
-              creationDate: new Date().toISOString(),
-              timeOfDay: new Date().getHours(),
-              dayOfWeek: new Date().getDay(),
-
-              // Content metadata
-              generatedAt: new Date().toISOString(),
-              selectedTopic: selectedTopic,
-              selectedAdjective: selectedAdjective,
-              userProvidedContent: userContent?.content || null,
+              topic: selectedTopic || undefined,
+              adjective: selectedAdjective || undefined,
               thought: thought,
-              retryCount: retryCount,
-              finalLength: generatedPost.length,
-
-              // Clustering insights
-              rulesApplied: rulesApplied,
-              avoidedPatterns: avoidedPatterns,
-              appliedRulesCount: memoryResponse.contextMetrics.categoriesPopulated,
-              memoryContextSize: memoryResponse.contextMetrics.totalMemoriesRetrieved,
-              weightingInsights: memoryResponse.contextMetrics.retrievalTimeMs,
-              // Store variations
-              variations: variations.map((v) => ({
-                post: v.post,
-                thought: v.thought,
-                style: v.style,
-                objectives: v.objectives,
-                lengthType: v.lengthType,
-              })),
-              originalVersion: {
-                post: generatedPost,
-                thought: thought,
-                style: "original",
-                objectives: ["Primary version following character voice and guidelines"],
-              },
+              userContent: userContent?.content,
+              characterName: character.name,
             },
+            status: "pending",
+            tags: [
+              ...(selectedTopic ? [selectedTopic] : []),
+              ...(selectedAdjective ? [selectedAdjective] : []),
+              ...(imageData.length > 0 ? ["has_image"] : []),
+              ...(variations.length > 0 ? ["has_variations"] : []),
+            ],
+            generateEmbedding: true,
           })
         } catch (error) {
           logger.warn("Failed to store post in memory:", error)
         }
+      }
+
+      // Autonomous image selection after content generation
+      if (shouldConsiderImage && !userContent && imageData.length === 0) {
+        const availableImages = await this.getAvailableImages()
+        if (availableImages.length > 0) {
+          const selectedImage = await this.selectRelevantImage(
+            generatedPost,
+            thought,
+            availableImages,
+          )
+          if (selectedImage) {
+            logger.info(
+              `Agent ${this.agentData.id} autonomously selected image ${selectedImage.id} for post`,
+            )
+
+            // Fetch full image data
+            const imageUrl = await this.getImageUrl(selectedImage)
+            if (selectedImage.ai_summary) {
+              imageData.push({
+                url: imageUrl,
+                summary: selectedImage.ai_summary,
+                imageId: selectedImage.id,
+              })
+              selectedImageIds.push(selectedImage.id)
+            }
+          }
+        }
+      }
+
+      // Mark images as used
+      if (selectedImageIds.length > 0) {
+        await this.markImagesAsUsed(selectedImageIds)
       }
 
       logger.info(`${this.agentData.id} generated LinkedIn post successfully: ${generatedPost}`)
@@ -667,9 +676,17 @@ export class LinkedInPostClient {
         retries: retryCount,
         rulesApplied: rulesApplied.length,
         avoidedPatterns: avoidedPatterns.length,
+        hasImages: imageData.length > 0,
+        imageIds: selectedImageIds,
       })
 
-      return { post: generatedPost, variations, thought, imageData }
+      return {
+        post: generatedPost,
+        memoryId,
+        variations,
+        thought,
+        imageData: imageData.length > 0 ? imageData : undefined,
+      }
     } catch (error) {
       logger.error("Failed to generate LinkedIn post:", error)
       throw error
@@ -721,11 +738,10 @@ Create variations that give the user meaningful options to choose from.`
   }
 
   /**
-   * Build enhanced prompt with structured memory context
+   * Build enhanced prompt with multi-modal memories and structured context
    */
-  private buildEnhancedPostGenerationPrompt(
+  private async buildEnhancedPostGenerationPromptV2(
     character: InferSelectModel<typeof charactersTable>,
-    categorizedMemories: any,
     selectedTopic: string | null,
     selectedAdjective: string | null,
     useAllTopicsAndAdjectives: boolean,
@@ -733,9 +749,46 @@ Create variations that give the user meaningful options to choose from.`
     minLength?: number,
     maxLength?: number,
     imageContext?: string,
-  ): string {
+  ): Promise<string> {
     const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
     const loreText = character.lore?.join(" ") || ""
+
+    let memorySections: string[] = []
+    if (this.memoryAdapter) {
+      const fiveRecentPosts = await this.memoryAdapter.searchMemories({
+        agentId: this.agentData.id,
+        action: "post",
+        limit: 5,
+        orderBy: "recency",
+      })
+      const fiveRejectedPosts = await this.memoryAdapter.searchMemories({
+        agentId: this.agentData.id,
+        action: "post",
+        limit: 10,
+        status: "rejected",
+      })
+      const fiveRelevantPosts = await this.memoryAdapter.searchMemories({
+        agentId: this.agentData.id,
+        action: "post",
+        limit: 5,
+        orderBy: "recency",
+        query: `Post about ${selectedTopic} with a ${selectedAdjective} tone/perspective`,
+      })
+      memorySections = [
+        ` Do not repeat content from the recent posts
+        <recent_posts>
+        ${fiveRecentPosts.memories.map((memory) => memory.content).join("\n")}
+        </recent_posts>`,
+        `These posts were rejected by the user, if the user provided a reason, it is given, use it to avoid more rejections.
+        <rejected_posts>
+        ${fiveRejectedPosts.memories.map((memory) => `${memory.content}${memory.feedback?.reason ? `Feedback: "${memory.feedback.reason}"` : ""}`).join("\n")}
+        </rejected_posts>`,
+        `These posts are relevant to the topic and tone/perspective, use them to understand the user's preferences. Your post should be unique from these posts.
+        <relevant_posts>
+        ${fiveRelevantPosts.memories.map((memory) => memory.content).join("\n")}
+        </relevant_posts>`,
+      ]
+    }
 
     // Handle topics and adjectives based on mode
     let topicsText: string
@@ -745,9 +798,16 @@ Create variations that give the user meaningful options to choose from.`
     if (useAllTopicsAndAdjectives) {
       topicsText = character.topics?.join(", ") || ""
       adjectivesText = character.adjectives?.join(", ") || ""
-      focusInstruction = userContent
-        ? `Create a post about: "${userContent}". Use your expertise and perspective to provide valuable insights on this topic.`
-        : "Create a post on any topic that interests you."
+
+      if (imageContext) {
+        focusInstruction = userContent
+          ? `Create a post about the images I'm sharing along with this context: "${userContent}". Use your expertise and perspective to provide valuable insights about the images.`
+          : "Create a post about the images I'm sharing. Use your expertise and perspective to provide valuable insights about what you see."
+      } else {
+        focusInstruction = userContent
+          ? `Create a post about: "${userContent}". Use your expertise and perspective to provide valuable insights on this topic.`
+          : "Create a post on any topic that interests you."
+      }
     } else {
       topicsText = selectedTopic || ""
       adjectivesText = selectedAdjective || ""
@@ -760,156 +820,52 @@ Create variations that give the user meaningful options to choose from.`
     const styleAll = character.style?.all?.join(", ") || ""
     const stylePost = character.style?.post?.join(", ") || ""
 
-    // Build context sections from structured context
-    const structuredContext = categorizedMemories.structuredContext
-    const contextSections = []
+    return `You are ${character.name}, creating a LinkedIn post that reflects your professional expertise and unique perspective.
 
-    if (structuredContext?.recentSuccesses?.length > 0) {
-      contextSections.push(`<recent_successes>
-${structuredContext.recentSuccesses.join("\n")}
-</recent_successes>`)
-    }
-
-    if (structuredContext?.avoidancePatterns?.length > 0) {
-      contextSections.push(`<avoidance_patterns>
-${structuredContext.avoidancePatterns.join("\n")}
-</avoidance_patterns>`)
-    }
-
-    if (structuredContext?.userPreferences?.length > 0) {
-      contextSections.push(`<user_preferences>
-${structuredContext.userPreferences.join("\n")}
-</user_preferences>`)
-    }
-
-    if (structuredContext?.topicInsights?.length > 0) {
-      contextSections.push(`<topic_insights>
-${structuredContext.topicInsights.join("\n")}
-</topic_insights>`)
-    }
-
-    // Build applicable rules section
-    const applicableRulesText =
-      categorizedMemories.applicableRules.length > 0
-        ? categorizedMemories.applicableRules
-            .slice(0, 5)
-            .map((rule: any) => `- ${rule.condition}: ${rule.action} (priority: ${rule.priority})`)
-            .join("\n")
-        : "No specific rules apply to this context"
-
-    return `You are ${character.name}, a professional thought leader creating a LinkedIn post that demonstrates expertise and provides genuine value to your network.
-
-<professional_profile>
+<character>
 <name>${character.name}</name>
 <bio>${bioText}</bio>
-<professional_background>${loreText}</professional_background>
-<expertise_areas>${topicsText}</expertise_areas>
-<professional_traits>${adjectivesText}</professional_traits>
-<communication_style>${styleAll} ${stylePost}</communication_style>
-<knowledge_domains>${character.knowledge?.slice(0, 8)?.join(", ") || "Professional expertise"}</knowledge_domains>
-</professional_profile>
+<lore>${loreText}</lore>
+<topics>${topicsText}</topics>
+<adjectives>${adjectivesText}</adjectives>
+<style_guidelines>${styleAll} ${stylePost}</style_guidelines>
+</character>
 
 <post_examples>
 ${postExamples}
 </post_examples>
 
-${contextSections.join("\n\n")}
+${memorySections.length > 0 ? `<memories>\n${memorySections.join("\n")}\n</memories>` : ""}
 
-<applicable_rules>
-${applicableRulesText}
-</applicable_rules>
+${imageContext ? `\n<images>\n${imageContext}\n</images>` : ""}
 
-${
-  imageContext
-    ? `<images>
-${imageContext}
-</images>`
-    : ""
-}
-
-<content_focus>
+<task>
 ${focusInstruction}
-</content_focus>
+</task>
 
-<linkedin_professional_requirements>
-**Platform Context**: LinkedIn (Professional networking and thought leadership)
-**Audience**: Industry professionals, colleagues, potential clients, business partners
-**Content Purpose**: Build professional authority, share valuable insights, engage network
-**Professional Tone**: Authoritative yet approachable, value-driven, authentic
-**Length**: ${minLength}-${maxLength} characters (LinkedIn's engagement sweet spot)
-**Value Proposition**: Each post must provide actionable insights or thought-provoking perspectives
-</linkedin_professional_requirements>
+<linkedin_requirements>
+- Write a LinkedIn post in ${character.name}'s voice and style
+- The post should demonstrate professional expertise and provide value
+- CRITICAL: Follow all constraints and avoid patterns mentioned in the constraints section
+- CRITICAL: Pay attention to topic preferences and style guidelines from user feedback
+- Use insights from your bio, lore, and areas of expertise
+- LinkedIn posts should be professional yet personable, insightful yet accessible
+- Length: ${minLength}-${maxLength} characters (LinkedIn's optimal range)
+- DO NOT copy or closely paraphrase the recent posts listed above
+- First think about what you want to communicate, then write the post
+- Make the post valuable for professionals in your network
+- Apply the rules listed above and avoid the patterns mentioned
+- Track which rules you applied and which patterns you avoided
 
-<professional_post_structure>
-Follow this professional LinkedIn post structure:
+LinkedIn-specific formatting:
+- Use line breaks for readability
+- Consider using emojis sparingly for visual appeal
+- Ask engaging questions to encourage discussion
+- Share actionable insights or unique perspectives
+- Build authority while remaining approachable
+</linkedin_requirements>
 
-**Hook** (1-2 sentences): Compelling opening that grabs professional attention
-- Use a surprising statistic, provocative question, or contrarian viewpoint
-- Create immediate relevance to your professional audience
-
-**Context** (1-2 sentences): Brief background or setup for your insight
-- Establish the professional scenario or challenge
-- Provide necessary context for your expertise
-
-**Value** (2-3 sentences): Main insight, lesson, or actionable takeaway
-- Share your unique professional perspective or framework
-- Provide specific, implementable advice or insights
-
-**Evidence** (1-2 sentences): Supporting examples, data, or personal experience
-- Include concrete examples from your professional experience
-- Use specific metrics, case studies, or industry data when relevant
-
-**Application** (1-2 sentences): How readers can apply this professionally
-- Give clear next steps or practical implementation advice
-- Make it immediately actionable for your audience
-
-**Engagement** (1 sentence): Question or call-to-action for network discussion
-- Ask a thoughtful question that encourages professional dialogue
-- Invite specific expertise or experiences from your network
-</professional_post_structure>
-
-<professional_formatting>
-**LinkedIn Formatting Best Practices:**
-- Use line breaks and white space for readability
-- DO NOT USE MARKDOWN FORMATTING
-- Include bullet points (→ •) or numbered lists for key insights
-- Use questions to drive engagement
-
-**Professional Language:**
-- Industry-appropriate terminology and jargon
-- Confident, authoritative tone without being arrogant
-- Specific examples and concrete details
-- Actionable advice and implementable insights
-- Authentic professional voice that builds trust
-</professional_formatting>
-
-<content_quality_standards>
-Your post must demonstrate:
-1. **Professional Expertise**: Deep knowledge in your field
-2. **Thought Leadership**: Unique insights or fresh perspectives
-3. **Value Creation**: Actionable advice that helps your audience
-4. **Authentic Voice**: Genuine professional personality
-5. **Network Engagement**: Content that sparks meaningful professional discussion
-6. **Industry Relevance**: Timely and relevant to current professional challenges
-7. **Professional Credibility**: Content that builds your professional reputation
-</content_quality_standards>
-
-<professional_content_types>
-Choose from these professional content approaches:
-
-**Industry Insight**: Share analysis of trends, market shifts, or industry developments
-**Professional Lesson**: Discuss lessons learned from real professional experiences
-**Framework/Methodology**: Present structured approaches to common professional challenges
-**Behind-the-Scenes**: Share professional journey insights and career development
-**Thought Leadership**: Challenge conventional wisdom with evidence-based arguments
-**Network Question**: Ask strategic questions that generate valuable professional discussion
-**Case Study**: Analyze specific professional scenarios and outcomes
-**Best Practice**: Share proven methodologies and professional standards
-</professional_content_types>
-
-Create a LinkedIn post that establishes ${character.name} as a credible professional authority while maintaining their authentic voice and providing genuine value to their professional network.
-
-Follow the applicable rules, avoid mentioned patterns, and track which professional guidelines you applied in your response.`
+Respond with your post, thought process, and metadata about rules applied and patterns avoided. When responding about rules applied and patterns avoided, respond with a single dimensional list.`
   }
 
   /**
@@ -1069,106 +1025,6 @@ Follow the applicable rules, avoid mentioned patterns, and track which professio
   }
 
   /**
-   * Store post decision as memory for learning purposes
-   */
-  private async storePostDecisionMemory(content: string): Promise<string | null> {
-    if (!this.memoryAdapter) return null
-
-    try {
-      const character = this.agentData.character
-      const memoryId = await this.memoryAdapter.createMemory({
-        agentId: this.agentData.id,
-        type: "interaction",
-        content: {
-          text: `Decided to create LinkedIn post: "${content}"`,
-        },
-        context: {
-          platform: "linkedin",
-          id: `linkedin_user_interaction_post_decision_${Date.now()}`,
-          type: "user_interaction",
-          metadata: {
-            // Hierarchical context information (following memories.md structure)
-            contextHierarchy: [
-              "linkedin", // Platform level
-              "user_interaction_linkedin", // Context type with platform
-              `linkedin_user_interaction_post_decision_${Date.now()}`, // Specific context ID
-            ],
-            // Context relationships
-            relatedContexts: {
-              platformContext: "linkedin",
-              actionContext: "post_creation",
-              userInteractionContext: `user_${this.agentData.userId || "unknown"}_linkedin`,
-            },
-            actionType: "post",
-            postLength: content.length,
-            postBehavior: this.agentSettings.postBehavior,
-          },
-        },
-        platformId: "linkedin", // Set to agent's platform
-        userId: this.agentData.userId || undefined,
-        importance: 1.0, // Posts are generally important actions
-        metadata: {
-          // Basic metadata
-          actionType: "post",
-          postLength: content.length,
-          postBehavior: this.agentSettings.postBehavior,
-          // Standard metadata fields following memories.md
-          platform: "linkedin",
-          memorySystemVersion: "1.0.0",
-          schemaCompliance: "memories.md-v1",
-          createdBy: "LinkedInPostClient",
-
-          // Temporal metadata
-          creationTimestamp: Date.now(),
-          creationDate: new Date().toISOString(),
-          timeOfDay: new Date().getHours(),
-          dayOfWeek: new Date().getDay(),
-
-          // Content metadata
-          postContent: content,
-          decisionMade: true,
-          executed: false, // Will be updated when post is executed
-          queuedAt: new Date().toISOString(),
-          status: "queued",
-
-          // Context features for clustering (following memories.md specification)
-          contextFeatures: {
-            platform: "linkedin",
-            actionType: "post",
-            contentType: "post_decision",
-            contentLength: content.length,
-            wordCount: content.split(" ").length,
-            hasHashtags: content.includes("#"),
-            hasMentions: content.includes("@"),
-            hasLinks: content.includes("http"),
-            hasEmojis:
-              /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(
-                content,
-              ),
-            hasQuestions: content.includes("?"),
-            hasExclamations: content.includes("!"),
-            timeOfDay: new Date().getHours(),
-            dayOfWeek: new Date().getDay(),
-            isDecisionMemory: true,
-            sentenceCount: content.split(/[.!?]+/).filter((s) => s.trim().length > 0).length,
-            readabilityScore:
-              content.split(" ").length /
-              Math.max(1, content.split(/[.!?]+/).filter((s) => s.trim().length > 0).length),
-          },
-        },
-      })
-
-      logger.debug(
-        `Stored LinkedIn post decision memory ${memoryId} for post content: ${content.slice(0, 50)}...`,
-      )
-      return memoryId
-    } catch (error) {
-      logger.error(`Failed to store LinkedIn post decision memory:`, error)
-      return null
-    }
-  }
-
-  /**
    * Update post memory when post is executed
    */
   private async updatePostMemoryAsExecuted(
@@ -1181,31 +1037,277 @@ Follow the applicable rules, avoid mentioned patterns, and track which professio
 
     try {
       await this.memoryAdapter.updateMemory(memoryId, this.agentData.id, {
-        metadata: {
-          executed: executed,
-          executedAt: executed ? new Date().toISOString() : undefined,
-          actionId: actionId,
-          status: executed ? "executed" : "pending",
-          postId: postData?.id,
-          postUrl: postData?.url,
-          postedAt: postData?.createdAt?.toISOString(),
-        },
+        status: executed ? "executed" : "rejected",
+        executedAt: executed ? new Date() : undefined,
       })
 
-      logger.debug(
-        `Updated LinkedIn post memory ${memoryId} - executed: ${executed}, actionId: ${actionId}`,
-      )
+      logger.debug(`Updated post memory ${memoryId} - executed: ${executed}, actionId: ${actionId}`)
       if (postData) {
-        logger.debug(`LinkedIn post published: ${postData.url}`)
+        logger.debug(`Post published: ${postData.url}`)
       }
     } catch (error) {
-      logger.error(`Failed to update LinkedIn post memory ${memoryId}:`, error)
+      logger.error(`Failed to update post memory ${memoryId}:`, error)
     }
   }
 
   private ensureAuthenticated(): void {
     if (!this.isAuthenticated) {
       throw new Error("LinkedIn post client is not authenticated")
+    }
+  }
+
+  /**
+   * Determine if the agent should consider including an image in this post
+   */
+  private async shouldIncludeImage(userContent?: UserContentInput): Promise<boolean> {
+    // If user provided content with images, always use them
+    if (userContent?.type === "image") {
+      return true
+    }
+
+    // Check if image posting is enabled
+    if (!this.agentSettings.canPostImages) {
+      return false
+    }
+
+    // Check if there are any available images
+    const availableCount = await this.getAvailableImageCount()
+    if (availableCount === 0) {
+      return false
+    }
+
+    // Get recent posts to check image usage patterns
+    const recentImageUsage = await this.getRecentImageUsageRate()
+
+    // Base probability of including an image (20% for LinkedIn - slightly higher than Twitter)
+    let probability = 0.2
+
+    // Adjust based on recent usage
+    if (recentImageUsage > 0.3) {
+      // Too many images recently, reduce probability
+      probability = 0.1
+    } else if (recentImageUsage < 0.15) {
+      // Not enough images recently, increase probability
+      probability = 0.3
+    }
+
+    // Random decision based on adjusted probability
+    const random = Math.random()
+    const shouldInclude = random < probability
+
+    logger.debug(
+      `Image inclusion decision: ${shouldInclude} (probability: ${probability}, roll: ${random}, recent usage: ${recentImageUsage})`,
+    )
+
+    return shouldInclude
+  }
+
+  /**
+   * Get count of available images that can be used
+   */
+  private async getAvailableImageCount(): Promise<number> {
+    try {
+      const images = await db.query.imageUploadsTable.findMany({
+        where: and(
+          eq(imageUploadsTable.agentId, this.agentData.id),
+          eq(imageUploadsTable.canUse, true),
+          isNotNull(imageUploadsTable.ai_summary),
+        ),
+      })
+      return images.length
+    } catch (error) {
+      logger.error("Failed to get available image count:", error)
+      return 0
+    }
+  }
+
+  /**
+   * Get recent image usage rate from memories
+   */
+  private async getRecentImageUsageRate(): Promise<number> {
+    if (!this.memoryAdapter) return 0.2 // Default rate if no memory system
+
+    try {
+      // Get recent post memories (last 20 posts)
+      const searchResult = await this.memoryAdapter.searchMemories({
+        agentId: this.agentData.id,
+        action: "post",
+        platform: "linkedin",
+        limit: 20,
+        orderBy: "recency",
+      })
+
+      const recentMemories = searchResult.memories || []
+
+      if (recentMemories.length === 0) return 0
+
+      // Count how many had images
+      const withImages = recentMemories.filter((memory) =>
+        memory.tags?.includes("has_image"),
+      ).length
+
+      return withImages / recentMemories.length
+    } catch (error) {
+      logger.error("Failed to get recent image usage rate:", error)
+      return 0.2
+    }
+  }
+
+  /**
+   * Get available images that can be used
+   */
+  private async getAvailableImages(): Promise<InferSelectModel<typeof imageUploadsTable>[]> {
+    try {
+      const images = await db.query.imageUploadsTable.findMany({
+        where: and(
+          eq(imageUploadsTable.agentId, this.agentData.id),
+          eq(imageUploadsTable.canUse, true),
+          isNotNull(imageUploadsTable.ai_summary),
+        ),
+        orderBy: asc(imageUploadsTable.created_at), // Prefer older images to ensure variety
+      })
+      return images
+    } catch (error) {
+      logger.error("Failed to get available images:", error)
+      return []
+    }
+  }
+
+  /**
+   * Select the most relevant image for the generated post content
+   */
+  private async selectRelevantImage(
+    postContent: string,
+    thought: string,
+    availableImages: InferSelectModel<typeof imageUploadsTable>[],
+  ): Promise<InferSelectModel<typeof imageUploadsTable> | null> {
+    if (availableImages.length === 0) return null
+
+    // For single image, just return it
+    if (availableImages.length === 1) {
+      return availableImages[0]
+    }
+
+    try {
+      // Score each image based on relevance to post content
+      const imageScores = await Promise.all(
+        availableImages.map(async (image) => {
+          if (!image.ai_summary) return { image, score: 0 }
+
+          const summary = image.ai_summary as ImageSummary
+          let score = 0
+
+          // Convert to lowercase for comparison
+          const postLower = postContent.toLowerCase()
+          const thoughtLower = thought.toLowerCase()
+
+          // Check for subject matches
+          summary.subjects.forEach((subject) => {
+            if (
+              postLower.includes(subject.toLowerCase()) ||
+              thoughtLower.includes(subject.toLowerCase())
+            ) {
+              score += 3
+            }
+          })
+
+          // Check mood alignment
+          if (
+            summary.mood &&
+            (postLower.includes(summary.mood.toLowerCase()) ||
+              thoughtLower.includes(summary.mood.toLowerCase()))
+          ) {
+            score += 2
+          }
+
+          // Check activity relevance
+          if (
+            summary.activity &&
+            (postLower.includes(summary.activity.toLowerCase()) ||
+              thoughtLower.includes(summary.activity.toLowerCase()))
+          ) {
+            score += 2
+          }
+
+          // Check for location/setting matches
+          if (
+            postLower.includes(summary.setting.location.toLowerCase()) ||
+            postLower.includes(summary.setting.environment.toLowerCase())
+          ) {
+            score += 1
+          }
+
+          // Bonus for interesting details that might relate
+          if (summary.interesting_details) {
+            summary.interesting_details.forEach((detail) => {
+              if (postLower.includes(detail.toLowerCase())) {
+                score += 1
+              }
+            })
+          }
+
+          // Add some randomness to prevent always selecting the same image
+          score += Math.random() * 2
+
+          return { image, score }
+        }),
+      )
+
+      // Sort by score and select the highest
+      imageScores.sort((a, b) => b.score - a.score)
+
+      // Only select if score is above threshold (indicates some relevance)
+      if (imageScores[0].score > 2) {
+        logger.debug(
+          `Selected image ${imageScores[0].image.name} with score ${imageScores[0].score}`,
+        )
+        return imageScores[0].image
+      }
+
+      return null
+    } catch (error) {
+      logger.error("Failed to select relevant image:", error)
+      // Fallback to random selection
+      const randomIndex = Math.floor(Math.random() * availableImages.length)
+      return availableImages[randomIndex]
+    }
+  }
+
+  /**
+   * Get signed URL for an image
+   */
+  private async getImageUrl(image: InferSelectModel<typeof imageUploadsTable>): Promise<string> {
+    try {
+      const supabase = getSupabase()
+      const { data: signedUrl } = await supabase.storage
+        .from("agent-create-files")
+        .createSignedUrl(image.path, 3600) // 1 hour expiry
+
+      if (signedUrl?.signedUrl) {
+        return signedUrl.signedUrl
+      }
+    } catch (error) {
+      logger.warn(`Failed to create signed URL for image ${image.path}, using path:`, error)
+    }
+
+    // Fallback to path
+    return image.path
+  }
+
+  /**
+   * Mark images as used in the database
+   */
+  private async markImagesAsUsed(imageIds: string[]): Promise<void> {
+    try {
+      await db
+        .update(imageUploadsTable)
+        .set({ canUse: false, updated_at: new Date() })
+        .where(inArray(imageUploadsTable.id, imageIds))
+
+      logger.info(`Marked ${imageIds.length} images as used`)
+    } catch (error) {
+      logger.error("Failed to mark images as used:", error)
+      // Continue anyway - don't fail the post
     }
   }
 }

@@ -240,6 +240,11 @@ export default function CreateOneOffPost() {
   }
 
   const handleSubmit = () => {
+    // Only proceed if text is not empty
+    const text = form.getValues("text").trim()
+    if (!text) {
+      return
+    }
     setIsDialogOpen(true)
   }
 
@@ -430,7 +435,12 @@ export default function CreateOneOffPost() {
                     isLoading={isSubmitting}
                   />
                   {isRunning ? (
-                    <Button loading={isSubmitting} type="submit" className="gap-2">
+                    <Button 
+                      loading={isSubmitting} 
+                      type="submit" 
+                      className="gap-2"
+                      disabled={!form.watch("text").trim()}
+                    >
                       <Sparkles className="size-4" />
                       Generate Post
                     </Button>

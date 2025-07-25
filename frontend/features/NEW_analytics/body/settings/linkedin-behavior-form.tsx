@@ -35,7 +35,7 @@ import { LinkedinAgentSettings } from "@squib/db"
 export const LinkedInAgentBehaviorForm = () => {
   const { agentData, setAgentData, user } = useAgentAnalytics()
   const settings = agentData.settings?.settings as LinkedinAgentSettings
-  const isStandardPlan = user.plan === "standard" || user.plan === "trial"
+  const isRestrictedPlan = user.plan === "free" || user.plan === "standard"
   const form = useForm<z.infer<typeof linkedinAgentBehaviorSchema>>({
     defaultValues: {
       postBehavior: settings.postBehavior,
@@ -74,7 +74,7 @@ export const LinkedInAgentBehaviorForm = () => {
   return (
     <Form {...form}>
       <form className="flex flex-col gap-4" onSubmit={form.handleSubmit(onSubmit)}>
-        {isStandardPlan && (
+        {isRestrictedPlan && (
           <div className="bg-muted/50 border rounded-lg p-4 text-sm text-muted-foreground">
             Behavior customization is available on the Pro plan. 
             <a href="/dashboard/settings/subscription" className="text-primary hover:underline ml-1">
@@ -99,7 +99,7 @@ export const LinkedInAgentBehaviorForm = () => {
                   Posting
                 </span>
               }
-              disabled={isStandardPlan}
+              disabled={isRestrictedPlan}
             />
           </Accordion>
           <ActionPreviews form={form} client="linkedin" />
@@ -107,7 +107,7 @@ export const LinkedInAgentBehaviorForm = () => {
         <div className="flex items-center gap-2">
           <Button
             type="submit"
-            disabled={!form.formState.isDirty || isStandardPlan}
+            disabled={!form.formState.isDirty || isRestrictedPlan}
             loading={form.formState.isSubmitting}
           >
             Update behavior
@@ -115,7 +115,7 @@ export const LinkedInAgentBehaviorForm = () => {
           <Button
             type="button"
             variant="outline"
-            disabled={!form.formState.isDirty || form.formState.isSubmitting || isStandardPlan}
+            disabled={!form.formState.isDirty || form.formState.isSubmitting || isRestrictedPlan}
             onClick={() => form.reset()}
           >
             Undo changes

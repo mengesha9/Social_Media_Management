@@ -5,13 +5,15 @@ import AgentCard from "../agent/agent-card/agent-card"
 import AgentStatusFilter from "../agents-page/agent-status-filter"
 import { buttonVariants } from "@/components/ui/button"
 import Link from "next/link"
-import { RetentionEmailTester } from "@/components/retention-email-tester"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import AgentCardSkeleton from "../agent/agent-card/agent-card-skeleton"
 
 interface OverviewAgentListClientProps {
   user: UserInfo<{ withAgents: true; withCredentials: true }>
 }
 
 export default function OverviewAgentListClient({ user }: OverviewAgentListClientProps) {
+  const { agentStatus } = useAgentStatus()
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([])
   const [filteredAgents, setFilteredAgents] = useState(user.agents)
 
@@ -63,9 +65,6 @@ export default function OverviewAgentListClient({ user }: OverviewAgentListClien
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <h2 className="text-base sm:text-lg font-medium">Your Agents</h2>
         <div className="flex items-center gap-2">
-          {process.env.NODE_ENV === "development" && (
-            <RetentionEmailTester userId={user.id} />
-          )}
           <AgentStatusFilter 
             selectedStatuses={selectedStatuses}
             onStatusChange={setSelectedStatuses}
@@ -87,9 +86,17 @@ export default function OverviewAgentListClient({ user }: OverviewAgentListClien
       ) : (
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-3">
-            {filteredAgents.slice(0, 6).map((agent) => {
-              return <AgentCard key={agent.id} agent={agent} user={user} />
-            })}
+            {!agentStatus ? (
+              // Show skeletons while loading
+              filteredAgents.slice(0, 6).map((agent) => (
+                <AgentCardSkeleton key={agent.id} />
+              ))
+            ) : (
+              // Show actual agent cards when loaded
+              filteredAgents.slice(0, 6).map((agent) => (
+                <AgentCard key={agent.id} agent={agent} user={user} />
+              ))
+            )}
           </div>
           <div className="flex flex-col items-center gap-2 mt-4">
             {filteredAgents.length > 6 && (

@@ -14,7 +14,7 @@ export default function SquibIcon({
       viewBox="0 0 102 38"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={className}
+      className={`${className} mb-2`}
     >
       <g
         className={`transition-all ${isOpen ? `translate-y-0 opacity-100 delay-200 ${fasterAnimation ? "duration-300" : "duration-400"} ` : `translate-y-1/3 opacity-0 ${fasterAnimation ? "duration-150" : "duration-200"}`}`}

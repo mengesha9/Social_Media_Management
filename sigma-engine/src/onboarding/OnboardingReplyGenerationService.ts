@@ -273,89 +273,19 @@ Your response should ONLY contain the XML block.`
 
       const batchTimestamp = Date.now()
       const memoryPromises = replies.map(async (reply, index) => {
-        // Create hierarchical context ID as per memories.md
-        const contextId = `onboarding_reply_${batchTimestamp}_${index}`
-
         return this.memoryAdapter.createMemory({
           agentId,
-          type: "interaction", // Memory type for replies and interactions
-          content: {
-            text: reply.reply,
-          },
+          action: "interaction",
+          content: reply.reply,
+          platform: platform,
           context: {
-            id: contextId,
-            platform: platform,
-            type: "conversation", // Context type for reply-based content
-            metadata: {
-              // Conversation context metadata
-              topic: reply.selectedTopic,
-              adjective: reply.selectedAdjective,
-              phase: "onboarding",
-              contentType: "reply",
-              replyingTo: reply.originalPost,
-              generationBatch: batchTimestamp,
-
-              // Hierarchical context information (following memories.md structure)
-              contextHierarchy: [
-                platform, // Platform level
-                `topic_${reply.selectedTopic}_${platform}`, // Topic context with platform
-                contextId, // Specific context ID
-              ],
-
-              // Context relationships
-              relatedContexts: {
-                platformContext: platform,
-                topicContext: `topic_${reply.selectedTopic}_${platform}`,
-                phaseContext: "onboarding_generation",
-                conversationContext: `reply_to_${reply.originalPost}`,
-              },
-            },
-          },
-          metadata: {
-            // Core generation metadata
+            topic: reply.selectedTopic,
+            adjective: reply.selectedAdjective,
             thought: reply.thought,
-            selectedAdjective: reply.selectedAdjective,
-            selectedTopic: reply.selectedTopic,
-            replyingTo: reply.originalPost, // Assuming originalPost is the post being replied to
-            source: "onboarding_generation",
-            generationType: "reply",
-            actionType: "reply",
-            platform: "twitter",
-            phase: "onboarding",
-
-            // Content analysis metadata
-            contentLength: reply.reply.length,
-            wordCount: reply.reply.split(" ").length,
-            hasHashtags: reply.reply.includes("#"),
-            hasMentions: reply.reply.includes("@"),
-            hasLinks: reply.reply.includes("http"),
-            hasEmojis:
-              /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(
-                reply.reply,
-              ),
-            hasQuestions: reply.reply.includes("?"),
-            hasExclamations: reply.reply.includes("!"),
-
-            // Temporal metadata
-            timeOfDay: new Date().getHours(),
-            dayOfWeek: new Date().getDay(),
-            batchTimestamp,
-            replyIndex: index,
-            totalReplies: replies.length,
+            reasoning: reply.thought,
+            userContent: reply.reply,
           },
-
-          // RIGOROUS COMPLIANCE WITH MEMORIES.MD SPECIFICATION
-
-          // Platform and context fields (exactly as specified)
-          platformId: platform, // Set to agent's platform (twitter/linkedin)
-          parentId: undefined, // Could be set to parent tweet ID in real scenarios
-          userId: agentData.userId ? String(agentData.userId) : undefined, // Convert UUID to string, handle null
-
-          // Initial scoring (supported by MemoryCreateOptions)
-          importance: 1.4, // 0.1 to 5.0, affects retrieval priority - slightly lower than posts
-
-          // Enable embedding generation for semantic search
-          generateEmbedding: true,
+          tags: ["onboarding", "reply", platform],
         })
       })
 
@@ -384,10 +314,7 @@ Your response should ONLY contain the XML block.`
   /**
    * Save replies to postFeedbackDisplayTable for frontend display
    */
-  async saveRepliesToDisplayTable(
-    replies: GeneratedReply[],
-    agentId: string,
-  ): Promise<void> {
+  async saveRepliesToDisplayTable(replies: GeneratedReply[], agentId: string): Promise<void> {
     try {
       logger.info(
         `Saving ${replies.length} replies to postFeedbackDisplayTable for frontend display`,

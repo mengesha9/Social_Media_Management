@@ -322,7 +322,6 @@ app.post("/actions/approve/:id", async (req, res) => {
         await temporalService.processFeedback(memoryId, action.agentId, {
           type: "approval",
           userId: agentData.userId || "system",
-          characterId: agentData.characterId ?? undefined, // CRITICAL: Enable character evolution
         })
         logger.info(`Processed approval feedback for action ${id}, memory ${memoryId}`, {
           characterId: agentData.characterId,
@@ -396,12 +395,10 @@ app.post("/actions/reject/:id", async (req, res) => {
           // This ensures rejected actions are not treated as successful examples
           const memoryAdapter = temporalService.getMemoryAdapter()
           await memoryAdapter.updateMemory(memoryId, action.agentId, {
-            metadata: {
-              executed: false,
-              rejectedAt: new Date().toISOString(),
-              actionId: id,
-              status: "rejected",
-              rejectionReason: rejectionReason || "Action rejected without specific reason",
+            status: "rejected",
+            feedback: {
+              score: -1,
+              reason: rejectionReason || "Action rejected without specific reason",
             },
           })
 
@@ -409,7 +406,6 @@ app.post("/actions/reject/:id", async (req, res) => {
             type: rejectionReason ? "user_feedback" : "rejection",
             feedbackText: rejectionReason,
             userId: agentData.userId || "system",
-            characterId: agentData.characterId ?? undefined, // CRITICAL: Enable character evolution
           })
           logger.info(`Processed rejection feedback for action ${id}, memory ${memoryId}`, {
             characterId: agentData.characterId,

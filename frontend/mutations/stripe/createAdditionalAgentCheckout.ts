@@ -4,11 +4,22 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { notFound } from "next/navigation"
 import Stripe from "stripe"
 import { getPrivateEnv } from "@/utils/getPrivateEnv"
+import { headers } from "next/headers"
 
 const ADDITIONAL_AGENT_PRICE_ID = process.env.NEXT_PUBLIC_ADDITIONAL_AGENT_PRICE_ID
 
 export async function createAdditionalAgentCheckout() {
   try {
+    const headersList = await headers()
+    const APP_URL = headersList.get("X-App-Url")
+
+    if (!APP_URL) {
+      return {
+        data: null,
+        error: "APP_URL header is not set",
+      }
+    }
+
     if (!ADDITIONAL_AGENT_PRICE_ID) {
       return {
         data: null,
@@ -51,8 +62,8 @@ export async function createAdditionalAgentCheckout() {
           quantity: 1,
         },
       ],
-      success_url: `${process.env.NEXT_PUBLIC_URL}/dashboard/agents?session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${process.env.NEXT_PUBLIC_URL}/dashboard/agents`,
+      success_url: `${APP_URL}/dashboard/agents?session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${APP_URL}/dashboard/agents`,
       metadata: {
         userId: user.id,
         type: "additional_agent",
