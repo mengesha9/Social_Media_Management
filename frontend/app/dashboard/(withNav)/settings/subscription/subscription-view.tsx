@@ -282,14 +282,20 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
 
   if (user.plan === "free") {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Free Plan</CardTitle>
-          <CardDescription>
-            You&apos;re currently on the free plan with access to{" "}
-            {user.agentLimit} agent(s).
-          </CardDescription>
-        </CardHeader>
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-2xl font-semibold">Subscription settings</h2>
+          <p className="text-muted-foreground text-sm mt-1">Manage your subscription plan, billing details, and agent allocation</p>
+        </div>
+        
+        <Card>
+          <CardHeader>
+            <CardTitle>Free Plan</CardTitle>
+            <CardDescription>
+              You&apos;re currently on the free plan with access to{" "}
+              {user.agentLimit} agent(s).
+            </CardDescription>
+          </CardHeader>
         <CardContent className="space-y-4">
           <div className="text-muted-foreground text-sm">
             Upgrade to unlock additional features and agents.
@@ -419,6 +425,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
           </div>
         </CardContent>
       </Card>
+      </div>
     )
   }
 
