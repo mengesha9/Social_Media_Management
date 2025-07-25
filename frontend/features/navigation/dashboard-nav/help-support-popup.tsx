@@ -15,6 +15,7 @@ import {
 import { Input } from "@/components/ui/input"
 import DiscordIcon from "@/components/interface/brand-icons/discord-icon"
 import SlackIcon from "@/components/interface/brand-icons/slack-icon"
+import { createClient } from "@/lib/supabase/client"
 
 export default function HelpSupportPopup({ children }: { children: React.ReactNode }) {
   const [message, setMessage] = useState("")
@@ -53,6 +54,19 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
     setSlackResponse(null)
 
     try {
+      // Get current user ID from Supabase auth
+      const supabase = createClient()
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser()
+
+      if (authError || !user) {
+        console.error("Authentication error:", authError)
+        setSlackResponse("error")
+        return
+      }
+
       const response = await fetch("/api/slack-connect/invite", {
         method: "POST",
         headers: {
@@ -60,7 +74,7 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
         },
         body: JSON.stringify({
           email: slackEmail,
-          userId: "", // This will be filled by the API from the authenticated user
+          userId: user.id,
         }),
       })
 
@@ -233,8 +247,10 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
               </Button>
             </div>
           ) : (
-            <div className="border rounded-lg p-4 flex flex-col gap-2">
-              <Select value={supportType} onValueChange={setSupportType}>
+            <div className="border rounded-lg p-4 space-y-3">
+              <h4 className="text-lg leading-none font-semibold">Send a Message</h4>
+              <div className="flex flex-col gap-2">
+                <Select value={supportType} onValueChange={setSupportType}>
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Select type" />
                 </SelectTrigger>
@@ -259,7 +275,8 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
                 disabled={!message.trim() || !supportType}
               >
                 Send
-              </Button>
+                </Button>
+              </div>
             </div>
           )}
 
