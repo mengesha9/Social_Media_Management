@@ -93,12 +93,3 @@ export const createProYearlyCheckout = async (
 ) => {
   return createCheckout("PRO_YEARLY", redirectBase, rejectBase)
 }
-
-// Legacy function for backward compatibility
-export const createMonthlyCheckout = async (
-  redirectBase = "/onboarding/checkout/success",
-  rejectBase = "/dashboard/agents",
-) => {
-  // Default to PRO plan for legacy monthly subscriptions
-  return createCheckout("PRO", redirectBase, rejectBase)
-}

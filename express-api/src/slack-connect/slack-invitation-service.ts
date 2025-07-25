@@ -18,7 +18,7 @@ export class SlackInvitationService {
     { slackUserId: "U07U64A4F8E" }, // Alec
     { slackUserId: "U07TYMEBH71" }, // Matt
     { slackUserId: "U07KK1KCHAA" }, // Jack
-    { slackUserId: "U0852QWNMUM" }, // Matt
+    { slackUserId: "U0852QWNMUM" }, // Dominic
   ]
 
   constructor(config: SlackConnectConfig) {

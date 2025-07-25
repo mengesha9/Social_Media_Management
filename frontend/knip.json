@@ -1,0 +1,51 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "app/**/{page,layout,loading,not-found,error,global-error,route,default}.{js,jsx,ts,tsx}",
+    "app/**/sitemap.{js,ts}",
+    "middleware.{js,ts}",
+    "instrumentation.{js,ts}",
+    "next.config.{js,mjs,ts}",
+    "postcss.config.{js,mjs,ts}",
+    "sentry.*.config.{js,ts}",
+    "app/robots.txt",
+    "app/manifest.json"
+  ],
+  "project": [
+    "**/*.{js,jsx,ts,tsx,mjs}",
+    "!node_modules/**",
+    "!.next/**",
+    "!**/*.test.{js,jsx,ts,tsx}",
+    "!**/*.spec.{js,jsx,ts,tsx}"
+  ],
+  "ignore": [
+    "public/**",
+    "docs/**",
+    "node_modules/**",
+    ".next/**",
+    "pages/404.jsx",
+    "pages/_error.jsx",
+    "pages/api/env.ts"
+  ],
+  "ignoreDependencies": [
+    "@next/env",
+    "@sentry/cli", 
+    "drizzle-orm",
+    "next",
+    "tsc",
+    "sentry-cli",
+    "knip",
+    "eslint",
+    "eslint-config-next",
+    "eslint-plugin-drizzle", 
+    "eslint-plugin-tailwindcss",
+    "eslint-plugin-unicorn",
+    "prettier",
+    "prettier-plugin-tailwindcss",
+    "tailwindcss",
+    "tsx",
+    "typescript-eslint"
+  ],
+  "ignoreExportsUsedInFile": true,
+  "includeEntryExports": false
+}

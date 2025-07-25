@@ -17,6 +17,8 @@ import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { toast } from "@/utils/toast"
 import { actionsTable, InferSelectModel, TwitterPostData, TwitterReplyData, TwitterQuoteData } from "@squib/db"
+import { trackError } from "@/lib/posthog-events"
+import { trackContentInteraction } from "@/lib/posthog-product-events"
 import { format } from "date-fns"
 import { BotIcon, CalendarIcon, ZapIcon } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip"
@@ -49,6 +51,13 @@ export default function FeedItemFooter({
   const handleReject = async () => {
     const rejectionReason = rejectionRef.current?.value || undefined
     
+    // Track content rejection
+    trackContentInteraction(
+      'rejected',
+      actionData.type === 'post' ? 'post' : actionData.type === 'reply' ? 'reply' : 'quote',
+      action.agentId
+    )
+    
     // Optimistically update the UI immediately
     setActions((prev) => 
       prev.map((a) => 
@@ -78,6 +87,10 @@ export default function FeedItemFooter({
             : a
         )
       )
+      trackError('content_rejection_failed', 'Failed to reject content', {
+        agent_id: action.agentId,
+        action_id: action.id,
+      })
       toast({
         title: "Failed to reject action",
         description: "Check the agent's logs for more information",
@@ -149,6 +162,7 @@ export default function FeedItemFooter({
                   <ApproveDialog
                     isLoading={isLoading}
                     action={action}
+                    actionData={actionData}
                     setIsLoading={setIsLoading}
                     setIsOpen={setIsOpen}
                   />
@@ -208,11 +222,13 @@ const formatTime = (date: Date) => {
 const ApproveDialog = ({
   isLoading,
   action,
+  actionData,
   setIsLoading,
   setIsOpen,
 }: {
   isLoading: boolean
   action: InferSelectModel<typeof actionsTable>
+  actionData: TwitterPostData | TwitterReplyData | TwitterQuoteData
   setIsLoading: (isLoading: boolean) => void
   setIsOpen: (isOpen: boolean) => void
 }) => {
@@ -226,6 +242,13 @@ const ApproveDialog = ({
   })
 
   const handleApprove = async () => {
+    // Track content approval
+    trackContentInteraction(
+      'approved',
+      actionData.type === 'post' ? 'post' : actionData.type === 'reply' ? 'reply' : 'quote',
+      action.agentId
+    )
+    
     // Optimistically update the UI immediately
     // For "instant" mode, set to "approved"; for "auto" and "schedule", set to "scheduled"
     const newStatus = scheduleMode === "instant" ? "approved" : "scheduled"
@@ -285,6 +308,10 @@ const ApproveDialog = ({
             : a
         )
       )
+      trackError('content_approval_failed', 'Failed to approve content', {
+        agent_id: action.agentId,
+        action_id: action.id,
+      })
       toast({
         title: "Failed to approve action",
         description: "Check the agent's logs for more information",

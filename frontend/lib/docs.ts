@@ -6,13 +6,6 @@ import html from "remark-html"
 
 const docsDirectory = path.join(process.cwd(), "docs", "documentation")
 
-export interface DocMetadata {
-  title: string
-  description?: string
-  order?: number
-  category?: string
-}
-
 export interface Doc {
   slug: string
   title: string
@@ -95,19 +88,4 @@ export async function getAllDocs(): Promise<Doc[]> {
       if (b.order !== undefined) return 1
       return a.title.localeCompare(b.title)
     })
-}
-
-export function getDocNavigation(currentSlug?: string) {
-  const slugs = getAllDocSlugs()
-  return slugs.map((slug) => ({
-    slug,
-    href: `/docs/${slug}`,
-    title: slug
-      .replace(/-/g, " ")
-      .replace(
-        /\w\S*/g,
-        (txt) => txt.charAt(0).toUpperCase() + txt.substr(1).toLowerCase()
-      ),
-    active: currentSlug === slug,
-  }))
 }

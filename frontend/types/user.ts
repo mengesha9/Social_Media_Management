@@ -51,20 +51,3 @@ export type UserInfo<T extends UserInfoParams = {}> = BaseUserInfo &
 
 // Legacy type aliases for backward compatibility - but now onboarding is an array
 export type UserInfoWithOnboarding = UserInfo<{ withOnboarding: true }>
-export type UserInfoWithPostFeedbackDisplay = UserInfo<{
-  withPostFeedbackDisplay: true
-}>
-export type UserInfoWithPreferences = UserInfo<{ withPreferences: true }>
-
-// For functions that expect a single onboarding record (backward compatibility)
-export type UserInfoWithSingleOnboarding = BaseUserInfo & {
-  onboarding: InferSelectModel<typeof onboardingTable> | null
-}
-
-// Convenience types for common combinations
-export type UserInfoWithAll = UserInfo<{
-  withOnboarding: true
-  withCredentials: true
-  withPostFeedbackDisplay: true
-  withPreferences: true
-}>

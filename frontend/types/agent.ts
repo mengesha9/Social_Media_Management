@@ -46,21 +46,6 @@ export type ActionInfo = InferSelectModel<typeof actionsTable>
 
 export type AgentErrorInfo = InferSelectModel<typeof agentUserLogsTable>
 
-export type TopTweetsType = NonNullable<Awaited<ReturnType<typeof getAgentTopTweets>>["data"]>
-
-export type AgentMetricsType = NonNullable<Awaited<ReturnType<typeof getAgentMetrics>>["data"]>
-
-export type ActionType = "post" | "quote" | "reply" | "like" | "repost"
-export type ActionApprovalStates = "rejected" | "pending" | "scheduled" | "approved"
-
-export type FullAgentInfo = NonNullable<Awaited<ReturnType<typeof getAgentInfo>>["data"]>
-
-export type ActionMetadata = {
-  postContent?: string
-  replyContent?: string
-  tweet: Tweet
-}
-
 // dumped from eliza
 export type Tweet = {
   bookmarkCount?: number
@@ -131,69 +116,4 @@ export type Tweet = {
     end_datetime?: string
     voting_status?: string
   } | null
-}
-
-export type AgentFrequencyLimit = {
-  min: number
-  max: number
-}
-
-export type AgentAuthData = {
-  username: string
-  password: string
-  email: string
-}
-
-export type MessageExample = {
-  user: string
-  content: {
-    text: string
-  }
-}
-
-export type EvaluationMetadata =
-  | "Tone"
-  | "Writing Style"
-  | "Content Length"
-  | "Topic Focus"
-  | "Personality"
-  | "Engagement Style"
-
-export type EvaluationPost = {
-  content: string
-  tone: string
-  purpose: string
-  styleTechniques: string[]
-}
-
-export type EvaluationPostFeedback = {
-  post: EvaluationPost
-  metadata: EvaluationMetadata[]
-  feedback: string
-}
-
-export type CharacterEvaluation = {
-  acceptedPosts: EvaluationPost[]
-  rejectedPosts: EvaluationPost[]
-  improvements: EvaluationPostFeedback[]
-}
-
-export type EvaluationPostEdit = {
-  id: string
-  content: string
-  tone: string
-  purpose: string
-  styleTechniques: string[]
-}
-
-export type EvaluationPostEditFeedback = {
-  id: string
-  metadata: EvaluationMetadata[]
-  feedback: string
-}
-
-export type CharacterEvaluationEdit = {
-  acceptedPosts: EvaluationPostEdit[]
-  rejectedPosts: EvaluationPostEdit[]
-  improvements: EvaluationPostEditFeedback[]
 }

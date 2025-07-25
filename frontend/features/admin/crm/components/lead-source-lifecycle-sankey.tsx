@@ -306,6 +306,3 @@ export const UserFlowAnalysis = React.memo(function UserFlowAnalysis({
 }) 
 
 UserFlowAnalysis.displayName = 'UserFlowAnalysis'
-
-// Export with the old name for backward compatibility
-export const LeadSourceLifecycleSankey = UserFlowAnalysis 

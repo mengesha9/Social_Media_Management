@@ -36,6 +36,8 @@ import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { createClient } from "@/lib/supabase/client"
+import { trackFeatureUsed } from "@/lib/posthog-events"
+import { trackFeatureDiscovery } from "@/lib/posthog-product-events"
 
 interface EmailPreferencesFormData {
   retention: boolean

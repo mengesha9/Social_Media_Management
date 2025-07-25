@@ -46,28 +46,3 @@ export async function canCreateAgent() {
     error: null
   }
 }
-
-export async function getAgentLimitInfo() {
-  const { data: user, error } = await getUserInfo()
-  
-  if (error || !user) {
-    return {
-      currentCount: 0,
-      limit: 0,
-      plan: "free",
-      error: error || "User not found"
-    }
-  }
-  
-  const agents = await db.query.agentsTable.findMany({
-    where: eq(agentsTable.userId, user.id),
-    columns: { id: true }
-  })
-  
-  return {
-    currentCount: agents.length,
-    limit: user.agentLimit,
-    plan: user.plan,
-    error: null
-  }
-}

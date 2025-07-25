@@ -12,6 +12,7 @@ import { EvolutionCard } from "./components/evolution-card"
 import { RecentActionsCard } from "./components/recent-actions-card"
 import { CalendarViewCard } from "./components/calendar-view-card"
 import { ActiveAgentsCard } from "./components/active-agents-card"
+import { OnboardingStepsCard } from "./components/onboarding-steps-card"
 import { useState, useCallback, useMemo } from "react"
 
 interface OverviewDataViewInnerProps {
@@ -157,32 +158,65 @@ export const OverviewDataViewClient = ({
     <div className="space-y-4">
       <div className="bg-card flex flex-col rounded-lg border">
         <div className="flex flex-col gap-3 p-3 md:p-4">
-          {/* Header Section - Active Agents and Build Button + Stats */}
-          <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-0">
-            <ActiveAgentsCard runningAgentsCount={runningAgentsCount} />
+          {!currentAgent || currentAgent.isDraft || !currentAgent.credentials ? (
+            <>
+              {!currentAgent ? (
+                // No agents - show full onboarding component
+                <OnboardingStepsCard 
+                  agent={currentAgent} 
+                  onStartAgent={undefined}
+                  emailVerified={user.emailVerified}
+                  compact={false}
+                  agentStatus={currentAgentStatus}
+                />
+              ) : (
+                // Has agent but not deployed - show compact version with build button
+                <div className="flex items-center gap-4 w-full">
+                  <div className="flex-1">
+                    <OnboardingStepsCard 
+                      agent={currentAgent} 
+                      onStartAgent={() => handleStartAgent(currentAgent.id)}
+                      emailVerified={user.emailVerified}
+                      compact={true}
+                      agentStatus={currentAgentStatus}
+                    />
+                  </div>
+                  <div className="shrink-0">
+                    {children && children}
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              {/* Header Section - Active Agents and Build Button + Stats */}
+              <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between md:gap-0">
+                <ActiveAgentsCard runningAgentsCount={runningAgentsCount} />
 
-            <div className="flex flex-col gap-3">
-              {children && children}
+                <div className="flex flex-col gap-3">
+                  {children && children}
 
-              {/* Stats Section - Desktop */}
-              <div className="hidden items-center gap-6 md:flex">
+                  {/* Stats Section - Desktop */}
+                  <div className="hidden items-center gap-6 md:flex">
+                    <StatDisplay icon={UsersIcon} label="Twins" value={totalAgents} />
+
+                    <StatDisplay icon={CheckCircleIcon} label="Approved" value={approvedActions} />
+
+                    <StatDisplay icon={ZapIcon} label="Actions" value={totalActions} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Stats Section - Mobile */}
+              <div className="flex items-center justify-around gap-2 border-b pb-2 md:hidden">
                 <StatDisplay icon={UsersIcon} label="Twins" value={totalAgents} />
 
                 <StatDisplay icon={CheckCircleIcon} label="Approved" value={approvedActions} />
 
                 <StatDisplay icon={ZapIcon} label="Actions" value={totalActions} />
               </div>
-            </div>
-          </div>
-
-          {/* Stats Section - Mobile */}
-          <div className="flex items-center justify-around gap-2 border-b pb-2 md:hidden">
-            <StatDisplay icon={UsersIcon} label="Twins" value={totalAgents} />
-
-            <StatDisplay icon={CheckCircleIcon} label="Approved" value={approvedActions} />
-
-            <StatDisplay icon={ZapIcon} label="Actions" value={totalActions} />
-          </div>
+            </>
+          )}
 
           {/* Grid Layout Section */}
           {currentAgent ? (
@@ -233,10 +267,7 @@ export const OverviewDataViewClient = ({
               </div>
             </div>
           ) : (
-            <div className="py-8 text-center">
-              <p className="text-muted-foreground">
-                No agents found. Create your first agent to get started.
-              </p>
+            <div className="text-center text-muted-foreground">
             </div>
           )}
         </div>

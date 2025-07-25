@@ -1,8 +1,6 @@
 import z from "zod"
 
-export const MAX_TOTAL_FILE_SIZE = 500 * 1024 * 1024 // 500MB total for all files
 export const MAX_SINGLE_FILE_SIZE = 5 * 1024 * 1024 // 5MB per file
-export const MAX_FILES_COUNT = 4
 
 export const ACCEPTED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"]
 
@@ -54,53 +52,6 @@ export const uploadedFileSchema = z.object({
   size: z.number(),
   signedUrl: z.string().optional(),
 })
-
-export const contextAndImageSchema = z
-  .object({
-    context: z.string().optional(),
-    imageFiles: z.array(imageFileSchema).optional(),
-    filesToPost: z.array(uploadedFileSchema).optional(),
-  })
-  .refine(
-    (data) => {
-      return data.context?.length && data.context.length > 0
-    },
-    {
-      message: `Context must be provided`,
-      path: ["context"],
-    },
-  )
-  .refine(
-    (data) => {
-      const hasFilesToPost = data.filesToPost?.length && data.filesToPost.length > 0
-      return hasFilesToPost
-    },
-    {
-      message: `At least one file must be selected`,
-      path: ["filesToPost"],
-    },
-  )
-  .refine(
-    (data) => {
-      if (!data.filesToPost || data.filesToPost.length === 0) return true
-      return data.filesToPost.length <= MAX_FILES_COUNT
-    },
-    {
-      message: `Maximum ${MAX_FILES_COUNT} files allowed`,
-      path: ["filesToPost"],
-    },
-  )
-  .refine(
-    (data) => {
-      if (!data.filesToPost || data.filesToPost.length === 0) return true
-      const totalSize = data.filesToPost.reduce((total, file) => total + file.size, 0)
-      return totalSize <= MAX_TOTAL_FILE_SIZE
-    },
-    {
-      message: `Total file size must be less than ${MAX_TOTAL_FILE_SIZE / 1024}kb`,
-      path: ["filesToPost"],
-    },
-  )
 
 // max 2 images, each image must be less than 5mb
 // max 1000 characters

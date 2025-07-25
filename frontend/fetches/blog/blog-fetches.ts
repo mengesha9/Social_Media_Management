@@ -51,38 +51,6 @@ export async function getBlogPostForEdit(id: string) {
   }
 }
 
-// Get published blog posts by category (public)
-export async function getBlogPostsByCategory(
-  category: string,
-  limit: number = 20
-) {
-  try {
-    const posts = await db.query.blogTable.findMany({
-      where: and(
-        eq(blogTable.isPublished, true),
-        eq(blogTable.category, category)
-      ),
-      orderBy: desc(blogTable.publishedAt),
-      limit,
-      columns: {
-        id: true,
-        title: true,
-        slug: true,
-        excerpt: true,
-        featuredImage: true,
-        featuredImageAlt: true,
-        publishedAt: true,
-        category: true,
-        tags: true,
-      },
-    })
-
-    return { data: posts, error: null }
-  } catch (error) {
-    console.error("Error fetching blog posts by category:", error)
-    return { data: null, error: "Failed to fetch blog posts by category" }
-  }
-}
 
 // Get a single published blog post by slug (public)
 export async function getBlogPost(slug: string) {

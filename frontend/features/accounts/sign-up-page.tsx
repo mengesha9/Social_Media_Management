@@ -22,6 +22,7 @@ import { useForm } from "react-hook-form"
 import { z } from "zod"
 import { signUpSchema } from "../../schemas/accounts/sign-up-schema"
 import getLocationDataFromIP from "@/mutations/user/getLocationDataFromIP"
+import { trackSignUp, trackError } from "@/lib/posthog-events"
 
 const PASSWORD_REQUIREMENTS = {
   minLength: 8,
@@ -123,17 +124,30 @@ export default function SignUpPage() {
     try {
       setError(null)
 
-      const { error: registrationError } = await register(values)
+      const locationData = await getUsersLocationData()
+
+      const { error: registrationError } = await register(values, locationData)
 
       if (registrationError) {
         setError(registrationError)
+        trackError('sign_up_failed', registrationError, {
+          email: values.email,
+          full_name: values.fullName,
+        })
         return
       }
+
+      // Track successful sign up
+      trackSignUp('email')
 
       router.push("/dashboard/overview")
     } catch (error) {
       console.error(error)
       setError("An unexpected error occurred")
+      trackError('sign_up_failed', 'Unexpected error occurred', {
+        email: values.email,
+        full_name: values.fullName,
+      })
     }
   }
 
@@ -202,11 +216,17 @@ export default function SignUpPage() {
                         <div className="flex flex-col">
                           <label className="text-muted-foreground text-sm font-normal">
                             I agree to the{" "}
-                            <a href="/terms" className="underline underline-offset-2 hover:text-foreground">
+                            <a
+                              href="/terms"
+                              className="hover:text-foreground underline underline-offset-2"
+                            >
                               Terms of Service
                             </a>{" "}
                             and{" "}
-                            <a href="/privacy" className="underline underline-offset-2 hover:text-foreground">
+                            <a
+                              href="/privacy"
+                              className="hover:text-foreground underline underline-offset-2"
+                            >
                               Privacy Policy
                             </a>
                             .

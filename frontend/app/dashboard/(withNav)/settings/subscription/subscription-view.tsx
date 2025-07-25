@@ -39,6 +39,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { VisaIcon, MastercardIcon, AmexIcon, DiscoverIcon, GenericCardIcon } from "./payment-icons"
 import { cn } from "@/utils/ui/utils"
 import { Skeleton } from "@/components/ui/skeleton"
+import { trackSubscriptionCancelled, trackSubscriptionUpgraded } from "@/lib/posthog-events"
 
 interface SubscriptionViewProps {
   user: UserInfo
@@ -139,6 +140,9 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
       setIsCancellingSubscription(false)
       return
     }
+
+    // Track subscription cancellation
+    trackSubscriptionCancelled(user.plan, "user_cancelled")
 
     toast({
       title: "Subscription Cancelled",
@@ -473,6 +477,9 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
         variant: "destructive",
       })
     } else if (data) {
+      // Track subscription upgrade/downgrade
+      trackSubscriptionUpgraded(user.plan, pendingPlanChange.toLowerCase())
+      
       // Format the upcoming invoice amount
       const formattedAmount = formatAmount(data.upcomingInvoice.amountDue, data.upcomingInvoice.currency)
       

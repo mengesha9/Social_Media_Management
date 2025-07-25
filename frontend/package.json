@@ -18,7 +18,10 @@
     "type-check:ci": "NODE_OPTIONS='--max_old_space_size=8192' tsc --noEmit --incremental false --skipLibCheck",
     "clean": "rm -rf .next",
     "sentry:sourcemaps": "SENTRY_LOG_LEVEL=error sentry-cli sourcemaps inject .next > /dev/null 2>&1 && SENTRY_LOG_LEVEL=error sentry-cli sourcemaps upload --org squiblabs --project javascript-nextjs .next > /dev/null 2>&1",
-    "knip": "knip"
+    "knip": "knip",
+    "knip:files": "knip --files",
+    "knip:deps": "knip --dependencies",
+    "knip:exports": "knip --exports"
   },
   "dependencies": {
     "@calcom/embed-react": "^1.5.3",

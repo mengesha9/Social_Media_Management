@@ -3,6 +3,7 @@
 import { CheckCircle2Icon, Loader2Icon, XCircleIcon } from "lucide-react"
 import { useRouter } from "next/navigation"
 import React, { useEffect, useRef, useState } from "react"
+import { trackSubscriptionStarted } from "@/lib/posthog-events"
 
 export default function PaymentSuccessClient() {
   const router = useRouter()
@@ -21,6 +22,8 @@ export default function PaymentSuccessClient() {
 
         if (fetchResponse.status === 201) {
           setStatus("success")
+          // Track successful subscription start
+          trackSubscriptionStarted("monthly", "price_monthly") // Adjust price ID as needed
           setTimeout(() => {
             router.push("/dashboard/overview")
           }, 2000)
