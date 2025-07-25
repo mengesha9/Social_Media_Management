@@ -1,15 +1,14 @@
 import z from "zod"
-import { PendingCharacterChange } from "./types"
 import callLLM from "@squib/llm"
 import { ANTHROPIC_KEY, generateMBTI } from ".."
 import logger from "@squib/logger"
-import { agentsTable, charactersTable, db, eq } from "@squib/db"
+import { agentsTable, charactersTable, db, eq, InferSelectModel } from "@squib/db"
 import { immediateFeedbackAnalysisSchema } from "./TemporalLearningService"
 
 export async function generateChangeSummaries(
   oldCharacter: any,
   newCharacter: any,
-  appliedChanges: PendingCharacterChange[] | z.infer<typeof immediateFeedbackAnalysisSchema>,
+  appliedChanges: z.infer<typeof immediateFeedbackAnalysisSchema>,
 ): Promise<string[]> {
   const changeSummariesSchema = z.object({
     summaries: z.array(z.string().max(200)).min(1).max(10),
@@ -25,17 +24,17 @@ export async function generateChangeSummaries(
         )
         .join("\n")
     } else {
-      const changes = appliedChanges as PendingCharacterChange[]
+      const changes = appliedChanges as z.infer<typeof immediateFeedbackAnalysisSchema>
       changesDescription = changes
         .map((change) => {
-          const oldValue = Array.isArray(change.currentValue)
-            ? change.currentValue.join(", ")
-            : JSON.stringify(change.currentValue)
-          const newValue = Array.isArray(change.suggestedValue)
-            ? change.suggestedValue.join(", ")
-            : JSON.stringify(change.suggestedValue)
+          const oldValue = Array.isArray(change.remove)
+            ? change.remove.join(", ")
+            : JSON.stringify(change.remove)
+          const newValue = Array.isArray(change.add)
+            ? change.add.join(", ")
+            : JSON.stringify(change.add)
 
-          return `${change.property}: ${change.changeType} - from "${oldValue}" to "${newValue}"`
+          return `${change.targetProperty}: ${change.confidence} - from "${oldValue}" to "${newValue}"`
         })
         .join("\n")
     }
@@ -99,6 +98,7 @@ Return only the summaries as an array of strings.
  */
 export async function applyImmediateCharacterUpdates(
   agentId: string,
+  character: InferSelectModel<typeof charactersTable>,
   instructions: z.infer<typeof immediateFeedbackAnalysisSchema>,
 ): Promise<{
   success: boolean
@@ -106,16 +106,6 @@ export async function applyImmediateCharacterUpdates(
   error?: string
 }> {
   try {
-    // Get current character from agent
-    const agent = await db.query.agentsTable.findFirst({
-      where: eq(agentsTable.id, agentId),
-      with: {
-        character: true,
-      },
-    })
-
-    const character = agent?.character
-
     if (!character) {
       return {
         success: false,
@@ -207,11 +197,7 @@ export async function applyImmediateCharacterUpdates(
       }
     }
 
-    const changeSummary = await generateChangeSummaries(
-      agent.character,
-      updatedCharacter,
-      instructions,
-    )
+    const changeSummary = await generateChangeSummaries(character, updatedCharacter, instructions)
 
     // Create new character record with updates
     const splitName = character.name.split(" v.")

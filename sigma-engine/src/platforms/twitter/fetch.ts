@@ -357,89 +357,24 @@ export class TwitterFetchClient {
     if (!this.memoryAdapter || !tweet.id) return
 
     try {
+      // Create a simple memory just to track that we've seen this tweet
+      // Include important metadata in the content for the interaction client
+      const enrichedContent = `@${tweet.username}: ${tweet.text || ""}\n[${tweet.likes || 0} likes, ${tweet.retweets || 0} retweets, ${tweet.replies || 0} replies]`
+      
       await this.memoryAdapter.createMemory({
         agentId: this.agentData.id,
-        type: "message",
-        content: {
-          text: tweet.text || "",
-        },
+        action: "fetch",
+        content: enrichedContent,
+        platform: "twitter",
+        platformId: tweet.id,
+        targetUserId: tweet.userId,
+        status: "executed",
         context: {
-          platform: "twitter",
-          id: `twitter_post_chain_timeline_${timelineType}`,
-          type: "post_chain",
-          metadata: {
-            // Hierarchical context information (following memories.md structure)
-            contextHierarchy: [
-              "twitter", // Platform level
-              "post_chain_twitter", // Context type with platform
-              `twitter_post_chain_timeline_${timelineType}`, // Specific context ID
-            ],
-            // Context relationships
-            relatedContexts: {
-              platformContext: "twitter",
-              timelineContext: `timeline_${timelineType}`,
-              postChainContext: `post_chain_${timelineType}_twitter`,
-            },
-            timelineType: timelineType,
-            tweetId: tweet.id,
-            authorId: tweet.userId,
-            authorUsername: tweet.username,
-          },
+          userContent: tweet.text || "",
+          topic: timelineType,
+          characterName: tweet.username,
         },
-        platformId: "twitter", // Set to agent's platform
-        userId: tweet.userId,
-        importance: this.calculateTweetImportance(tweet),
-        metadata: {
-          // Basic metadata
-          tweetId: tweet.id,
-          authorId: tweet.userId,
-          authorUsername: tweet.username,
-          // Standard metadata fields following memories.md
-          platform: "twitter",
-          memorySystemVersion: "1.0.0",
-          schemaCompliance: "memories.md-v1",
-          createdBy: "TwitterFetchClient",
-          
-          // Temporal metadata
-          creationTimestamp: Date.now(),
-          creationDate: new Date().toISOString(),
-          timeOfDay: new Date().getHours(),
-          dayOfWeek: new Date().getDay(),
-          
-          // Tweet metadata
-          tweet: tweet,
-          processed: false, // Flag to track if interaction client has processed this
-          timelineType: timelineType,
-          engagement: {
-            likes: tweet.likes || 0,
-            retweets: tweet.retweets || 0,
-            replies: tweet.replies || 0,
-            views: tweet.views || 0,
-          },
-          fetchedAt: new Date().toISOString(),
-          
-          // Context features for clustering (following memories.md specification)
-          contextFeatures: {
-            platform: "twitter",
-            actionType: "message",
-            contentType: "timeline_message",
-            timelineType: timelineType,
-            contentLength: (tweet.text || "").length,
-            wordCount: (tweet.text || "").split(" ").length,
-            hasHashtags: (tweet.text || "").includes("#"),
-            hasMentions: (tweet.text || "").includes("@"),
-            hasLinks: (tweet.text || "").includes("http"),
-            hasEmojis: /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(tweet.text || ""),
-            hasQuestions: (tweet.text || "").includes("?"),
-            hasExclamations: (tweet.text || "").includes("!"),
-            timeOfDay: new Date().getHours(),
-            dayOfWeek: new Date().getDay(),
-            isTimelineMessage: true,
-            engagementScore: (tweet.likes || 0) + (tweet.retweets || 0) + (tweet.replies || 0),
-            sentenceCount: (tweet.text || "").split(/[.!?]+/).filter(s => s.trim().length > 0).length,
-            readabilityScore: (tweet.text || "").split(" ").length / Math.max(1, (tweet.text || "").split(/[.!?]+/).filter(s => s.trim().length > 0).length),
-          },
-        },
+        tags: ["timeline", timelineType, "fetched", `@${tweet.username}`],
       })
 
       logger.debug(`Stored tweet ${tweet.id} from ${timelineType} timeline in memory`)
@@ -448,42 +383,38 @@ export class TwitterFetchClient {
     }
   }
 
-  private calculateTweetImportance(tweet: Tweet): number {
-    let importance = 1.0
-
-    // Boost based on engagement
-    const totalEngagement = (tweet.likes || 0) + (tweet.retweets || 0) + (tweet.replies || 0)
-    if (totalEngagement > 100) importance += 0.25
-    if (totalEngagement > 1000) importance += 0.25
-    if (totalEngagement > 10000) importance += 0.25
-
-    // Boost mentions and replies to the agent
-    if (tweet.mentions.some((m) => m.username === this.credentials.username)) {
-      importance += 1.25
-    }
-
-    // Boost recent tweets
-    const ageInHours = tweet.timestamp ? (Date.now() - tweet.timestamp) / (1000 * 60 * 60) : 0
-    if (ageInHours < 1) importance += 0.3
-    else if (ageInHours < 6) importance += 0.2
-    else if (ageInHours < 24) importance += 0.1
-
-    return Math.max(0.1, Math.min(5.0, importance))
-  }
-
   private async loadSeenTweetIds(): Promise<void> {
     if (!this.memoryAdapter) return
 
     try {
+      // First try to load from cache for quick startup
       const cacheKey = `seen_tweet_ids_${this.agentData.id}`
       const cachedIds = await this.runtime.getCache<string[]>(cacheKey)
 
       if (cachedIds && Array.isArray(cachedIds)) {
         this.seenTweetIds = new Set(cachedIds)
         logger.debug(`Loaded ${this.seenTweetIds.size} seen tweet IDs from cache`)
+      } else {
+        // If no cache, load recent tweet IDs from memories
+        const recentFetchMemories = await this.memoryAdapter.searchMemories({
+          agentId: this.agentData.id,
+          action: "fetch",
+          platform: "twitter",
+          status: "executed",
+          createdAfter: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // Last 7 days
+          limit: 10000,
+        })
+
+        for (const memory of recentFetchMemories.memories) {
+          if (memory.platformId) {
+            this.seenTweetIds.add(memory.platformId)
+          }
+        }
+
+        logger.debug(`Loaded ${this.seenTweetIds.size} seen tweet IDs from memories`)
       }
     } catch (error) {
-      logger.warn("Failed to load seen tweet IDs from cache:", error)
+      logger.warn("Failed to load seen tweet IDs:", error)
     }
   }
 

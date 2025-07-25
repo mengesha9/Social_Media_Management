@@ -288,39 +288,17 @@ Respond with your thought process and the final post.`
     try {
       const memoryId = await this.memoryAdapter.createMemory({
         agentId,
-        type: "interaction",
-        content: {
-          text: `Generated ${platform} post during creation: "${post}"`,
-        },
+        action: "post",
+        content: `Generated ${platform} post during creation: "${post}"`,
         context: {
-          platform,
-          id: `${platform}_creation_post_${Date.now()}`,
-          type: "creation_post",
-          metadata: {
-            contextHierarchy: [
-              platform,
-              "creation_post",
-              `${platform}_creation_post_${Date.now()}`,
-            ],
-            actionType: "post",
-            postLength: post.length,
-            creationType: "user_feedback_flow",
-          },
+          topic: topic,
+          adjective: adjective,
+          thought: thought,
+          reasoning: thought,
+          userContent: post,
         },
-        platformId: platform,
-        userId,
-        importance: 1.0,
-        metadata: {
-          postContent: post,
-          thought,
-          selectedTopic: topic,
-          selectedAdjective: adjective,
-          platform,
-          characterId,
-          creationType: "user_feedback_flow",
-          status: "pending_feedback",
-          createdAt: new Date().toISOString(),
-        },
+        platform: platform,
+        tags: ["creation", "post", platform],
       })
 
       return memoryId

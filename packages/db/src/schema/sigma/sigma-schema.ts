@@ -131,36 +131,23 @@ export type AgentSettings = TwitterAgentSettings | LinkedinAgentSettings
 
 export type AgentCredentials = TwitterCredentials | LinkedInCredentials
 
-// Memory system types
-export type MemoryContent = {
-  text: string
-}
+// Memory system types - Simplified for efficiency
+export type MemoryAction =
+  | "post"
+  | "reply"
+  | "like"
+  | "repost"
+  | "quote"
+  | "interaction"
+  | "knowledge"
+  | "fetch"
+
+export type MemoryStatus = "pending" | "approved" | "rejected" | "executed"
 
 export type MemoryFeedback = {
-  score?: number // -1 to 1, negative for poor feedback, positive for good
-  type?: "helpful" | "irrelevant" | "outdated" | "inaccurate" | "excellent"
+  score: number // -1 to 1, negative for poor feedback, positive for good
   reason?: string
-  userId?: string
-  timestamp?: Date
 }
-
-export type MemoryContext = {
-  id: string
-  platform: "twitter" | "linkedin" | "system"
-  type:
-    | "thread"
-    | "conversation"
-    | "user_interaction"
-    | "post_chain"
-    | "topic"
-    | "event"
-    | "creation_post"
-    | "character_evolution"
-    | "character_validation"
-  metadata?: Record<string, any>
-}
-
-export type MemoryType = "message" | "post" | "interaction" | "knowledge" | "system"
 
 export const agentsTable = agentSchema.table("agents", {
   id: uuid("id").primaryKey().defaultRandom().notNull(),
@@ -246,35 +233,36 @@ export const memoriesTable = agentSchema.table(
         onDelete: "cascade",
       })
       .notNull(),
-    type: memoryTypeEnum("type").notNull(),
-    content: jsonb("content").notNull(), // { text: string, metadata?: any }
-    embedding: vector("embedding", { dimensions: 1024 }), // intfloat/multilingual-e5-large-instruct dimensions
-    similarity: real("similarity"), // For search results
-    platformId: text("platform_id"), // ID from the platform (tweet ID, post ID, etc.)
-    parentId: uuid("parent_id"), // For threaded conversations - self-reference
 
-    // Context scoping fields
-    contextId: text("context_id"), // Thread ID, conversation ID, etc.
-    contextType: text("context_type"), // "thread", "conversation", "user_interaction", "post_chain"
-    userId: text("user_id"), // Reference to the user this memory is about
+    // Core fields
+    action: text("action").notNull(), // "post", "reply", "like", etc.
+    content: text("content").notNull(), // The actual content
+    platform: text("platform").notNull(), // "twitter", "linkedin", etc.
 
-    // Temporal and feedback fields
-    importance: real("importance").default(1.0), // Base importance score
-    feedback: jsonb("feedback"), // User feedback data { score?: number, type?: string, reason?: string }
-    accessCount: real("access_count").default(0), // How often this memory has been accessed
-    lastAccessed: timestamp("last_accessed"),
+    // Semantic search
+    embedding: vector("embedding", { dimensions: 1024 }), // Rich embedding with ALL context
 
-    // Metadata for rich context
-    metadata: jsonb("metadata"), // Platform-specific metadata, tags, etc.
+    // Essential metadata
+    status: text("status").notNull().default("pending"), // "pending", "approved", "rejected", "executed"
+    feedback: jsonb("feedback").$type<MemoryFeedback>(), // Simple feedback object
 
+    // References
+    platformId: text("platform_id"), // Original tweet/post ID if applicable
+    targetUserId: text("target_user_id"), // User this action is about/to
+
+    // Simple search helpers
+    tags: jsonb("tags").$type<string[]>(), // ["exciting", "cars", "approved"] for filtering
+
+    // Timestamps
     createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+    executedAt: timestamp("executed_at"),
   },
   (table) => [
     index("memories_agent_id_idx").on(table.agentId),
-    index("memories_context_idx").on(table.contextId, table.contextType),
+    index("memories_action_idx").on(table.action),
+    index("memories_platform_idx").on(table.platform),
+    index("memories_status_idx").on(table.status),
     index("memories_created_at_idx").on(table.createdAt),
-    index("memories_importance_idx").on(table.importance),
   ],
 )
 
@@ -282,14 +270,6 @@ export const memoriesRelations = relations(memoriesTable, ({ one }) => ({
   agent: one(agentsTable, {
     fields: [memoriesTable.agentId],
     references: [agentsTable.id],
-  }),
-  user: one(usersTable, {
-    fields: [memoriesTable.userId],
-    references: [usersTable.id],
-  }),
-  parent: one(memoriesTable, {
-    fields: [memoriesTable.parentId],
-    references: [memoriesTable.id],
   }),
 }))
 

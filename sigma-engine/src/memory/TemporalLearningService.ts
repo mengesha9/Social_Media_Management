@@ -1,8 +1,4 @@
 import { MemoryAdapter } from "./MemoryAdapter"
-import { TemporalDecayEngine, FeedbackLearningEngine } from "./temporal"
-import { MemoryClusteringService } from "./clustering"
-import { CharacterEvolutionService } from "./character-evolution"
-import { ContextWeightingService } from "./context-weighting"
 import { ContextAwareMemoryService } from "./ContextAwareMemoryService"
 import { CONFIG } from "../config"
 import logger from "@squib/logger"
@@ -12,7 +8,7 @@ import { z } from "zod"
 import { ANTHROPIC_KEY } from "../index"
 import { applyImmediateCharacterUpdates } from "./utils"
 import { AgentManager } from "../core/AgentManager"
-import { charactersTable, InferSelectModel } from "@squib/db"
+import { agentsTable, charactersTable, db, eq, InferSelectModel } from "@squib/db"
 
 const shouldApplyImmediateInstructionsSchema = z.object({
   shouldApply: z.boolean(),
@@ -53,12 +49,7 @@ const feedbackAnalysisSchema = z.object({
 
 export class TemporalLearningService {
   private memoryAdapter: MemoryAdapter
-  private temporalEngine: TemporalDecayEngine
-  private feedbackEngine: FeedbackLearningEngine
   private agentManager: AgentManager
-  private clusteringService: MemoryClusteringService
-  private evolutionService: CharacterEvolutionService
-  private contextWeightingService: ContextWeightingService
   private contextAwareMemoryService: ContextAwareMemoryService
   private maintenanceInterval: NodeJS.Timeout | null = null
   private isRunning: boolean = false
@@ -66,25 +57,6 @@ export class TemporalLearningService {
   constructor(agentManager: AgentManager) {
     this.memoryAdapter = new MemoryAdapter()
     this.agentManager = agentManager
-
-    // Initialize temporal engine with config-based decay settings
-    this.temporalEngine = new TemporalDecayEngine({
-      halfLife: CONFIG.memory.decay.interaction, // Default to interaction decay
-      minImportance: CONFIG.memory.minImportance,
-      accessBoost: CONFIG.memory.accessBoost.baseBoost,
-      maxAccessBoost: CONFIG.memory.accessBoost.maxBoost,
-      feedbackMultiplier: CONFIG.memory.feedbackMultiplier.base,
-    })
-
-    this.feedbackEngine = new FeedbackLearningEngine()
-
-    // Initialize new services
-    this.clusteringService = new MemoryClusteringService(this.memoryAdapter)
-    this.evolutionService = new CharacterEvolutionService(
-      this.memoryAdapter,
-      this.clusteringService,
-    )
-    this.contextWeightingService = new ContextWeightingService(this.memoryAdapter)
     this.contextAwareMemoryService = new ContextAwareMemoryService(this)
   }
 
@@ -196,27 +168,12 @@ export class TemporalLearningService {
         return { processed, cleaned, adjusted }
       }
 
-      // Apply temporal decay adjustments
-      const adjustmentSuggestions = this.temporalEngine.suggestImportanceAdjustments(
-        recentMemories.memories,
-      )
-
-      for (const suggestion of adjustmentSuggestions) {
-        try {
-          await this.memoryAdapter.updateMemory(suggestion.memoryId, agentId, {
-            importance: suggestion.suggestedImportance,
-          })
-          adjusted++
-        } catch (error) {
-          logger.warn(`Failed to update memory ${suggestion.memoryId}:`, error)
-        }
-      }
-
-      // Clean up low-importance memories if enabled
+      // Insetead, we delete memories that are more than 3 months old
       if (CONFIG.memory.cleanup.enabled) {
-        const cleanupCandidates = this.temporalEngine.getCleanupCandidates(
-          recentMemories.memories,
-          CONFIG.memory.cleanup.deleteThreshold,
+        const cleanupCandidates = recentMemories.memories.filter(
+          (memory) =>
+            memory.createdAt &&
+            new Date(memory.createdAt).getTime() < Date.now() - 3 * 30 * 24 * 60 * 60 * 1000,
         )
 
         for (const memory of cleanupCandidates.slice(0, CONFIG.memory.cleanup.batchSize)) {
@@ -240,35 +197,6 @@ export class TemporalLearningService {
   }
 
   /**
-   * Apply type-specific decay rates to a memory
-   */
-  applyTypeSpecificDecay(memory: Memory): number {
-    const baseImportance = memory.importance
-
-    // Get decay rate based on memory type
-    let halfLife = CONFIG.memory.decay[memory.type] || CONFIG.memory.decay.interaction
-
-    // For interaction memories, check if they have action-specific metadata
-    if (memory.type === "interaction" && memory.metadata?.actionType) {
-      const actionType = memory.metadata.actionType
-      halfLife =
-        CONFIG.memory.actionDecay[actionType as keyof typeof CONFIG.memory.actionDecay] || halfLife
-    }
-
-    // Create a temporary temporal engine with this specific half-life
-    const typeSpecificEngine = new TemporalDecayEngine({
-      halfLife,
-      minImportance: CONFIG.memory.minImportance,
-      accessBoost: CONFIG.memory.accessBoost.baseBoost,
-      maxAccessBoost: CONFIG.memory.accessBoost.maxBoost,
-      feedbackMultiplier: CONFIG.memory.feedbackMultiplier.base,
-    })
-
-    const temporalScore = typeSpecificEngine.calculateTemporalScore(memory)
-    return temporalScore.finalScore
-  }
-
-  /**
    * Process user feedback and update memory accordingly
    */
   async processFeedback(
@@ -279,7 +207,6 @@ export class TemporalLearningService {
       score?: number // -1 to 1
       feedbackText?: string
       userId?: string
-      characterId?: string // Added for character evolution
     },
   ): Promise<void> {
     try {
@@ -289,24 +216,46 @@ export class TemporalLearningService {
         return
       }
 
+      const agent = await db.query.agentsTable.findFirst({
+        where: eq(agentsTable.id, agentId),
+        with: {
+          character: true,
+        },
+      })
+      if (!agent) {
+        logger.warn(`Agent ${agentId} not found for feedback processing`)
+        return
+      }
+      if (!agent.character) {
+        logger.warn(`Agent ${agentId} has no character for feedback processing`)
+        return
+      }
+
       let immediateChangesApplied = false
-      if (feedback.type === "user_feedback" && feedback.feedbackText) {
+      if (feedback.feedbackText) {
         logger.debug("Analyzing rejection feedback for immediate instructions")
 
         const shouldAnalyze = await this.checkIfShouldApplyImmediateInstructions(
           feedback.feedbackText,
           memory,
+          agent.character,
         )
-        logger.debug("Will do immediate instruction: ", shouldAnalyze.shouldApply)
+        logger.debug(
+          "Will do immediate instruction: ",
+          shouldAnalyze.shouldApply,
+          shouldAnalyze.shouldApply ? "" : ` Reasoning: ${shouldAnalyze.reasoning}`,
+        )
 
         if (shouldAnalyze.shouldApply) {
           const immediateAnalysis = await this.analyzeForImmediateInstructions(
             feedback.feedbackText,
+            agent.character,
             memory,
           )
 
           const updateResult = await applyImmediateCharacterUpdates(
             agentId,
+            agent.character,
             immediateAnalysis.instructions,
           )
 
@@ -314,15 +263,6 @@ export class TemporalLearningService {
             immediateChangesApplied = true
             logger.info(`Applied ${updateResult.appliedChanges.length} immediate changes:`, {
               changes: updateResult.appliedChanges,
-            })
-
-            // Update memory with immediate changes applied
-            await this.memoryAdapter.updateMemory(memoryId, agentId, {
-              metadata: {
-                ...memory.metadata,
-                immediateChangesApplied: true,
-                immediateChanges: updateResult.appliedChanges,
-              },
             })
 
             // Early return - don't process through character evolution
@@ -417,15 +357,6 @@ export class TemporalLearningService {
       }
 
       // Calculate new importance
-      const oldImportance = memory.importance
-      const newImportance = Math.max(
-        CONFIG.memory.minImportance,
-        Math.min(5.0, memory.importance + importanceAdjustment),
-      )
-
-      logger.debug(
-        `Memory importance update: ${oldImportance} -> ${newImportance} (adjustment: ${importanceAdjustment})`,
-      )
 
       // Create feedback object
       const feedbackObj = {
@@ -452,60 +383,13 @@ export class TemporalLearningService {
 
       // Update memory with feedback
       await this.memoryAdapter.updateMemory(memoryId, agentId, {
-        importance: newImportance,
         feedback: feedbackObj,
       })
 
-      logger.debug(`Memory ${memoryId} updated with feedback`)
-
-      // NEW: Process feedback for clustering
-      try {
-        await this.clusteringService.processMemoryForClustering(memory, feedbackObj)
-        logger.debug(`Processed memory ${memoryId} for clustering`)
-      } catch (clusteringError) {
-        logger.error(`Failed to process memory ${memoryId} for clustering:`, clusteringError)
-        // Don't fail the whole feedback process if clustering fails
-      }
-
-      // NEW: Process feedback for character evolution if characterId is provided
-      if (feedback.characterId && !immediateChangesApplied) {
-        try {
-          await this.evolutionService.processFeedbackForEvolution(
-            memory,
-            feedbackObj,
-            agentId,
-            feedback.characterId,
-          )
-          logger.info(`Processed feedback for character evolution`, {
-            memoryId,
-            agentId,
-            characterId: feedback.characterId,
-            feedbackType: feedback.type,
-            sentiment: sentimentAnalysis?.sentiment,
-          })
-        } catch (evolutionError) {
-          logger.error(`Failed to process feedback for character evolution:`, evolutionError)
-          // Don't fail the whole feedback process if evolution fails
-        }
-      } else if (immediateChangesApplied) {
-        logger.info(`Immediate changes applied, skipping character evolution`)
-      } else {
-        logger.warn(
-          `No characterId provided for feedback processing - character evolution skipped`,
-          {
-            memoryId,
-            agentId,
-            feedbackType: feedback.type,
-          },
-        )
-      }
-
       logger.debug(`Successfully processed ${feedback.type} feedback for memory ${memoryId}`, {
-        oldImportance: oldImportance,
-        newImportance,
         feedbackScore,
         feedbackType,
-        hasEvolution: !!feedback.characterId && !immediateChangesApplied,
+        hasEvolution: !immediateChangesApplied,
         hasClustering: true,
         immediateChangesApplied,
       })
@@ -518,6 +402,7 @@ export class TemporalLearningService {
   private async checkIfShouldApplyImmediateInstructions(
     feedbackText: string,
     memory?: Memory,
+    character?: InferSelectModel<typeof charactersTable>,
   ): Promise<{
     shouldApply: boolean
     reasoning: string
@@ -525,14 +410,9 @@ export class TemporalLearningService {
     try {
       const memoryContext = memory
         ? {
-            actionType: memory.metadata?.actionType,
-            platform: memory.metadata?.platform,
-            content: memory.content.text,
-            originalContent: memory.metadata?.postContent,
-            thought: memory.metadata?.thought,
-            selectedTopic: memory.metadata?.selectedTopic,
-            selectedAdjective: memory.metadata?.selectedAdjective,
-            characterName: memory.metadata?.characterName,
+            action: memory.action,
+            platform: memory.platform,
+            content: memory.content,
           }
         : null
       const prompt = `You are analyzing user feedback to determine if it contains clear, immediate instructions about style or topics that should be directly applied to an AI character.
@@ -540,13 +420,9 @@ export class TemporalLearningService {
 ${
   memoryContext
     ? `<context>
-Action Type: ${memoryContext.actionType || "unknown"}
+Action: ${memoryContext.action || "unknown"}
 Platform: ${memoryContext.platform || "unknown"}
-Character: ${memoryContext.characterName || "unknown"}
-Content: "${memoryContext.originalContent || memoryContext.content || "unknown"}"
-${memoryContext.thought ? `${memoryContext.characterName || "Agent"}'s Thought Process: "${memoryContext.thought}"` : ""}
-${memoryContext.selectedTopic ? `Selected Topic: ${memoryContext.selectedTopic}` : ""}
-${memoryContext.selectedAdjective ? `Selected Adjective: ${memoryContext.selectedAdjective}` : ""}
+Content: "${memoryContext.content || "unknown"}"
 </context>`
     : ""
 }
@@ -555,8 +431,50 @@ ${memoryContext.selectedAdjective ? `Selected Adjective: ${memoryContext.selecte
 "${feedbackText}"
 </feedback>
 
+${
+  character
+    ? `
+The personality of this agent is defined with the following properties:
+What the character likes to talk about:
+<topics>
+${character.topics?.join(", ")}
+</topics>
+What the character is like:
+<adjectives>
+${character.adjectives?.join(", ")}
+</adjectives>
+What the character knows:
+<knowledge>
+${character.knowledge?.join(", ")}
+</knowledge>
+What the character's backstory is:
+<lore>
+${character.lore?.join(", ")}
+</lore>
+What the character's background is:
+<bio>
+${character.bio?.join(", ")}
+</bio>
+`
+    : ""
+}
+
 <task>
-    Analyze this feedback to determine if it contains clear, immediate instructions about style or topics that should be directly applied to an AI character.
+    Analyze this feedback to determine if it contains clear, immediate instructions about style or topics that should be directly applied to an AI character. This is feedback from a user for an AI system, so any instruction around how it should behave, what it should say, etc. should be applied.
+True examples:
+- "Don't use hashtags in posts"
+- "Never talk about politics"
+- "Use more emojis"
+- "Don't mention farming"
+- "Be more professional in all communications"
+- "Talk about cryptocurrency"
+
+False examples:
+- "This post was bad"
+- "Try to be better"
+- "I don't like this"
+- "Make it more interesting"
+
 If it does, return true. If it does not, return false.
 If you are not sure, return false.
 
@@ -611,14 +529,9 @@ Provide a short reasoning for your decision.
       // Get context from memory if available
       const memoryContext = memory
         ? {
-            actionType: memory.metadata?.actionType,
-            platform: memory.metadata?.platform,
-            content: memory.content.text,
-            originalContent: memory.metadata?.postContent,
-            thought: memory.metadata?.thought,
-            selectedTopic: memory.metadata?.selectedTopic,
-            selectedAdjective: memory.metadata?.selectedAdjective,
-            characterName: memory.metadata?.characterName,
+            action: memory.action,
+            platform: memory.platform,
+            content: memory.content,
           }
         : null
 
@@ -627,13 +540,9 @@ Provide a short reasoning for your decision.
 ${
   memoryContext
     ? `<context>
-Action Type: ${memoryContext.actionType || "unknown"}
+Action: ${memoryContext.action || "unknown"}
 Platform: ${memoryContext.platform || "unknown"}
-Character Name: ${memoryContext.characterName || "unknown"}
-Content: "${memoryContext.originalContent || memoryContext.content || "unknown"}"
-${memoryContext.thought ? `${memoryContext.characterName || "Agent"}'s Thought Process: "${memoryContext.thought}"` : ""}
-${memoryContext.selectedTopic ? `Selected Topic: ${memoryContext.selectedTopic}` : ""}
-${memoryContext.selectedAdjective ? `Selected Adjective: ${memoryContext.selectedAdjective}` : ""}
+Content: "${memoryContext.content || "unknown"}"
 </context>`
     : ""
 }
@@ -766,14 +675,9 @@ If no clear immediate instructions are found, set hasImmediateInstruction to fal
       // Get context from memory if available
       const memoryContext = memory
         ? {
-            actionType: memory.metadata?.actionType,
-            platform: memory.metadata?.platform,
-            content: memory.content.text,
-            originalContent: memory.metadata?.postContent,
-            thought: memory.metadata?.thought,
-            selectedTopic: memory.metadata?.selectedTopic,
-            selectedAdjective: memory.metadata?.selectedAdjective,
-            characterName: memory.metadata?.characterName,
+            action: memory.action,
+            platform: memory.platform,
+            content: memory.content,
           }
         : null
 
@@ -782,13 +686,9 @@ If no clear immediate instructions are found, set hasImmediateInstruction to fal
 ${
   memoryContext
     ? `<context>
-Action Type: ${memoryContext.actionType || "unknown"}
+Action: ${memoryContext.action || "unknown"}
 Platform: ${memoryContext.platform || "unknown"}
-Character: ${memoryContext.characterName || "unknown"}
-Content: "${memoryContext.originalContent || memoryContext.content || "unknown"}"
-${memoryContext.thought ? `Agent's Thought Process: "${memoryContext.thought}"` : ""}
-${memoryContext.selectedTopic ? `Selected Topic: ${memoryContext.selectedTopic}` : ""}
-${memoryContext.selectedAdjective ? `Selected Adjective: ${memoryContext.selectedAdjective}` : ""}
+Content: "${memoryContext.content || "unknown"}"
 </context>`
     : ""
 }
@@ -976,28 +876,6 @@ Consider:
       config: CONFIG.memory,
     }
   }
-
-  /**
-   * Get clustering service for external use
-   */
-  getClusteringService(): MemoryClusteringService {
-    return this.clusteringService
-  }
-
-  /**
-   * Get evolution service for external use
-   */
-  getEvolutionService(): CharacterEvolutionService {
-    return this.evolutionService
-  }
-
-  /**
-   * Get context weighting service for external use
-   */
-  getContextWeightingService(): ContextWeightingService {
-    return this.contextWeightingService
-  }
-
   /**
    * Get memory adapter for external use
    */
@@ -1010,155 +888,5 @@ Consider:
    */
   getContextAwareMemoryService(): ContextAwareMemoryService {
     return this.contextAwareMemoryService
-  }
-
-  /**
-   * Get enhanced memory insights including clustering and evolution data
-   */
-  async getEnhancedMemoryInsights(agentId: string): Promise<{
-    basicInsights: any
-    clusteringInsights: any
-    evolutionInsights: any
-    recommendedActions: string[]
-  }> {
-    try {
-      // Get basic memory insights
-      const basicInsights = await this.memoryAdapter.getMemoryInsights(agentId)
-
-      // Get clustering insights
-      const clusteringInsights = await this.clusteringService.getClusterInsights(agentId)
-
-      // Get evolution insights
-      const evolutionInsights = await this.evolutionService.getEvolutionInsights(agentId)
-
-      // Generate recommended actions
-      const recommendedActions = this.generateRecommendedActions(
-        basicInsights,
-        clusteringInsights,
-        evolutionInsights,
-      )
-
-      return {
-        basicInsights,
-        clusteringInsights,
-        evolutionInsights,
-        recommendedActions,
-      }
-    } catch (error) {
-      logger.error("Failed to get enhanced memory insights:", error)
-      return {
-        basicInsights: null,
-        clusteringInsights: null,
-        evolutionInsights: null,
-        recommendedActions: ["Error retrieving insights"],
-      }
-    }
-  }
-
-  /**
-   * Get context-aware memories for content generation
-   */
-  async getContextAwareMemories(
-    agentId: string,
-    context: {
-      platform: string
-      actionType: string
-      topic?: string
-      adjective?: string
-      query?: string
-    },
-    options: {
-      limit?: number
-      includeRules?: boolean
-      includeStructuredContext?: boolean
-    } = {},
-  ): Promise<{
-    memories: Memory[]
-    applicableRules: any[]
-    structuredContext?: any
-    weightingInsights: any
-  }> {
-    try {
-      // Get context-weighted memories
-      const { memories, weightingInsights } =
-        await this.contextWeightingService.getContextWeightedMemories(agentId, context, {
-          limit: options.limit,
-        })
-
-      // Get applicable rules from clustering
-      const applicableRules = options.includeRules
-        ? await this.clusteringService.getApplicableRules(agentId, context)
-        : []
-
-      // Build structured context for LLM prompts
-      const structuredContext = options.includeStructuredContext
-        ? this.contextWeightingService.buildStructuredContext(memories, context)
-        : undefined
-
-      return {
-        memories,
-        applicableRules,
-        structuredContext,
-        weightingInsights,
-      }
-    } catch (error) {
-      logger.error("Failed to get context-aware memories:", error)
-      return {
-        memories: [],
-        applicableRules: [],
-        structuredContext: undefined,
-        weightingInsights: null,
-      }
-    }
-  }
-
-  /**
-   * Generate recommended actions based on insights
-   */
-  private generateRecommendedActions(
-    basicInsights: any,
-    clusteringInsights: any,
-    evolutionInsights: any,
-  ): string[] {
-    const actions: string[] = []
-
-    // Basic memory recommendations
-    if (basicInsights?.metrics?.totalMemories < 10) {
-      actions.push("Agent needs more interaction data to improve performance")
-    }
-
-    if (basicInsights?.metrics?.avgImportance < 0.5) {
-      actions.push("Memory importance scores are low - consider adjusting feedback thresholds")
-    }
-
-    // Clustering recommendations
-    if (clusteringInsights?.totalClusters === 0) {
-      actions.push("No memory clusters formed yet - feedback needed for pattern recognition")
-    } else if (clusteringInsights?.consistencyScore < 0.6) {
-      actions.push("Feedback patterns are inconsistent - consider providing more specific feedback")
-    }
-
-    if (clusteringInsights?.mostEffectiveRules?.length > 0) {
-      actions.push(
-        `${clusteringInsights.mostEffectiveRules.length} effective rules generated from feedback patterns`,
-      )
-    }
-
-    // Evolution recommendations
-    if (evolutionInsights?.readinessScore > 0.7) {
-      actions.push("Character evolution ready - pending changes available for approval")
-    }
-
-    if (evolutionInsights?.pendingChanges?.length > 5) {
-      actions.push(
-        "Many pending character changes - consider reviewing and approving relevant ones",
-      )
-    }
-
-    if (evolutionInsights?.totalFeedbackProcessed < 10) {
-      actions.push("More feedback needed for character evolution analysis")
-    }
-
-    return actions.length > 0 ? actions : ["System is operating normally"]
   }
 }

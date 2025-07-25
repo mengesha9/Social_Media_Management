@@ -6,14 +6,20 @@ import { getSupabase } from "../../utils/getSupabase"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { writeFileSync } from "fs"
 import {
-  fetch as undiciFetch,
   RequestInfo as UndiciRequestInfo,
   RequestInit as UndiciRequestInit,
   Response as UndiciResponse,
   Headers as UndiciHeaders,
-  ProxyAgent,
 } from "undici"
 import { decryptPassword } from "@squib/encryption"
+import {
+  AuthenticationContext,
+  createProxiedFetch,
+  installAuthHeaders as installAuthHeadersBase,
+  validateBearerToken,
+  getAuthenticatedFetch as getAuthenticatedFetchBase,
+} from "./utils/getAuthenticatedFetch"
+import { updateCookiesFromResponse, TWITTER_URLS } from "./utils/common"
 
 interface TwitterCookie {
   key: string
@@ -68,11 +74,7 @@ export class TwitterAuthClient {
     runtime?: SigmaRuntime,
     proxyConfig?: AgentProxyConfig,
   ) {
-    if (!process.env.TWITTER_BEARER_TOKEN) {
-      logger.error("TWITTER_BEARER_TOKEN is not set")
-      throw new Error("TWITTER_BEARER_TOKEN is not set")
-    }
-    this.bearerToken = process.env.TWITTER_BEARER_TOKEN
+    this.bearerToken = validateBearerToken()
     this.credentials = credentials
     this.runtime = runtime || null
     this.proxyConfig = proxyConfig || { enabled: false }
@@ -82,25 +84,8 @@ export class TwitterAuthClient {
   /**
    * Create fetch with proxy support
    */
-  createProxiedFetch(): typeof undiciFetch {
-    const proxyConfig = this.proxyConfig
-    if (!proxyConfig.enabled || !proxyConfig.proxyUrl || !proxyConfig.ca) {
-      return undiciFetch
-    }
-
-    const dispatcher = new ProxyAgent({
-      uri: proxyConfig.proxyUrl,
-      // requestTls: {
-      //   ca: [ca],
-      // },
-    })
-
-    return (input: UndiciRequestInfo, init?: UndiciRequestInit) => {
-      return undiciFetch(input, {
-        ...init,
-        dispatcher: dispatcher,
-      })
-    }
+  createProxiedFetch() {
+    return createProxiedFetch(this.proxyConfig)
   }
 
   /**
@@ -167,50 +152,28 @@ export class TwitterAuthClient {
       throw new Error("Not authenticated - call authenticate() first")
     }
 
-    return async (input: UndiciRequestInfo, init?: UndiciRequestInit): Promise<UndiciResponse> => {
-      const headers = new UndiciHeaders(init?.headers)
-      await this.installAuthHeaders(headers)
-
-      const proxiedFetch = this.createProxiedFetch()
-      return proxiedFetch(input, {
-        ...init,
-        headers: headers as any,
-      })
+    const authContext: AuthenticationContext = {
+      bearerToken: this.bearerToken,
+      cookieJar: this.cookieJar,
+      guestToken: this.guestToken,
     }
+
+    return getAuthenticatedFetchBase({
+      proxyConfig: this.proxyConfig,
+      authContext,
+    })
   }
 
   /**
    * Install authentication headers into a Headers object
    */
   async installAuthHeaders(headers: Headers): Promise<void> {
-    const onboardingTaskUrl = "https://api.twitter.com/1.1/onboarding/task.json"
-
-    headers.set("authorization", `Bearer ${this.bearerToken}`)
-    headers.set(
-      "User-Agent",
-      "Mozilla/5.0 (Linux; Android 11; Nokia G20) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.88 Mobile Safari/537.36",
-    )
-    headers.set("x-twitter-auth-type", "OAuth2Client")
-    headers.set("x-twitter-active-user", "yes")
-    headers.set("x-twitter-client-language", "en")
-
-    // Add cookies from onboarding task URL like Eliza does
-    const cookieString = await this.cookieJar.getCookieString(onboardingTaskUrl)
-    if (cookieString) {
-      headers.set("cookie", cookieString)
+    const authContext: AuthenticationContext = {
+      bearerToken: this.bearerToken,
+      cookieJar: this.cookieJar,
+      guestToken: this.guestToken,
     }
-
-    // Add CSRF token if available - get from onboarding task URL
-    const cookies = await this.cookieJar.getCookies(onboardingTaskUrl)
-    const csrfCookie = cookies.find((cookie) => cookie.key === "ct0")
-    if (csrfCookie) {
-      headers.set("x-csrf-token", csrfCookie.value)
-    }
-
-    // Add guest token if available
-    if (this.guestToken) {
-      headers.set("x-guest-token", this.guestToken)
-    }
+    await installAuthHeadersBase(headers as any, authContext)
   }
 
   /**
@@ -372,7 +335,7 @@ export class TwitterAuthClient {
     try {
       const proxiedFetch = this.createProxiedFetch()
 
-      const response = await proxiedFetch("https://api.twitter.com/1.1/guest/activate.json", {
+      const response = await proxiedFetch(TWITTER_URLS.GUEST_ACTIVATE, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${this.bearerToken}`,
@@ -388,7 +351,7 @@ export class TwitterAuthClient {
       const data = (await response.json()) as { guest_token: string }
       this.guestToken = data.guest_token
 
-      await this.updateCookiesFromResponse(response)
+      await updateCookiesFromResponse(response, this.cookieJar)
       logger.debug("Updated guest token successfully")
     } catch (error) {
       logger.error("Failed to update guest token:", error)
@@ -742,7 +705,7 @@ export class TwitterAuthClient {
     flowToken?: string
     error?: string
   }> {
-    const onboardingTaskUrl = "https://api.twitter.com/1.1/onboarding/task.json"
+    const onboardingTaskUrl = TWITTER_URLS.ONBOARDING_TASK
 
     if (!this.guestToken) {
       throw new Error("Guest token not available")
@@ -783,7 +746,7 @@ export class TwitterAuthClient {
     })
 
     // Update cookies from response
-    await this.updateCookiesFromResponse(response)
+    await updateCookiesFromResponse(response, this.cookieJar)
 
     if (!response.ok) {
       const errorText = await response.text()
@@ -836,13 +799,13 @@ export class TwitterAuthClient {
       await this.installAuthHeaders(headers)
 
       const proxiedFetch = this.createProxiedFetch()
-      const url = "https://api.twitter.com/1.1/account/verify_credentials.json"
+      const url = TWITTER_URLS.VERIFY_CREDENTIALS
       const response = await proxiedFetch(url, {
         method: "GET",
         headers: headers as any,
       })
 
-      await this.updateCookiesFromResponse(response)
+      await updateCookiesFromResponse(response, this.cookieJar)
 
       return response.status === 200 || response.status === 404
     } catch (error) {
@@ -851,69 +814,6 @@ export class TwitterAuthClient {
     }
   }
 
-  /**
-   * Update cookies from a response
-   */
-  private async updateCookiesFromResponse(response: UndiciResponse): Promise<void> {
-    const setCookieHeaders = response.headers.get("set-cookie")
-    if (!setCookieHeaders) return
-
-    // Split cookies more carefully - some may contain commas in values
-    const cookieStrings = this.splitCookiesString(setCookieHeaders)
-
-    for (const cookieString of cookieStrings) {
-      try {
-        const cookie = Cookie.parse(cookieString)
-        if (cookie) {
-          // Construct proper URL for cookie setting
-          const protocol = cookie.secure ? "https" : "http"
-          const domain = cookie.domain || ".twitter.com"
-          const path = cookie.path || "/"
-          const cookieUrl = `${protocol}://${domain.startsWith(".") ? domain.substring(1) : domain}${path}`
-
-          await this.cookieJar.setCookie(cookie, cookieUrl)
-        }
-      } catch (error) {
-        logger.debug("Failed to parse cookie:", error)
-      }
-    }
-  }
-
-  /**
-   * Split cookie strings more carefully than simple comma split
-   */
-  private splitCookiesString(setCookieValue: string): string[] {
-    // Basic implementation - can be improved
-    const cookies: string[] = []
-    let current = ""
-    let inQuotes = false
-
-    for (let i = 0; i < setCookieValue.length; i++) {
-      const char = setCookieValue[i]
-
-      if (char === '"') {
-        inQuotes = !inQuotes
-      }
-
-      if (char === "," && !inQuotes) {
-        // Look ahead to see if next part looks like start of new cookie
-        const remaining = setCookieValue.substring(i + 1).trim()
-        if (remaining && /^[a-zA-Z]/.test(remaining)) {
-          cookies.push(current.trim())
-          current = ""
-          continue
-        }
-      }
-
-      current += char
-    }
-
-    if (current.trim()) {
-      cookies.push(current.trim())
-    }
-
-    return cookies.filter((c) => c.length > 0)
-  }
 
   /**
    * Save cookies to cache
