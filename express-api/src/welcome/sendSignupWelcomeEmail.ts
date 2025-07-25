@@ -1,12 +1,14 @@
 import { db, eq, usersTable } from "@squib/db"
 import dotenv from "dotenv"
 import logger from "@squib/logger"
+import { formatFirstName } from "../utils/format-name"
 
 dotenv.config()
 
 interface WelcomeEmailData {
   email: string
   fullName: string
+  firstName: string
 }
 
 export async function sendSignupWelcomeEmail(userId: string) {
@@ -30,6 +32,7 @@ export async function sendSignupWelcomeEmail(userId: string) {
     const emailData: WelcomeEmailData = {
       email: user.email,
       fullName: user.fullName || "there",
+      firstName: formatFirstName(user.fullName),
     }
 
     const subject = "Welcome to Squib - Your AI Social Media Journey Starts Here! 🚀"
@@ -85,7 +88,7 @@ function getSignupWelcomeEmailHtml(data: WelcomeEmailData): string {
       
       <h1 style="color: #1a1a1a; font-size: 28px; margin-bottom: 20px;">Welcome to Squib! 🎉</h1>
       
-      <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">Hi ${data.fullName},</p>
+      <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">Hi ${data.firstName},</p>
       
       <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">
         You've just joined thousands of creators who are transforming their social media presence with AI. 

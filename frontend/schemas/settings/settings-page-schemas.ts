@@ -10,22 +10,10 @@ export const personalUserInfoSchema = z.object({
   // shareData: z.boolean(),
 })
 
-export const newPasswordSchema = z
-  .object({
-    password: passwordSchema,
-    confirmPassword: passwordSchema,
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    path: ["confirmPassword"],
-    message: "Passwords do not match",
-  })
-
 export const securitySchema = z.object({
   currentPassword: z.string().min(1, { message: "Current password is required" }),
   password: passwordSchema,
   confirmPassword: passwordSchema,
 })
-
-export type personalUserInfoSchemaType = z.infer<typeof personalUserInfoSchema>
 
 export type SecuritySchemaType = z.infer<typeof securitySchema>

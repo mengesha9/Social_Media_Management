@@ -15,6 +15,9 @@ import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
 import { ProgressData, onboardingTable, InferSelectModel } from "@squib/db"
 import { AlertTriangleIcon, CheckCircle2Icon, CircleHelpIcon, Loader2Icon } from "lucide-react"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import { ChevronRightIcon } from "lucide-react"
+import CreateButton from "@/features/navigation/right-side-menu/create-button"
 
 const Loading = () => (
   <div className="flex h-screen items-center justify-center">
@@ -166,11 +169,22 @@ export default function GenerationCheckClient({
           <SquibIcon className="xs:w-26 w-22" />
         </Link>
         <div className="flex items-center gap-2">
-          <Link href="https://cal.com/team/squib/support" target="_blank" rel="noopener noreferrer">
-            <Button variant="ghost">
-              Help <CircleHelpIcon className="size-4" />
-            </Button>
-          </Link>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" className="group/popover">
+                Build new Agent
+                <ChevronRightIcon className="h-4 w-4 transition-transform duration-150 group-data-[state=open]/popover:rotate-90" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80 p-4">
+              <div className="space-y-4">
+                <div className="grid grid-cols-2 gap-3">
+                  <CreateButton client="twitter" />
+                  <CreateButton client="linkedin" />
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
         </div>
       </nav>
       <section className="mt-12 text-center sm:mt-24">
@@ -261,6 +275,20 @@ export default function GenerationCheckClient({
           <SendEmailButton onboarding={onboarding} />
         )}
       </section>
+      
+      {/* Help button positioned to mirror nav structure exactly */}
+      <div className="fixed bottom-8 left-0 right-0 px-8">
+        <nav className="mx-auto flex max-w-screen-xl items-center justify-between">
+          <div></div> {/* Empty spacer to mirror left side */}
+          <div className="flex items-center gap-2">
+            <Link href="https://cal.com/team/squib/support" target="_blank" rel="noopener noreferrer">
+              <Button variant="ghost">
+                Help <CircleHelpIcon className="size-4" />
+              </Button>
+            </Link>
+          </div>
+        </nav>
+      </div>
     </main>
   )
 }
@@ -272,16 +300,6 @@ const SendEmailButton = ({
 }) => {
   const [willSend, setWillSend] = useState(onboarding.notifyUserOnComplete)
   const [isLoading, setIsLoading] = useState(false)
-
-  if (willSend) {
-    return (
-      <div className="mt-16 flex flex-col items-center gap-2">
-        <span className="text-muted-foreground text-sm">
-          We will send you an email when your Persona is ready.
-        </span>
-      </div>
-    )
-  }
 
   const handleSendEmail = async () => {
     setIsLoading(true)
@@ -299,13 +317,18 @@ const SendEmailButton = ({
   }
 
   return (
-    <div className="mt-16 flex flex-col items-center gap-2">
-      <span className="text-muted-foreground text-sm">
-        Want us to notify you when your Persona is ready?
+    <div className="mt-16 flex flex-col items-center gap-4">
+      <span className="text-muted-foreground text-center text-base">
+        {willSend 
+          ? "We will send you an email when your Persona is ready."
+          : "Want us to notify you when your Persona is ready?"
+        }
       </span>
-      <Button variant="outline" onClick={handleSendEmail} loading={isLoading}>
-        Send me an email
-      </Button>
+      {!willSend && (
+        <Button variant="outline" onClick={handleSendEmail} loading={isLoading} className="rounded-full px-8 py-6 text-base">
+          Send me an email
+        </Button>
+      )}
     </div>
   )
 }

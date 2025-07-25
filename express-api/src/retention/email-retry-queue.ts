@@ -1,7 +1,7 @@
 import { db, sql } from "@squib/db"
 import logger from "@squib/logger"
 
-interface EmailJob {
+interface EmailJob extends Record<string, unknown> {
   id: string
   emailType: string
   recipient: string
@@ -69,7 +69,7 @@ export class EmailRetryQueue {
       let successful = 0
       let failed = 0
       
-      for (const job of jobs.rows) {
+      for (const job of jobs) {
         try {
           // Update status to processing
           await db.execute(sql`
@@ -128,7 +128,7 @@ export class EmailRetryQueue {
       }
       
       return {
-        processed: jobs.rows.length,
+        processed: jobs.length,
         successful,
         failed
       }
@@ -152,8 +152,8 @@ export class EmailRetryQueue {
         AND created_at < ${cutoffDate}
       `)
       
-      logger.info(`[EmailRetryQueue] Cleaned up ${result.rowCount} old jobs`)
-      return result.rowCount
+      logger.info(`[EmailRetryQueue] Cleaned up ${result.length} old jobs`)
+      return result.length
     } catch (error) {
       logger.error("[EmailRetryQueue] Error cleaning up old jobs:", error)
       return 0

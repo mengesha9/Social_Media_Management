@@ -150,7 +150,7 @@ func (s *ElizaService) StopAgent(agentID string) error {
 	return nil
 }
 
-func (s *ElizaService) ValidateCredentials(client string, username string, password string, email string) error {
+func (s *ElizaService) ValidateCredentials(client string, username string, password string, email string, userId string) error {
 	url := fmt.Sprintf("%s/validate-credentials", s.elizaApiUrl)
 	request, err := http.NewRequest("POST", url, nil)
 	if err != nil {
@@ -164,6 +164,7 @@ func (s *ElizaService) ValidateCredentials(client string, username string, passw
 		"username": username,
 		"password": password,
 		"email":    email,
+		"userId":   userId,
 	}
 
 	jsonData, err := json.Marshal(body)

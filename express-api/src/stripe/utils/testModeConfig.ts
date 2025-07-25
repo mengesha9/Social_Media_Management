@@ -5,7 +5,8 @@
 
 export const TEST_MODE_CONFIG = {
   // Enable test mode handling when using Stripe CLI
-  enableTestMode: process.env.STRIPE_TEST_MODE === "true" || process.env.NODE_ENV === "development",
+  // Only enable when explicitly set, not just in development
+  enableTestMode: process.env.STRIPE_TEST_MODE === "true",
   
   // Default test user for webhook testing
   testCustomerId: process.env.STRIPE_TEST_CUSTOMER_ID || "test_customer",

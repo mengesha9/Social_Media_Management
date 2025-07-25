@@ -1,14 +1,8 @@
 import logger from "@squib/logger"
 import { CookieJar, Cookie } from "tough-cookie"
 import { decryptPassword } from "@squib/encryption"
-import {
-  fetch as undiciFetch,
-  RequestInfo as UndiciRequestInfo,
-  RequestInit as UndiciRequestInit,
-  Response as UndiciResponse,
-  Headers as UndiciHeaders,
-  ProxyAgent,
-} from "undici"
+import { Response as UndiciResponse } from "undici"
+import getProxiedFetch from "./utils/getProxiedFetch"
 
 interface TwitterFlowRequest {
   flow_name?: string
@@ -57,9 +51,11 @@ export class TwitterAuthChecker {
   private cookieJar: CookieJar
   private bearerToken: string = process.env.TWITTER_BEARER_TOKEN!
   private guestToken: string | null = null
+  private userId: string
 
-  constructor() {
+  constructor(userId: string) {
     this.cookieJar = new CookieJar()
+    this.userId = userId
   }
 
   /**
@@ -67,7 +63,7 @@ export class TwitterAuthChecker {
    */
   async validateCredentials(credentials: TwitterCredentials): Promise<ValidationResult> {
     try {
-      logger.info(`Validating Twitter credentials for user: ${credentials.username}`)
+      logger.info(`Validating Twitter credentials for user: ${this.userId}`)
 
       // Initialize guest token
       await this.updateGuestToken()
@@ -204,7 +200,9 @@ export class TwitterAuthChecker {
    */
   private async updateGuestToken(): Promise<void> {
     try {
-      const response = await undiciFetch("https://api.twitter.com/1.1/guest/activate.json", {
+      const proxiedFetch = getProxiedFetch({ userId: this.userId })
+
+      const response = await proxiedFetch("https://api.twitter.com/1.1/guest/activate.json", {
         method: "POST",
         headers: {
           Authorization: `Bearer ${this.bearerToken}`,
@@ -438,7 +436,9 @@ export class TwitterAuthChecker {
       headers["x-csrf-token"] = csrfCookie.value
     }
 
-    const response = await undiciFetch(onboardingTaskUrl, {
+    const proxiedFetch = getProxiedFetch({ userId: this.userId })
+
+    const response = await proxiedFetch(onboardingTaskUrl, {
       method: "POST",
       headers,
       body: JSON.stringify(data),
@@ -560,8 +560,9 @@ export class TwitterAuthChecker {
  */
 export async function validateTwitterCredentials(
   credentials: TwitterCredentials,
+  userId: string,
 ): Promise<ValidationResult> {
-  const checker = new TwitterAuthChecker()
+  const checker = new TwitterAuthChecker(userId)
   return await checker.validateCredentials(credentials)
 }
 

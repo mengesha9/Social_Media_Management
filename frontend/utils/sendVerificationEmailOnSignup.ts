@@ -1,4 +1,5 @@
 import { getPrivateEnv } from "./getPrivateEnv"
+import { formatFirstName } from "./formatFirstName"
 
 interface UserData {
   id: string
@@ -48,7 +49,7 @@ export async function sendVerificationEmailOnSignup(user: UserData): Promise<{ s
                 
                 <h1 style="color: #1a1a1a; font-size: 28px; margin-bottom: 20px;">Verify Your Email Address</h1>
                 
-                <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">Hi ${user.fullName || "there"},</p>
+                <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">Hi ${formatFirstName(user.fullName)},</p>
                 
                 <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">
                   Thanks for signing up for Squib! To complete your registration and start creating AI agents, 

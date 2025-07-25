@@ -9,7 +9,9 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import { Clock, Sparkles, CheckCircle2 } from "lucide-react"
-import React from "react"
+import { Switch } from "@/components/ui/switch"
+import { Label } from "@/components/ui/label"
+import React, { useState, useEffect } from "react"
 
 interface CreateOneOffSubmitDialogProps {
   open: boolean
@@ -24,6 +26,31 @@ export default function CreateOneOffSubmitDialog({
   onOpenChange,
   isLoading,
 }: CreateOneOffSubmitDialogProps) {
+  const [dontShowAgain, setDontShowAgain] = useState(false)
+
+  useEffect(() => {
+    // Check if user has opted out of seeing this dialog
+    const hideDialog = localStorage.getItem('hideCreatePostDialog')
+    if (hideDialog === 'true' && open) {
+      // If user opted out, immediately trigger the submit action
+      onSubmit()
+      onOpenChange(false)
+    }
+  }, [open])
+
+  const handleSubmit = async () => {
+    if (dontShowAgain) {
+      localStorage.setItem('hideCreatePostDialog', 'true')
+    }
+    await onSubmit()
+  }
+
+  // Don't render the dialog if user has opted out
+  const hideDialog = localStorage.getItem('hideCreatePostDialog')
+  if (hideDialog === 'true') {
+    return null
+  }
+
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
@@ -65,12 +92,27 @@ export default function CreateOneOffSubmitDialog({
             </p>
           </div>
         </div>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
-          <Button loading={isLoading} onClick={onSubmit} className="gap-2">
-            <Sparkles className="size-4" />
-            Start Generating
-          </Button>
+        <AlertDialogFooter className="flex-col space-y-3 sm:space-y-0 sm:flex-row sm:justify-between">
+          <div className="flex items-center space-x-2">
+            <Switch
+              id="dont-show-again"
+              checked={dontShowAgain}
+              onCheckedChange={setDontShowAgain}
+            />
+            <Label
+              htmlFor="dont-show-again"
+              className="text-sm text-muted-foreground cursor-pointer"
+            >
+              Don't remind me again
+            </Label>
+          </div>
+          <div className="flex gap-2">
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <Button loading={isLoading} onClick={handleSubmit} className="gap-2">
+              <Sparkles className="size-4" />
+              Start Generating
+            </Button>
+          </div>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

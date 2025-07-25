@@ -5,7 +5,6 @@ import AgentCard from "../agent/agent-card/agent-card"
 import AgentStatusFilter from "../agents-page/agent-status-filter"
 import { buttonVariants } from "@/components/ui/button"
 import Link from "next/link"
-import { RetentionEmailTester } from "@/components/retention-email-tester"
 
 interface OverviewAgentListClientProps {
   user: UserInfo<{ withAgents: true; withCredentials: true }>
@@ -63,9 +62,6 @@ export default function OverviewAgentListClient({ user }: OverviewAgentListClien
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <h2 className="text-base sm:text-lg font-medium">Your Agents</h2>
         <div className="flex items-center gap-2">
-          {process.env.NODE_ENV === "development" && (
-            <RetentionEmailTester userId={user.id} />
-          )}
           <AgentStatusFilter 
             selectedStatuses={selectedStatuses}
             onStatusChange={setSelectedStatuses}

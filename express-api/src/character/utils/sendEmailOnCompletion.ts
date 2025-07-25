@@ -1,6 +1,7 @@
 import { UserInfoWithOnboarding } from "../../types"
 import dotenv from "dotenv"
 import logger from "@squib/logger"
+import { formatFirstName } from "../../utils/format-name"
 
 dotenv.config()
 
@@ -58,7 +59,7 @@ export default async function sendEmailOnCompletion(
                 
                 <h1 style="color: #1a1a1a; font-size: 28px; margin-bottom: 20px;">Your Persona is Ready!</h1>
                 
-                <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">Hi ${emailData.fullName || "there"},</p>
+                <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">Hi ${formatFirstName(emailData.fullName)},</p>
                 
                 <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">
                   Great news! Your AI persona has been successfully created and is ready to use. 

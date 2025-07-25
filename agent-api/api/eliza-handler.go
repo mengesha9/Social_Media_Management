@@ -169,7 +169,13 @@ func (h *ElizaHandler) ValidateCredentials(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	err = h.elizaService.ValidateCredentials(requestData.Client, requestData.Username, requestData.Password, requestData.Email)
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	err = h.elizaService.ValidateCredentials(requestData.Client, requestData.Username, requestData.Password, requestData.Email, user.ID)
 	if err != nil {
 
 		fmt.Println("Error: ", err)

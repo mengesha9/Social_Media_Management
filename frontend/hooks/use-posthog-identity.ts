@@ -1,20 +1,25 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import posthog from 'posthog-js'
 import { createClient } from '@/lib/supabase/client'
 
 export function usePostHogIdentity() {
+  const identifiedRef = useRef(false)
+  
   useEffect(() => {
     const supabase = createClient()
     
     // Function to enrich user data with additional properties
     const identifyUserWithFullData = async (userId: string, email: string | undefined, createdAt: string) => {
+      // Prevent duplicate identification calls
+      if (identifiedRef.current) return
+      identifiedRef.current = true
       try {
-        // Fetch user data via API instead of server function
-        const response = await fetch('/api/user/plan-data')
+        // Fetch user plan data for analytics
+        const response = await fetch('/api/user/get-plan-data')
         if (response.ok) {
-          const userData = await response.json()
+          const { data: userData } = await response.json()
           
           posthog.identify(userId, {
             email: email,
@@ -26,7 +31,6 @@ export function usePostHogIdentity() {
             // Agent limits
             agent_limit: userData.agentLimit,
             concurrent_agent_limit: userData.concurrentAgentLimit,
-            // Additional metadata we can get from the response
             stripe_customer_id: userData.stripeCustomerId,
           })
         } else {
@@ -37,6 +41,7 @@ export function usePostHogIdentity() {
           })
         }
       } catch (error) {
+        console.error('Failed to enrich PostHog user data:', error)
         // Fallback to basic identification if enrichment fails
         posthog.identify(userId, {
           email: email,
@@ -58,8 +63,10 @@ export function usePostHogIdentity() {
     // Listen for auth state changes
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' && session?.user) {
+        identifiedRef.current = false
         identifyUserWithFullData(session.user.id, session.user.email, session.user.created_at)
       } else if (event === 'SIGNED_OUT') {
+        identifiedRef.current = false
         posthog.reset()
       }
     })

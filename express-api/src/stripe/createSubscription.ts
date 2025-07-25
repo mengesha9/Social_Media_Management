@@ -1,4 +1,4 @@
-import { db, eq, usersTable } from "@squib/db"
+import { db, eq, usersTable, agentsTable, agentSettingsTable } from "@squib/db"
 import { Request, Response } from "express"
 import Stripe from "stripe"
 import createClient from "../utils/createClient"
@@ -18,6 +18,16 @@ if (!standardPriceId || !proPriceId) {
   throw new Error("Required monthly Stripe price IDs are not set")
 }
 
+// Log price IDs on startup for debugging
+logger.info(`[createSubscription] Initialized with price IDs:`, {
+  standard: standardPriceId,
+  pro: proPriceId,
+  standardYearly: standardYearlyPriceId || 'not set',
+  proYearly: proYearlyPriceId || 'not set',
+  legacy: monthlyPriceId || 'not set',
+  additionalAgent: additionalAgentPriceId || 'not set'
+})
+
 // Yearly price IDs are optional during migration
 if (!standardYearlyPriceId || !proYearlyPriceId) {
   logger.warn("Yearly price IDs not set - yearly billing will not be available")
@@ -25,49 +35,53 @@ if (!standardYearlyPriceId || !proYearlyPriceId) {
 
 export default async function createSubscription(req: Request, res: Response) {
   const { subscription } = req.body as { subscription: Stripe.Subscription }
+  
+  // Log all items in the subscription for debugging
+  logger.info(`[createSubscription] Subscription ${subscription.id} has ${subscription.items.data.length} items:`)
+  subscription.items.data.forEach((item, index) => {
+    logger.info(`[createSubscription] Item ${index}: Price ID ${item.price.id}, Product: ${item.price.product}`)
+  })
+  
   const priceId = subscription.items.data[0].price.id
   
-  // Check if this is an additional agent purchase
-  if (priceId === additionalAgentPriceId) {
-          logger.info("Creating additional agent subscription")
-    const { data, error } = await createAdditionalAgentSubscription(subscription)
-    if (error || !data) {
-              logger.error("Error creating additional agent subscription: ", error)
-      return res.status(500).send({ error: error, data: null })
-    }
-          logger.info("Additional agent subscription created")
-    return res.status(200).send({ data: data, error: null })
-  }
+  logger.info(`[createSubscription] Processing subscription ${subscription.id} with price ${priceId} and status ${subscription.status}`)
   
   // Check if this is an additional agent purchase
   if (priceId === additionalAgentPriceId) {
-    console.log("Creating additional agent subscription")
+    logger.info(`[createSubscription] Creating additional agent subscription`)
     const { data, error } = await createAdditionalAgentSubscription(subscription)
     if (error || !data) {
-      console.log("Error creating additional agent subscription: ", error)
+      logger.error(`[createSubscription] Error creating additional agent subscription: `, error)
       return res.status(500).send({ error: error, data: null })
     }
-    console.log("Additional agent subscription created")
+    logger.info(`[createSubscription] Additional agent subscription created successfully`)
     return res.status(200).send({ data: data, error: null })
   }
   
   let planType: "standard" | "pro" | "trial" | null = null
   let billingInterval: "monthly" | "yearly" = "monthly"
   
+  logger.info(`[createSubscription] Determining plan type for price ID: ${priceId}`)
+  logger.info(`[createSubscription] Known price IDs - Standard: ${standardPriceId}, Pro: ${proPriceId}, Legacy: ${monthlyPriceId}`)
+  
   // Check if we're in test mode first
   if (TEST_MODE_CONFIG.enableTestMode && priceId.startsWith("price_")) {
+    logger.warn(`[createSubscription] TEST MODE ACTIVE - Using test plan mapping for price ${priceId}`)
     const testPlan = getTestPlanFromPrice(priceId)
     planType = testPlan.planType
     billingInterval = testPlan.billingInterval
+    logger.warn(`[createSubscription] TEST MODE - Mapped to plan: ${planType}, interval: ${billingInterval}`)
   } else {
     switch (priceId) {
       case standardPriceId:
         planType = "standard"
         billingInterval = "monthly"
+        logger.info(`[createSubscription] Matched standard monthly price ID`)
         break
       case proPriceId:
         planType = "pro"
         billingInterval = "monthly"
+        logger.info(`[createSubscription] Matched pro monthly price ID`)
         break
       case standardYearlyPriceId:
         planType = "standard"
@@ -82,15 +96,20 @@ export default async function createSubscription(req: Request, res: Response) {
         billingInterval = "monthly"
         break
       default:
+        logger.error(`[createSubscription] Unknown price ID: ${priceId}. This might be causing plan assignment issues.`)
         return res.status(400).send("Invalid price ID")
     }
   }
 
+  logger.info(`[createSubscription] Determined plan type: ${planType}, billing interval: ${billingInterval}`)
+  
   const { data, error } = await createPlanSubscription(subscription, planType, billingInterval)
   if (error || !data) {
     logger.error(`Error creating ${planType} ${billingInterval} subscription: `, error)
     return res.status(500).send({ error: error, data: null })
   }
+  
+  logger.info(`[createSubscription] Successfully processed subscription ${subscription.id} as ${planType} plan`)
   return res.status(200).send({ data: data, error: null })
 }
 
@@ -123,6 +142,22 @@ const createPlanSubscription = async (
       }
     }
     
+    // Check if user already has a plan set (possible race condition with update webhook)
+    const existingUser = await db.query.usersTable.findFirst({
+      where: eq(usersTable.stripeCustomerId, stripeCustomerId),
+    })
+    
+    if (existingUser && existingUser.plan !== "free") {
+      logger.warn(`[createSubscription] User already has plan ${existingUser.plan} with agentLimit ${existingUser.agentLimit}. Checking if this is a duplicate webhook.`)
+      
+      // If the subscription was created very recently and user already has a plan, skip
+      const subscriptionAge = Date.now() / 1000 - subscription.created
+      if (subscriptionAge < 10) { // Less than 10 seconds old
+        logger.info(`[createSubscription] Skipping duplicate webhook. Subscription age: ${subscriptionAge}s`)
+        return { data: true, error: null }
+      }
+    }
+    
     const isTrialSubscription = subscription.status === "trialing"
 
     const updateData: any = {
@@ -141,23 +176,95 @@ const createPlanSubscription = async (
     }
 
     // Update agent limits based on plan type
-    if (planType === "standard" || isTrialSubscription) {
-      updateData.agentLimit = 3 // Standard plan and trials allow creating 3 agents
+    // For trials, we still use the underlying plan type (standard/pro) to set correct limits
+    if (planType === "standard") {
+      updateData.agentLimit = 3 // Standard plan allows creating 3 agents
       updateData.concurrentAgentLimit = 1 // Can only run 1 at a time
+      logger.info(`[createSubscription] Setting standard plan limits - agentLimit: 3, concurrentAgentLimit: 1`)
     } else if (planType === "pro") {
       updateData.agentLimit = 10 // Pro plan allows up to 10 agents
       updateData.concurrentAgentLimit = 1 // Starts with 1, can buy more at $350/month each
+      logger.info(`[createSubscription] Setting pro plan limits - agentLimit: 10, concurrentAgentLimit: 1`)
     }
 
+    logger.info(`[createSubscription] Updating user with data:`, updateData)
+    
     const [updatedUser] = await db
       .update(usersTable)
       .set(updateData)
       .where(eq(usersTable.stripeCustomerId, stripeCustomerId))
-      .returning({ id: usersTable.id })
+      .returning({ id: usersTable.id, plan: usersTable.plan, agentLimit: usersTable.agentLimit })
 
     if (!updatedUser) {
       logger.error("Failed to update user, no user returned: ", updatedUser)
       return { data: null, error: "User not found" }
+    }
+    
+    logger.info(`[createSubscription] User updated successfully - id: ${updatedUser.id}, plan: ${updatedUser.plan}, agentLimit: ${updatedUser.agentLimit}`)
+
+    // If upgrading to pro (including trial pro), update all agents' post settings to middle values
+    if (planType === "pro" && existingUser && (existingUser.plan === "free" || existingUser.plan === "standard")) {
+      logger.info(`[createSubscription] User upgrading to pro from ${existingUser.plan}, updating agent settings`)
+      
+      // Get all user's agents
+      const userAgents = await db.query.agentsTable.findMany({
+        where: eq(agentsTable.userId, updatedUser.id),
+      })
+
+      // Update settings for each agent
+      for (const agent of userAgents) {
+        const agentSettings = await db.query.agentSettingsTable.findFirst({
+          where: eq(agentSettingsTable.agentId, agent.id),
+        })
+
+        if (agentSettings) {
+          const currentSettings = agentSettings.settings as any
+          
+          // Set middle values for Twitter agents
+          if (currentSettings.client === "twitter") {
+            const updatedSettings = {
+              ...currentSettings,
+              postBehavior: "approval",
+              replyBehavior: "approval", 
+              repostBehavior: "approval",
+              quoteBehavior: "approval",
+              likeBehavior: "approval",
+              maxPostsPerWeek: 65,
+              maxRepliesPerWeek: 65,
+              maxRepostsPerWeek: 15,
+              maxQuotesPerWeek: 12,
+              maxLikesPerWeek: 100,
+            }
+            
+            await db
+              .update(agentSettingsTable)
+              .set({ settings: updatedSettings })
+              .where(eq(agentSettingsTable.id, agentSettings.id))
+              
+            logger.info(`[createSubscription] Updated Twitter agent settings for agent ${agent.id}`)
+          }
+          
+          // Set middle values for LinkedIn agents
+          else if (currentSettings.client === "linkedin") {
+            const updatedSettings = {
+              ...currentSettings,
+              postBehavior: "approval",
+              replyBehavior: "approval",
+              reactionBehavior: "approval",
+              maxPostsPerWeek: 7,
+              maxRepliesPerWeek: 7,
+              maxReactionsPerWeek: 14,
+            }
+            
+            await db
+              .update(agentSettingsTable)
+              .set({ settings: updatedSettings })
+              .where(eq(agentSettingsTable.id, agentSettings.id))
+              
+            logger.info(`[createSubscription] Updated LinkedIn agent settings for agent ${agent.id}`)
+          }
+        }
+      }
     }
 
     // check their metadata first
@@ -179,7 +286,8 @@ const createPlanSubscription = async (
     try {
       const isTrialing = subscription.status === "trialing"
       if (isTrialing) {
-        const emailResult = await sendWelcomeEmail(updatedUser.id, "trial")
+        // Pass the actual plan type along with trial info
+        const emailResult = await sendWelcomeEmail(updatedUser.id, "trial", planType as "standard" | "pro")
         if (!emailResult.success) {
           logger.error("Failed to send trial welcome email:", emailResult.error)
         }

@@ -39,6 +39,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { VisaIcon, MastercardIcon, AmexIcon, DiscoverIcon, GenericCardIcon } from "./payment-icons"
 import { cn } from "@/utils/ui/utils"
 import { Skeleton } from "@/components/ui/skeleton"
+import { trackSubscriptionCancelled, trackSubscriptionUpgraded } from "@/lib/posthog-events"
 
 interface SubscriptionViewProps {
   user: UserInfo
@@ -139,6 +140,9 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
       setIsCancellingSubscription(false)
       return
     }
+
+    // Track subscription cancellation
+    trackSubscriptionCancelled(user.plan, "user_cancelled")
 
     toast({
       title: "Subscription Cancelled",
@@ -278,14 +282,20 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
 
   if (user.plan === "free") {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>Free Plan</CardTitle>
-          <CardDescription>
-            You&apos;re currently on the free plan with access to{" "}
-            {user.agentLimit} agent(s).
-          </CardDescription>
-        </CardHeader>
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-2xl font-semibold">Subscription settings</h2>
+          <p className="text-muted-foreground text-sm mt-1">Manage your subscription plan, billing details, and agent allocation</p>
+        </div>
+        
+        <Card>
+          <CardHeader>
+            <CardTitle>Free Plan</CardTitle>
+            <CardDescription>
+              You&apos;re currently on the free plan with access to{" "}
+              {user.agentLimit} agent(s).
+            </CardDescription>
+          </CardHeader>
         <CardContent className="space-y-4">
           <div className="text-muted-foreground text-sm">
             Upgrade to unlock additional features and agents.
@@ -324,7 +334,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
               <div className="flex items-start justify-between">
                 <div className="flex-1">
                   <h4 className="font-semibold">Standard Plan</h4>
-                  <p className="text-sm text-muted-foreground">1 agent with essential features</p>
+                  <p className="text-sm text-muted-foreground">3 agents with essential features</p>
                 </div>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -415,6 +425,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
           </div>
         </CardContent>
       </Card>
+      </div>
     )
   }
 
@@ -435,11 +446,12 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
 
   const getPlanDisplayName = () => {
     if (isTrialing) {
-      // During trial, show which plan they're trialing
+      // During trial, show which plan they're trialing based on agent limit
       return user.agentLimit === 3 ? "Free Trial (Standard)" : "Free Trial (Pro)"
     }
-    if (user.plan === "standard" || user.agentLimit === 3) return "Standard Plan"
-    if (user.plan === "pro" || user.agentLimit === 10) return "Pro Plan"
+    // For paid plans, use the actual plan field as the source of truth
+    if (user.plan === "standard") return "Standard Plan"
+    if (user.plan === "pro") return "Pro Plan"
     return "Monthly Plan"
   }
 
@@ -473,6 +485,9 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
         variant: "destructive",
       })
     } else if (data) {
+      // Track subscription upgrade/downgrade
+      trackSubscriptionUpgraded(user.plan, pendingPlanChange.toLowerCase())
+      
       // Format the upcoming invoice amount
       const formattedAmount = formatAmount(data.upcomingInvoice.amountDue, data.upcomingInvoice.currency)
       
@@ -569,7 +584,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                   ? `Your free trial gives you access to ${user.agentLimit} agents and ends on ${periodEndDate}.`
                   : isCancelled 
                   ? "Your subscription has been cancelled and will expire at the end of your current billing period."
-                  : `You're currently subscribed to the ${user.agentLimit === 3 ? 'standard' : 'pro'} plan with access to ${user.agentLimit} agents.`
+                  : `You're currently subscribed to the ${user.plan} plan with access to ${user.agentLimit} agents.`
                 }
               </CardDescription>
             </div>
@@ -787,7 +802,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                         <div className="flex items-start justify-between">
                           <div className="flex-1">
                             <h4 className="font-semibold">Standard Plan</h4>
-                            <p className="text-sm text-muted-foreground">1 agent with essential features</p>
+                            <p className="text-sm text-muted-foreground">3 agents with essential features</p>
                           </div>
                           <Tooltip>
                             <TooltipTrigger asChild>
@@ -1012,8 +1027,8 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
           <DialogHeader>
             <DialogTitle>Cancel Subscription</DialogTitle>
             <DialogDescription className="space-y-2">
-              <p>Are you sure you want to cancel your {getPlanDisplayName()}?</p>
-              <p className="font-medium">What happens when you cancel:</p>
+              <span>Are you sure you want to cancel your {getPlanDisplayName()}?</span>
+              <span className="font-medium block mt-2">What happens when you cancel:</span>
               <ul className="list-disc list-inside space-y-1 text-sm">
                 <li>You'll keep access until {periodEndDate}</li>
                 <li>Your agents will continue running until then</li>
@@ -1048,18 +1063,18 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
               {pendingPlanChange === "PRO" && user.plan === "standard" ? "Upgrade" : "Change"} to {pendingPlanChange === "PRO" ? "Pro" : "Standard"} Plan
             </DialogTitle>
             <DialogDescription className="space-y-2">
-              <p>
+              <span>
                 {pendingPlanChange === "PRO" && user.plan === "standard" 
                   ? "You're upgrading from Standard to Pro plan."
                   : pendingPlanChange === "STANDARD" && user.plan === "pro"
                   ? "You're downgrading from Pro to Standard plan."
                   : `You're changing to the ${pendingPlanChange === "PRO" ? "Pro" : "Standard"} plan.`
                 }
-              </p>
+              </span>
               
               {pendingPlanChange === "STANDARD" && user.plan === "pro" && (
                 <>
-                  <p className="font-medium text-destructive">Important:</p>
+                  <span className="font-medium text-destructive block mt-2">Important:</span>
                   <ul className="list-disc list-inside space-y-1 text-sm">
                     <li>Your agent limit will be reduced from 10 to 3</li>
                     <li>If you have more than 3 agents, excess agents will be stopped</li>
@@ -1068,7 +1083,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                 </>
               )}
               
-              <p className="font-medium mt-4">Billing:</p>
+              <span className="font-medium block mt-4">Billing:</span>
               <ul className="list-disc list-inside space-y-1 text-sm">
                 <li>Changes take effect immediately</li>
                 <li>We'll calculate prorated charges/credits automatically</li>

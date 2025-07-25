@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client"
 import { VariantProps } from "class-variance-authority"
 import { LogOutIcon } from "lucide-react"
 import { useState } from "react"
+import { trackSignOut } from "@/lib/posthog-events"
 
 export default function SignoutButton({
   variant = "outline",
@@ -18,6 +19,7 @@ export default function SignoutButton({
 
   const handleSignOut = async () => {
     setIsLoading(true)
+    trackSignOut()
     await supabase.auth.signOut()
     window.location.reload()
     setIsLoading(false)

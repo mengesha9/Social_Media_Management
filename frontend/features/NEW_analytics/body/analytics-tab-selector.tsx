@@ -1,6 +1,7 @@
 "use client"
 import React, { useEffect, useRef, useState } from "react"
 import { useAgentAnalytics } from "../analytics-provider"
+import { trackAnalyticsViewed } from "@/lib/posthog-product-events"
 import * as Tabs from "@radix-ui/react-tabs"
 import {
   AlertTriangleIcon,
@@ -11,12 +12,14 @@ import {
   SettingsIcon,
   MoreVerticalIcon,
   BookOpenIcon,
+  CalendarIcon,
 } from "lucide-react"
 import AgentSettings from "./settings/agent-settings"
 import AgentTimeline from "./timeline/agent-timeline"
 import AnalyticsErrors from "./errors/analytics-errors"
 import AgentKnowledge from "./knowledge/agent-knowledge"
 import AgentTraining from "./training/agent-training"
+import AgentCalendar from "./calendar/agent-calendar"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import {
   Drawer,
@@ -37,6 +40,7 @@ export default function AnalyticsTabSelector() {
   const { activeTab, setActiveTab, errorData, agentData } = useAgentAnalytics()
   const tabContainerRef = useRef<HTMLDivElement>(null)
   const tabIndicatorRef = useRef<HTMLDivElement>(null)
+  const [startTime, setStartTime] = useState<number>(Date.now())
 
   useEffect(() => {
     if (tabContainerRef.current && tabIndicatorRef.current) {
@@ -58,9 +62,24 @@ export default function AnalyticsTabSelector() {
     <Tabs.Root
       value={activeTab}
       className="bg-background-elevated rounded-lg border"
-      onValueChange={(value) =>
-        setActiveTab(value as "actions" | "settings" | "errors" | "training")
-      }
+      onValueChange={(value) => {
+        // Track time spent on previous tab
+        const timeSpent = Date.now() - startTime
+        if (agentData?.id) {
+          trackAnalyticsViewed(
+            activeTab === 'actions' ? 'timeline' : 
+            activeTab === 'settings' ? 'metrics' : 
+            activeTab === 'errors' ? 'errors' : 
+            activeTab === 'training' ? 'training' :
+            activeTab === 'knowledge' ? 'knowledge' : 'timeline',
+            agentData.id,
+            Math.floor(timeSpent / 1000)
+          )
+        }
+        
+        setActiveTab(value as "actions" | "settings" | "errors" | "training" | "knowledge" | "calendar")
+        setStartTime(Date.now())
+      }}
     >
       <Tabs.List
         ref={tabContainerRef}
@@ -78,6 +97,12 @@ export default function AnalyticsTabSelector() {
           <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
             <ListIcon className="size-5" />
             Actions
+          </span>
+        </Tabs.Trigger>
+        <Tabs.Trigger value="calendar" asChild>
+          <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
+            <CalendarIcon className="size-5" />
+            Calendar
           </span>
         </Tabs.Trigger>
         <Tabs.Trigger value="knowledge" asChild>
@@ -127,6 +152,9 @@ export default function AnalyticsTabSelector() {
       <Tabs.Content value="errors">
         <AnalyticsErrors />
       </Tabs.Content>
+      <Tabs.Content value="calendar">
+        <AgentCalendar />
+      </Tabs.Content>
     </Tabs.Root>
   )
 }
@@ -137,6 +165,7 @@ const tabMap = {
   errors: "Logs",
   training: "Evolution",
   knowledge: "Knowledge",
+  calendar: "Calendar",
 }
 
 const MobileTabSelector = () => {
@@ -261,6 +290,23 @@ const MobileTabSelector = () => {
           </button>
           <button
             onClick={() => {
+              setActiveTab("calendar")
+              setIsDrawerOpen(false)
+            }}
+            className={`animate-pop-up-in flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
+              activeTab === "calendar"
+                ? "bg-muted text-foreground"
+                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            }`}
+            style={{
+              animationDelay: "0.15s",
+            }}
+          >
+            <CalendarIcon className="size-5" />
+            <span className="font-medium">Calendar</span>
+          </button>
+          <button
+            onClick={() => {
               setActiveTab("knowledge")
               setIsDrawerOpen(false)
             }}
@@ -270,10 +316,10 @@ const MobileTabSelector = () => {
                 : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             }`}
             style={{
-              animationDelay: "0.15s",
+              animationDelay: "0.18s",
             }}
           >
-            <ListIcon className="size-5" />
+            <BookOpenIcon className="size-5" />
             <span className="font-medium">Knowledge</span>
           </button>
           <button
@@ -287,7 +333,7 @@ const MobileTabSelector = () => {
                 : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             }`}
             style={{
-              animationDelay: "0.18s",
+              animationDelay: "0.21s",
             }}
           >
             <BrainIcon className="size-5" />
@@ -304,7 +350,7 @@ const MobileTabSelector = () => {
                 : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             }`}
             style={{
-              animationDelay: "0.21s",
+              animationDelay: "0.24s",
             }}
           >
             <SettingsIcon className="size-5" />
@@ -321,7 +367,7 @@ const MobileTabSelector = () => {
                 : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             }`}
             style={{
-              animationDelay: "0.24s",
+              animationDelay: "0.27s",
             }}
           >
             <LogsIcon className="size-5" />
@@ -334,10 +380,10 @@ const MobileTabSelector = () => {
             ) : null}
           </button>
         </div>
-        <div className="animate-pop-up-in mt-12 px-4" style={{ animationDelay: "0.27s" }}>
+        <div className="animate-pop-up-in mt-12 px-4" style={{ animationDelay: "0.3s" }}>
           <Separator />
         </div>
-        <div className="animate-pop-up-in p-4" style={{ animationDelay: "0.3s" }}></div>
+        <div className="animate-pop-up-in p-4" style={{ animationDelay: "0.33s" }}></div>
       </DrawerContent>
     </Drawer>
   )

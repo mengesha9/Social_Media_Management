@@ -23,7 +23,7 @@ export class DistributedLock {
         sql`SELECT pg_try_advisory_lock(${lockId}) as acquired`
       )
       
-      const acquired = result.rows[0]?.acquired as boolean
+      const acquired = result[0]?.acquired as boolean
       
       if (acquired) {
         // Set up automatic release after TTL
@@ -114,7 +114,7 @@ export class TableBasedLock {
         RETURNING lock_key
       `)
       
-      if (result.rowCount > 0) {
+      if (result.length > 0) {
         return { acquired: true, lockId: key }
       }
       
@@ -125,7 +125,7 @@ export class TableBasedLock {
         RETURNING lock_key
       `)
       
-      if (deleteResult.rowCount > 0) {
+      if (deleteResult.length > 0) {
         // Try to acquire again
         return this.acquire(key, ttlSeconds)
       }

@@ -1,5 +1,4 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import DashboardNavClient from "./dashboard-nav-client"
 import { redirect } from "next/navigation"
 import Logo from "@/components/interface/logo"
 import DashboardNavUserClient from "./dashboard-nav-user-client"
@@ -13,7 +12,6 @@ export default async function DashboardNavMobile() {
         <div className="flex flex-row items-center gap-2 p-2">
           <Logo href="/" size="default" />
         </div>
-        <DashboardNavClient />
       </div>
       <div className="flex flex-col gap-4">
         <DashboardNavUser />

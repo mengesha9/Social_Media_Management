@@ -6,67 +6,61 @@ import { UserInfo } from "@/types/user"
 import React, { Suspense } from "react"
 import OverviewPageSkeleton from "@/features/overview/overview-skeleton"
 import PageHeader from "@/components/interface/page-header"
+import { db } from "@squib/db"
+import { slackConnectInvitationsTable } from "@squib/db"
+import { eq } from "drizzle-orm"
+import SlackConnectCard from "@/features/slack-connect/slack-connect-card"
+
+export const dynamic = "force-dynamic"
 
 // Main overview content component
 async function OverviewContent() {
   const { data, error } = await getUserInfo({ withAgents: true, withCredentials: true })
+
   
-  const stepperSteps = [
-    {
-      id: 1,
-      title: "Choose shop system",
-      description: "What is the system of your store",
-      completed: true,
-      route: "/setup/shop-system"
-    },
-    {
-      id: 2,
-      title: "Provide industry",
-      description: "What is your industry of store",
-      completed: true,
-      route: "/setup/industry"
-    },
-    {
-      id: 3,
-      title: "Provide domain",
-      description: "Provide your primary domain",
-      completed: true,
-      route: "/setup/domain"
-    },
-    {
-      id: 4,
-      title: "Connect Google Accounts",
-      description: "Google Ads, Google Analytics, Google Tag Manager, and Google Search Analytics",
-      completed: false,
-      current: true,
-      route: "/setup/google-accounts"
-    },
-  ]
-  
+  const slackInvitation = data
+    ? await db.query.slackConnectInvitationsTable.findFirst({
+        where: eq(slackConnectInvitationsTable.userId, data.id),
+      })
+    : null
+
+  const shouldShowSlackCard =
+    !slackInvitation || slackInvitation.dismissalPreference !== "never_again"
+
   if (error || !data) {
     return (
       <div className="flex flex-col">
         <PageHeader>Welcome</PageHeader>
-        <p className="text-muted-foreground text-sm -mt-3 mb-4">Monitor your agents and track their performance</p>
+        <p className="text-muted-foreground -mt-3 mb-4 text-sm">
+          Monitor your agents and track their performance
+        </p>
         <div className="flex gap-3">
           <div className="flex flex-grow flex-col gap-3">
             <div className="bg-card rounded-lg border p-4">
-              <p className="text-muted-foreground">Unable to load data. Please reload the page or contact support if the problem persists.</p>
+              <p className="text-muted-foreground">
+                Unable to load data. Please reload the page or contact support if the problem
+                persists.
+              </p>
             </div>
           </div>
         </div>
       </div>
     )
   }
-  
+
   return (
     <div className="flex flex-col">
       <PageHeader>Welcome, {data.fullName.split(" ")[0]}</PageHeader>
-      <p className="text-muted-foreground text-sm -mt-3 mb-4">Monitor your agents and track their performance</p>
-      
+      <p className="text-muted-foreground -mt-3 mb-4 text-sm">
+        Monitor your agents and track their performance
+      </p>
+
       <div className="flex gap-3">
         <div className="flex flex-grow flex-col gap-3">
           {!data.emailVerified && <EmailAlert user={data} />}
+
+          {data.plan === "pro" && shouldShowSlackCard && <SlackConnectCard userId={data.id} />}
+
           <OverviewDataView user={data as UserInfo<{ withAgents: true; withCredentials: true }>} />
           <OverviewAgentList user={data as UserInfo<{ withAgents: true; withCredentials: true }>} />
         </div>

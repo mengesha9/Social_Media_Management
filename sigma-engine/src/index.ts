@@ -10,14 +10,9 @@ import {
   agentUserLogsTable,
   onboardingTable,
   and,
-  or,
   charactersTable,
-  postFeedbackDisplayTable,
-  inArray,
-  ProgressData,
-  InferSelectModel,
-  desc,
   usersTable,
+  userMetadataTable,
 } from "@squib/db"
 import { DirectClient } from "./platforms/direct/client"
 import getAgentById from "./utils/getAgentById"
@@ -25,10 +20,9 @@ import { config } from "dotenv"
 import { validateTwitterCredentials } from "./platforms/twitter/auth-checker"
 import fs from "fs"
 import { ScrapedLinkedInProfile, ScrapedLinkedInTimeline } from "./platforms/linkedin/types"
-import { processLinkedInWebhookData } from "./platforms/twitter/train"
-import { FullAgent } from "./types/agent"
-import { CharacterFile, CreationClient } from "./creation/client"
+import { CreationClient } from "./creation/client"
 import processOnboardingFeedback, { FeedbackRow } from "./onboarding/process-feedback"
+import { getAgentProxyConfig } from "./utils/getAgentProxy"
 
 /**
  * TODO:
@@ -95,7 +89,7 @@ export const ANTHROPIC_KEY = process.env.SIGMA_ANTHROPIC_KEY || ""
 
 app.post("/validate-credentials", async (req, res) => {
   try {
-    const { client, username, password, email } = req.body
+    const { client, username, password, email, userId } = req.body
 
     if (client !== "twitter") {
       return res.status(400).json({
@@ -113,12 +107,26 @@ app.post("/validate-credentials", async (req, res) => {
 
     logger.info(`Validating credentials for client: ${client}, username: ${username}`)
 
-    // Validate the credentials
-    const result = await validateTwitterCredentials({
-      username,
-      password,
-      email,
+    const metadata = await db.query.userMetadataTable.findFirst({
+      where: eq(userMetadataTable.userId, userId),
     })
+
+    if (!metadata) {
+      return res.status(400).json({
+        success: false,
+        error: "User metadata not found",
+      })
+    }
+
+    // Validate the credentials
+    const result = await validateTwitterCredentials(
+      {
+        username,
+        password,
+        email,
+      },
+      userId,
+    )
 
     if (result.success) {
       logger.info(
@@ -632,893 +640,6 @@ app.post("/agents/restart/:id", async (req, res) => {
   }
 })
 
-// LinkedIn scraping endpoint
-app.post("/scrape/linkedin/start", async (req, res) => {
-  try {
-    const { linkedinUrl, agentId } = req.body
-
-    if (!linkedinUrl) {
-      return res.status(400).json({
-        success: false,
-        error: "LinkedIn URL is required",
-      })
-    }
-
-    logger.info(`Starting LinkedIn scraping for URL: ${linkedinUrl}, agentId: ${agentId}`)
-
-    // Import LinkedIn scraping functions
-    const { startGettingLinkedinProfile, startGettingLinkedinPosts } = await import(
-      "./platforms/linkedin/utils"
-    )
-
-    // Start both profile and posts scraping
-    const [profileResult, postsResult] = await Promise.allSettled([
-      startGettingLinkedinProfile(linkedinUrl, agentId),
-      startGettingLinkedinPosts([linkedinUrl], agentId),
-    ])
-
-    // Get userId for enhanced mapping
-    const onboarding = await db.query.onboardingTable.findFirst({
-      where: eq(onboardingTable.agentId, agentId),
-    })
-
-    // Store enhanced agentId mapping for webhooks
-    if (
-      profileResult.status === "fulfilled" &&
-      profileResult.value?.snapshotId &&
-      agentId &&
-      onboarding
-    ) {
-      linkedinSnapshotToAgent.set(profileResult.value.snapshotId, {
-        agentId,
-        profileUrl: linkedinUrl,
-        userId: onboarding.userId,
-        createdAt: new Date(),
-      })
-      logger.info(
-        `✅ Stored enhanced agentId mapping for profile: ${profileResult.value.snapshotId} -> ${agentId}`,
-      )
-    }
-    if (
-      postsResult.status === "fulfilled" &&
-      postsResult.value?.snapshotId &&
-      agentId &&
-      onboarding
-    ) {
-      linkedinSnapshotToAgent.set(postsResult.value.snapshotId, {
-        agentId,
-        profileUrl: linkedinUrl,
-        userId: onboarding.userId,
-        createdAt: new Date(),
-      })
-      logger.info(
-        `✅ Stored enhanced agentId mapping for posts: ${postsResult.value.snapshotId} -> ${agentId}`,
-      )
-    }
-
-    // Check results
-    if (profileResult.status === "rejected" && postsResult.status === "rejected") {
-      logger.error(`Failed to start both LinkedIn scraping jobs for ${linkedinUrl}:`, {
-        profileError: profileResult.reason,
-        postsError: postsResult.reason,
-      })
-      return res.status(500).json({
-        success: false,
-        error: "Failed to start LinkedIn scraping jobs",
-        details: {
-          profileError: profileResult.reason?.message || "Unknown error",
-          postsError: postsResult.reason?.message || "Unknown error",
-        },
-      })
-    }
-
-    const response = {
-      success: true,
-      status: "brightdata_initiated",
-      message:
-        "BrightData LinkedIn scraping jobs initiated successfully. Data will be available via webhooks.",
-      results: {
-        profile:
-          profileResult.status === "fulfilled"
-            ? {
-                success: true,
-                snapshotId: profileResult.value?.snapshotId,
-              }
-            : {
-                success: false,
-                error: profileResult.reason?.message || "Unknown error",
-              },
-        posts:
-          postsResult.status === "fulfilled"
-            ? {
-                success: true,
-                snapshotId: postsResult.value?.snapshotId,
-              }
-            : {
-                success: false,
-                error: postsResult.reason?.message || "Unknown error",
-              },
-      },
-      profileUrl: linkedinUrl,
-      initiatedAt: new Date().toISOString(),
-      scraper: "brightdata",
-    }
-
-    logger.info(`LinkedIn scraping initiated:`, response)
-
-    res.json(response)
-  } catch (error) {
-    logger.error(`Failed to start LinkedIn scraping:`, error)
-    res.status(500).json({
-      success: false,
-      error: "Internal server error",
-      message: error instanceof Error ? error.message : "Unknown error",
-    })
-  }
-})
-
-// Training endpoint for character refinement (platform-agnostic)
-app.post("/train/loop", async (req, res) => {
-  try {
-    const { characterId, userId, agentId, platform = "twitter", linkedinProfileUrl } = req.body
-
-    if (!characterId || !userId || !agentId) {
-      return res.status(400).json({
-        success: false,
-        error: "Missing required fields: characterId, userId, agentId",
-      })
-    }
-
-    // Support both new and legacy formats for backward compatibility
-    let platformContent
-    if (req.body.platformContent) {
-      // New format
-      platformContent = req.body.platformContent
-    } else if (req.body.realTweets) {
-      // Legacy Twitter format
-      platformContent = {
-        username: req.body.realTweets.username,
-        displayName: req.body.realTweets.twitterName,
-        bio: req.body.realTweets.bio,
-        selectedContent: req.body.realTweets.selectedTweets,
-        platform: "twitter",
-      }
-    } else if (req.body.realPosts) {
-      // Legacy LinkedIn format
-      platformContent = {
-        username: req.body.realPosts.username,
-        displayName: req.body.realPosts.linkedinName,
-        bio: req.body.realPosts.bio,
-        selectedContent: req.body.realPosts.selectedPosts,
-        platform: "linkedin",
-      }
-    } else {
-      return res.status(400).json({
-        success: false,
-        error: "Missing platform content: platformContent, realTweets, or realPosts",
-      })
-    }
-
-    // Import training factory and create appropriate client
-    const { createTrainingClient } = await import("./platforms/twitter/train")
-    const trainingClient = createTrainingClient(platform as "twitter" | "linkedin")
-
-    logger.info(`Starting ${platform} training loop for character ${characterId}`)
-
-    const result = await trainingClient.runTrainingLoop({
-      characterId,
-      userId,
-      agentId,
-      platformContent,
-      linkedinProfileUrl, // Pass LinkedIn profile URL for BrightData scraping
-    })
-
-    if (result.success) {
-      res.json({
-        success: true,
-        message: `${platform} training completed successfully`,
-        data: {
-          iterations: result.iterations.length,
-          finalAccuracy: result.iterations[result.iterations.length - 1]?.accuracy,
-          memoriesCreated: result.memoriesCreated,
-          characterId,
-          platform,
-        },
-      })
-    } else if (result.pending) {
-      // LinkedIn scraping initiated, return pending status
-      res.json({
-        success: false,
-        pending: true,
-        requestId: result.requestId,
-        message: `${platform} scraping initiated. Training will resume when data is available.`,
-        data: {
-          characterId,
-          platform,
-          requestId: result.requestId,
-        },
-      })
-    } else {
-      res.status(500).json({
-        success: false,
-        error: result.error || "Training failed",
-        iterations: result.iterations.length,
-        platform,
-      })
-    }
-  } catch (error) {
-    logger.error("Training loop endpoint error:", error)
-    res.status(500).json({
-      success: false,
-      error: "Internal server error",
-      message: error instanceof Error ? error.message : "Unknown error",
-    })
-  }
-})
-
-// Start direct chat session
-app.post("/direct/start/:agentId", async (req, res) => {
-  const agentId = req.params.agentId
-  const userId = req.get("X-USER-ID")
-
-  if (!userId) {
-    return res.status(400).json({
-      success: false,
-      error: "User ID is required",
-      message: "X-USER-ID header is required",
-    })
-  }
-
-  try {
-    // Check if direct client is already running for this agent
-    if (directClients.has(agentId)) {
-      const existingClient = directClients.get(agentId)
-      if (existingClient?.isClientRunning()) {
-        return res.status(400).json({
-          success: false,
-          error: "Direct client already running",
-          message: "A direct chat session is already active for this agent",
-        })
-      } else {
-        // Clean up stale client
-        logger.warn(`Cleaning up stale DirectClient for agent ${agentId}`)
-        try {
-          await existingClient?.stop()
-        } catch (error) {
-          logger.error("Error stopping stale client:", error)
-        }
-        directClients.delete(agentId)
-      }
-    }
-
-    // Get agent data
-    const agentData = await getAgentById(agentId)
-    if (!agentData) {
-      return res.status(404).json({
-        success: false,
-        error: "Agent not found",
-        message: "Agent not found in database",
-      })
-    }
-
-    // Create SigmaRuntime for this agent
-    const runtime = new (await import("./core/SigmaRuntime")).SigmaRuntime(agentData)
-
-    // Create DirectClient
-    const directClient = new DirectClient(agentData, runtime)
-
-    // Start the direct client
-    await directClient.start(userId)
-
-    // Store in map
-    directClients.set(agentId, directClient)
-
-    logger.info(`Direct chat session started for agent ${agentId}`)
-
-    res.json({
-      success: true,
-      message: `Direct chat session started for agent ${agentId}`,
-      data: {
-        agentId,
-        sessionId: directClient.getSession()?.sessionId,
-        channelName: `${agentId}-realtime-chat`,
-      },
-    })
-  } catch (error) {
-    logger.error(`Failed to start direct chat for agent ${agentId}:`, error)
-
-    // Clean up if there was an error
-    if (directClients.has(agentId)) {
-      try {
-        await directClients.get(agentId)?.stop()
-        directClients.delete(agentId)
-      } catch (cleanupError) {
-        logger.error("Error during cleanup:", cleanupError)
-      }
-    }
-    res.status(500).json({
-      success: false,
-      error: "Internal server error",
-      message: error instanceof Error ? error.message : "Unknown error",
-    })
-  }
-})
-
-// LinkedIn webhook data storage for correlation with enhanced agent mapping
-const linkedinWebhookData = new Map<
-  string,
-  {
-    profile?: any
-    timeline?: any
-    profileUrl: string
-    receivedAt: Date
-    agentId?: string | null
-    timeoutId?: NodeJS.Timeout
-  }
->()
-
-const linkedinSnapshotToProfileUrl = new Map<string, string>()
-
-// Enhanced snapshot mapping with user context for precise agent identification
-const linkedinSnapshotToAgent = new Map<
-  string,
-  {
-    agentId: string
-    profileUrl: string
-    userId: string
-    createdAt: Date
-  }
->()
-
-// Helper function to normalize LinkedIn URLs for consistent matching
-function normalizeLinkedInUrl(url: string): string {
-  if (!url) return url
-
-  try {
-    const urlObj = new URL(url)
-    // Remove trailing slash, query parameters, and hash
-    const normalizedPath = urlObj.pathname.replace(/\/$/, "")
-    return `${urlObj.protocol}//${urlObj.hostname}${normalizedPath}`.toLowerCase()
-  } catch (error) {
-    // If URL parsing fails, just do basic normalization
-    return url.replace(/\/$/, "").toLowerCase().split("?")[0].split("#")[0]
-  }
-}
-
-// Helper function to find agentId by LinkedIn profile URL with database validation
-async function findAgentIdForLinkedInProfile(profileUrl: string): Promise<string | null> {
-  try {
-    const normalizedUrl = normalizeLinkedInUrl(profileUrl)
-
-    // Find all snapshot mappings for this profile URL
-    const matchingMappings = Array.from(linkedinSnapshotToAgent.entries())
-      .filter(([_, data]) => normalizeLinkedInUrl(data.profileUrl) === normalizedUrl)
-      .sort((a, b) => b[1].createdAt.getTime() - a[1].createdAt.getTime()) // Most recent first
-
-    // Validate against active onboarding records
-    for (const [snapshotId, mapping] of matchingMappings) {
-      const onboarding = await db.query.onboardingTable.findFirst({
-        where: and(
-          eq(onboardingTable.agentId, mapping.agentId),
-          eq(onboardingTable.userId, mapping.userId),
-          eq(onboardingTable.linkedinUrl, normalizedUrl),
-          or(
-            eq(onboardingTable.generationStatus, "pending"),
-            eq(onboardingTable.generationStatus, "running"),
-          ),
-        ),
-      })
-
-      if (onboarding) {
-        logger.info(`✅ Found valid agentId for LinkedIn profile: ${mapping.agentId}`)
-        return mapping.agentId
-      }
-    }
-
-    logger.warn(`❌ No valid agentId found for LinkedIn profile: ${profileUrl}`)
-    return null
-  } catch (error) {
-    logger.error(`Failed to find agentId for LinkedIn profile ${profileUrl}:`, error)
-    return null
-  }
-}
-
-// Simple coordinator to handle LinkedIn data when both pieces arrive
-function checkAndProcessCompleteLinkedInData(profileUrl: string): void {
-  const data = linkedinWebhookData.get(profileUrl)
-
-  if (!data || !data.agentId) {
-    return
-  }
-
-  // Check if we have both profile and timeline data
-  if (data.profile && data.timeline) {
-    logger.info(`Both profile and timeline data available for ${profileUrl}, processing training`)
-
-    // Clear timeout since we have complete data
-    if (data.timeoutId) {
-      clearTimeout(data.timeoutId)
-    }
-
-    // Process the complete data
-    processLinkedInTrainingData(profileUrl, data.profile, data.timeline, data.agentId)
-      .then(() => {
-        // Clean up processed data
-        linkedinWebhookData.delete(profileUrl)
-      })
-      .catch((error) => {
-        logger.error(`Failed to process complete LinkedIn data for ${profileUrl}:`, error)
-        linkedinWebhookData.delete(profileUrl)
-      })
-  } else {
-    // Set timeout to process with partial data if needed (5 minutes)
-    if (!data.timeoutId) {
-      data.timeoutId = setTimeout(
-        () => {
-          const currentData = linkedinWebhookData.get(profileUrl)
-          if (currentData && currentData.agentId) {
-            logger.warn(`Timeout reached for ${profileUrl}, processing with available data`)
-
-            // Process with whatever data we have
-            if (currentData.profile || currentData.timeline) {
-              resumeLinkedInCharacterGeneration(
-                currentData.profile || null,
-                currentData.timeline || null,
-                profileUrl,
-                currentData.agentId,
-              ).catch((error) => {
-                logger.error(`Failed to process partial LinkedIn data for ${profileUrl}:`, error)
-              })
-            }
-
-            // Clean up
-            linkedinWebhookData.delete(profileUrl)
-          }
-        },
-        5 * 60 * 1000,
-      ) // 5 minutes
-    }
-  }
-}
-
-// Helper function to extract LinkedIn profile URL from webhook data
-function extractLinkedInProfileUrl(data: any, req: any): string | null {
-  try {
-    // First, try to get profile URL from BrightData webhook headers (snapshot ID)
-    const snapshotId =
-      req.headers["x-brightdata-snapshot-id"] || req.headers["brightdata-snapshot-id"]
-    if (snapshotId && linkedinSnapshotToProfileUrl.has(snapshotId)) {
-      const profileUrl = linkedinSnapshotToProfileUrl.get(snapshotId)
-      if (profileUrl) {
-        logger.info(" Extracted LinkedIn profile URL from snapshot ID mapping:", profileUrl)
-        return profileUrl
-      }
-    }
-
-    // BrightData sends data as an array, so check if data is an array first
-    if (Array.isArray(data)) {
-      // Check for discovery_input.url in any of the posts (most reliable for timeline data)
-      for (const item of data) {
-        if (item && typeof item === "object" && item.discovery_input?.url) {
-          const discoveryUrl = item.discovery_input.url
-          if (typeof discoveryUrl === "string" && discoveryUrl.includes("linkedin.com/in/")) {
-            const normalizedUrl = discoveryUrl.replace(/\/$/, "")
-            logger.info("✅ Extracted LinkedIn profile URL from discovery_input:", normalizedUrl)
-            return normalizedUrl
-          }
-        }
-      }
-
-      // For profile data, look for input_url or url fields that are profile URLs
-      for (const item of data) {
-        if (item && typeof item === "object") {
-          const possibleUrls = [
-            item?.input_url, // Profile API: "input_url" field
-            item?.url, // Profile API: "url" field
-            item?.profile_url, // Alternative field name
-            item?.linkedin_url, // Alternative field name
-            item?.input?.url, // Nested input object
-          ]
-
-          for (const url of possibleUrls) {
-            if (url && typeof url === "string" && url.includes("linkedin.com/in/")) {
-              const normalizedUrl = url.replace(/\/$/, "")
-              return normalizedUrl
-            }
-          }
-        }
-      }
-
-      // For posts data, we need to infer the profile URL from user_id or use_url
-      const firstPost = data[0]
-      if (firstPost) {
-        // Try to extract from use_url first (more reliable)
-        if (
-          firstPost.use_url &&
-          typeof firstPost.use_url === "string" &&
-          firstPost.use_url.includes("linkedin.com/in/")
-        ) {
-          const normalizedUrl = firstPost.use_url.replace(/\/$/, "")
-          logger.info("✅ Extracted LinkedIn profile URL from use_url:", normalizedUrl)
-          return normalizedUrl
-        }
-
-        // Fallback: infer from user_id
-        if (firstPost.user_id) {
-          const inferredProfileUrl = `https://www.linkedin.com/in/${firstPost.user_id}`
-          logger.info("⚠️ Inferred LinkedIn profile URL from user_id:", inferredProfileUrl)
-          return inferredProfileUrl
-        }
-      }
-    }
-
-    // Try direct object properties (legacy format support)
-    const possibleUrls = [
-      data?.discovery_input?.url, // Most reliable for timeline data
-      data?.input_url,
-      data?.url,
-      data?.profile_url,
-      data?.linkedin_url,
-      data?.input?.url,
-    ]
-
-    for (const url of possibleUrls) {
-      if (url && typeof url === "string" && url.includes("linkedin.com/in/")) {
-        const normalizedUrl = url.replace(/\/$/, "")
-        logger.info("✅ Extracted LinkedIn profile URL from direct property:", normalizedUrl)
-        return normalizedUrl
-      }
-    }
-
-    // Enhanced logging for debugging
-    const debugInfo = {
-      dataKeys: Object.keys(data || {}),
-      isArray: Array.isArray(data),
-      arrayLength: Array.isArray(data) ? data.length : 0,
-      sampleData:
-        Array.isArray(data) && data.length > 0
-          ? {
-              user_id: data[0]?.user_id,
-              use_url: data[0]?.use_url,
-              url: data[0]?.url,
-              discovery_input_url: data[0]?.discovery_input?.url,
-              availableFields: Object.keys(data[0] || {}),
-            }
-          : null,
-      snapshotId,
-      hasSnapshotMapping: snapshotId ? linkedinSnapshotToProfileUrl.has(snapshotId) : false,
-    }
-
-    logger.warn(" No LinkedIn profile URL found in webhook data:", debugInfo)
-    return null
-  } catch (error) {
-    logger.error(" Failed to extract LinkedIn profile URL from webhook data:", {
-      error: error instanceof Error ? error.message : String(error),
-      dataKeys: data ? Object.keys(data) : [],
-      dataType: typeof data,
-      isArray: Array.isArray(data),
-    })
-    return null
-  }
-}
-
-// Helper function to clean up old webhook data (prevent memory leaks)
-function cleanupOldWebhookData() {
-  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000)
-  let cleanedCount = 0
-
-  for (const [key, data] of linkedinWebhookData.entries()) {
-    if (data.receivedAt < oneHourAgo) {
-      // Clear any pending timeouts
-      if (data.timeoutId) {
-        clearTimeout(data.timeoutId)
-      }
-      linkedinWebhookData.delete(key)
-      cleanedCount++
-    }
-  }
-
-  if (cleanedCount > 0) {
-    logger.info(`Cleaned up ${cleanedCount} old LinkedIn webhook data entries`)
-  }
-}
-
-// Resume character generation when LinkedIn data becomes available
-async function resumeLinkedInCharacterGeneration(
-  profileData: any,
-  timelineData: any,
-  profileUrl: string,
-  agentId: string,
-): Promise<void> {
-  try {
-    logger.info("resuming linkedin character generation: resumeLinkedInCharacterGeneration called")
-    logger.info("profile data", profileData)
-    logger.info("timeline data", timelineData)
-    logger.info("profile url", profileUrl)
-    logger.info("agent id", agentId)
-
-    // Validate that this agentId has pending onboarding for this LinkedIn URL
-    const normalizedProfileUrl = normalizeLinkedInUrl(profileUrl)
-    const pendingOnboarding = await db.query.onboardingTable.findFirst({
-      where: and(
-        eq(onboardingTable.agentId, agentId),
-        eq(onboardingTable.linkedinUrl, normalizedProfileUrl),
-        or(
-          eq(onboardingTable.generationStatus, "pending"),
-          eq(onboardingTable.generationStatus, "running"),
-        ),
-      ),
-    })
-
-    if (!pendingOnboarding) {
-      logger.warn(
-        `❌ No valid pending character generation found for LinkedIn profile: ${profileUrl}`,
-        {
-          agentId,
-          normalizedProfileUrl,
-        },
-      )
-      return
-    }
-
-    logger.info(`✅ Found pending character generation, resuming for agentId: ${agentId}`)
-
-    // Extract posts from timeline data and filter by user_id
-    let posts: string[] = []
-
-    // Extract the expected user_id from the LinkedIn profile URL
-    const urlParts = profileUrl.replace(/\/$/, "").split("/")
-    const expectedUserId = urlParts[urlParts.length - 1]
-
-    // Handle direct array format (BrightData sends ScrapedLinkedInTimeline as LinkedInPost[])
-    if (Array.isArray(timelineData)) {
-      const originalPostCount = timelineData.length
-
-      // Filter posts to only include those from the target user
-      const filteredTimelineData = timelineData.filter((post: any) => {
-        return post && post.user_id === expectedUserId
-      })
-
-      posts = filteredTimelineData
-        .map((post: any) => post?.post_text)
-        .filter((text: string) => text && text.trim().length > 0)
-
-      logger.info(
-        `Filtered LinkedIn timeline data: ${originalPostCount} -> ${filteredTimelineData.length} posts for user_id: ${expectedUserId}`,
-      )
-    }
-    // Fallback: check for nested data structures (legacy/alternative formats)
-    else if (timelineData?.data && Array.isArray(timelineData.data)) {
-      const originalPostCount = timelineData.data.length
-
-      // Filter posts to only include those from the target user
-      const filteredTimelineData = timelineData.data.filter((post: any) => {
-        return post && post.user_id === expectedUserId
-      })
-
-      posts = filteredTimelineData
-        .map((post: any) => post?.post_text || post?.text || post?.content)
-        .filter((text: string) => text && text.trim().length > 0)
-
-      logger.info(
-        `Filtered LinkedIn timeline data: ${originalPostCount} -> ${filteredTimelineData.length} posts for user_id: ${expectedUserId}`,
-      )
-    } else if (timelineData?.posts && Array.isArray(timelineData.posts)) {
-      const originalPostCount = timelineData.posts.length
-
-      // Filter posts to only include those from the target user
-      const filteredTimelineData = timelineData.posts.filter((post: any) => {
-        return post && post.user_id === expectedUserId
-      })
-
-      posts = filteredTimelineData
-        .map((post: any) => post?.text || post?.content || post?.post_text)
-        .filter((text: string) => text && text.trim().length > 0)
-
-      logger.info(
-        `Filtered LinkedIn timeline data: ${originalPostCount} -> ${filteredTimelineData.length} posts for user_id: ${expectedUserId}`,
-      )
-    }
-
-    if (posts.length === 0) {
-      logger.warn(`No posts found in LinkedIn timeline data for profile: ${profileUrl}`, {
-        timelineDataType: Array.isArray(timelineData) ? "direct_array" : typeof timelineData,
-        timelineDataLength: Array.isArray(timelineData) ? timelineData.length : "not_array",
-        samplePostKeys:
-          Array.isArray(timelineData) && timelineData[0]
-            ? Object.keys(timelineData[0])
-            : "no_sample",
-      })
-      // Continue with empty posts array for character generation
-    } else {
-      logger.info(
-        `Extracted ${posts.length} posts from LinkedIn timeline, resuming character generation`,
-      )
-    }
-
-    // Use profile data as-is (no filtering needed for profile data)
-    const filteredProfileData = profileData?.data || profileData
-
-    // Make API call to resume character generation with LinkedIn data
-    const expressApiUrl = process.env.EXPRESS_API_URL || "http://localhost:8081"
-    const expressApiSecret = process.env.EXPRESS_API_SECRET || process.env.EXPRESS_SECRET
-
-    const userId = await db.query.onboardingTable
-      .findFirst({
-        where: eq(onboardingTable.agentId, agentId),
-      })
-      .then((record) => record?.userId)
-
-    const response = await fetch(`${expressApiUrl}/character/resume-linkedin-generation`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Express-Secret": expressApiSecret || "",
-      },
-      body: JSON.stringify({
-        userId,
-        linkedinUrl: profileUrl,
-        linkedinPosts: posts,
-        profileData: filteredProfileData,
-      }),
-    })
-
-    if (!response.ok) {
-      const errorText = await response.text()
-      logger.error(`Failed to resume character generation: ${response.status} ${errorText}`)
-      return
-    }
-
-    const result = await response.json()
-    logger.info(`Character generation resumed successfully:`, {
-      success: result.success,
-      postsCount: posts.length,
-    })
-  } catch (error) {
-    logger.error(`Failed to resume LinkedIn character generation for ${profileUrl}:`, {
-      error: error instanceof Error ? error.message : String(error),
-      profileUrl,
-    })
-  }
-}
-
-// Helper function to process LinkedIn training when both profile and timeline data are available
-async function processLinkedInTrainingData(
-  profileUrl: string,
-  profileData: any,
-  timelineData: any,
-  agentId: string,
-) {
-  try {
-    logger.info(`Processing LinkedIn training data for profile: ${profileUrl}`)
-
-    // Validate data
-    if (!profileData || !timelineData) {
-      logger.error("Missing profile or timeline data for LinkedIn training:", {
-        profileUrl,
-        hasProfile: !!profileData,
-        hasTimeline: !!timelineData,
-      })
-      return false
-    }
-
-    // Process the training
-    await processLinkedInWebhookData(profileData, timelineData, profileUrl)
-
-    // Also check if there's any pending character generation waiting for this LinkedIn data
-    await resumeLinkedInCharacterGeneration(profileData, timelineData, profileUrl, agentId)
-
-    logger.info(`LinkedIn training processing completed for profile: ${profileUrl}`)
-    return true
-  } catch (error) {
-    logger.error(`Failed to process LinkedIn training data for ${profileUrl}:`, {
-      error: error instanceof Error ? error.message : String(error),
-      profileUrl,
-    })
-    return false
-  }
-}
-
-// Run cleanup every 30 minutes
-setInterval(cleanupOldWebhookData, 30 * 60 * 1000)
-
-// Onboarding post generation endpoints
-app.post("/onboarding/generate-posts", async (req, res) => {
-  try {
-    const { characterFile, n, typicalPostLength, agentId } = req.body
-
-    if (!characterFile || !n) {
-      return res.status(400).json({
-        success: false,
-        error: "Missing required fields: characterFile, n",
-      })
-    }
-
-    // Get agent data if agentId is provided
-    let agentData = null
-    if (agentId) {
-      const fullAgentData = await getAgentById(agentId)
-      if (!fullAgentData) {
-        return res.status(404).json({
-          success: false,
-          error: `Agent not found: ${agentId}`,
-        })
-      }
-      agentData = {
-        name: fullAgentData.name,
-        client: fullAgentData.client,
-      }
-    } else {
-      logger.error("No agentId provided for onboarding post generation")
-    }
-
-    const { OnboardingPostGenerationService } = await import(
-      "./onboarding/OnboardingPostGenerationService"
-    )
-    const postGenerationService = new OnboardingPostGenerationService()
-
-    logger.info(`Generating ${n} posts for onboarding`)
-
-    const result = await postGenerationService.generatePosts(
-      characterFile,
-      agentData as FullAgent,
-      n,
-      typicalPostLength,
-    )
-
-    res.json({
-      success: true,
-      posts: result,
-    })
-  } catch (error) {
-    logger.error("Onboarding post generation endpoint error:", error)
-    res.status(500).json({
-      success: false,
-      error: "Internal server error",
-      message: error instanceof Error ? error.message : "Unknown error",
-    })
-  }
-})
-
-app.post("/onboarding/generate-replies", async (req, res) => {
-  try {
-    const { characterFile, n, typicalReplyLength, agentId } = req.body
-
-    if (!characterFile || !n) {
-      return res.status(400).json({
-        success: false,
-        error: "Missing required fields: characterFile, n",
-      })
-    }
-
-    const { OnboardingReplyGenerationService } = await import(
-      "./onboarding/OnboardingReplyGenerationService"
-    )
-    const replyGenerationService = new OnboardingReplyGenerationService()
-
-    logger.info(`Generating ${n} replies for onboarding`)
-
-    const result = await replyGenerationService.generateReplies(
-      characterFile,
-      n,
-      typicalReplyLength,
-      agentId,
-    )
-
-    res.json({
-      success: true,
-      replies: result,
-    })
-  } catch (error) {
-    logger.error("Onboarding reply generation endpoint error:", error)
-    res.status(500).json({
-      success: false,
-      error: "Internal server error",
-      message: error instanceof Error ? error.message : "Unknown error",
-    })
-  }
-})
-
 const stepDataObject = [
   {
     label: "Processing Feedback",
@@ -1746,6 +867,95 @@ app.post("/linkedin/webhook/timeline/:jobId", async (req, res) => {
     })
   }
 })
+
+// Start direct chat session
+app.post("/direct/start/:agentId", async (req, res) => {
+  const agentId = req.params.agentId
+  const userId = req.get("X-USER-ID")
+
+  if (!userId) {
+    return res.status(400).json({
+      success: false,
+      error: "User ID is required",
+      message: "X-USER-ID header is required",
+    })
+  }
+
+  try {
+    // Check if direct client is already running for this agent
+    if (directClients.has(agentId)) {
+      const existingClient = directClients.get(agentId)
+      if (existingClient?.isClientRunning()) {
+        return res.status(400).json({
+          success: false,
+          error: "Direct client already running",
+          message: "A direct chat session is already active for this agent",
+        })
+      } else {
+        // Clean up stale client
+        logger.warn(`Cleaning up stale DirectClient for agent ${agentId}`)
+        try {
+          await existingClient?.stop()
+        } catch (error) {
+          logger.error("Error stopping stale client:", error)
+        }
+        directClients.delete(agentId)
+      }
+    }
+
+    // Get agent data
+    const agentData = await getAgentById(agentId)
+    if (!agentData) {
+      return res.status(404).json({
+        success: false,
+        error: "Agent not found",
+        message: "Agent not found in database",
+      })
+    }
+
+    // Create SigmaRuntime for this agent
+    const runtime = new (await import("./core/SigmaRuntime")).SigmaRuntime(agentData)
+
+    // Create DirectClient
+    const directClient = new DirectClient(agentData, runtime)
+
+    // Start the direct client
+    await directClient.start(userId)
+
+    // Store in map
+    directClients.set(agentId, directClient)
+
+    logger.info(`Direct chat session started for agent ${agentId}`)
+
+    res.json({
+      success: true,
+      message: `Direct chat session started for agent ${agentId}`,
+      data: {
+        agentId,
+        sessionId: directClient.getSession()?.sessionId,
+        channelName: `${agentId}-realtime-chat`,
+      },
+    })
+  } catch (error) {
+    logger.error(`Failed to start direct chat for agent ${agentId}:`, error)
+
+    // Clean up if there was an error
+    if (directClients.has(agentId)) {
+      try {
+        await directClients.get(agentId)?.stop()
+        directClients.delete(agentId)
+      } catch (cleanupError) {
+        logger.error("Error during cleanup:", cleanupError)
+      }
+    }
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
 // Stop direct chat session
 app.post("/direct/stop/:agentId", async (req, res) => {
   const agentId = req.params.agentId
@@ -1941,12 +1151,15 @@ app.get("/direct/status/:agentId", async (req, res) => {
   }
 })
 
-export async function generateMBTI({ userId, characterId, userName }: 
-  { 
-    userId: string, 
-    characterId: string, 
-    userName: string 
-  }): Promise<any> {
+export async function generateMBTI({
+  userId,
+  characterId,
+  userName,
+}: {
+  userId: string
+  characterId: string
+  userName: string
+}): Promise<any> {
   try {
     logger.info(`Generating MBTI for user ${userId} and character ${characterId}`)
     const expressApiUrl = process.env.EXPRESS_API_URL || "http://localhost:3001"
