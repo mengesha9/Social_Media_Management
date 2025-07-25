@@ -122,11 +122,17 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
                   >
                     <ArrowLeft className="h-4 w-4" />
                   </Button>
-                  <h4 className="text-lg leading-none font-semibold">Join our Slack</h4>
+                  {slackResponse === "already-sent" ? (
+                    <span className="text-lg leading-none font-semibold">Back</span>
+                  ) : (
+                    <h4 className="text-lg leading-none font-semibold">Join our Slack</h4>
+                  )}
                 </div>
-                <p className="text-muted-foreground text-sm">
-                  Enter your email to receive an invitation
-                </p>
+                {slackResponse !== "already-sent" && (
+                  <p className="text-muted-foreground text-sm">
+                    Enter your email to receive an invitation
+                  </p>
+                )}
               </div>
 
               {slackResponse === null && (
@@ -188,17 +194,6 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
                       We've already sent an invitation to this email. Please check your inbox.
                     </p>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setShowSlackConnect(false)
-                      setSlackEmail("")
-                      setSlackResponse(null)
-                    }}
-                  >
-                    OK
-                  </Button>
                 </div>
               )}
 

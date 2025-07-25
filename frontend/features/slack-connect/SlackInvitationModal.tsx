@@ -33,13 +33,13 @@ interface InvitationResponse {
 
 export function SlackInvitationModal({ isOpen, onClose }: SlackInvitationModalProps) {
   const [isLoading, setIsLoading] = useState(false)
-  const [submissionState, setSubmissionState] = useState<'idle' | 'success' | 'error'>('idle')
-  const [channelName, setChannelName] = useState<string>('')
+  const [submissionState, setSubmissionState] = useState<"idle" | "success" | "error">("idle")
+  const [channelName, setChannelName] = useState<string>("")
 
   const handleSubmit = async (data: InvitationData) => {
     setIsLoading(true)
-    setSubmissionState('idle')
-    
+    setSubmissionState("idle")
+
     try {
       // Get current user ID from Supabase auth
       const supabase = createClient()
@@ -50,7 +50,7 @@ export function SlackInvitationModal({ isOpen, onClose }: SlackInvitationModalPr
 
       if (authError || !user) {
         toast.error("Authentication error. Please sign in and try again.")
-        setSubmissionState('error')
+        setSubmissionState("error")
         return
       }
 
@@ -68,36 +68,38 @@ export function SlackInvitationModal({ isOpen, onClose }: SlackInvitationModalPr
       const result: InvitationResponse = await response.json()
 
       if (response.ok && result.success) {
-        setSubmissionState('success')
-        setChannelName(result.channelName || '')
-        const channelInfo = result.channelName ? ` to channel #${result.channelName}` : ''
+        setSubmissionState("success")
+        setChannelName(result.channelName || "")
+        const channelInfo = result.channelName ? ` to channel #${result.channelName}` : ""
         toast.success(
           `Slack invitation sent successfully${channelInfo}! Check your email or Slack for the invitation.`,
-          { duration: 5000 }
+          { duration: 5000 },
         )
-        
+
         // Close modal after a brief delay to show success state
         setTimeout(() => {
           onClose()
-          setSubmissionState('idle')
+          setSubmissionState("idle")
         }, 1500)
       } else {
-        setSubmissionState('error')
-        
+        setSubmissionState("error")
+
         // Handle specific error messages
         if (result.error === "You have exceeded the invitation limit. Please try again later.") {
           toast.error("You've reached the daily invitation limit. Please try again tomorrow.")
         } else if (result.error === "An invitation has already been sent to this address.") {
-          toast.error("An invitation was already sent recently. Please check your email or try again later.")
+          toast.error(
+            "An invitation was already sent recently. Please check your email or try again later.",
+          )
         } else {
           toast.error(result.error || "Failed to send invitation. Please try again.")
         }
       }
     } catch (error) {
       console.error("Error sending invitation:", error)
-      setSubmissionState('error')
-      
-      if (error instanceof TypeError && error.message.includes('fetch')) {
+      setSubmissionState("error")
+
+      if (error instanceof TypeError && error.message.includes("fetch")) {
         toast.error("Network error. Please check your connection and try again.")
       } else {
         toast.error("An unexpected error occurred. Please try again.")
@@ -110,42 +112,51 @@ export function SlackInvitationModal({ isOpen, onClose }: SlackInvitationModalPr
   const handleClose = () => {
     if (!isLoading) {
       onClose()
-      setSubmissionState('idle')
-      setChannelName('')
+      setSubmissionState("idle")
+      setChannelName("")
     }
   }
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            {submissionState === 'success' ? (
+            {submissionState === "success" ? (
               <>
-                <div className="h-5 w-5 rounded-full bg-green-500 flex items-center justify-center">
-                  <svg className="h-3 w-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                <div className="flex h-5 w-5 items-center justify-center rounded-full bg-green-500">
+                  <svg
+                    className="h-3 w-3 text-white"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M5 13l4 4L19 7"
+                    />
                   </svg>
                 </div>
                 Invitation Sent!
               </>
             ) : (
-              "Connect to Squib Slack Workspace"
+              "Squib's Slack Workspace"
             )}
           </DialogTitle>
           <DialogDescription>
-            {submissionState === 'success' 
-              ? `Your invitation has been sent successfully${channelName ? ` to channel #${channelName}` : ''}. Check your email or Slack for the invitation link.`
-              : "Enter your email address or Slack user ID to receive an invitation to join our Slack workspace. You can send up to 5 invitations per day."
-            }
+            {submissionState === "success"
+              ? `Your invitation has been sent successfully${channelName ? ` to channel #${channelName}` : ""}. Check your email or Slack for the invitation link.`
+              : "Enter your email address to receive an invitation to join our Slack workspace."}
           </DialogDescription>
         </DialogHeader>
 
-        {submissionState !== 'success' && (
+        {submissionState !== "success" && (
           <SlackInvitationForm onSubmit={handleSubmit} isLoading={isLoading} />
         )}
 
-        {submissionState === 'success' && (
+        {submissionState === "success" && (
           <div className="flex justify-center py-4">
             <Button onClick={handleClose} variant="outline">
               Close
