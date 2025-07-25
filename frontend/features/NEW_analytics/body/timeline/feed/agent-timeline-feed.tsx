@@ -1,6 +1,6 @@
 "use client"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import React, { useLayoutEffect, useRef } from "react"
+import React, { useEffect, useLayoutEffect, useRef } from "react"
 import FeedItem from "./feed-item-twitter"
 import { Loader2Icon } from "lucide-react"
 import ActionOverview from "./timeline-overview"
@@ -9,6 +9,16 @@ import { actionsTable, InferSelectModel, LinkedInActionData, TwitterActionData }
 import ActionsEmptyState from "./empty-state"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import CreateOneOffPost from "../../create/create-one-off-post"
+import { Button } from "@/components/ui/button"
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationPrevious,
+  PaginationNext,
+  PaginationLink,
+} from "@/components/ui/pagination"
+import { cn } from "@/utils/ui/utils"
 
 export default function AgentTimelineFeed() {
   const { actions, isLoading, user, agentData } = useAgentAnalytics()
@@ -90,6 +100,90 @@ const ActionList = () => {
           />
         ),
       )}
+      <ActionListPagination />
+    </div>
+  )
+}
+
+const ActionListPagination = () => {
+  const { actionData, page, setPage, limit, setVisiblePages } = useAgentAnalytics();
+  const countWithFilters = actionData.countWithFilters ?? 0;
+  const pageCount = Math.ceil(countWithFilters / limit);
+
+  if (pageCount <= 1) return null;
+
+  const getPageNumbers = () => {
+    if (pageCount <= 5) {
+      return [...Array(pageCount)].map((_, i) => i);
+    }
+    const pages: (number | string)[] = [];
+
+    pages.push(0);
+
+    if (page > 2) {
+      pages.push("start-ellipsis");
+    }
+
+    for (let i = Math.max(1, page - 1); i <= Math.min(pageCount - 2, page + 1); i++) {
+      if (i !== 0 && i !== pageCount - 1) {
+        pages.push(i);
+      }
+    }
+
+    if (page < pageCount - 3) {
+      pages.push("end-ellipsis");
+    }
+
+    if (pageCount > 1) {
+      pages.push(pageCount - 1);
+    }
+
+    return pages;
+  };
+
+  const pageNumbers = getPageNumbers();
+  const visiblePages = pageNumbers.filter((p) => typeof p === "number");
+
+  useEffect(() => {
+    setVisiblePages(visiblePages);
+  }, [visiblePages.map(String).join(","), setVisiblePages]);
+
+  return (
+    <div className="flex justify-center">
+      <Pagination>
+        <PaginationContent>
+          <PaginationItem className={cn(page === 0 && "pointer-events-none opacity-50")}>
+            <PaginationPrevious
+              onClick={() => setPage(Math.max(0, page - 1))}
+            />
+          </PaginationItem>
+          {pageNumbers.map((p, i) => (
+            <PaginationItem key={i}>
+              {typeof p === "number" ? (
+                <PaginationLink
+                  isActive={p === page}
+                  onClick={() => {
+                    setPage(p)
+                    window.scrollTo({
+                      top: 0,
+                      behavior: "smooth",
+                    })
+                  }}
+                >
+                  {p + 1}
+                </PaginationLink>
+              ) : (
+                <span className="px-2">…</span>
+              )}
+            </PaginationItem>
+          ))}
+          <PaginationItem className={cn(page === pageCount - 1 && "pointer-events-none opacity-50")}>
+            <PaginationNext
+              onClick={() => setPage(Math.min(pageCount - 1, page + 1))}
+            />
+          </PaginationItem>
+        </PaginationContent>
+      </Pagination>
     </div>
   )
 }

@@ -55,7 +55,6 @@ export async function GET(request: NextRequest) {
       pagination: {
         limit,
         offset,
-        hasMore: result.total > offset + limit
       }
     });
     

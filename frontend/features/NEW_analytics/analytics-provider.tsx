@@ -82,6 +82,14 @@ const agentAnalyticsContext = createContext({
   setErrors: (errors: AgentErrorInfo[] | ((prev: AgentErrorInfo[]) => AgentErrorInfo[])) => {},
   characters: [] as Character[],
   setCharacters: (characters: Character[] | ((prev: Character[]) => Character[])) => {},
+  page: 0,
+  setPage: (page: number) => {},
+  limit: 5,
+  setLimit: (limit: number) => {},
+  prefetchedActions: {} as Record<number, ActionInfo[]>,
+  setPrefetchedActions: (actions: Record<number, ActionInfo[]> | ((prev: Record<number, ActionInfo[]>) => Record<number, ActionInfo[]>)) => {},
+  visiblePages: [] as number[],
+  setVisiblePages: (pages: number[] | ((prev: number[]) => number[])) => {},
 })
 
 export type ActionOverviewData = {
@@ -146,9 +154,13 @@ export default function AnalyticsProvider({
   })
   const [isErrorLoading, setIsErrorLoading] = useState(true)
   const [isLoading, setIsLoading] = useState(true)
-
+  const [limit, setLimit] = useState(5)
+  const [page, setPage] = useState(0)
+  const [prefetchedActions, setPrefetchedActions] = useState<Record<number, ActionInfo[]>>({})
+  const [visiblePages, setVisiblePages] = useState<number[]>([])
   const actionFetchAbortRef = useRef<AbortController | null>(null)
   const errorFetchAbortRef = useRef<AbortController | null>(null)
+  const filterChangeRef = useRef(false)
   const supabase = createClient()
 
   useEffect(() => {
@@ -320,6 +332,12 @@ export default function AnalyticsProvider({
     }
   }, [agentInfo.id, supabase, handleRealtimeInsert, handleRealtimeUpdate, filters])
 
+  useEffect(() => {
+    setPage(0);
+    setPrefetchedActions({});
+    filterChangeRef.current = true;
+  }, [filters]);
+
   // for when filters change
   useEffect(() => {
     const fetchActions = async () => {
@@ -328,9 +346,15 @@ export default function AnalyticsProvider({
           actionFetchAbortRef.current.abort()
         }
         actionFetchAbortRef.current = new AbortController()
+        if (prefetchedActions[page] && !filterChangeRef.current) {
+          setActions(prefetchedActions[page]);
+          return;
+        }
         // setup url params to include filters
         const url = new URL("/api/actions", window.location.origin)
         url.searchParams.set("agentId", agentInfo.id)
+        url.searchParams.set("limit", limit.toString())
+        url.searchParams.set("offset", (page * limit).toString())
         if (filters.actionType.length > 0) {
           url.searchParams.set("actionType", filters.actionType.join(","))
         }
@@ -423,7 +447,88 @@ export default function AnalyticsProvider({
       }
     }
     fetchActions()
-  }, [filters, user.preferences.analyticsCardView])
+    filterChangeRef.current = false;
+  }, [filters, user.preferences.analyticsCardView, page])
+
+  useEffect(() => {
+    const prefetchPages = async () => {
+      if (!visiblePages || visiblePages.length === 0) {
+        setPrefetchedActions({});
+        return;
+      }
+      if (filterChangeRef.current) {
+        return;
+      }
+      const newPrefetched: Record<number, ActionInfo[]> = {};
+      await Promise.all(
+        visiblePages.map(async (p) => {
+          const url = new URL("/api/actions", window.location.origin);
+          url.searchParams.set("agentId", agentInfo.id);
+          url.searchParams.set("limit", limit.toString());
+          url.searchParams.set("offset", (p * limit).toString());
+          if (filters.actionType.length > 0) {
+            url.searchParams.set("actionType", filters.actionType.join(","))
+          }
+          if (filters.approvalState.length > 0) {
+            url.searchParams.set("approvalState", filters.approvalState.join(","))
+          }
+          if (filters.startDate) {
+            url.searchParams.set("startDate", filters.startDate.toISOString())
+          }
+          if (filters.endDate) {
+            url.searchParams.set("endDate", filters.endDate.toISOString())
+          }
+          if (
+            actionData.totalCount === undefined &&
+            user.preferences.analyticsCardView.includes("total_count")
+          ) {
+            url.searchParams.set("totalCount", "true")
+          }
+          if (user.preferences.analyticsCardView.includes("count_with_filters")) {
+            url.searchParams.set("countWithFilters", "true")
+          }
+          if (
+            actionData.approvalCount === undefined &&
+            user.preferences.analyticsCardView.includes("approval_count")
+          ) {
+            url.searchParams.set("approvalCount", "true")
+          }
+          if (
+            actionData.approvalRate === undefined &&
+            user.preferences.analyticsCardView.includes("approval_rate")
+          ) {
+            url.searchParams.set("approvalRate", "true")
+          }
+          if (
+            actionData.pendingCount === undefined &&
+            user.preferences.analyticsCardView.includes("pending_count")
+          ) {
+            url.searchParams.set("pendingCount", "true")
+          }
+          const res = await fetch(url, { method: "GET" });
+          if (res.ok) {
+            const { data, error } = await res.json();
+            if (error || !data) {
+              throw new Error("Failed to fetch actions");
+            }
+            const fixedData = data.actions.map((data: InferSelectModel<typeof actionsTable>) => ({
+              ...data,
+              postAt: data.postAt
+                ? typeof data.postAt === "string"
+                  ? new Date(data.postAt)
+                  : data.postAt
+                : null,
+              createdAt: typeof data.createdAt === "string" ? new Date(data.createdAt) : data.createdAt,
+              updatedAt: typeof data.updatedAt === "string" ? new Date(data.updatedAt) : data.updatedAt,
+            }));
+            newPrefetched[p] = fixedData;
+          }
+        })
+      );
+      setPrefetchedActions(newPrefetched);
+    };
+    prefetchPages();
+  }, [visiblePages, filters, filterChangeRef.current]);
 
   useEffect(() => {
     const fetchErrors = async () => {
@@ -512,6 +617,14 @@ export default function AnalyticsProvider({
         setErrors,
         characters,
         setCharacters,
+        page,
+        setPage,
+        limit,
+        setLimit,
+        prefetchedActions,
+        setPrefetchedActions,
+        visiblePages,
+        setVisiblePages,
       }}
     >
       {children}
