@@ -33,8 +33,8 @@ const SectionCta = () => {
           <div className="relative z-10 w-full py-20">
             <div className="mx-auto flex w-full max-w-screen-lg flex-col gap-10 px-4 text-center">
               <Header
-                title="Build your Twitter agent today"
-                subtitle="Launch agents in minutes and start growing your brand"
+                title="Ready to Own Your Voice at Scale?"
+                subtitle="Join thousands who save $80k/year with AI twins that work 24/7. No credit card required."
                 subtitleClassName="text-center text-white"
                 size="xl"
                 mode="white"
@@ -54,7 +54,7 @@ const SectionCta = () => {
                       router.push("/accounts/sign-up")
                     }}
                   >
-                    Deploy Your Agent Now
+                    Create Your Free Twin Now
                   </HeaderButton>
                 </div>
               </div>

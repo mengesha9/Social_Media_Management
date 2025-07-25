@@ -175,7 +175,7 @@ const Content1 = React.memo(() => {
         {cards.map((card, idx) => (
           <Card
             key={idx}
-            className="bg-background-elevated flex h-full w-full transform flex-col items-start justify-normal rounded-lg p-3 shadow-sm transition-transform hover:scale-102 hover:shadow-md"
+            className="bg-background-elevated flex h-full w-full transform flex-col items-start justify-normal rounded-lg p-3 shadow-sm transition-all duration-300 hover:scale-105 hover:shadow-lg hover:bg-card"
           >
             <CardTitle className="text-foreground mb-1 text-sm font-semibold sm:text-base lg:text-lg">
               {card.title}

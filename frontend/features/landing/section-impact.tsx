@@ -16,23 +16,23 @@ import { Button } from "@/components/ui/button"
 const content = [
   {
     icon: ClockIcon,
-    title: "Save time",
-    description: "Automate repetitive tasks and focus on what matters",
+    title: "Save $80k/year",
+    description: "Replace a full-time social media manager with AI that works 24/7",
   },
   {
     icon: BanknotesIcon,
-    title: "Cut costs",
-    description: "Reduce overhead with 24/7 intelligent support",
+    title: "10x Your Reach",
+    description: "Deploy twins across multiple accounts and platforms simultaneously",
   },
   {
     icon: ChartBarIcon,
-    title: "Work smarter",
-    description: "Leverage advanced analytics and tailored workflows",
+    title: "Real-time Analytics",
+    description: "Track engagement, growth, and ROI with comprehensive dashboards",
   },
   {
     icon: ChatBubbleLeftIcon,
-    title: "Engage better",
-    description: "Tweak agent in real-time to engage with your audience",
+    title: "Perfect Your Voice",
+    description: "A/B test different personalities and optimize for maximum impact",
   },
 ]
 
@@ -63,8 +63,8 @@ const SectionImpact = () => {
     <div className="bg-background-secondary relative z-10 w-full py-16">
       <div className="mx-auto flex w-full max-w-screen-xl flex-col gap-12 px-4">
         <Header
-          title="Insights Like Never Before"
-          subtitle="Access a detailed platform with in-depth analytics on posts, replies, and engagement. Review, edit, or approve every post before it goes live, ensuring your brand voice stays authentic while maintaining automation efficiency."
+          title="Command Center for Your Digital Presence"
+          subtitle="Monitor and control every aspect of your AI twins from one powerful dashboard. Track performance across all platforms, approve content before it goes live, and watch your engagement metrics soar. Full transparency meets complete control."
           size="xl"
           align="left"
           direction="row"
@@ -79,9 +79,9 @@ const SectionImpact = () => {
               variant="secondary"
               size="default"
               className="bg-accent-background hover:bg-accent col-span-2 border"
-              onClick={() => router.push("/contact")}
+              onClick={() => router.push("/accounts/sign-up")}
             >
-              Get in touch <ArrowRightIcon />
+              Start Free Trial <ArrowRightIcon />
             </Button>
           </motion.div>
         </Header>

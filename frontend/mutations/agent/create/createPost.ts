@@ -15,6 +15,15 @@ export async function createPost(data: z.infer<typeof createOneOffPostSchema>, a
       error: validatedData.error,
     }
   }
+  
+  // Additional server-side validation to ensure text is not empty
+  if (!validatedData.data.text.trim()) {
+    console.error("Attempted to create post with empty text")
+    return {
+      data: null,
+      error: "Post instructions cannot be empty",
+    }
+  }
   const images = validatedData.data.images.filter((image) => !(image instanceof File)) as z.infer<
     typeof uploadedFileSchema
   >[]
