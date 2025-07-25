@@ -191,7 +191,7 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
                       Invitation already sent
                     </h3>
                     <p className="text-muted-foreground text-xs">
-                      We've already sent an invitation to this email. Please check your inbox.
+                      We've already sent an invitation. Please check your inbox.
                     </p>
                   </div>
                 </div>

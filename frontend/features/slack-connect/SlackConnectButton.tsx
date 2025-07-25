@@ -12,7 +12,7 @@ export function SlackConnectButton() {
     <>
       <Button onClick={() => setIsModalOpen(true)} variant="outline" className="gap-2">
         <SlackIcon className="h-4 w-4" />
-        Connect via Slack
+        Premium Slack Support
       </Button>
 
       <SlackInvitationModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />

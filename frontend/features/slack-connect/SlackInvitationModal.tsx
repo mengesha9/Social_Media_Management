@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import {
   Dialog,
   DialogContent,
@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { SlackInvitationForm } from "./SlackInvitationForm"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { createClient } from "@/lib/supabase/client"
 import { toast } from "sonner"
 
@@ -35,10 +34,14 @@ export function SlackInvitationModal({ isOpen, onClose }: SlackInvitationModalPr
   const [isLoading, setIsLoading] = useState(false)
   const [submissionState, setSubmissionState] = useState<"idle" | "success" | "error">("idle")
   const [channelName, setChannelName] = useState<string>("")
+  const [errorMessage, setErrorMessage] = useState<string>("")
+  const [successMessage, setSuccessMessage] = useState<string>("")
 
   const handleSubmit = async (data: InvitationData) => {
     setIsLoading(true)
     setSubmissionState("idle")
+    setErrorMessage("")
+    setSuccessMessage("")
 
     try {
       // Get current user ID from Supabase auth
@@ -49,12 +52,12 @@ export function SlackInvitationModal({ isOpen, onClose }: SlackInvitationModalPr
       } = await supabase.auth.getUser()
 
       if (authError || !user) {
-        toast.error("Authentication error. Please sign in and try again.")
+        setErrorMessage("Authentication error. Please sign in and try again.")
         setSubmissionState("error")
         return
       }
 
-      const response = await fetchWithAuthClient("/api/slack-connect/invite", {
+      const response = await fetch("/api/slack-connect/invite", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -71,38 +74,35 @@ export function SlackInvitationModal({ isOpen, onClose }: SlackInvitationModalPr
         setSubmissionState("success")
         setChannelName(result.channelName || "")
         const channelInfo = result.channelName ? ` to channel #${result.channelName}` : ""
-        toast.success(
+        setSuccessMessage(
           `Slack invitation sent successfully${channelInfo}! Check your email or Slack for the invitation.`,
-          { duration: 5000 },
         )
-
         // Close modal after a brief delay to show success state
         setTimeout(() => {
           onClose()
           setSubmissionState("idle")
+          setSuccessMessage("")
         }, 1500)
       } else {
         setSubmissionState("error")
-
         // Handle specific error messages
         if (result.error === "You have exceeded the invitation limit. Please try again later.") {
-          toast.error("You've reached the daily invitation limit. Please try again tomorrow.")
+          setErrorMessage("You've reached the daily invitation limit. Please try again tomorrow.")
         } else if (result.error === "An invitation has already been sent to this address.") {
-          toast.error(
+          setErrorMessage(
             "An invitation was already sent recently. Please check your email or try again later.",
           )
         } else {
-          toast.error(result.error || "Failed to send invitation. Please try again.")
+          setErrorMessage(result.error || "Failed to send invitation. Please try again.")
         }
       }
     } catch (error) {
       console.error("Error sending invitation:", error)
       setSubmissionState("error")
-
       if (error instanceof TypeError && error.message.includes("fetch")) {
-        toast.error("Network error. Please check your connection and try again.")
+        setErrorMessage("Network error. Please check your connection and try again.")
       } else {
-        toast.error("An unexpected error occurred. Please try again.")
+        setErrorMessage("An unexpected error occurred. Please try again.")
       }
     } finally {
       setIsLoading(false)
@@ -152,16 +152,30 @@ export function SlackInvitationModal({ isOpen, onClose }: SlackInvitationModalPr
           </DialogDescription>
         </DialogHeader>
 
+        {/* Show error message if present and not in success state */}
+        {errorMessage && submissionState !== "success" && (
+          <div className="mb-2 rounded bg-red-100 px-3 py-2 text-sm text-red-700">
+            {errorMessage}
+          </div>
+        )}
+        {/* Show form unless in success state */}
         {submissionState !== "success" && (
           <SlackInvitationForm onSubmit={handleSubmit} isLoading={isLoading} />
         )}
-
+        {/* Show success state and message */}
         {submissionState === "success" && (
-          <div className="flex justify-center py-4">
-            <Button onClick={handleClose} variant="outline">
-              Close
-            </Button>
-          </div>
+          <>
+            {successMessage && (
+              <div className="mb-2 rounded bg-green-100 px-3 py-2 text-sm text-green-700">
+                {successMessage}
+              </div>
+            )}
+            <div className="flex justify-center py-4">
+              <Button onClick={handleClose} variant="outline">
+                Close
+              </Button>
+            </div>
+          </>
         )}
       </DialogContent>
     </Dialog>

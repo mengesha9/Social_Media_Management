@@ -61,21 +61,21 @@ export default function SlackConnectCard({ userId }: SlackConnectCardProps) {
         </PopoverTrigger>
         <PopoverContent align="end" sideOffset={8} className="w-48 p-2">
           <div className="flex flex-col gap-1">
-            <Button 
-              variant="ghost" 
+            <Button
+              variant="ghost"
               size="sm"
-              className="justify-start h-8 px-2 text-sm"
-              onClick={() => handleDismiss("never_again")}
-            >
-              Never again
-            </Button>
-            <Button 
-              variant="ghost" 
-              size="sm"
-              className="justify-start h-8 px-2 text-sm"
+              className="h-8 justify-start px-2 text-sm"
               onClick={() => handleDismiss("remind_later")}
             >
               Remind me later
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-8 justify-start px-2 text-sm"
+              onClick={() => handleDismiss("never_again")}
+            >
+              Never again
             </Button>
           </div>
         </PopoverContent>

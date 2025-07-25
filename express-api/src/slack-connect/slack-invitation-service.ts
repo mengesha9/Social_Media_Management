@@ -43,12 +43,12 @@ export class SlackInvitationService {
         }
       }
 
-      // Check for existing recent invitation to prevent spam
-      const existingInvitation = await this.checkRecentInvitation(userId, data)
-      if (existingInvitation) {
-        logger.warn("Recent invitation found, blocking duplicate request", {
+      // Check if user already has a successful invitation
+      const userStatus = await this.checkUserInvitationStatus(userId)
+      if (userStatus.hasSuccessfulInvitation) {
+        logger.warn("User already has successful invitation, blocking new request", {
           userId,
-          existingInvitationId: existingInvitation.id,
+          existingInvitationId: userStatus.existingInvitationId,
         })
         return {
           success: false,
@@ -59,7 +59,7 @@ export class SlackInvitationService {
       // Generate channel name
       const channelName = this.generateChannelName(userInfo)
 
-      // Record invitation in database
+      // Create new invitation record
       const [invitation] = await db
         .insert(slackConnectInvitationsTable)
         .values({
@@ -132,47 +132,55 @@ export class SlackInvitationService {
     }
   }
 
-  async getInvitationStatus(
-    invitationId: string,
-  ): Promise<{ status: string; error?: string } | null> {
+
+  async checkUserInvitationStatus(userId: string): Promise<{
+    hasSuccessfulInvitation: boolean
+    canSubmitInvitation: boolean
+    existingInvitationId?: string
+    lastInvitationStatus?: string
+  }> {
     try {
-      const invitation = await db.query.slackConnectInvitationsTable.findFirst({
-        where: eq(slackConnectInvitationsTable.id, invitationId),
-      })
-
-      if (!invitation) {
-        return null
-      }
-
-      return {
-        status: invitation.status,
-        error: invitation.errorMessage || undefined,
-      }
-    } catch (error) {
-      logger.error("Failed to get invitation status:", error)
-      return null
-    }
-  }
-
-  private async checkRecentInvitation(userId: string, data: InvitationData) {
-    try {
-      const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000)
-
-      const recentInvitation = await db.query.slackConnectInvitationsTable.findFirst({
-        where: (table, { and, eq, gte, or }) =>
+      // Check for any successful invitation for this user
+      const successfulInvitation = await db.query.slackConnectInvitationsTable.findFirst({
+        where: (table, { and, eq }) =>
           and(
             eq(table.userId, userId),
-            gte(table.createdAt, twentyFourHoursAgo),
-            data.email ? eq(table.email, data.email) : undefined,
+            eq(table.status, "sent")
           ),
+        orderBy: (table, { desc }) => desc(table.createdAt),
       })
 
-      return recentInvitation
+      if (successfulInvitation) {
+        return {
+          hasSuccessfulInvitation: true,
+          canSubmitInvitation: false,
+          existingInvitationId: successfulInvitation.id,
+          lastInvitationStatus: successfulInvitation.status,
+        }
+      }
+
+      // If no successful invitation, check for any existing invitation to determine status
+      const anyInvitation = await db.query.slackConnectInvitationsTable.findFirst({
+        where: (table, { eq }) => eq(table.userId, userId),
+        orderBy: (table, { desc }) => desc(table.createdAt),
+      })
+
+      return {
+        hasSuccessfulInvitation: false,
+        canSubmitInvitation: true,
+        existingInvitationId: anyInvitation?.id,
+        lastInvitationStatus: anyInvitation?.status,
+      }
     } catch (error) {
-      logger.error("Failed to check recent invitations:", error)
-      return null
+      logger.error("Failed to check user invitation status:", error)
+      // On error, allow submission but log the issue
+      return {
+        hasSuccessfulInvitation: false,
+        canSubmitInvitation: true,
+      }
     }
   }
+
 
   private async getUserInfo(userId: string): Promise<UserInfo | null> {
     try {
@@ -337,11 +345,6 @@ export class SlackInvitationService {
 
           if (!result.ok) {
             logger.warn(`Failed to add user by Slack ID: ${user.slackUserId}`, result.error)
-          } else {
-            logger.info(`Added user to channel by Slack ID`, {
-              channelId,
-              slackUserId: user.slackUserId,
-            })
           }
         }
       } catch (error) {
@@ -367,10 +370,6 @@ export class SlackInvitationService {
         throw new Error(`Failed to send message: ${result.error}`)
       }
 
-      logger.info("Sent welcome message to channel", {
-        channelId,
-        message,
-      })
     } catch (error) {
       logger.error("Failed to send channel message:", {
         channelId,
