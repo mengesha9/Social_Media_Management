@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input"
 import DiscordIcon from "@/components/interface/brand-icons/discord-icon"
 import SlackIcon from "@/components/interface/brand-icons/slack-icon"
 import { createClient } from "@/lib/supabase/client"
+import { useEffect } from "react"
 
 export default function HelpSupportPopup({ children }: { children: React.ReactNode }) {
   const [message, setMessage] = useState("")
@@ -30,6 +31,28 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
   const [slackResponse, setSlackResponse] = useState<"success" | "already-sent" | "error" | null>(
     null,
   )
+
+  // User plan state
+  const [userPlan, setUserPlan] = useState<string | null>(null)
+
+  // Fetch user plan data
+  useEffect(() => {
+    const fetchUserPlan = async () => {
+      try {
+        const response = await fetch("/api/user/get-plan-data")
+        if (response.ok) {
+          const result = await response.json()
+          if (result.data && result.data.plan) {
+            setUserPlan(result.data.plan)
+          }
+        }
+      } catch (error) {
+        console.error("Failed to fetch user plan:", error)
+      }
+    }
+
+    fetchUserPlan()
+  }, [])
 
   const handleSubmit = async () => {
     await createSupportMessage(message, supportType)
@@ -98,7 +121,11 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
   return (
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
-      <PopoverContent className="mb-2 ml-1 w-120" side="right" align="start">
+      <PopoverContent
+        className={`mb-2 ml-1 w-120 ${userPlan === "pro" ? "pb-6" : "pb-0"}`}
+        side="right"
+        align="start"
+      >
         <div className="space-y-6">
           <div className="flex flex-col gap-1.5">
             <h4 className="text-lg leading-none font-semibold">Help & Support</h4>
@@ -107,7 +134,7 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
 
           {showSlackConnect ? (
             // Slack Connect Form
-            <div className="border rounded-lg p-4 space-y-4">
+            <div className="space-y-4 rounded-lg border p-4">
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
                   <Button
@@ -242,34 +269,34 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
               </Button>
             </div>
           ) : (
-            <div className="border rounded-lg p-4 space-y-3">
+            <div className="space-y-3 rounded-lg border p-4">
               <h4 className="text-lg leading-none font-semibold">Send a Message</h4>
               <div className="flex flex-col gap-2">
                 <Select value={supportType} onValueChange={setSupportType}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Bug">Bug</SelectItem>
-                  <SelectItem value="Question">Question</SelectItem>
-                  <SelectItem value="Complaint">Complaint</SelectItem>
-                  <SelectItem value="Feature Request">Feature Request</SelectItem>
-                  <SelectItem value="Other">Other</SelectItem>
-                </SelectContent>
-              </Select>
-              <Textarea
-                placeholder="Enter your message"
-                value={message}
-                rows={4}
-                onChange={(e) => setMessage(e.target.value)}
-              />
-              <Button
-                variant="primary"
-                className="w-full"
-                onClick={handleSubmit}
-                disabled={!message.trim() || !supportType}
-              >
-                Send
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Select type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Bug">Bug</SelectItem>
+                    <SelectItem value="Question">Question</SelectItem>
+                    <SelectItem value="Complaint">Complaint</SelectItem>
+                    <SelectItem value="Feature Request">Feature Request</SelectItem>
+                    <SelectItem value="Other">Other</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Textarea
+                  placeholder="Enter your message"
+                  value={message}
+                  rows={4}
+                  onChange={(e) => setMessage(e.target.value)}
+                />
+                <Button
+                  variant="primary"
+                  className="w-full"
+                  onClick={handleSubmit}
+                  disabled={!message.trim() || !supportType}
+                >
+                  Send
                 </Button>
               </div>
             </div>
@@ -299,28 +326,30 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
             </div>
           </div>
 
-          {/* Slack Section */}
-          <div className="bg-muted relative overflow-hidden rounded-lg p-4">
-            <div className="relative z-10 flex flex-row items-center justify-between gap-4">
-              <div className="flex min-w-0 flex-col gap-1.5">
-                <h3 className="text-foreground text-sm font-semibold whitespace-nowrap">
-                  Join our Slack
-                </h3>
-                <p className="text-muted-foreground max-w-xs truncate text-xs leading-relaxed">
-                  Connect with our team directly
-                </p>
+          {/* Slack Section - Only show for pro users */}
+          {userPlan === "pro" && (
+            <div className="bg-muted relative overflow-hidden rounded-lg p-4">
+              <div className="relative z-10 flex flex-row items-center justify-between gap-4">
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <h3 className="text-foreground text-sm font-semibold whitespace-nowrap">
+                    Join our Slack
+                  </h3>
+                  <p className="text-muted-foreground max-w-xs truncate text-xs leading-relaxed">
+                    Connect with our team directly
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="lg"
+                  className="w-40"
+                  onClick={() => setShowSlackConnect(true)}
+                >
+                  <SlackIcon className="h-4 w-4" />
+                  Join Slack
+                </Button>
               </div>
-              <Button
-                variant="outline"
-                size="lg"
-                className="w-40"
-                onClick={() => setShowSlackConnect(true)}
-              >
-                <SlackIcon className="h-4 w-4" />
-                Join Slack
-              </Button>
             </div>
-          </div>
+          )}
         </div>
       </PopoverContent>
     </Popover>
