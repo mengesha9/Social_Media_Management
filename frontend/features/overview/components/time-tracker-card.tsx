@@ -1,13 +1,12 @@
 "use client"
 
-import { PlayIcon, ChartBarIcon, InfoIcon, PauseIcon } from "lucide-react"
+import { PlayIcon, ChartBarIcon, InfoIcon } from "lucide-react"
 import { StopIcon } from "@heroicons/react/24/outline"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { AgentInfo } from "@/types/agent"
 import Link from "next/link"
 import { useEffect, useState } from "react"
-import StartStopButton from "@/features/agent/start-stop-button"
 
 interface TimeTrackerCardProps {
   workTime: string
@@ -36,32 +35,35 @@ export function TimeTrackerCard({
 
   // Update time every second when running
   useEffect(() => {
+    // Reset state when agent changes or when initial values change
+    setWorkTime(initialWorkTime)
+    setCurrentHours(hoursWorked)
+    
     if (!isRunning) {
-      setWorkTime(initialWorkTime)
-      setCurrentHours(hoursWorked)
       return
     }
 
     const interval = setInterval(() => {
-      // Parse current time and add 1 second
-      const parts = workTime.split(":").map(Number)
-      const hours = parts[0] || 0
-      const minutes = parts[1] || 0
-      const seconds = parts[2] || 0
-      let totalSeconds = hours * 3600 + minutes * 60 + seconds + 1
+      setWorkTime((prevWorkTime) => {
+        // Parse current time and add 1 second
+        const parts = prevWorkTime.split(":").map(Number)
+        const hours = parts[0] || 0
+        const minutes = parts[1] || 0
+        const seconds = parts[2] || 0
+        let totalSeconds = hours * 3600 + minutes * 60 + seconds + 1
 
-      const newHours = Math.floor(totalSeconds / 3600)
-      const newMinutes = Math.floor((totalSeconds % 3600) / 60)
-      const newSeconds = totalSeconds % 60
+        const newHours = Math.floor(totalSeconds / 3600)
+        const newMinutes = Math.floor((totalSeconds % 3600) / 60)
+        const newSeconds = totalSeconds % 60
 
-      setWorkTime(
-        `${newHours.toString().padStart(2, "0")}:${newMinutes.toString().padStart(2, "0")}:${newSeconds.toString().padStart(2, "0")}`,
-      )
-      setCurrentHours(totalSeconds / 3600)
+        setCurrentHours(totalSeconds / 3600)
+
+        return `${newHours.toString().padStart(2, "0")}:${newMinutes.toString().padStart(2, "0")}:${newSeconds.toString().padStart(2, "0")}`
+      })
     }, 1000)
 
     return () => clearInterval(interval)
-  }, [isRunning, workTime, initialWorkTime, hoursWorked])
+  }, [isRunning, initialWorkTime, hoursWorked, agent.id])
 
   // Calculate money saved (example: $50/hour * hours worked)
   const hourlyRate = 50
@@ -174,7 +176,46 @@ export function TimeTrackerCard({
           </Link>
         )}
 
-        <StartStopButton size="sm" className="ml-auto" agent={agent} />
+        {isRunning ? (
+          <Button
+            size="sm"
+            variant="destructive"
+            onClick={onStop}
+            disabled={loading}
+            className="ml-auto"
+          >
+            {loading ? (
+              <>
+                <div className="mr-2 h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                Stopping...
+              </>
+            ) : (
+              <>
+                <StopIcon className="mr-1 h-3.5 w-3.5" />
+                Stop
+              </>
+            )}
+          </Button>
+        ) : (
+          <Button
+            size="sm"
+            onClick={onStart}
+            disabled={loading || isDraft}
+            className="ml-auto"
+          >
+            {loading ? (
+              <>
+                <div className="mr-2 h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                Starting...
+              </>
+            ) : (
+              <>
+                <PlayIcon className="mr-1 h-3.5 w-3.5" />
+                Start
+              </>
+            )}
+          </Button>
+        )}
       </div>
     </div>
   )

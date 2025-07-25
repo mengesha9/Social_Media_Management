@@ -1,25 +1,48 @@
-import { CalendarIcon, CornerLeftUpIcon, SquareDashed, InfoIcon, SparklesIcon } from "lucide-react"
+import { CalendarIcon, CornerLeftUpIcon, SquareDashed, InfoIcon, SparklesIcon, GitBranchIcon } from "lucide-react"
 import { format, formatDistanceToNow } from "date-fns"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
 import { AgentInfo } from "@/types/agent"
+import { InferSelectModel, charactersTable } from "@squib/db"
+import { useState, useEffect } from "react"
+import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 
-interface Character {
-  id: string
-  name: string
-  createdAt: Date
-  previousName?: string
-  feedbackApplied?: string[]
-  isCurrent: boolean
-}
+type Character = InferSelectModel<typeof charactersTable>
 
 interface EvolutionCardProps {
   agent: AgentInfo<{ withCredentials: true }>
 }
 
 export function EvolutionCard({ agent }: EvolutionCardProps) {
-  // In production this would come from the database
-  const characters: Character[] = []
+  const [characters, setCharacters] = useState<Character[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  
+  // Fetch characters for this agent
+  useEffect(() => {
+    const fetchCharacters = async () => {
+      try {
+        const response = await fetchWithAuthClient(
+          `${process.env.NEXT_PUBLIC_EXPRESS_API_URL}/analytics/characters/${agent.id}`
+        )
+        if (response.ok) {
+          const data = await response.json()
+          setCharacters(data.characters || [])
+        }
+      } catch (error) {
+        console.error("Failed to fetch characters:", error)
+      } finally {
+        setIsLoading(false)
+      }
+    }
+    
+    if (agent.id) {
+      fetchCharacters()
+    }
+  }, [agent.id])
+  
+  // Find the current active character
+  const currentCharacter = characters.find(char => char.agentId === agent.id && !characters.some(c => c.previousId === char.id))
+  const evolutionChain = characters.slice(0, 3) // Show last 3 evolutions
 
   return (
     <div className="bg-card rounded-lg border p-3 sm:p-4 h-full flex flex-col">
@@ -39,7 +62,7 @@ export function EvolutionCard({ agent }: EvolutionCardProps) {
       </div>
       
       <div className="flex-1 overflow-hidden">
-        {characters.length === 0 ? (
+        {characters.length === 0 || !currentCharacter ? (
           <div className="h-full flex items-center justify-center p-4 sm:p-6">
             <div className="relative w-full h-full max-w-xs sm:max-w-sm mx-auto">
               {/* Dotted border container */}
@@ -60,76 +83,106 @@ export function EvolutionCard({ agent }: EvolutionCardProps) {
             </div>
           </div>
         ) : (
-          <div className="space-y-4 overflow-y-auto max-h-full pr-2">
-            {characters.map((character) => (
-              <div
-                key={character.id}
-                className={`p-4 rounded-lg border ${
-                  character.isCurrent 
-                    ? "bg-primary/5 border-primary/20" 
-                    : "bg-muted/30"
-                }`}
-              >
-                <div className="flex items-start justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <div
-                      className={`size-3 rounded-full border ${
-                        character.isCurrent 
-                          ? "border-primary bg-primary" 
-                          : "bg-muted"
-                      }`}
-                    />
-                    <h4 className="font-medium text-sm">{character.name}</h4>
-                  </div>
-                  {character.isCurrent && (
-                    <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded-full">
-                      Active
-                    </span>
+          <div className="flex flex-col h-full">
+            {/* Current Character Info */}
+            <div className="border-b pb-3 mb-3">
+              <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center gap-2">
+                  <div className="size-2 rounded-full bg-primary animate-pulse" />
+                  <span className="text-sm font-medium">{currentCharacter.name}</span>
+                </div>
+                <span className="text-xs text-muted-foreground">
+                  Active
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Created {format(new Date(currentCharacter.createdAt), "MMM d, yyyy")}
+              </p>
+            </div>
+            
+            {/* Evolution Timeline */}
+            <div className="flex-1 overflow-y-auto space-y-2">
+              <div className="text-xs font-medium text-muted-foreground mb-1">Evolution History</div>
+              
+              {evolutionChain.length > 1 ? (
+                <div className="space-y-2">
+                  {evolutionChain.map((character, index) => {
+                    const isFirst = index === 0
+                    const isLast = index === evolutionChain.length - 1
+                    
+                    return (
+                      <div key={character.id} className="relative">
+                        {/* Connection line */}
+                        {!isLast && (
+                          <div className="absolute left-[7px] top-[18px] w-[2px] h-[calc(100%+8px)] bg-border" />
+                        )}
+                        
+                        <div className="flex items-start gap-3">
+                          {/* Node */}
+                          <div className={`relative z-10 flex-shrink-0 size-4 rounded-full border-2 ${
+                            character.id === currentCharacter.id
+                              ? "bg-primary border-primary"
+                              : "bg-background border-muted-foreground"
+                          }`}>
+                            {character.id === currentCharacter.id && (
+                              <div className="absolute inset-0 rounded-full bg-primary animate-ping opacity-20" />
+                            )}
+                          </div>
+                          
+                          {/* Content */}
+                          <div className="flex-1 -mt-0.5">
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-medium">
+                                {character.name}
+                              </span>
+                              {character.id === currentCharacter.id && (
+                                <span className="text-xs text-primary">(Current)</span>
+                              )}
+                            </div>
+                            <p className="text-xs text-muted-foreground">
+                              {formatDistanceToNow(new Date(character.createdAt), { addSuffix: true })}
+                            </p>
+                            {character.feedbackApplied && character.feedbackApplied.length > 0 && (
+                              <div className="mt-1 text-xs text-muted-foreground">
+                                <span className="italic">
+                                  {character.feedbackApplied.length} improvement{character.feedbackApplied.length > 1 ? 's' : ''} applied
+                                </span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                  
+                  {characters.length > 3 && (
+                    <div className="pl-7 text-xs text-muted-foreground italic">
+                      +{characters.length - 3} more evolution{characters.length - 3 > 1 ? 's' : ''}
+                    </div>
                   )}
                 </div>
-
-                {character.previousName && (
-                  <div className="flex items-center gap-1 text-sm text-muted-foreground mb-2">
-                    <CornerLeftUpIcon className="h-3 w-3" />
-                    <span>{character.previousName}</span>
-                  </div>
-                )}
-
-                <div className="flex items-center gap-1 text-sm text-muted-foreground mb-3">
-                  <CalendarIcon className="h-3 w-3" />
-                  <span>{format(character.createdAt, "MMM d, yyyy")}</span>
+              ) : (
+                <div className="text-xs text-muted-foreground italic">
+                  No previous evolutions yet. Your agent will evolve as it learns from interactions.
                 </div>
-
-                {character.feedbackApplied && character.feedbackApplied.length > 0 && (
-                  <div className="space-y-1">
-                    <p className="text-xs text-muted-foreground font-medium">Improvements:</p>
-                    <ul className="text-xs text-muted-foreground space-y-1">
-                      {character.feedbackApplied.slice(0, 2).map((item, idx) => (
-                        <li key={idx} className="flex items-center gap-2">
-                          <span>•</span>
-                          <span className="line-clamp-1">{item}</span>
-                        </li>
-                      ))}
-                      {character.feedbackApplied.length > 2 && (
-                        <li className="text-xs italic ml-4">
-                          +{character.feedbackApplied.length - 2} more...
-                        </li>
-                      )}
-                    </ul>
+              )}
+            </div>
+            
+            {/* Stats Summary */}
+            {characters.length > 0 && (
+              <div className="border-t pt-2 mt-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-muted-foreground">Total Evolutions</span>
+                  <span className="font-medium">{characters.length}</span>
+                </div>
+                {currentCharacter.feedbackApplied && currentCharacter.feedbackApplied.length > 0 && (
+                  <div className="flex items-center justify-between text-xs mt-1">
+                    <span className="text-muted-foreground">Current Improvements</span>
+                    <span className="font-medium">{currentCharacter.feedbackApplied.length}</span>
                   </div>
-                )}
-
-                {!character.isCurrent && (
-                  <Button 
-                    variant="outline" 
-                    size="sm" 
-                    className="w-full mt-3"
-                  >
-                    Set as Active
-                  </Button>
                 )}
               </div>
-            ))}
+            )}
           </div>
         )}
       </div>

@@ -28,21 +28,21 @@ const SectionHeader: React.FC = () => {
   }, [])
 
   const textContent = {
-    // shimmerButton: "23/50 spots available",
-    heading1: "Your AI Twin for",
+    shimmerButton: "Try Free - No Credit Card",
+    heading1: "Own Your Voice at Scale with",
     heading2: "Always",
     rotatingTexts: [
-      "Posting",
-      "Liking",
-      "Commenting",
-      "Replying",
-      "Interacting",
-      "Messaging",
-      "Growing",
+      "LinkedIn",
+      "Twitter/X",
+      "Multiple Accounts",
+      "24/7 Automation",
+      "Your Digital Twin",
+      "Brand Growth",
+      "Smart Engagement",
     ],
     subtitle:
-      "Boost your Twitter presence with Squib's AI Agents. Our AI engineers build you a custom 1:1 digital twin that automates brand growth and engagement on social media.",
-    buttonText: "Deploy Your Agent Now",
+      "Create your own AI digital twin that sounds exactly like you. Save $80k/year with 24/7 autonomous brand growth on X and LinkedIn. Talk to your twin, deploy across multiple accounts, and let AI handle engagement while you focus on what matters.",
+    buttonText: "Create Your Free Twin",
   }
 
   // Animation properties only applied after initial render
@@ -61,7 +61,7 @@ const SectionHeader: React.FC = () => {
     <div className="flex w-full flex-col">
       <div className="mx-auto flex w-full max-w-screen-md flex-col items-start justify-center gap-6 px-4 pt-24 sm:items-center sm:justify-start sm:px-6 lg:justify-center lg:px-8">
         {/* shimmer button */}
-        {/* <motion.div
+        <motion.div
           initial={{ scaleX: 1 }}
           animate={isHovered ? { scaleX: 1.08 } : { scaleX: 1 }}
           transition={{ type: "spring", stiffness: 300, damping: 20 }}
@@ -100,7 +100,7 @@ const SectionHeader: React.FC = () => {
               />
             </Button>
           </Link>
-        </motion.div> */}
+        </motion.div>
 
         {/* main title + rotating */}
         <Header
@@ -126,7 +126,7 @@ const SectionHeader: React.FC = () => {
                     splitLevelClassName="overflow-hidden pb-0"
                     elementLevelClassName="overflow-hidden pb-0"
                     transition={{ type: "spring", damping: 30, stiffness: 400 }}
-                    rotationInterval={2000}
+                    rotationInterval={2500}
                   />
                 </div>
               </div>

@@ -208,6 +208,12 @@ export default function CalendarAICreatePost() {
   }
 
   const handleSubmit = () => {
+    // This should only be called if text is not empty due to button being disabled
+    // But we'll still check just to be safe
+    const text = form.getValues("text").trim()
+    if (!text) {
+      return
+    }
     setIsDialogOpen(true)
   }
 
@@ -221,6 +227,18 @@ export default function CalendarAICreatePost() {
   const handleUpload = async () => {
     setIsSubmitting(true)
     let formValues = form.getValues()
+    
+    // Double-check that we have content before proceeding
+    if (!formValues.text.trim()) {
+      toast({
+        title: "Post instructions required",
+        description: "Please provide instructions for your AI post.",
+        variant: "destructive",
+      })
+      setIsSubmitting(false)
+      setIsDialogOpen(false)
+      return
+    }
     
     if (formValues.images.length !== 0) {
       const { data, error } = await uploadImagesToSupabase(formValues.images, agentData.id)
@@ -293,7 +311,13 @@ export default function CalendarAICreatePost() {
             </Alert>
             
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+              <form onSubmit={(e) => {
+                e.preventDefault()
+                // Only submit if text is not empty
+                if (form.watch("text").trim()) {
+                  form.handleSubmit(handleSubmit)()
+                }
+              }} className="space-y-4">
                 <FormField
                   control={form.control}
                   name="text"
