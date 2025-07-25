@@ -186,75 +186,16 @@ Respond in JSON format:
 
       return this.memoryAdapter.createMemory({
         agentId,
-        type: "post", // Memory type for generated original content
-        content: {
-          text: post.post,
-        },
+        action: "interaction",
+        content: post.post,
+        platform: platform,
         context: {
-          id: contextId,
-          platform: platform,
-          type: "topic", // Context type for topic-based content
-          metadata: {
-            // Topic context metadata
-            topic: post.selectedTopic,
-            adjective: post.selectedAdjective,
-            phase: "onboarding",
-            contentType: "original_post",
-            generationBatch: batchTimestamp,
-
-            // Hierarchical context information (following memories.md structure)
-            contextHierarchy: [
-              platform, // Platform level
-              `topic_${post.selectedTopic}_${platform}`, // Topic context with platform
-              contextId, // Specific context ID
-            ],
-
-            // Context relationships
-            relatedContexts: {
-              platformContext: platform,
-              topicContext: `topic_${post.selectedTopic}_${platform}`,
-              phaseContext: "onboarding_generation",
-            },
-          },
-        },
-        metadata: {
-          // Core generation metadata
+          topic: post.selectedTopic,
+          adjective: post.selectedAdjective,
           thought: post.thought,
-          selectedAdjective: post.selectedAdjective,
-          selectedTopic: post.selectedTopic,
-          imagePrompt: post.imagePrompt,
-          source: "onboarding_generation",
-          generationType: "post",
-          actionType: "post",
-          platform: platform, // Use dynamic platform instead of hardcoded "twitter"
-          phase: "onboarding",
-
-          // Content analysis metadata
-          contentLength: post.post.length,
-          wordCount: post.post.split(" ").length,
-          hasHashtags: post.post.includes("#"),
-          hasMentions: post.post.includes("@"),
-          hasLinks: post.post.includes("http"),
-          hasEmojis:
-            /[\u{1F600}-\u{1F64F}]|[\u{1F300}-\u{1F5FF}]|[\u{1F680}-\u{1F6FF}]|[\u{1F1E0}-\u{1F1FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(
-              post.post,
-            ),
-          hasQuestions: post.post.includes("?"),
-          hasExclamations: post.post.includes("!"),
-
-          timeOfDay: new Date().getHours(),
-          dayOfWeek: new Date().getDay(),
-          batchTimestamp,
-          postIndex: index,
-          totalPosts: posts.length,
+          reasoning: post.thought,
+          userContent: post.post,
         },
-
-        platformId: platform,
-        parentId: undefined,
-        userId: agentData.userId ? String(agentData.userId) : undefined,
-
-        importance: 1.5,
-        generateEmbedding: true,
       })
     })
 

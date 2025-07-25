@@ -284,18 +284,25 @@ export class TwitterInteractionClient {
       // Find unprocessed tweets from memory
       const unprocessedTweets = await this.memoryAdapter.searchMemories({
         agentId: this.agentData.id,
-        type: "message",
+        action: "fetch",
+        platform: "twitter",
+        status: "executed",
+        tags: ["fetched"],
         limit: this.MAX_ACTIONS_PER_PROCESSING,
-        orderBy: "importance",
+        orderBy: "recency",
       })
 
-      // Filter for actually unprocessed tweets
-      let tweetsToProcess = unprocessedTweets.memories.filter((memory) => {
-        const metadata = memory.metadata as any
-        return (
-          metadata?.platform === "twitter" && metadata?.processed === false && metadata?.tweet?.id
-        )
-      })
+      // Filter for actually unprocessed tweets (those without a corresponding interaction decision)
+      let tweetsToProcess = []
+      for (const memory of unprocessedTweets.memories) {
+        if (!memory.platformId) continue
+
+        // Check if we've already made a decision about this tweet
+        const existingDecision = await this.getExistingDecision(memory.platformId)
+        if (!existingDecision) {
+          tweetsToProcess.push(memory)
+        }
+      }
 
       if (tweetsToProcess.length === 0) {
         logger.debug("No unprocessed tweets found, attempting to trigger fetch")
@@ -309,19 +316,24 @@ export class TwitterInteractionClient {
             // Try again after fetch to see if we got new tweets
             const newTweets = await this.memoryAdapter.searchMemories({
               agentId: this.agentData.id,
-              type: "message",
+              action: "fetch",
+              platform: "twitter",
+              status: "executed",
+              tags: ["fetched"],
               limit: this.MAX_ACTIONS_PER_PROCESSING,
-              orderBy: "importance",
+              orderBy: "recency",
             })
 
-            const newTweetsToProcess = newTweets.memories.filter((memory) => {
-              const metadata = memory.metadata as any
-              return (
-                metadata?.platform === "twitter" &&
-                metadata?.processed === false &&
-                metadata?.tweet?.id
-              )
-            })
+            const newTweetsToProcess = []
+            for (const memory of newTweets.memories) {
+              if (!memory.platformId) continue
+
+              // Check if we've already made a decision about this tweet
+              const existingDecision = await this.getExistingDecision(memory.platformId)
+              if (!existingDecision) {
+                newTweetsToProcess.push(memory)
+              }
+            }
 
             if (newTweetsToProcess.length === 0) {
               logger.debug("No tweets found even after manual fetch, waiting for next interval")
@@ -347,9 +359,6 @@ export class TwitterInteractionClient {
       for (const memory of tweetsToProcess) {
         try {
           await this.processTweetForActions(memory)
-
-          // Mark as processed
-          await this.markTweetAsProcessed(memory.id)
         } catch (error) {
           logger.error(`Failed to process tweet ${memory.platformId}:`, error)
         }
@@ -363,10 +372,81 @@ export class TwitterInteractionClient {
   }
 
   private async processTweetForActions(memory: Memory): Promise<void> {
-    const tweetData = (memory.metadata as any)?.tweet as Tweet
-    if (!tweetData?.id) return
+    // Reconstruct tweet data from memory
+    if (!memory.platformId) return
+
+    // Parse enriched content format: @username: text\n[X likes, Y retweets, Z replies]
+    let tweetText = memory.content
+    let username = "unknown"
+    let likes = 0
+    let retweets = 0
+    let replies = 0
+
+    // Extract username and text
+    const contentMatch = memory.content.match(
+      /^@(\w+): (.+?)\n\[(\d+) likes, (\d+) retweets, (\d+) replies\]$/s,
+    )
+    if (contentMatch) {
+      username = contentMatch[1]
+      tweetText = contentMatch[2]
+      likes = parseInt(contentMatch[3])
+      retweets = parseInt(contentMatch[4])
+      replies = parseInt(contentMatch[5])
+    } else {
+      // Fallback for old format - just extract username if present
+      const usernameMatch = memory.content.match(/^@(\w+):/)
+      if (usernameMatch) {
+        username = usernameMatch[1]
+        tweetText = memory.content.substring(usernameMatch[0].length).trim()
+      }
+    }
+
+    // Parse tweet data from memory content
+    const tweetData: Tweet = {
+      id: memory.platformId,
+      text: tweetText,
+      userId: memory.targetUserId || "",
+      username: username,
+      likes: likes,
+      retweets: retweets,
+      replies: replies,
+      hashtags: [],
+      mentions: [],
+      urls: [],
+      photos: [],
+      videos: [],
+      thread: [],
+      timestamp: memory.createdAt.getTime(),
+      timeParsed: memory.createdAt,
+      permanentUrl: `https://twitter.com/${username}/status/${memory.platformId}`,
+      isReply: false,
+      isRetweet: false,
+      isQuoted: false,
+      poll: null,
+    }
+
+    // Extract hashtags from the actual tweet text
+    const hashtagMatches = tweetText.match(/#\w+/g)
+    if (hashtagMatches) {
+      tweetData.hashtags = hashtagMatches.map((tag) => tag.substring(1))
+    }
+
+    // Extract mentions from the actual tweet text
+    const mentionMatches = tweetText.match(/@\w+/g)
+    if (mentionMatches) {
+      tweetData.mentions = mentionMatches.map((mention) => ({
+        id: "",
+        username: mention.substring(1),
+        name: mention.substring(1),
+      }))
+    }
 
     // Skip if we've already processed this tweet recently
+    if (!tweetData.id) {
+      logger.debug(`Skipping tweet - no ID`)
+      return
+    }
+
     const existingDecision = await this.getExistingDecision(tweetData.id)
     if (existingDecision) {
       logger.debug(`Skipping tweet ${tweetData.id} - already processed`)
@@ -473,7 +553,7 @@ export class TwitterInteractionClient {
         structuredContext && structuredContext.length > 0
           ? structuredContext.join("\n\n")
           : contextMemories.length > 0
-            ? `<basic_context>\nRecent relevant context:\n${contextMemories.map((m) => `- ${m.content.text}`).join("\n")}\n</basic_context>`
+            ? `<basic_context>\nRecent relevant context:\n${contextMemories.map((m) => `- ${m.content}`).join("\n")}\n</basic_context>`
             : `<basic_context>\nNo relevant previous context\n</basic_context>`
 
       const prompt = `You are ${character.name}, deciding how to engage with a Twitter post.
@@ -557,7 +637,7 @@ Consider your character's expertise, interests, and communication style.
     try {
       const contextText =
         contextMemories.length > 0
-          ? contextMemories.map((m) => `- ${m.content.text}`).join("\n")
+          ? contextMemories.map((m) => `- ${m.content}`).join("\n")
           : "No relevant previous context"
 
       const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
@@ -622,7 +702,7 @@ Be helpful, insightful, or thought-provoking. Avoid generic responses.
     try {
       const contextText =
         contextMemories.length > 0
-          ? contextMemories.map((m) => `- ${m.content.text}`).join("\n")
+          ? contextMemories.map((m) => `- ${m.content}`).join("\n")
           : "No relevant previous context"
 
       const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
@@ -728,56 +808,25 @@ Your quote should provide additional value - analysis, context, or a different a
     if (!this.memoryAdapter) return null
 
     try {
-      // Create standardized Twitter interaction metadata
-      const interactionMetadata = createTwitterInteractionMetadata({
-        agentId: this.agentData.id,
-        characterId: this.agentData.characterId ?? undefined,
-        actionType: action.type,
-        status: "queued",
-        targetTweetId: action.tweetId,
-        targetTweetContent: action.tweet.text || "",
-        targetTweetAuthor: action.tweet.username || "",
-        score: action.score,
-        priority: action.priority,
-        reasoning: action.reasoning,
-        generatedContent: action.content,
-        memoryContextSize: 0, // Will be updated when context is available
-        rulesApplied: [],
-        avoidedPatterns: [],
-      })
-
       const memoryId = await this.memoryAdapter.createMemory({
         agentId: this.agentData.id,
-        type: "interaction",
-        content: {
-          text: action.content || `Decided to ${action.type} tweet: "${action.tweet.text}"`,
-        },
+        action: action.type,
+        content: action.content || `${action.type} tweet: "${action.tweet.text}"`,
+        platform: "twitter",
         context: {
-          platform: "twitter",
-          id: `twitter_user_interaction_action_decision_${action.type}_${action.tweetId}`,
-          type: "user_interaction",
-          metadata: {
-            // Hierarchical context information (following memories.md structure)
-            contextHierarchy: [
-              "twitter", // Platform level
-              "user_interaction_twitter", // Context type with platform
-              `twitter_user_interaction_action_decision_${action.type}_${action.tweetId}`, // Specific context ID
-            ],
-            // Context relationships
-            relatedContexts: {
-              platformContext: "twitter",
-              actionContext: `action_${action.type}`,
-              userInteractionContext: `user_${action.tweet.userId}_twitter`,
-            },
-            actionType: action.type,
-            originalTweetId: action.tweetId,
-            decisionScore: action.score,
-          },
+          reasoning: action.reasoning,
+          characterName: this.agentData.character?.name,
         },
-        platformId: "twitter", // Set to agent's platform
-        userId: action.tweet.userId,
-        importance: action.score / 10, // Convert 1-10 score to 0-1 importance
-        metadata: interactionMetadata,
+        platformId: action.tweetId,
+        targetUserId: action.tweet.userId,
+        status: "pending",
+        tags: [
+          action.type,
+          `score_${Math.round(action.score)}`,
+          `priority_${action.priority > 7 ? "high" : action.priority > 4 ? "medium" : "low"}`,
+          ...(action.tweet.hashtags || []),
+        ],
+        generateEmbedding: true,
       })
 
       logger.debug(
@@ -802,29 +851,8 @@ Your quote should provide additional value - analysis, context, or a different a
     if (!this.memoryAdapter) return
 
     try {
-      // Get existing memory to update metadata properly
-      const existingMemory = await this.memoryAdapter.getMemory(memoryId, this.agentData.id)
-      if (!existingMemory) {
-        logger.warn(`Memory ${memoryId} not found for metadata update`)
-        return
-      }
-
-      // Update metadata using standardized approach
-      const updatedMetadata = updateMetadataOnExecution(existingMemory.metadata as any, {
-        executedAt: executed ? new Date().toISOString() : undefined,
-        ...executionData,
-      })
-
-      await this.memoryAdapter.updateMemory(memoryId, this.agentData.id, {
-        metadata: {
-          ...updatedMetadata,
-          actionId: actionId,
-        },
-      })
-
-      logger.debug(
-        `Updated action memory ${memoryId} - executed: ${executed}, actionId: ${actionId}`,
-      )
+      // Since we can't update status directly, we'll rely on the cache-based tracking
+      logger.debug(`Action memory ${memoryId} - executed: ${executed}, actionId: ${actionId}`)
     } catch (error) {
       logger.error(`Failed to update action memory ${memoryId}:`, error)
     }
@@ -1182,17 +1210,6 @@ Your quote should provide additional value - analysis, context, or a different a
   }
 
   // Memory and cache management
-  private async markTweetAsProcessed(memoryId: string): Promise<void> {
-    if (!this.memoryAdapter) return
-
-    try {
-      await this.memoryAdapter.updateMemory(memoryId, this.agentData.id, {
-        metadata: { processed: true },
-      })
-    } catch (error) {
-      logger.error(`Failed to mark tweet memory ${memoryId} as processed:`, error)
-    }
-  }
 
   private async getExistingDecision(tweetId: string): Promise<any> {
     if (!this.memoryAdapter) return null

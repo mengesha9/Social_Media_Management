@@ -128,7 +128,6 @@ export const {
   agentsTable,
   agentClientEnum,
   agentSettingsTable,
-  memoryTypeEnum,
   memoriesTable,
   agentLogsTable,
   credentialsTable,
@@ -162,10 +161,9 @@ export type {
   AgentSettings,
   TwitterAgentSettings,
   LinkedinAgentSettings,
-  MemoryContent,
+  MemoryAction,
+  MemoryStatus,
   MemoryFeedback,
-  MemoryContext,
-  MemoryType,
 } from "./schema/sigma/sigma-schema"
 
 export type * from "./schema/actions/action-types"

@@ -147,9 +147,6 @@ export class CharacterEvolutionEngine {
             change: JSON.stringify(instruction.target),
             reason: instruction.reason,
           })
-
-          // Create memory for the change
-          await this.createEvolutionMemory(agentId, characterId, instruction, userId)
         }
 
         // Update progress based on instruction completion
@@ -553,46 +550,5 @@ export class CharacterEvolutionEngine {
       checkDuplicates(characterFile.adjectives, "Adjectives")
 
     return errors
-  }
-
-  /**
-   * Create a memory for the evolution change
-   */
-  private async createEvolutionMemory(
-    agentId: string,
-    characterId: string,
-    instruction: CharacterImprovementInstructions["instructions"][0],
-    userId?: string,
-  ): Promise<void> {
-    try {
-      await this.memoryAdapter.createMemory({
-        agentId,
-        type: "system",
-        content: {
-          text: `Character evolution: ${instruction.action} ${instruction.property} - ${instruction.reason}`,
-        },
-        context: {
-          platform: "system",
-          id: `character_evolution_${Date.now()}`,
-          type: "character_evolution",
-          metadata: {
-            instruction: instruction,
-            characterId,
-          },
-        },
-        userId,
-        importance: 2.0, // High importance for character changes
-        metadata: {
-          evolutionType: "user_feedback",
-          property: instruction.property,
-          action: instruction.action,
-          priority: instruction.priority,
-          reason: instruction.reason,
-          timestamp: new Date().toISOString(),
-        },
-      })
-    } catch (error) {
-      logger.error("Failed to create evolution memory:", error)
-    }
   }
 }

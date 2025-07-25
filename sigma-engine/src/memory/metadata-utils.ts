@@ -4,15 +4,15 @@ import {
   LinkedInActionMetadata,
   TwitterInteractionMetadata,
   PlatformType,
-  ActionType,
 } from "./context-types"
+import { MemoryAction } from "@squib/db"
 
 /**
  * Creates base metadata that all actions should have
  */
 export function createBaseActionMetadata(params: {
   platform: PlatformType
-  actionType: ActionType
+  actionType: MemoryAction
   agentId: string
   characterId?: string
   status: "queued" | "executed" | "rejected" | "failed"
