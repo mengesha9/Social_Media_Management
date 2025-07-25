@@ -25,10 +25,24 @@ export async function GET(request: Request) {
       console.warn(`[get-plan-update-data] Invalid plan type: ${target}`)
       return NextResponse.json({ data: false, error: "Invalid plan type" }, { status: 400 })
     }
+    // Determine agent limits based on target plan
+    let agentLimit = 1 // default for free plan
+    let concurrentAgentLimit = 0 // free users can't run agents
+    
+    if (target === "standard" || target === "trial") {
+      agentLimit = 3
+      concurrentAgentLimit = 1
+    } else if (target === "pro") {
+      agentLimit = 10
+      concurrentAgentLimit = 1
+    }
+    
     await db
       .update(usersTable)
       .set({
         plan: target as (typeof validPlans)[number],
+        agentLimit,
+        concurrentAgentLimit,
       })
       .where(eq(usersTable.id, user.id))
 

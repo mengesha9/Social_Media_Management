@@ -8,16 +8,25 @@ import {
   AccordionItem,
 } from "@/components/ui/accordion"
 import { Separator } from "@/components/ui/separator"
-import { UserIcon } from "@heroicons/react/24/outline"
 import {
-  BookIcon,
-  BotIcon,
-  ChevronRightIcon,
-  CreditCardIcon,
-  GlobeIcon,
-  LayoutGridIcon,
-  SettingsIcon,
-  LifeBuoy,
+  BookOpen,
+  Bot,
+  ChevronRight,
+  CreditCard,
+  Globe,
+  LayoutDashboard,
+  Settings,
+  HelpCircle,
+  User,
+  Omega,
+  Sigma,
+  Bolt,
+  Library,
+  Blend,
+  Activity,
+  Box,
+  AppWindowMac,
+  SquareStack,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -68,25 +77,25 @@ export default function DashboardNavLinks() {
   }, [])
 
   return (
-    <div className="mt-3 flex flex-1 flex-col justify-between lg:mt-4">
-      <div className="relative z-10 flex flex-col gap-0" ref={containerRef}>
+    <div className="mt-2 flex flex-1 flex-col justify-between">
+      <div className="relative z-10 flex flex-col gap-0.5" ref={containerRef}>
         <div
           ref={selectorRef}
           style={{
             transition:
               "width 0.2s ease-in-out, height 0.2s ease-in-out, left 0.2s ease-in-out, top 0.2s ease-in-out, opacity 0.1s 0.2s ease-in-out",
           }}
-          className="bg-background-secondary absolute top-0 left-0 z-0 h-0 w-full rounded-lg opacity-0"
+          className="bg-background-secondary absolute top-0 left-0 z-0 h-0 w-full rounded-md opacity-0"
         />
         <DashboardNavLink
           href="/dashboard/overview"
-          icon={<LayoutGridIcon />}
+          icon={<Omega className="h-5 w-5" />}
           label="Overview"
           pathname={pathname}
         />
         <DashboardNavLink
           href="/dashboard/agents"
-          icon={<BotIcon />}
+          icon={<Sigma className="h-5 w-5" />}
           label="Agents"
           pathname={pathname}
         />
@@ -100,44 +109,44 @@ export default function DashboardNavLinks() {
             <AccordionTrigger className="p-0">
               <div
                 id={pathname?.startsWith("/dashboard/settings") ? "active-link" : ""}
-                className={`group z-10 flex w-full cursor-pointer items-center gap-2 rounded-lg border p-1 transition-colors duration-75 select-none ${pathname?.startsWith("/dashboard/settings") ? "border-border" : "hover:bg-muted border-transparent"}`}
+                className={`group z-10 flex w-full cursor-pointer items-center gap-2 rounded-md border p-0.5 transition-colors duration-75 select-none ${pathname?.startsWith("/dashboard/settings") ? "border-border/60" : "hover:bg-muted/50 border-transparent"}`}
               >
                 <div
-                  className={`group-hover:text-foreground text-muted-foreground flex items-center justify-center rounded-md border border-transparent p-2 transition-colors duration-75`}
+                  className={`group-hover:text-foreground text-muted-foreground flex items-center justify-center rounded-sm border border-transparent p-1.5 transition-colors duration-75`}
                 >
-                  <SettingsIcon className="h-6 w-6" />
+                  <Bolt className="h-5 w-5" />
                 </div>
-                <div className="flex w-full items-center justify-between pr-2">
+                <div className="flex w-full items-center justify-between pr-1.5">
                   <span
-                    className={`text-muted-foreground group-hover:text-foreground text-base font-medium`}
+                    className={`text-muted-foreground group-hover:text-foreground text-sm font-normal`}
                   >
                     Settings
                   </span>
-                  <ChevronRightIcon className="h-4 w-4 transition-transform duration-150 group-data-[state=open]/accordion:rotate-90" />
+                  <ChevronRight className="h-3.5 w-3.5 transition-transform duration-150 group-data-[state=open]/accordion:rotate-90" />
                 </div>
               </div>
             </AccordionTrigger>
             <AccordionContent>
-              <div className="flex items-stretch gap-1 pt-1 pl-1">
-                <div className="bg-border my-2 w-0.5 flex-shrink-0 rounded" />
+              <div className="flex items-stretch gap-1 pt-0.5 pl-1">
+                <div className="bg-border/50 my-1.5 w-px flex-shrink-0 rounded" />
                 <div className="flex flex-grow flex-col">
                   <DashboardNavLink
                     href="/dashboard/settings/account"
-                    icon={<UserIcon className="h-5 w-5" />}
+                    icon={<Activity className="h-4 w-4" />}
                     label="Account"
                     pathname={pathname}
                     overrideActive
                   />
                   <DashboardNavLink
                     href="/dashboard/settings/subscription"
-                    icon={<CreditCardIcon className="h-5 w-5" />}
+                    icon={<SquareStack className="h-4 w-4" />}
                     label="Subscription"
                     pathname={pathname}
                     overrideActive
                   />
                   <DashboardNavLink
                     href="/dashboard/settings/platforms"
-                    icon={<GlobeIcon className="h-5 w-5" />}
+                    icon={<AppWindowMac className="h-4 w-4" />}
                     label="Platforms"
                     pathname={pathname}
                     overrideActive
@@ -147,18 +156,18 @@ export default function DashboardNavLinks() {
             </AccordionContent>
           </AccordionItem>
         </Accordion>
-        <Separator className="my-2" />
+        <Separator className="my-1.5 bg-border/50" />
       </div>
-      <div className="flex flex-col gap-1">
-        <Separator className="my-2" />
-        <DashboardNavLink href="/docs" icon={<BookIcon />} label="Docs" pathname={pathname} />
+      <div className="flex flex-col gap-0.5">
+        <Separator className="my-1.5 bg-border/50" />
+        <DashboardNavLink href="/docs" icon={<Library className="h-5 w-5" />} label="Docs" pathname={pathname} />
         <HelpSupportPopup>
-          <div className="group hover:bg-muted z-10 flex cursor-pointer items-center gap-2 rounded-lg border border-transparent p-1 transition-colors duration-75 select-none">
-            <div className="text-muted-foreground group-hover:text-foreground flex items-center justify-center rounded-md border border-transparent p-2 transition-colors duration-75">
-              <LifeBuoy />
+          <div className="group hover:bg-muted/50 z-10 flex cursor-pointer items-center gap-2 rounded-md border border-transparent p-0.5 transition-colors duration-75 select-none">
+            <div className="text-muted-foreground group-hover:text-foreground flex items-center justify-center rounded-sm border border-transparent p-1.5 transition-colors duration-75">
+              <Blend className="h-5 w-5" />
             </div>
-            <div className="flex w-full items-center justify-between pr-2">
-              <span className="text-muted-foreground group-hover:text-foreground font-medium">
+            <div className="flex w-full items-center justify-between pr-1.5">
+              <span className="text-muted-foreground group-hover:text-foreground text-sm font-normal">
                 Help & Support
               </span>
             </div>
@@ -192,20 +201,20 @@ const DashboardNavLink = ({
       id={isActive && !overrideActive ? "active-link" : ""}
       href={href}
       key={label}
-      className={`group z-10 flex items-center gap-2 ${overrideActive ? "rounded-md p-0.5" : "rounded-lg p-1"} border transition-colors duration-75 select-none ${
+      className={`group z-10 flex items-center gap-2 ${overrideActive ? "rounded-sm p-0.5" : "rounded-md p-0.5"} border transition-colors duration-75 select-none ${
         isActive
-          ? `${overrideActive ? "bg-muted" : ""} border-border`
-          : "hover:bg-muted border-transparent"
+          ? `${overrideActive ? "bg-muted/50" : ""} border-border/60`
+          : "hover:bg-muted/50 border-transparent"
       }`}
     >
       <div
-        className={`flex items-center justify-center ${overrideActive ? "rounded-sm" : "rounded-md"} border p-2 transition-colors duration-75 ${isActive ? `${overrideActive ? "bg-popover" : "bg-background"} text-foreground delay-50` : "group-hover:text-foreground text-muted-foreground border-transparent"}`}
+        className={`flex items-center justify-center ${overrideActive ? "rounded-sm" : "rounded-sm"} border p-1.5 transition-colors duration-75 ${isActive ? `${overrideActive ? "bg-popover/50" : "bg-background"} text-foreground delay-50` : "group-hover:text-foreground text-muted-foreground border-transparent"}`}
       >
         {icon}
       </div>
-      <div className="flex w-full items-center justify-between pr-2">
+      <div className="flex w-full items-center justify-between pr-1.5">
         <span
-          className={`${isActive ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"} font-medium`}
+          className={`${isActive ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"} text-sm font-normal`}
         >
           {label}
         </span>

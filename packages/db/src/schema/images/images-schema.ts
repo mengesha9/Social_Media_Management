@@ -12,7 +12,6 @@ export type ImageSummary = {
     time_of_day: "morning" | "afternoon" | "evening" | "night" | "unknown" | null
     weather: string | null
   }
-
   // Visual characteristics
   composition: {
     viewpoint: "close-up" | "medium shot" | "wide shot" | "aerial" | "ground level" | "other"

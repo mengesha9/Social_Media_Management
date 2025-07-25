@@ -1,17 +1,20 @@
 import { db, eq, usersTable } from "@squib/db"
 import dotenv from "dotenv"
 import logger from "@squib/logger"
+import { formatFirstName } from "../../utils/format-name"
 
 dotenv.config()
 
 interface EmailData {
   email: string
   fullName: string
+  firstName: string
   plan: "trial" | "standard" | "pro"
+  trialPlanType?: "standard" | "pro"
   trialEndsAt?: Date
 }
 
-export async function sendWelcomeEmail(userId: string, planType: "trial" | "standard" | "pro") {
+export async function sendWelcomeEmail(userId: string, planType: "trial" | "standard" | "pro", trialPlanType?: "standard" | "pro") {
   const apiKey = process.env.SENDGRID_API_KEY
   if (!apiKey) {
     logger.error("[sendWelcomeEmail] SENDGRID_API_KEY is not set")
@@ -32,7 +35,9 @@ export async function sendWelcomeEmail(userId: string, planType: "trial" | "stan
     const emailData: EmailData = {
       email: user.email,
       fullName: user.fullName || "there",
+      firstName: formatFirstName(user.fullName),
       plan: planType,
+      trialPlanType: trialPlanType,
       trialEndsAt: user.trialEndsAt || undefined,
     }
 
@@ -96,17 +101,17 @@ function getWelcomeEmailHtml(data: EmailData): string {
         
         <h1 style="color: #1a1a1a; font-size: 28px; margin-bottom: 20px;">Welcome to Your Squib Free Trial! 🎉</h1>
         
-        <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">Hi ${data.fullName},</p>
+        <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">Hi ${data.firstName},</p>
         
         <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">
-          Thanks for starting your free trial with Squib! You now have access to create up to <strong>10 AI agents</strong> 
+          Thanks for starting your free trial with Squib! You now have access to create up to <strong>${data.trialPlanType === 'standard' ? '3' : '10'} AI agents</strong> 
           to help automate your social media presence.
         </p>
         
         <div style="background-color: #f3f4f6; border-radius: 8px; padding: 20px; margin: 20px 0;">
           <h3 style="color: #1a1a1a; margin-top: 0;">Your Trial Details:</h3>
           <ul style="color: #1a1a1a; font-size: 16px; line-height: 1.8;">
-            <li>Access to 10 AI agents</li>
+            <li>Access to ${data.trialPlanType === 'standard' ? '3' : '10'} AI agents</li>
             <li>Full platform features</li>
             <li>Trial ends on: <strong>${trialEndDate}</strong></li>
           </ul>
@@ -139,7 +144,7 @@ function getWelcomeEmailHtml(data: EmailData): string {
   }
 
   // Standard or Pro plan email
-  const agentLimit = data.plan === "pro" ? 10 : 5
+  const agentLimit = data.plan === "pro" ? 10 : 3
   return `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1a1a1a;">
       <div style="text-align: left; margin-bottom: 30px;">
@@ -231,7 +236,7 @@ export async function sendPurchaseConfirmationEmail(userId: string, invoiceUrl?:
         
         <h1 style="color: #1a1a1a; font-size: 28px; margin-bottom: 20px;">Payment Confirmed ✅</h1>
         
-        <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">Hi ${user.fullName || "there"},</p>
+        <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">Hi ${formatFirstName(user.fullName)},</p>
         
         <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">
           This email confirms that we've successfully processed your payment for Squib ${user.plan?.charAt(0).toUpperCase() + user.plan?.slice(1)}.

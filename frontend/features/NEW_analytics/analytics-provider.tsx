@@ -18,7 +18,7 @@ export type ImageUpload = InferSelectModel<typeof imageUploadsTable> & {
 
 export type Character = InferSelectModel<typeof charactersTable>
 
-export type AgentTab = "actions" | "settings" | "errors" | "training" | "knowledge"
+export type AgentTab = "actions" | "settings" | "errors" | "training" | "knowledge" | "calendar"
 
 export type AgentActionFilters = {
   actionType: ("post" | "reply" | "like" | "repost" | "quote")[]

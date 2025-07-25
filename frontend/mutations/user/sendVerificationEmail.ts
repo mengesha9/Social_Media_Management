@@ -2,6 +2,7 @@
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { getPrivateEnv } from "@/utils/getPrivateEnv"
+import { formatFirstName } from "@/utils/formatFirstName"
 import { headers } from "next/headers"
 
 export async function sendVerificationEmail(email: string) {
@@ -61,7 +62,7 @@ export async function sendVerificationEmail(email: string) {
                 
                 <h1 style="color: #1a1a1a; font-size: 28px; margin-bottom: 20px;">Verify Your Email Address</h1>
                 
-                <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">Hi ${data.fullName || "there"},</p>
+                <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">Hi ${formatFirstName(data.fullName)},</p>
                 
                 <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">
                   Thanks for signing up for Squib! To complete your registration and start creating AI agents, 

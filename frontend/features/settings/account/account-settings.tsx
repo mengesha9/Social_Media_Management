@@ -38,6 +38,7 @@ import { z } from "zod"
 import { createClient } from "@/lib/supabase/client"
 import { trackFeatureUsed } from "@/lib/posthog-events"
 import { trackFeatureDiscovery } from "@/lib/posthog-product-events"
+import { useEffect } from "react"
 
 interface EmailPreferencesFormData {
   retention: boolean
@@ -59,6 +60,13 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
   const router = useRouter()
   const { agentStatus } = useAgentStatus()
   const supabase = createClient()
+  const [showCreatePostDialog, setShowCreatePostDialog] = useState(true)
+
+  useEffect(() => {
+    // Check localStorage on mount
+    const hideDialog = localStorage.getItem('hideCreatePostDialog')
+    setShowCreatePostDialog(hideDialog !== 'true')
+  }, [])
   
   const form = useForm<z.infer<typeof personalUserInfoSchema>>({
     resolver: zodResolver(personalUserInfoSchema),
@@ -603,9 +611,47 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
         </Form>
 
         <Separator className="my-6" />
+
+        {/* UI Preferences */}
+        <div className="space-y-4">
+          <div>
+            <h3 className="text-lg font-semibold">UI Preferences</h3>
+            <p className="text-muted-foreground text-sm mt-1">Customize your interface experience</p>
+          </div>
+          
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="space-y-0.5">
+                <p className="text-sm font-medium">AI Post Creation Dialog</p>
+                <p className="text-sm text-muted-foreground">Show confirmation dialog when creating AI posts</p>
+              </div>
+              <Switch
+                checked={showCreatePostDialog}
+                onCheckedChange={(checked) => {
+                  setShowCreatePostDialog(checked)
+                  if (checked) {
+                    localStorage.removeItem('hideCreatePostDialog')
+                    toast({
+                      title: "Success",
+                      description: "You will now see the confirmation dialog when creating AI posts",
+                    })
+                  } else {
+                    localStorage.setItem('hideCreatePostDialog', 'true')
+                    toast({
+                      title: "Success",
+                      description: "You will no longer see the confirmation dialog when creating AI posts",
+                    })
+                  }
+                }}
+              />
+            </div>
+          </div>
+        </div>
+
+        <Separator className="my-6" />
         
         {/* More Options and Danger Zone in a single row */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
           {/* More Options */}
           <div className="space-y-4">
             <div>
