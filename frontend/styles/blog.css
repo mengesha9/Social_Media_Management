@@ -65,3 +65,20 @@
     background: #374151;
   }
 }
+
+/* Ensure images in blog content are not cut off */
+.blog-content img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 1.5rem auto;
+}
+
+/* Override any potential overflow issues */
+.blog-content {
+  overflow: visible;
+}
+
+.blog-content > * {
+  overflow: visible;
+}

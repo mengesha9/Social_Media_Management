@@ -11,9 +11,7 @@ type BlogPostPageProps = {
   params: Promise<{ slug: string }>
 }
 
-export async function generateMetadata({
-  params,
-}: BlogPostPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: BlogPostPageProps): Promise<Metadata> {
   const { slug } = await params
   const { data: post } = await getBlogPost(slug)
 
@@ -25,17 +23,11 @@ export async function generateMetadata({
 
   return {
     title: post.metaTitle || post.title,
-    description:
-      post.metaDescription ||
-      post.excerpt ||
-      `Read ${post.title} on Squib Blog`,
+    description: post.metaDescription || post.excerpt || `Read ${post.title} on Squib Blog`,
     keywords: post.keywords,
     openGraph: {
       title: post.metaTitle || post.title,
-      description:
-        post.metaDescription ||
-        post.excerpt ||
-        `Read ${post.title} on Squib Blog`,
+      description: post.metaDescription || post.excerpt || `Read ${post.title} on Squib Blog`,
       type: "article",
       images: post.featuredImage
         ? [
@@ -51,10 +43,7 @@ export async function generateMetadata({
     twitter: {
       card: "summary_large_image",
       title: post.metaTitle || post.title,
-      description:
-        post.metaDescription ||
-        post.excerpt ||
-        `Read ${post.title} on Squib Blog`,
+      description: post.metaDescription || post.excerpt || `Read ${post.title} on Squib Blog`,
       images: post.featuredImage ? [post.featuredImage] : undefined,
     },
   }
@@ -101,47 +90,37 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         }
 
         const className = headingClasses[tag as keyof typeof headingClasses]
-        const classAttr = attrs.includes("class=")
-          ? attrs
-          : `${attrs} class="${className}"`
+        const classAttr = attrs.includes("class=") ? attrs : `${attrs} class="${className}"`
 
         return `<${tag}${classAttr} id="${id}">${content}</${tag}>`
-      }
+      },
     )
 
     // Style paragraphs
     processed = processed.replace(/<p([^>]*)>/gi, (match, attrs) => {
       const className = "text-foreground leading-relaxed mb-4"
-      const classAttr = attrs.includes("class=")
-        ? attrs
-        : `${attrs} class="${className}"`
+      const classAttr = attrs.includes("class=") ? attrs : `${attrs} class="${className}"`
       return `<p${classAttr}>`
     })
 
     // Style unordered lists
     processed = processed.replace(/<ul([^>]*)>/gi, (match, attrs) => {
       const className = "list-disc list-inside my-4 space-y-2"
-      const classAttr = attrs.includes("class=")
-        ? attrs
-        : `${attrs} class="${className}"`
+      const classAttr = attrs.includes("class=") ? attrs : `${attrs} class="${className}"`
       return `<ul${classAttr}>`
     })
 
     // Style ordered lists
     processed = processed.replace(/<ol([^>]*)>/gi, (match, attrs) => {
       const className = "list-decimal list-inside my-4 space-y-2"
-      const classAttr = attrs.includes("class=")
-        ? attrs
-        : `${attrs} class="${className}"`
+      const classAttr = attrs.includes("class=") ? attrs : `${attrs} class="${className}"`
       return `<ol${classAttr}>`
     })
 
     // Style links
     processed = processed.replace(/<a([^>]*)>/gi, (match, attrs) => {
       const className = "text-[#9153C5] hover:text-[#9153C5]/80 underline"
-      const classAttr = attrs.includes("class=")
-        ? attrs
-        : `${attrs} class="${className}"`
+      const classAttr = attrs.includes("class=") ? attrs : `${attrs} class="${className}"`
 
       // Add target="_blank" for external links
       if (attrs.includes('href="http') && !attrs.includes("target=")) {
@@ -152,53 +131,46 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
     // Style blockquotes
     processed = processed.replace(/<blockquote([^>]*)>/gi, (match, attrs) => {
-      const className =
-        "border-l-4 border-[#9153C5] pl-4 my-6 italic text-muted-foreground"
-      const classAttr = attrs.includes("class=")
-        ? attrs
-        : `${attrs} class="${className}"`
+      const className = "border-l-4 border-[#9153C5] pl-4 my-6 italic text-muted-foreground"
+      const classAttr = attrs.includes("class=") ? attrs : `${attrs} class="${className}"`
       return `<blockquote${classAttr}>`
     })
 
     // Style code elements (inline)
-    processed = processed.replace(
-      /<code(?![^>]*class=)([^>]*)>/gi,
-      (match, attrs) => {
-        // Check if it's not inside a pre tag (this is a simplified check)
-        const className =
-          "bg-[#9153C5]/10 text-[#9153C5] px-1 py-0.5 rounded text-sm font-mono"
-        return `<code${attrs} class="${className}">`
-      }
-    )
+    processed = processed.replace(/<code(?![^>]*class=)([^>]*)>/gi, (match, attrs) => {
+      // Check if it's not inside a pre tag (this is a simplified check)
+      const className = "bg-[#9153C5]/10 text-[#9153C5] px-1 py-0.5 rounded text-sm font-mono"
+      return `<code${attrs} class="${className}">`
+    })
 
     // Style pre tags
     processed = processed.replace(/<pre([^>]*)>/gi, (match, attrs) => {
-      const className =
-        "my-4 rounded-lg overflow-x-auto bg-gray-100 dark:bg-gray-800 p-4"
-      const classAttr = attrs.includes("class=")
-        ? attrs
-        : `${attrs} class="${className}"`
+      const className = "my-4 rounded-lg overflow-x-auto bg-gray-100 dark:bg-gray-800 p-4"
+      const classAttr = attrs.includes("class=") ? attrs : `${attrs} class="${className}"`
       return `<pre${classAttr}>`
     })
 
     // Style code inside pre tags
-    processed = processed.replace(
-      /<pre([^>]*)><code([^>]*)>/gi,
-      (match, preAttrs, codeAttrs) => {
-        const preClassName =
-          "my-4 rounded-lg overflow-x-auto bg-gray-100 dark:bg-gray-800 p-4"
-        const codeClassName = "text-sm font-mono block"
+    processed = processed.replace(/<pre([^>]*)><code([^>]*)>/gi, (match, preAttrs, codeAttrs) => {
+      const preClassName = "my-4 rounded-lg overflow-x-auto bg-gray-100 dark:bg-gray-800 p-4"
+      const codeClassName = "text-sm font-mono block"
 
-        const preClassAttr = preAttrs.includes("class=")
-          ? preAttrs
-          : `${preAttrs} class="${preClassName}"`
-        const codeClassAttr = codeAttrs.includes("class=")
-          ? codeAttrs
-          : `${codeAttrs} class="${codeClassName}"`
+      const preClassAttr = preAttrs.includes("class=")
+        ? preAttrs
+        : `${preAttrs} class="${preClassName}"`
+      const codeClassAttr = codeAttrs.includes("class=")
+        ? codeAttrs
+        : `${codeAttrs} class="${codeClassName}"`
 
-        return `<pre${preClassAttr}><code${codeClassAttr}>`
-      }
-    )
+      return `<pre${preClassAttr}><code${codeClassAttr}>`
+    })
+
+    // Style images
+    processed = processed.replace(/<img([^>]*)>/gi, (match, attrs) => {
+      const className = "max-w-full h-auto rounded-lg my-6"
+      const classAttr = attrs.includes("class=") ? attrs : `${attrs} class="${className}"`
+      return `<img${classAttr}>`
+    })
 
     return processed
   }
@@ -245,7 +217,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           {/* Header */}
           <Link
             href="/blog"
-            className="mb-4 inline-flex items-center text-muted-foreground hover:text-muted-less lg:mb-8"
+            className="text-muted-foreground hover:text-muted-less mb-4 inline-flex items-center lg:mb-8"
           >
             <ArrowRightIcon className="mr-2 h-4 w-4 rotate-180" />
             Back to Blogs
@@ -287,7 +259,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                     .map((tag) => (
                       <span
                         key={tag}
-                        className="rounded-md border border-gray-300 bg-muted text-muted-foreground px-3 py-2 text-sm transition-colors"
+                        className="bg-muted text-muted-foreground rounded-md border border-gray-300 px-3 py-2 text-sm transition-colors"
                       >
                         {tag.trim()}
                       </span>
@@ -300,7 +272,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           {/* Featured Image */}
           {post.featuredImage && (
             <div className="mb-12">
-              <div className="relative h-96 w-full overflow-hidden rounded-lg">
+              <div className="relative h-100 w-full overflow-hidden rounded-lg">
                 <Image
                   src={post.featuredImage}
                   alt={post.featuredImageAlt || post.title}
@@ -318,7 +290,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <main className="min-w-0 flex-1">
               <article
                 id="article-content"
-                className="blog-content prose prose-lg prose-headings:text-foreground prose-p:text-foreground prose-strong:text-foreground prose-code:text-foreground prose-li:text-foreground prose-blockquote:text-muted-foreground prose-a:text-[#9153C5] hover:prose-a:text-[#9153C5]/80 max-w-none"
+                className="blog-content prose prose-lg prose-headings:text-foreground prose-p:text-foreground prose-strong:text-foreground prose-code:text-foreground prose-li:text-foreground prose-blockquote:text-muted-foreground prose-a:text-[#9153C5] hover:prose-a:text-[#9153C5]/80 prose-img:max-w-full prose-img:h-auto prose-img:rounded-lg prose-img:my-6 max-w-none"
               >
                 <div
                   dangerouslySetInnerHTML={{ __html: processedContent }}

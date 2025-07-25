@@ -78,20 +78,20 @@ function BlogPostCard({ post }: { post: BlogPostListItem }) {
 
           {/* Actions */}
           <div className="flex flex-col gap-2">
-            <Button asChild variant="outline" size="sm">
-              <Link href={`/admin/blog/edit/${post.id}`}>
+            <Link href={`/admin/blog/edit/${post.id}`}>
+              <Button variant="outline" size="sm" className="w-full">
                 <Edit3 className="mr-2 h-4 w-4" />
                 Edit
-              </Link>
-            </Button>
+              </Button>
+            </Link>
 
             {post.isPublished && (
-              <Button asChild variant="outline" size="sm">
-                <Link href={`/blog/${post.slug}`} target="_blank">
+              <Link href={`/blog/${post.slug}`} target="_blank">
+                <Button variant="outline" size="sm" className="w-full">
                   <Eye className="mr-2 h-4 w-4" />
                   View
-                </Link>
-              </Button>
+                </Button>
+              </Link>
             )}
           </div>
         </div>
