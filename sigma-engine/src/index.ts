@@ -1166,7 +1166,6 @@ export async function generateMBTI({
     const response = await fetch(`${expressApiUrl}/character/generate-mbti`, {
       method: "POST",
       headers: {
-        "Access-Control-Allow-Origin": "*",
         "Content-Type": "application/json",
         "X-Express-Secret": process.env.EXPRESS_SECRET!,
       },
