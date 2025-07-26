@@ -97,7 +97,7 @@ export function IndividualPersonPage() {
 
     setSearchLoading(true)
     try {
-      const result = await getCRMContactsClient({ search: searchQuery }, { limit: 10 })
+      const result = await getCRMContactsClient({ search: searchQuery }, { limit: 30 })
       setSearchResults(result.data || [])
       setShowDropdown(true)
     } catch (error) {

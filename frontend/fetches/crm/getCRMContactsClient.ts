@@ -1,42 +1,34 @@
+"use server";
+
 import type { 
   CRMContactsFilters, 
   CRMContactsPagination, 
   CRMContactsResponse 
 } from "@/types/crm";
-import { handleCRMError } from "@/lib/crm-utils";
+import { getCRMContacts } from "./getCRMContacts";
+import checkIsAdmin from "@/fetches/checkIsAdmin";
 
 export async function getCRMContactsClient(
   filters: CRMContactsFilters = {},
   pagination: CRMContactsPagination = {}
 ): Promise<CRMContactsResponse> {
   try {
-    const params = new URLSearchParams();
-    
-    // Add filters
-    if (filters.search) params.append('search', filters.search);
-    if (filters.lifecycleStage) params.append('lifecycleStage', filters.lifecycleStage);
-    if (filters.leadSource) params.append('leadSource', filters.leadSource);
-    if (filters.companyId) params.append('companyId', filters.companyId);
-    
-    // Add pagination
-    if (pagination.page) params.append('page', pagination.page.toString());
-    if (pagination.limit) params.append('limit', pagination.limit.toString());
-    if (pagination.sortBy) params.append('sortBy', pagination.sortBy);
-    if (pagination.sortOrder) params.append('sortOrder', pagination.sortOrder);
-
-    const response = await fetch(`/api/admin/crm/contacts?${params.toString()}`);
-    
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+    // Check if user is admin
+    const isAdmin = await checkIsAdmin();
+    if (!isAdmin) {
+      return {
+        data: null,
+        error: "Unauthorized - Admin access required",
+        total: 0,
+      };
     }
-    
-    const result = await response.json();
-    return result;
 
+    // Direct server-side call - no API route needed
+    return await getCRMContacts(filters, pagination);
   } catch (error) {
     return {
       data: null,
-      error: handleCRMError(error, "fetch CRM contacts"),
+      error: error instanceof Error ? error.message : "Failed to fetch CRM contacts",
       total: 0,
     };
   }
