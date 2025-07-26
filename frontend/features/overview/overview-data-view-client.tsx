@@ -1,6 +1,7 @@
 "use client"
 
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { CharacterEvolution } from "@/fetches/agent/getCharacterEvolution"
 import { ActionInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
 import { CheckCircleIcon, ZapIcon, UsersIcon } from "lucide-react"
@@ -8,7 +9,7 @@ import { StatDisplay } from "@/components/ui/stat-display"
 import { AgentProfileCard } from "./components/agent-profile-card"
 import { DailyReportCard } from "./components/daily-report-card"
 import { TimeTrackerCard } from "./components/time-tracker-card"
-import { EvolutionCard } from "./components/evolution-card"
+import { EvolutionCardWrapper } from "./components/evolution-card-wrapper"
 import { RecentActionsCard } from "./components/recent-actions-card"
 import { CalendarViewCard } from "./components/calendar-view-card"
 import { ActiveAgentsCard } from "./components/active-agents-card"
@@ -36,6 +37,7 @@ interface OverviewDataViewInnerProps {
     agentId?: string
     platform?: "twitter" | "instagram" | "linkedin"
   }>
+  agentEvolutionData?: Record<string, CharacterEvolution[]>
   children?: React.ReactNode
 }
 
@@ -43,6 +45,7 @@ export const OverviewDataViewClient = ({
   user,
   recentActions,
   calendarEvents = [],
+  agentEvolutionData = {},
   children,
 }: OverviewDataViewInnerProps) => {
   const { agentStatus, handleStartAgent, handleStopAgent } = useAgentStatus()
@@ -443,7 +446,10 @@ export const OverviewDataViewClient = ({
               />
 
               <div className="md:row-span-2">
-                <EvolutionCard agent={currentAgent} />
+                <EvolutionCardWrapper 
+                  agent={currentAgent} 
+                  evolutionData={agentEvolutionData[currentAgent.id] || []}
+                />
               </div>
 
               {/* Row 2 */}
