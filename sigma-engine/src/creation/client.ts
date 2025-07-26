@@ -27,6 +27,7 @@ import ensureCharacterFile from "./validation/ensureCharacterFile"
 import { CharacterRefinement } from "./refinement"
 import { filterScrapedTweets } from "./tweet-filter"
 import { CreationPostGenerationService } from "./CreationPostGenerationService"
+import { generateMBTI } from ".."
 
 export type CharacterFile = {
   system: string // the system prompt for the character
@@ -545,6 +546,14 @@ export class CreationClient {
         .where(eq(agentsTable.id, this.onboarding.agentId!))
 
       this.onboarding.characterId = characterRow.id
+
+      // take briggs test
+      if (this.onboarding.userId) {
+        logger.info(`Taking briggs test for user ${this.onboarding.userId} and character ${characterRow.id}`)
+        generateMBTI({ userId: this.onboarding.userId, characterId: characterRow.id, userName: this.onboarding.name })
+      } else {
+        logger.error(`Failed to take briggs test: missing userId`)
+      }
 
       // Generate initial posts for user feedback
       await this.generateInitialPosts(characterFile)
