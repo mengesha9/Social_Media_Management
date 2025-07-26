@@ -8,7 +8,7 @@ export async function GET(
     const { contactId } = await params
 
     const response = await fetch(
-      `${process.env.EXPRESS_URL}/cal/bookings/contact/${contactId}`,
+      `${process.env.EXPRESS_API_URL}/cal/bookings/contact/${contactId}`,
       {
         headers: {
           "X-Express-Secret": process.env.EXPRESS_SECRET!,

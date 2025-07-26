@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { RefreshCw, BarChart3, Users, Calendar, TrendingUp } from "lucide-react"
+import { RefreshCw, BarChart3, Users, Calendar, TrendingUp, User } from "lucide-react"
 import { UserFlowAnalysis } from "./components/lead-source-lifecycle-sankey"
 import {
   TeamSentimentChart,
@@ -26,6 +26,7 @@ import { ContactDetailModal } from "./components/contact-detail-modal"
 import { ContactFilter } from "./components/contact-filter"
 import { ContactInformationPanel } from "./components/contact-information-panel"
 import { ContactLifecycleJourneyComponent } from "@/components/custom/contact-lifecycle-journey"
+import { IndividualPersonPage } from "./individual-profile"
 
 // Lazy load these components to improve initial load
 const LazyLifecycleProgressionChart = React.lazy(() => 
@@ -52,7 +53,7 @@ interface CRMPanelClientProps {
   error: string | null
 }
 
-type ViewMode = "crm" | "analytics" | "personal"
+type ViewMode = "crm" | "analytics" | "personal" | "individual"
 
 // Component skeleton for lazy loaded components
 function ComponentSkeleton({ height = "h-64" }: { height?: string }) {
@@ -235,7 +236,7 @@ export default function CRMPanelClient({
             value={viewMode}
             onValueChange={(value) => handleViewModeChange(value as ViewMode)}
           >
-            <TabsList className="grid w-full grid-cols-3">
+            <TabsList className="grid w-full grid-cols-4">
               <TabsTrigger value="crm" className="flex items-center gap-2">
                 <Users className="h-4 w-4" />
                 CRM Data
@@ -250,6 +251,10 @@ export default function CRMPanelClient({
               <TabsTrigger value="personal" className="flex items-center gap-2">
                 <TrendingUp className="h-4 w-4" />
                 Personal Analytics
+              </TabsTrigger>
+              <TabsTrigger value="individual" className="flex items-center gap-2">
+                <User className="h-4 w-4" />
+                Individual Profile
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -731,6 +736,11 @@ export default function CRMPanelClient({
             </Card>
           )}
         </div>
+      )}
+
+      {/* Individual Person View */}
+      {viewMode === "individual" && (
+        <IndividualPersonPage />
       )}
 
       {/* Contact Detail Modal */}

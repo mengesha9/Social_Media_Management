@@ -2,14 +2,11 @@ import { NextResponse } from "next/server"
 
 export async function GET() {
   try {
-    const response = await fetch(
-      `${process.env.EXPRESS_URL}/cal/bookings/stats`,
-      {
-        headers: {
-          "X-Express-Secret": process.env.EXPRESS_SECRET!,
-        },
-      }
-    )
+    const response = await fetch(`${process.env.EXPRESS_API_URL}/cal/bookings/stats`, {
+      headers: {
+        "X-Express-Secret": process.env.EXPRESS_SECRET!,
+      },
+    })
 
     const data = await response.json()
 

@@ -6,12 +6,12 @@ export async function GET(request: NextRequest) {
     const limit = searchParams.get("limit") || "10"
 
     const response = await fetch(
-      `${process.env.EXPRESS_URL}/cal/bookings/upcoming?limit=${limit}`,
+      `${process.env.EXPRESS_API_URL}/cal/bookings/upcoming?limit=${limit}`,
       {
         headers: {
           "X-Express-Secret": process.env.EXPRESS_SECRET!,
         },
-      }
+      },
     )
 
     const data = await response.json()
