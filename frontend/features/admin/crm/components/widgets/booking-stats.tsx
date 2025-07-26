@@ -13,7 +13,7 @@ interface BookingStats {
   upcoming_bookings: number
 }
 
-export function BookingStats() {
+export default function BookingStats() {
   const [stats, setStats] = useState<BookingStats | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

@@ -18,14 +18,14 @@ import {
   LinkIcon
 } from "lucide-react"
 import { CRMContact } from "@/types/crm"
-import { ContactBookings } from "./contact-bookings"
+import ContactBookings from "../widgets/contact-bookings"
 import { ContactLifecycleJourneyComponent } from "@/components/custom/contact-lifecycle-journey"
 
 interface ContactInformationPanelProps {
   contact: CRMContact | null
 }
 
-export function ContactInformationPanel({ contact }: ContactInformationPanelProps) {
+export default function ContactInformationPanel({ contact }: ContactInformationPanelProps) {
   if (!contact) {
     return (
       <Card>

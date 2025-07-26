@@ -34,7 +34,7 @@ interface CalBooking {
   }
 }
 
-export function UpcomingBookings() {
+export default function UpcomingBookings() {
   const [bookings, setBookings] = useState<CalBooking[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

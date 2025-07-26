@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { RefreshCw, BarChart3, Users, Calendar, TrendingUp, User } from "lucide-react"
-import { UserFlowAnalysis } from "./components/lead-source-lifecycle-sankey"
+import UserFlowAnalysis from "./components/charts/analytics/lead-source-lifecycle-sankey"
 import {
   TeamSentimentChart,
   FillerWordsTrendChart,
@@ -22,26 +22,26 @@ import {
   PersonalVsTeamComparison,
   PersonalMeetingInsights
 } from "./components"
-import { ContactDetailModal } from "./components/contact-detail-modal"
-import { ContactFilter } from "./components/contact-filter"
-import { ContactInformationPanel } from "./components/contact-information-panel"
+import ContactDetailModal from "./components/modals/contact-detail-modal"
+import ContactFilter from "./components/filters/contact-filter"
+import ContactInformationPanel from "./components/panels/contact-information-panel"
 import { ContactLifecycleJourneyComponent } from "@/components/custom/contact-lifecycle-journey"
-import { IndividualPersonPage } from "./individual-profile"
+import { IndividualPersonPage } from "./views/individual-profile/index"
 
 // Lazy load these components to improve initial load
 const LazyLifecycleProgressionChart = React.lazy(() => 
-  import("./components/lifecycle-progression-chart").then(m => ({ 
-    default: m.LifecycleProgressionChart 
+  import("./components/charts/analytics/lifecycle-progression-chart").then(m => ({ 
+    default: m.default 
   }))
 )
 const LazyBookingStats = React.lazy(() => 
-  import("./components/booking-stats").then(m => ({ 
-    default: m.BookingStats 
+  import("./components/widgets/booking-stats").then(m => ({ 
+    default: m.default 
   }))
 )
 const LazyUpcomingBookings = React.lazy(() => 
-  import("./components/upcoming-bookings").then(m => ({ 
-    default: m.UpcomingBookings 
+  import("./components/widgets/upcoming-bookings").then(m => ({ 
+    default: m.default 
   }))
 )
 

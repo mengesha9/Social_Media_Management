@@ -1,0 +1,1 @@
+export { default as ContactInformationPanel } from "./contact-information-panel"

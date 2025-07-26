@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Building2, Mail, Phone, Globe, MapPin } from "lucide-react"
 import { CRMContact } from "@/types/crm"
-import { ContactBookings } from "./contact-bookings"
+import ContactBookings from "../widgets/contact-bookings"
 
 interface ContactDetailModalProps {
   contact: CRMContact | null
@@ -14,7 +14,7 @@ interface ContactDetailModalProps {
   onOpenChange: (open: boolean) => void
 }
 
-export function ContactDetailModal({ contact, open, onOpenChange }: ContactDetailModalProps) {
+export default function ContactDetailModal({ contact, open, onOpenChange }: ContactDetailModalProps) {
   if (!contact) return null
 
   const fullName = `${contact.firstName || ""} ${contact.lastName || ""}`.trim() || "No Name"

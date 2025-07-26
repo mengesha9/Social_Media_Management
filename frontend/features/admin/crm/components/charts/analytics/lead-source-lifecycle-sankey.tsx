@@ -47,7 +47,7 @@ const STAGE_CONFIG = {
   }
 } as const
 
-export const UserFlowAnalysis = React.memo(function UserFlowAnalysis({ 
+export default React.memo(function UserFlowAnalysis({ 
   stats, 
 }: UserFlowAnalysisProps) {
   const [viewMode, setViewMode] = useState<'funnel' | 'trends' | 'sources'>('funnel')
@@ -304,5 +304,3 @@ export const UserFlowAnalysis = React.memo(function UserFlowAnalysis({
     </Card>
   )
 }) 
-
-UserFlowAnalysis.displayName = 'UserFlowAnalysis'

@@ -76,7 +76,7 @@ interface StageTransitionData {
   }>
 }
 
-export function LifecycleProgressionChart({
+export default function LifecycleProgressionChart({
   className,
 }: LifecycleProgressionChartProps) {
   const [contacts, setContacts] = useState<ContactLifecycleJourney[]>([])

@@ -29,7 +29,7 @@ interface ContactBookingsProps {
   contactId: string
 }
 
-export function ContactBookings({ contactId }: ContactBookingsProps) {
+export default function ContactBookings({ contactId }: ContactBookingsProps) {
   const [bookings, setBookings] = useState<CalBooking[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)

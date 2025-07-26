@@ -15,7 +15,7 @@ interface ContactFilterProps {
   selectedContact: CRMContact | null
 }
 
-export function ContactFilter({ onContactSelect, selectedContact }: ContactFilterProps) {
+export default function ContactFilter({ onContactSelect, selectedContact }: ContactFilterProps) {
   const [searchTerm, setSearchTerm] = useState("")
   const [lifecycleFilter, setLifecycleFilter] = useState<string>("all")
   const [leadSourceFilter, setLeadSourceFilter] = useState<string>("all")
