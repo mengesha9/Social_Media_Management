@@ -248,7 +248,17 @@ export function IndividualPersonPage() {
                       "No Name"}
                   </h2>
                   <div className="flex items-center gap-3">
-                    <Badge variant="secondary">{selectedContact.lifecycleStage || "Unknown"}</Badge>
+                    <Badge variant="secondary">
+                      {lifecycleJourney && lifecycleJourney.stageDurations.length > 0
+                        ? (() => {
+                            // Sort stages by start date and get the last one (most recent)
+                            const sortedStages = [...lifecycleJourney.stageDurations].sort(
+                              (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
+                            )
+                            return sortedStages[sortedStages.length - 1].stage
+                          })()
+                        : selectedContact.lifecycleStage || "Unknown"}
+                    </Badge>
                     {selectedContact.hubspotScore && (
                       <div className="text-muted-foreground flex items-center gap-1 text-sm">
                         <Star className="h-4 w-4" />

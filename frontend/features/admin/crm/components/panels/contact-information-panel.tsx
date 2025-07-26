@@ -20,12 +20,45 @@ import {
 import { CRMContact } from "@/types/crm"
 import ContactBookings from "../widgets/contact-bookings"
 import { ContactLifecycleJourneyComponent } from "@/components/custom/contact-lifecycle-journey"
+import { useEffect, useState } from "react"
+import { fetchContactLifecycleHistory } from "@/fetches/crm/getContactLifecycleHistoryClient"
 
 interface ContactInformationPanelProps {
   contact: CRMContact | null
 }
 
 export default function ContactInformationPanel({ contact }: ContactInformationPanelProps) {
+  const [currentStage, setCurrentStage] = useState<string | null>(null)
+
+  useEffect(() => {
+    const loadCurrentStage = async () => {
+      if (!contact) return
+      
+      try {
+        const journey = await fetchContactLifecycleHistory(contact.id)
+        if (journey && journey.stageDurations && journey.stageDurations.length > 0) {
+          // Sort stages by start date and get the last one (most recent)
+          const sortedStages = [...journey.stageDurations].sort(
+            (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
+          )
+          const currentStage = sortedStages[sortedStages.length - 1].stage
+          setCurrentStage(currentStage)
+        } else if (journey) {
+          // Fallback to journey.currentStage if no stageDurations
+          setCurrentStage(journey.currentStage || "Unknown")
+        } else {
+          // Fallback to contact's lifecycleStage if no journey data
+          setCurrentStage(contact.lifecycleStage || "Unknown")
+        }
+      } catch (error) {
+        console.error("Error loading lifecycle history:", error)
+        // Fallback to contact's lifecycleStage on error
+        setCurrentStage(contact.lifecycleStage || "Unknown")
+      }
+    }
+
+    loadCurrentStage()
+  }, [contact])
   if (!contact) {
     return (
       <Card>
@@ -64,7 +97,7 @@ export default function ContactInformationPanel({ contact }: ContactInformationP
             </div>
             <div className="flex flex-col items-end gap-2">
               <Badge variant="secondary" className="text-sm">
-                {contact.lifecycleStage || "Unknown"}
+                {currentStage || "Loading..."}
               </Badge>
               {contact.leadSource && (
                 <Badge variant="outline" className="text-xs">
@@ -214,7 +247,7 @@ export default function ContactInformationPanel({ contact }: ContactInformationP
 
                     <div className="text-center p-3 bg-muted rounded-lg">
                       <div className="text-2xl font-bold">
-                        {contact.lifecycleStage || "Unknown"}
+                        {currentStage || "Loading..."}
                       </div>
                       <div className="text-sm text-muted-foreground">Lifecycle Stage</div>
                     </div>
