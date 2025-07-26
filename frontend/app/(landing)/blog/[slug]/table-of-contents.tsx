@@ -62,21 +62,41 @@ export function TableOfContents({ content }: TableOfContentsProps) {
     // Set up intersection observer to track active heading
     const observer = new IntersectionObserver(
       (entries: IntersectionObserverEntry[]) => {
-        // Find the entry that's most in view
-        const visibleEntries = entries.filter((entry) => entry.isIntersecting)
-
-        if (visibleEntries.length === 0) return
-
-        // Find the most visible among intersecting entries - extremely vibe coded
-        const mostVisibleEntry = visibleEntries.reduce((prev, current) => {
-          return current.intersectionRatio > prev.intersectionRatio ? current : prev
-        })
-
-        setActiveId(mostVisibleEntry.target.id)
+        // Process all entries to find the best candidate
+        const intersectingEntries = entries.filter((entry) => entry.isIntersecting)
+        
+        if (intersectingEntries.length > 0) {
+          // If we have intersecting entries, pick the one with highest intersection ratio
+          const mostVisibleEntry = intersectingEntries.reduce((prev, current) => {
+            return current.intersectionRatio > prev.intersectionRatio ? current : prev
+          })
+          setActiveId(mostVisibleEntry.target.id)
+        } else {
+          // If no entries are intersecting, find the closest one above the viewport
+          const allEntries = entries.sort((a, b) => {
+            return a.boundingClientRect.top - b.boundingClientRect.top
+          })
+          
+          // Find the last entry that's above the middle of the viewport
+          const viewportMiddle = window.innerHeight / 2
+          let closestEntry = allEntries[0]
+          
+          for (const entry of allEntries) {
+            if (entry.boundingClientRect.top < viewportMiddle) {
+              closestEntry = entry
+            } else {
+              break
+            }
+          }
+          
+          if (closestEntry) {
+            setActiveId(closestEntry.target.id)
+          }
+        }
       },
       {
-        rootMargin: "-128px 0px -66% 0px",
-        threshold: [0, 0.25, 0.5, 0.75, 1],
+        rootMargin: "-20% 0px -70% 0px",
+        threshold: [0, 0.1, 0.5, 0.9, 1],
       },
     )
 

@@ -214,9 +214,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
       <div className="bg-background min-h-screen">
         <div className="mx-auto max-w-7xl px-4 py-8 pt-16">
-          {/* Header */}
+          {/* Main Layout Container */}
           <div className="mx-auto flex max-w-7xl gap-12">
+            {/* Left Column - Header, Image, and Article Content */}
             <div className="max-w-4xl flex-1">
+              {/* Header Section */}
               <Link
                 href="/blog"
                 className="text-muted-foreground hover:text-muted-less mb-4 inline-flex items-center lg:mb-8"
@@ -300,37 +302,33 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                   </div>
                 </div>
               )}
-            </div>
-            <div className="hidden w-72 flex-shrink-0 lg:block"></div>
-          </div>
 
-          {/* Main Content Layout - Perplexity Style */}
-          <div className="mx-auto flex max-w-7xl gap-12">
-            {/* Article Content */}
-            <main className="max-w-4xl flex-1">
-              <article
-                id="article-content"
-                className="blog-content prose prose-lg prose-headings:text-foreground prose-p:text-foreground prose-strong:text-foreground prose-code:text-foreground prose-li:text-foreground prose-blockquote:text-muted-foreground prose-a:text-[#9153C5] hover:prose-a:text-[#9153C5]/80 prose-img:max-w-full prose-img:h-auto prose-img:rounded-lg prose-img:my-6 max-w-none"
-              >
-                <div
-                  dangerouslySetInnerHTML={{ __html: processedContent }}
-                  className="leading-relaxed"
-                />
-              </article>
-
-              {/* Back to Blog */}
-              <div className="mt-12 pt-8 text-center">
-                <Link
-                  href="/blog"
-                  className="inline-flex cursor-pointer items-center rounded-lg bg-[#9153C5] px-6 py-3 text-white transition-colors hover:bg-[#9153C5]/90"
+              {/* Article Content */}
+              <main>
+                <article
+                  id="article-content"
+                  className="blog-content prose prose-lg prose-headings:text-foreground prose-p:text-foreground prose-strong:text-foreground prose-code:text-foreground prose-li:text-foreground prose-blockquote:text-muted-foreground prose-a:text-[#9153C5] hover:prose-a:text-[#9153C5]/80 prose-img:max-w-full prose-img:h-auto prose-img:rounded-lg prose-img:my-6 max-w-none"
                 >
-                  Read More Articles
-                  <ArrowRightIcon className="ml-4 h-4 w-4" />
-                </Link>
-              </div>
-            </main>
+                  <div
+                    dangerouslySetInnerHTML={{ __html: processedContent }}
+                    className="leading-relaxed"
+                  />
+                </article>
 
-            {/* Table of Contents Sidebar */}
+                {/* Back to Blog */}
+                <div className="mt-12 pt-8 text-center">
+                  <Link
+                    href="/blog"
+                    className="inline-flex cursor-pointer items-center rounded-lg bg-[#9153C5] px-6 py-3 text-white transition-colors hover:bg-[#9153C5]/90"
+                  >
+                    Read More Articles
+                    <ArrowRightIcon className="ml-4 h-4 w-4" />
+                  </Link>
+                </div>
+              </main>
+            </div>
+
+            {/* Right Column - Sticky Table of Contents */}
             <aside className="hidden w-72 flex-shrink-0 lg:block">
               <div className="sticky top-32">
                 <TableOfContents content={processedContent} />
