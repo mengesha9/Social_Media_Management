@@ -1158,8 +1158,15 @@ export async function generateMBTI({
 }): Promise<any> {
   try {
     logger.info(`Generating MBTI for user ${userId} and character ${characterId}`)
-    const expressApiUrl = process.env.EXPRESS_API_URL || "http://localhost:3001"
-    const response = await fetch(`${expressApiUrl}/character/generate-mbti`, {
+    
+    const GO_API_URL = process.env.NEXT_PUBLIC_GO_API_URL
+    if (!GO_API_URL) {
+      throw new Error("NEXT_PUBLIC_GO_API_URL is not set")
+    }
+
+    const AGENT_GENERATE_MBTI_URL = `${GO_API_URL}/delta/generate-mbti`
+    logger.info(`AGENT_GENERATE_MBTI_URL: ${AGENT_GENERATE_MBTI_URL}`)
+    const response = await fetch(AGENT_GENERATE_MBTI_URL, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
