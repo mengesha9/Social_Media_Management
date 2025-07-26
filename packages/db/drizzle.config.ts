@@ -36,6 +36,8 @@ const SCHEMA_ROUTES = [
   "./src/schema/shared/enums-schema.ts",
   "./src/schema/tracking/slack-invitation-schema.ts",
   "./src/schema/retention/retention-schema.ts",
+  "./src/schema/reports/daily-reports-schema.ts",
+  "./src/schema/reports/daily-reports-relations.ts",
 ]
 
 export default defineConfig({

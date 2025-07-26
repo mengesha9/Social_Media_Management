@@ -23,6 +23,7 @@ import { ScrapedLinkedInProfile, ScrapedLinkedInTimeline } from "./platforms/lin
 import { CreationClient } from "./creation/client"
 import processOnboardingFeedback, { FeedbackRow } from "./onboarding/process-feedback"
 import { getAgentProxyConfig } from "./utils/getAgentProxy"
+import reportsRouter from "./reports/reports-router"
 
 /**
  * TODO:
@@ -1049,103 +1050,6 @@ app.get("/direct/status/:agentId", async (req, res) => {
     })
   }
 })
-// Stop direct chat session
-app.post("/direct/stop/:agentId", async (req, res) => {
-  const agentId = req.params.agentId
-  const force = req.query.force === "true"
-
-  try {
-    const directClient = directClients.get(agentId)
-
-    if (!directClient) {
-      if (force) {
-        logger.warn(
-          `Force stopping: No DirectClient found for agent ${agentId}, cleaning up anyway`,
-        )
-        directClients.delete(agentId)
-        return res.json({
-          success: true,
-          message: `Direct chat session force stopped for agent ${agentId}`,
-        })
-      }
-      return res.status(404).json({
-        success: false,
-        error: "Direct client not found",
-        message: "No direct chat session found for this agent",
-      })
-    }
-
-    // Stop the direct client
-    await directClient.stop()
-
-    // Remove from map
-    directClients.delete(agentId)
-
-    logger.info(`Direct chat session stopped for agent ${agentId}`)
-
-    res.json({
-      success: true,
-      message: `Direct chat session stopped for agent ${agentId}`,
-    })
-  } catch (error) {
-    logger.error(`Failed to stop direct chat for agent ${agentId}:`, error)
-
-    // Clean up even on error
-    directClients.delete(agentId)
-
-    res.status(500).json({
-      success: false,
-      error: "Internal server error",
-      message: error instanceof Error ? error.message : "Unknown error",
-    })
-  }
-})
-
-// Get direct chat session status
-app.get("/direct/status/:agentId", async (req, res) => {
-  const agentId = req.params.agentId
-
-  try {
-    const directClient = directClients.get(agentId)
-
-    if (!directClient) {
-      return res.json({
-        success: true,
-        data: {
-          agentId,
-          isRunning: false,
-          session: null,
-        },
-      })
-    }
-
-    const session = directClient.getSession()
-
-    res.json({
-      success: true,
-      data: {
-        agentId,
-        isRunning: directClient.isClientRunning(),
-        session: session
-          ? {
-              sessionId: session.sessionId,
-              startedAt: session.startedAt,
-              lastActivity: session.lastActivity,
-              messageCount: session.messages.length,
-            }
-          : null,
-      },
-    })
-  } catch (error) {
-    logger.error(`Failed to get direct chat status for agent ${agentId}:`, error)
-
-    res.status(500).json({
-      success: false,
-      error: "Internal server error",
-      message: error instanceof Error ? error.message : "Unknown error",
-    })
-  }
-})
 
 export async function generateMBTI({
   userId,
@@ -1188,6 +1092,9 @@ export async function generateMBTI({
     return null
   }
 }
+
+// Reports routes
+app.use("/reports", reportsRouter)
 
 // Error handling middleware
 app.use((error: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {

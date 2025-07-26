@@ -7,7 +7,7 @@ import { UserInfo } from "@/types/user"
 import { CheckCircleIcon, ZapIcon, UsersIcon } from "lucide-react"
 import { StatDisplay } from "@/components/ui/stat-display"
 import { AgentProfileCard } from "./components/agent-profile-card"
-import { DailyReportCard } from "./components/daily-report-card"
+import { DailyReportCardClient } from "./components/daily-report-card-client"
 import { TimeTrackerCard } from "./components/time-tracker-card"
 import { EvolutionCardWrapper } from "./components/evolution-card-wrapper"
 import { RecentActionsCard } from "./components/recent-actions-card"
@@ -428,10 +428,10 @@ export const OverviewDataViewClient = ({
                 hasNext={currentAgentIndex < totalAgents - 1}
               />
 
-              <DailyReportCard
-                hoursWorked={weeklyHours}
+              <DailyReportCardClient
                 agentId={currentAgent.id}
                 agentName={currentAgent.name}
+                isDraft={currentAgent.isDraft}
               />
 
               <TimeTrackerCard

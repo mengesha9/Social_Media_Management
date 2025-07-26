@@ -4,6 +4,7 @@ import { useState } from "react"
 import { ChevronDownIcon, InfoIcon } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { cn } from "@/utils/ui/utils"
+import ReactMarkdown from "react-markdown"
 
 interface Report {
   id: string
@@ -16,6 +17,28 @@ interface DailyReportCardProps {
   reports?: Report[]
   agentId?: string
   agentName?: string
+}
+
+// Simple markdown renderer component
+function MarkdownContent({ content }: { content: string }) {
+  return (
+    <div className="prose prose-sm dark:prose-invert max-w-none">
+      <ReactMarkdown
+        components={{
+          // Custom styling for markdown elements
+          p: ({ children }) => <p className="mb-2 text-xs sm:text-sm">{children}</p>,
+          ul: ({ children }) => <ul className="ml-4 list-disc space-y-1">{children}</ul>,
+          li: ({ children }) => <li className="text-xs sm:text-sm">{children}</li>,
+          strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
+          h1: ({ children }) => <h1 className="text-sm font-semibold mb-1">{children}</h1>,
+          h2: ({ children }) => <h2 className="text-xs sm:text-sm font-semibold mb-1">{children}</h2>,
+          h3: ({ children }) => <h3 className="text-xs sm:text-sm font-medium mb-1">{children}</h3>,
+        }}
+      >
+        {content}
+      </ReactMarkdown>
+    </div>
+  )
 }
 
 export function DailyReportCard({ hoursWorked, reports = [], agentId, agentName }: DailyReportCardProps) {
@@ -89,7 +112,7 @@ export function DailyReportCard({ hoursWorked, reports = [], agentId, agentName 
                 
                 {isExpanded && (
                   <div className="px-1.5 sm:px-2 py-1.5 sm:py-2 text-xs sm:text-sm text-muted-foreground">
-                    {report.content}
+                    <MarkdownContent content={report.content} />
                   </div>
                 )}
               </div>

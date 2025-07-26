@@ -11,12 +11,17 @@ export default function MobileNavAuth() {
 }
 
 async function MobileNavAuthFetch() {
-  const supabase = await createClient()
-  const { data: user } = await supabase.auth.getUser()
-  if (!user.user) {
+  try {
+    const supabase = await createClient()
+    const { data: user, error } = await supabase.auth.getUser()
+    if (error || !user.user) {
+      return <MobileNavAuthLoggedOut />
+    } else {
+      return <MobileNavAuthLoggedIn />
+    }
+  } catch (error) {
+    console.error('Auth check failed:', error)
     return <MobileNavAuthLoggedOut />
-  } else {
-    return <MobileNavAuthLoggedIn />
   }
 }
 
