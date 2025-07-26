@@ -117,12 +117,11 @@ export function StageTimelineChart({ journey }: StageTimelineChartProps) {
         <div className="relative h-12 w-full overflow-hidden rounded-lg bg-gray-100 shadow-sm dark:bg-gray-800">
           {currentStageData.map((segment, index) => {
             const widthPercentage = (segment.duration / totalDuration) * 100
-            const isHovered = hoveredSegment === index
 
             return (
               <div
                 key={index}
-                className={`absolute h-full cursor-pointer transition-all duration-200 ${isHovered ? "z-10 scale-y-110 shadow-lg" : "z-0"} ${segment.isCurrent ? "border-6 border-yellow-500" : ""} `}
+                className={`absolute h-full cursor-pointer transition-all duration-200 z-0 ${segment.isCurrent ? "border-6 border-yellow-500" : ""} `}
                 style={{
                   left: `${currentStageData.slice(0, index).reduce((sum, s) => sum + (s.duration / totalDuration) * 100, 0)}%`,
                   width: `${widthPercentage}%`,
