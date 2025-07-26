@@ -24,7 +24,7 @@ export function IndividualPersonPage() {
   // Debounced search for contacts
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
-      if (searchQuery.trim() && !selectedContact) {
+      if (searchQuery.trim()) {
         handleSearch()
       } else {
         setSearchResults([])
@@ -33,7 +33,7 @@ export function IndividualPersonPage() {
     }, 300)
 
     return () => clearTimeout(debounceTimer)
-  }, [searchQuery, selectedContact])
+  }, [searchQuery])
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -100,15 +100,6 @@ export function IndividualPersonPage() {
       <div className="space-y-4">
         <div className="flex items-center justify-between">
           <h1 className="text-2xl font-semibold">Individual Profile</h1>
-          {selectedContact && (
-            <button
-              onClick={handleClearSelection}
-              className="text-sm text-muted-foreground hover:text-foreground flex items-center gap-1"
-            >
-              <X className="h-4 w-4" />
-              Clear selection
-            </button>
-          )}
         </div>
 
         {/* Linear-style Search */}
@@ -119,11 +110,10 @@ export function IndividualPersonPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-10 bg-background border-border focus:border-foreground/20 transition-colors"
-            disabled={!!selectedContact}
           />
 
           {/* Dropdown Results */}
-          {showDropdown && searchResults.length > 0 && !selectedContact && (
+          {showDropdown && searchResults.length > 0 && (
             <div 
               className="absolute top-full left-0 right-0 z-50 mt-1 bg-background border border-border rounded-md shadow-lg max-h-80 overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
