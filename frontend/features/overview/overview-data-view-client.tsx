@@ -1,6 +1,7 @@
 "use client"
 
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { CharacterEvolution } from "@/fetches/agent/getCharacterEvolution"
 import { ActionInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
 import { CheckCircleIcon, ZapIcon, UsersIcon } from "lucide-react"
