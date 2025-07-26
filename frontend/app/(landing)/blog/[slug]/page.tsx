@@ -167,7 +167,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
     // Style images
     processed = processed.replace(/<img([^>]*)>/gi, (match, attrs) => {
-      const className = "max-w-full h-auto rounded-lg my-6"
+      const className = "max-w-sm h-auto rounded-lg my-6"
       const classAttr = attrs.includes("class=") ? attrs : `${attrs} class="${className}"`
       return `<img${classAttr}>`
     })
@@ -213,112 +213,117 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       />
 
       <div className="bg-background min-h-screen">
-        <div className="container mx-auto px-4 py-8 pt-16">
+        <div className="mx-auto max-w-7xl px-4 py-8 pt-16">
           {/* Header */}
-          <Link
-            href="/blog"
-            className="text-muted-foreground hover:text-muted-less mb-4 inline-flex items-center lg:mb-8"
-          >
-            <ArrowRightIcon className="mr-2 h-4 w-4 rotate-180" />
-            Back to Blogs
-          </Link>
-          <header className="mb-12">
-            {post.category && (
-              <span className="mb-4 inline-block rounded-full bg-[#9153C5]/10 px-4 py-2 text-sm font-medium text-[#9153C5]">
-                {post.category}
-              </span>
-            )}
+          <div className="mx-auto flex max-w-7xl gap-12">
+            <div className="max-w-4xl flex-1">
+              <Link
+                href="/blog"
+                className="text-muted-foreground hover:text-muted-less mb-4 inline-flex items-center lg:mb-8"
+              >
+                <ArrowRightIcon className="mr-2 h-4 w-4 rotate-180" />
+                Back to Blogs
+              </Link>
+              <header className="mb-12">
+                {post.category && (
+                  <span className="mb-4 inline-block rounded-full bg-[#9153C5]/10 px-4 py-2 text-sm font-medium text-[#9153C5]">
+                    {post.category}
+                  </span>
+                )}
 
-            <h1 className="text-foreground mb-6 text-4xl leading-tight font-bold md:text-5xl">
-              {post.title}
-            </h1>
+                <h1 className="text-foreground mb-6 text-4xl leading-tight font-bold md:text-5xl">
+                  {post.title}
+                </h1>
 
-            {post.excerpt && (
-              <p className="text-muted-foreground mb-6 max-w-3xl text-xl leading-relaxed">
-                {post.excerpt}
-              </p>
-            )}
+                {post.excerpt && (
+                  <p className="text-muted-foreground mb-6 max-w-3xl text-xl leading-relaxed">
+                    {post.excerpt}
+                  </p>
+                )}
 
-            <div className="text-muted-foreground flex flex-wrap items-center gap-4 text-sm">
-              <time dateTime={post.publishedAt?.toISOString()}>
-                {post.publishedAt?.toLocaleDateString("en-US", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </time>
+                <div className="text-muted-foreground flex flex-wrap items-center gap-4 text-sm">
+                  <time dateTime={post.publishedAt?.toISOString()}>
+                    {post.publishedAt?.toLocaleDateString("en-US", {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                    })}
+                  </time>
 
-              <span>•</span>
-              <span>5 min read</span>
+                  <span>•</span>
+                  <span>5 min read</span>
 
-              {post.tags && (
-                <div className="flex flex-wrap gap-2">
-                  {post.tags
-                    .split(",")
-                    .slice(0, 3)
-                    .map((tag) => (
-                      <span
-                        key={tag}
-                        className="bg-muted text-muted-foreground rounded-md border border-gray-300 px-3 py-2 text-sm transition-colors"
-                      >
-                        {tag.trim()}
-                      </span>
-                    ))}
+                  {post.tags && (
+                    <div className="flex flex-wrap gap-2">
+                      {post.tags
+                        .split(",")
+                        .slice(0, 3)
+                        .map((tag) => (
+                          <span
+                            key={tag}
+                            className="bg-muted text-muted-foreground rounded-md border border-gray-300 px-3 py-2 text-sm transition-colors"
+                          >
+                            {tag.trim()}
+                          </span>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              </header>
+
+              {/* Featured Image */}
+              {post.featuredImage && (
+                <div className="mb-12">
+                  <div className="relative h-100 w-full overflow-hidden rounded-lg">
+                    <Image
+                      src={post.featuredImage}
+                      alt={post.featuredImageAlt || post.title}
+                      fill
+                      className="object-cover"
+                      priority
+                    />
+                  </div>
                 </div>
               )}
             </div>
-          </header>
+            <div className="hidden w-72 flex-shrink-0 lg:block"></div>
+          </div>
 
-          {/* Featured Image */}
-          {post.featuredImage && (
-            <div className="mb-12">
-              <div className="relative h-100 w-full overflow-hidden rounded-lg">
-                <Image
-                  src={post.featuredImage}
-                  alt={post.featuredImageAlt || post.title}
-                  fill
-                  className="object-cover"
-                  priority
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Main Content Layout */}
-          <div className="flex gap-8 lg:gap-12">
-            {/* Article Content */}
-            <main className="min-w-0 flex-1">
-              <article
-                id="article-content"
-                className="blog-content prose prose-lg prose-headings:text-foreground prose-p:text-foreground prose-strong:text-foreground prose-code:text-foreground prose-li:text-foreground prose-blockquote:text-muted-foreground prose-a:text-[#9153C5] hover:prose-a:text-[#9153C5]/80 prose-img:max-w-full prose-img:h-auto prose-img:rounded-lg prose-img:my-6 max-w-none"
-              >
-                <div
-                  dangerouslySetInnerHTML={{ __html: processedContent }}
-                  className="leading-relaxed"
-                />
-              </article>
-
-              {/* Back to Blog */}
-              <div className="mt-12 pt-8 text-center">
-                <Link
-                  href="/blog"
-                  className="inline-flex cursor-pointer items-center rounded-lg bg-[#9153C5] px-6 py-3 text-white transition-colors hover:bg-[#9153C5]/90"
+          {/* Main Content Layout - Perplexity Style */}
+            <div className="mx-auto flex max-w-7xl gap-12">
+              {/* Article Content */}
+              <main className="max-w-4xl flex-1">
+                <article
+                  id="article-content"
+                  className="blog-content prose prose-lg prose-headings:text-foreground prose-p:text-foreground prose-strong:text-foreground prose-code:text-foreground prose-li:text-foreground prose-blockquote:text-muted-foreground prose-a:text-[#9153C5] hover:prose-a:text-[#9153C5]/80 prose-img:max-w-sm prose-img:h-auto prose-img:rounded-lg prose-img:my-6 max-w-none"
                 >
-                  Read More Articles
-                  <ArrowRightIcon className="ml-4 h-4 w-4" />
-                </Link>
-              </div>
-            </main>
+                  <div
+                    dangerouslySetInnerHTML={{ __html: processedContent }}
+                    className="leading-relaxed"
+                  />
+                </article>
 
-            {/* Table of Contents Sidebar */}
-            <aside className="hidden lg:block lg:w-80">
-              <div className="sticky top-20">
-                <TableOfContents content={processedContent} />
-              </div>
-            </aside>
+                {/* Back to Blog */}
+                <div className="mt-12 pt-8 text-center">
+                  <Link
+                    href="/blog"
+                    className="inline-flex cursor-pointer items-center rounded-lg bg-[#9153C5] px-6 py-3 text-white transition-colors hover:bg-[#9153C5]/90"
+                  >
+                    Read More Articles
+                    <ArrowRightIcon className="ml-4 h-4 w-4" />
+                  </Link>
+                </div>
+              </main>
+
+              {/* Table of Contents Sidebar - Perplexity Style */}
+              <aside className="hidden w-72 flex-shrink-0 lg:block">
+                <div className="sticky top-8">
+                  <TableOfContents content={processedContent} />
+                </div>
+              </aside>
+            </div>
           </div>
         </div>
-      </div>
     </>
   )
 }
