@@ -31,11 +31,14 @@ interface MBTIScores {
   identity: string
 }
 
-export default async function generateMBTI({ userId, characterId, userName }: MBTIGenerationParams) {
+export default async function generateMBTI({
+  userId,
+  characterId,
+  userName,
+}: MBTIGenerationParams) {
   logger.info("[MBTI_SERVICE] Starting MBTI Generation", { userId, characterId, userName })
 
   try {
-
     // Debug: Check database connection by listing all agents
     logger.info("[MBTI_SERVICE] DEBUG: Checking database connection...")
     try {
@@ -80,11 +83,7 @@ export default async function generateMBTI({ userId, characterId, userName }: MB
     // Prepare the character context for Claude
     const characterContext = {
       name: character.name,
-      bio: Array.isArray(character.bio)
-        ? character.bio
-        : character.bio
-          ? [character.bio]
-          : [],
+      bio: Array.isArray(character.bio) ? character.bio : character.bio ? [character.bio] : [],
       lore: character.lore || [],
       adjectives: character.adjectives || [],
       knowledge: character.knowledge || [],
@@ -95,7 +94,11 @@ export default async function generateMBTI({ userId, characterId, userName }: MB
     }
 
     logger.info("[MBTI_SERVICE] Prepared character context for Claude")
-    logger.info("[MBTI_SERVICE] Context size:", JSON.stringify(characterContext).length, "characters")
+    logger.info(
+      "[MBTI_SERVICE] Context size:",
+      JSON.stringify(characterContext).length,
+      "characters",
+    )
 
     logger.info("[MBTI_SERVICE] Checking Anthropic API key...")
     const apiKey = process.env.ANTHROPIC_API_KEY
@@ -162,7 +165,7 @@ export default async function generateMBTI({ userId, characterId, userName }: MB
       response_format: zodResponseFormat(MBTIAnswers, "MBTIAnswers"),
     })
 
-    logger.info(JSON.parse(response.choices[0]?.message?.content || "{}"))
+    logger.debug(JSON.parse(response.choices[0]?.message?.content || "{}"))
 
     // Parse the response
     const content = response.choices[0]?.message?.content
@@ -171,7 +174,7 @@ export default async function generateMBTI({ userId, characterId, userName }: MB
     try {
       logger.info("[MBTI_SERVICE] Parsing Claude response JSON...")
       mbtiData = JSON.parse(content || "{}")
-      logger.info("[MBTI_SERVICE] Successfully parsed JSON:", mbtiData)
+      logger.debug("[MBTI_SERVICE] Successfully parsed JSON:", mbtiData)
     } catch (parseError) {
       logger.error("[MBTI_SERVICE] Failed to parse Claude response:", { content, parseError })
       throw new Error("Failed to parse MBTI scores from AI response")
@@ -185,7 +188,7 @@ export default async function generateMBTI({ userId, characterId, userName }: MB
       answer: scores[index],
     }))
 
-    logger.info("[MBTI_SERVICE] Scores:", scores)
+    logger.debug("[MBTI_SERVICE] Scores:", scores)
 
     const personalityType = await fetch("https://www.16personalities.com/test-results", {
       method: "POST",

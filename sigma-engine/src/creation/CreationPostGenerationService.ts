@@ -299,6 +299,7 @@ Respond with your thought process and the final post.`
         },
         platform: platform,
         tags: ["creation", "post", platform],
+        generateEmbedding: false,
       })
 
       return memoryId

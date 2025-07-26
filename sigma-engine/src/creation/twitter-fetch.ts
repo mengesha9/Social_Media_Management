@@ -218,12 +218,13 @@ export class TwitterScrapingFetchClient {
           consecutiveFailures = 0
         }
 
-        // Filter timeline
-        let filteredTimeline = this.filterTweets(timeline.list, pinnedTweetId)
-
-        if (filteredTimeline.length === 0) {
+        if (timeline.list.length === 0 || timeline.list.length === 1) {
+          console.log(`[TwitterScrapingFetchClient] No tweets left for [${userId}], ending scrape`)
           break // End of timeline
         }
+
+        // Filter timeline
+        let filteredTimeline = this.filterTweets(timeline.list, pinnedTweetId)
 
         // Handle re-scraped tweets
         if (existingTweets.length > 0) {
