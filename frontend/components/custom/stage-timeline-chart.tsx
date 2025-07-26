@@ -122,7 +122,7 @@ export function StageTimelineChart({ journey }: StageTimelineChartProps) {
             return (
               <div
                 key={index}
-                className={`absolute h-full cursor-pointer transition-all duration-200 ${isHovered ? "z-10 scale-y-110 shadow-lg" : "z-0"} ${segment.isCurrent ? "animate-pulse" : ""} `}
+                className={`absolute h-full cursor-pointer transition-all duration-200 ${isHovered ? "z-10 scale-y-110 shadow-lg" : "z-0"} ${segment.isCurrent ? "border-6 border-yellow-500" : ""} `}
                 style={{
                   left: `${currentStageData.slice(0, index).reduce((sum, s) => sum + (s.duration / totalDuration) * 100, 0)}%`,
                   width: `${widthPercentage}%`,
@@ -170,23 +170,39 @@ export function StageTimelineChart({ journey }: StageTimelineChartProps) {
         )}
       </div>
 
-      {/* Stage Labels Below Timeline */}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-        {currentStageData.map((segment, index) => (
-          <div key={index} className="flex items-center gap-2 text-sm">
+      {/* Stage Labels Below Timeline - Positioned under each segment */}
+      <div className="relative w-full h-20">
+        {currentStageData.map((segment, index) => {
+          const leftPosition = currentStageData
+            .slice(0, index)
+            .reduce((sum, s) => sum + (s.duration / totalDuration) * 100, 0)
+          const widthPercentage = (segment.duration / totalDuration) * 100
+
+          return (
             <div
-              className="h-4 w-4 flex-shrink-0 rounded-sm"
-              style={{ backgroundColor: getSegmentColor(index, segment.isCurrent) }}
-            />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">{segment.stage}</p>
-              <p className="text-muted-foreground text-xs">{formatDuration(segment.duration)}</p>
+              key={index}
+              className="absolute"
+              style={{
+                left: `${leftPosition}%`,
+                width: `${widthPercentage}%`,
+              }}
+            >
+              <div className="flex flex-col items-center gap-1 px-1 text-sm">
+                <div
+                  className="h-4 w-4 flex-shrink-0 rounded-sm"
+                  style={{ backgroundColor: getSegmentColor(index, segment.isCurrent) }}
+                />
+                <div className="text-center">
+                  <p className="truncate font-medium text-xs">{segment.stage}</p>
+                  <p className="text-muted-foreground text-xs">{formatDuration(segment.duration)}</p>
+                  {segment.isCurrent && (
+                    <span className="text-xs font-medium text-blue-600">Current</span>
+                  )}
+                </div>
+              </div>
             </div>
-            {segment.isCurrent && (
-              <span className="text-xs font-medium text-blue-600">Current</span>
-            )}
-          </div>
-        ))}
+          )
+        })}
       </div>
 
       {/* Summary Stats */}
