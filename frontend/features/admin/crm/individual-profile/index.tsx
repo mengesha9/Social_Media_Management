@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
-import { Search, X, Mail, Phone, Building2, MapPin, Calendar, TrendingUp, Star, ExternalLink } from "lucide-react"
+import { Search, X, Mail, Phone, Building2, MapPin, Calendar, TrendingUp, Star, ExternalLink, ChevronDown, ChevronUp } from "lucide-react"
 import { StageProgressionGraph } from "@/components/custom/stage-progression-graph"
 import { StageTimelineChart } from "@/components/custom/stage-timeline-chart"
 import { CRMContact } from "@/types/crm"
@@ -19,6 +19,7 @@ export function IndividualPersonPage() {
   const [loading, setLoading] = useState(false)
   const [searchLoading, setSearchLoading] = useState(false)
   const [showDropdown, setShowDropdown] = useState(false)
+  const [showStageDetails, setShowStageDetails] = useState(false)
 
   // Debounced search for contacts
   useEffect(() => {
@@ -311,17 +312,30 @@ export function IndividualPersonPage() {
                 <div className="p-6">
                   <StageTimelineChart journey={lifecycleJourney} />
                 </div>
-              </div>
-
-              {/* Detailed Stage Progression */}
-              <div className="bg-background border border-border rounded-lg overflow-hidden">
-                <div className="p-4 border-b border-border">
-                  <div className="flex items-center gap-2">
-                    <TrendingUp className="h-5 w-5" />
-                    <h3 className="font-semibold">Stage Details</h3>
-                  </div>
+                
+                {/* Expandable Stage Details Tab */}
+                <div className="border-t border-border">
+                  <button
+                    onClick={() => setShowStageDetails(!showStageDetails)}
+                    className="w-full p-4 flex items-center justify-between hover:bg-muted/50 transition-colors cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2">
+                      <TrendingUp className="h-4 w-4" />
+                      <span className="font-medium">Stage Details</span>
+                    </div>
+                    {showStageDetails ? (
+                      <ChevronUp className="h-4 w-4" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4" />
+                    )}
+                  </button>
+                  
+                  {showStageDetails && (
+                    <div className="border-t border-border">
+                      <StageProgressionGraph journey={lifecycleJourney} />
+                    </div>
+                  )}
                 </div>
-                <StageProgressionGraph journey={lifecycleJourney} />
               </div>
             </div>
           ) : (
