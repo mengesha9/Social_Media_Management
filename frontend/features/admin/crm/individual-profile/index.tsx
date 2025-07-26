@@ -24,16 +24,16 @@ export function IndividualPersonPage() {
   // Debounced search for contacts
   useEffect(() => {
     const debounceTimer = setTimeout(() => {
-      if (searchQuery.trim()) {
+      if (searchQuery.trim() && !selectedContact) {
         handleSearch()
-      } else {
+      } else if (!searchQuery.trim()) {
         setSearchResults([])
         setShowDropdown(false)
       }
     }, 300)
 
     return () => clearTimeout(debounceTimer)
-  }, [searchQuery])
+  }, [searchQuery, selectedContact])
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -68,6 +68,7 @@ export function IndividualPersonPage() {
   const handleContactSelect = async (contact: CRMContact) => {
     setSelectedContact(contact)
     setSearchQuery(`${contact.firstName || ""} ${contact.lastName || ""}`.trim() || contact.email)
+    setSearchResults([])
     setShowDropdown(false)
     setLoading(true)
     
@@ -108,7 +109,21 @@ export function IndividualPersonPage() {
           <Input
             placeholder="Search contacts by name or email..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              const newValue = e.target.value
+              setSearchQuery(newValue)
+              
+              // If user is typing and we have a selected contact, 
+              // check if they're typing something different than the selected contact's name
+              if (selectedContact) {
+                const currentContactName = `${selectedContact.firstName || ""} ${selectedContact.lastName || ""}`.trim() || selectedContact.email
+                if (newValue !== currentContactName) {
+                  // User is searching for someone new, clear the selection
+                  setSelectedContact(null)
+                  setLifecycleJourney(null)
+                }
+              }
+            }}
             className="pl-10 bg-background border-border focus:border-foreground/20 transition-colors"
           />
 
