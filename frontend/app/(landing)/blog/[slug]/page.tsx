@@ -167,7 +167,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
     // Style images
     processed = processed.replace(/<img([^>]*)>/gi, (match, attrs) => {
-      const className = "max-w-sm h-auto rounded-lg my-6"
+      const className = "w-full max-w-full h-auto rounded-lg my-6 mx-auto"
       const classAttr = attrs.includes("class=") ? attrs : `${attrs} class="${className}"`
       return `<img${classAttr}>`
     })
@@ -274,14 +274,28 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               {/* Featured Image */}
               {post.featuredImage && (
                 <div className="mb-12">
-                  <div className="relative h-100 w-full overflow-hidden rounded-lg">
-                    <Image
-                      src={post.featuredImage}
-                      alt={post.featuredImageAlt || post.title}
-                      fill
-                      className="object-cover"
-                      priority
-                    />
+                  <div className="relative w-full overflow-hidden rounded-lg">
+                    <div className="hidden lg:block lg:h-100 lg:relative">
+                      <Image
+                        src={post.featuredImage}
+                        alt={post.featuredImageAlt || post.title}
+                        fill
+                        className="object-cover"
+                        priority
+                        sizes="(max-width: 1280px) 896px, 896px"
+                      />
+                    </div>
+                    <div className="lg:hidden">
+                      <Image
+                        src={post.featuredImage}
+                        alt={post.featuredImageAlt || post.title}
+                        width={800}
+                        height={600}
+                        className="w-full h-auto"
+                        priority
+                        sizes="100vw"
+                      />
+                    </div>
                   </div>
                 </div>
               )}
@@ -295,7 +309,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               <main className="max-w-4xl flex-1">
                 <article
                   id="article-content"
-                  className="blog-content prose prose-lg prose-headings:text-foreground prose-p:text-foreground prose-strong:text-foreground prose-code:text-foreground prose-li:text-foreground prose-blockquote:text-muted-foreground prose-a:text-[#9153C5] hover:prose-a:text-[#9153C5]/80 prose-img:max-w-sm prose-img:h-auto prose-img:rounded-lg prose-img:my-6 max-w-none"
+                  className="blog-content prose prose-lg prose-headings:text-foreground prose-p:text-foreground prose-strong:text-foreground prose-code:text-foreground prose-li:text-foreground prose-blockquote:text-muted-foreground prose-a:text-[#9153C5] hover:prose-a:text-[#9153C5]/80 prose-img:max-w-full prose-img:h-auto prose-img:rounded-lg prose-img:my-6 max-w-none"
                 >
                   <div
                     dangerouslySetInnerHTML={{ __html: processedContent }}

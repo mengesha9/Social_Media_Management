@@ -74,6 +74,20 @@
   margin: 1.5rem auto;
 }
 
+/* Mobile responsive images */
+@media (max-width: 1024px) {
+  .blog-content img {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    object-fit: contain;
+  }
+  
+  .prose-img\:max-w-full img {
+    max-width: 100% !important;
+  }
+}
+
 /* Override any potential overflow issues */
 .blog-content {
   overflow: visible;
