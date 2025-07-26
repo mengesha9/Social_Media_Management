@@ -44,9 +44,9 @@ export function StageProgressionGraph({ journey }: StageProgressionGraphProps) {
     )
   }
 
-  // Get unique stages from history in chronological order
+  // Get unique stages from history in reverse chronological order (most recent first)
   const stages = journey.history.map(entry => entry.newStage)
-  const uniqueStages = Array.from(new Set(stages))
+  const uniqueStages = Array.from(new Set(stages)).reverse()
 
   const formatDuration = (days: number) => {
     if (days === 0) return "< 1 day"
