@@ -26,20 +26,22 @@ export function TableOfContents({ content }: TableOfContentsProps) {
       const headingElements = articleElement.querySelectorAll("h2")
       const extractedHeadings: Heading[] = []
 
-      headingElements.forEach((heading, index) => {
+      headingElements.forEach((heading) => {
         const level = parseInt(heading.tagName.charAt(1))
         const text = heading.textContent?.trim() || ""
+        
+        // Use the existing ID from the heading, or create one if missing
+        let id = heading.id
+        if (!id) {
+          // Create a URL-friendly ID from the heading text
+          id = text
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/(^-|-$)/g, "")
+          heading.id = id
+        }
 
-        // Create a URL-friendly ID from the heading text
-        const id = `heading-${text
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/(^-|-$)/g, "")}-${index}`
-
-        // Add ID to the heading element for navigation
-        heading.id = id
-
-        if (text) {
+        if (text && id) {
           extractedHeadings.push({
             id,
             text,
@@ -60,21 +62,41 @@ export function TableOfContents({ content }: TableOfContentsProps) {
     // Set up intersection observer to track active heading
     const observer = new IntersectionObserver(
       (entries: IntersectionObserverEntry[]) => {
-        // Find the entry that's most in view
-        const visibleEntries = entries.filter((entry) => entry.isIntersecting)
-
-        if (visibleEntries.length === 0) return
-
-        // Find the most visible among intersecting entries - extremely vibe coded
-        const mostVisibleEntry = visibleEntries.reduce((prev, current) => {
-          return current.intersectionRatio > prev.intersectionRatio ? current : prev
-        })
-
-        setActiveId(mostVisibleEntry.target.id)
+        // Process all entries to find the best candidate
+        const intersectingEntries = entries.filter((entry) => entry.isIntersecting)
+        
+        if (intersectingEntries.length > 0) {
+          // If we have intersecting entries, pick the one with highest intersection ratio
+          const mostVisibleEntry = intersectingEntries.reduce((prev, current) => {
+            return current.intersectionRatio > prev.intersectionRatio ? current : prev
+          })
+          setActiveId(mostVisibleEntry.target.id)
+        } else {
+          // If no entries are intersecting, find the closest one above the viewport
+          const allEntries = entries.sort((a, b) => {
+            return a.boundingClientRect.top - b.boundingClientRect.top
+          })
+          
+          // Find the last entry that's above the middle of the viewport
+          const viewportMiddle = window.innerHeight / 2
+          let closestEntry = allEntries[0]
+          
+          for (const entry of allEntries) {
+            if (entry.boundingClientRect.top < viewportMiddle) {
+              closestEntry = entry
+            } else {
+              break
+            }
+          }
+          
+          if (closestEntry) {
+            setActiveId(closestEntry.target.id)
+          }
+        }
       },
       {
-        rootMargin: "-100px 0px -66% 0px",
-        threshold: [0, 0.25, 0.5, 0.75, 1],
+        rootMargin: "-20% 0px -70% 0px",
+        threshold: [0, 0.1, 0.5, 0.9, 1],
       },
     )
 
@@ -105,9 +127,9 @@ export function TableOfContents({ content }: TableOfContentsProps) {
       const isLargeScreen = window.innerWidth >= 768
 
       if (isLargeScreen) {
-        // Calculate position with 20px offset for large screens
+        // Calculate position with offset for navbar for large screens
         const elementPosition = element.getBoundingClientRect().top + window.scrollY
-        const offsetPosition = elementPosition - 100
+        const offsetPosition = elementPosition - 128
 
         window.scrollTo({
           top: offsetPosition,

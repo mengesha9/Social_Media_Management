@@ -9,13 +9,7 @@ import { createBlogPost } from "@/mutations/blog/createBlogPost"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   Form,
@@ -31,37 +25,18 @@ import { Separator } from "@/components/ui/separator"
 import { FileText, Eye, Save, Send, ArrowLeft, Wand2 } from "lucide-react"
 
 const blogPostSchema = z.object({
-  title: z
-    .string()
-    .min(1, "Title is required")
-    .max(200, "Title must be under 200 characters"),
-  slug: z
-    .string()
-    .min(1, "Slug is required")
-    .max(200, "Slug must be under 200 characters"),
+  title: z.string().min(1, "Title is required").max(200, "Title must be under 200 characters"),
+  slug: z.string().min(1, "Slug is required").max(200, "Slug must be under 200 characters"),
   content: z.string().min(10, "Content must be at least 10 characters"),
-  excerpt: z
-    .string()
-    .max(500, "Excerpt must be under 500 characters")
-    .optional(),
-  metaTitle: z
-    .string()
-    .max(60, "Meta title should be under 60 characters")
-    .optional(),
+  excerpt: z.string().max(500, "Excerpt must be under 500 characters").optional(),
+  metaTitle: z.string().max(60, "Meta title should be under 60 characters").optional(),
   metaDescription: z
     .string()
     .max(160, "Meta description should be under 160 characters")
     .optional(),
   keywords: z.string().optional(),
-  featuredImage: z
-    .string()
-    .url("Must be a valid URL")
-    .optional()
-    .or(z.literal("")),
-  featuredImageAlt: z
-    .string()
-    .max(200, "Alt text must be under 200 characters")
-    .optional(),
+  featuredImage: z.string().url("Must be a valid URL").optional().or(z.literal("")),
+  featuredImageAlt: z.string().max(200, "Alt text must be under 200 characters").optional(),
   category: z.string().optional(),
   tags: z.string().optional(),
   isPublished: z.boolean(),
@@ -142,30 +117,20 @@ export default function NewBlogPostPage() {
     setIsSubmitting(false)
   }
 
-  const handleSaveDraft = () =>
-    onSubmit({ ...form.getValues(), isPublished: false }, false)
-  const handlePublish = () =>
-    onSubmit({ ...form.getValues(), isPublished: true }, true)
+  const handleSaveDraft = () => onSubmit({ ...form.getValues(), isPublished: false }, false)
+  const handlePublish = () => onSubmit({ ...form.getValues(), isPublished: true }, true)
 
   return (
     <div className="container mx-auto max-w-5xl px-4 py-8">
       {/* Header */}
       <div className="mb-8 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => router.push("/admin/blog")}
-          >
+          <Button variant="outline" size="icon" onClick={() => router.push("/admin/blog")}>
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>
-            <h1 className="text-foreground text-3xl font-bold">
-              Create New Blog Post
-            </h1>
-            <p className="text-muted-foreground">
-              Create and publish your blog content with ease
-            </p>
+            <h1 className="text-foreground text-3xl font-bold">Create New Blog Post</h1>
+            <p className="text-muted-foreground">Create and publish your blog content with ease</p>
           </div>
         </div>
         <Badge variant="outline" className="text-sm">
@@ -180,44 +145,26 @@ export default function NewBlogPostPage() {
           {form.formState.errors.root && (
             <Card className="border-destructive/50 bg-destructive/10">
               <CardContent className="pt-6">
-                <p className="text-destructive text-sm">
-                  {form.formState.errors.root.message}
-                </p>
+                <p className="text-destructive text-sm">{form.formState.errors.root.message}</p>
               </CardContent>
             </Card>
           )}
 
-          <Tabs
-            value={activeTab}
-            onValueChange={setActiveTab}
-            className="space-y-6"
-          >
+          <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
             <TabsList className="grid w-full grid-cols-4">
-              <TabsTrigger
-                value="content"
-                className="data-[state=active]:bg-background"
-              >
+              <TabsTrigger value="content" className="data-[state=active]:bg-background">
                 <FileText className="mr-2 h-4 w-4" />
                 Content
               </TabsTrigger>
-              <TabsTrigger
-                value="seo"
-                className="data-[state=active]:bg-background"
-              >
+              <TabsTrigger value="seo" className="data-[state=active]:bg-background">
                 <Eye className="mr-2 h-4 w-4" />
                 SEO & Meta
               </TabsTrigger>
-              <TabsTrigger
-                value="media"
-                className="data-[state=active]:bg-background"
-              >
+              <TabsTrigger value="media" className="data-[state=active]:bg-background">
                 <Save className="mr-2 h-4 w-4" />
                 Media & Tags
               </TabsTrigger>
-              <TabsTrigger
-                value="preview"
-                className="data-[state=active]:bg-background"
-              >
+              <TabsTrigger value="preview" className="data-[state=active]:bg-background">
                 <Eye className="mr-2 h-4 w-4" />
                 Preview
               </TabsTrigger>
@@ -242,10 +189,7 @@ export default function NewBlogPostPage() {
                         <FormItem>
                           <FormLabel>Title *</FormLabel>
                           <FormControl>
-                            <Input
-                              placeholder="Enter your blog post title..."
-                              {...field}
-                            />
+                            <Input placeholder="Enter your blog post title..." {...field} />
                           </FormControl>
                           <FormDescription>
                             {field.value?.length || 0}/200 characters
@@ -274,14 +218,9 @@ export default function NewBlogPostPage() {
                             </Button>
                           </FormLabel>
                           <FormControl>
-                            <Input
-                              placeholder="blog-post-url-slug"
-                              {...field}
-                            />
+                            <Input placeholder="blog-post-url-slug" {...field} />
                           </FormControl>
-                          <FormDescription>
-                            URL-friendly version of your title
-                          </FormDescription>
+                          <FormDescription>URL-friendly version of your title</FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -303,8 +242,8 @@ export default function NewBlogPostPage() {
                           />
                         </FormControl>
                         <FormDescription>
-                          {field.value?.length || 0}/500 characters • Optional
-                          brief summary for listings
+                          {field.value?.length || 0}/500 characters • Optional brief summary for
+                          listings
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -326,8 +265,7 @@ export default function NewBlogPostPage() {
                           />
                         </FormControl>
                         <FormDescription>
-                          {field.value?.length || 0} characters • Supports HTML
-                          and Markdown
+                          {field.value?.length || 0} characters • Supports HTML and Markdown
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -345,16 +283,10 @@ export default function NewBlogPostPage() {
                     <div>
                       <CardTitle>SEO Optimization</CardTitle>
                       <CardDescription>
-                        Optimize your content for search engines and social
-                        media
+                        Optimize your content for search engines and social media
                       </CardDescription>
                     </div>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={generateMetaData}
-                    >
+                    <Button type="button" variant="outline" size="sm" onClick={generateMetaData}>
                       <Wand2 className="mr-1 h-3 w-3" />
                       Auto-generate
                     </Button>
@@ -374,8 +306,7 @@ export default function NewBlogPostPage() {
                           />
                         </FormControl>
                         <FormDescription>
-                          {field.value?.length || 0}/60 characters • Displayed
-                          in search results
+                          {field.value?.length || 0}/60 characters • Displayed in search results
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -396,8 +327,7 @@ export default function NewBlogPostPage() {
                           />
                         </FormControl>
                         <FormDescription>
-                          {field.value?.length || 0}/160 characters • Shown in
-                          search engine results
+                          {field.value?.length || 0}/160 characters • Shown in search engine results
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -411,13 +341,11 @@ export default function NewBlogPostPage() {
                       <FormItem>
                         <FormLabel>Keywords</FormLabel>
                         <FormControl>
-                          <Input
-                            placeholder="keyword1, keyword2, keyword3"
-                            {...field}
-                          />
+                          <Input placeholder="keyword1, keyword2, keyword3" {...field} />
                         </FormControl>
                         <FormDescription>
-                          Comma-separated keywords related to your content
+                          Comma-separated keywords related to your content. These are not shown to
+                          the user but indexed by search engines.
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -451,9 +379,7 @@ export default function NewBlogPostPage() {
                               {...field}
                             />
                           </FormControl>
-                          <FormDescription>
-                            URL to your featured image
-                          </FormDescription>
+                          <FormDescription>URL to your featured image</FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -485,9 +411,7 @@ export default function NewBlogPostPage() {
               <Card>
                 <CardHeader>
                   <CardTitle>Categorization</CardTitle>
-                  <CardDescription>
-                    Organize your content with categories and tags
-                  </CardDescription>
+                  <CardDescription>Organize your content with categories and tags</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="grid gap-6 md:grid-cols-2">
@@ -498,13 +422,11 @@ export default function NewBlogPostPage() {
                         <FormItem>
                           <FormLabel>Category</FormLabel>
                           <FormControl>
-                            <Input
-                              placeholder="Technology, Business, etc."
-                              {...field}
-                            />
+                            <Input placeholder="Technology, Business, etc." {...field} />
                           </FormControl>
                           <FormDescription>
-                            Primary category for this post
+                            Primary category for this post (ideally one category). This is not shown
+                            to the user but indexed by search engines.
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -518,13 +440,11 @@ export default function NewBlogPostPage() {
                         <FormItem>
                           <FormLabel>Tags</FormLabel>
                           <FormControl>
-                            <Input
-                              placeholder="react, javascript, tutorial"
-                              {...field}
-                            />
+                            <Input placeholder="react, javascript, tutorial" {...field} />
                           </FormControl>
                           <FormDescription>
-                            Comma-separated tags
+                            Comma-separated tags. Must have 1, can do 2 and max is 3. This appears
+                            on the /blog page as a filter.
                           </FormDescription>
                           <FormMessage />
                         </FormItem>
@@ -550,14 +470,11 @@ export default function NewBlogPostPage() {
                       {watchedTitle || "Your blog post title will appear here"}
                     </h1>
                     {watchedExcerpt && (
-                      <p className="text-muted-foreground mb-6 italic">
-                        {watchedExcerpt}
-                      </p>
+                      <p className="text-muted-foreground mb-6 italic">{watchedExcerpt}</p>
                     )}
                     <Separator className="my-6" />
                     <div className="whitespace-pre-wrap">
-                      {watchedContent ||
-                        "Your blog post content will appear here as you type..."}
+                      {watchedContent || "Your blog post content will appear here as you type..."}
                     </div>
                   </div>
                 </CardContent>
@@ -569,11 +486,7 @@ export default function NewBlogPostPage() {
           <Card>
             <CardContent className="pt-6">
               <div className="flex justify-between gap-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => router.push("/admin/blog")}
-                >
+                <Button type="button" variant="outline" onClick={() => router.push("/admin/blog")}>
                   Cancel
                 </Button>
 

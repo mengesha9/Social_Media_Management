@@ -11,9 +11,7 @@ type BlogPostPageProps = {
   params: Promise<{ slug: string }>
 }
 
-export async function generateMetadata({
-  params,
-}: BlogPostPageProps): Promise<Metadata> {
+export async function generateMetadata({ params }: BlogPostPageProps): Promise<Metadata> {
   const { slug } = await params
   const { data: post } = await getBlogPost(slug)
 
@@ -25,17 +23,11 @@ export async function generateMetadata({
 
   return {
     title: post.metaTitle || post.title,
-    description:
-      post.metaDescription ||
-      post.excerpt ||
-      `Read ${post.title} on Squib Blog`,
+    description: post.metaDescription || post.excerpt || `Read ${post.title} on Squib Blog`,
     keywords: post.keywords,
     openGraph: {
       title: post.metaTitle || post.title,
-      description:
-        post.metaDescription ||
-        post.excerpt ||
-        `Read ${post.title} on Squib Blog`,
+      description: post.metaDescription || post.excerpt || `Read ${post.title} on Squib Blog`,
       type: "article",
       images: post.featuredImage
         ? [
@@ -51,10 +43,7 @@ export async function generateMetadata({
     twitter: {
       card: "summary_large_image",
       title: post.metaTitle || post.title,
-      description:
-        post.metaDescription ||
-        post.excerpt ||
-        `Read ${post.title} on Squib Blog`,
+      description: post.metaDescription || post.excerpt || `Read ${post.title} on Squib Blog`,
       images: post.featuredImage ? [post.featuredImage] : undefined,
     },
   }
@@ -101,47 +90,37 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         }
 
         const className = headingClasses[tag as keyof typeof headingClasses]
-        const classAttr = attrs.includes("class=")
-          ? attrs
-          : `${attrs} class="${className}"`
+        const classAttr = attrs.includes("class=") ? attrs : `${attrs} class="${className}"`
 
         return `<${tag}${classAttr} id="${id}">${content}</${tag}>`
-      }
+      },
     )
 
     // Style paragraphs
     processed = processed.replace(/<p([^>]*)>/gi, (match, attrs) => {
       const className = "text-foreground leading-relaxed mb-4"
-      const classAttr = attrs.includes("class=")
-        ? attrs
-        : `${attrs} class="${className}"`
+      const classAttr = attrs.includes("class=") ? attrs : `${attrs} class="${className}"`
       return `<p${classAttr}>`
     })
 
     // Style unordered lists
     processed = processed.replace(/<ul([^>]*)>/gi, (match, attrs) => {
       const className = "list-disc list-inside my-4 space-y-2"
-      const classAttr = attrs.includes("class=")
-        ? attrs
-        : `${attrs} class="${className}"`
+      const classAttr = attrs.includes("class=") ? attrs : `${attrs} class="${className}"`
       return `<ul${classAttr}>`
     })
 
     // Style ordered lists
     processed = processed.replace(/<ol([^>]*)>/gi, (match, attrs) => {
       const className = "list-decimal list-inside my-4 space-y-2"
-      const classAttr = attrs.includes("class=")
-        ? attrs
-        : `${attrs} class="${className}"`
+      const classAttr = attrs.includes("class=") ? attrs : `${attrs} class="${className}"`
       return `<ol${classAttr}>`
     })
 
     // Style links
     processed = processed.replace(/<a([^>]*)>/gi, (match, attrs) => {
       const className = "text-[#9153C5] hover:text-[#9153C5]/80 underline"
-      const classAttr = attrs.includes("class=")
-        ? attrs
-        : `${attrs} class="${className}"`
+      const classAttr = attrs.includes("class=") ? attrs : `${attrs} class="${className}"`
 
       // Add target="_blank" for external links
       if (attrs.includes('href="http') && !attrs.includes("target=")) {
@@ -152,53 +131,46 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
     // Style blockquotes
     processed = processed.replace(/<blockquote([^>]*)>/gi, (match, attrs) => {
-      const className =
-        "border-l-4 border-[#9153C5] pl-4 my-6 italic text-muted-foreground"
-      const classAttr = attrs.includes("class=")
-        ? attrs
-        : `${attrs} class="${className}"`
+      const className = "border-l-4 border-[#9153C5] pl-4 my-6 italic text-muted-foreground"
+      const classAttr = attrs.includes("class=") ? attrs : `${attrs} class="${className}"`
       return `<blockquote${classAttr}>`
     })
 
     // Style code elements (inline)
-    processed = processed.replace(
-      /<code(?![^>]*class=)([^>]*)>/gi,
-      (match, attrs) => {
-        // Check if it's not inside a pre tag (this is a simplified check)
-        const className =
-          "bg-[#9153C5]/10 text-[#9153C5] px-1 py-0.5 rounded text-sm font-mono"
-        return `<code${attrs} class="${className}">`
-      }
-    )
+    processed = processed.replace(/<code(?![^>]*class=)([^>]*)>/gi, (match, attrs) => {
+      // Check if it's not inside a pre tag (this is a simplified check)
+      const className = "bg-[#9153C5]/10 text-[#9153C5] px-1 py-0.5 rounded text-sm font-mono"
+      return `<code${attrs} class="${className}">`
+    })
 
     // Style pre tags
     processed = processed.replace(/<pre([^>]*)>/gi, (match, attrs) => {
-      const className =
-        "my-4 rounded-lg overflow-x-auto bg-gray-100 dark:bg-gray-800 p-4"
-      const classAttr = attrs.includes("class=")
-        ? attrs
-        : `${attrs} class="${className}"`
+      const className = "my-4 rounded-lg overflow-x-auto bg-gray-100 dark:bg-gray-800 p-4"
+      const classAttr = attrs.includes("class=") ? attrs : `${attrs} class="${className}"`
       return `<pre${classAttr}>`
     })
 
     // Style code inside pre tags
-    processed = processed.replace(
-      /<pre([^>]*)><code([^>]*)>/gi,
-      (match, preAttrs, codeAttrs) => {
-        const preClassName =
-          "my-4 rounded-lg overflow-x-auto bg-gray-100 dark:bg-gray-800 p-4"
-        const codeClassName = "text-sm font-mono block"
+    processed = processed.replace(/<pre([^>]*)><code([^>]*)>/gi, (match, preAttrs, codeAttrs) => {
+      const preClassName = "my-4 rounded-lg overflow-x-auto bg-gray-100 dark:bg-gray-800 p-4"
+      const codeClassName = "text-sm font-mono block"
 
-        const preClassAttr = preAttrs.includes("class=")
-          ? preAttrs
-          : `${preAttrs} class="${preClassName}"`
-        const codeClassAttr = codeAttrs.includes("class=")
-          ? codeAttrs
-          : `${codeAttrs} class="${codeClassName}"`
+      const preClassAttr = preAttrs.includes("class=")
+        ? preAttrs
+        : `${preAttrs} class="${preClassName}"`
+      const codeClassAttr = codeAttrs.includes("class=")
+        ? codeAttrs
+        : `${codeAttrs} class="${codeClassName}"`
 
-        return `<pre${preClassAttr}><code${codeClassAttr}>`
-      }
-    )
+      return `<pre${preClassAttr}><code${codeClassAttr}>`
+    })
+
+    // Style images
+    processed = processed.replace(/<img([^>]*)>/gi, (match, attrs) => {
+      const className = "w-full max-w-full h-auto rounded-lg my-6 mx-auto"
+      const classAttr = attrs.includes("class=") ? attrs : `${attrs} class="${className}"`
+      return `<img${classAttr}>`
+    })
 
     return processed
   }
@@ -241,106 +213,124 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       />
 
       <div className="bg-background min-h-screen">
-        <div className="container mx-auto px-4 py-8 pt-16">
-          {/* Header */}
-          <Link
-            href="/blog"
-            className="mb-4 inline-flex items-center text-muted-foreground hover:text-muted-less lg:mb-8"
-          >
-            <ArrowRightIcon className="mr-2 h-4 w-4 rotate-180" />
-            Back to Blogs
-          </Link>
-          <header className="mb-12">
-            {post.category && (
-              <span className="mb-4 inline-block rounded-full bg-[#9153C5]/10 px-4 py-2 text-sm font-medium text-[#9153C5]">
-                {post.category}
-              </span>
-            )}
+        <div className="mx-auto max-w-7xl px-4 py-8 pt-16">
+          {/* Main Layout Container */}
+          <div className="mx-auto flex max-w-7xl gap-12">
+            {/* Left Column - Header, Image, and Article Content */}
+            <div className="max-w-4xl flex-1">
+              {/* Header Section */}
+              <Link
+                href="/blog"
+                className="text-muted-foreground hover:text-muted-less mb-4 inline-flex items-center lg:mb-8"
+              >
+                <ArrowRightIcon className="mr-2 h-4 w-4 rotate-180" />
+                Back to Blogs
+              </Link>
+              <header className="mb-12">
+                {post.category && (
+                  <span className="mb-4 inline-block rounded-full bg-[#9153C5]/10 px-4 py-2 text-sm font-medium text-[#9153C5]">
+                    {post.category}
+                  </span>
+                )}
 
-            <h1 className="text-foreground mb-6 text-4xl leading-tight font-bold md:text-5xl">
-              {post.title}
-            </h1>
+                <h1 className="text-foreground mb-6 text-4xl leading-tight font-bold md:text-5xl">
+                  {post.title}
+                </h1>
 
-            {post.excerpt && (
-              <p className="text-muted-foreground mb-6 max-w-3xl text-xl leading-relaxed">
-                {post.excerpt}
-              </p>
-            )}
+                {post.excerpt && (
+                  <p className="text-muted-foreground mb-6 max-w-3xl text-xl leading-relaxed">
+                    {post.excerpt}
+                  </p>
+                )}
 
-            <div className="text-muted-foreground flex flex-wrap items-center gap-4 text-sm">
-              <time dateTime={post.publishedAt?.toISOString()}>
-                {post.publishedAt?.toLocaleDateString("en-US", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </time>
+                <div className="text-muted-foreground flex flex-wrap items-center gap-4 text-sm">
+                  <time dateTime={post.publishedAt?.toISOString()}>
+                    {post.publishedAt?.toLocaleDateString("en-US", {
+                      year: "numeric",
+                      month: "long",
+                      day: "numeric",
+                    })}
+                  </time>
 
-              <span>•</span>
-              <span>5 min read</span>
+                  <span>•</span>
+                  <span>5 min read</span>
 
-              {post.tags && (
-                <div className="flex flex-wrap gap-2">
-                  {post.tags
-                    .split(",")
-                    .slice(0, 3)
-                    .map((tag) => (
-                      <span
-                        key={tag}
-                        className="rounded-md border border-gray-300 bg-muted text-muted-foreground px-3 py-2 text-sm transition-colors"
-                      >
-                        {tag.trim()}
-                      </span>
-                    ))}
+                  {post.tags && (
+                    <div className="flex flex-wrap gap-2">
+                      {post.tags
+                        .split(",")
+                        .slice(0, 3)
+                        .map((tag) => (
+                          <span
+                            key={tag}
+                            className="bg-muted text-muted-foreground rounded-md border border-gray-300 px-3 py-2 text-sm transition-colors"
+                          >
+                            {tag.trim()}
+                          </span>
+                        ))}
+                    </div>
+                  )}
+                </div>
+              </header>
+
+              {/* Featured Image */}
+              {post.featuredImage && (
+                <div className="mb-12">
+                  <div className="relative w-full">
+                    <div className="hidden lg:block lg:h-100">
+                      <Image
+                        src={post.featuredImage}
+                        alt={post.featuredImageAlt || post.title}
+                        width={896}
+                        height={400}
+                        className="h-full w-auto max-w-full rounded-lg object-contain object-left"
+                        priority
+                        sizes="(max-width: 1280px) 896px, 896px"
+                      />
+                    </div>
+                    <div className="lg:hidden">
+                      <Image
+                        src={post.featuredImage}
+                        alt={post.featuredImageAlt || post.title}
+                        width={800}
+                        height={600}
+                        className="h-auto w-full rounded-lg"
+                        priority
+                        sizes="100vw"
+                      />
+                    </div>
+                  </div>
                 </div>
               )}
-            </div>
-          </header>
 
-          {/* Featured Image */}
-          {post.featuredImage && (
-            <div className="mb-12">
-              <div className="relative h-96 w-full overflow-hidden rounded-lg">
-                <Image
-                  src={post.featuredImage}
-                  alt={post.featuredImageAlt || post.title}
-                  fill
-                  className="object-cover"
-                  priority
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Main Content Layout */}
-          <div className="flex gap-8 lg:gap-12">
-            {/* Article Content */}
-            <main className="min-w-0 flex-1">
-              <article
-                id="article-content"
-                className="blog-content prose prose-lg prose-headings:text-foreground prose-p:text-foreground prose-strong:text-foreground prose-code:text-foreground prose-li:text-foreground prose-blockquote:text-muted-foreground prose-a:text-[#9153C5] hover:prose-a:text-[#9153C5]/80 max-w-none"
-              >
-                <div
-                  dangerouslySetInnerHTML={{ __html: processedContent }}
-                  className="leading-relaxed"
-                />
-              </article>
-
-              {/* Back to Blog */}
-              <div className="mt-12 pt-8 text-center">
-                <Link
-                  href="/blog"
-                  className="inline-flex cursor-pointer items-center rounded-lg bg-[#9153C5] px-6 py-3 text-white transition-colors hover:bg-[#9153C5]/90"
+              {/* Article Content */}
+              <main>
+                <article
+                  id="article-content"
+                  className="blog-content prose prose-lg prose-headings:text-foreground prose-p:text-foreground prose-strong:text-foreground prose-code:text-foreground prose-li:text-foreground prose-blockquote:text-muted-foreground prose-a:text-[#9153C5] hover:prose-a:text-[#9153C5]/80 prose-img:max-w-full prose-img:h-auto prose-img:rounded-lg prose-img:my-6 max-w-none"
                 >
-                  Read More Articles
-                  <ArrowRightIcon className="ml-4 h-4 w-4" />
-                </Link>
-              </div>
-            </main>
+                  <div
+                    dangerouslySetInnerHTML={{ __html: processedContent }}
+                    className="leading-relaxed"
+                  />
+                </article>
 
-            {/* Table of Contents Sidebar */}
-            <aside className="hidden lg:block lg:w-80">
-              <div className="sticky top-20">
+                {/* Back to Blog */}
+                <div className="mt-12 pt-8 text-center">
+                  <Link
+                    href="/blog"
+                    className="inline-flex cursor-pointer items-center rounded-lg bg-[#9153C5] px-6 py-3 text-white transition-colors hover:bg-[#9153C5]/90"
+                  >
+                    Read More Articles
+                    <ArrowRightIcon className="ml-4 h-4 w-4" />
+                  </Link>
+                </div>
+              </main>
+            </div>
+
+            {/* Right Column - Sticky Table of Contents */}
+            <aside className="hidden w-72 flex-shrink-0 lg:block">
+              <div className="sticky top-32">
                 <TableOfContents content={processedContent} />
               </div>
             </aside>

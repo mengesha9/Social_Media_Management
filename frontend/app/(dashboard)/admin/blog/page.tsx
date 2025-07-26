@@ -82,12 +82,10 @@ export default function AdminBlogPage() {
             <h1 className="text-foreground text-3xl font-bold">Blog Management</h1>
             <p className="text-muted-foreground">Create, edit, and manage your blog content</p>
           </div>
-          <Button asChild size="lg">
-            <Link href="/admin/blog/new">
-              <Plus className="mr-2 h-4 w-4" />
-              Create New Post
-            </Link>
-          </Button>
+          <Link href="/admin/blog/new" className="flex items-center">
+            <Plus className="mr-2 h-4 w-4" />
+            Create New Post
+          </Link>
         </div>
       </div>
 
