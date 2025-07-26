@@ -1,1 +1,0 @@
-export { default as ContactDetailModal } from "./contact-detail-modal"

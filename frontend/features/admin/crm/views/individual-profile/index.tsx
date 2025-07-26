@@ -18,6 +18,7 @@ import {
   ChevronUp,
   Users,
   Bot,
+  Twitter,
 } from "lucide-react"
 import { StageProgressionGraph } from "@/components/custom/stage-progression-graph"
 import { StageTimelineChart } from "@/components/custom/stage-timeline-chart"
@@ -26,6 +27,8 @@ import { ContactLifecycleJourney } from "@/fetches/crm/getContactLifecycleHistor
 import { fetchContactLifecycleHistory } from "@/fetches/crm/getContactLifecycleHistoryClient"
 import { getCRMContactsClient } from "@/fetches/crm/getCRMContactsClient"
 import { getUserAgentsByEmailClient } from "@/fetches/admin/getUserAgentsByEmailClient"
+import LinkedinIcon from "@/components/interface/brand-icons/linkedin-icon"
+import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 
 type UserAgentData = {
   id: string
@@ -195,9 +198,11 @@ export function IndividualPersonPage() {
                       </p>
                       <p className="text-muted-foreground truncate text-sm">{contact.email}</p>
                     </div>
-                    <Badge variant="secondary" className="text-xs">
-                      {contact.lifecycleStage || "Unknown"}
-                    </Badge>
+                    {contact.lifecycleStage && (
+                      <Badge variant="secondary" className="text-xs">
+                        {contact.lifecycleStage}
+                      </Badge>
+                    )}
                   </div>
                 ))}
               </div>
@@ -314,8 +319,7 @@ export function IndividualPersonPage() {
                 {userAgentData.accountExists && userAgentData.data && (
                   <div className="border-border mt-4 border-t pt-4">
                     <div className="mb-3 flex items-center gap-2">
-                      <Bot className="h-4 w-4" />
-                      <span className="text-sm font-medium">Squib Account</span>
+                      <span className="text-sm font-medium">Account details</span>
                     </div>
                     <div className="grid grid-cols-2 gap-4 text-sm">
                       <div className="space-y-2">
@@ -329,13 +333,9 @@ export function IndividualPersonPage() {
                           <span className="text-muted-foreground">Plan: </span>
                           <Badge variant="secondary">{userAgentData.data.plan}</Badge>
                         </div>
-                      </div>
-                      <div className="space-y-2">
                         <div>
-                          <span className="text-muted-foreground">Joined: </span>
-                          <span className="font-medium">
-                            {new Date(userAgentData.data.createdAt).toLocaleDateString()}
-                          </span>
+                          <span className="text-muted-foreground">Agents created: </span>
+                          <span className="font-medium">{userAgentData.data.agents.length}</span>
                         </div>
                       </div>
                     </div>
@@ -377,7 +377,6 @@ export function IndividualPersonPage() {
           <div className="bg-background border-border overflow-hidden rounded-lg border">
             <div className="border-border border-b p-4">
               <div className="flex items-center gap-2">
-                <Bot className="h-5 w-5" />
                 <h3 className="font-semibold">Squib Account & Agents</h3>
               </div>
             </div>
@@ -397,31 +396,6 @@ export function IndividualPersonPage() {
                 </div>
               ) : userAgentData.data ? (
                 <div className="space-y-4">
-                  {/* User Account Info */}
-                  <div className="bg-muted/50 rounded-lg p-4">
-                    <div className="mb-3 flex items-center justify-between">
-                      <h4 className="font-medium">Account Information</h4>
-                    </div>
-                    <div className="grid grid-cols-1 gap-3 text-sm md:grid-cols-3">
-                      <div>
-                        <span className="text-muted-foreground">Stripe Customer ID: </span>
-                        {userAgentData.data.stripeCustomerId ? (
-                          <Badge variant="secondary">{userAgentData.data.stripeCustomerId}</Badge>
-                        ) : (
-                          <Badge variant="secondary">N/A</Badge>
-                        )}
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Joined: </span>
-                        {new Date(userAgentData.data.createdAt).toLocaleDateString()}
-                      </div>
-                      <div>
-                        <span className="text-muted-foreground">Plan: </span>
-                        <Badge variant="secondary">{userAgentData.data.plan}</Badge>
-                      </div>
-                    </div>
-                  </div>
-
                   {/* Agents */}
                   {userAgentData.data.agents.length === 0 ? (
                     <div className="border-border rounded-lg border border-dashed py-6 text-center">
@@ -441,7 +415,11 @@ export function IndividualPersonPage() {
                           <div key={agent.id} className="border-border rounded-lg border p-4">
                             <div className="mb-2 flex items-center justify-between">
                               <div className="flex items-center gap-2">
-                                <Bot className="h-4 w-4" />
+                                {agent.client === "twitter" ? (
+                                  <TwitterIcon className="h-6 w-6" />
+                                ) : (
+                                  <LinkedinIcon className="h-8 w-8" />
+                                )}
                                 <span className="font-medium">{agent.name}</span>
                               </div>
                               <div className="flex items-center gap-2">
@@ -452,16 +430,21 @@ export function IndividualPersonPage() {
                                   variant={agent.status === "running" ? "default" : "secondary"}
                                   className="text-xs"
                                 >
-                                  {agent.status}
+                                  {agent.isDraft ? "Draft" : agent.status}
                                 </Badge>
                               </div>
                             </div>
-                            {agent.character && (
+                            {agent.character ? (
                               <div className="text-muted-foreground text-sm">
                                 Character: {agent.character.name}
                               </div>
+                            ) : (
+                              <div className="text-muted-foreground text-sm">
+                                For this agent, the user has not created a character. They are on
+                                the initial form step.
+                              </div>
                             )}
-                            <div className="text-muted-foreground mt-1 text-xs">
+                            <div className="text-muted-foreground mt-1 text-right text-xs">
                               Created: {new Date(agent.createdAt).toLocaleDateString()}
                             </div>
                           </div>

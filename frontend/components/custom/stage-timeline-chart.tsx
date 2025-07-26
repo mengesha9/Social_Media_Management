@@ -95,11 +95,11 @@ export function StageTimelineChart({ journey }: StageTimelineChartProps) {
                 {/* Bracket */}
                 <div className="relative h-6 w-full">
                   {/* Left handle */}
-                  <div className="absolute top-2 left-0 h-4 w-0.5 bg-gray-600 dark:bg-gray-400"></div>
+                  <div className="absolute top-2 left-[5%] h-4 w-0.5 bg-gray-600 dark:bg-gray-400"></div>
                   {/* Top line */}
-                  <div className="absolute top-2 left-0 h-0.5 w-full bg-gray-600 dark:bg-gray-400"></div>
+                  <div className="absolute top-2 left-[5%] h-0.5 w-[90%] bg-gray-600 dark:bg-gray-400"></div>
                   {/* Right handle */}
-                  <div className="absolute top-2 right-0 h-4 w-0.5 bg-gray-600 dark:bg-gray-400"></div>
+                  <div className="absolute top-2 right-[5%] h-4 w-0.5 bg-gray-600 dark:bg-gray-400"></div>
                 </div>
 
                 {/* Duration label */}
@@ -171,7 +171,7 @@ export function StageTimelineChart({ journey }: StageTimelineChartProps) {
       </div>
 
       {/* Stage Labels Below Timeline - Positioned under each segment */}
-      <div className="relative w-full h-20">
+      <div className="relative h-20 w-full">
         {currentStageData.map((segment, index) => {
           const leftPosition = currentStageData
             .slice(0, index)
@@ -193,8 +193,10 @@ export function StageTimelineChart({ journey }: StageTimelineChartProps) {
                   style={{ backgroundColor: getSegmentColor(index, segment.isCurrent) }}
                 />
                 <div className="text-center">
-                  <p className="truncate font-medium text-xs">{segment.stage}</p>
-                  <p className="text-muted-foreground text-xs">{formatDuration(segment.duration)}</p>
+                  <p className="truncate text-xs font-medium">{segment.stage}</p>
+                  <p className="text-muted-foreground text-xs">
+                    {formatDuration(segment.duration)}
+                  </p>
                   {segment.isCurrent && (
                     <span className="text-xs font-medium text-blue-600">Current</span>
                   )}
