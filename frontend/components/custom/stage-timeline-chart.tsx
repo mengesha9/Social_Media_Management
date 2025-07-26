@@ -68,8 +68,46 @@ export function StageTimelineChart({ journey }: StageTimelineChartProps) {
 
   return (
     <div className="space-y-6">
-      {/* Horizontal Timeline Bar */}
+      {/* Horizontal Timeline Bar with Brackets */}
       <div className="w-full">
+        {/* Brackets and Duration Labels */}
+        <div className="relative w-full h-8 mb-2">
+          {timelineData.map((segment, index) => {
+            const leftPosition = timelineData.slice(0, index).reduce((sum, s) => sum + (s.duration / totalDuration) * 100, 0)
+            const widthPercentage = (segment.duration / totalDuration) * 100
+            
+            return (
+              <div
+                key={`bracket-${index}`}
+                className="absolute"
+                style={{
+                  left: `${leftPosition}%`,
+                  width: `${widthPercentage}%`,
+                  top: '0px',
+                }}
+              >
+                {/* Bracket */}
+                <div className="relative w-full h-6">
+                  {/* Left handle */}
+                  <div className="absolute left-0 top-2 w-0.5 h-4 bg-gray-600 dark:bg-gray-400"></div>
+                  {/* Top line */}
+                  <div className="absolute left-0 top-2 w-full h-0.5 bg-gray-600 dark:bg-gray-400"></div>
+                  {/* Right handle */}
+                  <div className="absolute right-0 top-2 w-0.5 h-4 bg-gray-600 dark:bg-gray-400"></div>
+                </div>
+                
+                {/* Duration label */}
+                <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1">
+                  <span className="text-xs font-medium px-1 py-0.5 rounded bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 shadow-sm text-gray-700 dark:text-gray-300">
+                    {segment.duration}d
+                  </span>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+
+        {/* Timeline Bar */}
         <div className="relative w-full h-12 bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden shadow-sm">
           {timelineData.map((segment, index) => {
             const widthPercentage = (segment.duration / totalDuration) * 100
@@ -135,8 +173,6 @@ export function StageTimelineChart({ journey }: StageTimelineChartProps) {
           <div 
             key={index}
             className="flex items-center gap-2 text-sm"
-            onMouseEnter={() => setHoveredSegment(index)}
-            onMouseLeave={() => setHoveredSegment(null)}
           >
             <div 
               className="w-4 h-4 rounded-sm flex-shrink-0"
