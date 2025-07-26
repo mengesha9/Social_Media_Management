@@ -26,20 +26,22 @@ export function TableOfContents({ content }: TableOfContentsProps) {
       const headingElements = articleElement.querySelectorAll("h2")
       const extractedHeadings: Heading[] = []
 
-      headingElements.forEach((heading, index) => {
+      headingElements.forEach((heading) => {
         const level = parseInt(heading.tagName.charAt(1))
         const text = heading.textContent?.trim() || ""
+        
+        // Use the existing ID from the heading, or create one if missing
+        let id = heading.id
+        if (!id) {
+          // Create a URL-friendly ID from the heading text
+          id = text
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, "-")
+            .replace(/(^-|-$)/g, "")
+          heading.id = id
+        }
 
-        // Create a URL-friendly ID from the heading text
-        const id = `heading-${text
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/(^-|-$)/g, "")}-${index}`
-
-        // Add ID to the heading element for navigation
-        heading.id = id
-
-        if (text) {
+        if (text && id) {
           extractedHeadings.push({
             id,
             text,
@@ -73,7 +75,7 @@ export function TableOfContents({ content }: TableOfContentsProps) {
         setActiveId(mostVisibleEntry.target.id)
       },
       {
-        rootMargin: "-100px 0px -66% 0px",
+        rootMargin: "-128px 0px -66% 0px",
         threshold: [0, 0.25, 0.5, 0.75, 1],
       },
     )
@@ -105,9 +107,9 @@ export function TableOfContents({ content }: TableOfContentsProps) {
       const isLargeScreen = window.innerWidth >= 768
 
       if (isLargeScreen) {
-        // Calculate position with 20px offset for large screens
+        // Calculate position with offset for navbar for large screens
         const elementPosition = element.getBoundingClientRect().top + window.scrollY
-        const offsetPosition = elementPosition - 100
+        const offsetPosition = elementPosition - 128
 
         window.scrollTo({
           top: offsetPosition,
