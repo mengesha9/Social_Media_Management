@@ -19,12 +19,6 @@ export const links = [
     id: "features",
   },
   {
-    icon: NewspaperIcon,
-    label: "About",
-    href: "/#about",
-    id: "about",
-  },
-  {
     icon: EnvelopeIcon,
     label: "Contact",
     href: "/contact",

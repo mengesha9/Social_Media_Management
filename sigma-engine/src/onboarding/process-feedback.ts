@@ -13,6 +13,7 @@ import logger from "@squib/logger"
 import { FeedbackProgressObject, ANTHROPIC_KEY } from ".."
 import { OnboardingPostGenerationService } from "./OnboardingPostGenerationService"
 import { FullAgent } from "../types/agent"
+import { generateMBTI } from ".."
 
 export type FeedbackRow = {
   id: string
@@ -241,6 +242,14 @@ Return the complete updated character file with all fields.`
       .set({ characterId: newCharacter.id })
       .where(eq(agentsTable.id, agentId))
       .returning()
+
+    // take briggs test
+    if (updatedAgent.userId) {
+      logger.info(`Taking briggs test for user ${updatedAgent.userId} and character ${newCharacter.id}`)
+      generateMBTI({ userId: updatedAgent.userId, characterId: newCharacter.id, userName: updatedAgent.name })
+    } else {
+      logger.error(`Failed to take briggs test: missing userId`)
+    }
 
     progressObject[1].data[2].progress = 1
     progressObject[2].data[0].progress = 0.12

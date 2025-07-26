@@ -17,39 +17,39 @@ const content: {
 }[] = [
   {
     icon: Bot,
-    title: "Any Funnel and CTA",
+    title: "Multiple Digital Twins",
     description:
-      "We build each agent with a purpose - drive more demos booked, more sign ups, more sales, etc. Your digital twin will drive traffic down the funnel.",
+      "Create different versions of yourself for different audiences. A/B test personalities, tones, and strategies across multiple accounts to find what converts best.",
   },
   {
     icon: CheckCircleIcon,
-    title: "Approve Before Posted",
+    title: "Complete Control",
     description:
-      "Use our proprietary evaluation framework to select your preferred posting styles. Review and approve posts before they go live on our platform.",
+      "Choose between full automation or approve every post. Set posting frequency, engagement levels, and personality traits with precision sliders.",
   },
   {
     icon: MagnifyingGlassIcon,
-    title: "Authentic Content",
+    title: "Talk to Your Twin",
     description:
-      "Our AI agent orchestration system works seamlessly with specialized research agents, leveraging industry-leading technology to ensure every piece of content is as authentic and genuine as possible.",
+      "Chat directly with your AI twin to test responses, refine personality, and ensure it truly sounds like you. No credit card required to start.",
   },
   {
     icon: UserSearchIcon,
-    title: "Know Your Audience",
+    title: "Smart Targeting",
     description:
-      "Our proprietary social engine guides your digital twin to engage with the right content at the right time, skipping the noise.",
+      "AI analyzes your audience and engages with the right people at the right time. Build genuine connections that convert to customers.",
   },
   {
     icon: WindowIcon,
-    title: "Autonomous Engagement",
+    title: "24/7 Brand Growth",
     description:
-      "Agents roam social platforms autonomously 24/7, acting on your behalf for authentic brand growth.",
+      "Your twins work around the clock across time zones. Wake up to new followers, leads, and opportunities generated while you sleep.",
   },
   {
     icon: ClipboardIcon,
-    title: "Mirror Competitors",
+    title: "Cross-Platform Deploy",
     description:
-      "Provide the names of your top competitors, and we'll scrape their social media posting styles. Use these insights to emulate their success and enhance your own strategy.",
+      "Launch on LinkedIn and X/Twitter simultaneously. Manage all your digital twins from one dashboard with unified analytics.",
   },
 ]
 
@@ -71,11 +71,11 @@ const SectionFeatures = () => {
     >
       <div className="w-full px-0 text-center sm:px-6">
         <p className="mb-2 pb-2 text-left font-medium text-[#9153C5] sm:text-center">
-          Effortless Growth
+          Platform Features
         </p>
         <Header
-          title="Features That Drive Growth"
-          subtitle="A deeper dive into Persona by Squib"
+          title="Everything You Need to Scale"
+          subtitle="Deploy swarms of digital twins that work together to amplify your reach and impact"
           size="xl"
           className="text-left sm:text-center"
           headingLevel="h2"

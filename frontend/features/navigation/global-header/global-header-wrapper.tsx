@@ -1,6 +1,7 @@
 "use client"
 
 import { useScrollVisibility } from "@/hooks/use-scroll-visibility"
+import { usePathname } from "next/navigation"
 
 interface GlobalHeaderWrapperProps {
   children: React.ReactNode
@@ -8,6 +9,14 @@ interface GlobalHeaderWrapperProps {
 
 export default function GlobalHeaderWrapper({ children }: GlobalHeaderWrapperProps) {
   const isVisible = useScrollVisibility({ threshold: 30, debounceMs: 0 })
+  const pathname = usePathname()
+  
+  // Hide on auth pages to prevent overlap with login/signup buttons
+  const isAuthPage = pathname?.startsWith('/accounts/')
+  
+  if (isAuthPage) {
+    return null
+  }
 
   return (
     <header 

@@ -66,7 +66,7 @@ router.post("/generate-mbti", async (req, res) => {
 
     // Verify user owns this agent
     const agent = await db.query.agentsTable.findFirst({
-      where: eq(agentsTable.id, characterId),
+      where: eq(agentsTable.characterId, characterId),
     })
 
     if (!agent || agent.userId !== userId) {

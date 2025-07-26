@@ -3,8 +3,7 @@ import OverviewAgentList from "@/features/overview/overview-agent-list"
 import OverviewDataView from "@/features/overview/overview-data-view"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { UserInfo } from "@/types/user"
-import React, { Suspense } from "react"
-import OverviewPageSkeleton from "@/features/overview/overview-skeleton"
+import React from "react"
 import PageHeader from "@/components/interface/page-header"
 import { db } from "@squib/db"
 import { slackConnectInvitationsTable } from "@squib/db"
@@ -70,9 +69,5 @@ async function OverviewContent() {
 }
 
 export default function page() {
-  return (
-    <Suspense fallback={<OverviewPageSkeleton />}>
-      <OverviewContent />
-    </Suspense>
-  )
+  return <OverviewContent />
 }

@@ -28,6 +28,8 @@ export async function GET(request: NextRequest) {
     const approvalCountParam = searchParams.get("approvalCount")
     const approvalRateParam = searchParams.get("approvalRate")
     const pendingCountParam = searchParams.get("pendingCount")
+    const limit = searchParams.get("limit")
+    const offset = searchParams.get("offset")
 
     if (!agentId) {
       console.error("[api/actions/GET] Agent ID not provided")
@@ -123,7 +125,8 @@ export async function GET(request: NextRequest) {
       .from(actionsTable)
       .where(and(...whereConditions))
       .orderBy(desc(actionsTable.createdAt))
-      .limit(100)
+      .limit(limit ? parseInt(limit) : 100)
+      .offset(offset ? parseInt(offset) : 0)
 
     return NextResponse.json({
       data: {
