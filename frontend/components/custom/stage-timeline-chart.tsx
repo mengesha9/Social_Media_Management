@@ -13,23 +13,27 @@ export function StageTimelineChart({ journey }: StageTimelineChartProps) {
   // Prepare data for the horizontal timeline
   const timelineData = journey.stageDurations
     .map(stage => {
-      const isCurrentStage = stage.stage === journey.currentStage
       // Ensure minimum 1 day for visual representation
       const duration = Math.max(1, Math.ceil(stage.durationDays))
       
       return {
         stage: stage.stage,
         duration: duration,
-        isCurrent: isCurrentStage,
         startDate: stage.startDate,
         endDate: stage.endDate,
       }
     })
     .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime())
 
+  // The current stage should always be the last (rightmost) segment chronologically
+  const currentStageData = timelineData.map((stage, index) => ({
+    ...stage,
+    isCurrent: index === timelineData.length - 1
+  }))
+
   // If no stages, show current stage with 1 day
-  if (timelineData.length === 0) {
-    timelineData.push({
+  if (currentStageData.length === 0) {
+    currentStageData.push({
       stage: journey.currentStage,
       duration: 1,
       isCurrent: true,
@@ -38,7 +42,7 @@ export function StageTimelineChart({ journey }: StageTimelineChartProps) {
     })
   }
 
-  const totalDuration = timelineData.reduce((sum, stage) => sum + stage.duration, 0)
+  const totalDuration = currentStageData.reduce((sum, stage) => sum + stage.duration, 0)
 
   // Color scheme for segments
   const colors = [
@@ -72,8 +76,8 @@ export function StageTimelineChart({ journey }: StageTimelineChartProps) {
       <div className="w-full">
         {/* Brackets and Duration Labels */}
         <div className="relative w-full h-8 mb-2">
-          {timelineData.map((segment, index) => {
-            const leftPosition = timelineData.slice(0, index).reduce((sum, s) => sum + (s.duration / totalDuration) * 100, 0)
+          {currentStageData.map((segment, index) => {
+            const leftPosition = currentStageData.slice(0, index).reduce((sum, s) => sum + (s.duration / totalDuration) * 100, 0)
             const widthPercentage = (segment.duration / totalDuration) * 100
             
             return (
@@ -109,7 +113,7 @@ export function StageTimelineChart({ journey }: StageTimelineChartProps) {
 
         {/* Timeline Bar */}
         <div className="relative w-full h-12 bg-gray-100 dark:bg-gray-800 rounded-lg overflow-hidden shadow-sm">
-          {timelineData.map((segment, index) => {
+          {currentStageData.map((segment, index) => {
             const widthPercentage = (segment.duration / totalDuration) * 100
             const isHovered = hoveredSegment === index
             
@@ -122,7 +126,7 @@ export function StageTimelineChart({ journey }: StageTimelineChartProps) {
                   ${segment.isCurrent ? 'animate-pulse' : ''}
                 `}
                 style={{
-                  left: `${timelineData.slice(0, index).reduce((sum, s) => sum + (s.duration / totalDuration) * 100, 0)}%`,
+                  left: `${currentStageData.slice(0, index).reduce((sum, s) => sum + (s.duration / totalDuration) * 100, 0)}%`,
                   width: `${widthPercentage}%`,
                   backgroundColor: getSegmentColor(index, segment.isCurrent),
                 }}
@@ -146,16 +150,16 @@ export function StageTimelineChart({ journey }: StageTimelineChartProps) {
         {hoveredSegment !== null && (
           <div className="mt-4 p-3 bg-background border border-border rounded-lg shadow-lg">
             <div className="space-y-1">
-              <p className="font-semibold text-lg">{timelineData[hoveredSegment].stage}</p>
+              <p className="font-semibold text-lg">{currentStageData[hoveredSegment].stage}</p>
               <p className="text-sm text-muted-foreground">
-                <span className="font-medium">Duration:</span> {formatDuration(timelineData[hoveredSegment].duration)}
+                <span className="font-medium">Duration:</span> {formatDuration(currentStageData[hoveredSegment].duration)}
               </p>
               <p className="text-sm text-muted-foreground">
-                <span className="font-medium">Started:</span> {new Date(timelineData[hoveredSegment].startDate).toLocaleDateString()}
+                <span className="font-medium">Started:</span> {new Date(currentStageData[hoveredSegment].startDate).toLocaleDateString()}
               </p>
-              {timelineData[hoveredSegment].endDate ? (
+              {currentStageData[hoveredSegment].endDate ? (
                 <p className="text-sm text-muted-foreground">
-                  <span className="font-medium">Ended:</span> {new Date(timelineData[hoveredSegment].endDate).toLocaleDateString()}
+                  <span className="font-medium">Ended:</span> {new Date(currentStageData[hoveredSegment].endDate).toLocaleDateString()}
                 </p>
               ) : (
                 <p className="text-sm text-blue-600 font-medium">
@@ -169,7 +173,7 @@ export function StageTimelineChart({ journey }: StageTimelineChartProps) {
 
       {/* Stage Labels Below Timeline */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-        {timelineData.map((segment, index) => (
+        {currentStageData.map((segment, index) => (
           <div 
             key={index}
             className="flex items-center gap-2 text-sm"
@@ -192,13 +196,13 @@ export function StageTimelineChart({ journey }: StageTimelineChartProps) {
       {/* Summary Stats */}
       <div className="flex justify-between items-center text-sm text-muted-foreground border-t pt-4">
         <span>
-          <span className="font-medium text-foreground">{timelineData.length}</span> stages
+          <span className="font-medium text-foreground">{currentStageData.length}</span> stages
         </span>
         <span>
           Total Journey: <span className="font-medium text-foreground">{totalDuration} days</span>
         </span>
         <span>
-          Avg per stage: <span className="font-medium text-foreground">{Math.round(totalDuration / timelineData.length)} days</span>
+          Avg per stage: <span className="font-medium text-foreground">{Math.round(totalDuration / currentStageData.length)} days</span>
         </span>
       </div>
     </div>
