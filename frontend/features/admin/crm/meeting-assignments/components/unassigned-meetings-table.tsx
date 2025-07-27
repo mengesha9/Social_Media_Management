@@ -106,7 +106,8 @@ export function UnassignedMeetingsTable() {
     }
   };
 
-  const filterEmails = (emails: string[]) => {
+  const filterEmails = (emails: string[] | undefined) => {
+    if (!emails) return [];
     return emails.filter(
       email => !email.includes("@heysquib.com") && !email.includes("@squiblabs.ai")
     );
