@@ -410,13 +410,23 @@ async function seedMeetingAssignments() {
       logger.info(`Manually assigned meeting to ${existingUsers[1].email}`)
     }
 
-    // Pending assignment for unmatched emails
-    await db.insert(meetingAssignmentsTable).values({
-      meetingId: createdMeetings[2].id,
-      status: "pending",
-      candidateEmails: ["prospect1@newclient.com", "prospect2@newclient.com"],
-    })
-    logger.info("Created pending assignment for unmatched emails")
+    // Create multiple pending assignments for development and testing
+    const pendingMeetingIds = [2, 5, 7, 8, 10, 12, 14, 16, 18, 20, 22, 24]; // More meetings for pending state
+    
+    for (let i = 0; i < pendingMeetingIds.length; i++) {
+      const meetingIndex = pendingMeetingIds[i];
+      if (createdMeetings[meetingIndex]) {
+        await db.insert(meetingAssignmentsTable).values({
+          meetingId: createdMeetings[meetingIndex].id,
+          status: "pending",
+          candidateEmails: [
+            `prospect${i + 1}@client${i + 1}.com`, 
+            `contact${i + 1}@company${i + 1}.com`
+          ],
+        });
+        logger.info(`Created pending assignment for meeting: ${createdMeetings[meetingIndex].meetingTitle}`);
+      }
+    }
 
     // Dismissed assignment
     await db.insert(meetingAssignmentsTable).values({
