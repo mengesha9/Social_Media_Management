@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState } from "react"
+import React from "react"
 import { ContactLifecycleJourney } from "@/fetches/crm/getContactLifecycleHistory"
 
 interface StageTimelineChartProps {
@@ -8,8 +8,6 @@ interface StageTimelineChartProps {
 }
 
 export function StageTimelineChart({ journey }: StageTimelineChartProps) {
-  const [hoveredSegment, setHoveredSegment] = useState<number | null>(null)
-
   // Prepare data for the horizontal timeline
   const timelineData = journey.stageDurations
     .map((stage) => {
@@ -121,14 +119,12 @@ export function StageTimelineChart({ journey }: StageTimelineChartProps) {
             return (
               <div
                 key={index}
-                className={`absolute h-full cursor-pointer transition-all duration-200 z-0 ${segment.isCurrent ? "border-6 border-yellow-500" : ""} `}
+                className={`absolute z-0 h-full transition-all duration-200 ${segment.isCurrent ? "border-6 border-yellow-500" : ""} `}
                 style={{
                   left: `${currentStageData.slice(0, index).reduce((sum, s) => sum + (s.duration / totalDuration) * 100, 0)}%`,
                   width: `${widthPercentage}%`,
                   backgroundColor: getSegmentColor(index, segment.isCurrent),
                 }}
-                onMouseEnter={() => setHoveredSegment(index)}
-                onMouseLeave={() => setHoveredSegment(null)}
               >
                 {/* Stage label overlay for larger segments */}
                 {widthPercentage > 15 && (
@@ -142,31 +138,6 @@ export function StageTimelineChart({ journey }: StageTimelineChartProps) {
             )
           })}
         </div>
-
-        {/* Hover Tooltip */}
-        {hoveredSegment !== null && (
-          <div className="bg-background border-border mt-4 rounded-lg border p-3 shadow-lg">
-            <div className="space-y-1">
-              <p className="text-lg font-semibold">{currentStageData[hoveredSegment].stage}</p>
-              <p className="text-muted-foreground text-sm">
-                <span className="font-medium">Duration:</span>{" "}
-                {formatDuration(currentStageData[hoveredSegment].duration)}
-              </p>
-              <p className="text-muted-foreground text-sm">
-                <span className="font-medium">Started:</span>{" "}
-                {new Date(currentStageData[hoveredSegment].startDate).toLocaleDateString()}
-              </p>
-              {currentStageData[hoveredSegment].endDate ? (
-                <p className="text-muted-foreground text-sm">
-                  <span className="font-medium">Ended:</span>{" "}
-                  {new Date(currentStageData[hoveredSegment].endDate).toLocaleDateString()}
-                </p>
-              ) : (
-                <p className="text-sm font-medium text-blue-600">🔵 Current Stage (Active)</p>
-              )}
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Stage Labels Below Timeline - Positioned under each segment */}

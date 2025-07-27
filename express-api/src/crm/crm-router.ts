@@ -11,6 +11,9 @@ import {
 } from "./fireflies/fireflies-service";
 import { FirefliesAnalyticsService } from "./fireflies/fireflies-analytics-service";
 import { CRMSyncService } from "./sync/crm-sync-service";
+import { MeetingAssignmentService } from "./meeting-assignment/meeting-assignment-service";
+import { MeetingStorageService } from "./meeting-assignment/meeting-storage-service";
+import assignmentRouter from "./meeting-assignment/assignment-router";
 import { db, sql, notifiedTasksTable, desc } from "@squib/db";
 import logger from "@squib/logger";
 
@@ -37,6 +40,8 @@ const taskService = new HubSpotTaskService();
 const taskNotificationService = new TaskNotificationService();
 const taskCheckService = new TaskCheckService();
 const crmSyncService = new CRMSyncService();
+const meetingAssignmentService = new MeetingAssignmentService();
+const meetingStorageService = new MeetingStorageService();
 
 // Initialize Fireflies service with error handling
 let firefliesService: FirefliesGraphQLService | null = null;
@@ -165,6 +170,16 @@ router.post("/process-meeting", async (req, res) => {
       firefliesData = data;
     }
 
+    // Store the meeting in database
+    let dbMeetingId: string | null = null;
+    try {
+      dbMeetingId = await meetingStorageService.storeMeeting(firefliesData);
+      logger.info(`✅ Stored meeting ${meetingId} in database with ID ${dbMeetingId}`);
+    } catch (error) {
+      logger.error("❌ Failed to store meeting in database:", error);
+      // Continue processing even if storage fails
+    }
+
     // Let Claude analyze the meeting to determine if it's internal or external
     const claudeAnalysis = await claudeService.analyzeMeeting(firefliesData);
 
@@ -204,10 +219,23 @@ router.post("/process-meeting", async (req, res) => {
       }
     }
 
+    // Process HubSpot integration
     const hubspotResult = await hubspotService.processFirefliesData(
       firefliesData,
       claudeAnalysis
     );
+
+    // Process meeting assignments if we have stored the meeting
+    let assignmentResult = null;
+    if (dbMeetingId) {
+      try {
+        assignmentResult = await meetingAssignmentService.processNewMeeting(dbMeetingId);
+        logger.info(`✅ Processed meeting assignments for ${dbMeetingId}`);
+      } catch (error) {
+        logger.error("❌ Failed to process meeting assignments:", error);
+        // Continue even if assignment processing fails
+      }
+    }
 
     if (hubspotResult.success) {
       return res.status(200).json({
@@ -225,6 +253,11 @@ router.post("/process-meeting", async (req, res) => {
             taskCreated: hubspotResult.taskCreated,
             taskId: hubspotResult.taskId,
           },
+          assignmentResult: assignmentResult ? {
+            success: assignmentResult.success,
+            autoAssigned: assignmentResult.autoAssigned,
+            pendingAssignments: assignmentResult.pendingAssignments,
+          } : null,
         },
       });
     } else {
@@ -245,6 +278,11 @@ router.post("/process-meeting", async (req, res) => {
             taskId: hubspotResult.taskId,
             errors: hubspotResult.errors,
           },
+          assignmentResult: assignmentResult ? {
+            success: assignmentResult.success,
+            autoAssigned: assignmentResult.autoAssigned,
+            pendingAssignments: assignmentResult.pendingAssignments,
+          } : null,
         },
       });
     }
@@ -546,5 +584,8 @@ router.post("/fireflies/sync", async (req, res) => {
     });
   }
 });
+
+// Mount meeting assignment routes
+router.use("/meeting-assignments", assignmentRouter);
 
 export default router;

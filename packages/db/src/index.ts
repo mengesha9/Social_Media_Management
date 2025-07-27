@@ -119,6 +119,11 @@ export const {
   calWebhookLogsTable,
   bookingStatusEnum,
 
+  // Meeting Assignment tables
+  meetingAssignmentsTable,
+  assignmentStatusEnum,
+  assignmentTypeEnum,
+
   userPreferences,
 
   // Errors

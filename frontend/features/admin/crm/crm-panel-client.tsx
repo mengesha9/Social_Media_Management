@@ -44,6 +44,11 @@ const LazyUpcomingBookings = React.lazy(() =>
     default: m.default 
   }))
 )
+const LazyMeetingAssignmentsPanel = React.lazy(() => 
+  import("./meeting-assignments/meeting-assignments-panel").then(m => ({ 
+    default: m.MeetingAssignmentsPanel 
+  }))
+)
 
 interface CRMPanelClientProps {
   initialContacts: CRMContact[] | null
@@ -53,7 +58,7 @@ interface CRMPanelClientProps {
   error: string | null
 }
 
-type ViewMode = "crm" | "analytics" | "personal" | "individual"
+type ViewMode = "crm" | "analytics" | "personal" | "individual" | "assignments"
 
 // Component skeleton for lazy loaded components
 function ComponentSkeleton({ height = "h-64" }: { height?: string }) {
@@ -236,7 +241,7 @@ export default function CRMPanelClient({
             value={viewMode}
             onValueChange={(value) => handleViewModeChange(value as ViewMode)}
           >
-            <TabsList className="grid w-full grid-cols-4">
+            <TabsList className="grid w-full grid-cols-5">
               <TabsTrigger value="crm" className="flex items-center gap-2">
                 <Users className="h-4 w-4" />
                 CRM Data
@@ -255,6 +260,10 @@ export default function CRMPanelClient({
               <TabsTrigger value="individual" className="flex items-center gap-2">
                 <User className="h-4 w-4" />
                 Individual Profile
+              </TabsTrigger>
+              <TabsTrigger value="assignments" className="flex items-center gap-2">
+                <Calendar className="h-4 w-4" />
+                Assignments
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -741,6 +750,13 @@ export default function CRMPanelClient({
       {/* Individual Person View */}
       {viewMode === "individual" && (
         <IndividualPersonPage />
+      )}
+
+      {/* Meeting Assignments View */}
+      {viewMode === "assignments" && (
+        <React.Suspense fallback={<ComponentSkeleton height="h-96" />}>
+          <LazyMeetingAssignmentsPanel />
+        </React.Suspense>
       )}
 
       {/* Contact Detail Modal */}
