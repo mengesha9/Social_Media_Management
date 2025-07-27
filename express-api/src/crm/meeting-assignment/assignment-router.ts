@@ -257,4 +257,28 @@ router.get("/users/:userId/meetings", async (req, res) => {
   }
 });
 
+/**
+ * Get contact's assigned meetings
+ * GET /api/contacts/:contactId/meetings
+ */
+router.get("/contacts/:contactId/meetings", async (req, res) => {
+  try {
+    console.log("Getting contact meetings via assignment-router.ts in /crm/meeting-assignments/contacts/:contactId/meetings");
+    const { contactId } = req.params;
+    const assignments = await assignmentService.getContactAssignments(contactId);
+    
+    res.status(200).json({
+      success: true,
+      data: assignments,
+      count: assignments.length,
+    });
+  } catch (error) {
+    logger.error("Failed to get contact meetings:", error);
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
+
 export default router;

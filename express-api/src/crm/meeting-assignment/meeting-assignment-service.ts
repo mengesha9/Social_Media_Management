@@ -396,6 +396,24 @@ export class MeetingAssignmentService {
   }
 
   /**
+   * Get assignments for a specific contact
+   */
+  async getContactAssignments(contactId: string): Promise<MeetingAssignment[]> {
+    const assignments = await db.query.meetingAssignmentsTable.findMany({
+      where: and(
+        eq(meetingAssignmentsTable.contactId, contactId),
+        eq(meetingAssignmentsTable.status, "assigned"),
+      ),
+      with: {
+        meeting: true,
+      },
+      orderBy: (assignments, { desc }) => [desc(assignments.assignedAt)],
+    })
+
+    return assignments
+  }
+
+  /**
    * Get all assignments with optional status filter
    */
   async getAllAssignments(statusFilter?: string): Promise<MeetingAssignment[]> {

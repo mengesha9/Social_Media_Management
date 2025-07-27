@@ -29,6 +29,7 @@ import { getCRMContactsClient } from "@/fetches/crm/getCRMContactsClient"
 import { getUserAgentsByEmailClient } from "@/fetches/admin/getUserAgentsByEmailClient"
 import LinkedinIcon from "@/components/interface/brand-icons/linkedin-icon"
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
+import { ContactMeetings } from "./components/contact-meetings"
 
 type UserAgentData = {
   id: string
@@ -468,6 +469,22 @@ export function IndividualPersonPage() {
                   <p className="text-muted-foreground">Failed to load account information</p>
                 </div>
               )}
+            </div>
+          </div>
+
+          {/* Contact Meetings */}
+          <div className="bg-background border-border overflow-hidden rounded-lg border">
+            <div className="border-border border-b p-4">
+              <div className="flex items-center gap-2">
+                <Calendar className="h-5 w-5" />
+                <h3 className="font-semibold">Assigned Meetings</h3>
+              </div>
+            </div>
+            <div className="p-6">
+              <ContactMeetings 
+                contactId={selectedContact.id} 
+                contactName={`${selectedContact.firstName || ""} ${selectedContact.lastName || ""}`.trim() || selectedContact.email}
+              />
             </div>
           </div>
 
