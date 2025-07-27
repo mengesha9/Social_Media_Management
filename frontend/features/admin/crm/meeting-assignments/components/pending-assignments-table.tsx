@@ -80,7 +80,7 @@ export function PendingAssignmentsTable() {
     }
   };
 
-  const handleAssign = async (assignmentId: string, userId: string) => {
+  const handleAssign = async (assignmentId: string, targetId: string, targetType: 'user' | 'contact') => {
     if (!currentUserId) {
       toast({
         title: "Error",
@@ -97,7 +97,8 @@ export function PendingAssignmentsTable() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           assignmentId,
-          userId,
+          targetId,
+          targetType,
           assignedBy: currentUserId,
         }),
       });
@@ -262,14 +263,14 @@ export function PendingAssignmentsTable() {
       <Dialog open={showUserSelector} onOpenChange={setShowUserSelector}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Assign Meeting to User</DialogTitle>
+            <DialogTitle>Assign Meeting</DialogTitle>
             <DialogDescription>
-              Select a user to assign the meeting "{selectedAssignment?.meeting.meetingTitle}"
+              Select a user or contact to assign the meeting "{selectedAssignment?.meeting.meetingTitle}"
             </DialogDescription>
           </DialogHeader>
           {selectedAssignment && (
             <UserSelector
-              onSelect={(userId) => handleAssign(selectedAssignment.id, userId)}
+              onSelect={(targetId, targetType) => handleAssign(selectedAssignment.id, targetId, targetType)}
               candidateEmails={selectedAssignment.candidateEmails}
             />
           )}

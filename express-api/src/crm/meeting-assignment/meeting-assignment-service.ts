@@ -3,6 +3,7 @@ import {
   meetingAssignmentsTable,
   meetingsTable,
   usersTable,
+  crmContactsTable,
   MeetingAssignment,
   NewMeetingAssignment,
   assignmentStatusEnum,
@@ -29,6 +30,20 @@ interface User {
   id: string
   email: string
   fullName: string
+}
+
+interface Contact {
+  id: string
+  email: string
+  firstName: string | null
+  lastName: string | null
+}
+
+interface UserOrContact {
+  id: string
+  email: string
+  fullName: string
+  type: 'user' | 'contact'
 }
 
 interface Meeting {
@@ -104,36 +119,43 @@ export class MeetingAssignmentService {
       return []
     }
 
-    // Find matching users for all participants
-    const matchingUsers = await this.findUsersByEmails(allParticipantEmails)
+    // Find matching users and contacts for all participants
+    const matchingUsersAndContacts = await this.findUsersAndContactsByEmails(allParticipantEmails)
 
-    // Create assignments for matched users
+    // Create assignments for matched users and contacts
     const assignments: AssignmentResult[] = []
     const assignedEmails = new Set<string>()
 
-    for (const user of matchingUsers) {
+    for (const userOrContact of matchingUsersAndContacts) {
       try {
+        const assignmentValues: any = {
+          meetingId,
+          status: "assigned" as AssignmentStatus,
+          assignmentType: "auto",
+          assignedAt: new Date(),
+        }
+
+        if (userOrContact.type === 'user') {
+          assignmentValues.userId = userOrContact.id
+        } else {
+          assignmentValues.contactId = userOrContact.id
+        }
+
         const assignment = await db
           .insert(meetingAssignmentsTable)
-          .values({
-            meetingId,
-            userId: user.id,
-            status: "assigned" as AssignmentStatus,
-            assignmentType: "auto",
-            assignedAt: new Date(),
-          })
+          .values(assignmentValues)
           .returning()
 
         assignments.push({
           assignmentId: assignment[0].id,
-          userId: user.id,
-          email: user.email,
+          userId: userOrContact.id,
+          email: userOrContact.email,
         })
 
-        assignedEmails.add(user.email.toLowerCase())
-        logger.info(`Auto-assigned meeting ${meetingId} to user ${user.email}`)
+        assignedEmails.add(userOrContact.email.toLowerCase())
+        logger.info(`Auto-assigned meeting ${meetingId} to ${userOrContact.type} ${userOrContact.email}`)
       } catch (error) {
-        logger.error(`Error assigning meeting to user ${user.email}:`, error)
+        logger.error(`Error assigning meeting to ${userOrContact.type} ${userOrContact.email}:`, error)
       }
     }
 
@@ -176,6 +198,61 @@ export class MeetingAssignmentService {
   }
 
   /**
+   * Find users and contacts by their email addresses
+   */
+  private async findUsersAndContactsByEmails(emails: string[]): Promise<UserOrContact[]> {
+    if (emails.length === 0) return []
+
+    // Normalize emails for comparison
+    const normalizedEmails = emails.map((e) => e.toLowerCase().trim())
+
+    // Get users from users table
+    const users = await db.query.usersTable.findMany({
+      where: inArray(sql`lower(${usersTable.email})`, normalizedEmails),
+    })
+
+    // Get contacts from crm_contacts table
+    const contacts = await db.query.crmContactsTable.findMany({
+      where: inArray(sql`lower(${crmContactsTable.email})`, normalizedEmails),
+    })
+
+    // Convert to unified format
+    const usersFormatted: UserOrContact[] = users.map(user => ({
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      type: 'user' as const
+    }))
+
+    const contactsFormatted: UserOrContact[] = contacts.map(contact => ({
+      id: contact.id,
+      email: contact.email,
+      fullName: `${contact.firstName || ''} ${contact.lastName || ''}`.trim() || contact.email,
+      type: 'contact' as const
+    }))
+
+    // Combine and deduplicate by email (users take precedence over contacts)
+    const combined: UserOrContact[] = []
+    const emailsSeen = new Set<string>()
+
+    for (const user of usersFormatted) {
+      if (!emailsSeen.has(user.email.toLowerCase())) {
+        combined.push(user)
+        emailsSeen.add(user.email.toLowerCase())
+      }
+    }
+
+    for (const contact of contactsFormatted) {
+      if (!emailsSeen.has(contact.email.toLowerCase())) {
+        combined.push(contact)
+        emailsSeen.add(contact.email.toLowerCase())
+      }
+    }
+
+    return combined
+  }
+
+  /**
    * Create a pending assignment for manual review
    */
   async createPendingAssignment(
@@ -199,25 +276,35 @@ export class MeetingAssignmentService {
   }
 
   /**
-   * Manually assign a meeting to a user
+   * Manually assign a meeting to a user or contact
    */
-  async assignMeetingToUser(
+  async assignMeetingToUserOrContact(
     assignmentId: string,
-    userId: string,
+    targetId: string,
+    targetType: 'user' | 'contact',
     assignedBy: string,
   ): Promise<MeetingAssignment> {
+    const updateValues: any = {
+      status: "assigned" as AssignmentStatus,
+      assignmentType: "manual",
+      assignedAt: new Date(),
+      assignedBy,
+      reviewedAt: new Date(),
+      reviewedBy: assignedBy,
+      updatedAt: new Date(),
+    }
+
+    if (targetType === 'user') {
+      updateValues.userId = targetId
+      updateValues.contactId = null
+    } else {
+      updateValues.contactId = targetId
+      updateValues.userId = null
+    }
+
     const assignment = await db
       .update(meetingAssignmentsTable)
-      .set({
-        userId,
-        status: "assigned" as AssignmentStatus,
-        assignmentType: "manual",
-        assignedAt: new Date(),
-        assignedBy,
-        reviewedAt: new Date(),
-        reviewedBy: assignedBy,
-        updatedAt: new Date(),
-      })
+      .set(updateValues)
       .where(eq(meetingAssignmentsTable.id, assignmentId))
       .returning()
 
@@ -225,9 +312,20 @@ export class MeetingAssignmentService {
       throw new Error(`Assignment ${assignmentId} not found`)
     }
 
-    logger.info(`Manually assigned assignment ${assignmentId} to user ${userId} by ${assignedBy}`)
+    logger.info(`Manually assigned assignment ${assignmentId} to ${targetType} ${targetId} by ${assignedBy}`)
 
     return assignment[0]
+  }
+
+  /**
+   * Manually assign a meeting to a user (legacy method for backward compatibility)
+   */
+  async assignMeetingToUser(
+    assignmentId: string,
+    userId: string,
+    assignedBy: string,
+  ): Promise<MeetingAssignment> {
+    return this.assignMeetingToUserOrContact(assignmentId, userId, 'user', assignedBy)
   }
 
   /**

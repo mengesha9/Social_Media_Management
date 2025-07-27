@@ -9,6 +9,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { meetingsTable } from "../admin-dashboard/fireflies-schema";
 import { usersTable } from "../user/user-schema";
+import { crmContactsTable } from "./crm-schema";
 
 // Enums for assignment status and types
 export const assignmentStatusEnum = pgEnum("assignment_status", [
@@ -34,6 +35,10 @@ export const meetingAssignmentsTable = pgTable("meeting_assignments", {
   // User assignment (null for pending assignments)
   userId: uuid("user_id")
     .references(() => usersTable.id, { onDelete: "cascade" }),
+  
+  // Contact assignment (null for pending assignments or user assignments)
+  contactId: uuid("contact_id")
+    .references(() => crmContactsTable.id, { onDelete: "cascade" }),
   
   // Assignment status
   status: assignmentStatusEnum("status").notNull().default("pending"),
@@ -61,10 +66,12 @@ export const meetingAssignmentsTable = pgTable("meeting_assignments", {
 }, (table) => ({
   // Unique constraint to prevent duplicate assignments
   meetingUserUnique: unique("meeting_user_unique").on(table.meetingId, table.userId),
+  meetingContactUnique: unique("meeting_contact_unique").on(table.meetingId, table.contactId),
   
   // Indexes for performance
   meetingIdIdx: index("meeting_assignments_meeting_id_idx").on(table.meetingId),
   userIdIdx: index("meeting_assignments_user_id_idx").on(table.userId),
+  contactIdIdx: index("meeting_assignments_contact_id_idx").on(table.contactId),
   statusIdx: index("meeting_assignments_status_idx").on(table.status),
   createdAtIdx: index("meeting_assignments_created_at_idx").on(table.createdAt),
 }));

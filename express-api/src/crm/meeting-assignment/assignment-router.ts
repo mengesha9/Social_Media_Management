@@ -52,25 +52,44 @@ router.get("/unassigned", async (req, res) => {
 });
 
 /**
- * Manually assign a meeting to a user
+ * Manually assign a meeting to a user or contact
  * POST /api/admin/meeting-assignments/assign
- * Body: { assignmentId: string, userId: string, notes?: string }
+ * Body: { assignmentId: string, targetId: string, targetType: 'user' | 'contact', assignedBy: string, notes?: string }
  */
 router.post("/assign", async (req, res) => {
   try {
     console.log("Assigning meeting via assignment-router.ts in /crm/meeting-assignments/assign");
-    const { assignmentId, userId, assignedBy, notes } = req.body;
+    const { assignmentId, targetId, targetType, assignedBy, userId, notes } = req.body;
     
-    if (!assignmentId || !userId || !assignedBy) {
+    // Handle both new format (targetId, targetType) and legacy format (userId)
+    let finalTargetId: string;
+    let finalTargetType: 'user' | 'contact';
+    
+    if (targetId && targetType) {
+      finalTargetId = targetId;
+      finalTargetType = targetType;
+    } else if (userId) {
+      // Legacy format - assume it's a user
+      finalTargetId = userId;
+      finalTargetType = 'user';
+    } else {
       return res.status(400).json({
         success: false,
-        error: "Missing required fields: assignmentId, userId, assignedBy",
+        error: "Missing required fields: either (targetId, targetType) or userId, plus assignedBy",
       });
     }
     
-    const assignment = await assignmentService.assignMeetingToUser(
+    if (!assignmentId || !assignedBy) {
+      return res.status(400).json({
+        success: false,
+        error: "Missing required fields: assignmentId, assignedBy",
+      });
+    }
+    
+    const assignment = await assignmentService.assignMeetingToUserOrContact(
       assignmentId,
-      userId,
+      finalTargetId,
+      finalTargetType,
       assignedBy
     );
     

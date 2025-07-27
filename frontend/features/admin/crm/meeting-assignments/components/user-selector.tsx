@@ -10,10 +10,11 @@ interface User {
   id: string;
   fullName: string;
   email: string;
+  type: 'user' | 'contact';
 }
 
 interface UserSelectorProps {
-  onSelect: (userId: string) => void;
+  onSelect: (targetId: string, targetType: 'user' | 'contact') => void;
   candidateEmails?: string[];
 }
 
@@ -29,18 +30,18 @@ export function UserSelector({ onSelect, candidateEmails = [] }: UserSelectorPro
 
   const fetchUsers = async () => {
     try {
-      const response = await fetch("/api/admin/users");
+      const response = await fetch("/api/admin/users-and-contacts");
       const data = await response.json();
       if (data.success && data.data) {
         setUsers(data.data);
       }
     } catch (error) {
-      console.error("Failed to fetch users:", error);
+      console.error("Failed to fetch users and contacts:", error);
       // Mock data for development
       setUsers([
-        { id: "1", fullName: "John Doe", email: "john.doe@testcompany.com" },
-        { id: "2", fullName: "Jane Smith", email: "jane.smith@acmecorp.com" },
-        { id: "3", fullName: "Bob Johnson", email: "bob@techstartup.io" },
+        { id: "1", fullName: "John Doe", email: "john.doe@testcompany.com", type: "user" },
+        { id: "2", fullName: "Jane Smith", email: "jane.smith@acmecorp.com", type: "contact" },
+        { id: "3", fullName: "Bob Johnson", email: "bob@techstartup.io", type: "user" },
       ]);
     } finally {
       setLoading(false);
@@ -72,7 +73,7 @@ export function UserSelector({ onSelect, candidateEmails = [] }: UserSelectorPro
       <div className="relative">
         <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
         <Input
-          placeholder="Search users by name or email..."
+          placeholder="Search users and contacts by name or email..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="pl-9"
@@ -82,7 +83,7 @@ export function UserSelector({ onSelect, candidateEmails = [] }: UserSelectorPro
       <div className="max-h-60 overflow-y-auto space-y-2">
         {filteredUsers.length === 0 ? (
           <p className="text-center text-muted-foreground py-4">
-            No users found
+            No users or contacts found
           </p>
         ) : (
           filteredUsers.map((user) => (
@@ -97,7 +98,17 @@ export function UserSelector({ onSelect, candidateEmails = [] }: UserSelectorPro
               )}
               onClick={() => setSelectedUserId(user.id)}
             >
-              <div className="font-medium">{user.fullName}</div>
+              <div className="flex items-center justify-between">
+                <div className="font-medium">{user.fullName}</div>
+                <span className={cn(
+                  "text-xs px-2 py-1 rounded-full",
+                  user.type === 'user' 
+                    ? "bg-blue-100 text-blue-700" 
+                    : "bg-purple-100 text-purple-700"
+                )}>
+                  {user.type === 'user' ? 'User' : 'Contact'}
+                </span>
+              </div>
               <div className="text-sm text-muted-foreground">{user.email}</div>
               {isCandidateEmail(user.email) && (
                 <div className="text-xs text-green-600 mt-1">
@@ -111,10 +122,17 @@ export function UserSelector({ onSelect, candidateEmails = [] }: UserSelectorPro
 
       <Button
         className="w-full"
-        onClick={() => selectedUserId && onSelect(selectedUserId)}
+        onClick={() => {
+          if (selectedUserId) {
+            const selectedUser = filteredUsers.find(u => u.id === selectedUserId);
+            if (selectedUser) {
+              onSelect(selectedUserId, selectedUser.type);
+            }
+          }
+        }}
         disabled={!selectedUserId}
       >
-        Assign to Selected User
+        Assign to Selected {filteredUsers.find(u => u.id === selectedUserId)?.type === 'contact' ? 'Contact' : 'User'}
       </Button>
     </div>
   );
