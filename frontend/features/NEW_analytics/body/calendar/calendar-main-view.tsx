@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useRef, useEffect } from "react"
+import { useState, useRef, useEffect, useCallback } from "react"
 import { format, addDays, startOfDay, addHours, isSameDay, addWeeks, subWeeks, startOfWeek, addMonths, subMonths, getDaysInMonth, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth } from "date-fns"
 import { ChevronLeftIcon, ChevronRightIcon, XIcon, CalendarIcon, PlusIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -74,7 +74,7 @@ function transformActionToCalendarEvent(action: InferSelectModel<typeof actionsT
 }
 
 export default function CalendarMainView() {
-  const { actions, setActions, agentData } = useAgentAnalytics()
+  const { calendarData, fetchScheduledActions, updateActionStatus, agentData } = useAgentAnalytics()
   const router = useRouter()
   const [viewMode, setViewMode] = useState<ViewMode>("week")
   const [currentDate, setCurrentDate] = useState(startOfDay(new Date()))
@@ -82,9 +82,15 @@ export default function CalendarMainView() {
   const [isEventDialogOpen, setIsEventDialogOpen] = useState(false)
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
+  const refetchTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  
+  // Initialize calendar data on mount
+  useEffect(() => {
+    fetchScheduledActions()
+  }, [fetchScheduledActions])
   
   // Transform scheduled actions into calendar events
-  const events = actions
+  const events = calendarData.scheduledActions
     .map(transformActionToCalendarEvent)
     .filter((event): event is CalendarEvent => event !== null)
   
@@ -97,25 +103,74 @@ export default function CalendarMainView() {
     return () => clearInterval(interval)
   }, [])
   
-  // Scroll to current time on mount (for week view)
+  // Scroll to current time on mount and when data loads (for week view)
   useEffect(() => {
-    if (viewMode === "week" && scrollContainerRef.current) {
-      const now = new Date()
-      const currentHour = now.getHours()
-      const currentMinutes = now.getMinutes()
-      const hourHeight = 60
-      
-      const currentTimePosition = (currentHour + currentMinutes / 60) * hourHeight
-      const containerHeight = scrollContainerRef.current.clientHeight
-      const scrollPosition = Math.max(0, currentTimePosition - containerHeight / 2)
-      
-      scrollContainerRef.current.scrollTop = scrollPosition
+    const scrollToCurrentTime = () => {
+      if (viewMode === "week" && scrollContainerRef.current && !calendarData.isCalendarLoading) {
+        // Small delay to ensure the DOM is fully rendered
+        setTimeout(() => {
+          if (scrollContainerRef.current) {
+            const now = new Date()
+            const currentHour = now.getHours()
+            const currentMinutes = now.getMinutes()
+            const hourHeight = 60
+            
+            const currentTimePosition = (currentHour + currentMinutes / 60) * hourHeight
+            const containerHeight = scrollContainerRef.current.clientHeight
+            const scrollPosition = Math.max(0, currentTimePosition - containerHeight / 2)
+            
+            scrollContainerRef.current.scrollTop = scrollPosition
+          }
+        }, 100)
+      }
     }
-  }, [viewMode])
+
+    scrollToCurrentTime()
+  }, [viewMode, calendarData.isCalendarLoading])
   
   const handleEventUpdate = () => {
     router.refresh()
   }
+  
+  // Listen for newly scheduled actions from recent actions component
+  useEffect(() => {
+    const handleActionScheduled = (event: CustomEvent) => {
+      const { actionId, newStatus, postAt } = event.detail
+      
+      if (newStatus === "scheduled" && postAt) {
+        // Optimistically add the new scheduled action instead of refetching all data
+        // Use debounced silent refetch to avoid showing loading state and prevent rapid calls
+        if (refetchTimeoutRef.current) {
+          clearTimeout(refetchTimeoutRef.current)
+        }
+        refetchTimeoutRef.current = setTimeout(() => {
+          fetchScheduledActions()
+        }, 500) // 500ms debounce
+      }
+    }
+    
+    const handleActionCancelled = (event: CustomEvent) => {
+      const { actionId, newStatus } = event.detail
+      
+      if (newStatus === "pending") {
+        // Update through the provider
+        updateActionStatus(actionId, "pending")
+      }
+    }
+    
+    window.addEventListener('calendar-action-scheduled', handleActionScheduled as EventListener)
+    window.addEventListener('calendar-action-cancelled', handleActionCancelled as EventListener)
+    
+    return () => {
+      window.removeEventListener('calendar-action-scheduled', handleActionScheduled as EventListener)
+      window.removeEventListener('calendar-action-cancelled', handleActionCancelled as EventListener)
+      
+      // Cleanup timeout
+      if (refetchTimeoutRef.current) {
+        clearTimeout(refetchTimeoutRef.current)
+      }
+    }
+  }, [fetchScheduledActions, updateActionStatus])
   
   const handleCancelEvent = async (event: CalendarEvent) => {
     try {
@@ -123,20 +178,31 @@ export default function CalendarMainView() {
         method: "POST",
       })
       if (!res.ok) {
-        throw new Error("Failed to cancel scheduled action")
+        const errorText = await res.text()
+        
+        // Handle specific error cases
+        if (res.status === 404) {
+          throw new Error("This scheduled action no longer exists")
+        } else if (res.status === 400) {
+          throw new Error(errorText || "This action cannot be cancelled")
+        } else if (res.status === 410) {
+          throw new Error("This action was scheduled in the past and may have already posted")
+        } else {
+          throw new Error("Failed to cancel scheduled action")
+        }
       }
       
-      // Update the UI - remove the action from the list
-      setActions((prev) => prev.filter(a => a.id !== event.id))
+      // Update through the provider
+      updateActionStatus(event.id, "pending")
       
       toast({
         title: "Action cancelled",
-        description: "The scheduled action has been cancelled",
+        description: "The scheduled action has been cancelled and returned to pending",
       })
     } catch (error) {
       toast({
         title: "Failed to cancel action",
-        description: "Please try again",
+        description: error instanceof Error ? error.message : "Please try again",
         variant: "destructive",
       })
     }
@@ -167,6 +233,19 @@ export default function CalendarMainView() {
   const handleEmptySlotClick = (date: Date) => {
     setSelectedDate(date)
     setIsEventDialogOpen(true)
+  }
+  
+  if (calendarData.isCalendarLoading) {
+    return (
+      <div className="bg-card rounded-lg border h-full flex flex-col">
+        <div className="px-4 py-3 border-b">
+          <h3 className="font-semibold text-base">Calendar</h3>
+        </div>
+        <div className="flex-1 flex items-center justify-center">
+          <div className="text-muted-foreground">Loading scheduled actions...</div>
+        </div>
+      </div>
+    )
   }
   
   return (
@@ -282,8 +361,8 @@ function calculateEventLayout(events: CalendarEvent[]): EventLayout[] {
   
   // For simplicity, arrange events side by side
   const columns = Math.min(events.length, 3) // Max 3 columns to keep them readable
-  return events.slice(0, columns).map((_, idx) => ({
-    column: idx,
+  return events.map((_, idx) => ({
+    column: idx < columns ? idx : idx % columns, // Wrap around for events beyond 3
     columns: columns
   }))
 }

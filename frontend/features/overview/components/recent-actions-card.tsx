@@ -1,5 +1,6 @@
 "use client"
 
+import { useState } from "react"
 import { ActionInfo } from "@/types/agent"
 import { MoreVerticalIcon, ZapOffIcon, InfoIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -21,6 +22,10 @@ interface RecentActionsCardProps {
 
 export function RecentActionsCard({ actions, agentId, agentStatus, isDraft }: RecentActionsCardProps) {
   const router = useRouter()
+  const [showAll, setShowAll] = useState(false)
+  
+  // Show first 5 by default, all if showAll is true
+  const displayActions = showAll ? actions : actions.slice(0, 5)
   const getActionTypeLabel = (type: string) => {
     switch (type) {
       case "post":
@@ -101,7 +106,7 @@ export function RecentActionsCard({ actions, agentId, agentStatus, isDraft }: Re
           </div>
         ) : (
           <div className="overflow-y-auto max-h-full pt-1 pb-1">
-            {actions.map((action, index) => (
+            {displayActions.map((action, index) => (
               <div key={action.id}>
                 <div
                   className="flex items-center justify-between gap-2 py-2 group"
@@ -137,11 +142,23 @@ export function RecentActionsCard({ actions, agentId, agentStatus, isDraft }: Re
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
-                {index < actions.length - 1 && (
+                {index < displayActions.length - 1 && (
                   <div className="mx-1 sm:mx-2 border-b border-border/30" />
                 )}
               </div>
             ))}
+            {actions.length > 5 && (
+              <div className="pt-2 pb-1">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => setShowAll(!showAll)}
+                  className="w-full h-7 text-xs"
+                >
+                  {showAll ? "Show less" : `Show ${actions.length - 5} more`}
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </div>
