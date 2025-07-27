@@ -13,6 +13,7 @@ import {
   charactersTable,
   usersTable,
   userMetadataTable,
+  linkedinProfilesTable,
 } from "@squib/db"
 import { DirectClient } from "./platforms/direct/client"
 import getAgentById from "./utils/getAgentById"
@@ -797,6 +798,14 @@ app.post("/linkedin/webhook/profile/:jobId", async (req, res) => {
 
     // Call the finishLinkedinProfileJob method with the webhook data
     await creationClient.finishLinkedinProfileJob(body)
+
+    // save profile to db
+    await db.insert(linkedinProfilesTable).values({
+      profileId: body.id,
+      profileName: body.name,
+      profileUrl: body.url,
+      data: body,
+    })
 
     logger.info(`LinkedIn profile data processed for onboarding ${jobId}`)
 

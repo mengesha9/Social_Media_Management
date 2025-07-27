@@ -38,6 +38,7 @@ const SCHEMA_ROUTES = [
   "./src/schema/retention/retention-schema.ts",
   "./src/schema/reports/daily-reports-schema.ts",
   "./src/schema/reports/daily-reports-relations.ts",
+  "./src/schema/tracking/linkedin-schema.ts",
 ]
 
 export default defineConfig({
