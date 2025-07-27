@@ -1,5 +1,4 @@
-import { db, memoriesTable, agentsTable } from "@squib/db"
-import { and, eq, gte, desc, sql } from "drizzle-orm"
+import { db, memoriesTable, agentsTable, and, eq, gte, desc, sql } from "@squib/db"
 import callLLM from "@squib/llm"
 import { z } from "zod"
 
