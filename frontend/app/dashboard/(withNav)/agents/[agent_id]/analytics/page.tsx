@@ -3,13 +3,14 @@ import AnalyticsProvider from "@/features/NEW_analytics/analytics-provider"
 import AnalyticsTabSelector from "@/features/NEW_analytics/body/analytics-tab-selector"
 import AnalyticsHeader from "@/features/NEW_analytics/header/analytics-header"
 import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
+import getAnalyticsChartData from "@/fetches/agent/getAnalyticsChartData"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import Link from "next/link"
 import React from "react"
 
 export default async function page({ params }: { params: Promise<{ agent_id: string }> }) {
   const agentId = (await params).agent_id
-  const [user, agentData] = await Promise.all([
+  const [user, agentData, chartData] = await Promise.all([
     getUserInfo({ withPreferences: true, withCredentials: true, withCharacters: true }),
     getAgentInfo(agentId, {
       withSettings: true,
@@ -18,6 +19,7 @@ export default async function page({ params }: { params: Promise<{ agent_id: str
       withCharacter: true,
       withImages: true,
     }),
+    getAnalyticsChartData(agentId),
   ])
   if (user.error || !user.data) {
     return <div>Error: {user.error}</div>
@@ -36,6 +38,7 @@ export default async function page({ params }: { params: Promise<{ agent_id: str
       userInfo={user.data}
       agentInfo={agentData.data}
       initialCharacters={characters}
+      chartData={chartData.data}
     >
       <div className="flex flex-col gap-6 pt-4">
         <Link

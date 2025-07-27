@@ -17,14 +17,16 @@ import {
   LinkedinAgentSettings,
   LinkedInCredentials,
   LinkedInPostContent,
+  agentMetricsTable,
+  desc,
+  sql,
 } from "@squib/db"
 import { draftLinkedInPost, sendLinkedInTextPost, sendLinkedInPostWithImages } from "./utils"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { ContextManager } from "../../memory/context"
-import { BaseMemoryContext } from "../../memory/context-types"
 import callLLM from "@squib/llm"
 import z from "zod"
-import { ANTHROPIC_KEY, agentManager } from "../../index"
+import { ANTHROPIC_KEY } from "../../index"
 import { CONFIG } from "sigma-engine/src/config"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
 import { getSupabase } from "../../utils/getSupabase"
@@ -151,6 +153,7 @@ export class LinkedInPostClient {
             },
           })
           .returning({ id: actionsTable.id })
+        await this.updateMetrics()
 
         // Update memory to mark as executed
         if (memoryId) {
@@ -218,6 +221,39 @@ export class LinkedInPostClient {
     } finally {
       this.isPosting = false
     }
+  }
+
+  private async updateMetrics(): Promise<void> {
+    logger.debug("Updating metrics for LinkedIn post")
+    const now = new Date()
+    const currentHour = now.getHours()
+    const targetHour = Math.floor(currentHour / 6) * 6 // 0, 6, 12, or 18
+    const targetTime = new Date(now)
+    targetTime.setHours(targetHour, 0, 0, 0)
+
+    let currentCount = 0
+    // get current metrics, and add 1 to postsSentCount
+    const currentMetrics = await db.query.agentMetricsTable.findFirst({
+      where: eq(agentMetricsTable.credentialsId, this.agentData.credentialsId!),
+      orderBy: [desc(agentMetricsTable.time)],
+    })
+    if (currentMetrics) {
+      currentCount = currentMetrics.postsSentCount
+    }
+
+    await db
+      .insert(agentMetricsTable)
+      .values({
+        credentialsId: this.agentData.credentialsId!,
+        time: targetTime,
+        postsSentCount: currentCount + 1,
+      })
+      .onConflictDoUpdate({
+        target: [agentMetricsTable.time, agentMetricsTable.credentialsId],
+        set: {
+          postsSentCount: sql`excluded.posts_sent_count + 1`,
+        },
+      })
   }
 
   async manualCreatePost(context: string, imageIds: string[]): Promise<void> {
@@ -299,6 +335,8 @@ export class LinkedInPostClient {
             },
           })
           .returning({ id: actionsTable.id })
+
+        await this.updateMetrics()
 
         // Update memory to mark as executed
         if (memoryId) {

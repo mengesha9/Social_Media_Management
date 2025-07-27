@@ -13,6 +13,7 @@ import {
   MoreVerticalIcon,
   BookOpenIcon,
   CalendarIcon,
+  ChartBarIcon,
 } from "lucide-react"
 import AgentSettings from "./settings/agent-settings"
 import AgentTimeline from "./timeline/agent-timeline"
@@ -35,6 +36,7 @@ import StartStopButton from "@/features/agent/start-stop-button"
 import MobileStatusBadge from "@/features/agent/agent-card/mobile-status-badge"
 import StatusBadge from "@/features/agent/agent-card/status-badge"
 import { Separator } from "@/components/ui/separator"
+import AgentAnalytics from "./analytics/agent-analytics"
 
 export default function AnalyticsTabSelector() {
   const { activeTab, setActiveTab, errorData, agentData } = useAgentAnalytics()
@@ -67,17 +69,25 @@ export default function AnalyticsTabSelector() {
         const timeSpent = Date.now() - startTime
         if (agentData?.id) {
           trackAnalyticsViewed(
-            activeTab === 'actions' ? 'timeline' : 
-            activeTab === 'settings' ? 'metrics' : 
-            activeTab === 'errors' ? 'errors' : 
-            activeTab === 'training' ? 'training' :
-            activeTab === 'knowledge' ? 'knowledge' : 'timeline',
+            activeTab === "actions"
+              ? "timeline"
+              : activeTab === "settings"
+                ? "metrics"
+                : activeTab === "errors"
+                  ? "errors"
+                  : activeTab === "training"
+                    ? "training"
+                    : activeTab === "knowledge"
+                      ? "knowledge"
+                      : "timeline",
             agentData.id,
-            Math.floor(timeSpent / 1000)
+            Math.floor(timeSpent / 1000),
           )
         }
-        
-        setActiveTab(value as "actions" | "settings" | "errors" | "training" | "knowledge" | "calendar")
+
+        setActiveTab(
+          value as "actions" | "settings" | "errors" | "training" | "knowledge" | "calendar",
+        )
         setStartTime(Date.now())
       }}
     >
@@ -117,6 +127,12 @@ export default function AnalyticsTabSelector() {
             Evolution
           </span>
         </Tabs.Trigger>
+        <Tabs.Trigger value="analytics" asChild>
+          <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
+            <ChartBarIcon className="size-5" />
+            Analytics
+          </span>
+        </Tabs.Trigger>
         <Tabs.Trigger value="settings" asChild>
           <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
             <SettingsIcon className="size-5" />
@@ -146,6 +162,9 @@ export default function AnalyticsTabSelector() {
       <Tabs.Content value="training">
         <AgentTraining />
       </Tabs.Content>
+      <Tabs.Content value="analytics">
+        <AgentAnalytics />
+      </Tabs.Content>
       <Tabs.Content value="settings" className="p-4">
         <AgentSettings />
       </Tabs.Content>
@@ -166,6 +185,7 @@ const tabMap = {
   training: "Evolution",
   knowledge: "Knowledge",
   calendar: "Calendar",
+  analytics: "Analytics",
 }
 
 const MobileTabSelector = () => {
@@ -234,14 +254,14 @@ const MobileTabSelector = () => {
           <div
             className={`transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100"}`}
           >
-            <StartStopButton 
-              agent={agentData} 
-            />
+            <StartStopButton agent={agentData} />
           </div>
 
           <DrawerTrigger asChild>
             <Button variant="outline" size="icon" className="transition-all duration-200">
-              <MoreVerticalIcon className={`size-4 transition-transform duration-200 ${isDrawerOpen ? 'rotate-90' : ''}`} />
+              <MoreVerticalIcon
+                className={`size-4 transition-transform duration-200 ${isDrawerOpen ? "rotate-90" : ""}`}
+              />
             </Button>
           </DrawerTrigger>
         </div>
@@ -259,9 +279,7 @@ const MobileTabSelector = () => {
               <StatusBadge status={status} />
             </div>
 
-            <StartStopButton 
-              agent={agentData} 
-            />
+            <StartStopButton agent={agentData} />
           </span>
           <DrawerDescription className="sr-only">
             Select a tab to navigate to different sections of the agent management panel
@@ -322,6 +340,24 @@ const MobileTabSelector = () => {
             <BookOpenIcon className="size-5" />
             <span className="font-medium">Knowledge</span>
           </button>
+          <button
+            onClick={() => {
+              setActiveTab("analytics")
+              setIsDrawerOpen(false)
+            }}
+            className={`animate-pop-up-in flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
+              activeTab === "analytics"
+                ? "bg-muted text-foreground"
+                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            }`}
+            style={{
+              animationDelay: "0.18s",
+            }}
+          >
+            <ChartBarIcon className="size-5" />
+            <span className="font-medium">Analytics</span>
+          </button>
+
           <button
             onClick={() => {
               setActiveTab("training")

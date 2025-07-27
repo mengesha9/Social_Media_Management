@@ -1,0 +1,2 @@
+ALTER TABLE "agent_metrics" ADD COLUMN "credentials_id" uuid NOT NULL;--> statement-breakpoint
+ALTER TABLE "agent_metrics" ADD CONSTRAINT "agent_metrics_credentials_id_credentials_id_fk" FOREIGN KEY ("credentials_id") REFERENCES "agents"."credentials"("id") ON DELETE cascade ON UPDATE no action;

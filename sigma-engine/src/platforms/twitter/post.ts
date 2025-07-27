@@ -16,6 +16,9 @@ import {
   TwitterCredentials,
   TwitterPostContent,
   TwitterSuccessData,
+  agentMetricsTable,
+  desc,
+  sql,
 } from "@squib/db"
 import fs from "fs"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
@@ -158,6 +161,8 @@ export class TwitterPostClient {
           })
           .returning({ id: actionsTable.id })
 
+        await this.updateMetrics()
+
         // Update memory to mark as executed
         if (memoryId) {
           await this.updatePostMemoryAsExecuted(memoryId, autoActionResult[0].id, true, posted)
@@ -221,6 +226,39 @@ export class TwitterPostClient {
     } finally {
       this.isPosting = false
     }
+  }
+
+  private async updateMetrics(): Promise<void> {
+    logger.debug("Updating metrics for Twitter post")
+    const now = new Date()
+    const currentHour = now.getHours()
+    const targetHour = Math.floor(currentHour / 6) * 6 // 0, 6, 12, or 18
+    const targetTime = new Date(now)
+    targetTime.setHours(targetHour, 0, 0, 0)
+
+    let currentPostsSentCount = 0
+    // get current metrics, and add 1 to postsSentCount
+    const currentMetrics = await db.query.agentMetricsTable.findFirst({
+      where: eq(agentMetricsTable.credentialsId, this.agentData.credentialsId!),
+      orderBy: [desc(agentMetricsTable.time)],
+    })
+    if (currentMetrics) {
+      currentPostsSentCount = currentMetrics.postsSentCount
+    }
+
+    await db
+      .insert(agentMetricsTable)
+      .values({
+        credentialsId: this.agentData.credentialsId!,
+        time: targetTime,
+        postsSentCount: currentPostsSentCount + 1,
+      })
+      .onConflictDoUpdate({
+        target: [agentMetricsTable.time, agentMetricsTable.credentialsId],
+        set: {
+          postsSentCount: sql`excluded.posts_sent_count + 1`,
+        },
+      })
   }
 
   /**
@@ -769,6 +807,8 @@ Respond with your post, thought process, and metadata about rules applied and pa
       await this.updatePostMemoryAsExecuted(memoryId, actionId, true, postData)
     }
 
+    await this.updateMetrics()
+
     return postData
   }
 
@@ -1123,6 +1163,8 @@ Respond with your post, thought process, and metadata about rules applied and pa
             },
           })
           .returning({ id: actionsTable.id })
+
+        await this.updateMetrics()
         if (memoryId) {
           await this.updatePostMemoryAsExecuted(memoryId, actionResult[0].id, true, posted)
         }

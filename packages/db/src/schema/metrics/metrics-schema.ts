@@ -1,24 +1,20 @@
-import { integer, uuid, timestamp, pgTable, text, jsonb } from "drizzle-orm/pg-core"
-import { agentsTable } from "../sigma/sigma-schema"
+import { integer, uuid, timestamp, pgTable, text, unique } from "drizzle-orm/pg-core"
+import { agentsTable, credentialsTable } from "../sigma/sigma-schema"
 
-// gonna change alot about agent runtime sessions later tho
 export const agentMetricsTable = pgTable("agent_metrics", {
   time: timestamp("time").notNull(),
-  agentId: uuid("agent_id")
-    .references(() => agentsTable.id, { onDelete: "cascade" })
+  credentialsId: uuid("credentials_id")
+    .references(() => credentialsTable.id, { onDelete: "cascade" })
     .notNull(),
-  client: text("client").notNull(),
+  followerCount: integer("follower_count").notNull().default(0),
   likesSentCount: integer("likes_sent_count").notNull().default(0),
   postsSentCount: integer("posts_sent_count").notNull().default(0),
   repliesSentCount: integer("replies_sent_count").notNull().default(0),
   repostsSentCount: integer("reposts_sent_count").notNull().default(0),
-  // quotesSentCount: integer("quotes_sent_count").notNull().default(0),
-  followerCount: integer("follower_count").notNull().default(0),
-  followingCount: integer("following_count").notNull().default(0),
-  likesReceivedCount: integer("likes_received_count").notNull().default(0),
-  repliesReceivedCount: integer("replies_received_count").notNull().default(0),
-  repostsReceivedCount: integer("reposts_received_count").notNull().default(0),
-})
+  quotesSentCount: integer("quotes_sent_count").notNull().default(0),
+}, (table) => ({
+  uniqueTimeCredentials: unique().on(table.time, table.credentialsId),
+}))
 
 export const agentTopTweetsTable = pgTable("agent_top_tweets", {
   id: uuid("id").primaryKey().defaultRandom().notNull(),

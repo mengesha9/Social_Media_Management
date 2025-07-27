@@ -1,6 +1,3 @@
-import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
-import { getAgentMetrics } from "@/fetches/agent/getAgentMetrics"
-import { getAgentTopTweets } from "@/fetches/agent/getAgentTopTweets"
 import {
   actionsTable,
   agentLogsTable,

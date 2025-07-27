@@ -8,16 +8,16 @@ import {
   TwitterCredentials,
   TwitterSuccessData,
   actionsTable,
+  agentMetricsTable,
   db,
+  desc,
+  eq,
+  sql,
 } from "@squib/db"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
 import { Memory } from "../../memory/types"
 import { BaseMemoryContext } from "../../memory/context-types"
-import {
-  createTwitterInteractionMetadata,
-  updateMetadataOnExecution,
-} from "../../memory/metadata-utils"
 import callLLM from "@squib/llm"
 import { z } from "zod"
 import {
@@ -994,6 +994,8 @@ Your quote should provide additional value - analysis, context, or a different a
                 })
                 .returning({ id: actionsTable.id })
 
+              await this.updateMetrics(action.type)
+
               // Update memory to mark as executed
               if (action.memoryId) {
                 await this.updateActionMemoryAsExecuted(
@@ -1087,6 +1089,53 @@ Your quote should provide additional value - analysis, context, or a different a
     } as TwitterAction
   }
 
+  private async updateMetrics(actionType: ActionType): Promise<void> {
+    logger.debug(`Updating metrics for Twitter interaction: ${actionType}`)
+    const typeMap = {
+      like: "likesSentCount",
+      reply: "repliesSentCount",
+      repost: "repostsSentCount",
+      quote: "quotesSentCount",
+    }
+
+    const sqlTypeMap = {
+      like: "likes_sent_count",
+      reply: "replies_sent_count",
+      repost: "reposts_sent_count",
+      quote: "quotes_sent_count",
+    }
+
+    const now = new Date()
+    const currentHour = now.getHours()
+    const targetHour = Math.floor(currentHour / 6) * 6 // 0, 6, 12, or 18
+    const targetTime = new Date(now)
+    targetTime.setHours(targetHour, 0, 0, 0)
+
+    let currentCount = 0
+    // get current metrics, and add 1 to postsSentCount
+    const currentMetrics = await db.query.agentMetricsTable.findFirst({
+      where: eq(agentMetricsTable.credentialsId, this.agentData.credentialsId!),
+      orderBy: [desc(agentMetricsTable.time)],
+    })
+    if (currentMetrics) {
+      currentCount = currentMetrics[typeMap[actionType] as keyof typeof currentMetrics] as number
+    }
+
+    await db
+      .insert(agentMetricsTable)
+      .values({
+        credentialsId: this.agentData.credentialsId!,
+        time: targetTime,
+        [typeMap[actionType]]: currentCount + 1,
+      })
+      .onConflictDoUpdate({
+        target: [agentMetricsTable.time, agentMetricsTable.credentialsId],
+        set: {
+          [typeMap[actionType]]: sql`excluded.${sqlTypeMap[actionType]} + 1`,
+        },
+      })
+  }
+
   async sendAction(action: TwitterActionData): Promise<TwitterSuccessData> {
     const client = this.runtime.getPlatformClient() as TwitterClient
 
@@ -1102,6 +1151,7 @@ Your quote should provide additional value - analysis, context, or a different a
           throw new Error("Liked tweet ID is missing")
         }
         await sendLikeToTwitter(action.likedTweet.id, client)
+        await this.updateMetrics("like")
         return {
           tweetId: action.likedTweet.id,
           postedAt: new Date(),
@@ -1111,6 +1161,7 @@ Your quote should provide additional value - analysis, context, or a different a
           throw new Error("Reply content missing")
         }
         const replyResponse = await this.executeReply(action.replyingTo.id, action.content, client)
+        await this.updateMetrics("reply")
         return {
           tweetId:
             replyResponse.data?.create_tweet?.tweet_results?.result?.rest_id ||
@@ -1122,6 +1173,7 @@ Your quote should provide additional value - analysis, context, or a different a
           throw new Error("Liked tweet ID is missing")
         }
         await sendRepostToTwitter(action.repostedTweet.id, client)
+        await this.updateMetrics("repost")
         return {
           tweetId: action.repostedTweet.id,
           postedAt: new Date(),
@@ -1131,6 +1183,7 @@ Your quote should provide additional value - analysis, context, or a different a
           throw new Error("Quote content missing")
         }
         const quoteResponse = await this.executeQuote(action.quotedTweet.id, action.content, client)
+        await this.updateMetrics("quote")
         return {
           tweetId:
             quoteResponse.data?.create_tweet?.tweet_results?.result?.rest_id ||
@@ -1154,6 +1207,7 @@ Your quote should provide additional value - analysis, context, or a different a
     } else {
       logger.info(`Replied to tweet ${tweetId}`)
     }
+
     return response
   }
 

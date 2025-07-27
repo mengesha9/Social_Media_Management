@@ -1,0 +1,1 @@
+ALTER TABLE "agent_metrics" ADD CONSTRAINT "agent_metrics_time_credentials_id_unique" UNIQUE("time","credentials_id");

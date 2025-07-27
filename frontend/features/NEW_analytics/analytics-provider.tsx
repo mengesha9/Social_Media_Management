@@ -1,6 +1,12 @@
 "use client"
 import { UserInfo } from "@/types/user"
-import { actionsTable, charactersTable, imageUploadsTable, InferSelectModel } from "@squib/db"
+import {
+  actionsTable,
+  agentMetricsTable,
+  charactersTable,
+  imageUploadsTable,
+  InferSelectModel,
+} from "@squib/db"
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
 import {
   parseSupabaseErrorPayload,
@@ -18,7 +24,14 @@ export type ImageUpload = InferSelectModel<typeof imageUploadsTable> & {
 
 export type Character = InferSelectModel<typeof charactersTable>
 
-export type AgentTab = "actions" | "settings" | "errors" | "training" | "knowledge" | "calendar"
+export type AgentTab =
+  | "actions"
+  | "settings"
+  | "errors"
+  | "training"
+  | "knowledge"
+  | "calendar"
+  | "analytics"
 
 export type AgentActionFilters = {
   actionType: ("post" | "reply" | "like" | "repost" | "quote")[]
@@ -87,9 +100,14 @@ const agentAnalyticsContext = createContext({
   limit: 5,
   setLimit: (limit: number) => {},
   prefetchedActions: {} as Record<number, ActionInfo[]>,
-  setPrefetchedActions: (actions: Record<number, ActionInfo[]> | ((prev: Record<number, ActionInfo[]>) => Record<number, ActionInfo[]>)) => {},
+  setPrefetchedActions: (
+    actions:
+      | Record<number, ActionInfo[]>
+      | ((prev: Record<number, ActionInfo[]>) => Record<number, ActionInfo[]>),
+  ) => {},
   visiblePages: [] as number[],
   setVisiblePages: (pages: number[] | ((prev: number[]) => number[])) => {},
+  chartData: [] as AnalyticsChartData,
 })
 
 export type ActionOverviewData = {
@@ -112,16 +130,20 @@ export type AgentErrorData = {
   infoCount: number | undefined
 }
 
+export type AnalyticsChartData = InferSelectModel<typeof agentMetricsTable>[]
+
 export default function AnalyticsProvider({
   children,
   userInfo,
   agentInfo,
   initialCharacters,
+  chartData,
 }: {
   children: React.ReactNode
   userInfo: AnalyticsUserInfo
   agentInfo: AnalyticsAgentInfo
   initialCharacters: Character[]
+  chartData: AnalyticsChartData
 }) {
   const [actions, setActions] = useState<ActionInfo[]>([])
   const [agentData, setAgentData] = useState<AnalyticsAgentInfo>(agentInfo)
@@ -333,10 +355,10 @@ export default function AnalyticsProvider({
   }, [agentInfo.id, supabase, handleRealtimeInsert, handleRealtimeUpdate, filters])
 
   useEffect(() => {
-    setPage(0);
-    setPrefetchedActions({});
-    filterChangeRef.current = true;
-  }, [filters]);
+    setPage(0)
+    setPrefetchedActions({})
+    filterChangeRef.current = true
+  }, [filters])
 
   // for when filters change
   useEffect(() => {
@@ -347,8 +369,8 @@ export default function AnalyticsProvider({
         }
         actionFetchAbortRef.current = new AbortController()
         if (prefetchedActions[page] && !filterChangeRef.current) {
-          setActions(prefetchedActions[page]);
-          return;
+          setActions(prefetchedActions[page])
+          return
         }
         // setup url params to include filters
         const url = new URL("/api/actions", window.location.origin)
@@ -447,25 +469,25 @@ export default function AnalyticsProvider({
       }
     }
     fetchActions()
-    filterChangeRef.current = false;
+    filterChangeRef.current = false
   }, [filters, user.preferences.analyticsCardView, page])
 
   useEffect(() => {
     const prefetchPages = async () => {
       if (!visiblePages || visiblePages.length === 0) {
-        setPrefetchedActions({});
-        return;
+        setPrefetchedActions({})
+        return
       }
       if (filterChangeRef.current) {
-        return;
+        return
       }
-      const newPrefetched: Record<number, ActionInfo[]> = {};
+      const newPrefetched: Record<number, ActionInfo[]> = {}
       await Promise.all(
         visiblePages.map(async (p) => {
-          const url = new URL("/api/actions", window.location.origin);
-          url.searchParams.set("agentId", agentInfo.id);
-          url.searchParams.set("limit", limit.toString());
-          url.searchParams.set("offset", (p * limit).toString());
+          const url = new URL("/api/actions", window.location.origin)
+          url.searchParams.set("agentId", agentInfo.id)
+          url.searchParams.set("limit", limit.toString())
+          url.searchParams.set("offset", (p * limit).toString())
           if (filters.actionType.length > 0) {
             url.searchParams.set("actionType", filters.actionType.join(","))
           }
@@ -505,11 +527,11 @@ export default function AnalyticsProvider({
           ) {
             url.searchParams.set("pendingCount", "true")
           }
-          const res = await fetch(url, { method: "GET" });
+          const res = await fetch(url, { method: "GET" })
           if (res.ok) {
-            const { data, error } = await res.json();
+            const { data, error } = await res.json()
             if (error || !data) {
-              throw new Error("Failed to fetch actions");
+              throw new Error("Failed to fetch actions")
             }
             const fixedData = data.actions.map((data: InferSelectModel<typeof actionsTable>) => ({
               ...data,
@@ -518,17 +540,19 @@ export default function AnalyticsProvider({
                   ? new Date(data.postAt)
                   : data.postAt
                 : null,
-              createdAt: typeof data.createdAt === "string" ? new Date(data.createdAt) : data.createdAt,
-              updatedAt: typeof data.updatedAt === "string" ? new Date(data.updatedAt) : data.updatedAt,
-            }));
-            newPrefetched[p] = fixedData;
+              createdAt:
+                typeof data.createdAt === "string" ? new Date(data.createdAt) : data.createdAt,
+              updatedAt:
+                typeof data.updatedAt === "string" ? new Date(data.updatedAt) : data.updatedAt,
+            }))
+            newPrefetched[p] = fixedData
           }
-        })
-      );
-      setPrefetchedActions(newPrefetched);
-    };
-    prefetchPages();
-  }, [visiblePages, filters, filterChangeRef.current]);
+        }),
+      )
+      setPrefetchedActions(newPrefetched)
+    }
+    prefetchPages()
+  }, [visiblePages, filters, filterChangeRef.current])
 
   useEffect(() => {
     const fetchErrors = async () => {
@@ -625,6 +649,7 @@ export default function AnalyticsProvider({
         setPrefetchedActions,
         visiblePages,
         setVisiblePages,
+        chartData,
       }}
     >
       {children}
