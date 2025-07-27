@@ -50,7 +50,12 @@ export class TwitterClient extends PlatformClient {
     this.authClient = new TwitterAuthClient(this.credentials, runtime, this.proxyConfig)
     this.postClient = new TwitterPostClient(agentData, runtime)
     this.fetchClient = new TwitterFetchClient(agentData, runtime, this.proxyConfig)
-    this.interactionClient = new TwitterInteractionClient(agentData, runtime, this.proxyConfig)
+    this.interactionClient = new TwitterInteractionClient(
+      agentData,
+      runtime,
+      this.fetchClient,
+      this.proxyConfig,
+    )
   }
 
   async authenticate(): Promise<boolean> {

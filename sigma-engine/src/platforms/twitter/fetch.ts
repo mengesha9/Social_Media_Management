@@ -56,7 +56,9 @@ export class TwitterFetchClient {
       // Load previously seen tweets from memory to avoid reprocessing
       await this.loadSeenTweetIds()
 
-      logger.info(`TwitterFetchClient initialized for agent ${this.agentData.id}`)
+      logger.info(
+        `TwitterFetchClient initialized for agent ${this.agentData.id} (${this.credentials.username})`,
+      )
     } catch (error) {
       logger.error("Failed to initialize TwitterFetchClient:", error)
       throw error
@@ -340,7 +342,7 @@ export class TwitterFetchClient {
 
     // Store tweets in memory and track seen IDs
     for (const tweet of response.tweets) {
-      if (tweet.id) {
+      if (tweet.id && !this.seenTweetIds.has(tweet.id)) {
         this.seenTweetIds.add(tweet.id)
         await this.storeTweetInMemory(tweet, timelineType)
       }
@@ -360,15 +362,15 @@ export class TwitterFetchClient {
       // Create a simple memory just to track that we've seen this tweet
       // Include important metadata in the content for the interaction client
       const enrichedContent = `@${tweet.username}: ${tweet.text || ""}\n[${tweet.likes || 0} likes, ${tweet.retweets || 0} retweets, ${tweet.replies || 0} replies]`
-      
-      await this.memoryAdapter.createMemory({
+
+      const memoryId = await this.memoryAdapter.createMemory({
         agentId: this.agentData.id,
         action: "fetch",
         content: enrichedContent,
         platform: "twitter",
         platformId: tweet.id,
         targetUserId: tweet.userId,
-        status: "executed",
+        status: "pending",
         context: {
           userContent: tweet.text || "",
           topic: timelineType,
@@ -377,7 +379,9 @@ export class TwitterFetchClient {
         tags: ["timeline", timelineType, "fetched", `@${tweet.username}`],
       })
 
-      logger.debug(`Stored tweet ${tweet.id} from ${timelineType} timeline in memory`)
+      logger.debug(
+        `Stored tweet ${tweet.id} from ${timelineType} timeline in memory with ID: ${memoryId}`,
+      )
     } catch (error) {
       logger.error(`Failed to store tweet ${tweet.id} in memory:`, error)
     }
@@ -396,7 +400,15 @@ export class TwitterFetchClient {
         logger.debug(`Loaded ${this.seenTweetIds.size} seen tweet IDs from cache`)
       } else {
         // If no cache, load recent tweet IDs from memories
-        const recentFetchMemories = await this.memoryAdapter.searchMemories({
+        const pendingMemories = await this.memoryAdapter.searchMemories({
+          agentId: this.agentData.id,
+          action: "fetch",
+          platform: "twitter",
+          status: "pending",
+          createdAfter: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // Last 7 days
+          limit: 10000,
+        })
+        const executedMemories = await this.memoryAdapter.searchMemories({
           agentId: this.agentData.id,
           action: "fetch",
           platform: "twitter",
@@ -405,7 +417,13 @@ export class TwitterFetchClient {
           limit: 10000,
         })
 
-        for (const memory of recentFetchMemories.memories) {
+        for (const memory of pendingMemories.memories) {
+          if (memory.platformId) {
+            this.seenTweetIds.add(memory.platformId)
+          }
+        }
+
+        for (const memory of executedMemories.memories) {
           if (memory.platformId) {
             this.seenTweetIds.add(memory.platformId)
           }

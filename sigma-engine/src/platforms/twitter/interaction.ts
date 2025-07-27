@@ -31,6 +31,7 @@ import { TwitterClient } from "./client"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { ANTHROPIC_KEY } from "../../index"
 import { CONFIG } from "sigma-engine/src/config"
+import { TwitterFetchClient } from "./fetch"
 
 type ActionType = "like" | "reply" | "repost" | "quote"
 
@@ -54,6 +55,14 @@ interface ActionRateLimits {
   quote: { count: number; limit: number; resetAt: Date }
 }
 
+interface QuotaBucket {
+  daily: number // Daily quota
+  weekly: number // Weekly quota
+  rollover: number // Rolled over from previous day
+  boostHours: number[] // Hours with boosted limits (0-23)
+  lastReset: Date
+}
+
 // Zod schemas for LLM responses
 const actionScoringSchema = z.object({
   actions: z.array(
@@ -66,6 +75,27 @@ const actionScoringSchema = z.object({
   ),
   overallAssessment: z.string(),
   shouldEngage: z.boolean(),
+})
+
+// Combined schema for scoring and content generation
+const combinedActionSchema = z.object({
+  bestAction: z.object({
+    type: z.enum(["like", "reply", "repost", "quote", "none"]),
+    score: z.number().min(0).max(10),
+    reasoning: z.string(),
+    content: z.string().optional(), // Content for reply/quote if chosen
+  }),
+  alternativeActions: z
+    .array(
+      z.object({
+        type: z.enum(["like", "reply", "repost", "quote"]),
+        score: z.number().min(0).max(10),
+        reasoning: z.string(),
+      }),
+    )
+    .optional(),
+  shouldEngage: z.boolean(),
+  engagementAnalysis: z.string(),
 })
 
 const replyGenerationSchema = z.object({
@@ -89,7 +119,7 @@ export class TwitterInteractionClient {
   private isRunning: boolean = false
   private processingInterval: NodeJS.Timeout | null = null
   private executionInterval: NodeJS.Timeout | null = null
-  private proxyConfig: AgentProxyConfig
+  private fetchClient: TwitterFetchClient
 
   // Priority queue for actions
   private actionQueue: ScoredAction[] = []
@@ -102,6 +132,14 @@ export class TwitterInteractionClient {
     quote: { count: 0, limit: 0, resetAt: new Date() },
   }
 
+  // Quota bucket system for more flexible limits
+  private quotaBuckets: Record<ActionType, QuotaBucket> = {
+    like: { daily: 0, weekly: 0, rollover: 0, boostHours: [20, 21, 22], lastReset: new Date() },
+    reply: { daily: 0, weekly: 0, rollover: 0, boostHours: [20, 21, 22], lastReset: new Date() },
+    repost: { daily: 0, weekly: 0, rollover: 0, boostHours: [20, 21, 22], lastReset: new Date() },
+    quote: { daily: 0, weekly: 0, rollover: 0, boostHours: [20, 21, 22], lastReset: new Date() },
+  }
+
   // Time-based action tracking for even distribution
   private lastActionTimestamps: Record<ActionType, Date | null> = {
     like: null,
@@ -111,21 +149,23 @@ export class TwitterInteractionClient {
   }
 
   private readonly EXECUTION_INTERVAL_MS = 2 * 60 * 1000 // 2 minutes
-  private readonly MAX_ACTIONS_PER_PROCESSING = 10
+  private readonly MAX_ACTIONS_PER_PROCESSING = 25 // Increased from 10 for better throughput
   private readonly QUEUE_MAX_SIZE = 100
 
   // Dynamic processing interval based on action frequencies
   private processingIntervalMs: number = 10 * 60 * 1000 // Default 10 minutes
 
-  // Startup delay tracking
-  private startupTime: Date | null = null
-
-  constructor(agentData: FullTwitterAgent, runtime: SigmaRuntime, proxyConfig?: AgentProxyConfig) {
+  constructor(
+    agentData: FullTwitterAgent,
+    runtime: SigmaRuntime,
+    fetchClient: TwitterFetchClient,
+    proxyConfig?: AgentProxyConfig,
+  ) {
     this.agentData = agentData
     this.settings = agentData.settings.settings
     this.credentials = agentData.credentials.data
     this.runtime = runtime
-    this.proxyConfig = proxyConfig || { enabled: false }
+    this.fetchClient = fetchClient
   }
 
   async initialize(): Promise<void> {
@@ -139,17 +179,20 @@ export class TwitterInteractionClient {
       // Initialize rate limits from settings
       this.initializeRateLimits()
 
+      // Initialize quota buckets
+      this.initializeQuotaBuckets()
+
       // Load existing action queue from cache
       await this.loadActionQueue()
+
+      // Load quota bucket state
+      await this.loadQuotaBuckets()
 
       // Load last action timestamps for time-based penalties
       await this.loadActionTimestamps()
 
-      // Set startup time for delay calculations
-      this.startupTime = new Date(Date.now() + 30 * 1000) // defaults to 30 seconds in the future
-
       logger.info(
-        `TwitterInteractionClient initialized for agent ${this.agentData.id} with processing interval ${this.processingIntervalMs / 1000}s`,
+        `TwitterInteractionClient initialized for agent ${this.agentData.id} (${this.credentials.username}) with processing interval ${this.processingIntervalMs / 1000}s`,
       )
     } catch (error) {
       logger.error("Failed to initialize TwitterInteractionClient:", error)
@@ -166,8 +209,8 @@ export class TwitterInteractionClient {
     this.isRunning = true
     logger.info("Starting TwitterInteractionClient...")
 
-    // // Initial processing
-    // await this.processUnprocessedTweets()
+    // Initial processing
+    await this.processUnprocessedTweets()
 
     // Set up periodic processing
     this.processingInterval = setInterval(async () => {
@@ -209,6 +252,9 @@ export class TwitterInteractionClient {
     // Save action timestamps to cache
     await this.saveActionTimestamps()
 
+    // Save quota bucket state
+    await this.saveQuotaBuckets()
+
     logger.info("TwitterInteractionClient stopped")
   }
 
@@ -223,6 +269,7 @@ export class TwitterInteractionClient {
 
     if (actionLimits.length === 0) {
       // No actions enabled, use default
+      logger.debug("No actions enabled, using default processing interval")
       this.processingIntervalMs = 10 * 60 * 1000 // 10 minutes
       return
     }
@@ -277,80 +324,124 @@ export class TwitterInteractionClient {
     }
   }
 
+  private initializeQuotaBuckets(): void {
+    const now = new Date()
+    const startOfDay = new Date(now)
+    startOfDay.setHours(0, 0, 0, 0)
+
+    // Calculate daily quotas based on weekly limits
+    const actionTypes: ActionType[] = ["like", "reply", "repost", "quote"]
+
+    for (const actionType of actionTypes) {
+      const weeklyLimit = this.rateLimits[actionType].limit
+      const dailyBase = Math.ceil(weeklyLimit / 7)
+
+      this.quotaBuckets[actionType] = {
+        daily: dailyBase,
+        weekly: weeklyLimit,
+        rollover: 0,
+        boostHours: [20, 21, 22], // Peak engagement hours
+        lastReset: startOfDay,
+      }
+    }
+  }
+
   private async processUnprocessedTweets(): Promise<void> {
     if (!this.memoryAdapter) return
 
     try {
+      logger.debug("Triggering fetch client to get fresh tweets")
+      await this.fetchClient.triggerFetch()
+
+      // Wait longer for fetch to complete and memories to be saved
+      await new Promise((resolve) => setTimeout(resolve, 5000))
+
       // Find unprocessed tweets from memory
-      const unprocessedTweets = await this.memoryAdapter.searchMemories({
+      logger.debug(
+        `Searching for memories with agentId: ${this.agentData.id}, action: fetch, platform: twitter, status: pending`,
+      )
+
+      let unprocessedTweets = await this.memoryAdapter.searchMemories({
         agentId: this.agentData.id,
         action: "fetch",
         platform: "twitter",
-        status: "executed",
+        status: "pending",
         tags: ["fetched"],
         limit: this.MAX_ACTIONS_PER_PROCESSING,
         orderBy: "recency",
       })
 
+      logger.info(
+        `Memory search returned ${unprocessedTweets.memories.length} tweets with status 'pending'`,
+      )
+
+      // If no results, try without tags filter
+      if (unprocessedTweets.memories.length === 0) {
+        logger.debug("No memories found with tags filter, trying without tags")
+        const withoutTags = await this.memoryAdapter.searchMemories({
+          agentId: this.agentData.id,
+          action: "fetch",
+          platform: "twitter",
+          status: "pending",
+          limit: this.MAX_ACTIONS_PER_PROCESSING,
+          orderBy: "recency",
+        })
+        logger.info(`Memory search without tags returned ${withoutTags.memories.length} tweets`)
+
+        // Also check for any fetch memories regardless of status
+        const anyFetch = await this.memoryAdapter.searchMemories({
+          agentId: this.agentData.id,
+          action: "fetch",
+          platform: "twitter",
+          limit: 10,
+          orderBy: "recency",
+        })
+        logger.info(`Found ${anyFetch.memories.length} total fetch memories (any status)`)
+        if (anyFetch.memories.length > 0) {
+          logger.debug(
+            `Sample memory statuses: ${anyFetch.memories
+              .slice(0, 3)
+              .map((m) => m.status)
+              .join(", ")}`,
+          )
+          logger.debug(
+            `Sample memory IDs: ${anyFetch.memories
+              .slice(0, 3)
+              .map((m) => m.id)
+              .join(", ")}`,
+          )
+        }
+
+        // Use the memories without tags if we found any
+        if (withoutTags.memories.length > 0) {
+          logger.info("Using memories found without tags filter")
+          unprocessedTweets.memories = withoutTags.memories
+        }
+      }
+
       // Filter for actually unprocessed tweets (those without a corresponding interaction decision)
       let tweetsToProcess = []
       for (const memory of unprocessedTweets.memories) {
-        if (!memory.platformId) continue
+        if (!memory.platformId) {
+          logger.debug(`Skipping tweet - no platform ID`)
+          continue
+        }
 
         // Check if we've already made a decision about this tweet
         const existingDecision = await this.getExistingDecision(memory.platformId)
         if (!existingDecision) {
+          logger.debug(`Adding tweet ${memory.platformId} to processing queue`)
           tweetsToProcess.push(memory)
+        } else {
+          logger.debug(
+            `Skipping tweet ${memory.platformId} - already processed with decision: ${existingDecision.actionType}`,
+          )
         }
       }
 
       if (tweetsToProcess.length === 0) {
-        logger.debug("No unprocessed tweets found, attempting to trigger fetch")
-
-        // Try to trigger a manual fetch if no tweets are available
-        try {
-          const twitterClient = this.runtime.getPlatformClient()
-          if (twitterClient && typeof (twitterClient as any).triggerFetch === "function") {
-            await (twitterClient as any).triggerFetch()
-
-            // Try again after fetch to see if we got new tweets
-            const newTweets = await this.memoryAdapter.searchMemories({
-              agentId: this.agentData.id,
-              action: "fetch",
-              platform: "twitter",
-              status: "executed",
-              tags: ["fetched"],
-              limit: this.MAX_ACTIONS_PER_PROCESSING,
-              orderBy: "recency",
-            })
-
-            const newTweetsToProcess = []
-            for (const memory of newTweets.memories) {
-              if (!memory.platformId) continue
-
-              // Check if we've already made a decision about this tweet
-              const existingDecision = await this.getExistingDecision(memory.platformId)
-              if (!existingDecision) {
-                newTweetsToProcess.push(memory)
-              }
-            }
-
-            if (newTweetsToProcess.length === 0) {
-              logger.debug("No tweets found even after manual fetch, waiting for next interval")
-              return
-            }
-
-            logger.info(`Found ${newTweetsToProcess.length} tweets after manual fetch`)
-            // Replace tweetsToProcess with the new tweets
-            tweetsToProcess = newTweetsToProcess
-          } else {
-            logger.debug("Could not trigger manual fetch, waiting for next interval")
-            return
-          }
-        } catch (error) {
-          logger.error("Failed to trigger manual fetch:", error)
-          return
-        }
+        logger.info("No unprocessed tweets found after filtering")
+        return
       }
 
       logger.info(`Processing ${tweetsToProcess.length} unprocessed tweets`)
@@ -399,6 +490,14 @@ export class TwitterInteractionClient {
         username = usernameMatch[1]
         tweetText = memory.content.substring(usernameMatch[0].length).trim()
       }
+    }
+
+    // Pre-filtering to reduce LLM calls
+    // Skip low-quality tweets before expensive LLM processing
+    if (!this.shouldProcessTweet(tweetText, likes, retweets, replies, username)) {
+      logger.debug(`Pre-filtered tweet ${memory.platformId} - low quality signal`)
+      await this.storeDecision(memory.platformId, "none", 0, "Pre-filtered: low quality signal")
+      return
     }
 
     // Parse tweet data from memory content
@@ -463,6 +562,12 @@ export class TwitterInteractionClient {
       return
     }
 
+    // Calculate engagement quality score for prioritization
+    const engagementScore = this.calculateEngagementScore(tweetData)
+    const isHighQuality =
+      engagementScore > 0.7 ||
+      tweetData.mentions.some((m) => m.username === this.credentials.username)
+
     // Get character and recent context
     const character = this.agentData.character
     if (!character) {
@@ -473,17 +578,42 @@ export class TwitterInteractionClient {
     // Get relevant memories for context (using 'reply' as default for general interaction context)
     const contextResult = await this.getRelevantContext(tweetData, "reply")
 
+    // Get success patterns for better scoring
+    const successPatterns = {
+      like: await this.getSuccessPatterns("like"),
+      reply: await this.getSuccessPatterns("reply"),
+      repost: await this.getSuccessPatterns("repost"),
+      quote: await this.getSuccessPatterns("quote"),
+    }
+
     // Score potential actions using LLM
+    // Use smaller model for low-engagement tweets to save costs
+    const modelSize = isHighQuality ? "large" : "small"
     const actionScores = await this.scoreActionsForTweet(
       tweetData,
       character,
       contextResult.memories,
       contextResult.structuredContext,
+      modelSize,
+      successPatterns,
     )
 
-    // Queue high-scoring actions
+    // Implement probabilistic selection with exceptional content override
+    let bestAction = actionScores.reduce((best, current) =>
+      current.score > best.score ? current : best,
+    )
+
+    // Check for exceptional content that bypasses normal limits
+    const isExceptionalContent = this.isExceptionalContent(tweetData, bestAction)
+
+    // Queue actions based on probabilistic selection
     for (const action of actionScores) {
-      if (action.type !== "none" && action.score >= this.getActionThreshold(action.type)) {
+      if (action.type === "none") continue
+
+      const threshold = this.getActionThreshold(action.type)
+      const shouldQueue = this.shouldQueueAction(action, threshold, isExceptionalContent)
+
+      if (shouldQueue) {
         await this.queueAction({
           id: `${tweetData.id}_${action.type}_${Date.now()}`,
           type: action.type,
@@ -491,27 +621,20 @@ export class TwitterInteractionClient {
           score: action.score,
           reasoning: action.reasoning,
           content: action.content,
-          priority: this.calculatePriority(action.score, tweetData),
+          priority: this.calculatePriority(action.score, tweetData, isExceptionalContent),
           queuedAt: new Date(),
           tweet: tweetData,
         })
       } else {
-        if (action.type === "none") {
-          logger.debug(
-            `Skipping ${action.type} action for tweet ${tweetData.id} - recommended action is none`,
-          )
-        } else {
-          const threshold = this.getActionThreshold(action.type)
-          const timePenalty = this.calculateTimePenalty(action.type)
-          logger.debug(
-            `Skipping ${action.type} action for tweet ${tweetData.id} - score ${action.score} below threshold ${threshold} (time penalty: ${timePenalty})`,
-          )
-        }
+        const timePenalty = this.calculateTimePenalty(action.type)
+        logger.debug(
+          `Skipping ${action.type} action for tweet ${tweetData.id} - score ${action.score} vs threshold ${threshold} (time penalty: ${timePenalty})`,
+        )
       }
     }
 
     // Store decision to avoid reprocessing
-    const bestAction = actionScores.reduce((best, current) =>
+    bestAction = actionScores.reduce((best, current) =>
       current.score > best.score ? current : best,
     )
     await this.storeDecision(tweetData.id, bestAction.type, bestAction.score, bestAction.reasoning)
@@ -522,6 +645,8 @@ export class TwitterInteractionClient {
     character: any,
     contextMemories: Memory[],
     structuredContext?: string[],
+    modelSize: "small" | "large" = "small",
+    successPatterns?: Record<ActionType, any[]>,
   ): Promise<
     Array<{
       type: ActionType | "none"
@@ -588,41 +713,120 @@ Only suggest replies/quotes if you have something meaningful to add.
 Consider your character's expertise, interests, and communication style.
 </task>`
 
-      const response = await callLLM<z.infer<typeof actionScoringSchema>>(prompt, {
-        apiKey: ANTHROPIC_KEY,
-        provider: "anthropic",
-        modelSize: "small", // Use small model for scoring to save costs
-        maxTokens: 1500,
-        temperature: 0.7,
-        zodSchema: actionScoringSchema,
-      })
+      // Use combined scoring and generation for high-quality tweets
+      const isHighEngagement =
+        (tweet.likes || 0) > 100 ||
+        (tweet.retweets || 0) > 50 ||
+        tweet.mentions.some((m) => m.username === this.credentials.username)
 
-      if (!response?.actions) {
-        logger.warn("Invalid response from action scoring LLM, we got:", response)
-        return [{ type: "none", score: 0, reasoning: "Failed to score actions" }]
-      }
+      if (isHighEngagement || modelSize === "large") {
+        // For high-quality tweets, use combined approach
+        const combinedPrompt = `You are ${character.name}, deciding how to engage with a Twitter post.
 
-      // Generate actual content for replies and quotes that scored high
-      const actionsWithContent = []
-      for (const action of response.actions) {
-        if (action.type === "reply" && action.score >= 7 && !action.content) {
-          const replyContent = await this.generateReply(tweet, character, contextMemories)
-          actionsWithContent.push({
-            ...action,
-            content: replyContent,
-          })
-        } else if (action.type === "quote" && action.score >= 7 && !action.content) {
-          const quoteContent = await this.generateQuote(tweet, character, contextMemories)
-          actionsWithContent.push({
-            ...action,
-            content: quoteContent,
-          })
-        } else {
-          actionsWithContent.push(action)
+<character>
+<bio>${bioText}</bio>
+<style>${styleText}</style>
+<topics>${character.topics?.join(", ") || ""}</topics>
+<adjectives>${character.adjectives?.join(", ") || ""}</adjectives>
+<reply_examples>${
+          character.messageExamples
+            ?.flat()
+            .filter((ex: any) => ex.content?.text)
+            .slice(0, 2)
+            .map((ex: any) => ex.content.text)
+            .join("\n") || ""
+        }</reply_examples>
+<post_examples>${character.postExamples?.slice(0, 2).join("\n") || ""}</post_examples>
+</character>
+
+<tweet>
+Author: @${tweet.username}
+Text: "${formattedTweet}"
+Engagement: ${tweet.likes || 0} likes, ${tweet.retweets || 0} retweets, ${tweet.replies || 0} replies
+${tweet.hashtags.length > 0 ? `Hashtags: ${tweet.hashtags.join(", ")}` : ""}
+${tweet.mentions.length > 0 ? `Mentions: ${tweet.mentions.map((m) => `@${m.username}`).join(", ")}` : ""}
+</tweet>
+
+${contextSections}
+
+<task>
+Analyze this tweet and decide the BEST action to take. Consider all options:
+1. Like: Simple appreciation (minimal effort)
+2. Reply: Add value with a thoughtful response
+3. Repost: Share with your audience
+4. Quote: Add your perspective
+5. None: Skip this tweet
+
+Provide:
+- The best action with score (1-10) and reasoning
+- If best action is reply/quote, include the actual content (max 280 chars)
+- Brief analysis of why you should/shouldn't engage
+- Alternative actions with scores (optional)
+
+Be authentic to your character. Quality over quantity.
+</task>`
+
+        const combinedResponse = await callLLM<z.infer<typeof combinedActionSchema>>(
+          combinedPrompt,
+          {
+            apiKey: ANTHROPIC_KEY,
+            provider: "anthropic",
+            modelSize: "large",
+            maxTokens: 2000,
+            temperature: 0.8,
+            zodSchema: combinedActionSchema,
+          },
+        )
+
+        if (!combinedResponse?.bestAction) {
+          logger.warn("Invalid response from combined LLM")
+          return [{ type: "none", score: 0, reasoning: "Failed to analyze" }]
         }
-      }
 
-      return actionsWithContent
+        // Return best action and alternatives
+        const actions = [combinedResponse.bestAction]
+        if (combinedResponse.alternativeActions) {
+          actions.push(...combinedResponse.alternativeActions)
+        }
+        return actions
+      } else {
+        // For lower quality tweets, use original simple scoring
+        const response = await callLLM<z.infer<typeof actionScoringSchema>>(prompt, {
+          apiKey: ANTHROPIC_KEY,
+          provider: "anthropic",
+          modelSize: modelSize,
+          maxTokens: 1500,
+          temperature: 0.7,
+          zodSchema: actionScoringSchema,
+        })
+
+        if (!response?.actions) {
+          logger.warn("Invalid response from action scoring LLM")
+          return [{ type: "none", score: 0, reasoning: "Failed to score actions" }]
+        }
+
+        // Apply pattern-based adjustments
+        const adjustedActions = response.actions.map((action) => {
+          if (action.type === "none") return action
+
+          const patterns = successPatterns?.[action.type as ActionType] || []
+          if (patterns.length > 0) {
+            // Calculate similarity to successful patterns
+            const similarity = this.calculatePatternSimilarity(tweet, patterns)
+            const adjustment = similarity * 0.5 // Up to 0.5 point boost
+
+            return {
+              ...action,
+              score: Math.min(10, action.score + adjustment),
+              reasoning: action.reasoning + (adjustment > 0.2 ? " (pattern match)" : ""),
+            }
+          }
+
+          return action
+        })
+
+        return adjustedActions
+      }
     } catch (error) {
       logger.error("Failed to score actions for tweet:", error)
       return [{ type: "none", score: 0, reasoning: "Error in scoring process" }]
@@ -851,7 +1055,22 @@ Your quote should provide additional value - analysis, context, or a different a
     if (!this.memoryAdapter) return
 
     try {
-      // Since we can't update status directly, we'll rely on the cache-based tracking
+      // Store execution result for learning
+      const executionKey = `execution_${memoryId}`
+      const executionRecord = {
+        memoryId,
+        actionId,
+        executed,
+        executedAt: new Date(),
+        executionData,
+      }
+
+      await this.runtime.setCache(
+        executionKey,
+        executionRecord,
+        new Date(Date.now() + 30 * 24 * 60 * 60 * 1000), // 30 days
+      )
+
       logger.debug(`Action memory ${memoryId} - executed: ${executed}, actionId: ${actionId}`)
     } catch (error) {
       logger.error(`Failed to update action memory ${memoryId}:`, error)
@@ -894,21 +1113,31 @@ Your quote should provide additional value - analysis, context, or a different a
     const quarterInterval = idealInterval / 4
 
     // Apply graduated penalties based on time since last action
-    if (timeSinceAction < quarterInterval) {
-      return 10 // Disabled for first quarter of interval
-    } else if (timeSinceAction < quarterInterval * 2) {
-      return 3 // Heavy penalty for second quarter
-    } else if (timeSinceAction < quarterInterval * 3) {
-      return 2 // Medium penalty for third quarter
+    // More lenient timing to allow for better action distribution
+    const halfInterval = idealInterval / 2
+
+    if (timeSinceAction < halfInterval) {
+      // Only disable for first half of interval
+      const progress = timeSinceAction / halfInterval
+      if (progress < 0.5) {
+        return 4 // Heavy penalty for first quarter of interval
+      } else {
+        return 2 // Medium penalty for second quarter
+      }
     } else if (timeSinceAction < idealInterval) {
-      return 1 // Light penalty for fourth quarter
+      return 1 // Light penalty for third and fourth quarter
     } else {
       return 0 // No penalty after full interval has passed
     }
   }
 
-  private calculatePriority(score: number, tweet: Tweet): number {
+  private calculatePriority(score: number, tweet: Tweet, isExceptional: boolean = false): number {
     let priority = score
+
+    // Exceptional content gets major boost
+    if (isExceptional) {
+      priority += 5
+    }
 
     // Boost priority for mentions
     if (tweet.mentions.some((m) => m.username === this.credentials.username)) {
@@ -965,106 +1194,202 @@ Your quote should provide additional value - analysis, context, or a different a
   }
 
   private async executeQueuedActions(): Promise<void> {
-    if (this.actionQueue.length === 0) {
-      logger.info("No actions to execute, skipping execution")
-      return
-    }
-
     // Reset rate limits if needed
     this.resetRateLimitsIfNeeded()
 
     // Find next executable action
     let executedAny = false
-    for (let i = 0; i < this.actionQueue.length; i++) {
-      const action = this.actionQueue[i]
 
-      if (this.canExecuteAction(action.type)) {
+    // If we have queued actions, try to execute one
+    if (this.actionQueue.length > 0) {
+      for (let i = 0; i < this.actionQueue.length; i++) {
+        const action = this.actionQueue[i]
+
+        if (this.canExecuteAction(action.type)) {
+          try {
+            switch (this.getActionControlState(action.type)) {
+              case "auto":
+                const result = await this.sendAction(this.scoredActionToTwitterAction(action))
+                const autoActionResult = await db
+                  .insert(actionsTable)
+                  .values({
+                    agentId: this.agentData.id,
+                    client: "twitter",
+                    type: action.type,
+                    status: "approved",
+                    data: this.scoredActionToTwitterAction(action, result),
+                  })
+                  .returning({ id: actionsTable.id })
+
+                await this.updateMetrics(action.type)
+
+                // Update memory to mark as executed
+                if (action.memoryId) {
+                  await this.updateActionMemoryAsExecuted(
+                    action.memoryId,
+                    autoActionResult[0].id,
+                    true,
+                    result,
+                  )
+                }
+
+                // Track successful action patterns
+                await this.trackSuccessfulAction(action, result)
+                break
+              case "approval":
+                const pendingActionResult = await db
+                  .insert(actionsTable)
+                  .values({
+                    agentId: this.agentData.id,
+                    client: "twitter",
+                    type: action.type,
+                    status: "pending",
+                    data: this.scoredActionToTwitterAction(action),
+                  })
+                  .returning({ id: actionsTable.id })
+
+                // Store memory ID mapping for later use in approval/rejection
+                if (action.memoryId) {
+                  await this.runtime.setCache(
+                    `action_memory_${pendingActionResult[0].id}`,
+                    action.memoryId,
+                    new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+                  )
+                }
+
+                logger.debug(
+                  `Action ${action.type} queued for approval with action ID ${pendingActionResult[0].id}`,
+                )
+                break
+              case "disabled":
+                logger.debug(
+                  `Skipping ${action.type} action for tweet ${action.tweetId} because it's disabled`,
+                )
+                break
+            }
+
+            this.actionQueue.splice(i, 1)
+            this.rateLimits[action.type].count++
+
+            // Record timestamp for time-based penalty system
+            this.lastActionTimestamps[action.type] = new Date()
+
+            executedAny = true
+
+            break
+          } catch (error) {
+            logger.error(
+              `Failed to execute ${action.type} action for tweet ${action.tweetId}:`,
+              error,
+            )
+
+            this.actionQueue.splice(i, 1)
+            break
+          }
+        } else {
+          logger.debug(
+            `Skipping ${action.type} action for tweet ${action.tweetId} because it's not executable`,
+          )
+        }
+      }
+    }
+
+    // If no action was executed but we have queued actions, force the best one
+    if (!executedAny && this.actionQueue.length > 0) {
+      logger.info("No action executed this interval, forcing best available action")
+
+      // Find the best action we can execute
+      let bestAction: ScoredAction | null = null
+      let bestActionIndex = -1
+
+      for (let i = 0; i < this.actionQueue.length; i++) {
+        const action = this.actionQueue[i]
+        const controlState = this.getActionControlState(action.type)
+
+        // Skip disabled actions
+        if (controlState === "disabled") continue
+
+        // Check if we have any budget left for this action type
+        if (this.getRemainingActions(action.type) > 0) {
+          if (!bestAction || action.priority > bestAction.priority) {
+            bestAction = action
+            bestActionIndex = i
+          }
+        }
+      }
+
+      // Execute the best action regardless of time penalties
+      if (bestAction && bestActionIndex >= 0) {
         try {
-          switch (this.getActionControlState(action.type)) {
+          logger.info(`Forcing ${bestAction.type} action with priority ${bestAction.priority}`)
+
+          switch (this.getActionControlState(bestAction.type)) {
             case "auto":
-              const result = await this.sendAction(this.scoredActionToTwitterAction(action))
+              const result = await this.sendAction(this.scoredActionToTwitterAction(bestAction))
               const autoActionResult = await db
                 .insert(actionsTable)
                 .values({
                   agentId: this.agentData.id,
                   client: "twitter",
-                  type: action.type,
+                  type: bestAction.type,
                   status: "approved",
-                  data: this.scoredActionToTwitterAction(action, result),
+                  data: this.scoredActionToTwitterAction(bestAction, result),
                 })
                 .returning({ id: actionsTable.id })
 
-              await this.updateMetrics(action.type)
+              await this.updateMetrics(bestAction.type)
 
-              // Update memory to mark as executed
-              if (action.memoryId) {
+              if (bestAction.memoryId) {
                 await this.updateActionMemoryAsExecuted(
-                  action.memoryId,
+                  bestAction.memoryId,
                   autoActionResult[0].id,
                   true,
+                  result,
                 )
               }
+
+              await this.trackSuccessfulAction(bestAction, result)
               break
+
             case "approval":
               const pendingActionResult = await db
                 .insert(actionsTable)
                 .values({
                   agentId: this.agentData.id,
                   client: "twitter",
-                  type: action.type,
+                  type: bestAction.type,
                   status: "pending",
-                  data: this.scoredActionToTwitterAction(action),
+                  data: this.scoredActionToTwitterAction(bestAction),
                 })
                 .returning({ id: actionsTable.id })
 
-              // Store memory ID mapping for later use in approval/rejection
-              if (action.memoryId) {
+              if (bestAction.memoryId) {
                 await this.runtime.setCache(
                   `action_memory_${pendingActionResult[0].id}`,
-                  action.memoryId,
-                  new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+                  bestAction.memoryId,
+                  new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
                 )
               }
-
-              logger.debug(
-                `Action ${action.type} queued for approval with action ID ${pendingActionResult[0].id}`,
-              )
-              break
-            case "disabled":
-              logger.debug(
-                `Skipping ${action.type} action for tweet ${action.tweetId} because it's disabled`,
-              )
               break
           }
 
-          this.actionQueue.splice(i, 1)
-          this.rateLimits[action.type].count++
-
-          // Record timestamp for time-based penalty system
-          this.lastActionTimestamps[action.type] = new Date()
-
+          this.actionQueue.splice(bestActionIndex, 1)
+          this.rateLimits[bestAction.type].count++
+          this.lastActionTimestamps[bestAction.type] = new Date()
           executedAny = true
-
-          break
         } catch (error) {
-          logger.error(
-            `Failed to execute ${action.type} action for tweet ${action.tweetId}:`,
-            error,
-          )
-
-          this.actionQueue.splice(i, 1)
-          break
+          logger.error(`Failed to force execute ${bestAction.type} action:`, error)
+          this.actionQueue.splice(bestActionIndex, 1)
         }
       } else {
-        logger.debug(
-          `Skipping ${action.type} action for tweet ${action.tweetId} because it's not executable`,
-        )
+        logger.warn("No executable actions available to force")
       }
     }
 
     if (executedAny) {
       await this.saveActionQueue()
       await this.saveActionTimestamps()
+      await this.saveQuotaBuckets()
     }
   }
 
@@ -1235,11 +1560,204 @@ Your quote should provide additional value - analysis, context, or a different a
     return behavior as "auto" | "approval" | "disabled"
   }
 
+  private shouldProcessTweet(
+    text: string,
+    likes: number,
+    retweets: number,
+    replies: number,
+    username: string,
+  ): boolean {
+    // Skip very short tweets (likely spam or low-effort)
+    if (text.length < 20) return false
+
+    // Skip tweets with only links or mentions
+    const textWithoutMentions = text.replace(/@\w+/g, "").trim()
+    const textWithoutLinks = textWithoutMentions.replace(/https?:\/\/[^\s]+/g, "").trim()
+    if (textWithoutLinks.length < 15) return false
+
+    // Calculate engagement ratio
+    const totalEngagement = likes + retweets + replies
+
+    // Always process tweets that mention us
+    if (text.includes(`@${this.credentials.username}`)) return true
+
+    // Always process tweets from high-engagement accounts (likely quality content)
+    if (totalEngagement > 100) return true
+
+    // Filter based on character topics if available
+    const character = this.agentData.character
+    if (character?.topics && character.topics.length > 0) {
+      const lowerText = text.toLowerCase()
+      const hasRelevantTopic = character.topics.some((topic: string) =>
+        lowerText.includes(topic.toLowerCase()),
+      )
+      if (hasRelevantTopic) return true
+    }
+
+    // Filter out likely spam patterns
+    const spamPatterns = [
+      /follow\s+for\s+follow/i,
+      /check\s+out\s+my/i,
+      /link\s+in\s+bio/i,
+      /dm\s+for/i,
+      /giveaway/i,
+      /🚀{3,}/, // Excessive rocket emojis
+      /💰{3,}/, // Excessive money emojis
+    ]
+
+    if (spamPatterns.some((pattern) => pattern.test(text))) return false
+
+    // Process tweets with moderate engagement or length
+    if (totalEngagement > 10 || text.length > 100) return true
+
+    // Skip everything else
+    return false
+  }
+
+  private calculateEngagementScore(tweet: Tweet): number {
+    const likes = tweet.likes || 0
+    const retweets = tweet.retweets || 0
+    const replies = tweet.replies || 0
+
+    // Normalize engagement metrics (log scale to handle viral tweets)
+    const engagementTotal = likes + retweets * 2 + replies * 3 // Weight replies higher
+    const normalizedEngagement = Math.log10(engagementTotal + 1) / 5 // Normalize to 0-1 range
+
+    // Factor in recency (newer tweets get slight boost)
+    const ageInHours = tweet.timestamp ? (Date.now() - tweet.timestamp) / (1000 * 60 * 60) : 24
+    const recencyScore = Math.max(0, 1 - ageInHours / 48) // 48 hour decay
+
+    // Factor in media presence (tweets with media tend to be higher quality)
+    const hasMedia = tweet.photos.length > 0 || tweet.videos.length > 0 ? 0.1 : 0
+
+    // Combine scores
+    return Math.min(1, normalizedEngagement * 0.7 + recencyScore * 0.2 + hasMedia)
+  }
+
+  private isExceptionalContent(tweet: Tweet, bestAction: any): boolean {
+    // Direct mentions are always exceptional
+    if (tweet.mentions.some((m) => m.username === this.credentials.username)) {
+      return true
+    }
+
+    // Very high engagement relative to follower count
+    const engagementRatio = (tweet.likes || 0) / Math.max(1, tweet.userFollowers || 1)
+    if (engagementRatio > 0.1 && (tweet.likes || 0) > 500) {
+      return true
+    }
+
+    // Trending topics relevant to character
+    const character = this.agentData.character
+    if (character?.topics && bestAction.score >= 8) {
+      const tweetLower = tweet.text?.toLowerCase() || ""
+      const topicMatches = character.topics.filter((topic: string) =>
+        tweetLower.includes(topic.toLowerCase()),
+      ).length
+      if (topicMatches >= 2) return true
+    }
+
+    // Very high action score with strong reasoning
+    if (bestAction.score >= 9 && bestAction.reasoning?.includes("perfect")) {
+      return true
+    }
+
+    return false
+  }
+
+  private shouldQueueAction(action: any, threshold: number, isExceptional: boolean): boolean {
+    // Exceptional content always gets queued if score > 6
+    if (isExceptional && action.score >= 6) {
+      return true
+    }
+
+    // Regular threshold check
+    if (action.score >= threshold) {
+      return true
+    }
+
+    // Probabilistic selection for scores close to threshold
+    const gap = threshold - action.score
+    if (gap <= 2) {
+      // Linear probability: gap=0 -> 100%, gap=1 -> 50%, gap=2 -> 0%
+      const probability = Math.max(0, (2 - gap) / 2)
+      const random = Math.random()
+
+      if (random < probability) {
+        logger.debug(
+          `Probabilistic selection: ${action.type} with score ${action.score} ` +
+            `(${Math.round(probability * 100)}% chance) - selected`,
+        )
+        return true
+      }
+    }
+
+    return false
+  }
+
   private canExecuteAction(actionType: ActionType): boolean {
-    return (
-      this.getActionControlState(actionType) !== "disabled" &&
-      this.getRemainingActions(actionType) > 0
+    if (this.getActionControlState(actionType) === "disabled") {
+      return false
+    }
+
+    // Check quota bucket system
+    this.updateQuotaBuckets()
+    const bucket = this.quotaBuckets[actionType]
+    const now = new Date()
+    const currentHour = now.getHours()
+
+    // Calculate available quota
+    const isBoostHour = bucket.boostHours.includes(currentHour)
+    const boostMultiplier = isBoostHour ? 1.5 : 1.0
+    const dailyAvailable = (bucket.daily + bucket.rollover) * boostMultiplier
+
+    // Get today's usage
+    const todayUsage = this.getTodayUsage(actionType)
+
+    return todayUsage < dailyAvailable && this.getRemainingActions(actionType) > 0
+  }
+
+  private getTodayUsage(actionType: ActionType): number {
+    // This would need to track daily usage separately
+    // For now, estimate based on weekly usage and days passed
+    const now = new Date()
+    const weekStart = new Date(this.rateLimits[actionType].resetAt)
+    weekStart.setDate(weekStart.getDate() - 7)
+
+    const daysPassed = Math.max(
+      1,
+      Math.ceil((now.getTime() - weekStart.getTime()) / (24 * 60 * 60 * 1000)),
     )
+    const avgDailyUsage = this.rateLimits[actionType].count / daysPassed
+
+    // Rough estimate - in production you'd track this properly
+    return Math.min(avgDailyUsage, this.rateLimits[actionType].count)
+  }
+
+  private updateQuotaBuckets(): void {
+    const now = new Date()
+    const actionTypes: ActionType[] = ["like", "reply", "repost", "quote"]
+
+    for (const actionType of actionTypes) {
+      const bucket = this.quotaBuckets[actionType]
+      const daysSinceReset = Math.floor(
+        (now.getTime() - bucket.lastReset.getTime()) / (24 * 60 * 60 * 1000),
+      )
+
+      if (daysSinceReset >= 1) {
+        // Calculate rollover (max 20% of daily quota)
+        const todayUsage = this.getTodayUsage(actionType)
+        const unused = Math.max(0, bucket.daily - todayUsage)
+        const maxRollover = Math.ceil(bucket.daily * 0.2)
+
+        bucket.rollover = Math.min(unused, maxRollover)
+        bucket.lastReset = new Date(now)
+        bucket.lastReset.setHours(0, 0, 0, 0)
+
+        logger.debug(
+          `Reset quota bucket for ${actionType}: daily=${bucket.daily}, rollover=${bucket.rollover}`,
+        )
+      }
+    }
   }
 
   private getRemainingActions(actionType: ActionType): number {
@@ -1289,6 +1807,27 @@ Your quote should provide additional value - analysis, context, or a different a
       // Cache for 30 days
       const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
       await this.runtime.setCache(`decision_${tweetId}_${this.agentData.id}`, decision, expiresAt)
+
+      // Also update the memory status to "executed" to mark it as processed
+      if (this.memoryAdapter) {
+        const memories = await this.memoryAdapter.searchMemories({
+          agentId: this.agentData.id,
+          action: "fetch",
+          platform: "twitter",
+          platformId: tweetId,
+          status: "pending",
+          limit: 1,
+        })
+
+        if (memories.memories.length > 0) {
+          const memory = memories.memories[0]
+          await this.memoryAdapter.updateMemory(memory.id, this.agentData.id, {
+            status: "executed",
+            executedAt: new Date(),
+          })
+          logger.debug(`Updated memory ${memory.id} status to executed for tweet ${tweetId}`)
+        }
+      }
     } catch (error) {
       logger.error(`Failed to store decision for tweet ${tweetId}:`, error)
     }
@@ -1421,5 +1960,188 @@ Your quote should provide additional value - analysis, context, or a different a
     }
 
     await this.executeQueuedActions()
+  }
+
+  private async loadQuotaBuckets(): Promise<void> {
+    try {
+      const cacheKey = `quota_buckets_${this.agentData.id}`
+      const cached = await this.runtime.getCache<Record<ActionType, QuotaBucket>>(cacheKey)
+
+      if (cached) {
+        // Convert dates from strings
+        for (const actionType of Object.keys(cached) as ActionType[]) {
+          cached[actionType].lastReset = new Date(cached[actionType].lastReset)
+        }
+        this.quotaBuckets = cached
+        logger.debug("Loaded quota buckets from cache")
+      }
+    } catch (error) {
+      logger.warn("Failed to load quota buckets:", error)
+    }
+  }
+
+  private async saveQuotaBuckets(): Promise<void> {
+    try {
+      const cacheKey = `quota_buckets_${this.agentData.id}`
+      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days
+
+      await this.runtime.setCache(cacheKey, this.quotaBuckets, expiresAt)
+      logger.debug("Saved quota buckets to cache")
+    } catch (error) {
+      logger.warn("Failed to save quota buckets:", error)
+    }
+  }
+
+  /**
+   * Track successful actions to learn patterns
+   */
+  private async trackSuccessfulAction(
+    action: ScoredAction,
+    result: TwitterSuccessData,
+  ): Promise<void> {
+    try {
+      const trackingKey = `success_pattern_${this.agentData.id}_${action.type}`
+      const existingPatterns = (await this.runtime.getCache<any[]>(trackingKey)) || []
+
+      // Create pattern record
+      const pattern = {
+        actionType: action.type,
+        score: action.score,
+        tweetCharacteristics: {
+          length: action.tweet.text?.length || 0,
+          hasMedia: action.tweet.photos.length > 0 || action.tweet.videos.length > 0,
+          hasHashtags: action.tweet.hashtags.length > 0,
+          hasMentions: action.tweet.mentions.length > 0,
+          engagementRatio: (action.tweet.likes || 0) / Math.max(1, action.tweet.userFollowers || 1),
+          topics: this.extractTopicMatches(action.tweet.text || ""),
+        },
+        timing: {
+          hour: new Date().getHours(),
+          dayOfWeek: new Date().getDay(),
+          timeSinceLastAction: this.lastActionTimestamps[action.type]
+            ? Date.now() - this.lastActionTimestamps[action.type]!.getTime()
+            : null,
+        },
+        executedAt: new Date(),
+        resultId: result.tweetId,
+      }
+
+      // Keep last 100 patterns
+      existingPatterns.push(pattern)
+      if (existingPatterns.length > 100) {
+        existingPatterns.shift()
+      }
+
+      await this.runtime.setCache(
+        trackingKey,
+        existingPatterns,
+        new Date(Date.now() + 90 * 24 * 60 * 60 * 1000), // 90 days
+      )
+
+      logger.debug(`Tracked successful ${action.type} pattern`)
+    } catch (error) {
+      logger.warn("Failed to track successful action:", error)
+    }
+  }
+
+  private extractTopicMatches(text: string): string[] {
+    const character = this.agentData.character
+    if (!character?.topics) return []
+
+    const textLower = text.toLowerCase()
+    return character.topics.filter((topic: string) => textLower.includes(topic.toLowerCase()))
+  }
+
+  /**
+   * Get success patterns to inform scoring
+   */
+  private async getSuccessPatterns(actionType: ActionType): Promise<any[]> {
+    try {
+      const trackingKey = `success_pattern_${this.agentData.id}_${actionType}`
+      return (await this.runtime.getCache<any[]>(trackingKey)) || []
+    } catch (error) {
+      logger.warn("Failed to get success patterns:", error)
+      return []
+    }
+  }
+
+  /**
+   * Calculate similarity between tweet and successful patterns
+   */
+  private calculatePatternSimilarity(tweet: Tweet, patterns: any[]): number {
+    if (patterns.length === 0) return 0
+
+    const currentHour = new Date().getHours()
+    const currentDay = new Date().getDay()
+
+    // Calculate features of current tweet
+    const tweetFeatures = {
+      length: tweet.text?.length || 0,
+      hasMedia: tweet.photos.length > 0 || tweet.videos.length > 0,
+      hasHashtags: tweet.hashtags.length > 0,
+      hasMentions: tweet.mentions.length > 0,
+      engagementRatio: (tweet.likes || 0) / Math.max(1, tweet.userFollowers || 1),
+      topics: this.extractTopicMatches(tweet.text || ""),
+    }
+
+    // Calculate similarity scores
+    const similarities = patterns.slice(-20).map((pattern) => {
+      // Use last 20 patterns
+      let score = 0
+      let weight = 0
+
+      // Text length similarity (normalized)
+      const lengthDiff = Math.abs(pattern.tweetCharacteristics.length - tweetFeatures.length) / 280
+      score += (1 - lengthDiff) * 0.1
+      weight += 0.1
+
+      // Media presence match
+      if (pattern.tweetCharacteristics.hasMedia === tweetFeatures.hasMedia) {
+        score += 0.15
+      }
+      weight += 0.15
+
+      // Engagement ratio similarity
+      const engagementDiff = Math.abs(
+        pattern.tweetCharacteristics.engagementRatio - tweetFeatures.engagementRatio,
+      )
+      score += (1 - Math.min(1, engagementDiff * 10)) * 0.2
+      weight += 0.2
+
+      // Topic overlap
+      const topicOverlap = tweetFeatures.topics.filter((t) =>
+        pattern.tweetCharacteristics.topics.includes(t),
+      ).length
+      if (pattern.tweetCharacteristics.topics.length > 0) {
+        score += (topicOverlap / pattern.tweetCharacteristics.topics.length) * 0.3
+        weight += 0.3
+      }
+
+      // Time similarity (boost for similar hours)
+      const hourDiff = Math.abs(pattern.timing.hour - currentHour)
+      const minHourDiff = Math.min(hourDiff, 24 - hourDiff) // Handle wrap-around
+      score += (1 - minHourDiff / 12) * 0.15
+      weight += 0.15
+
+      // Day of week match
+      if (pattern.timing.dayOfWeek === currentDay) {
+        score += 0.1
+      }
+      weight += 0.1
+
+      return score / weight // Normalize by total weight
+    })
+
+    // Return average similarity, with recent patterns weighted higher
+    const weightedSum = similarities.reduce((sum, sim, idx) => {
+      const recencyWeight = (idx + 1) / similarities.length // More recent = higher weight
+      return sum + sim * recencyWeight
+    }, 0)
+
+    const totalWeight = similarities.reduce((sum, _, idx) => {
+      return sum + (idx + 1) / similarities.length
+    }, 0)
+
+    return totalWeight > 0 ? weightedSum / totalWeight : 0
   }
 }

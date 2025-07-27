@@ -3,27 +3,27 @@ import { MemoryAction, MemoryStatus, MemoryFeedback } from "@squib/db"
 export interface Memory {
   id: string
   agentId: string
-  
+
   // Core fields
   action: MemoryAction
   content: string
   platform: string
-  
+
   // Semantic search
   embedding?: number[]
   similarity?: number // Computed during search
-  
+
   // Essential metadata
   status: MemoryStatus
   feedback?: MemoryFeedback
-  
+
   // References
   platformId?: string // Original tweet/post ID
   targetUserId?: string // User this action is about/to
-  
+
   // Search helpers
   tags?: string[]
-  
+
   // Timestamps
   createdAt: Date
   executedAt?: Date
@@ -36,25 +36,26 @@ export interface MemorySearchOptions {
   platform?: string
   status?: MemoryStatus
   targetUserId?: string
-  
+  platformId?: string
+
   // Tag filtering
   tags?: string[] // Find memories with any of these tags
-  
+
   // Semantic search
   query?: string
   embedding?: number[]
   similarityThreshold?: number
-  
+
   // Temporal filters
   createdAfter?: Date
   createdBefore?: Date
   executedAfter?: Date
   executedBefore?: Date
-  
+
   // Feedback filters
   minFeedbackScore?: number
   maxFeedbackScore?: number
-  
+
   // Result options
   limit?: number
   offset?: number
@@ -67,7 +68,7 @@ export interface MemoryCreateOptions {
   action: MemoryAction
   content: string
   platform: string
-  
+
   // Rich context for embedding generation
   context?: {
     topic?: string
@@ -78,11 +79,11 @@ export interface MemoryCreateOptions {
     characterName?: string
     characterBio?: string
   }
-  
+
   // References
   platformId?: string
   targetUserId?: string
-  
+
   // Initial state
   status?: MemoryStatus
   tags?: string[]
@@ -95,7 +96,6 @@ export interface MemoryUpdateOptions {
   executedAt?: Date
   tags?: string[]
 }
-
 
 export interface MemoryRetrievalResult {
   memories: Memory[]
