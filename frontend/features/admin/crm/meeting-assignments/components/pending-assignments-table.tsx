@@ -211,16 +211,12 @@ export function PendingAssignmentsTable() {
           <TableBody>
             {assignments.map((assignment) => (
               <TableRow key={assignment.id}>
-                <TableCell className="font-medium">
-                  {assignment.meeting.meetingTitle}
-                </TableCell>
-                <TableCell>
-                  {new Date(assignment.meeting.date).toLocaleDateString()}
-                </TableCell>
-                <TableCell>
+                <TableCell className="font-medium">{assignment.meeting.meetingTitle}</TableCell>
+                <TableCell>{new Date(assignment.meeting.date).toLocaleDateString()}</TableCell>
+                <TableCell className="max-w-xs">
                   <div className="space-y-1">
                     {assignment.candidateEmails.map((email) => (
-                      <div key={email} className="text-sm">
+                      <div key={email} className="text-sm whitespace-normal">
                         {email}
                       </div>
                     ))}
@@ -236,8 +232,8 @@ export function PendingAssignmentsTable() {
                     <Button
                       size="sm"
                       onClick={() => {
-                        setSelectedAssignment(assignment);
-                        setShowUserSelector(true);
+                        setSelectedAssignment(assignment)
+                        setShowUserSelector(true)
                       }}
                       disabled={assigningId === assignment.id}
                     >
@@ -274,7 +270,9 @@ export function PendingAssignmentsTable() {
           <DialogHeader>
             <DialogTitle>Assign Meeting Participants</DialogTitle>
             <DialogDescription>
-              Select one or more participants to assign the meeting "{selectedAssignment?.meeting.meetingTitle}". Each participant will receive their own assignment record.
+              Select one or more participants to assign the meeting "
+              {selectedAssignment?.meeting.meetingTitle}". Each participant will receive their own
+              assignment record.
             </DialogDescription>
           </DialogHeader>
           {selectedAssignment && (
@@ -287,5 +285,5 @@ export function PendingAssignmentsTable() {
         </DialogContent>
       </Dialog>
     </>
-  );
+  )
 }

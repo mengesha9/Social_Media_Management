@@ -134,16 +134,16 @@ export function AssignedMeetingsTable() {
                 <TableCell>
                   {getStatusBadge(assignment.status, assignment.assignmentType)}
                 </TableCell>
-                <TableCell>
+                <TableCell className="max-w-xs">
                   {assignment.user ? (
                     <div>
                       <div className="font-medium">{assignment.user.fullName}</div>
-                      <div className="text-sm text-muted-foreground">
+                      <div className="text-sm text-muted-foreground whitespace-normal">
                         {assignment.user.email}
                       </div>
                     </div>
                   ) : assignment.candidateEmails ? (
-                    <div className="text-sm text-muted-foreground">
+                    <div className="text-sm text-muted-foreground whitespace-normal">
                       {assignment.candidateEmails.join(", ")}
                     </div>
                   ) : (

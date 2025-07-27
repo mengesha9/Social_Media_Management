@@ -125,14 +125,9 @@ export function UnassignedMeetingsTable() {
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center">
-        <p className="text-sm text-muted-foreground">
-          {meetings.length} unassigned meetings found
-        </p>
-        <Button 
-          onClick={processBulk} 
-          disabled={bulkProcessing || meetings.length === 0}
-        >
+      <div className="flex items-center justify-between">
+        <p className="text-muted-foreground text-sm">{meetings.length} unassigned meetings found</p>
+        <Button onClick={processBulk} disabled={bulkProcessing || meetings.length === 0}>
           {bulkProcessing ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -163,13 +158,11 @@ export function UnassignedMeetingsTable() {
                 <TableCell className="font-medium">
                   {meeting.meetingTitle || "Untitled Meeting"}
                 </TableCell>
-                <TableCell>
-                  {new Date(meeting.date).toLocaleDateString()}
-                </TableCell>
-                <TableCell>
+                <TableCell>{new Date(meeting.date).toLocaleDateString()}</TableCell>
+                <TableCell className="max-w-xs">
                   <div className="space-y-1">
                     {filterEmails(meeting.participantEmails).map((email) => (
-                      <div key={email} className="text-sm">
+                      <div key={email} className="text-sm whitespace-normal">
                         {email}
                       </div>
                     ))}
@@ -194,5 +187,5 @@ export function UnassignedMeetingsTable() {
         </Table>
       </Card>
     </div>
-  );
+  )
 }
