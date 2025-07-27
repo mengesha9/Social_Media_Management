@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from "next/server"
 
 const API_BASE_URL = process.env.EXPRESS_API_URL || "http://localhost:8081"
 
-export async function GET(request: NextRequest, { params }: { params: { contactId: string } }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ contactId: string }> }) {
   try {
-    const { contactId } = params
+    const { contactId } = await params
     console.log("Getting contact meetings via route.ts in /api/admin/crm/contacts/[contactId]/meetings")
 
     const response = await fetch(`${API_BASE_URL}/crm/meeting-assignments/contacts/${contactId}/meetings`, {
