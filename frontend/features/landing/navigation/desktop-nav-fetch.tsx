@@ -12,12 +12,17 @@ export default function DesktopNavFetch() {
 }
 
 async function DesktopNav() {
-  const supabase = await createClient()
-  const { data: user } = await supabase.auth.getUser()
-  if (!user.user) {
+  try {
+    const supabase = await createClient()
+    const { data: user, error } = await supabase.auth.getUser()
+    if (error || !user.user) {
+      return <DesktopNavLoggedOut />
+    } else {
+      return <DesktopNavLoggedIn />
+    }
+  } catch (error) {
+    console.error('Auth check failed:', error)
     return <DesktopNavLoggedOut />
-  } else {
-    return <DesktopNavLoggedIn />
   }
 }
 

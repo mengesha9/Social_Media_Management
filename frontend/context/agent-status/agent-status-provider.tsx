@@ -94,14 +94,14 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
     userIdRef.current = user.id
   }
 
-  // get agent status every 15 seconds
+  // get agent status every 2 seconds for more responsive updates
   useEffect(() => {
     setUserRef().then(() => {
       fetchAgentStatus()
     })
     timerRef.current = setInterval(() => {
       fetchAgentStatus()
-    }, 15000)
+    }, 2000)
     return () => {
       clearInterval(timerRef.current!)
       abortControllerRef.current?.abort()
@@ -139,6 +139,7 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
     }
 
     try {
+      // Optimistic update - immediately show as starting
       setStatus(agentId, "starting")
 
       // Set up the 2FA channel first
@@ -177,7 +178,20 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
                 channelRef.current = null
                 return
               }
-              setStatus(agentId, "running")
+              // Update to running status - let server-provided lastActivity be used
+              setAgentStatus((prev) => {
+                const prevCopy = [...(prev ?? [])]
+                const agentIndex = prevCopy.findIndex((agent) => agent.id === agentId)
+                if (agentIndex !== -1) {
+                  prevCopy[agentIndex] = {
+                    ...prevCopy[agentIndex],
+                    status: "running"
+                    // Don't override lastActivity - it should come from server data
+                  }
+                }
+                return prevCopy
+              })
+              
               toast({
                 title: "Agent started",
                 description: "Agent started successfully",
@@ -238,7 +252,9 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
   const handleStopAgent = async (agentId: string) => {
     if (!agentStatus) return
     try {
+      // Optimistic update - immediately show as starting (stopping state)
       setStatus(agentId, "starting")
+      
       const res = await fetchWithAuthClient(AGENT_API_STOP_URL(agentId), {
         method: "POST",
       })
@@ -246,15 +262,19 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
       if (res.status !== 200) {
         throw new Error(await res.text())
       }
+      
       toast({
         title: "Agent stopped",
         description: "Agent stopped successfully",
       })
       // Track successful agent stop
       trackAgentStopped(agentId, 'Agent', 'user_requested')
+      
+      // Immediately update to stopped for instant feedback
       setStatus(agentId, "stopped")
     } catch (error) {
       console.error("[handleStopAgent] Error stopping agent", error)
+      // Revert to running state on error
       setStatus(agentId, "running")
       toast({
         title: "Error stopping agent",

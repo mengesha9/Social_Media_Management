@@ -43,6 +43,7 @@ func (s *Scheduler) runScheduler() {
 	trialExpirationTicker := time.NewTicker(1 * time.Hour) // check hourly for expired trials
 	retentionEmailTicker := time.NewTicker(1 * time.Hour) // check hourly for retention emails to catch users at exact thresholds
 	firstActionNotificationTicker := time.NewTicker(5 * time.Minute) // check every 5 minutes for first actions
+	dailyReportsTicker := time.NewTicker(24 * time.Hour) // generate daily reports once per day
 	defer analyticsTicker.Stop()
 	defer firefliesTicker.Stop()
 	defer crmTicker.Stop()
@@ -50,6 +51,7 @@ func (s *Scheduler) runScheduler() {
 	defer trialExpirationTicker.Stop()
 	defer retentionEmailTicker.Stop()
 	defer firstActionNotificationTicker.Stop()
+	defer dailyReportsTicker.Stop()
 
 	for {
 		select {
@@ -67,6 +69,8 @@ func (s *Scheduler) runScheduler() {
 			s.checkRetentionEmails()
 		case <-firstActionNotificationTicker.C:
 			s.checkFirstActionNotifications()
+		case <-dailyReportsTicker.C:
+			s.generateDailyReports()
 		case <-s.stopChan:
 			return
 		}
@@ -272,5 +276,36 @@ func (s *Scheduler) checkFirstActionNotifications() {
 		log.Printf("✅ First action notification check completed: %s", bodyString)
 	} else {
 		log.Printf("❌ First action notification check failed with status %d: %s", resp.StatusCode, bodyString)
+	}
+}
+
+func (s *Scheduler) generateDailyReports() {
+	log.Println("🚀 Starting daily reports generation...")
+	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
+	endpoint := "/reports/generate-all"
+	fullUrl := baseUrl + endpoint
+
+	req, err := http.NewRequest("POST", fullUrl, nil)
+	if err != nil {
+		log.Printf("Error creating daily reports request: %v", err)
+		return
+	}
+	req.Header.Set("X-Express-Secret", s.expressSecret)
+
+	client := &http.Client{Timeout: 30 * time.Minute} // Longer timeout for report generation
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Printf("Error generating daily reports: %v", err)
+		return
+	}
+	defer resp.Body.Close()
+
+	bodyBytes, _ := io.ReadAll(resp.Body)
+	bodyString := string(bodyBytes)
+
+	if resp.StatusCode == 200 {
+		log.Printf("✅ Daily reports generation completed: %s", bodyString)
+	} else {
+		log.Printf("❌ Daily reports generation failed with status %d: %s", resp.StatusCode, bodyString)
 	}
 }

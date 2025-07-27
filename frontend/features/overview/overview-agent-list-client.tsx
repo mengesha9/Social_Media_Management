@@ -3,10 +3,14 @@ import { useState, useEffect } from "react"
 import { UserInfo } from "@/types/user"
 import AgentCard from "../agent/agent-card/agent-card"
 import AgentStatusFilter from "../agents-page/agent-status-filter"
-import { buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import Link from "next/link"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import AgentCardSkeleton from "../agent/agent-card/agent-card-skeleton"
+import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { REPORTS_GENERATE_ALL_URL } from "@/constants/api"
+import { toast } from "sonner"
+import { FileTextIcon } from "lucide-react"
 
 interface OverviewAgentListClientProps {
   user: UserInfo<{ withAgents: true; withCredentials: true }>
@@ -16,6 +20,72 @@ export default function OverviewAgentListClient({ user }: OverviewAgentListClien
   const { agentStatus } = useAgentStatus()
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([])
   const [filteredAgents, setFilteredAgents] = useState(user.agents)
+  const [generatingReports, setGeneratingReports] = useState(false)
+
+  const handleGenerateReports = async () => {
+    try {
+      setGeneratingReports(true)
+      
+      const response = await fetchWithAuthClient(REPORTS_GENERATE_ALL_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          forceRegenerate: true // Force regeneration for testing
+        })
+      })
+      
+      if (!response.ok) {
+        const errorData = await response.json()
+        
+        // Special handling for migration pending error
+        if (response.status === 503 && errorData.details?.includes("migration pending")) {
+          toast.error("Daily reports feature requires database migration. Please contact support.")
+          return
+        }
+        
+        throw new Error(errorData.error || `HTTP error! status: ${response.status}`)
+      }
+      
+      const data = await response.json()
+      
+      if (data.summary) {
+        const { total, successful, failed, skipped } = data.summary
+        
+        if (successful > 0) {
+          toast.success(`Generated ${successful} daily reports successfully`)
+          
+          // Emit events for successful report generations
+          if (data.results && data.results.successful) {
+            data.results.successful.forEach((agentId: string) => {
+              const event = new CustomEvent("daily-report-generated", {
+                detail: { agentId }
+              })
+              window.dispatchEvent(event)
+            })
+          }
+        }
+        
+        if (failed > 0) {
+          toast.error(`Failed to generate ${failed} reports`)
+        }
+        
+        if (skipped > 0) {
+          toast.info(`${skipped} agents already have reports for today`)
+        }
+        
+        if (total === 0) {
+          toast.info("No active agents found to generate reports for")
+        }
+      }
+    } catch (error: any) {
+      console.error("Error generating reports:", error)
+      toast.error(error.message || "Failed to generate daily reports")
+    } finally {
+      setGeneratingReports(false)
+    }
+  }
 
   useEffect(() => {
     let agents = [...user.agents]
@@ -65,6 +135,16 @@ export default function OverviewAgentListClient({ user }: OverviewAgentListClien
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <h2 className="text-base sm:text-lg font-medium">Your Agents</h2>
         <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleGenerateReports}
+            disabled={generatingReports}
+            className="text-xs"
+          >
+            <FileTextIcon className="h-3 w-3 mr-1" />
+            {generatingReports ? "Generating..." : "Test Daily Reports"}
+          </Button>
           <AgentStatusFilter 
             selectedStatuses={selectedStatuses}
             onStatusChange={setSelectedStatuses}

@@ -1,13 +1,14 @@
 "use client"
 
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { useTimeTracking } from "@/context/time-tracking/time-tracking-provider"
 import { CharacterEvolution } from "@/fetches/agent/getCharacterEvolution"
 import { ActionInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
 import { CheckCircleIcon, ZapIcon, UsersIcon } from "lucide-react"
 import { StatDisplay } from "@/components/ui/stat-display"
 import { AgentProfileCard } from "./components/agent-profile-card"
-import { DailyReportCard } from "./components/daily-report-card"
+import { DailyReportCardClient } from "./components/daily-report-card-client"
 import { TimeTrackerCard } from "./components/time-tracker-card"
 import { EvolutionCardWrapper } from "./components/evolution-card-wrapper"
 import { RecentActionsCard } from "./components/recent-actions-card"
@@ -41,6 +42,12 @@ interface OverviewDataViewInnerProps {
   children?: React.ReactNode
 }
 
+// Agent navigation state interface for better type safety
+interface AgentNavigationState {
+  currentIndex: number
+  currentAgentId: string | null
+}
+
 export const OverviewDataViewClient = ({
   user,
   recentActions,
@@ -49,62 +56,18 @@ export const OverviewDataViewClient = ({
   children,
 }: OverviewDataViewInnerProps) => {
   const { agentStatus, handleStartAgent, handleStopAgent } = useAgentStatus()
-  const [currentAgentIndex, setCurrentAgentIndex] = useState(0)
+  const { saveSessionTime } = useTimeTracking()
+  
+  // FIXED: Combined state to prevent race conditions
+  const [agentNavigation, setAgentNavigation] = useState<AgentNavigationState>({
+    currentIndex: 0,
+    currentAgentId: null
+  })
   
   // Check if we're in the initial loading state
   const isInitialLoading = agentStatus === null
-  // Track accumulated time per agent (agentId -> accumulated seconds)
-  // Initialize from localStorage with validation
-  const [agentAccumulatedTime, setAgentAccumulatedTime] = useState<Record<string, number>>({})
   
-  // Load from localStorage after mount to avoid hydration issues
-  useEffect(() => {
-    console.log('[TimeTracking] Component mounted')
-    
-    if (typeof window !== 'undefined') {
-      try {
-        const stored = localStorage.getItem('agentAccumulatedTime')
-        console.log('[TimeTracking] Loading from localStorage after mount:', stored)
-        
-        if (stored) {
-          const parsed = JSON.parse(stored)
-          // Validate the data structure
-          if (typeof parsed === 'object' && parsed !== null) {
-            // Clean up old data (remove entries older than 7 days)
-            const weekAgo = Date.now() - (7 * 24 * 60 * 60 * 1000)
-            const weeklyData = localStorage.getItem('agentAccumulatedTimeLastReset')
-            const lastReset = weeklyData ? parseInt(weeklyData) : Date.now()
-            
-            console.log('[TimeTracking] Last reset:', new Date(lastReset).toISOString())
-            
-            if (lastReset < weekAgo) {
-              // Reset weekly data
-              console.log('[TimeTracking] Resetting weekly data - older than 7 days')
-              localStorage.setItem('agentAccumulatedTimeLastReset', Date.now().toString())
-              localStorage.removeItem('agentAccumulatedTime')
-              return
-            }
-            
-            // Validate each entry is a number
-            const validated: Record<string, number> = {}
-            for (const [key, value] of Object.entries(parsed)) {
-              if (typeof value === 'number' && value >= 0 && value < 1000000) { // Max ~277 hours
-                validated[key] = value
-                console.log(`[TimeTracking] Loaded agent ${key}: ${value} seconds (${(value/3600).toFixed(2)} hours)`)
-              }
-            }
-            setAgentAccumulatedTime(validated)
-          }
-        } else {
-          console.log('[TimeTracking] No localStorage data found')
-        }
-      } catch (error) {
-        console.error('[TimeTracking] Error loading from localStorage:', error)
-        // Clear corrupted data
-        localStorage.removeItem('agentAccumulatedTime')
-      }
-    }
-  }, []) // Only run once on mount
+
 
   // Sort agents by status hierarchy: running → stopped → draft
   const sortedAgents = useMemo(() => {
@@ -141,6 +104,30 @@ export const OverviewDataViewClient = ({
 
   const allAgents = sortedAgents
 
+  // FIXED: Initialize currentAgentId on first load with atomic state update
+  useEffect(() => {
+    if (allAgents.length > 0 && agentNavigation.currentAgentId === null) {
+      setAgentNavigation({
+        currentIndex: 0,
+        currentAgentId: allAgents[0].id
+      })
+    }
+  }, [allAgents, agentNavigation.currentAgentId])
+
+  // FIXED: Sync currentAgentIndex with currentAgentId when array changes (atomic updates)
+  useEffect(() => {
+    if (agentNavigation.currentAgentId && allAgents.length > 0) {
+      const newIndex = allAgents.findIndex(agent => agent.id === agentNavigation.currentAgentId)
+      if (newIndex !== -1 && newIndex !== agentNavigation.currentIndex) {
+        console.log(`[AgentNavigation] Agent ${agentNavigation.currentAgentId} moved from index ${agentNavigation.currentIndex} to ${newIndex}`)
+        setAgentNavigation(prev => ({
+          ...prev,
+          currentIndex: newIndex
+        }))
+      }
+    }
+  }, [allAgents, agentNavigation.currentAgentId, agentNavigation.currentIndex])
+
   const totalAgents = allAgents.length
   const approvedActions = recentActions.thisPeriod.filter(
     (action) => action.status === "approved",
@@ -149,7 +136,7 @@ export const OverviewDataViewClient = ({
   const runningAgentsCount = agentStatus?.filter((agent) => agent.status === "running").length || 0
 
   // Get current agent from all agents (including drafts)
-  const currentAgent = allAgents[currentAgentIndex]
+  const currentAgent = allAgents[agentNavigation.currentIndex]
   const currentAgentStatus = currentAgent?.isDraft
     ? ("draft" as const)
     : agentStatus?.find((a) => a.id === currentAgent?.id)?.status || "stopped"
@@ -161,32 +148,53 @@ export const OverviewDataViewClient = ({
         .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     : []
 
+  // FIXED: Atomic state updates to prevent race conditions
   const handlePreviousAgent = useCallback(() => {
-    setCurrentAgentIndex((prev) => Math.max(0, prev - 1))
-  }, [])
+    const newIndex = Math.max(0, agentNavigation.currentIndex - 1)
+    const newAgent = allAgents[newIndex]
+    
+    if (newAgent) {
+      console.log(`[AgentNavigation] Previous: switching to agent ${newAgent.id} at index ${newIndex}`)
+      setAgentNavigation({
+        currentIndex: newIndex,
+        currentAgentId: newAgent.id
+      })
+    }
+  }, [agentNavigation.currentIndex, allAgents])
 
   const handleNextAgent = useCallback(() => {
-    setCurrentAgentIndex((prev) => Math.min(allAgents.length - 1, prev + 1))
-  }, [allAgents.length])
-
-  const handleTimeTrackerStart = useCallback(() => {
-    if (currentAgent && !currentAgent.isDraft) {
-      console.log(`[TimeTracking] Starting agent ${currentAgent.id}`)
-      console.log('[TimeTracking] Current accumulated time:', agentAccumulatedTime[currentAgent.id] || 0)
-      console.log('[TimeTracking] Current localStorage:', localStorage.getItem('agentAccumulatedTime'))
-      handleStartAgent(currentAgent.id)
+    const newIndex = Math.min(allAgents.length - 1, agentNavigation.currentIndex + 1)
+    const newAgent = allAgents[newIndex]
+    
+    if (newAgent) {
+      console.log(`[AgentNavigation] Next: switching to agent ${newAgent.id} at index ${newIndex}`)
+      setAgentNavigation({
+        currentIndex: newIndex,
+        currentAgentId: newAgent.id
+      })
     }
-  }, [currentAgent, handleStartAgent, agentAccumulatedTime])
+  }, [agentNavigation.currentIndex, allAgents])
 
-  const handleTimeTrackerStop = useCallback(() => {
+  const handleTimeTrackerStart = useCallback(async () => {
     if (currentAgent && !currentAgent.isDraft) {
-      console.log(`[TimeTracking] Stopping agent ${currentAgent.id}`)
+      console.log(`[TimeTracking] Starting agent ${currentAgent.id} (currentAgentId: ${agentNavigation.currentAgentId})`)
       
-      // Save accumulated time before stopping
+      // The AgentStatusProvider will handle the actual API call and state management
+      try {
+        await handleStartAgent(currentAgent.id)
+        console.log(`[AgentNavigation] After start: currentAgent=${currentAgent.id}, currentAgentId=${agentNavigation.currentAgentId}, index=${agentNavigation.currentIndex}`)
+      } catch (error) {
+        console.error('[TimeTracking] Error starting agent:', error)
+      }
+    }
+  }, [currentAgent, handleStartAgent, agentNavigation.currentAgentId, agentNavigation.currentIndex])
+
+  const handleTimeTrackerStop = useCallback(async () => {
+    if (currentAgent && !currentAgent.isDraft) {
+      console.log(`[TimeTracking] Stopping agent ${currentAgent.id} (currentAgentId: ${agentNavigation.currentAgentId})`)
+      
+      // Calculate session time if running
       const agent = agentStatus?.find((a) => a.id === currentAgent.id)
-      console.log('[TimeTracking] Agent status:', agent?.status, 'Last activity:', agent?.lastActivity)
-      
-      // Calculate session time if we have lastActivity (regardless of current status)
       if (agent && agent.lastActivity) {
         const startTime = new Date(agent.lastActivity)
         const now = new Date()
@@ -194,148 +202,23 @@ export const OverviewDataViewClient = ({
         
         console.log('[TimeTracking] Session duration:', sessionSeconds, 'seconds')
         
-        // Use functional update to ensure we have the latest state
-        setAgentAccumulatedTime(prev => {
-          const currentAccumulated = prev[currentAgent.id] || 0
-          const newTotal = currentAccumulated + sessionSeconds
-          
-          console.log('[TimeTracking] Previous accumulated:', currentAccumulated, 'New total:', newTotal)
-          
-          const updated = {
-            ...prev,
-            [currentAgent.id]: newTotal
-          }
-          
-          // Save to localStorage with error handling
-          if (typeof window !== 'undefined') {
-            try {
-              localStorage.setItem('agentAccumulatedTime', JSON.stringify(updated))
-              console.log('[TimeTracking] Saved to localStorage:', updated)
-              
-              // Update last reset time if not set
-              if (!localStorage.getItem('agentAccumulatedTimeLastReset')) {
-                localStorage.setItem('agentAccumulatedTimeLastReset', Date.now().toString())
-              }
-            } catch (error) {
-              console.error('[TimeTracking] Error saving to localStorage:', error)
-            }
-          }
-          
-          return updated
-        })
-      } else {
-        console.log('[TimeTracking] No lastActivity, skipping accumulation')
+        // Save session time through context
+        if (sessionSeconds > 0) {
+          saveSessionTime(currentAgent.id, sessionSeconds)
+        }
       }
       
       // Stop the agent
-      handleStopAgent(currentAgent.id)
-    }
-  }, [currentAgent, handleStopAgent, agentStatus])
-
-  // Calculate work time for the current agent
-  const calculateWorkTime = useCallback(() => {
-    if (!currentAgent || currentAgent.isDraft) return { time: "00:00:00", hours: 0 }
-
-    const agent = agentStatus?.find((a) => a.id === currentAgent.id)
-
-    // For now, we'll track time for this session only
-    // In the future, this should come from a proper session tracking system
-    if (agent && agent.status === "running" && agent.lastActivity) {
-      // lastActivity is updated when agent starts, so we calculate from there
-      const startTime = new Date(agent.lastActivity)
-      const now = new Date()
-      const diffMs = now.getTime() - startTime.getTime()
-
-      // Convert to hours, minutes, and seconds
-      const hours = Math.floor(diffMs / (1000 * 60 * 60))
-      const minutes = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60))
-      const seconds = Math.floor((diffMs % (1000 * 60)) / 1000)
-      const totalHours = diffMs / (1000 * 60 * 60)
-
-      // Format time as HH:MM:SS
-      const timeString = `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`
-
-      return { time: timeString, hours: totalHours }
-    }
-
-    // For stopped agents, show 0 time (no session active)
-    return { time: "00:00:00", hours: 0 }
-  }, [currentAgent, agentStatus])
-
-  const { time: workTime, hours: hoursWorked } = calculateWorkTime()
-  
-  // Calculate weekly hours for the current agent
-  const calculateWeeklyHours = useCallback(() => {
-    if (!currentAgent || currentAgent.isDraft) {
-      console.log('[TimeTracking] calculateWeeklyHours: No current agent or is draft')
-      return 0
-    }
-    
-    // Get accumulated time for this agent (in seconds)
-    const accumulatedSeconds = agentAccumulatedTime[currentAgent.id] || 0
-    const accumulatedHours = accumulatedSeconds / 3600
-    
-    console.log(`[TimeTracking] calculateWeeklyHours for ${currentAgent.id}:`)
-    console.log('  - Accumulated seconds:', accumulatedSeconds)
-    console.log('  - Accumulated hours:', accumulatedHours.toFixed(2))
-    
-    // Always add current session time if running
-    // This ensures we show the correct total even during state transitions
-    const agent = agentStatus?.find((a) => a.id === currentAgent.id)
-    if (agent && agent.status === "running" && agent.lastActivity) {
-      const startTime = new Date(agent.lastActivity)
-      const now = new Date()
-      const sessionHours = (now.getTime() - startTime.getTime()) / (1000 * 60 * 60)
-      const total = accumulatedHours + sessionHours
-      
-      console.log('  - Agent is running, session hours:', sessionHours.toFixed(2))
-      console.log('  - Total hours:', total.toFixed(2))
-      
-      return Math.max(0.01, total) // Ensure minimum display of 0.01
-    }
-    
-    // If stopped, return accumulated time (with minimum for display)
-    console.log('  - Agent is stopped, returning accumulated hours:', accumulatedHours.toFixed(2))
-    return accumulatedHours > 0 ? accumulatedHours : 0
-  }, [currentAgent, agentStatus, agentAccumulatedTime])
-  
-  const weeklyHours = calculateWeeklyHours()
-  
-  // Log state changes
-  useEffect(() => {
-    if (currentAgent) {
-      console.log('[TimeTracking] State update:', {
-        agentId: currentAgent.id,
-        agentName: currentAgent.name,
-        weeklyHours: weeklyHours.toFixed(2),
-        accumulatedTime: agentAccumulatedTime[currentAgent.id] || 0,
-        status: agentStatus?.find(a => a.id === currentAgent.id)?.status || 'unknown'
-      })
-    }
-  }, [weeklyHours, currentAgent, agentAccumulatedTime, agentStatus])
-  
-  // Utility to reset weekly data (can be called from console for debugging)
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      // @ts-ignore - Make function available in development
-      window.resetAgentWeeklyHours = () => {
-        setAgentAccumulatedTime({})
-        localStorage.removeItem('agentAccumulatedTime')
-        localStorage.setItem('agentAccumulatedTimeLastReset', Date.now().toString())
-        console.log('[TimeTracking] Agent weekly hours have been reset')
-      }
-      
-      // @ts-ignore - Make function available in development
-      window.debugTimeTracking = () => {
-        console.log('[TimeTracking] Debug info:', {
-          localStorage: localStorage.getItem('agentAccumulatedTime'),
-          state: agentAccumulatedTime,
-          currentAgent: currentAgent?.id,
-          weeklyHours
-        })
+      try {
+        await handleStopAgent(currentAgent.id)
+        console.log(`[AgentNavigation] After stop: currentAgent=${currentAgent.id}, currentAgentId=${agentNavigation.currentAgentId}, index=${agentNavigation.currentIndex}`)
+      } catch (error) {
+        console.error('[TimeTracking] Error stopping agent:', error)
       }
     }
-  }, [agentAccumulatedTime, currentAgent, weeklyHours])
+  }, [currentAgent, handleStopAgent, agentStatus, saveSessionTime, agentNavigation.currentAgentId, agentNavigation.currentIndex])
+
+
 
   return (
     <div className="space-y-4">
@@ -424,24 +307,22 @@ export const OverviewDataViewClient = ({
                 status={currentAgentStatus}
                 onPrevious={handlePreviousAgent}
                 onNext={handleNextAgent}
-                hasPrevious={currentAgentIndex > 0}
-                hasNext={currentAgentIndex < totalAgents - 1}
+                hasPrevious={agentNavigation.currentIndex > 0}
+                hasNext={agentNavigation.currentIndex < totalAgents - 1}
               />
 
-              <DailyReportCard
-                hoursWorked={weeklyHours}
+              <DailyReportCardClient
                 agentId={currentAgent.id}
                 agentName={currentAgent.name}
+                isDraft={currentAgent.isDraft}
               />
 
               <TimeTrackerCard
-                workTime={workTime}
                 isRunning={currentAgentStatus === "running"}
                 onStart={handleTimeTrackerStart}
                 onStop={handleTimeTrackerStop}
                 loading={currentAgentStatus === "starting"}
                 agent={currentAgent}
-                hoursWorked={hoursWorked}
                 isDraft={currentAgent.isDraft}
               />
 
