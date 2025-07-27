@@ -124,10 +124,10 @@ export function DailyReportCardClient({ agentId, agentName, isDraft = false }: D
 
   return (
     <DailyReportCard
-      hoursWorked={hoursWorked}
       reports={reports}
       agentId={agentId}
-      agentName={agentName}
+      agentName={agentName || "Unknown Agent"}
+      isDraft={isDraft}
     />
   )
 }

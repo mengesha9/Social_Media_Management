@@ -16,8 +16,10 @@ import { toast } from "@/utils/toast"
 import { ProgressData, onboardingTable, InferSelectModel } from "@squib/db"
 import { AlertTriangleIcon, CheckCircle2Icon, CircleHelpIcon, Loader2Icon } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { ChevronRightIcon } from "lucide-react"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { ChevronRightIcon, AlertCircle } from "lucide-react"
 import CreateButton from "@/features/navigation/right-side-menu/create-button"
+import { canCreateAgent } from "@/fetches/agent/canCreateAgent"
 
 const Loading = () => (
   <div className="flex h-screen items-center justify-center">
@@ -58,6 +60,84 @@ const getStepToOpen = (generationData: GenerationData) => {
   }
 
   return undefined
+}
+
+// Component for the Build new Agent button with limit checking
+const BuildNewAgentButton = ({ user }: { user: UserInfo }) => {
+  const [agentCheck, setAgentCheck] = useState<{
+    canCreate: boolean
+    currentCount: number
+    limit: number
+    message: string
+    plan?: string
+  } | null>(null)
+
+  useEffect(() => {
+    const checkAgentLimit = async () => {
+      const result = await canCreateAgent()
+      setAgentCheck(result)
+    }
+    checkAgentLimit()
+  }, [])
+
+  // Show loading state while checking
+  if (!agentCheck) {
+    return (
+      <Button disabled variant="ghost" className="group/popover">
+        Build new Agent
+        <ChevronRightIcon className="h-4 w-4" />
+      </Button>
+    )
+  }
+
+  // If user has reached their limit, show disabled button with tooltip
+  if (!agentCheck.canCreate) {
+    const handleClick = () => {
+      if (user.plan === "free") {
+        window.location.href = "/dashboard/agents/checkout"
+      }
+    }
+
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button 
+            disabled={user.plan !== "free"} 
+            variant="ghost"
+            onClick={handleClick}
+            className="group/popover opacity-50"
+          >
+            <AlertCircle className="mr-1 h-4 w-4 text-orange-500" />
+            You've hit the agent limit {agentCheck.currentCount}/{agentCheck.limit}
+            <ChevronRightIcon className="h-4 w-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-xs">
+          <p>{agentCheck.message}</p>
+        </TooltipContent>
+      </Tooltip>
+    )
+  }
+
+  // User can create more agents - show normal popover
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" className="group/popover">
+          Build new Agent
+          <ChevronRightIcon className="h-4 w-4 transition-transform duration-150 group-data-[state=open]/popover:rotate-90" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-80 p-4">
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <CreateButton client="twitter" />
+            <CreateButton client="linkedin" />
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
 }
 
 export default function GenerationCheckClient({
@@ -169,22 +249,7 @@ export default function GenerationCheckClient({
           <SquibIcon className="xs:w-26 w-22" />
         </Link>
         <div className="flex items-center gap-2">
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="ghost" className="group/popover">
-                Build new Agent
-                <ChevronRightIcon className="h-4 w-4 transition-transform duration-150 group-data-[state=open]/popover:rotate-90" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-80 p-4">
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <CreateButton client="twitter" />
-                  <CreateButton client="linkedin" />
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
+          <BuildNewAgentButton user={user} />
         </div>
       </nav>
       <section className="mt-12 text-center sm:mt-24">
