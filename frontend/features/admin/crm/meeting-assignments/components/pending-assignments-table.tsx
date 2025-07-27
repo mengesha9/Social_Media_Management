@@ -80,7 +80,7 @@ export function PendingAssignmentsTable() {
     }
   };
 
-  const handleAssign = async (assignmentId: string, targetId: string, targetType: 'user' | 'contact') => {
+  const handleAssign = async (assignmentId: string, targets: Array<{ id: string; type: 'user' | 'contact' }>) => {
     if (!currentUserId) {
       toast({
         title: "Error",
@@ -92,22 +92,31 @@ export function PendingAssignmentsTable() {
 
     setAssigningId(assignmentId);
     try {
+      const requestBody: any = {
+        assignmentId,
+        assignedBy: currentUserId,
+      };
+
+      // If multiple targets, use the new format, otherwise use legacy format for backward compatibility
+      if (targets.length > 1) {
+        requestBody.targets = targets;
+      } else if (targets.length === 1) {
+        requestBody.targetId = targets[0].id;
+        requestBody.targetType = targets[0].type;
+      }
+
       const response = await fetch("/api/admin/crm/meeting-assignments/assign", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          assignmentId,
-          targetId,
-          targetType,
-          assignedBy: currentUserId,
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       const data = await response.json();
       if (data.success) {
+        const participantCount = targets.length;
         toast({
           title: "Success",
-          description: "Meeting assigned successfully",
+          description: `Meeting assigned to ${participantCount} participant${participantCount !== 1 ? 's' : ''} successfully`,
           variant: "success",
         });
         fetchPendingAssignments();
@@ -263,15 +272,16 @@ export function PendingAssignmentsTable() {
       <Dialog open={showUserSelector} onOpenChange={setShowUserSelector}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Assign Meeting</DialogTitle>
+            <DialogTitle>Assign Meeting Participants</DialogTitle>
             <DialogDescription>
-              Select a user or contact to assign the meeting "{selectedAssignment?.meeting.meetingTitle}"
+              Select one or more participants to assign the meeting "{selectedAssignment?.meeting.meetingTitle}". Each participant will receive their own assignment record.
             </DialogDescription>
           </DialogHeader>
           {selectedAssignment && (
             <UserSelector
-              onSelect={(targetId, targetType) => handleAssign(selectedAssignment.id, targetId, targetType)}
+              onSelect={(targets) => handleAssign(selectedAssignment.id, targets)}
               candidateEmails={selectedAssignment.candidateEmails}
+              multiSelect={true}
             />
           )}
         </DialogContent>

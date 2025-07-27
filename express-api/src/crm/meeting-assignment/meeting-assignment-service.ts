@@ -276,7 +276,80 @@ export class MeetingAssignmentService {
   }
 
   /**
-   * Manually assign a meeting to a user or contact
+   * Manually assign a meeting to multiple users and/or contacts
+   */
+  async assignMeetingToMultipleTargets(
+    assignmentId: string,
+    targets: Array<{ id: string; type: 'user' | 'contact' }>,
+    assignedBy: string,
+  ): Promise<MeetingAssignment[]> {
+    // First, get the pending assignment to find the meeting ID
+    const pendingAssignment = await db.query.meetingAssignmentsTable.findFirst({
+      where: eq(meetingAssignmentsTable.id, assignmentId),
+    })
+
+    if (!pendingAssignment) {
+      throw new Error(`Assignment ${assignmentId} not found`)
+    }
+
+    if (pendingAssignment.status !== "pending") {
+      throw new Error(`Assignment ${assignmentId} is not pending`)
+    }
+
+    const { meetingId } = pendingAssignment
+    const createdAssignments: MeetingAssignment[] = []
+
+    // Create individual assignment records for each target
+    for (const target of targets) {
+      try {
+        const assignmentValues: any = {
+          meetingId,
+          status: "assigned" as AssignmentStatus,
+          assignmentType: "manual",
+          assignedAt: new Date(),
+          assignedBy,
+          reviewedAt: new Date(),
+          reviewedBy: assignedBy,
+        }
+
+        if (target.type === 'user') {
+          assignmentValues.userId = target.id
+        } else {
+          assignmentValues.contactId = target.id
+        }
+
+        const assignment = await db
+          .insert(meetingAssignmentsTable)
+          .values(assignmentValues)
+          .returning()
+
+        createdAssignments.push(assignment[0])
+        logger.info(`Created assignment for ${target.type} ${target.id} to meeting ${meetingId}`)
+      } catch (error) {
+        logger.error(`Failed to create assignment for ${target.type} ${target.id}:`, error)
+        // Continue with other assignments even if one fails
+      }
+    }
+
+    // Mark the original pending assignment as dismissed since we've handled it
+    await db
+      .update(meetingAssignmentsTable)
+      .set({
+        status: "dismissed" as AssignmentStatus,
+        reviewedAt: new Date(),
+        reviewedBy: assignedBy,
+        notes: `Converted to ${createdAssignments.length} individual assignment(s)`,
+        updatedAt: new Date(),
+      })
+      .where(eq(meetingAssignmentsTable.id, assignmentId))
+
+    logger.info(`Dismissed pending assignment ${assignmentId} after creating ${createdAssignments.length} assignments`)
+
+    return createdAssignments
+  }
+
+  /**
+   * Manually assign a meeting to a user or contact (single assignment - legacy)
    */
   async assignMeetingToUserOrContact(
     assignmentId: string,
@@ -284,37 +357,17 @@ export class MeetingAssignmentService {
     targetType: 'user' | 'contact',
     assignedBy: string,
   ): Promise<MeetingAssignment> {
-    const updateValues: any = {
-      status: "assigned" as AssignmentStatus,
-      assignmentType: "manual",
-      assignedAt: new Date(),
-      assignedBy,
-      reviewedAt: new Date(),
-      reviewedBy: assignedBy,
-      updatedAt: new Date(),
+    const result = await this.assignMeetingToMultipleTargets(
+      assignmentId,
+      [{ id: targetId, type: targetType }],
+      assignedBy
+    )
+
+    if (result.length === 0) {
+      throw new Error(`Failed to create assignment for ${targetType} ${targetId}`)
     }
 
-    if (targetType === 'user') {
-      updateValues.userId = targetId
-      updateValues.contactId = null
-    } else {
-      updateValues.contactId = targetId
-      updateValues.userId = null
-    }
-
-    const assignment = await db
-      .update(meetingAssignmentsTable)
-      .set(updateValues)
-      .where(eq(meetingAssignmentsTable.id, assignmentId))
-      .returning()
-
-    if (assignment.length === 0) {
-      throw new Error(`Assignment ${assignmentId} not found`)
-    }
-
-    logger.info(`Manually assigned assignment ${assignmentId} to ${targetType} ${targetId} by ${assignedBy}`)
-
-    return assignment[0]
+    return result[0]
   }
 
   /**

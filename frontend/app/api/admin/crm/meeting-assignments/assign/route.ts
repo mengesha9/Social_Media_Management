@@ -5,9 +5,14 @@ const API_BASE_URL = process.env.EXPRESS_API_URL || "http://localhost:8081"
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    console.log("Assigning meeting via route.ts in /crm/meeting-assignments/assign")
+    
+    // Determine if this is a multiple assignment request based on the presence of 'targets' array
+    const isMultipleAssignment = body.targets && Array.isArray(body.targets) && body.targets.length > 0
+    
+    const endpoint = isMultipleAssignment ? "assign-multiple" : "assign"
+    console.log(`Assigning meeting via route.ts in /crm/meeting-assignments/${endpoint}`)
 
-    const response = await fetch(`${API_BASE_URL}/crm/meeting-assignments/assign`, {
+    const response = await fetch(`${API_BASE_URL}/crm/meeting-assignments/${endpoint}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

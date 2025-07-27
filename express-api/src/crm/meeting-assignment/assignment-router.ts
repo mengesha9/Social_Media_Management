@@ -52,7 +52,55 @@ router.get("/unassigned", async (req, res) => {
 });
 
 /**
- * Manually assign a meeting to a user or contact
+ * Manually assign a meeting to multiple users and/or contacts
+ * POST /api/admin/meeting-assignments/assign-multiple
+ * Body: { assignmentId: string, targets: Array<{id: string, type: 'user'|'contact'}>, assignedBy: string }
+ */
+router.post("/assign-multiple", async (req, res) => {
+  try {
+    console.log("Assigning meeting to multiple targets via assignment-router.ts in /crm/meeting-assignments/assign-multiple");
+    const { assignmentId, targets, assignedBy } = req.body;
+    
+    if (!assignmentId || !targets || !Array.isArray(targets) || targets.length === 0 || !assignedBy) {
+      return res.status(400).json({
+        success: false,
+        error: "Missing required fields: assignmentId, targets (non-empty array), assignedBy",
+      });
+    }
+    
+    // Validate targets format
+    for (const target of targets) {
+      if (!target.id || !target.type || !['user', 'contact'].includes(target.type)) {
+        return res.status(400).json({
+          success: false,
+          error: "Invalid target format. Each target must have 'id' and 'type' ('user' or 'contact')",
+        });
+      }
+    }
+    
+    const assignments = await assignmentService.assignMeetingToMultipleTargets(
+      assignmentId,
+      targets,
+      assignedBy
+    );
+    
+    res.status(200).json({
+      success: true,
+      message: `Meeting assigned to ${assignments.length} participant(s) successfully`,
+      data: assignments,
+      count: assignments.length,
+    });
+  } catch (error) {
+    logger.error("Failed to assign meeting to multiple targets:", error);
+    res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : "Unknown error",
+    });
+  }
+});
+
+/**
+ * Manually assign a meeting to a user or contact (single assignment)
  * POST /api/admin/meeting-assignments/assign
  * Body: { assignmentId: string, targetId: string, targetType: 'user' | 'contact', assignedBy: string, notes?: string }
  */

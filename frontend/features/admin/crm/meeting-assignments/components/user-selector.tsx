@@ -14,15 +14,16 @@ interface User {
 }
 
 interface UserSelectorProps {
-  onSelect: (targetId: string, targetType: 'user' | 'contact') => void;
+  onSelect: (targets: Array<{ id: string; type: 'user' | 'contact' }>) => void;
   candidateEmails?: string[];
+  multiSelect?: boolean;
 }
 
-export function UserSelector({ onSelect, candidateEmails = [] }: UserSelectorProps) {
+export function UserSelector({ onSelect, candidateEmails = [], multiSelect = true }: UserSelectorProps) {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
+  const [selectedUserIds, setSelectedUserIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     fetchUsers();
@@ -60,6 +61,34 @@ export function UserSelector({ onSelect, candidateEmails = [] }: UserSelectorPro
     );
   };
 
+  const handleUserToggle = (userId: string) => {
+    if (multiSelect) {
+      const newSelected = new Set(selectedUserIds);
+      if (newSelected.has(userId)) {
+        newSelected.delete(userId);
+      } else {
+        newSelected.add(userId);
+      }
+      setSelectedUserIds(newSelected);
+    } else {
+      setSelectedUserIds(new Set([userId]));
+    }
+  };
+
+  const handleAssign = () => {
+    const selectedTargets = Array.from(selectedUserIds).map(userId => {
+      const user = users.find(u => u.id === userId);
+      return {
+        id: userId,
+        type: user?.type || 'user' as 'user' | 'contact'
+      };
+    });
+    
+    if (selectedTargets.length > 0) {
+      onSelect(selectedTargets);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex justify-center p-4">
@@ -86,53 +115,88 @@ export function UserSelector({ onSelect, candidateEmails = [] }: UserSelectorPro
             No users or contacts found
           </p>
         ) : (
-          filteredUsers.map((user) => (
-            <div
-              key={user.id}
-              className={cn(
-                "p-3 rounded-lg border cursor-pointer transition-colors",
-                selectedUserId === user.id
-                  ? "border-primary bg-primary/5"
-                  : "hover:bg-accent",
-                isCandidateEmail(user.email) && "border-green-500 bg-green-50"
-              )}
-              onClick={() => setSelectedUserId(user.id)}
-            >
-              <div className="flex items-center justify-between">
-                <div className="font-medium">{user.fullName}</div>
-                <span className={cn(
-                  "text-xs px-2 py-1 rounded-full",
-                  user.type === 'user' 
-                    ? "bg-blue-100 text-blue-700" 
-                    : "bg-purple-100 text-purple-700"
-                )}>
-                  {user.type === 'user' ? 'User' : 'Contact'}
-                </span>
-              </div>
-              <div className="text-sm text-muted-foreground">{user.email}</div>
-              {isCandidateEmail(user.email) && (
-                <div className="text-xs text-green-600 mt-1">
-                  Matches candidate email
+          filteredUsers.map((user) => {
+            const isSelected = selectedUserIds.has(user.id);
+            const isCandidate = isCandidateEmail(user.email);
+            
+            return (
+              <div
+                key={user.id}
+                className={cn(
+                  "p-3 rounded-lg border cursor-pointer transition-colors",
+                  isSelected
+                    ? "border-primary bg-primary/10"
+                    : "hover:bg-accent",
+                  isCandidate && "border-green-500 bg-green-50"
+                )}
+                onClick={() => handleUserToggle(user.id)}
+              >
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    {multiSelect && (
+                      <div className={cn(
+                        "w-4 h-4 rounded border-2 flex items-center justify-center",
+                        isSelected 
+                          ? "bg-primary border-primary text-white" 
+                          : "border-gray-300"
+                      )}>
+                        {isSelected && (
+                          <svg className="w-3 h-3" viewBox="0 0 20 20" fill="currentColor">
+                            <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                          </svg>
+                        )}
+                      </div>
+                    )}
+                    <div className="font-medium">{user.fullName}</div>
+                  </div>
+                  <span className={cn(
+                    "text-xs px-2 py-1 rounded-full",
+                    user.type === 'user' 
+                      ? "bg-blue-100 text-blue-700" 
+                      : "bg-purple-100 text-purple-700"
+                  )}>
+                    {user.type === 'user' ? 'User' : 'Contact'}
+                  </span>
                 </div>
-              )}
-            </div>
-          ))
+                <div className="text-sm text-muted-foreground ml-6">{user.email}</div>
+                {isCandidate && (
+                  <div className="text-xs text-green-600 mt-1 ml-6">
+                    Matches candidate email
+                  </div>
+                )}
+              </div>
+            );
+          })
         )}
       </div>
 
+      {selectedUserIds.size > 0 && (
+        <div className="mb-3 p-2 bg-muted/50 rounded text-sm">
+          <strong>{selectedUserIds.size} participant{selectedUserIds.size !== 1 ? 's' : ''} selected</strong>
+          <div className="mt-1 space-y-1">
+            {Array.from(selectedUserIds).map(userId => {
+              const user = users.find(u => u.id === userId);
+              return user ? (
+                <div key={userId} className="flex items-center justify-between">
+                  <span>{user.fullName}</span>
+                  <span className="text-xs bg-background px-1 rounded">
+                    {user.type}
+                  </span>
+                </div>
+              ) : null;
+            })}
+          </div>
+        </div>
+      )}
+
       <Button
         className="w-full"
-        onClick={() => {
-          if (selectedUserId) {
-            const selectedUser = filteredUsers.find(u => u.id === selectedUserId);
-            if (selectedUser) {
-              onSelect(selectedUserId, selectedUser.type);
-            }
-          }
-        }}
-        disabled={!selectedUserId}
+        onClick={handleAssign}
+        disabled={selectedUserIds.size === 0}
       >
-        Assign to Selected {filteredUsers.find(u => u.id === selectedUserId)?.type === 'contact' ? 'Contact' : 'User'}
+        Assign to {selectedUserIds.size === 0 ? 'Selected Participants' : 
+                   selectedUserIds.size === 1 ? '1 Participant' : 
+                   `${selectedUserIds.size} Participants`}
       </Button>
     </div>
   );
