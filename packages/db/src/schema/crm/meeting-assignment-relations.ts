@@ -34,7 +34,7 @@ export const meetingAssignmentsRelations = relations(
 );
 
 // Add reverse relation to meetings table
-export const meetingsRelations = relations(meetingsTable, ({ many }) => ({
+export const meetingsWithAssignmentsRelations = relations(meetingsTable, ({ many }) => ({
   assignments: many(meetingAssignmentsTable),
 }));
 
