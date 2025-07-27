@@ -14,7 +14,6 @@ import { CRMSyncService } from "./sync/crm-sync-service";
 import { MeetingAssignmentService } from "./meeting-assignment/meeting-assignment-service";
 import { MeetingStorageService } from "./meeting-assignment/meeting-storage-service";
 import assignmentRouter from "./meeting-assignment/assignment-router";
-import { db, sql, notifiedTasksTable, desc } from "@squib/db";
 import logger from "@squib/logger";
 
 const router = Router();

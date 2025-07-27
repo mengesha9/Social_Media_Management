@@ -148,16 +148,23 @@ export const {
 
   // Slack Connect
   slackConnectInvitationsTable,
-  
+
   // Notifications
   notificationPreferencesTable,
   sentNotificationsTable,
-  
+
   // Retention
   retentionEmailsTable,
 } = schema
 
 export type { BusinessFile, ProgressData } from "./schema/onboarding/onboarding-schema"
+
+export type {
+  MeetingAssignment,
+  NewMeetingAssignment,
+  AssignmentStatus,
+  AssignmentType,
+} from "./schema/crm/meeting-assignment-schema"
 
 export type {
   AgentCredentials,
