@@ -62,7 +62,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // signed in and out can access no matter what
-  const publicRoutes = ["", "contact", "terms", "privacy", "blog", "docs"]
+  const publicRoutes = ["", "contact", "terms", "privacy", "blog", "docs", "about", "pricing"]
 
   // only signed out can access these routes
   const signedOutRoutes = ["/accounts/sign-in", "/accounts/sign-up", "/accounts/forgot-password"]

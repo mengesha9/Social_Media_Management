@@ -1,28 +1,38 @@
-import React, { Suspense } from "react"
+"use client"
+
+import React, { useEffect, useState } from "react"
 import HeaderButton from "../ui/header-button"
-import { createClient } from "@/lib/supabase/server"
+import { createClient } from "@/lib/supabase/client"
 
 export default function MobileNavAuth() {
-  return (
-    <Suspense fallback={<MobileNavAuthLoggedOut />}>
-      <MobileNavAuthFetch />
-    </Suspense>
-  )
-}
+  const [isLoggedIn, setIsLoggedIn] = useState<boolean | null>(null)
 
-async function MobileNavAuthFetch() {
-  try {
-    const supabase = await createClient()
-    const { data: user, error } = await supabase.auth.getUser()
-    if (error || !user.user) {
-      return <MobileNavAuthLoggedOut />
-    } else {
-      return <MobileNavAuthLoggedIn />
+  useEffect(() => {
+    const checkAuth = async () => {
+      const supabase = createClient()
+      const { data: { user } } = await supabase.auth.getUser()
+      setIsLoggedIn(!!user)
     }
-  } catch (error) {
-    console.error('Auth check failed:', error)
+
+    checkAuth()
+
+    // Subscribe to auth changes
+    const supabase = createClient()
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setIsLoggedIn(!!session?.user)
+    })
+
+    return () => {
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  // Show loading state while checking auth
+  if (isLoggedIn === null) {
     return <MobileNavAuthLoggedOut />
   }
+
+  return isLoggedIn ? <MobileNavAuthLoggedIn /> : <MobileNavAuthLoggedOut />
 }
 
 function MobileNavAuthLoggedIn() {

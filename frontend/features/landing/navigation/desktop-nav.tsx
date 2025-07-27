@@ -1,40 +1,157 @@
+"use client"
+
 import Link from "next/link"
-import React from "react"
-import { links } from "./landing-navigation"
-import DesktopNavFetch from "./desktop-nav-fetch"
+import React, { useEffect, useState, memo } from "react"
+import HeaderButton from "../ui/header-button"
 import SquibIcon from "@/components/interface/squib-icon"
-import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
+import { createClient } from "@/lib/supabase/client"
+import { User } from "@supabase/supabase-js"
 
-export default function DesktopNav() {
+const DesktopNav = memo(function DesktopNav() {
+  const [user, setUser] = useState<User | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const supabase = createClient()
+    
+    // Get initial user
+    supabase.auth.getUser().then(({ data }) => {
+      setUser(data.user)
+      setLoading(false)
+    })
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+    })
+
+    return () => subscription.unsubscribe()
+  }, [])
+  const [isScrolled, setIsScrolled] = useState(false)
+
+  useEffect(() => {
+    let ticking = false
+    
+    const handleScroll = () => {
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          setIsScrolled(window.scrollY > 0)
+          ticking = false
+        })
+        ticking = true
+      }
+    }
+
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
+
   return (
-    <div className="bg-background fixed top-0 z-50 w-full border-b shadow-sm">
-      <nav className="relative mx-auto grid w-full max-w-screen-xl grid-cols-3 items-center px-4 py-6">
-        <div className="flex justify-start">
-          <Link href="/#hero">
-            <SquibIcon className="w-25" />
+    <div className={`fixed top-0 z-50 w-full transition-all duration-300 ${
+      isScrolled ? 'bg-background-secondary/80 backdrop-blur-md' : 'bg-background-secondary'
+    }`}>
+      <nav className="relative mx-auto flex w-full max-w-screen-2xl items-center justify-between px-8 py-4">
+        <div className="flex items-center gap-8">
+          <Link href="/" className="flex items-center">
+            <SquibIcon className="w-24" />
           </Link>
-        </div>
-
-        <ul className="hidden items-center justify-center gap-6 md:flex">
-          {links.map(({ label, href }, index) => (
-            <li key={index}>
-              <Link
-                href={href}
-                className="group text-foreground-secondary hover:text-foreground text-sm font-medium transition-colors hover:font-semibold"
-              >
-                {label}
+          
+          <ul className="flex items-center gap-6">
+            <li>
+              <Link href="/#workflow" className="text-gray-300 hover:text-white text-sm transition-colors" onClick={(e) => {
+                if (window.location.pathname === '/') {
+                  e.preventDefault()
+                  const element = document.getElementById('workflow')
+                  if (element) {
+                    const offset = 80 // Account for fixed navbar height
+                    const elementPosition = element.getBoundingClientRect().top
+                    const offsetPosition = elementPosition + window.scrollY - offset
+                    
+                    window.scrollTo({
+                      top: offsetPosition,
+                      behavior: 'smooth'
+                    })
+                  }
+                }
+              }}>
+                Product
               </Link>
             </li>
-          ))}
-        </ul>
+            <li>
+              <Link href="/#features" className="text-gray-300 hover:text-white text-sm transition-colors" onClick={(e) => {
+                if (window.location.pathname === '/') {
+                  e.preventDefault()
+                  const element = document.getElementById('features')
+                  if (element) {
+                    const offset = 80 // Account for fixed navbar height
+                    const elementPosition = element.getBoundingClientRect().top
+                    const offsetPosition = elementPosition + window.scrollY - offset
+                    
+                    window.scrollTo({
+                      top: offsetPosition,
+                      behavior: 'smooth'
+                    })
+                  }
+                }
+              }}>
+                Solution
+              </Link>
+            </li>
+            <li>
+              <Link href="/blog" className="text-gray-300 hover:text-white text-sm transition-colors">
+                Blog
+              </Link>
+            </li>
+            <li>
+              <Link href="/docs" className="text-gray-300 hover:text-white text-sm transition-colors">
+                Docs
+              </Link>
+            </li>
+          </ul>
+        </div>
 
-        <div className="hidden justify-end md:flex">
-          <div className="mr-6">
-            <DarkModeToggle />
-          </div>
-          <DesktopNavFetch />
+        <div className="flex items-center gap-4">
+          {loading ? (
+            // Show nothing while loading to prevent flicker
+            <div className="w-32 h-9" />
+          ) : user ? (
+            // Show dashboard button for logged-in users
+            <HeaderButton
+              variant="primary"
+              size="sm"
+              hoverEffect={false}
+              shadowEffect={false}
+              className="!bg-primary !text-white hover:!bg-primary/90"
+              action="link"
+              href="/dashboard/overview"
+            >
+              Dashboard
+            </HeaderButton>
+          ) : (
+            // Show sign in and contact sales for logged-out users
+            <>
+              <Link href="/accounts/sign-in" className="text-gray-300 hover:text-white text-sm transition-colors">
+                Sign in
+              </Link>
+              <HeaderButton
+                variant="outline"
+                size="sm"
+                hoverEffect={false}
+                shadowEffect={false}
+                className="!bg-white !text-black !border-white hover:!bg-gray-100"
+                action="link"
+                href="/contact"
+              >
+                Contact sales
+              </HeaderButton>
+            </>
+          )}
         </div>
       </nav>
     </div>
   )
-}
+})
+
+DesktopNav.displayName = 'DesktopNav'
+
+export default DesktopNav

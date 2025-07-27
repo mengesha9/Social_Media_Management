@@ -203,39 +203,6 @@ const SectionPricing = () => {
           </motion.div>
         ))}
       </div>
-
-      <div className="mt-16 rounded-lg bg-muted/50 p-8">
-        <h3 className="mb-6 text-center text-lg font-semibold">What Makes Squib Different</h3>
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          <div className="flex items-start gap-3">
-            <Brain className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
-            <div>
-              <p className="font-medium">True Digital Twin</p>
-              <p className="text-sm text-muted-foreground">
-                Not just another AI tool - your twin learns and sounds exactly like you
-              </p>
-            </div>
-          </div>
-          <div className="flex items-start gap-3">
-            <Sparkles className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
-            <div>
-              <p className="font-medium">No Credit Card to Start</p>
-              <p className="text-sm text-muted-foreground">
-                Create and chat with your twin free. Upgrade when you're ready to deploy
-              </p>
-            </div>
-          </div>
-          <div className="flex items-start gap-3">
-            <Zap className="h-5 w-5 text-primary mt-0.5 flex-shrink-0" />
-            <div>
-              <p className="font-medium">Deploy in Minutes</p>
-              <p className="text-sm text-muted-foreground">
-                From sign-up to active agent in under 10 minutes. No technical skills needed
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
     </section>
   )
 }
