@@ -369,12 +369,35 @@ func (h *ElizaHandler) CancelScheduledAction(w http.ResponseWriter, r *http.Requ
 
 	err := h.elizaService.CancelScheduledAction(actionID)
 	if err != nil {
-		fmt.Println("Failed to cancel scheduled action: ", err)
+		fmt.Printf("Failed to cancel scheduled action %s: %v\n", actionID, err)
+
+		// Provide specific error responses based on the error type
+		errorMsg := err.Error()
+		if strings.Contains(errorMsg, "action not found") {
+			http.Error(w, "Action not found", http.StatusNotFound)
+			return
+		}
+		if strings.Contains(errorMsg, "not scheduled") {
+			http.Error(w, errorMsg, http.StatusBadRequest)
+			return
+		}
+		if strings.Contains(errorMsg, "scheduled for the past") {
+			http.Error(w, "Action was scheduled in the past and may have already executed", http.StatusGone)
+			return
+		}
+
+		// Generic server error for database issues
 		http.Error(w, "Failed to cancel scheduled action", http.StatusInternalServerError)
 		return
 	}
 
+	// Return success response with confirmation
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Action cancelled successfully",
+	})
 }
 
 func (h *ElizaHandler) HandleLinkedInWebhook(w http.ResponseWriter, r *http.Request) {

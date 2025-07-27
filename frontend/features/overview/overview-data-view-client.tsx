@@ -335,7 +335,7 @@ export const OverviewDataViewClient = ({
 
               {/* Row 2 */}
               <RecentActionsCard
-                actions={currentAgentActions.slice(0, 5)}
+                actions={currentAgentActions}
                 agentId={currentAgent.id}
                 agentStatus={currentAgentStatus}
                 isDraft={currentAgent.isDraft}

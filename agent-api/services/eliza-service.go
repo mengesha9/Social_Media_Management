@@ -420,33 +420,93 @@ func (s *ElizaService) RejectAction(actionID string, rejectionReason string) err
 }
 
 func (s *ElizaService) CancelScheduledAction(actionID string) error {
-	s.mutex.Lock()
-	defer s.mutex.Unlock()
-
-	scheduledAction, exists := s.scheduledActions[actionID]
-	if !exists {
-		return errors.New("no scheduled action found for this ID")
-	}
-
-	// Cancel the timer
-	scheduledAction.Timer.Stop()
-
-	// Signal cancellation
-	select {
-	case scheduledAction.Cancel <- true:
-	default:
-	}
-
-	// Remove from scheduled actions
-	delete(s.scheduledActions, actionID)
-
-	// Update database to pending status
-	err := s.updateActionStatus(actionID, "pending", time.Time{})
+	// First, get the current action state from database (source of truth)
+	actionInfo, err := s.getActionInfo(actionID)
 	if err != nil {
-		return fmt.Errorf("failed to update action status: %v", err)
+		return fmt.Errorf("action not found: %v", err)
+	}
+
+	// Validate that the action can be cancelled
+	if actionInfo.Status != "scheduled" {
+		return fmt.Errorf("action is not scheduled (current status: %s)", actionInfo.Status)
+	}
+
+	// Check if the scheduled time has already passed
+	if actionInfo.PostAt.Before(time.Now()) {
+		return fmt.Errorf("action was scheduled for the past and may have already executed")
+	}
+
+	// Cancel in-memory timer if it exists (graceful cleanup)
+	s.mutex.Lock()
+	if scheduledAction, exists := s.scheduledActions[actionID]; exists {
+		scheduledAction.Timer.Stop()
+
+		// Signal cancellation to prevent execution
+		select {
+		case scheduledAction.Cancel <- true:
+		default:
+		}
+
+		// Remove from memory
+		delete(s.scheduledActions, actionID)
+	}
+	s.mutex.Unlock()
+
+	// Update database to pending status (revert to schedulable state)
+	err = s.updateActionStatus(actionID, "pending", time.Time{})
+	if err != nil {
+		return fmt.Errorf("failed to update action status in database: %v", err)
 	}
 
 	return nil
+}
+
+// Helper method to get action info from database
+func (s *ElizaService) getActionInfo(actionID string) (*ActionInfo, error) {
+	url := fmt.Sprintf("%s/actions/info/%s", s.expressApiUrl, actionID)
+	request, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Express-Secret", s.expressSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	if response.StatusCode == 404 {
+		return nil, fmt.Errorf("action not found")
+	}
+
+	if response.StatusCode != 200 {
+		responseBody, _ := io.ReadAll(response.Body)
+		return nil, fmt.Errorf("failed to get action info: %s", string(responseBody))
+	}
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	var actionInfo ActionInfo
+	err = json.Unmarshal(responseBody, &actionInfo)
+	if err != nil {
+		return nil, err
+	}
+
+	return &actionInfo, nil
+}
+
+// ActionInfo represents the database action structure
+type ActionInfo struct {
+	ID     string    `json:"id"`
+	Status string    `json:"status"`
+	PostAt time.Time `json:"postAt"`
 }
 
 func (s *ElizaService) updateActionStatus(actionID string, status string, postAt time.Time) error {
