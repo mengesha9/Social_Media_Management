@@ -115,7 +115,7 @@ export class TwitterInteractionClient {
   private readonly QUEUE_MAX_SIZE = 100
 
   // Dynamic processing interval based on action frequencies
-  private processingIntervalMs: number = 30 * 60 * 1000 // Default 30 minutes
+  private processingIntervalMs: number = 10 * 60 * 1000 // Default 10 minutes
 
   // Startup delay tracking
   private startupTime: Date | null = null
@@ -223,7 +223,7 @@ export class TwitterInteractionClient {
 
     if (actionLimits.length === 0) {
       // No actions enabled, use default
-      this.processingIntervalMs = 30 * 60 * 1000 // 10 minutes
+      this.processingIntervalMs = 10 * 60 * 1000 // 10 minutes
       return
     }
 
@@ -234,7 +234,7 @@ export class TwitterInteractionClient {
 
     // Processing interval is 1/4 of the shortest action interval, but at least 10 minutes
     const calculatedInterval = Math.max(
-      10 * 60 * 1000, // Minimum 10 minutes
+      2 * 60 * 1000, // minimum 2 minutes
       shortestActionInterval / 4,
     )
 

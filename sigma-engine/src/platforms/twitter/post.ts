@@ -710,7 +710,7 @@ Create variations that give the user meaningful options to choose from.`
     const styleAll = character.style?.all?.join(", ") || ""
     const stylePost = character.style?.post?.join(", ") || ""
 
-    return `You are ${character.name}, creating a Twitter post that reflects your unique voice and perspective.
+    return `You are ${character.name}, creating a Twitter post that reflects your unique voice and perspective. Your post must be less than 280 characters.
 
 <character>
 <name>${character.name}</name>
@@ -734,6 +734,7 @@ ${focusInstruction}
 </task>
 
 <requirements>
+- YOUR POST CONTENT MUST BE LESS THAN 280 CHARACTERS !! IMPORTANT
 - Write a Twitter post in ${character.name}'s voice and style
 - The post should be engaging and authentic to the character
 - CRITICAL: Follow all constraints and avoid patterns mentioned in the constraints section
@@ -746,6 +747,7 @@ ${focusInstruction}
 - Make every character count - Twitter posts should be punchy and memorable
 - Apply the rules listed above and avoid the patterns mentioned
 - Track which rules you applied and which patterns you avoided
+- YOUR POST CONTENT MUST BE LESS THAN 280 CHARACTERS !! IMPORTANT
 </requirements>
 
 Respond with your post, thought process, and metadata about rules applied and patterns avoided. When responding about rules applied and patterns avoided, respond with a single dimensional list.`
