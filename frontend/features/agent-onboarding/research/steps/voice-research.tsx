@@ -46,7 +46,7 @@ export default function VoiceResearch({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-2">
           <h2 className="text-2xl font-medium">{config.voice.title}</h2>
           <p className="text-muted-foreground text-sm">{config.voice.description}</p>
@@ -184,7 +184,7 @@ export default function VoiceResearch({
 
             <Separator className="my-4" />
 
-            <div className="grid grid-cols-2 gap-4 lg:gap-6">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
               <PlatformFieldWrapper fieldName="typicalPostLength" stepName="voice">
                 <SliderInputWithPreview
                   label={
@@ -320,7 +320,7 @@ const SliderInputWithPreview = ({
               <p className="text-muted-foreground text-sm">
                 {name === "typicalPostLength" ? "Post" : "Reply"} preview
               </p>
-              <div className="flex flex-col sm:flex-row items-center gap-4 text-sm">
+              <div className="flex items-center gap-4 text-sm">
                 <span className="text-muted-foreground/75 flex items-center gap-1.5">
                   <div className="bg-muted-foreground/75 h-2 w-2 rounded-full" /> Maximum
                 </span>

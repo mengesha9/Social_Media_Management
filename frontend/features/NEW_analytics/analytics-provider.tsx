@@ -107,7 +107,7 @@ const agentAnalyticsContext = createContext({
   setCharacters: (characters: Character[] | ((prev: Character[]) => Character[])) => {},
   page: 0,
   setPage: (page: number) => {},
-  limit: 5,
+  limit: 20,
   setLimit: (limit: number) => {},
   prefetchedActions: {} as Record<number, ActionInfo[]>,
   setPrefetchedActions: (
@@ -200,7 +200,7 @@ export default function AnalyticsProvider({
   })
   const [isErrorLoading, setIsErrorLoading] = useState(true)
   const [isLoading, setIsLoading] = useState(true)
-  const [limit, setLimit] = useState(5)
+  const [limit, setLimit] = useState(20)
   const [page, setPage] = useState(0)
   const [prefetchedActions, setPrefetchedActions] = useState<Record<number, ActionInfo[]>>({})
   const [visiblePages, setVisiblePages] = useState<number[]>([])
@@ -258,16 +258,38 @@ export default function AnalyticsProvider({
       const index = prevCopy.findIndex((action) => action.id === payload.new.id)
 
       if (index !== -1) {
-        // Merge the update with existing data to preserve any fields not in the update
-        prevCopy[index] = {
-          ...prevCopy[index],
-          ...parsedPayload,
+        // Check if the updated action still matches our current filters
+        let shouldKeep = true
+        
+        if (filters.actionType.length > 0) {
+          if (!filters.actionType.includes(parsedPayload.type)) {
+            shouldKeep = false
+          }
+        }
+        if (filters.approvalState.length > 0) {
+          if (!filters.approvalState.includes(parsedPayload.status)) {
+            shouldKeep = false
+          }
+        }
+        if (filters.startDate && parsedPayload.createdAt < filters.startDate) {
+          shouldKeep = false
+        }
+        if (filters.endDate && parsedPayload.createdAt > filters.endDate) {
+          shouldKeep = false
+        }
+
+        if (shouldKeep) {
+          // Merge the update with existing data to preserve any fields not in the update
+          prevCopy[index] = {
+            ...prevCopy[index],
+            ...parsedPayload,
+          }
         }
       }
 
       return prevCopy
     })
-  }, [])
+  }, [filters])
 
   const handleRealtimeInsert = useCallback((payload: RealtimePayload) => {
     const parsedPayload = parseSupabasePayload(payload)
@@ -291,13 +313,13 @@ export default function AnalyticsProvider({
     }
 
     setActions((prev) => {
-      const newActions = [parsedPayload, ...prev]
+      const newActions = [{ ...parsedPayload, isNew: true }, ...prev]
       if (newActions.length > 100) {
         return newActions.slice(0, 100)
       }
       return newActions
     })
-  }, [])
+  }, [filters])
 
   const handleRealtimeErrorUpdate = useCallback((payload: RealtimeErrorPayload) => {
     const parsedPayload = parseSupabaseErrorPayload(payload)
@@ -333,12 +355,12 @@ export default function AnalyticsProvider({
       prevCopy.push(parsedPayload)
       return prevCopy
     })
-  }, [])
+  }, [errorFilters])
 
-  // for supabase realtime connection
+  // separate schema listeners - public & agents
   useEffect(() => {
     const channel = supabase
-      .channel(`agent-actions-${agentInfo.id}`)
+      .channel(`actions`)
       .on(
         // @ts-expect-error Supabase realtime API typing issue
         "postgres_changes",
@@ -361,6 +383,15 @@ export default function AnalyticsProvider({
         },
         (payload: RealtimePayload) => handleRealtimeUpdate(payload),
       )
+      .subscribe()
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [agentInfo.id, supabase, handleRealtimeInsert, handleRealtimeUpdate])
+
+  useEffect(() => {
+    const channel = supabase
+      .channel(`agent-errors`)
       .on(
         // @ts-expect-error Supabase realtime API typing issue
         "postgres_changes",
@@ -387,7 +418,7 @@ export default function AnalyticsProvider({
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [agentInfo.id, supabase, handleRealtimeInsert, handleRealtimeUpdate, filters])
+  }, [agentInfo.id, supabase, handleRealtimeErrorInsert, handleRealtimeErrorUpdate])
 
   useEffect(() => {
     setPage(0)

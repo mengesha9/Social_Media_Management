@@ -44,7 +44,7 @@ export default function GoalsResearch({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-2">
           <h2 className="text-2xl font-medium">Goals</h2>
           <p className="text-muted-foreground text-sm">
@@ -84,7 +84,7 @@ export default function GoalsResearch({
                   <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
                     What are your overall goals you hope to achieve using Persona by Squib?
                   </FormLabel>
-                  <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-4">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
                     {researchGoalsCheckboxItems.map((item) => (
                       <FormField
                         key={item.value}
@@ -173,7 +173,7 @@ export default function GoalsResearch({
               />
             )}
             {selectedGoals.includes("sales") && (
-              <div className="grid grid-cols-2 items-start gap-6">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <FormField
                   control={form.control}
                   name="productDescription"

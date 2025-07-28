@@ -40,7 +40,7 @@ export default function ReferencesResearch({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-2">
           <h2 className="text-2xl font-medium">{config.references.title}</h2>
           <p className="text-muted-foreground text-sm">{config.references.description}</p>

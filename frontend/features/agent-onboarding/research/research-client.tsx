@@ -65,8 +65,6 @@ export default function ResearchClient({
         <div className="lg:hidden">
           <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
             <div className="bg-background fixed top-0 left-0 z-10 flex w-full items-center justify-end gap-4 border-b px-4 py-2 shadow-lg">
-            <DarkModeToggle />
-            <GlobalHeaderUserClient user={user} />
               <DrawerTrigger asChild>
                 <Button variant="outline" size="icon">
                   <AnimatedHamburger

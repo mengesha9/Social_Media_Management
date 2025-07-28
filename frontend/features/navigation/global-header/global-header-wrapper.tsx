@@ -14,7 +14,9 @@ export default function GlobalHeaderWrapper({ children }: GlobalHeaderWrapperPro
   // Hide on auth pages to prevent overlap with login/signup buttons
   const isAuthPage = pathname?.startsWith('/accounts/')
   
-  if (isAuthPage) {
+  const isResearchPage = pathname?.startsWith('/build-agent/')
+  
+  if (isAuthPage || isResearchPage) {
     return null
   }
 

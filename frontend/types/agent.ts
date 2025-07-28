@@ -39,7 +39,9 @@ export type AgentInfo<T extends AgentInfoParams = {}> = BaseAgentInfo &
     : {}) &
   (T extends { withImages: true } ? { images: InferSelectModel<typeof imageUploadsTable>[] } : {})
 
-export type ActionInfo = InferSelectModel<typeof actionsTable>
+export type ActionInfo = InferSelectModel<typeof actionsTable> & {
+  isNew?: boolean
+}
 
 export type AgentErrorInfo = InferSelectModel<typeof agentUserLogsTable>
 
