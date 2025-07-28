@@ -231,7 +231,7 @@ export async function applyImmediateCharacterUpdates(
     // take briggs test
     if (character.userId) {
       logger.info(`Taking briggs test for user ${character.userId} and character ${newCharacter.id}`)
-      generateMBTI({ userId: character.userId, characterId: newCharacter.id, userName: newName })
+      await generateMBTI({ userId: character.userId, characterId: newCharacter.id, userName: newName })
     } else {
       logger.error(`Failed to take briggs test: missing userId`)
     }
