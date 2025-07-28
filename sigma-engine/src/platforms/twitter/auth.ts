@@ -69,6 +69,7 @@ export class TwitterAuthClient {
   private bearerToken: string
   private guestToken: string | null = null
   private isAuthenticated: boolean = false
+  private storedCookies: TwitterCookie[] = []
 
   constructor(
     credentials: TwitterCredentials,
@@ -171,12 +172,48 @@ export class TwitterAuthClient {
    * Install authentication headers into a Headers object
    */
   async installAuthHeaders(headers: Headers): Promise<void> {
-    const authContext: AuthenticationContext = {
-      bearerToken: this.bearerToken,
-      cookieJar: this.cookieJar,
-      guestToken: this.guestToken,
+    // If we have stored cookies, use manual approach
+    if (this.storedCookies.length > 0) {
+      await this.installAuthHeadersManually(headers)
+    } else {
+      // Fall back to cookie jar approach
+      const authContext: AuthenticationContext = {
+        bearerToken: this.bearerToken,
+        cookieJar: this.cookieJar,
+        guestToken: this.guestToken,
+      }
+      await installAuthHeadersBase(headers as any, authContext)
     }
-    await installAuthHeadersBase(headers as any, authContext)
+  }
+
+  /**
+   * Manually install auth headers bypassing cookie jar
+   */
+  private async installAuthHeadersManually(headers: any): Promise<void> {
+    // Set standard headers
+    headers.set("authorization", `Bearer ${this.bearerToken}`)
+    headers.set("User-Agent", "Mozilla/5.0 (Linux; Android 11; Nokia G20) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.88 Mobile Safari/537.36")
+    headers.set("x-twitter-auth-type", "OAuth2Client")
+    headers.set("x-twitter-active-user", "yes")
+    headers.set("x-twitter-client-language", "en")
+
+    // Manually build cookie string from stored cookies
+    if (this.storedCookies.length > 0) {
+      const cookieString = this.storedCookies.map(c => `${c.key}=${c.value}`).join("; ")
+      headers.set("cookie", cookieString)
+      logger.debug(`Manually set cookie header with ${this.storedCookies.length} cookies`)
+    }
+
+    // Add CSRF token
+    const csrfCookie = this.storedCookies.find(c => c.key === "ct0")
+    if (csrfCookie) {
+      headers.set("x-csrf-token", csrfCookie.value)
+    }
+
+    // Add guest token
+    if (this.guestToken) {
+      headers.set("x-guest-token", this.guestToken)
+    }
   }
 
   /**
@@ -191,8 +228,22 @@ export class TwitterAuthClient {
         return { success: false, error: "No cached cookies found" }
       }
 
-      // Restore cookies to jar
-      await this.restoreCookiesFromCache(cachedCookies)
+      // Convert x.com cookies to twitter.com domain
+      const convertedCookies = cachedCookies.map(cookie => {
+        if (cookie.domain === "x.com" || cookie.domain === ".x.com") {
+          return {
+            ...cookie,
+            domain: cookie.domain.replace("x.com", "twitter.com")
+          }
+        }
+        return cookie
+      })
+
+      // Store cookies for manual handling
+      this.storedCookies = convertedCookies
+
+      // Restore cookies to jar (keep this for compatibility)
+      await this.restoreCookiesFromCache(convertedCookies)
       
       // Extract guest token from cookies if available
       const guestTokenCookie = cachedCookies.find(cookie => cookie.key === 'gt')
@@ -721,17 +772,29 @@ export class TwitterAuthClient {
       "x-twitter-client-language": "en",
     }
 
-    // Add cookie header - use onboardingTaskUrl for consistency
-    const cookieString = await this.cookieJar.getCookieString(onboardingTaskUrl)
-    if (cookieString) {
+    // Add cookie header - use manual approach if we have stored cookies
+    if (this.storedCookies.length > 0) {
+      // Manual cookie handling
+      const cookieString = this.storedCookies.map(c => `${c.key}=${c.value}`).join("; ")
       headers["cookie"] = cookieString
-    }
+      
+      const csrfCookie = this.storedCookies.find(c => c.key === "ct0")
+      if (csrfCookie) {
+        headers["x-csrf-token"] = csrfCookie.value
+      }
+    } else {
+      // Cookie jar approach
+      const cookieString = await this.cookieJar.getCookieString(onboardingTaskUrl)
+      if (cookieString) {
+        headers["cookie"] = cookieString
+      }
 
-    // Add CSRF token if available - get from onboardingTaskUrl
-    const cookies = await this.cookieJar.getCookies(onboardingTaskUrl)
-    const csrfCookie = cookies.find((cookie) => cookie.key === "ct0")
-    if (csrfCookie) {
-      headers["x-csrf-token"] = csrfCookie.value
+      // Add CSRF token if available - get from onboardingTaskUrl
+      const cookies = await this.cookieJar.getCookies(onboardingTaskUrl)
+      const csrfCookie = cookies.find((cookie) => cookie.key === "ct0")
+      if (csrfCookie) {
+        headers["x-csrf-token"] = csrfCookie.value
+      }
     }
 
     const proxiedFetch = this.createProxiedFetch()
@@ -828,9 +891,24 @@ export class TwitterAuthClient {
         sameSite: cookie.sameSite as string,
       }))
 
+      // Also get cookies from x.com domain if any exist
+      const xCookies = await this.cookieJar.getCookies("https://x.com")
+      const xCookieData: TwitterCookie[] = xCookies.map((cookie) => ({
+        key: cookie.key,
+        value: cookie.value,
+        domain: cookie.domain || ".x.com",
+        path: cookie.path || "/",
+        secure: cookie.secure,
+        httpOnly: cookie.httpOnly,
+        sameSite: cookie.sameSite as string,
+      }))
+
+      // Combine both sets of cookies
+      const allCookies = [...cookieData, ...xCookieData]
+
       // Include guest token in cookies if available
-      if (this.guestToken && !cookieData.find(c => c.key === 'gt')) {
-        cookieData.push({
+      if (this.guestToken && !allCookies.find(c => c.key === 'gt')) {
+        allCookies.push({
           key: 'gt',
           value: this.guestToken,
           domain: '.twitter.com',
@@ -847,16 +925,27 @@ export class TwitterAuthClient {
         .set({
           data: {
             ...this.credentials,
-            cookieData
+            cookieData: allCookies
           },
           updatedAt: new Date()
         })
         .where(eq(credentialsTable.id, this.credentialsId))
 
       // Update local credentials object
-      this.credentials.cookieData = cookieData
+      this.credentials.cookieData = allCookies
+      
+      // Update stored cookies for manual handling
+      this.storedCookies = allCookies.map(cookie => {
+        if (cookie.domain === "x.com" || cookie.domain === ".x.com") {
+          return {
+            ...cookie,
+            domain: cookie.domain.replace("x.com", "twitter.com")
+          }
+        }
+        return cookie
+      })
 
-      logger.debug(`Saved ${cookieData.length} cookies to credentials`)
+      logger.debug(`Saved ${allCookies.length} cookies to credentials`)
     } catch (error) {
       logger.error("Failed to save cookies to credentials:", error)
     }
@@ -896,6 +985,7 @@ export class TwitterAuthClient {
     this.isAuthenticated = false
     this.guestToken = null
     this.cookieJar = new CookieJar()
+    this.storedCookies = []
 
     try {
       // Clear cookieData from credentials

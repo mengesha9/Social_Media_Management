@@ -149,10 +149,11 @@ func (h *ElizaHandler) ValidateCredentials(w http.ResponseWriter, r *http.Reques
 	}
 
 	var requestData struct {
-		Client   string `json:"client"`
-		Username string `json:"username"`
-		Password string `json:"password"`
-		Email    string `json:"email"`
+		Client     string      `json:"client"`
+		Username   string      `json:"username"`
+		Password   string      `json:"password"`
+		Email      string      `json:"email"`
+		CookieData interface{} `json:"cookieData"`
 	}
 
 	if len(body) > 0 {
@@ -175,7 +176,7 @@ func (h *ElizaHandler) ValidateCredentials(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	err = h.elizaService.ValidateCredentials(requestData.Client, requestData.Username, requestData.Password, requestData.Email, user.ID)
+	err = h.elizaService.ValidateCredentials(requestData.Client, requestData.Username, requestData.Password, requestData.Email, user.ID, requestData.CookieData)
 	if err != nil {
 
 		fmt.Println("Error: ", err)
@@ -202,6 +203,18 @@ func (h *ElizaHandler) ValidateCredentials(w http.ResponseWriter, r *http.Reques
 			w.WriteHeader(http.StatusInternalServerError)
 			w.Header().Set("Content-Type", "text/plain")
 			w.Write([]byte("PASSKEY_VERIFICATION_ON"))
+			return
+		}
+		if strings.Contains(err.Error(), "INVALID_COOKIES") {
+			w.WriteHeader(http.StatusInternalServerError)
+			w.Header().Set("Content-Type", "text/plain")
+			w.Write([]byte("INVALID_COOKIES"))
+			return
+		}
+		if strings.Contains(err.Error(), "COOKIE_VALIDATION_FAILED") {
+			w.WriteHeader(http.StatusInternalServerError)
+			w.Header().Set("Content-Type", "text/plain")
+			w.Write([]byte("COOKIE_VALIDATION_FAILED"))
 			return
 		}
 

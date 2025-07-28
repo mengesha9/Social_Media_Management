@@ -43,7 +43,7 @@ interface TwitterAccountDialogProps {
 }
 
 // Replace with your actual extension ID
-const EXTENSION_ID = "dbnnhkbddchjlpdkkpedahcianmoojmo"
+const EXTENSION_ID = "ebjbjpdcegfpngbghmacfjcimkcgfejk"
 
 export default function AddTwitterAccountDialog({
   updateCredentials,
@@ -71,7 +71,6 @@ export default function AddTwitterAccountDialog({
     isLoading: isCheckingExtension,
     error: extensionError,
     getCookiesForAccount,
-    refreshStatus,
   } = useSquibExtension(EXTENSION_ID)
 
   const handleImportCookies = async () => {
@@ -81,8 +80,8 @@ export default function AddTwitterAccountDialog({
     try {
       // Get form values first
       const values = form.getValues()
-      if (!values.username || !values.email) {
-        setError("Please fill in username and email fields before importing cookies.")
+      if (!values.username || !values.email || !values.password) {
+        setError("Please fill in username, email and password fields before importing cookies.")
         return
       }
 
@@ -102,7 +101,9 @@ export default function AddTwitterAccountDialog({
       )
 
       if (foundExistingCredentials) {
-        setError("You already have added a X account with this username")
+        setError(
+          "You already have added a X account with this username. Please remove the existing account first.",
+        )
         return
       }
 
@@ -123,14 +124,22 @@ export default function AddTwitterAccountDialog({
       // Save credentials with cookies
       const credentialsWithCookies = {
         ...values,
-        password: "", // No password needed with cookies
         cookieData: cookies,
       }
 
       const { data, error } = await updateTwitterCredentials(credentialsWithCookies)
       if (error || !data) {
         console.error("[AddTwitterAccountDialog] Failed to add Twitter account with cookies", error)
-        setError("Failed to save Twitter account with cookies")
+        // Handle specific cookie errors
+        if (error === "INVALID_COOKIES") {
+          setError(
+            "The cookies are invalid or have expired. Please collect new cookies from the extension.",
+          )
+        } else if (error === "COOKIE_VALIDATION_FAILED") {
+          setError("Failed to validate the cookies. Please try again or collect new cookies.")
+        } else {
+          setError("Failed to save Twitter account with cookies")
+        }
       } else {
         toast({
           title: "Success",
@@ -181,6 +190,12 @@ export default function AddTwitterAccountDialog({
           break
         case "ACCOUNT_NOT_FOUND":
           setError("This account does not exist. Please try again.")
+          break
+        case "INVALID_COOKIES":
+          setError("The cookies are invalid or have expired.")
+          break
+        case "COOKIE_VALIDATION_FAILED":
+          setError("Failed to validate the cookies.")
           break
         default:
           toast({
@@ -281,7 +296,7 @@ export default function AddTwitterAccountDialog({
               href={`https://chrome.google.com/webstore/detail/${EXTENSION_ID}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50"
+              className="border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring inline-flex w-full items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
             >
               <ChromeIcon className="h-4 w-4" />
               Add Squib Chrome Extension
@@ -294,11 +309,7 @@ export default function AddTwitterAccountDialog({
                     variant="outline"
                     className="w-full gap-2"
                     onClick={handleImportCookies}
-                    disabled={
-                      accounts.length === 0 ||
-                      isImportingCookies ||
-                      isCheckingExtension
-                    }
+                    disabled={accounts.length === 0 || isImportingCookies || isCheckingExtension}
                     loading={isImportingCookies}
                   >
                     <ChromeIcon className="h-4 w-4" />
@@ -308,7 +319,8 @@ export default function AddTwitterAccountDialog({
                 {accounts.length === 0 && !isCheckingExtension && (
                   <TooltipContent>
                     <p className="max-w-xs">
-                      No Twitter accounts found in extension. Please collect cookies using the Squib Extension first.
+                      No Twitter accounts found in extension. Please collect cookies using the Squib
+                      Extension first.
                     </p>
                   </TooltipContent>
                 )}

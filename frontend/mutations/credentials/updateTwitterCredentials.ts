@@ -21,34 +21,33 @@ export async function updateTwitterCredentials(
 
     let updatedCredentials: InferSelectModel<typeof credentialsTable> | null = null
 
-    // Skip validation if we have cookies
-    if (!values.cookieData) {
-      const encryptedPassword = await encryptPassword(values.password)
-      if (!encryptedPassword) {
-        console.error("[updateTwitterCredentials] Failed to encrypt password")
-        return { data: null, error: "Failed to encrypt password" }
-      }
-
-      const validationResponse = await fetchWithAuthServer(
-        AGENT_API_VALIDATE_TWITTER_CREDENTIALS_URL,
-        {
-          method: "POST",
-          body: JSON.stringify({
-            client: "twitter",
-            username: values.username,
-            password: encryptedPassword,
-            email: values.email,
-          }),
-        },
-      )
-      if (!validationResponse.ok) {
-        const resText = await validationResponse.text()
-        console.error("[updateTwitterCredentials] Failed to validate credentials", resText)
-        return { data: null, error: resText }
-      }
+    // Validate credentials (with either password or cookies)
+    const encryptedPassword = await encryptPassword(values.password)
+    if (!encryptedPassword) {
+      console.error("[updateTwitterCredentials] Failed to encrypt password")
+      return { data: null, error: "Failed to encrypt password" }
     }
-    
-    const encryptedPassword = values.cookieData ? "" : await encryptPassword(values.password)
+
+    const validationBody = {
+      client: "twitter",
+      username: values.username,
+      email: values.email,
+      password: encryptedPassword,
+      cookieData: values.cookieData,
+    }
+
+    const validationResponse = await fetchWithAuthServer(
+      AGENT_API_VALIDATE_TWITTER_CREDENTIALS_URL,
+      {
+        method: "POST",
+        body: JSON.stringify(validationBody),
+      },
+    )
+    if (!validationResponse.ok) {
+      const resText = await validationResponse.text()
+      console.error("[updateTwitterCredentials] Failed to validate credentials", resText)
+      return { data: null, error: resText }
+    }
 
     if (credentialsId) {
       const [upd] = await db

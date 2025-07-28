@@ -91,7 +91,7 @@ export const ANTHROPIC_KEY = process.env.SIGMA_ANTHROPIC_KEY || ""
 
 app.post("/validate-credentials", async (req, res) => {
   try {
-    const { client, username, password, email, userId } = req.body
+    const { client, username, password, email, userId, cookieData } = req.body
 
     if (client !== "twitter") {
       return res.status(400).json({
@@ -100,14 +100,20 @@ app.post("/validate-credentials", async (req, res) => {
       })
     }
 
-    if (!username || !password || !email) {
+    if (!username || !email) {
       return res.status(400).json({
         success: false,
         error: "Missing required credentials",
       })
     }
 
-    logger.info(`Validating credentials for client: ${client}, username: ${username}`)
+    // Allow validation with either password or cookies
+    if (!password && !cookieData) {
+      return res.status(400).json({
+        success: false,
+        error: "Either password or cookies are required",
+      })
+    }
 
     const metadata = await db.query.userMetadataTable.findFirst({
       where: eq(userMetadataTable.userId, userId),
@@ -126,6 +132,7 @@ app.post("/validate-credentials", async (req, res) => {
         username,
         password,
         email,
+        cookieData,
       },
       userId,
     )
@@ -178,6 +185,25 @@ app.post("/validate-credentials", async (req, res) => {
             details: error399?.message || "Unknown authentication error",
           })
         }
+      }
+
+      // Handle cookie-specific error codes
+      if (codes.includes(994)) {
+        return res.status(400).json({
+          success: false,
+          code: "INVALID_COOKIES",
+          message: "Invalid or expired cookies",
+          details: "The provided cookies are invalid or have expired",
+        })
+      }
+
+      if (codes.includes(993)) {
+        return res.status(400).json({
+          success: false,
+          code: "COOKIE_VALIDATION_FAILED",
+          message: "Failed to validate cookies",
+          details: "An error occurred while validating the cookies",
+        })
       }
 
       // Handle other error codes

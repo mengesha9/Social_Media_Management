@@ -1,0 +1,467 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --radius: 0.375rem;
+  
+  /* Light mode colors */
+  --background: oklch(1 0 0);
+  --background-secondary: oklch(0.99 0.0066 286.28);
+  --background-elevated: oklch(1 0 0);
+  --foreground: oklch(0.13 0.028 261.692);
+  --foreground-secondary: oklch(0.278 0.033 256.848);
+  
+  --card: oklch(0.99 0 0);
+  --card-foreground: oklch(0.13 0.028 261.692);
+  
+  --primary-foreground: oklch(0.1633 0.0126 314.47);
+  --primary: oklch(0.57 0.1752 306.73);
+  --primary-border: oklch(62.7% 0.265 303.9);
+  --primary-border-hover: oklch(55.8% 0.288 302.321);
+  --primary-button-bg: oklch(71.4% 0.203 305.504);
+  --primary-button-bg-dark: oklch(0.57 0.1752 306.73);
+  --primary-background: oklch(82.7% 0.119 306.383);
+  
+  --secondary: oklch(0.967 0.003 264.542);
+  --secondary-foreground: oklch(0.21 0.034 264.665);
+  --muted: oklch(0.967 0.003 264.542);
+  --muted-foreground: oklch(0.446 0.03 256.802);
+  
+  --accent: oklch(0.967 0.003 264.542);
+  --accent-foreground: oklch(0.21 0.034 264.665);
+  --accent-background: oklch(98.5% 0.002 247.839);
+  
+  --destructive: oklch(63.7% 0.237 25.331);
+  --destructive-border: oklch(80.8% 0.114 19.571);
+  --destructive-background: oklch(93.6% 0.032 17.717);
+  --destructive-foreground: oklch(25.8% 0.092 26.042);
+  
+  --success: oklch(62.7% 0.194 149.214);
+  --success-border: oklch(87.1% 0.15 154.449);
+  --success-background: oklch(96.2% 0.044 156.743);
+  --success-foreground: oklch(26.6% 0.065 152.934);
+  
+  --warning: oklch(64.6% 0.222 41.116);
+  --warning-border: oklch(87.9% 0.169 91.605);
+  --warning-background: oklch(96.2% 0.059 95.617);
+  --warning-foreground: oklch(27.9% 0.077 45.635);
+  
+  --border: oklch(0.928 0.006 264.531);
+  --border-hover: oklch(0.872 0.01 258.338);
+  --input: oklch(0.967 0.003 264.542);
+  --ring: oklch(0.707 0.022 261.325);
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --radius: 0.625rem;
+    
+    --background: oklch(0.17 0 0);
+    --background-secondary: oklch(0.185 0 0);
+    --background-elevated: oklch(0.2 0 0);
+    --foreground: oklch(0.95 0.01 261.692);
+    --foreground-secondary: oklch(0.85 0.02 256.848);
+    
+    --card: oklch(0.23 0 0);
+    --card-foreground: oklch(0.95 0.01 261.692);
+    
+    --primary-foreground: oklch(0.95, 0, 0);
+    --primary: oklch(0.57 0.2278 306.73);
+    --primary-button-bg: oklch(0.4 0.1817 306.73);
+    --primary-button-bg-dark: oklch(0.57 0.2278 306.73);
+    --primary-border: oklch(0.57 0.2278 306.73);
+    --primary-background: oklch(0.339 0.176 304.987);
+    
+    --secondary: oklch(0.3 0.003 264.542);
+    --secondary-foreground: oklch(0.95 0.01 264.665);
+    --muted: oklch(0.25 0.003 264.542);
+    --muted-foreground: oklch(0.75 0.02 256.802);
+    
+    --accent: oklch(0.255 0.003 264.542);
+    --accent-foreground: oklch(0.95 0.01 264.665);
+    --accent-background: oklch(0.23 0.002 247.839);
+    
+    --destructive: oklch(0.78 0.1281 22.14);
+    --destructive-border: oklch(0.62 0.1751 22.14);
+    --destructive-background: oklch(0.26 0.0511 15.99);
+    --destructive-foreground: oklch(97.1% 0.013 17.38);
+    
+    --success: oklch(0.7 0.2 149.214);
+    --success-border: oklch(0.5 0.16 154.449);
+    --success-background: oklch(0.3 0.08 156.743);
+    --success-foreground: oklch(0.95 0.05 152.934);
+    
+    --warning: oklch(0.7 0.23 41.116);
+    --warning-border: oklch(0.5 0.17 91.605);
+    --warning-background: oklch(0.3 0.08 95.617);
+    --warning-foreground: oklch(0.95 0.05 45.635);
+    
+    --border: oklch(0.3 0.006 264.531);
+    --border-hover: oklch(0.4 0.01 258.338);
+    --input: oklch(0.25 0.003 264.542);
+    --ring: oklch(0.6 0.02 261.325);
+  }
+}
+
+body {
+  margin: 0;
+  padding: 0;
+}
+
+.app {
+  width: 400px;
+  min-height: 500px;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header styles */
+.app-header {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border);
+  background-color: var(--background);
+}
+
+.header-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--foreground);
+  transition: opacity 75ms ease;
+}
+
+.header-link:hover {
+  opacity: 0.8;
+}
+
+.squib-icon {
+  height: 24px;
+  width: auto;
+}
+
+.header-text {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+/* Content wrapper */
+.app-content {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 300px;
+  font-size: 14px;
+  color: var(--muted-foreground);
+}
+
+.message-container,
+.action-container {
+  text-align: center;
+  padding: 24px;
+}
+
+.status-container {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.instructions-container {
+  padding: 24px;
+  text-align: center;
+}
+
+.instructions-container h2 {
+  margin-bottom: 20px;
+}
+
+h2 {
+  margin: 0 0 16px 0;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+h3 {
+  margin: 0 0 12px 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+p {
+  margin: 0 0 16px 0;
+  font-size: 14px;
+  color: var(--foreground-secondary);
+  line-height: 1.5;
+}
+
+/* Button styles matching your design system */
+.primary-btn,
+.collect-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  background-color: var(--primary-button-bg);
+  color: var(--primary-foreground);
+  border: 1px solid var(--primary-border-hover);
+  padding: 8px 16px;
+  height: 36px;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  transition: all 75ms ease;
+  outline: none;
+}
+
+.primary-btn:hover,
+.collect-btn:hover {
+  background-color: var(--primary-button-bg);
+  opacity: 0.8;
+  border-color: var(--primary-border-hover);
+}
+
+.primary-btn:focus-visible,
+.collect-btn:focus-visible {
+  outline: 1px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.primary-btn:disabled,
+.collect-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.primary-btn:active,
+.collect-btn:active {
+  transform: scale(0.98);
+}
+
+/* Success/Warning/Error messages */
+.success-message {
+  margin: 12px 0;
+  padding: 12px 16px;
+  background-color: var(--success-background);
+  border: 1px solid var(--success-border);
+  border-radius: var(--radius);
+  color: var(--success-foreground);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.warning-message {
+  margin: 12px 0;
+  padding: 12px 16px;
+  background-color: var(--warning-background);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius);
+  color: var(--warning-foreground);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.info-message {
+  color: var(--muted-foreground);
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+/* Input styles */
+.username-input {
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.username-input label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--foreground);
+}
+
+.username-field {
+  width: 100%;
+  height: 40px;
+  padding: 8px 12px;
+  background-color: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 14px;
+  color: var(--foreground);
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  transition: all 75ms ease;
+  outline: none;
+}
+
+.username-field:focus {
+  border-color: var(--border-hover);
+  outline: 1px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.username-field::placeholder {
+  color: var(--muted-foreground);
+}
+
+/* Stored accounts section */
+.stored-accounts {
+  margin-top: 24px;
+  padding: 24px;
+  border-top: 1px solid var(--border);
+  background-color: var(--background-secondary);
+}
+
+.stored-accounts h3 {
+  margin-bottom: 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.account-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  transition: all 75ms ease;
+}
+
+.account-item:hover {
+  border-color: var(--border-hover);
+  background-color: var(--accent-background);
+}
+
+.account-username {
+  font-weight: 500;
+  color: var(--foreground);
+  font-size: 14px;
+}
+
+.account-date {
+  font-size: 12px;
+  color: var(--muted-foreground);
+  margin-left: 8px;
+}
+
+.delete-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background-color: transparent;
+  border: 1px solid var(--destructive-border);
+  border-radius: var(--radius);
+  color: var(--destructive);
+  font-size: 16px;
+  font-weight: 400;
+  cursor: pointer;
+  transition: all 75ms ease;
+  outline: none;
+}
+
+.delete-btn:hover {
+  background-color: var(--destructive-background);
+  color: var(--destructive-foreground);
+  border-color: var(--destructive);
+}
+
+.delete-btn:focus-visible {
+  outline: 1px solid var(--ring);
+  outline-offset: 2px;
+}
+
+/* Instructions styles */
+.accounts-ready {
+  margin-bottom: 20px;
+}
+
+.instructions {
+  background-color: var(--accent-background);
+  border: 1px solid var(--border);
+  padding: 20px;
+  border-radius: var(--radius);
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.instructions h3 {
+  margin-bottom: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.instructions ol {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--foreground-secondary);
+}
+
+.instructions li {
+  margin-bottom: 8px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.accounts-list {
+  margin-top: 20px;
+}
+
+.accounts-list h3 {
+  margin-bottom: 12px;
+  text-align: left;
+}
+
+/* SVG icon styles */
+.fill-black {
+  fill: #000000;
+}
+
+@media (prefers-color-scheme: dark) {
+  .fill-black {
+    fill: #262626;
+  }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--background);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--muted);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--muted-foreground);
+}
