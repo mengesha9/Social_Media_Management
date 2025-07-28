@@ -209,9 +209,6 @@ export class TwitterInteractionClient {
     this.isRunning = true
     logger.info("Starting TwitterInteractionClient...")
 
-    // Initial processing
-    await this.processUnprocessedTweets()
-
     // Set up periodic processing
     this.processingInterval = setInterval(async () => {
       try {
@@ -614,13 +611,23 @@ export class TwitterInteractionClient {
       const shouldQueue = this.shouldQueueAction(action, threshold, isExceptionalContent)
 
       if (shouldQueue) {
+        // Generate content for quote/reply if not already present
+        let content = action.content
+        if (!content && (action.type === "quote" || action.type === "reply")) {
+          if (action.type === "quote") {
+            content = await this.generateQuote(tweetData, character, contextResult.memories)
+          } else if (action.type === "reply") {
+            content = await this.generateReply(tweetData, character, contextResult.memories)
+          }
+        }
+        
         await this.queueAction({
           id: `${tweetData.id}_${action.type}_${Date.now()}`,
           type: action.type,
           tweetId: tweetData.id!,
           score: action.score,
           reasoning: action.reasoning,
-          content: action.content,
+          content: content,
           priority: this.calculatePriority(action.score, tweetData, isExceptionalContent),
           queuedAt: new Date(),
           tweet: tweetData,

@@ -47,7 +47,7 @@ export class TwitterClient extends PlatformClient {
     this.settings = agentData.settings.settings
     this.proxyConfig = proxyConfig || { enabled: false }
 
-    this.authClient = new TwitterAuthClient(this.credentials, runtime, this.proxyConfig)
+    this.authClient = new TwitterAuthClient(this.credentials, agentData.credentials.id, runtime, this.proxyConfig)
     this.postClient = new TwitterPostClient(agentData, runtime)
     this.fetchClient = new TwitterFetchClient(agentData, runtime, this.proxyConfig)
     this.interactionClient = new TwitterInteractionClient(
