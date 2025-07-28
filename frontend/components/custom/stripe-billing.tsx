@@ -37,7 +37,7 @@ function PaymentForm() {
       elements,
       confirmParams: {
         // Redirect to subscription page after successful payment
-        return_url: `${window.location.origin}/dashboard/settings/subscription?payment=success`,
+        return_url: `${window.location.origin}/dashboard/settings/subscription/success`,
       },
     });
 
