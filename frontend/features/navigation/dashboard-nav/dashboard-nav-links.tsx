@@ -10,12 +10,12 @@ import {
 import { Separator } from "@/components/ui/separator"
 import {
   BookOpen,
-  Bot,
+  BotIcon,
   ChevronRight,
   CreditCard,
   Globe,
-  LayoutDashboard,
-  Settings,
+  LayoutGridIcon,
+  SettingsIcon,
   HelpCircle,
   User,
   Omega,
@@ -27,6 +27,8 @@ import {
   Box,
   AppWindowMac,
   SquareStack,
+  LifeBuoy,
+  Book,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -89,13 +91,13 @@ export default function DashboardNavLinks() {
         />
         <DashboardNavLink
           href="/dashboard/overview"
-          icon={<Omega className="h-5 w-5" />}
+          icon={<LayoutGridIcon className="h-5 w-5" />}
           label="Overview"
           pathname={pathname}
         />
         <DashboardNavLink
           href="/dashboard/agents"
-          icon={<Sigma className="h-5 w-5" />}
+          icon={<BotIcon className="h-5 w-5" />}
           label="Agents"
           pathname={pathname}
         />
@@ -114,7 +116,7 @@ export default function DashboardNavLinks() {
                 <div
                   className={`group-hover:text-foreground text-muted-foreground flex items-center justify-center rounded-sm border border-transparent p-1.5 transition-colors duration-75`}
                 >
-                  <Bolt className="h-5 w-5" />
+                  <SettingsIcon className="h-5 w-5" />
                 </div>
                 <div className="flex w-full items-center justify-between pr-1.5">
                   <span
@@ -160,11 +162,11 @@ export default function DashboardNavLinks() {
       </div>
       <div className="flex flex-col gap-0.5">
         <Separator className="my-1.5 bg-border/50" />
-        <DashboardNavLink href="/docs" icon={<Library className="h-5 w-5" />} label="Docs" pathname={pathname} />
+        <DashboardNavLink href="/docs" icon={<Book className="h-5 w-5" />} label="Docs" pathname={pathname} />
         <HelpSupportPopup>
           <div className="group hover:bg-muted/50 z-10 flex cursor-pointer items-center gap-2 rounded-md border border-transparent p-0.5 transition-colors duration-75 select-none">
             <div className="text-muted-foreground group-hover:text-foreground flex items-center justify-center rounded-sm border border-transparent p-1.5 transition-colors duration-75">
-              <Blend className="h-5 w-5" />
+              <LifeBuoy className="h-5 w-5" />
             </div>
             <div className="flex w-full items-center justify-between pr-1.5">
               <span className="text-muted-foreground group-hover:text-foreground text-sm font-normal">
