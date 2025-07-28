@@ -109,6 +109,11 @@ app.post("/validate-credentials", async (req, res) => {
 
     // Allow validation with either password or cookies
     if (!password && !cookieData) {
+      logger.warn("Either password or cookies are required", {
+        username,
+        email,
+        userId,
+      })
       return res.status(400).json({
         success: false,
         error: "Either password or cookies are required",

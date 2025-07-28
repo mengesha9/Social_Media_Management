@@ -153,7 +153,7 @@ func (h *ElizaHandler) ValidateCredentials(w http.ResponseWriter, r *http.Reques
 		Username   string      `json:"username"`
 		Password   string      `json:"password"`
 		Email      string      `json:"email"`
-		CookieData interface{} `json:"cookieData"`
+		CookieData interface{} `json:"cookieData,omitempty"`
 	}
 
 	if len(body) > 0 {

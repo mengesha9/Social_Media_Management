@@ -32,7 +32,7 @@ interface ExtensionResponse {
   hasCookies?: boolean
 }
 
-export const useSquibExtension = (extensionId: string) => {
+export const useSquibExtension = (extensionId?: string) => {
   const [isExtensionInstalled, setIsExtensionInstalled] = useState<boolean>(false)
   const [accounts, setAccounts] = useState<AccountInfo[]>([])
   const [isLoading, setIsLoading] = useState<boolean>(true)
@@ -68,15 +68,19 @@ export const useSquibExtension = (extensionId: string) => {
 
   // Load all accounts
   const loadAccounts = useCallback(() => {
-    chrome.runtime.sendMessage(extensionId, { action: "getAccounts" }, (response: ExtensionResponse) => {
-      if (chrome.runtime.lastError) {
-        setError("Failed to load accounts")
-        setAccounts([])
-      } else if (response?.success) {
-        setAccounts((response.accounts as AccountInfo[]) || [])
-      }
-      setIsLoading(false)
-    })
+    chrome.runtime.sendMessage(
+      extensionId,
+      { action: "getAccounts" },
+      (response: ExtensionResponse) => {
+        if (chrome.runtime.lastError) {
+          setError("Failed to load accounts")
+          setAccounts([])
+        } else if (response?.success) {
+          setAccounts((response.accounts as AccountInfo[]) || [])
+        }
+        setIsLoading(false)
+      },
+    )
   }, [extensionId])
 
   // Get cookies for a specific account
@@ -112,22 +116,18 @@ export const useSquibExtension = (extensionId: string) => {
   // Check if a specific account exists (case-insensitive)
   const hasAccount = useCallback(
     (username: string): boolean => {
-      return accounts.some(
-        (account) => account.username.toLowerCase() === username.toLowerCase()
-      )
+      return accounts.some((account) => account.username.toLowerCase() === username.toLowerCase())
     },
-    [accounts]
+    [accounts],
   )
 
   // Get the actual account username (with correct casing) from our accounts list
   const getActualUsername = useCallback(
     (username: string): string | null => {
-      const account = accounts.find(
-        (acc) => acc.username.toLowerCase() === username.toLowerCase()
-      )
+      const account = accounts.find((acc) => acc.username.toLowerCase() === username.toLowerCase())
       return account ? account.username : null
     },
-    [accounts]
+    [accounts],
   )
 
   useEffect(() => {
