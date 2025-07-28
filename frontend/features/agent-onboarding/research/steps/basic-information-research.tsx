@@ -57,7 +57,7 @@ export default function BasicInformationResearch({
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-2">
           <h2 className="text-2xl font-medium">{config.basicInformation.title}</h2>
           <p className="text-muted-foreground text-sm">{config.basicInformation.description}</p>
@@ -75,7 +75,7 @@ export default function BasicInformationResearch({
       <div className="rounded-lg pb-4 lg:border lg:p-4 lg:pb-8">
         <Form {...form}>
           <form
-            className="space-y-4 lg:space-y-6"
+            className="space-y-6 lg:space-y-8"
             id="target-form"
             // @ts-ignore - we can safely ignore this because we are using the form prop
             onSubmit={form.handleSubmit(onSubmit)}

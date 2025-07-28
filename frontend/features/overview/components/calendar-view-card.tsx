@@ -26,6 +26,106 @@ interface CalendarViewCardProps {
   onEventUpdate?: () => void  // Callback to refresh data after cancellation
 }
 
+// Mobile event component
+function MobileEventItem({ event, onEventUpdate }: { event: CalendarEvent; onEventUpdate?: () => void }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  const router = useRouter()
+  
+  const getEventColorClass = () => {
+    switch (event.type) {
+      case "post":
+        return "bg-purple-500/20 text-purple-600 dark:text-purple-400 border-purple-500/40"
+      case "reply":
+      case "quote":
+        return "bg-blue-500/20 text-blue-600 dark:text-blue-400 border-blue-500/40"
+      case "repost":
+      case "like":
+        return "bg-green-500/20 text-green-600 dark:text-green-400 border-green-500/40"
+      case "sync":
+        return "bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 border-yellow-500/40"
+      case "report":
+        return "bg-orange-500/20 text-orange-600 dark:text-orange-400 border-orange-500/40"
+      case "task":
+        return "bg-pink-500/20 text-pink-600 dark:text-pink-400 border-pink-500/40"
+      default:
+        return "bg-gray-500/20 text-gray-600 dark:text-gray-400 border-gray-500/40"
+    }
+  }
+  
+  const handleCancel = async () => {
+    setIsLoading(true)
+    try {
+      const res = await fetchWithAuthClient(AGENT_ACTION_REJECT_URL(event.id), {
+        method: "POST",
+        body: JSON.stringify({
+          rejectionReason: "Cancelled from calendar",
+        }),
+      })
+      if (!res.ok) {
+        throw new Error("Failed to cancel scheduled action")
+      }
+      
+      toast({
+        title: "Scheduled action cancelled",
+        description: "The action has been cancelled successfully",
+      })
+      
+      // Refresh the page to update the calendar
+      if (onEventUpdate) {
+        onEventUpdate()
+      } else {
+        router.refresh()
+      }
+      
+      setIsOpen(false)
+    } catch (error) {
+      toast({
+        title: "Failed to cancel action",
+        description: "Please try again",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }
+  
+  return (
+    <Popover open={isOpen} onOpenChange={setIsOpen}>
+      <PopoverTrigger asChild>
+        <button
+          className={`w-full p-2 rounded-lg text-xs font-medium transition-all border ${getEventColorClass()} flex items-center justify-between gap-2`}
+        >
+          <span className="truncate flex-1 text-left">
+            {event.title}
+          </span>
+          <span className="text-xs opacity-75 shrink-0">
+            {format(event.startTime, "h:mm a")}
+          </span>
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-48 p-2" align="start">
+        <div className="space-y-2">
+          <div className="text-sm font-medium">{event.title}</div>
+          <div className="text-xs text-muted-foreground">
+            {format(event.startTime, "h:mm a")}
+          </div>
+          <Button
+            variant="destructive"
+            size="sm"
+            className="w-full"
+            onClick={handleCancel}
+            loading={isLoading}
+          >
+            <XIcon className="h-3 w-3 mr-1" />
+            Cancel
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
 // Reusable event component
 function CalendarEventItem({ event, onEventUpdate, index = 0 }: { event: CalendarEvent; onEventUpdate?: () => void; index?: number }) {
   const [isOpen, setIsOpen] = useState(false)
@@ -257,35 +357,38 @@ export function CalendarViewCard({ events = [], onEventUpdate }: CalendarViewCar
           })}
         </div>
         
-        {/* Mobile view - show 3 days vertically */}
+        {/* Mobile view - show all 7 days in a compact format */}
         <div className="md:hidden flex-1 overflow-y-auto">
-          <div className="space-y-4">
-            {weekDays.slice(0, 3).map((day) => {
+          <div className="space-y-3">
+            {weekDays.map((day) => {
               const isToday = isSameDay(day, today)
               const dayEvents = displayEvents.filter(event => isSameDay(event.startTime, day))
               
               return (
-                <div key={day.toISOString()} className="space-y-2">
-                  <div className="flex items-center gap-2 px-2">
-                    <div className={`text-xs font-medium ${isToday ? "text-primary" : "text-muted-foreground"}`}>
-                      {format(day, "EEE")}
+                <div key={day.toISOString()} className="border-b border-muted pb-3 last:border-0">
+                  <div className="flex items-center justify-between px-3 mb-2">
+                    <div className="flex items-center gap-2">
+                      <div className={`text-xs font-medium ${isToday ? "text-primary" : "text-muted-foreground"}`}>
+                        {format(day, "EEE")}
+                      </div>
+                      <div className={`text-sm font-semibold ${isToday ? "bg-primary text-primary-foreground rounded-full w-6 h-6 flex items-center justify-center" : "text-muted-foreground"}`}>
+                        {format(day, "d")}
+                      </div>
                     </div>
-                    <div className={`text-sm font-semibold ${isToday ? "text-foreground" : "text-muted-foreground"}`}>
-                      {format(day, "d")}
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-1 px-2">
-                    {dayEvents.length > 0 ? (
-                      dayEvents.map((event, idx) => (
-                        <div key={event.id} className="relative h-8">
-                          <CalendarEventItem event={event} onEventUpdate={onEventUpdate} index={idx} />
-                        </div>
-                      ))
-                    ) : (
-                      <div className="text-xs text-muted-foreground py-2">No events</div>
+                    {isToday && (
+                      <span className="text-xs font-medium text-primary">Today</span>
                     )}
                   </div>
+                  
+                  {dayEvents.length > 0 ? (
+                    <div className="space-y-2 px-3">
+                      {dayEvents.map((event) => (
+                        <MobileEventItem key={event.id} event={event} onEventUpdate={onEventUpdate} />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="text-xs text-muted-foreground px-3">No events</div>
+                  )}
                 </div>
               )
             })}

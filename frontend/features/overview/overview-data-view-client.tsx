@@ -237,8 +237,9 @@ export const OverviewDataViewClient = ({
                 />
               ) : (
                 // Has agent but not deployed - show compact version with build button
-                <div className="flex items-center gap-4 w-full">
-                  <div className="flex-1">
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4 w-full">
+                  {/* Onboarding Steps - 2x2 grid on mobile, flex on desktop */}
+                  <div className="order-2 sm:order-1 sm:flex-1">
                     <OnboardingStepsCard 
                       agent={currentAgent} 
                       onStartAgent={() => handleStartAgent(currentAgent.id)}
@@ -247,7 +248,8 @@ export const OverviewDataViewClient = ({
                       agentStatus={currentAgentStatus}
                     />
                   </div>
-                  <div className="shrink-0">
+                  {/* Agent Limit Button - Full width on mobile, right side on desktop */}
+                  <div className="order-1 sm:order-2 w-full sm:w-auto sm:shrink-0">
                     {children && children}
                   </div>
                 </div>

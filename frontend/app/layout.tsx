@@ -105,13 +105,13 @@ const themeInitScript = `
       var theme = localStorage.getItem('theme');
       if (theme === 'dark' || theme === 'light') {
         document.documentElement.classList.add(theme);
-      } else if (
-        window.matchMedia('(prefers-color-scheme: dark)').matches
-      ) {
+      } else {
+        // Default to dark mode for new users
         document.documentElement.classList.add('dark');
       }
     } catch (e) {
-      // no-op
+      // Default to dark mode on error
+      document.documentElement.classList.add('dark');
     }
   })();
 `

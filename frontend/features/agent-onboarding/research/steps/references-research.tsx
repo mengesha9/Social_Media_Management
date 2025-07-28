@@ -92,7 +92,7 @@ export default function ReferencesResearch({
         <Form {...form}>
           {/* @ts-ignore - we can safely ignore this because we are using the form prop */}
           <form
-            className="space-y-4 lg:space-y-6"
+            className="space-y-6 lg:space-y-8"
             id="target-form"
             onSubmit={form.handleSubmit(onSubmit)}
             onKeyDown={(e) => {

@@ -30,7 +30,9 @@ import SquibIcon from "@/components/interface/squib-icon"
 import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 import Link from "next/link"
 import HoverArrow from "@/components/custom/hover-arrow"
-import SignoutButton from "@/components/custom/sign-out-button"
+import GlobalHeaderUserClient from "@/features/navigation/global-header/global-header-user-client"
+import AnimatedHamburger from "@/components/custom/animated-hamburger"
+import { Drawer, DrawerContent, DrawerTitle, DrawerTrigger } from "@/components/ui/drawer"
 import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
 import startFeedbackRefinement from "@/mutations/onboarding/startFeedbackRefinement"
 import { toast } from "@/utils/toast"
@@ -350,7 +352,8 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
 
 // Main UI Component
 function CurationFeedbackUI() {
-  const { didValuesLoad, isRefining } = useFeedback()
+  const { didValuesLoad, isRefining, user } = useFeedback()
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
 
   if (!didValuesLoad) {
     return (
@@ -378,25 +381,74 @@ function CurationFeedbackUI() {
     return <CurationRefinementLoader />
   }
 
-  return (
-    <div className="bg-accent-background flex min-h-screen gap-4 px-4 py-6 lg:gap-8 lg:px-8 lg:py-8">
-      <div className="group sticky top-6 flex max-h-[calc(100vh-4rem)] w-48 flex-shrink-0 flex-col gap-2 lg:top-8 lg:w-72 lg:gap-4 xl:w-82">
+  const SidebarContent = () => (
+    <div className="flex h-full flex-col justify-between gap-2 sm:-mt-6 md:-mt-16">
+      <div className="flex flex-col gap-2 mt-2">
         <Link
           href="/dashboard/overview"
-          className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2"
+          onClick={() => setIsDrawerOpen(false)}
+          className="group/arrow flex w-fit items-center gap-2 py-2"
         >
           <HoverArrow
             className="text-muted-foreground/50 group-hover/arrow:text-muted-foreground rotate-180"
             overrideGroupName
           />
-          <SquibIcon className="w-26" />
+          <SquibIcon className="w-25" />
         </Link>
 
-        <CurationFeedbackMenu />
+        <CurationFeedbackMenu setIsDrawerOpen={setIsDrawerOpen} />
+      </div>
+
+      <div className="flex flex-col gap-2">
         <CurationFeedbackProgress />
       </div>
-      <div className="bg-background mt-24 flex-grow rounded-lg border px-4 py-3 lg:mt-12 lg:px-6 lg:py-5">
-        <CurationFeedbackContent />
+    </div>
+  )
+
+  return (
+    <div className="bg-accent-background flex min-h-screen flex-col">
+      {/* Desktop Global Header - Fixed at top */}
+      <div className="hidden lg:flex lg:items-center lg:justify-end lg:px-8 lg:py-4">
+        <div className="flex items-center gap-2">
+          <DarkModeToggle />
+          <GlobalHeaderUserClient user={user} />
+        </div>
+      </div>
+
+      {/* Mobile Header with Drawer - Outside of flex container */}
+      <div className="lg:hidden">
+        <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
+          <div className="bg-background fixed top-0 left-0 z-10 flex w-full items-center justify-between gap-4 border-b px-4 py-2 shadow-lg">
+            <DrawerTrigger asChild>
+              <Button variant="outline" size="icon">
+                <AnimatedHamburger
+                  isOpen={isDrawerOpen}
+                  className="text-foreground-secondary !h-5 !w-5"
+                />
+              </Button>
+            </DrawerTrigger>
+            <div className="flex items-center gap-2">
+              <DarkModeToggle />
+              <GlobalHeaderUserClient user={user} />
+            </div>
+          </div>
+          <DrawerContent className="h-[90vh] max-h-[90vh] p-5 [&>div:first-child]:hidden">
+            <DrawerTitle className="sr-only">Curation Navigation</DrawerTitle>
+            <SidebarContent />
+          </DrawerContent>
+        </Drawer>
+      </div>
+
+      {/* Main content area */}
+      <div className="flex flex-grow gap-4 px-4 pb-4 lg:gap-8 lg:px-8">
+        {/* Desktop Sidebar */}
+        <div className="group sticky top-4 hidden max-h-[calc(100vh-2rem)] w-48 flex-shrink-0 flex-col lg:flex lg:w-72 xl:w-82">
+          <SidebarContent />
+        </div>
+
+        <div className="bg-background mt-16 w-full flex-grow rounded-lg border px-4 py-3 lg:mt-0 lg:px-6 lg:py-5">
+          <CurationFeedbackContent />
+        </div>
       </div>
     </div>
   )
@@ -404,9 +456,10 @@ function CurationFeedbackUI() {
 
 // Refinement Loading Screen Component
 function CurationRefinementLoader() {
-  const { onboarding } = useFeedback()
+  const { onboarding, user } = useFeedback()
   const [refinementProgress, setRefinementProgress] = useState<ProgressData>([])
   const [isCompleted, setIsCompleted] = useState(false)
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false)
   const timeoutRef = useRef<NodeJS.Timeout | null>(null)
 
   useEffect(() => {
@@ -456,27 +509,73 @@ function CurationRefinementLoader() {
     }
   }, [onboarding.agentId])
 
-  return (
-    <div className="bg-accent-background flex min-h-screen gap-4 px-4 py-6 lg:gap-8 lg:px-8 lg:py-8">
-      <div className="group sticky top-6 flex max-h-[calc(100vh-4rem)] w-48 flex-shrink-0 flex-col gap-2 lg:top-8 lg:w-72 lg:gap-4 xl:w-82">
-        <Link href="/" className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2">
+  const SidebarContent = () => (
+    <div className="flex h-full flex-col justify-between gap-2 sm:-mt-6 md:-mt-16">
+      <div className="flex flex-col gap-2 mt-2">
+        <Link
+          href="/dashboard/overview"
+          onClick={() => setIsDrawerOpen(false)}
+          className="group/arrow flex w-fit items-center gap-2 py-2"
+        >
           <HoverArrow
             className="text-muted-foreground/50 group-hover/arrow:text-muted-foreground rotate-180"
             overrideGroupName
           />
-          <SquibIcon className="w-26" />
+          <SquibIcon className="w-25" />
         </Link>
 
-        <CurationFeedbackMenu />
-        <CurationFeedbackProgress />
+        <CurationFeedbackMenu setIsDrawerOpen={setIsDrawerOpen} />
+      </div>
 
-        <div className="flex gap-2">
-          <SignoutButton className="flex-grow" />
+      <div className="flex flex-col gap-2">
+        <CurationFeedbackProgress />
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="bg-accent-background flex min-h-screen flex-col">
+      {/* Desktop Global Header - Fixed at top */}
+      <div className="hidden lg:flex lg:items-center lg:justify-end lg:px-8 lg:py-4">
+        <div className="flex items-center gap-2">
           <DarkModeToggle />
+          <GlobalHeaderUserClient user={user} />
         </div>
       </div>
-      <div className="bg-background flex-grow rounded-lg border px-4 py-3 lg:px-6 lg:py-5">
-        <div className="flex h-full flex-col items-center justify-center">
+
+      {/* Mobile Header with Drawer - Outside of flex container */}
+      <div className="lg:hidden">
+        <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
+          <div className="bg-background fixed top-0 left-0 z-10 flex w-full items-center justify-between gap-4 border-b px-4 py-2 shadow-lg">
+            <DrawerTrigger asChild>
+              <Button variant="outline" size="icon">
+                <AnimatedHamburger
+                  isOpen={isDrawerOpen}
+                  className="text-foreground-secondary !h-5 !w-5"
+                />
+              </Button>
+            </DrawerTrigger>
+            <div className="flex items-center gap-2">
+              <DarkModeToggle />
+              <GlobalHeaderUserClient user={user} />
+            </div>
+          </div>
+          <DrawerContent className="h-[90vh] max-h-[90vh] p-5 [&>div:first-child]:hidden">
+            <DrawerTitle className="sr-only">Curation Navigation</DrawerTitle>
+            <SidebarContent />
+          </DrawerContent>
+        </Drawer>
+      </div>
+
+      {/* Main content area */}
+      <div className="flex flex-grow gap-4 px-4 pb-4 lg:gap-8 lg:px-8">
+        {/* Desktop Sidebar */}
+        <div className="group sticky top-4 hidden max-h-[calc(100vh-2rem)] w-48 flex-shrink-0 flex-col lg:flex lg:w-72 xl:w-82">
+          <SidebarContent />
+        </div>
+
+        <div className="bg-background mt-16 w-full flex-grow rounded-lg border px-4 py-3 lg:mt-0 lg:px-6 lg:py-5">
+          <div className="flex h-full flex-col items-center justify-center">
           <section className="text-center">
             <h1 className="mb-2 text-2xl font-medium">We are currently refining your Persona</h1>
             <p className="text-muted-foreground mb-8 text-sm">
@@ -549,6 +648,7 @@ function CurationRefinementLoader() {
               )}
             </div>
           </section>
+          </div>
         </div>
       </div>
     </div>
@@ -596,7 +696,7 @@ function RefinementItem({
 }
 
 // Custom Menu Component
-function CurationFeedbackMenu() {
+function CurationFeedbackMenu({ setIsDrawerOpen }: { setIsDrawerOpen?: (open: boolean) => void }) {
   const { didValuesLoad, formStep, handleSetFormStep, isRefining, refinementCount, onboarding } =
     useFeedback()
 
@@ -607,14 +707,20 @@ function CurationFeedbackMenu() {
       >
         <FormMenuItem
           isActive={isRefining ? false : formStep === 0}
-          onClick={() => handleSetFormStep(0)}
+          onClick={() => {
+            handleSetFormStep(0)
+            setIsDrawerOpen?.(false)
+          }}
           label="Posts"
           description="Provide feedback on the posts generated by your character."
           icon={<MessageSquare className="size-5 lg:size-6" />}
         />
         <FormMenuItem
           isActive={isRefining ? false : formStep === 1}
-          onClick={() => handleSetFormStep(1)}
+          onClick={() => {
+            handleSetFormStep(1)
+            setIsDrawerOpen?.(false)
+          }}
           label="Review"
           description="Review the feedback you have provided and apply it to your character."
           icon={<CheckCircle2Icon className="size-5 lg:size-6" />}
@@ -670,7 +776,7 @@ const FormMenuItem = ({
       className={`${isActive ? "bg-accent shadow-sm" : "hover:bg-accent cursor-pointer"} flex items-start gap-1.5 rounded-md border p-2 max-lg:px-3 lg:gap-2`}
     >
       <div
-        className={`${isActive ? "bg-muted text-primary" : "text-foreground/85"} rounded-md border p-2 max-lg:hidden`}
+        className={`${isActive ? "bg-muted text-primary" : "text-foreground/85"} rounded-md border p-2 lg:block hidden`}
       >
         {icon}
       </div>
@@ -679,7 +785,7 @@ const FormMenuItem = ({
         <h4 className={`${isActive ? "text-foreground" : "text-foreground/85"} font-medium`}>
           {label}
         </h4>
-        <p className={`${isActive ? "text-muted-foreground" : "text-muted-foreground/85"} text-sm`}>
+        <p className={`${isActive ? "text-muted-foreground" : "text-muted-foreground/85"} text-sm hidden sm:block`}>
           {description}
         </p>
       </div>
@@ -730,7 +836,7 @@ function CurationFeedbackForm({ type }: { type: "post" }) {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-2">
           <h2 className="text-2xl font-medium">Post feedback</h2>
           <p className="text-muted-foreground text-sm">
@@ -746,10 +852,17 @@ function CurationFeedbackForm({ type }: { type: "post" }) {
         </div>
       </div>
       <Separator className="my-4" />
-      <div className="grid gap-2 rounded-lg md:grid-cols-1 lg:grid-cols-2 lg:gap-4 xl:grid-cols-3">
+      <div className="grid gap-2 rounded-lg sm:grid-cols-2 lg:grid-cols-3 lg:gap-4">
         {data.map((item) => (
           <CurationFeedbackItem key={item.id} post={item} />
         ))}
+      </div>
+      {/* Mobile Save & Continue button at bottom */}
+      <div className="mt-6 flex justify-end sm:hidden">
+        <Button onClick={() => handleSetFormStep(1)}>
+          Save & Continue
+          <ChevronRightIcon className="size-4" />
+        </Button>
       </div>
     </div>
   )
@@ -915,14 +1028,14 @@ function CurationFeedbackReview() {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-2">
           <h2 className="text-2xl font-medium">Review</h2>
           <p className="text-muted-foreground text-sm">
             Please review the feedback you have provided.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={() => handleSetFormStep(0)}>
             <ChevronLeftIcon className="size-4" />
             Back
@@ -984,7 +1097,7 @@ function CurationFeedbackReview() {
       </div>
       <Separator className="my-4" />
       <div className="flex flex-col gap-4">
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
           <div className="h-fit rounded-lg border p-2">
             <div className="flex flex-col gap-3 rounded-md border p-3">
               <p className="text-2xl font-bold">{itemsAccepted.length}</p>
