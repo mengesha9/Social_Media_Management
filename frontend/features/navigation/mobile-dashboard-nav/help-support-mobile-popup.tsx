@@ -118,7 +118,7 @@ export default function HelpSupportPopup({
               </div>
               {showSlackConnect ? (
                 // Slack Connect Form
-                <div className="border rounded-lg p-4 space-y-4">
+                <div className="space-y-4 rounded-lg border p-4">
                   <div className="space-y-2">
                     <div className="flex items-center gap-2">
                       <Button
@@ -212,7 +212,9 @@ export default function HelpSupportPopup({
                     <div className="flex flex-col items-center gap-3 py-4">
                       <XCircle className="h-12 w-12 text-red-500" />
                       <div className="text-center">
-                        <h3 className="text-foreground text-sm font-semibold">Something went wrong</h3>
+                        <h3 className="text-foreground text-sm font-semibold">
+                          Something went wrong
+                        </h3>
                         <p className="text-muted-foreground text-xs">
                           We couldn't send the invitation. Please try again later.
                         </p>
@@ -253,7 +255,7 @@ export default function HelpSupportPopup({
                   </Button>
                 </div>
               ) : (
-                <div className="border rounded-lg p-4 space-y-3">
+                <div className="space-y-3 rounded-lg border p-4">
                   <h4 className="text-lg leading-none font-semibold">Send a Message</h4>
                   <div className="flex flex-col gap-2">
                     <Select value={supportType} onValueChange={setSupportType}>
@@ -297,7 +299,7 @@ export default function HelpSupportPopup({
                     </p>
                   </div>
                   <Link
-                    href="https://discord.gg/9hWp7mzJ"
+                    href="https://discord.gg/SGzycxkwKF"
                     target="_blank"
                     className="group flex w-40 items-center"
                   >

@@ -314,7 +314,7 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
                 </p>
               </div>
               <Link
-                href="https://discord.gg/9hWp7mzJ"
+                href="https://discord.gg/SGzycxkwKF"
                 target="_blank"
                 className="group flex w-40 items-center"
               >
