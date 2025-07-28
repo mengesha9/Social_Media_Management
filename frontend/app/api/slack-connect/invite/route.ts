@@ -2,8 +2,13 @@ import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 
 export async function POST(request: NextRequest) {
+  console.log("Slack Connect invitation request received")
   const requestId = `next-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
   console.log(`[${requestId}] Slack Connect invitation request received`)
+  
+  // Log environment variables (without exposing secrets)
+  console.log(`[${requestId}] EXPRESS_API_URL configured: ${!!process.env.EXPRESS_API_URL}`)
+  console.log(`[${requestId}] EXPRESS_SECRET configured: ${!!process.env.EXPRESS_SECRET}`)
   
   try {
     // Get the authenticated user
@@ -27,6 +32,14 @@ export async function POST(request: NextRequest) {
 
     // Proxy the request to the Express API
     const expressApiUrl = process.env.EXPRESS_API_URL
+    if (!expressApiUrl) {
+      console.error(`[${requestId}] EXPRESS_API_URL is not configured`)
+      return NextResponse.json(
+        { success: false, error: "Server configuration error" },
+        { status: 500 }
+      )
+    }
+    
     console.log(`[${requestId}] Proxying to Express API: ${expressApiUrl}/slack-connect/invite`)
     const response = await fetch(`${expressApiUrl}/slack-connect/invite`, {
       method: "POST",
@@ -50,6 +63,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(result)
   } catch (error) {
     console.error(`[${requestId}] Error in Next.js API route:`, error)
+    console.error(`[${requestId}] Error details:`, {
+      message: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined,
+    })
     return NextResponse.json(
       { success: false, error: "Internal server error" },
       { status: 500 }
