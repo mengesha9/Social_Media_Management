@@ -13,8 +13,8 @@ import FeedItemContent from "./feed-item-content"
 import FeedItemContentWithVariations from "./feed-item-content-with-variations"
 import { motion } from "framer-motion"
 
-const getContentText = (content: any): string => 
-  typeof content === 'string' ? content : content?.text || ''
+const getContentText = (content: any): string =>
+  typeof content === "string" ? content : content?.text || ""
 
 export default function FeedItem({
   action,
@@ -26,13 +26,17 @@ export default function FeedItem({
 }) {
   const { agentData } = useAgentAnalytics()
 
+  if (!action.data) {
+    return null
+  }
+
   return (
     <motion.div
       initial={action.isNew ? { opacity: 0, y: -20, scale: 0.95 } : false}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ 
+      transition={{
         duration: 0.6,
-        ease: [0.34, 1.56, 0.64, 1]
+        ease: [0.34, 1.56, 0.64, 1],
       }}
       className="hover:bg-accent/50 group flex gap-2 p-4"
     >
@@ -56,9 +60,7 @@ export default function FeedItem({
               variations={action.data.variations}
               originalVersion={action.data.originalVersion}
             />
-            {action.status === "pending" && (
-              <FeedItemFooter action={action} />
-            )}
+            {action.status === "pending" && <FeedItemFooter action={action} />}
             {action.status === "rejected" && (
               <FeedItemRejected rejectionReason={action.rejectionReason} />
             )}
@@ -68,9 +70,7 @@ export default function FeedItem({
           <>
             <FeedItemHeader agentName={agentData.name} action={action} />
             <FeedItemContent action={action} />
-            {action.status === "pending" && (
-              <FeedItemFooter action={action} />
-            )}
+            {action.status === "pending" && <FeedItemFooter action={action} />}
             {action.status === "rejected" && (
               <FeedItemRejected rejectionReason={action.rejectionReason} />
             )}
