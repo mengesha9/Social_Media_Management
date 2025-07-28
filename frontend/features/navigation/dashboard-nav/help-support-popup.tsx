@@ -96,7 +96,6 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Express-Secret": process.env.EXPRESS_SECRET || "",
         },
         body: JSON.stringify({
           email: slackEmail,
