@@ -21,6 +21,7 @@ import {
   RequestInit as UndiciRequestInit,
   Response as UndiciResponse,
 } from "undici"
+import { getAuthenticatedFetch } from "./utils/getAuthenticatedFetch"
 
 interface LoginAttemptInfo {
   count: number
@@ -56,6 +57,24 @@ export class TwitterClient extends PlatformClient {
       this.fetchClient,
       this.proxyConfig,
     )
+  }
+
+  /**
+   * Get an authenticated fetch function for making Twitter API requests
+   */
+  async getAuthenticatedFetch(): Promise<
+    (input: UndiciRequestInfo, init?: UndiciRequestInit) => Promise<UndiciResponse>
+  > {
+    if (!this.isAuthenticated) {
+      throw new Error("Twitter client is not authenticated")
+    }
+
+    const authContext = this.authClient.getAuthenticationContext()
+
+    return getAuthenticatedFetch({
+      proxyConfig: this.proxyConfig,
+      authContext,
+    })
   }
 
   async authenticate(): Promise<boolean> {

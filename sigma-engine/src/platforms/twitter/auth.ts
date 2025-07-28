@@ -963,4 +963,36 @@ export class TwitterAuthClient {
       logger.error("Failed to clear auth from credentials:", error)
     }
   }
+
+  /**
+   * Get the bearer token for authenticated requests
+   */
+  getBearerToken(): string {
+    return this.bearerToken
+  }
+
+  /**
+   * Get the cookie jar for authenticated requests
+   */
+  getCookieJar(): CookieJar {
+    return this.cookieJar
+  }
+
+  /**
+   * Get the guest token for authenticated requests
+   */
+  getGuestToken(): string | null {
+    return this.guestToken
+  }
+
+  /**
+   * Get authentication context for creating authenticated fetch functions
+   */
+  getAuthenticationContext(): AuthenticationContext {
+    return {
+      bearerToken: this.bearerToken,
+      cookieJar: this.cookieJar,
+      guestToken: this.guestToken,
+    }
+  }
 }
