@@ -76,9 +76,6 @@ export default function HelpSupportPopup({
 
       const response = await fetch("/api/slack-connect/invite", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
         body: JSON.stringify({
           email: slackEmail,
           userId: user.id,

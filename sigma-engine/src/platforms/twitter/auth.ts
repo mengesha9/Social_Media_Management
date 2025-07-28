@@ -3,14 +3,7 @@ import { SigmaRuntime } from "../../core/SigmaRuntime"
 import { agentErrorsTable, db, TwitterCredentials, credentialsTable, eq } from "@squib/db"
 import { CookieJar, Cookie } from "tough-cookie"
 import { getSupabase } from "../../utils/getSupabase"
-import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { writeFileSync } from "fs"
-import {
-  RequestInfo as UndiciRequestInfo,
-  RequestInit as UndiciRequestInit,
-  Response as UndiciResponse,
-  Headers as UndiciHeaders,
-} from "undici"
 import { decryptPassword } from "@squib/encryption"
 import {
   AuthenticationContext,
@@ -20,6 +13,7 @@ import {
   getAuthenticatedFetch as getAuthenticatedFetchBase,
 } from "./utils/getAuthenticatedFetch"
 import { updateCookiesFromResponse, TWITTER_URLS } from "./utils/common"
+import getProxiedFetch from "./utils/getProxiedFetch"
 
 interface TwitterCookie {
   key: string
@@ -65,31 +59,18 @@ export class TwitterAuthClient {
   private credentials: TwitterCredentials
   private credentialsId: string
   private runtime: SigmaRuntime | null = null
-  private proxyConfig: AgentProxyConfig
   private bearerToken: string
   private guestToken: string | null = null
   private isAuthenticated: boolean = false
   private storedCookies: TwitterCookie[] = []
 
-  constructor(
-    credentials: TwitterCredentials,
-    credentialsId: string,
-    runtime?: SigmaRuntime,
-    proxyConfig?: AgentProxyConfig,
-  ) {
+  constructor(credentials: TwitterCredentials, credentialsId: string, runtime?: SigmaRuntime) {
     this.bearerToken = validateBearerToken()
     this.credentials = credentials
     this.credentialsId = credentialsId
     this.runtime = runtime || null
-    this.proxyConfig = proxyConfig || { enabled: false }
-    this.cookieJar = new CookieJar()
-  }
 
-  /**
-   * Create fetch with proxy support
-   */
-  createProxiedFetch() {
-    return createProxiedFetch(this.proxyConfig)
+    this.cookieJar = new CookieJar()
   }
 
   /**
@@ -97,10 +78,6 @@ export class TwitterAuthClient {
    */
   async authenticate(): Promise<AuthResult> {
     try {
-      logger.info(
-        `Authenticating Twitter user: ${this.credentials.username}${this.proxyConfig.enabled ? ` (via proxy url: ${this.proxyConfig.proxyUrl})` : ""}`,
-      )
-
       // Try cached cookies first
       const cachedResult = await this.tryAuthenticateWithCache()
       if (cachedResult.success) {
@@ -147,28 +124,6 @@ export class TwitterAuthClient {
   }
 
   /**
-   * Get authenticated fetch function for making API calls
-   */
-  async getAuthenticatedFetch(): Promise<
-    (input: UndiciRequestInfo, init?: UndiciRequestInit) => Promise<UndiciResponse>
-  > {
-    if (!this.isAuthenticated) {
-      throw new Error("Not authenticated - call authenticate() first")
-    }
-
-    const authContext: AuthenticationContext = {
-      bearerToken: this.bearerToken,
-      cookieJar: this.cookieJar,
-      guestToken: this.guestToken,
-    }
-
-    return getAuthenticatedFetchBase({
-      proxyConfig: this.proxyConfig,
-      authContext,
-    })
-  }
-
-  /**
    * Install authentication headers into a Headers object
    */
   async installAuthHeaders(headers: Headers): Promise<void> {
@@ -192,20 +147,23 @@ export class TwitterAuthClient {
   private async installAuthHeadersManually(headers: any): Promise<void> {
     // Set standard headers
     headers.set("authorization", `Bearer ${this.bearerToken}`)
-    headers.set("User-Agent", "Mozilla/5.0 (Linux; Android 11; Nokia G20) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.88 Mobile Safari/537.36")
+    headers.set(
+      "User-Agent",
+      "Mozilla/5.0 (Linux; Android 11; Nokia G20) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.88 Mobile Safari/537.36",
+    )
     headers.set("x-twitter-auth-type", "OAuth2Client")
     headers.set("x-twitter-active-user", "yes")
     headers.set("x-twitter-client-language", "en")
 
     // Manually build cookie string from stored cookies
     if (this.storedCookies.length > 0) {
-      const cookieString = this.storedCookies.map(c => `${c.key}=${c.value}`).join("; ")
+      const cookieString = this.storedCookies.map((c) => `${c.key}=${c.value}`).join("; ")
       headers.set("cookie", cookieString)
       logger.debug(`Manually set cookie header with ${this.storedCookies.length} cookies`)
     }
 
     // Add CSRF token
-    const csrfCookie = this.storedCookies.find(c => c.key === "ct0")
+    const csrfCookie = this.storedCookies.find((c) => c.key === "ct0")
     if (csrfCookie) {
       headers.set("x-csrf-token", csrfCookie.value)
     }
@@ -223,17 +181,17 @@ export class TwitterAuthClient {
     try {
       // Load cookies from credentials
       const cachedCookies = this.credentials.cookieData as TwitterCookie[] | undefined
-      
+
       if (!cachedCookies || cachedCookies.length === 0) {
         return { success: false, error: "No cached cookies found" }
       }
 
       // Convert x.com cookies to twitter.com domain
-      const convertedCookies = cachedCookies.map(cookie => {
+      const convertedCookies = cachedCookies.map((cookie) => {
         if (cookie.domain === "x.com" || cookie.domain === ".x.com") {
           return {
             ...cookie,
-            domain: cookie.domain.replace("x.com", "twitter.com")
+            domain: cookie.domain.replace("x.com", "twitter.com"),
           }
         }
         return cookie
@@ -244,9 +202,9 @@ export class TwitterAuthClient {
 
       // Restore cookies to jar (keep this for compatibility)
       await this.restoreCookiesFromCache(convertedCookies)
-      
+
       // Extract guest token from cookies if available
-      const guestTokenCookie = cachedCookies.find(cookie => cookie.key === 'gt')
+      const guestTokenCookie = cachedCookies.find((cookie) => cookie.key === "gt")
       this.guestToken = guestTokenCookie?.value || null
 
       // Test the cached authentication
@@ -381,7 +339,7 @@ export class TwitterAuthClient {
    */
   private async updateGuestToken(): Promise<void> {
     try {
-      const proxiedFetch = this.createProxiedFetch()
+      const proxiedFetch = await getProxiedFetch({ agentInfo: this.runtime?.getAgentData() })
 
       const response = await proxiedFetch(TWITTER_URLS.GUEST_ACTIVATE, {
         method: "POST",
@@ -775,10 +733,10 @@ export class TwitterAuthClient {
     // Add cookie header - use manual approach if we have stored cookies
     if (this.storedCookies.length > 0) {
       // Manual cookie handling
-      const cookieString = this.storedCookies.map(c => `${c.key}=${c.value}`).join("; ")
+      const cookieString = this.storedCookies.map((c) => `${c.key}=${c.value}`).join("; ")
       headers["cookie"] = cookieString
-      
-      const csrfCookie = this.storedCookies.find(c => c.key === "ct0")
+
+      const csrfCookie = this.storedCookies.find((c) => c.key === "ct0")
       if (csrfCookie) {
         headers["x-csrf-token"] = csrfCookie.value
       }
@@ -797,7 +755,7 @@ export class TwitterAuthClient {
       }
     }
 
-    const proxiedFetch = this.createProxiedFetch()
+    const proxiedFetch = await getProxiedFetch({ agentInfo: this.runtime?.getAgentData() })
 
     const response = await proxiedFetch(onboardingTaskUrl, {
       method: "POST",
@@ -858,7 +816,7 @@ export class TwitterAuthClient {
       const headers = new Headers()
       await this.installAuthHeaders(headers)
 
-      const proxiedFetch = this.createProxiedFetch()
+      const proxiedFetch = await getProxiedFetch({ agentInfo: this.runtime?.getAgentData() })
       const url = TWITTER_URLS.VERIFY_CREDENTIALS
       const response = await proxiedFetch(url, {
         method: "GET",
@@ -873,7 +831,6 @@ export class TwitterAuthClient {
       return false
     }
   }
-
 
   /**
    * Save cookies to credentials
@@ -907,15 +864,15 @@ export class TwitterAuthClient {
       const allCookies = [...cookieData, ...xCookieData]
 
       // Include guest token in cookies if available
-      if (this.guestToken && !allCookies.find(c => c.key === 'gt')) {
+      if (this.guestToken && !allCookies.find((c) => c.key === "gt")) {
         allCookies.push({
-          key: 'gt',
+          key: "gt",
           value: this.guestToken,
-          domain: '.twitter.com',
-          path: '/',
+          domain: ".twitter.com",
+          path: "/",
           secure: true,
           httpOnly: false,
-          sameSite: 'Lax'
+          sameSite: "Lax",
         })
       }
 
@@ -925,21 +882,21 @@ export class TwitterAuthClient {
         .set({
           data: {
             ...this.credentials,
-            cookieData: allCookies
+            cookieData: allCookies,
           },
-          updatedAt: new Date()
+          updatedAt: new Date(),
         })
         .where(eq(credentialsTable.id, this.credentialsId))
 
       // Update local credentials object
       this.credentials.cookieData = allCookies
-      
+
       // Update stored cookies for manual handling
-      this.storedCookies = allCookies.map(cookie => {
+      this.storedCookies = allCookies.map((cookie) => {
         if (cookie.domain === "x.com" || cookie.domain === ".x.com") {
           return {
             ...cookie,
-            domain: cookie.domain.replace("x.com", "twitter.com")
+            domain: cookie.domain.replace("x.com", "twitter.com"),
           }
         }
         return cookie
@@ -994,12 +951,12 @@ export class TwitterAuthClient {
         .set({
           data: {
             ...this.credentials,
-            cookieData: undefined
+            cookieData: undefined,
           },
-          updatedAt: new Date()
+          updatedAt: new Date(),
         })
         .where(eq(credentialsTable.id, this.credentialsId))
-        
+
       // Update local credentials object
       this.credentials.cookieData = undefined
     } catch (error) {
