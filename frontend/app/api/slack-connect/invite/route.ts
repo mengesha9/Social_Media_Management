@@ -1,14 +1,19 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import { getPrivateEnv } from "@/utils/getPrivateEnv"
 
 export async function POST(request: NextRequest) {
   console.log("Slack Connect invitation request received")
   const requestId = `next-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
   console.log(`[${requestId}] Slack Connect invitation request received`)
   
+  // Get environment variables
+  const expressApiUrl = getPrivateEnv("EXPRESS_API_URL")
+  const expressSecret = getPrivateEnv("EXPRESS_SECRET")
+  
   // Log environment variables (without exposing secrets)
-  console.log(`[${requestId}] EXPRESS_API_URL configured: ${!!process.env.EXPRESS_API_URL}`)
-  console.log(`[${requestId}] EXPRESS_SECRET configured: ${!!process.env.EXPRESS_SECRET}`)
+  console.log(`[${requestId}] EXPRESS_API_URL configured: ${!!expressApiUrl}`)
+  console.log(`[${requestId}] EXPRESS_SECRET configured: ${!!expressSecret}`)
   
   try {
     // Get the authenticated user
@@ -30,12 +35,14 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     console.log(`[${requestId}] Request body parsed:`, JSON.stringify(body))
 
-    // Proxy the request to the Express API
-    const expressApiUrl = process.env.EXPRESS_API_URL
-    if (!expressApiUrl) {
-      console.error(`[${requestId}] EXPRESS_API_URL is not configured`)
+    // Check if environment variables are configured
+    if (!expressApiUrl || !expressSecret) {
+      console.error(`[${requestId}] Missing environment variables:`, {
+        EXPRESS_API_URL: !!expressApiUrl,
+        EXPRESS_SECRET: !!expressSecret
+      })
       return NextResponse.json(
-        { success: false, error: "Server configuration error" },
+        { success: false, error: "Server configuration error - missing environment variables" },
         { status: 500 }
       )
     }
@@ -45,7 +52,7 @@ export async function POST(request: NextRequest) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Express-Secret": process.env.EXPRESS_SECRET || "",
+        "X-Express-Secret": expressSecret,
       },
       body: JSON.stringify(body),
     })
