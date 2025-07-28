@@ -937,6 +937,9 @@ app.post("/direct/start/:agentId", async (req, res) => {
           logger.error("Error stopping stale client:", error)
         }
         directClients.delete(agentId)
+        
+        // Small delay to allow cleanup to complete fully
+        await new Promise(resolve => setTimeout(resolve, 100))
       }
     }
 
