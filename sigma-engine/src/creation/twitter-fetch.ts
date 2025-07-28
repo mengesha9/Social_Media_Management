@@ -1,7 +1,7 @@
 import { COOKIE_LIST } from "./cookies"
 import { PROXY_LIST } from "./proxies"
 import { Rettiwt, User, Tweet, CursoredData } from "rettiwt-api"
-import { InferSelectModel, tweetDumpTable, db, eq, desc, sql } from "@squib/db"
+import { InferSelectModel, tweetDumpTable, db, eq, desc, sql, twitterUserTable } from "@squib/db"
 
 type DatabaseTweet = InferSelectModel<typeof tweetDumpTable>
 
@@ -79,6 +79,15 @@ export class TwitterScrapingFetchClient {
       }
       throw new Error(`@${username} not found`)
     }
+
+    // save user to db
+    await db.insert(twitterUserTable).values({
+      twitterId: userDetails.id,
+      username: userDetails.userName,
+      name: userDetails.fullName,
+      profileImageUrl: userDetails.profileImage,
+      fullData: userDetails,
+    })
 
     const userId = userDetails.id
     const pinnedTweetId = userDetails.pinnedTweet || null

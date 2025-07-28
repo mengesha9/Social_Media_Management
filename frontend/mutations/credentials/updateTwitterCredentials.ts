@@ -33,7 +33,7 @@ export async function updateTwitterCredentials(
       username: values.username,
       email: values.email,
       password: encryptedPassword,
-      cookieData: values.cookieData,
+      ...(values.cookieData && { cookieData: values.cookieData }),
     }
 
     const validationResponse = await fetchWithAuthServer(

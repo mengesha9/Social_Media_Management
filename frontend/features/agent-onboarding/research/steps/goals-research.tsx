@@ -67,7 +67,7 @@ export default function GoalsResearch({
       <div className="rounded-lg pb-4 lg:border lg:p-4 lg:pb-8">
         <Form {...form}>
           <form
-            className="space-y-4 lg:space-y-6"
+            className="space-y-6 lg:space-y-8"
             id="target-form"
             onSubmit={form.handleSubmit(onSubmit)}
             onKeyDown={(e) => {
@@ -84,7 +84,7 @@ export default function GoalsResearch({
                   <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
                     What are your overall goals you hope to achieve using Persona by Squib?
                   </FormLabel>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
                     {researchGoalsCheckboxItems.map((item) => (
                       <FormField
                         key={item.value}

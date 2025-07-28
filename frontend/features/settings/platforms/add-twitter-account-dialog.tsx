@@ -25,7 +25,7 @@ import { configLoginSchema } from "@/schemas/onboarding/config-schemas"
 import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { credentialsTable, InferSelectModel } from "@squib/db"
-import { InfoIcon, LockIcon, PencilIcon, ChromeIcon } from "lucide-react"
+import { InfoIcon, LockIcon, ChromeIcon } from "lucide-react"
 import React, { useState } from "react"
 import { useForm } from "react-hook-form"
 import z from "zod"
@@ -43,7 +43,7 @@ interface TwitterAccountDialogProps {
 }
 
 // Replace with your actual extension ID
-const EXTENSION_ID = "ebjbjpdcegfpngbghmacfjcimkcgfejk"
+const EXTENSION_ID = process.env.NEXT_PUBLIC_CHROME_EXTENSION_ID
 
 export default function AddTwitterAccountDialog({
   updateCredentials,
@@ -284,50 +284,56 @@ export default function AddTwitterAccountDialog({
           </form>
         </Form>
 
-        <div className="flex items-center gap-3 px-4">
-          <Separator className="flex-1" />
-          <span className="text-muted-foreground text-sm">THEN</span>
-          <Separator className="flex-1" />
-        </div>
+        {EXTENSION_ID && (
+          <>
+            <div className="flex items-center gap-3 px-4">
+              <Separator className="flex-1" />
+              <span className="text-muted-foreground text-sm">THEN</span>
+              <Separator className="flex-1" />
+            </div>
 
-        <div className="px-4">
-          {!isCheckingExtension && !isExtensionInstalled ? (
-            <a
-              href={`https://chrome.google.com/webstore/detail/${EXTENSION_ID}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring inline-flex w-full items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
-            >
-              <ChromeIcon className="h-4 w-4" />
-              Add Squib Chrome Extension
-            </a>
-          ) : (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className="w-full gap-2"
-                    onClick={handleImportCookies}
-                    disabled={accounts.length === 0 || isImportingCookies || isCheckingExtension}
-                    loading={isImportingCookies}
-                  >
-                    <ChromeIcon className="h-4 w-4" />
-                    Import cookies from Squib Extension
-                  </Button>
-                </TooltipTrigger>
-                {accounts.length === 0 && !isCheckingExtension && (
-                  <TooltipContent>
-                    <p className="max-w-xs">
-                      No Twitter accounts found in extension. Please collect cookies using the Squib
-                      Extension first.
-                    </p>
-                  </TooltipContent>
-                )}
-              </Tooltip>
-            </TooltipProvider>
-          )}
-        </div>
+            <div className="px-4">
+              {!isCheckingExtension && !isExtensionInstalled ? (
+                <a
+                  href={`https://chrome.google.com/webstore/detail/${EXTENSION_ID}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring inline-flex w-full items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+                >
+                  <ChromeIcon className="h-4 w-4" />
+                  Add Squib Chrome Extension
+                </a>
+              ) : (
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className="w-full gap-2"
+                        onClick={handleImportCookies}
+                        disabled={
+                          accounts.length === 0 || isImportingCookies || isCheckingExtension
+                        }
+                        loading={isImportingCookies}
+                      >
+                        <ChromeIcon className="h-4 w-4" />
+                        Import cookies from Squib Extension
+                      </Button>
+                    </TooltipTrigger>
+                    {accounts.length === 0 && !isCheckingExtension && (
+                      <TooltipContent>
+                        <p className="max-w-xs">
+                          No Twitter accounts found in extension. Please collect cookies using the
+                          Squib Extension first.
+                        </p>
+                      </TooltipContent>
+                    )}
+                  </Tooltip>
+                </TooltipProvider>
+              )}
+            </div>
+          </>
+        )}
         {error && (
           <div className="bg-destructive-background text-destructive-foreground border-destructive-border flex items-center gap-2 rounded-lg border p-3 text-sm">
             <InfoIcon className="h-5 w-5 flex-shrink-0" />
@@ -336,10 +342,20 @@ export default function AddTwitterAccountDialog({
         )}
         <AlertDialogFooter>
           <AlertDialogCancel asChild>
-            <Button disabled={isLoading} variant="ghost">
+            <Button disabled={isLoading || isImportingCookies} variant="ghost">
               Cancel
             </Button>
           </AlertDialogCancel>
+          {!EXTENSION_ID && (
+            <Button
+              type="submit"
+              form="add-twitter-account-form"
+              disabled={isLoading}
+              loading={isLoading}
+            >
+              Add Account
+            </Button>
+          )}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

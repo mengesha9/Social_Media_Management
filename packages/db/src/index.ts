@@ -156,6 +156,9 @@ export const {
 
   // Linkedin
   linkedinProfilesTable,
+
+  // Twitter
+  twitterUserTable,
 } = schema
 
 export type { BusinessFile, ProgressData } from "./schema/onboarding/onboarding-schema"

@@ -61,7 +61,7 @@ const getDescription = (type: AgentError["type"], optionalData?: any) => {
 export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
   const { setErrors } = useAgentAnalytics()
   const [isDeleting, setIsDeleting] = useState(false)
-  
+
   console.log("[ErrorItem] error:", error)
   console.log("[ErrorItem] error.data:", error.data)
   console.log("[ErrorItem] error.data.data:", error.data.data)
@@ -86,7 +86,9 @@ export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
         )}
         <span className="font-medium">{getTitle(error.data.data?.type as any)}</span>
       </div>
-      <p className="text-muted-foreground text-sm">{getDescription(error.data.data?.type as any)}</p>
+      <p className="text-muted-foreground text-sm">
+        {getDescription(error.data.data?.type as any)}
+      </p>
       {(error.data.data?.type === "like" || error.data.data?.type === "repost") && (
         <div className="bg-muted/50 border-border/75 rounded-md border p-2">
           <p className="text-muted-foreground text-sm">{error.data.data?.originalContent}</p>

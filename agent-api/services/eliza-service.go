@@ -153,7 +153,9 @@ func (s *ElizaService) StopAgent(agentID string) error {
 func (s *ElizaService) ValidateCredentials(client string, username string, password string, email string, userId string, cookieData interface{}) error {
 	url := fmt.Sprintf("%s/validate-credentials", s.elizaApiUrl)
 	request, err := http.NewRequest("POST", url, nil)
+
 	if err != nil {
+		fmt.Println("Failed to create request", err)
 		return err
 	}
 	request.Header.Set("Content-Type", "application/json")
@@ -174,6 +176,7 @@ func (s *ElizaService) ValidateCredentials(client string, username string, passw
 
 	jsonData, err := json.Marshal(body)
 	if err != nil {
+		fmt.Println("Failed to marshal request body", err)
 		return err
 	}
 
@@ -181,6 +184,7 @@ func (s *ElizaService) ValidateCredentials(client string, username string, passw
 
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {
+		fmt.Println("Failed to create request", err)
 		return err
 	}
 
@@ -188,12 +192,14 @@ func (s *ElizaService) ValidateCredentials(client string, username string, passw
 
 	responseBody, err := io.ReadAll(response.Body)
 	if err != nil {
+		fmt.Println("Failed to read response body", err)
 		return err
 	}
 
 	var elizaValidateCredentialsResponse models.ElizaV2BasicResponse
 	err = json.Unmarshal(responseBody, &elizaValidateCredentialsResponse)
 	if err != nil {
+		fmt.Println("Failed to unmarshal response body", err)
 		return err
 	}
 

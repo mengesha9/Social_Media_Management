@@ -45,8 +45,7 @@ export function AgentLimitBanner({ currentCount, limit, plan }: AgentLimitBanner
   if (!message) return null
   
   return (
-    <Alert className="mb-6 bg-muted/50 border-muted-foreground/20">
-      <AlertCircle className="h-4 w-4 text-muted-foreground" />
+    <Alert className="bg-muted/50 border-muted-foreground/20" style={{ paddingTop: "1rem", paddingBottom: "1.375rem" }}>
       <AlertTitle className="flex items-center justify-between">
         <span className="text-base font-medium">{message.title} ({currentCount}/{limit} agents)</span>
         {plan !== "pro" && (
@@ -58,7 +57,7 @@ export function AgentLimitBanner({ currentCount, limit, plan }: AgentLimitBanner
           </Link>
         )}
       </AlertTitle>
-      <AlertDescription className="text-muted-foreground">
+      <AlertDescription className="text-muted-foreground -mt-3">
         {message.description}
         {plan === "pro" && (
           <div className="mt-2">

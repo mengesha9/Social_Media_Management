@@ -79,7 +79,7 @@ export default function VoiceResearch({
       <div className="rounded-lg pb-4 lg:border lg:p-4 lg:pb-8">
         <Form {...form}>
           <form
-            className="space-y-4 lg:space-y-6"
+            className="space-y-6 lg:space-y-8"
             id="target-form"
             // @ts-ignore - we can safely ignore this because we are using the form prop
             onSubmit={form.handleSubmit(onSubmit)}
@@ -180,7 +180,9 @@ export default function VoiceResearch({
               />
             </PlatformFieldWrapper>
 
-            <PersonalitySliders form={form} />
+            <div className="my-4">
+              <PersonalitySliders form={form} />
+            </div>
 
             <Separator className="my-4" />
 
