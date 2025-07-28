@@ -9,7 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { RefreshCw, BarChart3, Users, Calendar, TrendingUp, User } from "lucide-react"
+import { RefreshCw, BarChart3, Users, Calendar, TrendingUp, User, Link2 } from "lucide-react"
 import UserFlowAnalysis from "./components/charts/analytics/lead-source-lifecycle-sankey"
 import {
   TeamSentimentChart,
@@ -27,6 +27,9 @@ import ContactFilter from "./components/filters/contact-filter"
 import ContactInformationPanel from "./components/panels/contact-information-panel"
 import { ContactLifecycleJourneyComponent } from "@/components/custom/contact-lifecycle-journey"
 import { IndividualPersonPage } from "./views/individual-profile/index"
+import UnifiedContactView from "./views/unified-contact-view"
+import LinkHistoryPanel from "./components/audit/link-history-panel"
+import { type UnifiedSearchResult } from "@/fetches/crm/getCRMContacts"
 
 // Lazy load these components to improve initial load
 const LazyLifecycleProgressionChart = React.lazy(() => 
@@ -58,7 +61,7 @@ interface CRMPanelClientProps {
   error: string | null
 }
 
-type ViewMode = "crm" | "analytics" | "personal" | "individual" | "assignments"
+type ViewMode = "crm" | "analytics" | "personal" | "individual" | "assignments" | "unified"
 
 // Component skeleton for lazy loaded components
 function ComponentSkeleton({ height = "h-64" }: { height?: string }) {
@@ -93,6 +96,7 @@ export default function CRMPanelClient({
   const [selectedMeetingType, setSelectedMeetingType] = useState<string>("all")
   const [contactModalOpen, setContactModalOpen] = useState(false)
   const [filteredContact, setFilteredContact] = useState<CRMContact | null>(null)
+  const [unifiedContact, setUnifiedContact] = useState<UnifiedSearchResult | null>(null)
   const [dateRange, setDateRange] = useState({
     start: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
     end: new Date().toISOString().split('T')[0]
@@ -215,6 +219,13 @@ export default function CRMPanelClient({
     loadMeetingTypes()
   }, [loadMeetingTypes])
 
+  // Load initial data if not provided (when called from server-side without initial data)
+  React.useEffect(() => {
+    if (!initialContacts && !initialStats && !loading) {
+      handleRefresh()
+    }
+  }, [initialContacts, initialStats, loading, handleRefresh])
+
   // Memoized Sankey data to prevent recalculation
   const sankeyStats = useMemo(() => stats, [stats])
 
@@ -241,7 +252,7 @@ export default function CRMPanelClient({
             value={viewMode}
             onValueChange={(value) => handleViewModeChange(value as ViewMode)}
           >
-            <TabsList className="grid w-full grid-cols-5">
+            <TabsList className="grid w-full grid-cols-6">
               <TabsTrigger value="crm" className="flex items-center gap-2">
                 <Users className="h-4 w-4" />
                 CRM Data
@@ -264,6 +275,10 @@ export default function CRMPanelClient({
               <TabsTrigger value="assignments" className="flex items-center gap-2">
                 <Calendar className="h-4 w-4" />
                 Assignments
+              </TabsTrigger>
+              <TabsTrigger value="unified" className="flex items-center gap-2">
+                <Link2 className="h-4 w-4" />
+                Contact Linking
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -757,6 +772,62 @@ export default function CRMPanelClient({
         <React.Suspense fallback={<ComponentSkeleton height="h-96" />}>
           <LazyMeetingAssignmentsPanel />
         </React.Suspense>
+      )}
+
+      {/* Unified Contact View */}
+      {viewMode === "unified" && (
+        <div className="space-y-6">
+          {/* Enhanced Contact Filter for Unified Search */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Link2 className="h-5 w-5" />
+                Contact Linking & Unified View
+              </CardTitle>
+              <CardDescription>
+                Search across all contact systems and link contacts to see their complete journey
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ContactFilter
+                onContactSelect={(contact) => {
+                  if (contact) {
+                    // Convert CRMContact to UnifiedSearchResult
+                    setUnifiedContact({
+                      id: contact.id,
+                      type: "crm",
+                      email: contact.email,
+                      name: `${contact.firstName || ""} ${contact.lastName || ""}`.trim() || contact.email,
+                      additionalInfo: contact.company?.name || contact.lifecycleStage || undefined,
+                    })
+                  } else {
+                    setUnifiedContact(null)
+                  }
+                }}
+                selectedContact={filteredContact}
+              />
+            </CardContent>
+          </Card>
+
+          {/* Unified Contact View Component */}
+          <UnifiedContactView
+            selectedContact={unifiedContact}
+            adminUserId="temp-admin-id" // TODO: Get from auth context
+            onContactChange={setUnifiedContact}
+          />
+
+          {/* Link History Panel */}
+          <LinkHistoryPanel
+            adminUserId="temp-admin-id" // TODO: Get from auth context
+            onUnlinkSuccess={() => {
+              // Refresh the unified contact view if a contact is selected
+              if (unifiedContact) {
+                // This will trigger a reload in the UnifiedContactView component
+                setUnifiedContact({ ...unifiedContact })
+              }
+            }}
+          />
+        </div>
       )}
 
       {/* Contact Detail Modal */}

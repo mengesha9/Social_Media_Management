@@ -1,8 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getCRMContacts } from "@/fetches/crm/getCRMContacts";
+import { 
+  db, 
+  crmContactsTable, 
+  eq, 
+  ilike, 
+  and, 
+  or, 
+  desc, 
+  asc,
+  sql
+} from "@squib/db";
 import { getCRMStats } from "@/fetches/crm/getCRMStats";
 import checkIsAdmin from "@/fetches/checkIsAdmin";
 import type { CRMContactsResponse, CRMStatsResponse } from "@/types/crm";
+import { transformContactsForClient } from "@/lib/crm-utils";
 
 export async function GET(request: NextRequest) {
   try {
@@ -36,40 +47,76 @@ export async function GET(request: NextRequest) {
       sortOrder: searchParams.get('sortOrder') as "asc" | "desc" || "desc",
     };
 
-    // Fetch data in parallel based on what's requested
-    const promises: Promise<CRMContactsResponse | CRMStatsResponse>[] = [];
-    const promiseNames: string[] = [];
-
-    if (include.includes('contacts')) {
-      promises.push(getCRMContacts(filters, pagination));
-      promiseNames.push('contacts');
-    }
-
-    if (include.includes('stats')) {
-      promises.push(getCRMStats());
-      promiseNames.push('stats');
-    }
-
-    const results = await Promise.all(promises);
-    
-    // Map results back to their named keys
+    // Simple data fetch
     const response: { 
       data: Record<string, unknown>, 
       errors: Record<string, string | null> 
     } = { data: {}, errors: {} };
-    
-    results.forEach((result, index) => {
-      const name = promiseNames[index];
-      if (result.error) {
-        response.errors[name] = result.error;
-        response.data[name] = null;
-      } else {
-        response.data[name] = result.data;
-        if (name === 'contacts' && 'total' in result && result.total !== undefined) {
-          response.data.contactsTotal = result.total;
+
+    // Fetch contacts if requested
+    if (include.includes('contacts')) {
+      try {
+        // Build simple where conditions
+        const conditions = [];
+        
+        if (filters.search) {
+          conditions.push(
+            or(
+              ilike(crmContactsTable.firstName, `%${filters.search}%`),
+              ilike(crmContactsTable.lastName, `%${filters.search}%`),
+              ilike(crmContactsTable.email, `%${filters.search}%`)
+            )
+          );
         }
+
+        if (filters.lifecycleStage) {
+          conditions.push(eq(crmContactsTable.lifecycleStage, filters.lifecycleStage as any));
+        }
+
+        const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+        const offset = ((pagination.page || 1) - 1) * (pagination.limit || 20);
+
+        // Get contacts
+        const contacts = await db.query.crmContactsTable.findMany({
+          where: whereClause,
+          with: { company: true },
+          orderBy: [desc(crmContactsTable.createdAt)],
+          limit: pagination.limit || 20,
+          offset,
+        });
+
+        // Get total count
+        const totalResult = await db
+          .select({ count: sql`count(*)` })
+          .from(crmContactsTable)
+          .where(whereClause);
+
+        response.data.contacts = transformContactsForClient(contacts);
+        response.data.contactsTotal = Number(totalResult[0]?.count || 0);
+        response.errors.contacts = null;
+      } catch (error) {
+        response.data.contacts = null;
+        response.data.contactsTotal = 0;
+        response.errors.contacts = error instanceof Error ? error.message : 'Failed to fetch contacts';
       }
-    });
+    }
+
+    // Fetch stats if requested
+    if (include.includes('stats')) {
+      try {
+        const statsResult = await getCRMStats();
+        if (statsResult.error) {
+          response.errors.stats = statsResult.error;
+          response.data.stats = null;
+        } else {
+          response.data.stats = statsResult.data;
+          response.errors.stats = null;
+        }
+      } catch (error) {
+        response.data.stats = null;
+        response.errors.stats = error instanceof Error ? error.message : 'Failed to fetch stats';
+      }
+    }
 
     return NextResponse.json(response);
   } catch (error) {

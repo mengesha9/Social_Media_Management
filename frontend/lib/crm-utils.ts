@@ -28,5 +28,18 @@ export function transformContactsForClient(contacts: DatabaseContact[]): CRMCont
  */
 export function handleCRMError(error: unknown, operation: string): string {
   console.error(`Error ${operation}:`, error);
-  return error instanceof Error ? error.message : `Failed to ${operation}`;
+  
+  if (error === null || error === undefined) {
+    return `Failed to ${operation}: Unknown error occurred`;
+  }
+  
+  if (error instanceof Error) {
+    return error.message;
+  }
+  
+  if (typeof error === 'string') {
+    return error;
+  }
+  
+  return `Failed to ${operation}: Unexpected error`;
 } 

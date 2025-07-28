@@ -124,6 +124,10 @@ export const {
   assignmentStatusEnum,
   assignmentTypeEnum,
 
+  // Contact Linking tables
+  contactLinksTable,
+  contactTypeEnum,
+
   userPreferences,
 
   // Errors
@@ -165,6 +169,12 @@ export type {
   AssignmentStatus,
   AssignmentType,
 } from "./schema/crm/meeting-assignment-schema"
+
+export type {
+  ContactLink,
+  NewContactLink,
+  ContactType,
+} from "./schema/crm/contact-links-schema"
 
 export type {
   AgentCredentials,

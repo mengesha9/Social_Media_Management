@@ -1,6 +1,5 @@
 import React, { Suspense } from "react";
-import { getCRMContacts } from "@/fetches/crm/getCRMContacts";
-import { getCRMStats } from "@/fetches/crm/getCRMStats";
+import { getCRMDashboardDataClient } from "@/fetches/crm/getCRMDashboardData";
 import CRMPanelClient from "./crm-panel-client";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 
@@ -36,25 +35,12 @@ function CRMDataSkeleton() {
   );
 }
 
-async function CRMCoreData() {
-  const [contactsResult, statsResult] = await Promise.all([
-    getCRMContacts(),
-    getCRMStats(),
-  ]);
-
-  if (contactsResult.error || statsResult.error) {
-    return (
-      <div className="p-6 bg-red-50 border border-red-200 rounded-lg">
-        <h3 className="text-red-800 font-semibold">Error Loading CRM Data</h3>
-        <p className="text-red-600 mt-2">{contactsResult.error || statsResult.error}</p>
-      </div>
-    );
-  }
-
+// Remove server-side data fetching and let client handle it
+function CRMCoreData() {
   return (
     <CRMPanelClient 
-      initialContacts={contactsResult.data} 
-      initialStats={statsResult.data}
+      initialContacts={null}
+      initialStats={null}
       initialAnalyticsData={null}
       analyticsError={null}
       error={null}

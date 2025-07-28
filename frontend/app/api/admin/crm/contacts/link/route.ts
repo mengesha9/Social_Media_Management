@@ -1,0 +1,36 @@
+import { NextRequest, NextResponse } from "next/server";
+
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+
+    // Forward the request to the express-api
+    const expressApiUrl = process.env.EXPRESS_API_URL || 'http://localhost:8081';
+    const apiResponse = await fetch(`${expressApiUrl}/crm/contacts/link`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(body),
+    });
+
+    const data = await apiResponse.json();
+
+    if (!apiResponse.ok) {
+      return NextResponse.json(data, { status: apiResponse.status });
+    }
+
+    return NextResponse.json(data);
+
+  } catch (error) {
+    console.error('Contact linking API error:', error);
+    return NextResponse.json(
+      { 
+        success: false, 
+        message: 'Internal server error',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      },
+      { status: 500 }
+    );
+  }
+}

@@ -10,7 +10,7 @@ export async function GET() {
     }
 
     // Get all character IDs
-    const characterIds = data.characters.map(character => character.id)
+    const characterIds = (data as any).characters?.map((character: any) => character.id) || []
     
     // Fetch brigs for all character IDs
     const brigs = await db.query.brigsTable.findMany({

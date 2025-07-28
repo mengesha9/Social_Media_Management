@@ -45,10 +45,18 @@ export async function getCRMDashboardDataClient(
     if (pagination.sortBy) params.append('sortBy', pagination.sortBy);
     if (pagination.sortOrder) params.append('sortOrder', pagination.sortOrder);
 
-    const response = await fetch(`/api/admin/crm/dashboard?${params.toString()}`);
+    // Determine the base URL - use window.location.origin for client side, or build from env for server side
+    const baseUrl = typeof window !== 'undefined' 
+      ? window.location.origin 
+      : process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3001';
+    
+    const url = `${baseUrl}/api/admin/crm/dashboard?${params.toString()}`;
+
+    const response = await fetch(url);
     
     if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+      const errorText = await response.text();
+      throw new Error(`HTTP error! status: ${response.status}, text: ${errorText}`);
     }
     
     const result = await response.json();
