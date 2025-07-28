@@ -122,11 +122,11 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
     <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>
       <PopoverContent
-        className={`mb-2 ml-1 w-120 ${userPlan === "pro" ? "pb-6" : "pb-0"}`}
+        className={`mb-2 ml-1 w-120 ${userPlan === "pro" ? "pb-6" : "pb-4"}`}
         side="right"
         align="start"
       >
-        <div className="space-y-6">
+        <div className="space-y-2">
           <div className="flex flex-col gap-1.5">
             <h4 className="text-lg leading-none font-semibold">Help & Support</h4>
             <p className="text-muted-foreground text-sm">Get help and support from our team.</p>
@@ -287,7 +287,7 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
                 <Textarea
                   placeholder="Enter your message"
                   value={message}
-                  rows={4}
+                  rows={6}
                   onChange={(e) => setMessage(e.target.value)}
                 />
                 <Button
