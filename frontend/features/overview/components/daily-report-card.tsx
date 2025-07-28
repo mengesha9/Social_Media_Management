@@ -2,6 +2,7 @@
 
 import { useState, memo, useEffect } from "react"
 import { ChevronDownIcon, InfoIcon } from "lucide-react"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 import { cn } from "@/utils/ui/utils"
 import ReactMarkdown from "react-markdown"
@@ -85,12 +86,17 @@ export const DailyReportCard = memo(function DailyReportCard({ reports = [], age
       <div className="bg-card rounded-lg border p-3 sm:p-4 h-full flex flex-col">
         <div className="flex items-start justify-between mb-3 sm:mb-4">
           <h3 className="font-semibold text-sm sm:text-base">Daily Report</h3>
-          <button 
-            className="text-muted-foreground hover:text-foreground transition-colors"
-            title="Daily reports provide insights into your agent's performance and behavior patterns."
-          >
-            <InfoIcon className="h-4 w-4" />
-          </button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button className="text-muted-foreground hover:text-foreground transition-colors">
+                <InfoIcon className="h-4 w-4" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent variant="outline" side="bottom" sideOffset={8}>
+              Daily reports provide insights into your agent's<br />
+              performance and behavior patterns.
+            </TooltipContent>
+          </Tooltip>
         </div>
 
         <div className="flex items-baseline gap-1.5 sm:gap-2 mb-3 sm:mb-4">
@@ -167,12 +173,17 @@ export const DailyReportCard = memo(function DailyReportCard({ reports = [], age
       <div className="bg-card rounded-lg border p-3 sm:p-4 h-full flex flex-col">
         <div className="flex items-start justify-between mb-3 sm:mb-4">
           <h3 className="font-semibold text-sm sm:text-base">Daily Report</h3>
-          <button 
-            className="text-muted-foreground hover:text-foreground transition-colors"
-            title="Time tracking data unavailable. Please refresh the page to retry."
-          >
-            <InfoIcon className="h-4 w-4" />
-          </button>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <button className="text-muted-foreground hover:text-foreground transition-colors">
+                <InfoIcon className="h-4 w-4" />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent variant="outline" side="bottom" sideOffset={8}>
+              Time tracking data unavailable.<br />
+              Please refresh the page to retry.
+            </TooltipContent>
+          </Tooltip>
         </div>
 
         <div className="flex items-baseline gap-1.5 sm:gap-2 mb-3 sm:mb-4">
