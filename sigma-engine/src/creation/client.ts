@@ -170,6 +170,16 @@ export class CreationClient {
       this.linkedinScrapeStatus = "complete"
       this.linkedinTimelineScrapeStatus = "complete"
     }
+
+    // if no accounts, move to next step
+    if (
+      !this.onboarding.mainTwitterAccount &&
+      this.onboarding.otherTwitterAccounts.length === 0 &&
+      !this.onboarding.linkedinUrl
+    ) {
+      this.generateInitialCharacter()
+      return
+    }
   }
 
   async startTwitterScrapingJob() {
@@ -549,8 +559,14 @@ export class CreationClient {
 
       // take briggs test
       if (this.onboarding.userId) {
-        logger.info(`Taking briggs test for user ${this.onboarding.userId} and character ${characterRow.id}`)
-        await generateMBTI({ userId: this.onboarding.userId, characterId: characterRow.id, userName: this.onboarding.name })
+        logger.info(
+          `Taking briggs test for user ${this.onboarding.userId} and character ${characterRow.id}`,
+        )
+        await generateMBTI({
+          userId: this.onboarding.userId,
+          characterId: characterRow.id,
+          userName: this.onboarding.name,
+        })
       } else {
         logger.error(`Failed to take briggs test: missing userId`)
       }
