@@ -293,7 +293,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
             <CardTitle>Free Plan</CardTitle>
             <CardDescription>
               You&apos;re currently on the free plan with access to{" "}
-              {user.agentLimit} agent(s).
+              {user.agentLimit} agent.
             </CardDescription>
           </CardHeader>
         <CardContent className="space-y-4">

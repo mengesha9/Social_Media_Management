@@ -19,13 +19,12 @@ import {
   UserIcon,
   BookIcon,
   LifeBuoy,
+  AppWindowMac,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import React, { useEffect, useRef, useState } from "react"
 import DarkModeToggle from "../dark-mode-toggle"
-import MobileAgentDropdown from "../right-side-menu/mobile-agent-dropdown"
-import HoverArrow from "@/components/custom/hover-arrow"
 import HelpSupportPopup from "./help-support-mobile-popup"
 
 // !! make sure to update this if you change the height of the main nav
@@ -82,14 +81,13 @@ export default function MobileDashboardNav({ children }: { children: React.React
             style={{
               animationDelay: "0.14s",
             }}
-            className="animate-pop-up-in flex items-center justify-between rounded-md border p-2"
+            className="animate-pop-up-in rounded-md border p-2"
           >
             <DrawerTitle>
               <Link href="/">
                 <SquibIcon className="w-22" isOpen={isOpen} />
               </Link>
             </DrawerTitle>
-            <MobileAgentDropdown />
           </div>
         </DrawerHeader>
         <div className="flex-1 overflow-y-auto px-4">
@@ -179,14 +177,16 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
           <CreditCardIcon className="h-5 w-5 flex-shrink-0" />
           Subscription
         </Link>
+        <Link
+          href="/dashboard/settings/platforms"
+          onClick={() => setIsOpen(false)}
+          className={`${isSettingsOpen ? "translate-y-0 opacity-100 delay-125 duration-300" : "translate-y-4 opacity-5 duration-100"} ${tab! === "platforms" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
+        >
+          <AppWindowMac className="h-5 w-5 flex-shrink-0" />
+          Platforms
+        </Link>
         <Separator className="mt-2" />
       </div>
-      <Separator
-        className="animate-pop-up-in"
-        style={{
-          animationDelay: "0.3s",
-        }}
-      />
     </div>
   )
 }

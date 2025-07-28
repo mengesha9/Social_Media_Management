@@ -58,7 +58,7 @@ const DesktopNav = memo(function DesktopNav() {
           
           <ul className="flex items-center gap-6">
             <li>
-              <Link href="/#workflow" className="text-gray-300 hover:text-white text-sm transition-colors" onClick={(e) => {
+              <Link href="/#workflow" className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white text-sm font-medium transition-colors" onClick={(e) => {
                 if (window.location.pathname === '/') {
                   e.preventDefault()
                   const element = document.getElementById('workflow')
@@ -78,7 +78,7 @@ const DesktopNav = memo(function DesktopNav() {
               </Link>
             </li>
             <li>
-              <Link href="/#features" className="text-gray-300 hover:text-white text-sm transition-colors" onClick={(e) => {
+              <Link href="/#features" className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white text-sm font-medium transition-colors" onClick={(e) => {
                 if (window.location.pathname === '/') {
                   e.preventDefault()
                   const element = document.getElementById('features')
@@ -98,12 +98,12 @@ const DesktopNav = memo(function DesktopNav() {
               </Link>
             </li>
             <li>
-              <Link href="/blog" className="text-gray-300 hover:text-white text-sm transition-colors">
+              <Link href="/blog" className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white text-sm font-medium transition-colors">
                 Blog
               </Link>
             </li>
             <li>
-              <Link href="/docs" className="text-gray-300 hover:text-white text-sm transition-colors">
+              <Link href="/docs" className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white text-sm font-medium transition-colors">
                 Docs
               </Link>
             </li>
@@ -130,7 +130,7 @@ const DesktopNav = memo(function DesktopNav() {
           ) : (
             // Show sign in and contact sales for logged-out users
             <>
-              <Link href="/accounts/sign-in" className="text-gray-300 hover:text-white text-sm transition-colors">
+              <Link href="/accounts/sign-in" className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white text-sm font-medium transition-colors">
                 Sign in
               </Link>
               <HeaderButton

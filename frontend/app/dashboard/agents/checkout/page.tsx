@@ -40,9 +40,6 @@ export default async function AgentCheckoutPage() {
           />
           <SquibIcon className="xs:w-26 w-22" />
         </Link>
-        <div className="hidden items-center gap-2 sm:flex">
-          <SignoutButton />
-        </div>
       </nav>
 
       <div className="mt-16 flex flex-col items-center gap-2">
