@@ -550,7 +550,7 @@ export class CreationClient {
       // take briggs test
       if (this.onboarding.userId) {
         logger.info(`Taking briggs test for user ${this.onboarding.userId} and character ${characterRow.id}`)
-        generateMBTI({ userId: this.onboarding.userId, characterId: characterRow.id, userName: this.onboarding.name })
+        await generateMBTI({ userId: this.onboarding.userId, characterId: characterRow.id, userName: this.onboarding.name })
       } else {
         logger.error(`Failed to take briggs test: missing userId`)
       }

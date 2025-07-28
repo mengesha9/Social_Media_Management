@@ -246,7 +246,7 @@ Return the complete updated character file with all fields.`
     // take briggs test
     if (updatedAgent.userId) {
       logger.info(`Taking briggs test for user ${updatedAgent.userId} and character ${newCharacter.id}`)
-      generateMBTI({ userId: updatedAgent.userId, characterId: newCharacter.id, userName: updatedAgent.name })
+      await generateMBTI({ userId: updatedAgent.userId, characterId: newCharacter.id, userName: updatedAgent.name })
     } else {
       logger.error(`Failed to take briggs test: missing userId`)
     }

@@ -264,7 +264,7 @@ export const OverviewDataViewClient = ({
 
                   {/* Stats Section - Desktop */}
                   <div className="hidden items-center gap-6 md:flex">
-                    <StatDisplay icon={UsersIcon} label="Twins" value={totalAgents} />
+                    <StatDisplay icon={UsersIcon} label={totalAgents === 1 ? "Agent" : "Agents"} value={totalAgents} />
 
                     <StatDisplay icon={CheckCircleIcon} label="Approved" value={approvedActions} />
 
@@ -275,7 +275,7 @@ export const OverviewDataViewClient = ({
 
               {/* Stats Section - Mobile */}
               <div className="flex items-center justify-around gap-2 border-b pb-2 md:hidden">
-                <StatDisplay icon={UsersIcon} label="Twins" value={totalAgents} />
+                <StatDisplay icon={UsersIcon} label={totalAgents === 1 ? "Agent" : "Agents"} value={totalAgents} />
 
                 <StatDisplay icon={CheckCircleIcon} label="Approved" value={approvedActions} />
 
