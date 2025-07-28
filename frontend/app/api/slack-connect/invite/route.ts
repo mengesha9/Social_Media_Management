@@ -26,13 +26,12 @@ export async function POST(request: NextRequest) {
     console.log(`[${requestId}] Request body parsed:`, JSON.stringify(body))
 
     // Proxy the request to the Express API
-    const expressApiUrl = process.env.EXPRESS_API_URL || "http://localhost:8081"
+    const expressApiUrl = process.env.EXPRESS_API_URL
     console.log(`[${requestId}] Proxying to Express API: ${expressApiUrl}/slack-connect/invite`)
     const response = await fetch(`${expressApiUrl}/slack-connect/invite`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "Authorization": `Bearer ${session.access_token}`,
         "X-Express-Secret": process.env.EXPRESS_SECRET || "",
       },
       body: JSON.stringify(body),

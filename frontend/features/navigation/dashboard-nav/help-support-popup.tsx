@@ -78,6 +78,7 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
 
     try {
       // Get current user ID from Supabase auth
+      console.log("handleSlackInvite", slackEmail)
       const supabase = createClient()
       const {
         data: { user },
