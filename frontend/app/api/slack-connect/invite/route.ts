@@ -1,22 +1,13 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
-import { getPrivateEnv } from "@/utils/getPrivateEnv"
 
 export async function POST(request: NextRequest) {
-  console.log("Slack Connect invitation request received")
   const requestId = `next-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
   console.log(`[${requestId}] Slack Connect invitation request received`)
   
-  // Get environment variables
-  const expressApiUrl = getPrivateEnv("EXPRESS_API_URL")
-  const expressSecret = getPrivateEnv("EXPRESS_SECRET")
-  
-  // Log environment variables (without exposing secrets)
-  console.log(`[${requestId}] EXPRESS_API_URL configured: ${!!expressApiUrl}`)
-  console.log(`[${requestId}] EXPRESS_SECRET configured: ${!!expressSecret}`)
+  const agentApiUrl = process.env.NEXT_PUBLIC_GO_API_URL
   
   try {
-    // Get the authenticated user
     const supabase = await createClient()
     const {
       data: { session },
@@ -36,33 +27,43 @@ export async function POST(request: NextRequest) {
     console.log(`[${requestId}] Request body parsed:`, JSON.stringify(body))
 
     // Check if environment variables are configured
-    if (!expressApiUrl || !expressSecret) {
+    if (!agentApiUrl) {
       console.error(`[${requestId}] Missing environment variables:`, {
-        EXPRESS_API_URL: !!expressApiUrl,
-        EXPRESS_SECRET: !!expressSecret
+        NEXT_PUBLIC_GO_API_URL: !!agentApiUrl
       })
       return NextResponse.json(
-        { success: false, error: "Server configuration error - missing environment variables" },
+        { success: false, error: "Server configuration error - missing NEXT_PUBLIC_GO_API_URL" },
         { status: 500 }
       )
     }
     
-    console.log(`[${requestId}] Proxying to Express API: ${expressApiUrl}/slack-connect/invite`)
-    const response = await fetch(`${expressApiUrl}/slack-connect/invite`, {
+    console.log(`[${requestId}] Proxying to Agent API: ${agentApiUrl}/slack-connect/invite`)
+    const response = await fetch(`${agentApiUrl}/slack-connect/invite`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Express-Secret": expressSecret,
+        "Authorization": `Bearer ${session.access_token}`,
       },
       body: JSON.stringify(body),
     })
 
-    const result = await response.json()
-    console.log(`[${requestId}] Express API response status: ${response.status}`)
-    console.log(`[${requestId}] Express API response:`, JSON.stringify(result))
+    console.log(`[${requestId}] Agent API response status: ${response.status}`)
+    
+    // Handle both JSON and non-JSON responses
+    const contentType = response.headers.get("content-type");
+    let result;
+    
+    if (contentType && contentType.includes("application/json")) {
+      result = await response.json()
+      console.log(`[${requestId}] Agent API response:`, JSON.stringify(result))
+    } else {
+      const text = await response.text()
+      console.log(`[${requestId}] Agent API response (text):`, text)
+      result = { success: false, error: text }
+    }
 
     if (!response.ok) {
-      console.log(`[${requestId}] Express API returned error, forwarding to client`)
+      console.log(`[${requestId}] Agent API returned error, forwarding to client`)
       return NextResponse.json(result, { status: response.status })
     }
 
