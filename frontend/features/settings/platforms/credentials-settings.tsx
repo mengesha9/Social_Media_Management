@@ -110,9 +110,9 @@ export default function CredentialsSettings({
       {/* Alert for no agents */}
       {!hasAgents && (
         <Alert className="border-muted-foreground/20">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center justify-center gap-3">
             <InfoIcon className="h-4 w-4 flex-shrink-0" />
-            <AlertDescription>
+            <AlertDescription className="text-center">
               You don't have any AI agents yet. Create an agent first to assign platform accounts to
               it.
             </AlertDescription>
