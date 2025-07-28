@@ -224,7 +224,7 @@ export default function CRMPanelClient({
     if (!initialContacts && !initialStats && !loading) {
       handleRefresh()
     }
-  }, [initialContacts, initialStats, loading, handleRefresh])
+  }, [initialContacts, initialStats]) // Remove handleRefresh and loading from dependencies
 
   // Memoized Sankey data to prevent recalculation
   const sankeyStats = useMemo(() => stats, [stats])
