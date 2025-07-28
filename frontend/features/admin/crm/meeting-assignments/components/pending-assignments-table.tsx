@@ -270,9 +270,7 @@ export function PendingAssignmentsTable() {
           <DialogHeader>
             <DialogTitle>Assign Meeting Participants</DialogTitle>
             <DialogDescription>
-              Select one or more participants to assign the meeting "
-              {selectedAssignment?.meeting.meetingTitle}". Each participant will receive their own
-              assignment record.
+              Select one or more participants to assign the meeting
             </DialogDescription>
           </DialogHeader>
           {selectedAssignment && (

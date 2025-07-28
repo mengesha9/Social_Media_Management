@@ -25,7 +25,6 @@ import { StageTimelineChart } from "@/components/custom/stage-timeline-chart"
 import { CRMContact } from "@/types/crm"
 import { ContactLifecycleJourney } from "@/fetches/crm/getContactLifecycleHistory"
 import { fetchContactLifecycleHistory } from "@/fetches/crm/getContactLifecycleHistoryClient"
-import { getCRMContactsClient } from "@/fetches/crm/getCRMContactsClient"
 import { getUserAgentsByEmailClient } from "@/fetches/admin/getUserAgentsByEmailClient"
 import LinkedinIcon from "@/components/interface/brand-icons/linkedin-icon"
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
@@ -98,7 +97,29 @@ export function IndividualPersonPage() {
 
     setSearchLoading(true)
     try {
-      const result = await getCRMContactsClient({ search: searchQuery }, { limit: 30 })
+      // Call the API route directly since this is a client component
+      const searchParams = new URLSearchParams({
+        search: searchQuery,
+        limit: "30"
+      })
+      
+      const response = await fetch(`/api/admin/crm/contacts?${searchParams.toString()}`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      })
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+
+      const result = await response.json()
+      
+      if (!result.success) {
+        throw new Error(result.error || "Failed to fetch contacts")
+      }
+
       setSearchResults(result.data || [])
       setShowDropdown(true)
     } catch (error) {
