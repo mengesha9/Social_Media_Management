@@ -47,7 +47,7 @@ export class TwitterClient extends PlatformClient {
     this.settings = agentData.settings.settings
     this.proxyConfig = proxyConfig || { enabled: false }
 
-    this.authClient = new TwitterAuthClient(this.credentials, agentData.credentials.id, runtime, this.proxyConfig)
+    this.authClient = new TwitterAuthClient(this.credentials, agentData.credentials.id, runtime)
     this.postClient = new TwitterPostClient(agentData, runtime)
     this.fetchClient = new TwitterFetchClient(agentData, runtime, this.proxyConfig)
     this.interactionClient = new TwitterInteractionClient(
@@ -134,25 +134,6 @@ export class TwitterClient extends PlatformClient {
     if (!this.isAuthenticated) {
       this.stop()
       logger.error(`Twitter client is not authenticated, shutting down agent:${this.agentData.id}`)
-    }
-  }
-
-  /**
-   * Get authenticated fetch function for making API calls
-   */
-  async getAuthenticatedFetch(): Promise<
-    (input: UndiciRequestInfo, init?: UndiciRequestInit) => Promise<UndiciResponse>
-  > {
-    return await this.authClient.getAuthenticatedFetch()
-  }
-
-  /**
-   * Get authentication capabilities for custom requests (like media upload)
-   */
-  async getAuthCapabilities() {
-    return {
-      installAuthHeaders: this.authClient.installAuthHeaders.bind(this.authClient),
-      createProxiedFetch: this.authClient.createProxiedFetch.bind(this.authClient),
     }
   }
 

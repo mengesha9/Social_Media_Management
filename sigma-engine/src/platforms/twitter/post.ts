@@ -33,10 +33,12 @@ import { getSupabase } from "../../utils/getSupabase"
 import getFeatures from "./utils/getFeatures"
 import {
   AuthenticationContext,
+  getAuthenticatedFetch,
   installAuthHeaders,
   validateBearerToken,
 } from "./utils/getAuthenticatedFetch"
 import { TWITTER_URLS } from "./utils/common"
+import getProxiedFetch from "./utils/getProxiedFetch"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
@@ -863,12 +865,8 @@ Respond with your post, thought process, and metadata about rules applied and pa
         `Created multipart body: ${fullBody.length} bytes total (data: ${mediaData.length}, overhead: ${multipartPrefix.length + multipartSuffix.length})`,
       )
 
-      // Get authentication capabilities
-      const authCapabilities = await client.getAuthCapabilities()
-
       // Get authenticated headers manually since we need to control Content-Type
       const headers = new UndiciHeaders()
-      await authCapabilities.installAuthHeaders(headers)
 
       // Set the proper Content-Type with boundary for multipart data
       headers.set("Content-Type", `multipart/form-data; boundary=${boundary}`)
@@ -878,7 +876,7 @@ Respond with your post, thought process, and metadata about rules applied and pa
       logger.debug(`Content-Type: multipart/form-data; boundary=${boundary}`)
 
       // Use the proxied fetch directly with our constructed body
-      const proxiedFetch = authCapabilities.createProxiedFetch()
+      const proxiedFetch = await getProxiedFetch({ agentInfo: this.runtime?.getAgentData() })
       const uploadResponse = await proxiedFetch(uploadUrl, {
         method: "POST",
         headers: headers as any,
@@ -974,7 +972,9 @@ Respond with your post, thought process, and metadata about rules applied and pa
       if (!client) {
         throw new Error("No client found")
       }
-      const authenticatedFetch = await client.getAuthenticatedFetch()
+      const authenticatedFetch = await getProxiedFetch({
+        agentInfo: this.runtime?.getAgentData(),
+      })
 
       // Make the GraphQL request to create the tweet
       const response = await authenticatedFetch(TWITTER_URLS.CREATE_TWEET, {
