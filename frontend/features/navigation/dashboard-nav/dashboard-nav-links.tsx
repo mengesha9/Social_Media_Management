@@ -134,21 +134,21 @@ export default function DashboardNavLinks() {
                 <div className="flex flex-grow flex-col">
                   <DashboardNavLink
                     href="/dashboard/settings/account"
-                    icon={<Activity className="h-4 w-4" />}
+                    icon={<User className="h-4 w-4" />}
                     label="Account"
                     pathname={pathname}
                     overrideActive
                   />
                   <DashboardNavLink
                     href="/dashboard/settings/subscription"
-                    icon={<SquareStack className="h-4 w-4" />}
+                    icon={<CreditCard className="h-4 w-4" />}
                     label="Subscription"
                     pathname={pathname}
                     overrideActive
                   />
                   <DashboardNavLink
                     href="/dashboard/settings/platforms"
-                    icon={<AppWindowMac className="h-4 w-4" />}
+                    icon={<Globe className="h-4 w-4" />}
                     label="Platforms"
                     pathname={pathname}
                     overrideActive

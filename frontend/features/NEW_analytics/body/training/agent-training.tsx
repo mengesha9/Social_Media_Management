@@ -125,31 +125,48 @@ export default function AgentTraining() {
     // Create new cleanup promise
     cleanupPromiseRef.current = (async () => {
       try {
+        // Set disconnected state immediately
+        setIsConnected(false)
+        isInitializingRef.current = false
+
         // First, unsubscribe from channel
         if (channelRef.current) {
           try {
             await channelRef.current.unsubscribe()
-            channelRef.current = null
+            console.log("Successfully unsubscribed from channel")
           } catch (error) {
             console.error("Error unsubscribing from channel:", error)
+          } finally {
+            channelRef.current = null
           }
         }
 
-        // Then stop the direct chat session
+        // Then stop the direct chat session with a reasonable timeout
         if (agentData.id) {
           try {
-            // Stop the direct chat session with force flag
+            const controller = new AbortController()
+            const timeoutId = setTimeout(() => controller.abort(), 5000) // 5 second timeout
+
             await fetchWithAuthClient(
               `${process.env.NEXT_PUBLIC_GO_API_URL}/direct/stop/${agentData.id}?force=true`,
               {
                 method: "POST",
+                signal: controller.signal,
               },
             )
+            
+            clearTimeout(timeoutId)
+            console.log("Successfully stopped direct chat session")
           } catch (error) {
-            console.error("Failed to stop direct chat session:", error)
+            if (error instanceof Error && error.name === 'AbortError') {
+              console.warn("Direct chat session stop timed out, but continuing cleanup")
+            } else {
+              console.error("Failed to stop direct chat session:", error)
+            }
           }
         }
       } finally {
+        // Always reset state regardless of errors
         setIsConnected(false)
         isInitializingRef.current = false
         cleanupPromiseRef.current = null
@@ -164,7 +181,11 @@ export default function AgentTraining() {
     const initializeDirectClient = async () => {
       // Wait for any pending cleanup to complete
       if (cleanupPromiseRef.current) {
-        await cleanupPromiseRef.current
+        try {
+          await cleanupPromiseRef.current
+        } catch (error) {
+          console.error("Error during cleanup:", error)
+        }
       }
 
       // Prevent multiple initializations
@@ -228,21 +249,39 @@ export default function AgentTraining() {
           setIsLoading(false)
         })
 
-        // Subscribe to channel
-        channel.subscribe((status: string) => {
-          if (status === "SUBSCRIBED") {
-            setIsConnected(true)
-            channelRef.current = channel
-            
-            // Add welcome message from agent
-            const welcomeMessage: DirectChatMessage = {
-              id: `agent-welcome-${Date.now()}`,
-              text: "Hey! Chat with me to test responses and explore my behavior. I can share recent trends and insights I've gathered. Note: This is a beta feature - memory updates coming soon.",
-              sender: "agent",
-              timestamp: new Date(),
+        // Subscribe to channel with retry logic
+        await new Promise<void>((resolve, reject) => {
+          let subscribed = false
+          const timeoutId = setTimeout(() => {
+            if (!subscribed) {
+              reject(new Error("Subscription timeout"))
             }
-            setMessages([welcomeMessage])
-          }
+          }, 10000) // 10 second timeout
+
+          channel.subscribe((status: string) => {
+            if (subscribed) return // Prevent multiple calls
+
+            if (status === "SUBSCRIBED") {
+              subscribed = true
+              clearTimeout(timeoutId)
+              setIsConnected(true)
+              channelRef.current = channel
+              
+              // Add welcome message from agent
+              const welcomeMessage: DirectChatMessage = {
+                id: `agent-welcome-${Date.now()}`,
+                text: "Hey! Chat with me to test responses and explore my behavior. I can share recent trends and insights I've gathered. Note: This is a beta feature - memory updates coming soon.",
+                sender: "agent",
+                timestamp: new Date(),
+              }
+              setMessages([welcomeMessage])
+              resolve()
+            } else if (status === "CLOSED" || status === "CHANNEL_ERROR") {
+              subscribed = true
+              clearTimeout(timeoutId)
+              reject(new Error(`Failed to subscribe to channel: ${status}`))
+            }
+          })
         })
 
         toast({
@@ -251,6 +290,21 @@ export default function AgentTraining() {
         })
       } catch (error) {
         console.error("Failed to initialize DirectClient:", error)
+        
+        // If it's a channel error, try to force cleanup the backend state
+        if (error instanceof Error && error.message.includes("CHANNEL_ERROR")) {
+          try {
+            await fetchWithAuthClient(
+              `${process.env.NEXT_PUBLIC_GO_API_URL}/direct/stop/${agentData.id}?force=true`,
+              {
+                method: "POST",
+              },
+            )
+          } catch (cleanupError) {
+            console.error("Failed to force cleanup:", cleanupError)
+          }
+        }
+
         toast({
           title: "Connection Error",
           description: "Failed to connect to your agent. Please refresh the page.",
@@ -267,10 +321,10 @@ export default function AgentTraining() {
         clearTimeout(initTimeoutRef.current)
       }
 
-      // Debounce the initialization to prevent rapid reconnection attempts
+      // Increase debounce time to allow cleanup to complete
       initTimeoutRef.current = setTimeout(() => {
         initializeDirectClient()
-      }, 300) // 300ms debounce
+      }, 500) // Increased from 300ms to 500ms
     }
 
     // Add beforeunload event listener for cleanup
