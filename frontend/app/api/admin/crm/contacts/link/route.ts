@@ -1,7 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
+import checkIsAdmin from "@/fetches/checkIsAdmin";
 
 export async function POST(request: NextRequest) {
   try {
+    // Check if user is admin
+    const isAdmin = await checkIsAdmin();
+    if (!isAdmin) {
+      return NextResponse.json(
+        { 
+          success: false, 
+          message: "Unauthorized - Admin access required"
+        },
+        { status: 403 }
+      );
+    }
+
     const body = await request.json();
 
     // Forward the request to the express-api

@@ -1,10 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
+import checkIsAdmin from "@/fetches/checkIsAdmin";
 
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ linkId: string }> }
 ) {
   try {
+    // Check if user is admin
+    const isAdmin = await checkIsAdmin();
+    if (!isAdmin) {
+      return NextResponse.json(
+        { 
+          success: false, 
+          message: "Unauthorized - Admin access required"
+        },
+        { status: 403 }
+      );
+    }
+
     const { linkId } = await params;
     const body = await request.json();
 
