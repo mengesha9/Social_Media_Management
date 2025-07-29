@@ -72,6 +72,8 @@ func main() {
 
 	reportsHandler := api.NewReportsHandler(expressApiUrl, expressSecret)
 
+	brandAuditHandler := api.NewBrandAuditHandler(sigmaApiUrl, sigmaSecret)
+
 	// ! End new creation of handlers and services
 
 	m := mux.NewRouter()
@@ -152,6 +154,10 @@ func main() {
 	m.HandleFunc("/stripe/webhook", stripeHandler.HandleWebhook).Methods("POST")
 	m.HandleFunc("/crm/fireflies/webhook", crmHandler.HandleWebhook).Methods("POST")
 	m.HandleFunc("/cal/webhook", calHandler.HandleWebhook).Methods("POST")
+
+	m.HandleFunc("/brand-audit/start", brandAuditHandler.StartBrandAudit).Methods("POST")
+	m.HandleFunc("/brand-audit/status/{id}", brandAuditHandler.GetBrandAuditStatus).Methods("GET")
+	m.HandleFunc("/brand-audit/track-cta/{id}", brandAuditHandler.TrackCTAClick).Methods("POST")
 
 	headersOk := handlers.AllowedHeaders([]string{
 		"X-Agent-ID",

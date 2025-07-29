@@ -39,6 +39,7 @@ const SCHEMA_ROUTES = [
   "./src/schema/reports/daily-reports-schema.ts",
   "./src/schema/reports/daily-reports-relations.ts",
   "./src/schema/tracking/linkedin-schema.ts",
+  "./src/schema/lead-magnet/brand-audit-schema.ts",
 ]
 
 export default defineConfig({

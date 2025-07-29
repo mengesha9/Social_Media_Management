@@ -107,6 +107,11 @@ const DesktopNav = memo(function DesktopNav() {
                 Docs
               </Link>
             </li>
+            <li>
+              <Link href="/brand-audit" className="text-gray-300 hover:text-white text-sm transition-colors">
+                Free Brand Audit
+              </Link>
+            </li>
           </ul>
         </div>
 
