@@ -1,282 +1,197 @@
 "use client"
 
-import React, { useState } from "react"
+import React, { useState, useEffect, memo } from "react"
 import Link from "next/link"
-import Image from "next/image"
 import SquibIcon from "@/components/interface/squib-icon"
-import { motion } from "framer-motion"
-import { saveEmailCollectionData } from "@/fetches/landing/emailCollectionData"
 
-const content = {
-  navigation: [
-    {
-      label: "Features",
-      href: "/#features",
-    },
-    {
-      label: "About",
-      href: "/#about",
-    },
-    {
-      label: "Contact",
-      href: "/contact",
-    },
-    {
-      label: "Docs",
-      href: "/docs",
-    },
-    {
-      label: "Blog",
-      href: "/blog",
-    },
+const footerContent = {
+  products: [
+    { label: "Features", href: "/#features" },
+    { label: "Pricing", href: "/pricing" },
+  ],
+  resources: [
+    { label: "Docs", href: "/docs" },
+    { label: "Blog", href: "/blog" },
+    { label: "Guides", href: "/docs/platform-guide" },
+    { label: "Help", href: "/contact" },
+    { label: "Community", href: "https://discord.gg/SGzycxkwKF", external: true },
+  ],
+  company: [
+    { label: "About", href: "/about" },
+    { label: "Contact", href: "/contact" },
+    { label: "Privacy Policy", href: "/privacy" },
+    { label: "Terms of Service", href: "/terms" },
   ],
   social: [
     {
-      label: "Twitter",
-      href: "https://x.com/PersonaBySquib",
+      label: "GitHub",
+      href: "https://github.com/heysquib",
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+          <path
+            fillRule="evenodd"
+            clipRule="evenodd"
+            d="M8 1.46252C4.40875 1.46252 1.5 4.37029 1.5 7.96032C1.5 10.8356 3.36062 13.2642 5.94438 14.1251C6.26937 14.182 6.39125 13.987 6.39125 13.8165C6.39125 13.6621 6.38313 13.1504 6.38313 12.6063C4.75 12.9068 4.3275 12.2083 4.1975 11.8428C4.12437 11.6559 3.8075 11.0793 3.53125 10.9249C3.30375 10.8031 2.97875 10.5026 3.52312 10.4945C4.035 10.4863 4.40062 10.9656 4.5225 11.1605C5.1075 12.1433 6.04188 11.8671 6.41563 11.6966C6.4725 11.2742 6.64313 10.9899 6.83 10.8275C5.38375 10.665 3.8725 10.1046 3.8725 7.61919C3.8725 6.91255 4.12438 6.32775 4.53875 5.87291C4.47375 5.71046 4.24625 5.04444 4.60375 4.15099C4.60375 4.15099 5.14812 3.98042 6.39125 4.81701C6.91125 4.67081 7.46375 4.59771 8.01625 4.59771C8.56875 4.59771 9.12125 4.67081 9.64125 4.81701C10.8844 3.9723 11.4288 4.15099 11.4288 4.15099C11.7863 5.04444 11.5588 5.71046 11.4938 5.87291C11.9081 6.32775 12.16 6.90443 12.16 7.61919C12.16 10.1127 10.6406 10.665 9.19438 10.8275C9.43 11.0305 9.63313 11.4204 9.63313 12.0296C9.63313 12.8987 9.625 13.5972 9.625 13.8165C9.625 13.987 9.74687 14.1901 10.0719 14.1251C11.3622 13.6896 12.4835 12.8606 13.2779 11.7547C14.0722 10.6488 14.4997 9.32178 14.5 7.96032C14.5 4.37029 11.5913 1.46252 8 1.46252Z"
+          />
+        </svg>
+      ),
     },
     {
       label: "LinkedIn",
       href: "https://www.linkedin.com/company/squiblabs",
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+          <path
+            fillRule="evenodd"
+            clipRule="evenodd"
+            d="M3.5 2C2.67157 2 2 2.67157 2 3.5V12.5C2 13.3284 2.67157 14 3.5 14H12.5C13.3284 14 14 13.3284 14 12.5V3.5C14 2.67157 13.3284 2 12.5 2H3.5ZM4.74556 5.5C5.21057 5.5 5.5 5.16665 5.5 4.75006C5.49133 4.3241 5.21057 4 4.75438 4C4.29824 4 4 4.3241 4 4.75006C4 5.16665 4.28937 5.5 4.73687 5.5H4.74556ZM5.5 6.5V12H4V6.5H5.5ZM7 12H8.5V8.89479C8.5 8.89479 8.60415 7.78962 9.55208 7.78962C10.5 7.78962 10.5 9.02275 10.5 9.02275V12H12V8.8133C12 7.13837 11.25 6.5025 10.125 6.5025C9 6.5025 8.5 7.27778 8.5 7.27778V6.5025H7.00005C7.02383 7.01418 7 12 7 12Z"
+          />
+        </svg>
+      ),
     },
     {
-      label: "Email",
-      href: "mailto:founders@heysquib.com",
-    },
-  ],
-  support: [
-    {
-      label: "Privacy Policy",
-      href: "/privacy",
-    },
-    {
-      label: "Terms of Service",
-      href: "/terms",
+      label: "X",
+      href: "https://x.com/PersonaBySquib",
+      icon: (
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+          <path
+            fillRule="evenodd"
+            clipRule="evenodd"
+            d="M1.60022 2H5.80022L8.78759 6.16842L12.4002 2H14.0002L9.5118 7.17895L14.4002 14H10.2002L7.21285 9.83158L3.60022 14H2.00022L6.48864 8.82105L1.60022 2ZM10.8166 12.8L3.93657 3.2H5.18387L12.0639 12.8H10.8166Z"
+          />
+        </svg>
+      ),
     },
   ],
 }
 
-// Email validation function
-const isValidEmail = (email: string): boolean => {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-  return emailRegex.test(email)
-}
+const ExternalLinkIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" className="inline-block ml-0.5">
+    <path fillRule="evenodd" clipRule="evenodd" d="M11.5 9.75V11.25C11.5 11.3881 11.3881 11.5 11.25 11.5H4.75C4.61193 11.5 4.5 11.3881 4.5 11.25L4.5 4.75C4.5 4.61193 4.61193 4.5 4.75 4.5H6.25H7V3H6.25H4.75C3.7835 3 3 3.7835 3 4.75V11.25C3 12.2165 3.7835 13 4.75 13H11.25C12.2165 13 13 12.2165 13 11.25V9.75V9H11.5V9.75ZM8.5 3H9.25H12.2495C12.6637 3 12.9995 3.33579 12.9995 3.75V6.75V7.5H11.4995V6.75V5.56066L8.53033 8.52978L8 9.06011L6.93934 7.99945L7.46967 7.46912L10.4388 4.5H9.25H8.5V3Z"/>
+  </svg>
+)
 
-// Move NewsletterSignup component outside to prevent re-creation on each render
-const NewsletterSignup = ({
-  className = "",
-  email,
-  setEmail,
-  isSubmitted,
-  isSubmitting,
-  onSubmit,
-}: {
-  className?: string
-  email: string
-  setEmail: (email: string) => void
-  isSubmitted: boolean
-  isSubmitting: boolean
-  onSubmit: (e: React.FormEvent) => Promise<void>
-}) => {
-  const [emailError, setEmailError] = useState("")
+const ThemeSwitcher = () => {
+  const [theme, setTheme] = useState<"light" | "dark" | "system">("system")
+  const [mounted, setMounted] = useState(false)
 
-  const handleEmailChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const newEmail = e.target.value
-    setEmail(newEmail)
-
-    // Clear error when user starts typing
-    if (emailError) {
-      setEmailError("")
+  useEffect(() => {
+    setMounted(true)
+    // Only access localStorage after mount
+    const savedTheme = localStorage.getItem("theme") as "light" | "dark" | "system" | null
+    if (savedTheme) {
+      setTheme(savedTheme)
     }
-  }
+  }, [])
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-
-    if (!email.trim()) {
-      setEmailError("Email is required")
-      return
+  const handleSetTheme = React.useCallback((newTheme: "light" | "dark" | "system") => {
+    setTheme(newTheme)
+    localStorage.setItem("theme", newTheme)
+    
+    // Apply theme immediately
+    if (newTheme === "light") {
+      document.documentElement.classList.remove("dark")
+    } else if (newTheme === "dark") {
+      document.documentElement.classList.add("dark")
+    } else {
+      // System theme
+      if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+        document.documentElement.classList.add("dark")
+      } else {
+        document.documentElement.classList.remove("dark")
+      }
     }
+  }, [])
 
-    if (!isValidEmail(email)) {
-      setEmailError("Please enter a valid email address")
-      return
-    }
-
-    await onSubmit(e)
+  if (!mounted) {
+    return <div className="w-[96px] h-[32px] rounded-lg bg-muted/10" />
   }
 
   return (
-    <div className={className}>
-      <h4 className="text-foreground mb-4 text-sm font-semibold">
-        Subscribe to our newsletter
-      </h4>
-      {isSubmitted ? (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="border-success-border bg-success-background flex items-center gap-2 rounded-lg border p-3"
-        >
-          <svg
-            className="text-success h-4 w-4"
-            fill="none"
-            stroke="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              strokeWidth={2}
-              d="M5 13l4 4L19 7"
-            />
-          </svg>
-          <p className="text-success text-xs font-medium">
-            Thank you for subscribing!
-          </p>
-        </motion.div>
-      ) : (
-        <div className="space-y-2">
-          <form onSubmit={handleSubmit} className="flex gap-2">
-            <div className="flex-1">
-              <input
-                type="email"
-                value={email}
-                onChange={handleEmailChange}
-                placeholder="Enter your email"
-                className={`bg-background border-border focus:border-primary focus:ring-primary/20 placeholder:text-muted-foreground w-full rounded-md border px-3 py-2 text-sm transition-colors focus:ring-2 focus:outline-none ${
-                  emailError
-                    ? "border-destructive focus:border-destructive focus:ring-destructive/20"
-                    : ""
-                }`}
-              />
-            </div>
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="bg-primary cursor-pointer hover:bg-primary/90 text-primary-foreground rounded-md px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-70"
-            >
-              {isSubmitting ? "..." : "Subscribe"}
-            </button>
-          </form>
-          {emailError && (
-            <p className="text-destructive text-xs">{emailError}</p>
-          )}
-        </div>
-      )}
+    <div className="inline-flex items-center gap-0.5 p-0.5 rounded-lg bg-muted/10 dark:bg-muted/5 border border-border/50">
+      {/* Light */}
+      <button
+        onClick={() => handleSetTheme("light")}
+        className={`relative p-1.5 rounded-md transition-all duration-200 ${
+          theme === "light" 
+            ? "bg-background text-foreground shadow-sm scale-105" 
+            : "text-muted-foreground hover:text-foreground hover:bg-muted/20"
+        }`}
+        title="Light theme"
+      >
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
+          <circle cx="8" cy="8" r="3"/>
+          <line x1="8" y1="1" x2="8" y2="3"/>
+          <line x1="8" y1="13" x2="8" y2="15"/>
+          <line x1="1" y1="8" x2="3" y2="8"/>
+          <line x1="13" y1="8" x2="15" y2="8"/>
+          <line x1="3.05" y1="3.05" x2="4.46" y2="4.46"/>
+          <line x1="11.54" y1="11.54" x2="12.95" y2="12.95"/>
+          <line x1="3.05" y1="12.95" x2="4.46" y2="11.54"/>
+          <line x1="11.54" y1="4.46" x2="12.95" y2="3.05"/>
+        </svg>
+      </button>
+
+      {/* System */}
+      <button
+        onClick={() => handleSetTheme("system")}
+        className={`relative p-1.5 rounded-md transition-all duration-200 ${
+          theme === "system" 
+            ? "bg-background text-foreground shadow-sm scale-105" 
+            : "text-muted-foreground hover:text-foreground hover:bg-muted/20"
+        }`}
+        title="System theme"
+      >
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+          <rect x="1" y="3" width="14" height="10" rx="1" fill="none" stroke="currentColor" strokeWidth="1.5"/>
+          <rect x="3" y="5" width="10" height="4" fill="currentColor" opacity="0.3"/>
+          <rect x="6" y="11" width="4" height="1" fill="currentColor"/>
+        </svg>
+      </button>
+
+      {/* Dark */}
+      <button
+        onClick={() => handleSetTheme("dark")}
+        className={`relative p-1.5 rounded-md transition-all duration-200 ${
+          theme === "dark" 
+            ? "bg-background text-foreground shadow-sm scale-105" 
+            : "text-muted-foreground hover:text-foreground hover:bg-muted/20"
+        }`}
+        title="Dark theme"
+      >
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+          <path d="M6 .278a.768.768 0 0 1 .08.858 7.208 7.208 0 0 0-.878 3.46c0 4.021 3.278 7.277 7.318 7.277.527 0 1.04-.055 1.533-.16a.787.787 0 0 1 .81.316.733.733 0 0 1-.031.893A8.349 8.349 0 0 1 8.344 16C3.734 16 0 12.286 0 7.71 0 4.266 2.114 1.312 5.124.06A.752.752 0 0 1 6 .278z"/>
+        </svg>
+      </button>
     </div>
   )
 }
 
-const LandingFooter = () => {
-  const [email, setEmail] = useState("")
-  const [isSubmitted, setIsSubmitted] = useState(false)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!email || isSubmitting) return
-
-    setIsSubmitting(true)
-
-    try {
-      await saveEmailCollectionData({ email })
-      setIsSubmitted(true)
-      setEmail("") // Clear email after successful submission
-    } catch (error) {
-      console.error("Failed to submit email", error)
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
-
-
-
+const LandingFooter = memo(() => {
   return (
-    <div className="bg-background relative z-10 w-full border-t">
-      <div id="resources" className="absolute -top-20 left-0 z-50 h-10 w-10" />
-      <footer className="mx-auto w-full max-w-screen-xl px-4 pt-16 pb-8">
-        {/* Main footer content */}
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-5 lg:gap-16">
-          {/* Company Info - Left side */}
-          <div className="lg:col-span-2">
-            <div className="mb-8">
-              <Link href="/#hero">
-                <SquibIcon className="w-25" />
-              </Link>
-            </div>
-
-            {/* Company Contact Info */}
-            <div className="mb-8 space-y-4">
-              <div className="flex items-center gap-3">
-                <svg
-                  className="text-muted-foreground h-4 w-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
-                  />
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
-                  />
-                </svg>
-                <p className="text-muted-foreground text-sm">New York, NY</p>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <svg
-                  className="text-muted-foreground h-4 w-4"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M3 8l7.89 4.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-                  />
-                </svg>
-                <a
-                  href="mailto:founders@heysquib.com"
-                  className="text-muted-foreground hover:text-foreground text-sm transition-colors"
-                >
-                  founders@heysquib.com
-                </a>
-              </div>
-            </div>
-
-            {/* Newsletter Signup - Hidden on small screens, shown on lg+ */}
-            <NewsletterSignup
-              className="hidden lg:block"
-              email={email}
-              setEmail={setEmail}
-              isSubmitted={isSubmitted}
-              isSubmitting={isSubmitting}
-              onSubmit={handleSubmit}
-            />
+    <footer className="bg-background-secondary">
+      <nav aria-label="Footer">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+          {/* Logo - Mobile only, centered */}
+          <div className="flex md:hidden items-center justify-center mb-10">
+            <Link href="/" className="text-foreground">
+              <SquibIcon className="w-24" />
+            </Link>
           </div>
 
-          {/* Navigation Columns */}
-          <div className="grid grid-cols-2 gap-8 sm:grid-cols-4 lg:col-span-3">
-            {/* Navigation Column */}
-            <div>
-              <h4 className="text-foreground mb-6 text-sm font-semibold">
-                Navigation
-              </h4>
-              <ul className="space-y-4">
-                {content.navigation.map((item, index) => (
-                  <li key={index}>
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
+            {/* Mobile order: Company, Resources, Social, Products */}
+            {/* Desktop order: Products, Resources, Company, Social, Logo */}
+            
+            {/* Company - First on mobile, third on desktop */}
+            <div className="order-1 md:order-3">
+              <h2 className="text-sm font-semibold text-foreground mb-4">Company</h2>
+              <ul className="space-y-3">
+                {footerContent.company.map((item) => (
+                  <li key={item.label}>
                     <Link
                       href={item.href}
-                      className="text-muted-foreground hover:text-foreground text-sm transition-colors duration-200"
+                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
                     >
                       {item.label}
                     </Link>
@@ -285,26 +200,39 @@ const LandingFooter = () => {
               </ul>
             </div>
 
-            {/* Social Column */}
-            <div>
-              <h4 className="text-foreground mb-6 text-sm font-semibold">
-                Connect
-              </h4>
-              <ul className="space-y-4">
-                {content.social.map((item, index) => (
-                  <li key={index}>
+            {/* Resources - Second on mobile, second on desktop */}
+            <div className="order-2 md:order-2">
+              <h2 className="text-sm font-semibold text-foreground mb-4">Resources</h2>
+              <ul className="space-y-3">
+                {footerContent.resources.map((item) => (
+                  <li key={item.label}>
                     <a
                       href={item.href}
-                      target={
-                        item.href.startsWith("http") ? "_blank" : undefined
-                      }
-                      rel={
-                        item.href.startsWith("http")
-                          ? "noopener noreferrer"
-                          : undefined
-                      }
-                      className="text-muted-foreground hover:text-foreground text-sm transition-colors duration-200"
+                      target={item.external ? "_blank" : undefined}
+                      rel={item.external ? "noopener noreferrer" : undefined}
+                      className="text-sm text-muted-foreground hover:text-foreground transition-colors inline-flex items-center"
                     >
+                      {item.label}
+                      {item.external && <ExternalLinkIcon />}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            {/* Social - Third on mobile, fourth on desktop */}
+            <div className="order-3 md:order-4">
+              <h2 className="text-sm font-semibold text-foreground mb-4">Social</h2>
+              <ul className="space-y-3">
+                {footerContent.social.map((item) => (
+                  <li key={item.label}>
+                    <a
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm text-muted-foreground hover:text-foreground transition-colors inline-flex items-center gap-2"
+                    >
+                      {item.icon}
                       {item.label}
                     </a>
                   </li>
@@ -312,17 +240,15 @@ const LandingFooter = () => {
               </ul>
             </div>
 
-            {/* Support Column */}
-            <div>
-              <h4 className="text-foreground mb-6 text-sm font-semibold">
-                Support
-              </h4>
-              <ul className="space-y-4">
-                {content.support.map((item, index) => (
-                  <li key={index}>
+            {/* Products - Fourth on mobile, first on desktop */}
+            <div className="order-4 md:order-1">
+              <h2 className="text-sm font-semibold text-foreground mb-4">Products</h2>
+              <ul className="space-y-3">
+                {footerContent.products.map((item) => (
+                  <li key={item.label}>
                     <Link
                       href={item.href}
-                      className="text-muted-foreground hover:text-foreground text-sm transition-colors duration-200"
+                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
                     >
                       {item.label}
                     </Link>
@@ -330,29 +256,42 @@ const LandingFooter = () => {
                 ))}
               </ul>
             </div>
+
+            {/* Logo - Desktop only */}
+            <div className="hidden md:flex items-start justify-end order-5">
+              <Link href="/" className="text-foreground">
+                <SquibIcon className="w-20" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Additional mobile section */}
+          <div className="mt-10 md:hidden flex flex-col items-center gap-4 text-center">
+            <p className="text-xs text-muted-foreground">
+              Persona by Squib
+            </p>
+          </div>
+
+          {/* Bottom section */}
+          <div className="mt-12 pt-8 border-t border-border flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center gap-2">
+              <span className="inline-block w-2 h-2 bg-green-500 rounded-full"></span>
+              <p className="text-sm text-muted-foreground">All systems normal</p>
+            </div>
+            
+            <div className="flex items-center gap-8">
+              <p className="text-sm text-muted-foreground">
+                © 2025 HeySquib, Inc.
+              </p>
+              <ThemeSwitcher />
+            </div>
           </div>
         </div>
-
-        {/* Newsletter Signup - Shown on small screens only */}
-        <NewsletterSignup
-          className="mt-12 lg:hidden"
-          email={email}
-          setEmail={setEmail}
-          isSubmitted={isSubmitted}
-          isSubmitting={isSubmitting}
-          onSubmit={handleSubmit}
-        />
-
-        {/* Bottom section with copyright */}
-        <div className="bg-border mt-12 h-px w-full" />
-        <div className="mt-8 flex w-full flex-col items-center justify-center sm:flex-row sm:justify-between">
-          <p className="text-muted-foreground text-center text-sm">
-            Copyright © 2025 HeySquib, Inc. All Rights Reserved
-          </p>
-        </div>
-      </footer>
-    </div>
+      </nav>
+    </footer>
   )
-}
+})
+
+LandingFooter.displayName = 'LandingFooter'
 
 export default LandingFooter

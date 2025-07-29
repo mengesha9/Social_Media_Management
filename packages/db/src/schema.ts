@@ -47,6 +47,9 @@ export * from "./schema/tracking/agent-feedback-schema"
 
 export * from "./schema/onboarding/onboarding-schema"
 
+export * from "./schema/reports/daily-reports-schema"
+export * from "./schema/reports/daily-reports-relations"
+
 export * from "./schema/errors/errors-schema"
 
 export * from "./schema/webhook-events/webhook-events-schema"
@@ -54,3 +57,5 @@ export * from "./schema/webhook-events/webhook-events-schema"
 export * from "./schema/support/support-schema"
 
 export * from "./schema/tracking/slack-invitation-schema"
+export * from "./schema/tracking/linkedin-schema"
+export * from "./schema/tracking/twitter-user-schema"

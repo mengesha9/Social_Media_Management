@@ -52,10 +52,17 @@ export async function middleware(request: NextRequest) {
     },
   )
 
-  const user = await supabase.auth.getUser()
+  let user
+  try {
+    user = await supabase.auth.getUser()
+  } catch (error) {
+    console.error("[Middleware] Auth check failed:", error)
+    // Treat auth failures as unauthenticated
+    user = { data: { user: null }, error }
+  }
 
   // signed in and out can access no matter what
-  const publicRoutes = ["", "contact", "terms", "privacy", "blog", "docs"]
+  const publicRoutes = ["", "contact", "terms", "privacy", "blog", "docs", "about", "pricing"]
 
   // only signed out can access these routes
   const signedOutRoutes = ["/accounts/sign-in", "/accounts/sign-up", "/accounts/forgot-password"]

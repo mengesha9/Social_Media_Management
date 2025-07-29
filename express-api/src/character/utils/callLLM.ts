@@ -1,48 +1,24 @@
 import { LLMProvider } from "../../data/CONFIG-character-build"
-import getModelApi from "./getModelApi"
+import callLLM from "@squib/llm"
 import logger from "@squib/logger"
 
-export default async function callLLM(
+export default async function callLLMWrapper(
   prompt: string,
   model: LLMProvider,
   maxTokens: number = 2000
 ) {
   try {
-    const { data: client, error: clientError } = await getModelApi(model)
-    if (clientError || !client) {
-      logger.error(`Error getting model api for ${model}:`, clientError)
-      return null
-    }
-    let response: any
-
-    switch (model) {
-      case "together":
-        response = await client.chat.completions.create({
-          model: "meta-llama/Meta-Llama-3.1-70B-Instruct-Turbo",
-          messages: [{ role: "user", content: prompt }],
-          max_tokens: maxTokens,
-          temperature: 0.7,
-        })
-        return response.choices[0]?.message?.content?.trim()
-
-      case "anthropic":
-        response = await client.messages.create({
-          model: "claude-sonnet-4-20250514",
-          max_tokens: maxTokens,
-          temperature: 0.7,
-          messages: [{ role: "user", content: prompt }],
-        })
-        return response.content[0]?.text?.trim()
-
-      case "openai":
-        response = await client.chat.completions.create({
-          model: "gpt-4o",
-          messages: [{ role: "user", content: prompt }],
-          max_tokens: maxTokens,
-          temperature: 0.7,
-        })
-        return response.choices[0]?.message?.content?.trim()
-    }
+    const apiKey = process.env[`${model.toUpperCase()}_API_KEY`] || process.env.ANTHROPIC_API_KEY || ""
+    
+    const response = await callLLM<string>(prompt, {
+      provider: model as "together" | "anthropic" | "openai",
+      apiKey,
+      maxTokens,
+      temperature: 0.7,
+      modelSize: model === "together" ? "large" : "medium"
+    })
+    
+    return response?.trim() || null
   } catch (error) {
     logger.error(`Error calling ${model}:`, error)
     return null

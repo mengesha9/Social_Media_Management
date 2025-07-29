@@ -9,7 +9,7 @@ import { encryptPassword } from "@squib/encryption"
 import z from "zod"
 
 export async function updateTwitterCredentials(
-  values: z.infer<typeof configLoginSchema>,
+  values: z.infer<typeof configLoginSchema> & { cookieData?: any },
   credentialsId?: string,
 ) {
   try {
@@ -21,22 +21,26 @@ export async function updateTwitterCredentials(
 
     let updatedCredentials: InferSelectModel<typeof credentialsTable> | null = null
 
+    // Validate credentials (with either password or cookies)
     const encryptedPassword = await encryptPassword(values.password)
     if (!encryptedPassword) {
       console.error("[updateTwitterCredentials] Failed to encrypt password")
       return { data: null, error: "Failed to encrypt password" }
     }
 
+    const validationBody = {
+      client: "twitter",
+      username: values.username,
+      email: values.email,
+      password: encryptedPassword,
+      ...(values.cookieData && { cookieData: values.cookieData }),
+    }
+
     const validationResponse = await fetchWithAuthServer(
       AGENT_API_VALIDATE_TWITTER_CREDENTIALS_URL,
       {
         method: "POST",
-        body: JSON.stringify({
-          client: "twitter",
-          username: values.username,
-          password: encryptedPassword,
-          email: values.email,
-        }),
+        body: JSON.stringify(validationBody),
       },
     )
     if (!validationResponse.ok) {
@@ -54,6 +58,7 @@ export async function updateTwitterCredentials(
             username: values.username,
             password: encryptedPassword,
             email: values.email,
+            ...(values.cookieData && { cookieData: values.cookieData }),
           },
           lastError: null,
           updatedAt: new Date(),
@@ -72,6 +77,7 @@ export async function updateTwitterCredentials(
             username: values.username,
             password: encryptedPassword,
             email: values.email,
+            ...(values.cookieData && { cookieData: values.cookieData }),
           },
         })
         .returning()

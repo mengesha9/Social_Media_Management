@@ -152,12 +152,12 @@ export function OnboardingStepsCard({ agent, onStartAgent, emailVerified = true,
 
   if (compact) {
     return (
-      <div className="flex items-center gap-3 w-full">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-3 w-full">
         {steps.map((step) => (
-          <div key={step.id} className="flex items-center gap-3 flex-1">
+          <div key={step.id} className="flex items-center gap-2 sm:gap-3 sm:flex-1">
             <div
               className={cn(
-                "flex items-center gap-3 px-4 py-3 rounded-lg border transition-all flex-1",
+                "flex items-center gap-2 sm:gap-3 px-2 py-2 sm:px-4 sm:py-3 rounded-lg border transition-all flex-1",
                 step.status === "completed" && "bg-primary/10 border-primary/30 opacity-60",
                 step.status === "active" && "bg-card border-primary shadow-sm",
                 step.status === "disabled" && "bg-muted/50 border-muted opacity-60",
@@ -167,27 +167,27 @@ export function OnboardingStepsCard({ agent, onStartAgent, emailVerified = true,
             >
               <div
                 className={cn(
-                  "w-10 h-10 rounded-full flex items-center justify-center text-sm font-medium shrink-0",
+                  "w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-xs sm:text-sm font-medium shrink-0",
                   step.status === "completed" && "bg-primary/30 text-primary/70",
                   step.status === "active" && "bg-primary/20 text-primary border border-primary",
                   step.status === "disabled" && "bg-muted text-muted-foreground"
                 )}
               >
                 {step.status === "completed" ? (
-                  <CheckIcon className="w-5 h-5" />
+                  <CheckIcon className="w-4 h-4 sm:w-5 sm:h-5" />
                 ) : (
                   step.id
                 )}
               </div>
               <div className="flex-1 min-w-0">
                 <p className={cn(
-                  "text-sm font-medium",
+                  "text-xs sm:text-sm font-medium",
                   step.status === "disabled" && "text-muted-foreground"
                 )}>
                   {step.title}
                 </p>
                 <p className={cn(
-                  "text-xs text-muted-foreground truncate",
+                  "text-[10px] sm:text-xs text-muted-foreground truncate",
                   step.status === "disabled" && "opacity-60"
                 )}>
                   {step.description}
@@ -199,7 +199,7 @@ export function OnboardingStepsCard({ agent, onStartAgent, emailVerified = true,
                       emailVerified ? (
                         <Popover open={buildAgentPopoverOpen} onOpenChange={setBuildAgentPopoverOpen}>
                           <PopoverTrigger asChild>
-                            <Button size="sm" variant="primary" className="h-7 text-xs ml-2">
+                            <Button size="sm" variant="primary" className="h-6 text-[10px] sm:h-7 sm:text-xs ml-1 sm:ml-2">
                               Start
                             </Button>
                           </PopoverTrigger>
@@ -216,7 +216,7 @@ export function OnboardingStepsCard({ agent, onStartAgent, emailVerified = true,
                       ) : (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Button size="sm" variant="outline" className="h-7 text-xs ml-2" disabled>
+                            <Button size="sm" variant="outline" className="h-6 text-[10px] sm:h-7 sm:text-xs ml-1 sm:ml-2" disabled>
                               Start
                             </Button>
                           </TooltipTrigger>
@@ -229,7 +229,7 @@ export function OnboardingStepsCard({ agent, onStartAgent, emailVerified = true,
                       <Button
                         size="sm"
                         variant="primary"
-                        className="h-7 text-xs ml-2"
+                        className="h-6 text-[10px] sm:h-7 sm:text-xs ml-1 sm:ml-2"
                         onClick={(e) => {
                           e.stopPropagation()
                           step.action()

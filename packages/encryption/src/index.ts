@@ -5,6 +5,7 @@ config({ path: "../.env" })
 
 const ENCRYPTION_KEY = process.env.ENCRYPTION_KEY as string
 if (!ENCRYPTION_KEY) {
+  console.error("ENCRYPTION_KEY is not set in .env")
   throw new Error("ENCRYPTION_KEY is not set")
 }
 
@@ -43,26 +44,19 @@ const decryptToken = (token: string) => {
 const encryptPassword = (password: string) => {
   try {
     if (ENCRYPTION_KEY.length !== 32) {
-      console.error(
-        "[packages/encryption] ENCRYPTION_KEY must be exactly 32 bytes"
-      )
+      console.error("[packages/encryption] ENCRYPTION_KEY must be exactly 32 bytes")
       return null
     }
 
     const nonce = randomBytes(12)
-
     const cipher = createCipheriv("aes-256-gcm", ENCRYPTION_KEY, nonce)
 
-    let encrypted = cipher.update(password, "utf8", "base64")
-    encrypted += cipher.final("base64")
+    // Encrypt directly to buffer - no base64 conversion needed here
+    let encrypted = cipher.update(password, "utf8")
+    encrypted = Buffer.concat([encrypted, cipher.final()])
 
     const authTag = cipher.getAuthTag()
-
-    const result = Buffer.concat([
-      nonce,
-      Buffer.from(encrypted, "base64"),
-      authTag,
-    ])
+    const result = Buffer.concat([nonce, encrypted, authTag])
 
     return result.toString("base64")
   } catch (error) {
@@ -74,25 +68,26 @@ const encryptPassword = (password: string) => {
 const decryptPassword = (password: string) => {
   try {
     if (ENCRYPTION_KEY.length !== 32) {
-      console.error(
-        "[packages/encryption] ENCRYPTION_KEY must be exactly 32 bytes"
-      )
+      console.error("[packages/encryption] ENCRYPTION_KEY must be exactly 32 bytes")
       return null
     }
 
     const payload = Buffer.from(password, "base64")
 
-    const nonce = payload.slice(0, 12)
-    const authTag = payload.slice(payload.length - 16)
-    const ciphertext = payload.slice(12, payload.length - 16)
+    // Use Buffer.subarray instead of Buffer.slice as slice is deprecated in Node.js 20+
+    const nonce = payload.subarray(0, 12)
+    const authTag = payload.subarray(payload.length - 16)
+    const ciphertext = payload.subarray(12, payload.length - 16)
 
     const decipher = createDecipheriv("aes-256-gcm", ENCRYPTION_KEY, nonce)
     decipher.setAuthTag(authTag)
 
     let decrypted = decipher.update(ciphertext, undefined, "utf8")
     decrypted += decipher.final("utf8")
+
     return decrypted
   } catch (error) {
+    console.log("error", error)
     console.error("[packages/encryption] Decryption failed", error)
     return null
   }

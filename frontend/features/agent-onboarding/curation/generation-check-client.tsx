@@ -16,8 +16,10 @@ import { toast } from "@/utils/toast"
 import { ProgressData, onboardingTable, InferSelectModel } from "@squib/db"
 import { AlertTriangleIcon, CheckCircle2Icon, CircleHelpIcon, Loader2Icon } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { ChevronRightIcon } from "lucide-react"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { ChevronRightIcon, AlertCircle } from "lucide-react"
 import CreateButton from "@/features/navigation/right-side-menu/create-button"
+import { canCreateAgent } from "@/fetches/agent/canCreateAgent"
 
 const Loading = () => (
   <div className="flex h-screen items-center justify-center">
@@ -50,7 +52,7 @@ const getStepToOpen = (generationData: GenerationData) => {
   for (const section of generationData.data) {
     const totalProgress = section.data.reduce((acc, item) => acc + item.progress, 0)
     const avgProgress = totalProgress / section.data.length
-    
+
     // If this section is in progress (not at 0% or 100%)
     if (avgProgress > 0 && avgProgress < 1) {
       return section.name
@@ -58,6 +60,84 @@ const getStepToOpen = (generationData: GenerationData) => {
   }
 
   return undefined
+}
+
+// Component for the Build new Agent button with limit checking
+const BuildNewAgentButton = ({ user }: { user: UserInfo }) => {
+  const [agentCheck, setAgentCheck] = useState<{
+    canCreate: boolean
+    currentCount: number
+    limit: number
+    message: string
+    plan?: string
+  } | null>(null)
+
+  useEffect(() => {
+    const checkAgentLimit = async () => {
+      const result = await canCreateAgent()
+      setAgentCheck(result)
+    }
+    checkAgentLimit()
+  }, [])
+
+  // Show loading state while checking
+  if (!agentCheck) {
+    return (
+      <Button disabled variant="ghost" className="group/popover">
+        Build new Agent
+        <ChevronRightIcon className="h-4 w-4" />
+      </Button>
+    )
+  }
+
+  // If user has reached their limit, show disabled button with tooltip
+  if (!agentCheck.canCreate) {
+    const handleClick = () => {
+      if (user.plan === "free") {
+        window.location.href = "/dashboard/agents/checkout"
+      }
+    }
+
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            disabled={user.plan !== "free"}
+            variant="ghost"
+            onClick={handleClick}
+            className="group/popover opacity-50"
+          >
+            <AlertCircle className="mr-1 h-4 w-4 text-orange-500" />
+            You've hit the agent limit {agentCheck.currentCount}/{agentCheck.limit}
+            <ChevronRightIcon className="h-4 w-4" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent className="max-w-xs">
+          <p>{agentCheck.message}</p>
+        </TooltipContent>
+      </Tooltip>
+    )
+  }
+
+  // User can create more agents - show normal popover
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" className="group/popover">
+          Build new Agent
+          <ChevronRightIcon className="h-4 w-4 transition-transform duration-150 group-data-[state=open]/popover:rotate-90" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-80 p-4">
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <CreateButton client="twitter" />
+            <CreateButton client="linkedin" />
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
 }
 
 export default function GenerationCheckClient({
@@ -144,7 +224,7 @@ export default function GenerationCheckClient({
 
   const handleGenerationReset = async () => {
     setResetIsLoading(true)
-    const { error } = await resetOnboarding(user.id)
+    const { error } = await resetOnboarding(onboarding.agentId!)
     if (error) {
       console.error("Failed to reset onboarding status")
       toast({
@@ -153,7 +233,7 @@ export default function GenerationCheckClient({
         variant: "destructive",
       })
     } else {
-      window.location.reload()
+      router.push(`/build-agent/${onboarding.agentId}/research`)
     }
     setResetIsLoading(false)
   }
@@ -161,7 +241,10 @@ export default function GenerationCheckClient({
   return (
     <main className="min-h-screen px-8 py-12">
       <nav className="mx-auto flex max-w-screen-xl items-center justify-between">
-        <Link href="/dashboard/overview" className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2">
+        <Link
+          href="/dashboard/overview"
+          className="group/arrow -ml-6.5 flex w-fit items-center gap-2 px-2 py-2"
+        >
           <HoverArrow
             className="text-muted-foreground/50 group-hover/arrow:text-muted-foreground rotate-180"
             overrideGroupName
@@ -169,32 +252,17 @@ export default function GenerationCheckClient({
           <SquibIcon className="xs:w-26 w-22" />
         </Link>
         <div className="flex items-center gap-2">
-          <Popover>
-            <PopoverTrigger asChild>
-              <Button variant="ghost" className="group/popover">
-                Build new Agent
-                <ChevronRightIcon className="h-4 w-4 transition-transform duration-150 group-data-[state=open]/popover:rotate-90" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent className="w-80 p-4">
-              <div className="space-y-4">
-                <div className="grid grid-cols-2 gap-3">
-                  <CreateButton client="twitter" />
-                  <CreateButton client="linkedin" />
-                </div>
-              </div>
-            </PopoverContent>
-          </Popover>
+          <BuildNewAgentButton user={user} />
         </div>
       </nav>
       <section className="mt-12 text-center sm:mt-24">
         <h1 className="mb-2 text-2xl font-medium">
-          We are currently building your {onboarding.platform === "twitter" ? "Twitter" : "LinkedIn"}{" "}
-          Persona
+          We are currently building your{" "}
+          {onboarding.platform === "twitter" ? "Twitter" : "LinkedIn"} Persona
         </h1>
         <p className="text-muted-foreground mb-8 text-sm">
-          This step may take up to 15 minutes to complete. Feel free to leave this page and come back
-          later.
+          This step may take up to 15 minutes to complete. Feel free to leave this page and come
+          back later.
         </p>
         <Accordion
           type="single"
@@ -239,9 +307,14 @@ export default function GenerationCheckClient({
               <AlertTriangleIcon className="text-destructive-foreground size-5" />
             </div>
             <p className="pr-10 text-left text-sm font-normal">
-              We need more information to create your persona. Please provide additional details.
+              We were not able to create your persona. Please try again.
             </p>
-            <Button hoverArrow variant="outline" onClick={handleGenerationReset}>
+            <Button
+              hoverArrow
+              variant="outline"
+              onClick={handleGenerationReset}
+              loading={resetIsLoading}
+            >
               Add more information
             </Button>
           </div>
@@ -275,13 +348,17 @@ export default function GenerationCheckClient({
           <SendEmailButton onboarding={onboarding} />
         )}
       </section>
-      
+
       {/* Help button positioned to mirror nav structure exactly */}
-      <div className="fixed bottom-8 left-0 right-0 px-8">
+      <div className="fixed right-0 bottom-8 left-0 px-8">
         <nav className="mx-auto flex max-w-screen-xl items-center justify-between">
           <div></div> {/* Empty spacer to mirror left side */}
           <div className="flex items-center gap-2">
-            <Link href="https://cal.com/team/squib/support" target="_blank" rel="noopener noreferrer">
+            <Link
+              href="https://cal.com/team/squib/support"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               <Button variant="ghost">
                 Help <CircleHelpIcon className="size-4" />
               </Button>
@@ -319,13 +396,17 @@ const SendEmailButton = ({
   return (
     <div className="mt-16 flex flex-col items-center gap-4">
       <span className="text-muted-foreground text-center text-base">
-        {willSend 
+        {willSend
           ? "We will send you an email when your Persona is ready."
-          : "Want us to notify you when your Persona is ready?"
-        }
+          : "Want us to notify you when your Persona is ready?"}
       </span>
       {!willSend && (
-        <Button variant="outline" onClick={handleSendEmail} loading={isLoading} className="rounded-full px-8 py-6 text-base">
+        <Button
+          variant="outline"
+          onClick={handleSendEmail}
+          loading={isLoading}
+          className="rounded-full px-8 py-6 text-base"
+        >
           Send me an email
         </Button>
       )}
@@ -342,14 +423,10 @@ const ListStepDisplay = ({
   generationFailed: boolean
   section: ProgressData[number]
 }) => {
-  const progress =
-    section.data.reduce((acc, item) => acc + item.progress, 0) / section.data.length
+  const progress = section.data.reduce((acc, item) => acc + item.progress, 0) / section.data.length
   const isRunning = progress !== 1 && progress !== 0
   const isDone = isRunning ? false : progress === 1
-  const errorCount = section.data.reduce(
-    (acc, item) => acc + (item.error ? 1 : 0),
-    0,
-  )
+  const errorCount = section.data.reduce((acc, item) => acc + (item.error ? 1 : 0), 0)
   const hasError = errorCount > 0
 
   return (
@@ -377,9 +454,7 @@ const ListStepDisplay = ({
             <div className="size-5 rounded-full border" />
           )}
         </div>
-        <p className="text-sm font-normal">
-          {section.label}
-        </p>
+        <p className="text-sm font-normal">{section.label}</p>
         <div className="mr-2 ml-auto flex items-center gap-1">
           {errorCount > 0 && (
             <span className="text-destructive-foreground bg-destructive-background border-destructive-border flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs">

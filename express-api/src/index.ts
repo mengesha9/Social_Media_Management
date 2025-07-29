@@ -11,6 +11,7 @@ import slackConnectRouter from "./slack-connect/slack-connect-router"
 import welcomeRouter from "./routes/welcome"
 import retentionRouter from "./retention/retention-router"
 import notificationsRouter from "./notifications/notifications-router"
+import dailyReportsRouter from "./reports/daily-reports-router"
 import os from "os"
 import logger from "@squib/logger"
 
@@ -82,6 +83,7 @@ app.use("/slack-connect", slackConnectRouter)
 app.use("/welcome", welcomeRouter)
 app.use("/retention", retentionRouter)
 app.use("/notifications", notificationsRouter)
+app.use("/reports", dailyReportsRouter)
 
 // Error handling middleware
 app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {

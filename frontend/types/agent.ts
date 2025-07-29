@@ -1,6 +1,3 @@
-import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
-import { getAgentMetrics } from "@/fetches/agent/getAgentMetrics"
-import { getAgentTopTweets } from "@/fetches/agent/getAgentTopTweets"
 import {
   actionsTable,
   agentLogsTable,
@@ -42,7 +39,9 @@ export type AgentInfo<T extends AgentInfoParams = {}> = BaseAgentInfo &
     : {}) &
   (T extends { withImages: true } ? { images: InferSelectModel<typeof imageUploadsTable>[] } : {})
 
-export type ActionInfo = InferSelectModel<typeof actionsTable>
+export type ActionInfo = InferSelectModel<typeof actionsTable> & {
+  isNew?: boolean
+}
 
 export type AgentErrorInfo = InferSelectModel<typeof agentUserLogsTable>
 

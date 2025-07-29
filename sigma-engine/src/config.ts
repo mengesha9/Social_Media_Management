@@ -16,7 +16,7 @@ export const CONFIG = {
   twitter: {
     // Set to true in development to immediately start actions without startup delay
     skipStartupDelay: process.env.NODE_ENV === "development", // not used rn
-    createInitialPost: false,
+    createInitialPost: true,
 
     // Controls whether the fetch client automatically fetches timelines on an interval
     // When false, timeline fetching only happens when manually triggered (e.g. by interaction client)
@@ -26,10 +26,10 @@ export const CONFIG = {
     maxFetchRetries: 1, // Only retry once
 
     actionThresholds: {
-      like: 7,
-      reply: 7,
-      repost: 7,
-      quote: 7,
+      like: 5, // Reduced from 7 for more consistent actions
+      reply: 5, // Reduced from 7 for more consistent actions
+      repost: 5, // Reduced from 7 for more consistent actions
+      quote: 5, // Reduced from 7 for more consistent actions
     },
   },
   memory: {

@@ -16,6 +16,14 @@ router.post("/invite", async (req, res) => {
   const startTime = Date.now()
   const requestId = `req-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
 
+  logger.info("Slack Connect invitation request received", {
+    requestId,
+    ip: req.ip,
+    userAgent: req.get('User-Agent'),
+    contentType: req.get('Content-Type'),
+    bodyKeys: Object.keys(req.body || {}),
+  })
+
   try {
     const { userId } = req.body
 
@@ -30,6 +38,12 @@ router.post("/invite", async (req, res) => {
       })
     }
 
+    logger.info("Validating request data", {
+      requestId,
+      userId,
+      hasEmail: !!req.body.email,
+    })
+
     const validation = invitationSchema.safeParse(req.body)
     if (!validation.success) {
       logger.warn("Slack Connect invitation request validation failed", {
@@ -43,6 +57,11 @@ router.post("/invite", async (req, res) => {
         details: validation.error.errors,
       })
     }
+
+    logger.info("Request validation successful, proceeding with invitation", {
+      requestId,
+      userId,
+    })
 
     // Send invitation
     const result = await slackInvitationService.sendInvitation(userId, validation.data)

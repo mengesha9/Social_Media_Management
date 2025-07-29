@@ -62,16 +62,40 @@ export async function installAuthHeaders(
 
   // Add cookies if cookie jar is provided
   if (authContext.cookieJar) {
+    logger.debug(`Getting cookies for URL: ${onboardingTaskUrl}`)
+    
+    // Try to get cookies for different URLs to debug
+    const twitterCookies = await authContext.cookieJar.getCookies("https://twitter.com")
+    logger.debug(`Cookies for twitter.com: ${twitterCookies.length}`)
+    
+    const apiCookies = await authContext.cookieJar.getCookies("https://api.twitter.com")
+    logger.debug(`Cookies for api.twitter.com: ${apiCookies.length}`)
+    
     const cookieString = await authContext.cookieJar.getCookieString(onboardingTaskUrl)
     if (cookieString) {
       headers.set("cookie", cookieString)
+      logger.debug(`Set cookie header with ${cookieString.split(';').length} cookies`)
+    } else {
+      logger.warn("No cookies found for onboardingTaskUrl")
+      
+      // Fallback: try to manually build cookie string from twitter.com cookies
+      if (twitterCookies.length > 0) {
+        const manualCookieString = twitterCookies.map(c => `${c.key}=${c.value}`).join("; ")
+        headers.set("cookie", manualCookieString)
+        logger.warn(`Using fallback cookie string with ${twitterCookies.length} cookies from twitter.com`)
+      }
     }
 
     // Add CSRF token if available
     const cookies = await authContext.cookieJar.getCookies(onboardingTaskUrl)
-    const csrfCookie = cookies.find((cookie) => cookie.key === "ct0")
+    logger.debug(`Found ${cookies.length} cookies for onboardingTaskUrl`)
+    const csrfCookie = cookies.find((cookie) => cookie.key === "ct0") || 
+                       twitterCookies.find((cookie) => cookie.key === "ct0")
     if (csrfCookie) {
       headers.set("x-csrf-token", csrfCookie.value)
+      logger.debug("Set CSRF token from cookies")
+    } else {
+      logger.warn("No CSRF token found in cookies")
     }
   }
 

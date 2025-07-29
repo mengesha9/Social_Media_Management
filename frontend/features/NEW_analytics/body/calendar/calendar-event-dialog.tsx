@@ -41,13 +41,15 @@ export default function CalendarEventDialog({
   agentId,
 }: CalendarEventDialogProps) {
   const router = useRouter()
-  const { actions } = useAgentAnalytics()
+  const { actions, setActions } = useAgentAnalytics()
   const [content, setContent] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [showRecentActions, setShowRecentActions] = useState(true)
   const [selectedAction, setSelectedAction] = useState<any>(null)
   const [uploadedImage, setUploadedImage] = useState<string | null>(null)
   const [selectedTime, setSelectedTime] = useState("")
+  const [pendingActionId, setPendingActionId] = useState<string | null>(null)
+  const [isCancelling, setIsCancelling] = useState(false)
   
   // Update time when selectedDate changes
   useEffect(() => {
@@ -130,19 +132,40 @@ export default function CalendarEventDialog({
         throw new Error("Failed to schedule post")
       }
       
+      const newAction = await res.json() // Get the created action from the response
+      
+      // Store the action ID for potential cancellation
+      if (selectedAction && showRecentActions) {
+        setPendingActionId(selectedAction.id)
+      } else {
+        setPendingActionId((newAction.data || newAction).id)
+      }
+      
+      // Optimistically add the new action to the local state
+      if (selectedAction && showRecentActions) {
+        // Update existing action to scheduled status
+        setActions((prev) => 
+          prev.map((a) => 
+            a.id === selectedAction.id 
+              ? { ...a, status: "scheduled" as const, postAt: scheduledDate }
+              : a
+          )
+        )
+      } else {
+        // Add new action to the list
+        setActions((prev) => [newAction.data || newAction, ...prev])
+      }
+      
       toast({
-        title: "Post scheduled",
+        title: "Post scheduled successfully",
         description: `Your post has been scheduled for ${format(scheduledDate, "PPP 'at' h:mm a")}`,
       })
       
-      // Reset form
+      // Reset form and close dialog
       setContent("")
       setSelectedAction(null)
       setUploadedImage(null)
       onOpenChange(false)
-      
-      // Refresh to show new event
-      router.refresh()
     } catch (error) {
       toast({
         title: "Failed to schedule post",
@@ -154,17 +177,81 @@ export default function CalendarEventDialog({
     }
   }
   
+  // Add cancellation handler
+  const handleCancelAction = async () => {
+    if (!pendingActionId) return
+    
+    setIsCancelling(true)
+    try {
+      const { AGENT_ACTION_CANCEL_URL } = await import("@/constants/api")
+      const res = await fetchWithAuthClient(AGENT_ACTION_CANCEL_URL(pendingActionId), {
+        method: "POST",
+      })
+      
+      if (!res.ok) {
+        const errorText = await res.text()
+        
+        // Handle specific error cases with user-friendly messages
+        if (res.status === 404) {
+          throw new Error("This action no longer exists")
+        } else if (res.status === 400) {
+          throw new Error(errorText || "This action cannot be cancelled")
+        } else if (res.status === 410) {
+          throw new Error("This action was scheduled in the past and may have already posted")
+        } else {
+          throw new Error("Failed to cancel action")
+        }
+      }
+      
+      // Update the action to pending status (don't remove it!)
+      setActions((prev) => 
+        prev.map((a) => 
+          a.id === pendingActionId 
+            ? { ...a, status: "pending" as const, postAt: null }
+            : a
+        )
+      )
+      
+      // Notify calendar component to refresh pending actions
+      window.dispatchEvent(new CustomEvent('calendar-action-cancelled', {
+        detail: { actionId: pendingActionId, newStatus: "pending" }
+      }))
+      
+      toast({
+        title: "Action cancelled",
+        description: "The scheduled post has been cancelled and returned to pending",
+      })
+      
+      // Reset states and close dialog
+      setPendingActionId(null)
+      onOpenChange(false)
+    } catch (error) {
+      toast({
+        title: "Failed to cancel action",
+        description: error instanceof Error ? error.message : "Please try again",
+        variant: "destructive",
+      })
+    } finally {
+      setIsCancelling(false)
+    }
+  }
+  
   if (!selectedDate) return null
   
+  // Update the dialog close handler
+  const handleDialogClose = (open: boolean) => {
+    if (!open) {
+      setContent("")
+      setSelectedAction(null)
+      setUploadedImage(null)
+      setPendingActionId(null)
+      setIsCancelling(false)
+    }
+    onOpenChange(open)
+  }
+
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => {
-      if (!open) {
-        setContent("")
-        setSelectedAction(null)
-        setUploadedImage(null)
-      }
-      onOpenChange(open)
-    }}>
+    <Dialog open={isOpen} onOpenChange={handleDialogClose}>
       <DialogContent className="sm:max-w-[500px]">
         <DialogHeader>
           <DialogTitle>Schedule New Post</DialogTitle>
@@ -337,14 +424,25 @@ export default function CalendarEventDialog({
               setUploadedImage(null)
               onOpenChange(false)
             }}
-            disabled={isLoading}
+            disabled={isLoading || isCancelling}
           >
-            Cancel
+            Close
           </Button>
+          
+          {pendingActionId && (
+            <Button 
+              variant="destructive" 
+              onClick={handleCancelAction}
+              loading={isCancelling}
+            >
+              Cancel Post
+            </Button>
+          )}
+          
           <Button
             onClick={handleCreateEvent}
             loading={isLoading}
-            disabled={!content.trim()}
+            disabled={!content.trim() || isCancelling}
           >
             Schedule Post
           </Button>

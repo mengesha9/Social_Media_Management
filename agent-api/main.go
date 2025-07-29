@@ -70,6 +70,10 @@ func main() {
 
 	calHandler := api.NewCalHandler()
 
+	reportsHandler := api.NewReportsHandler(expressApiUrl, expressSecret)
+
+	slackHandler := api.NewSlackHandler(expressApiUrl, expressSecret)
+
 	// ! End new creation of handlers and services
 
 	m := mux.NewRouter()
@@ -137,6 +141,16 @@ func main() {
 	userAuth.HandleFunc("/direct/status/{id}", elizaHandler.GetDirectChatStatus).Methods("GET")
 
 	userAuth.HandleFunc("/users/verify", authHandler.VerifyUser).Methods("POST")
+
+	// Reports endpoints
+	userAuth.HandleFunc("/reports/generate-all", reportsHandler.GenerateAll).Methods("POST")
+	userAuth.HandleFunc("/reports/generate", reportsHandler.Generate).Methods("POST")
+	userAuth.HandleFunc("/reports/agent/{agentId}/latest", reportsHandler.GetAgentLatest).Methods("GET")
+	userAuth.HandleFunc("/reports/agent/{agentId}", reportsHandler.GetAgentReports).Methods("GET")
+
+	// Slack endpoints
+	log.Printf("Registering Slack endpoints with handler: %+v", slackHandler)
+	userAuth.HandleFunc("/slack-connect/invite", slackHandler.InviteToWorkspace).Methods("POST")
 
 	m.HandleFunc("/linkedin/webhook/profile/{id}", elizaHandler.HandleLinkedInWebhook).Methods("POST")
 	m.HandleFunc("/linkedin/webhook/timeline/{id}", elizaHandler.HandleLinkedInWebhook).Methods("POST")

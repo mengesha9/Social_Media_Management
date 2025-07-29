@@ -73,14 +73,15 @@ export class MemoryAdapter {
 
       await db.insert(memoriesTable).values(memoryData)
 
-      logger.debug("Memory created successfully:", {
-        memoryId,
-        agentId: options.agentId,
-        action: options.action,
-        platform: options.platform,
-        hasEmbedding: !!embedding,
-        tagCount: tags.length,
-      })
+      logger.debug(`Memory created successfully: {
+  memoryId: '${memoryId}',
+  agentId: '${options.agentId}',
+  action: '${options.action}',
+  platform: '${options.platform}',
+  status: '${memoryData.status}',
+  hasEmbedding: ${!!embedding},
+  tagCount: ${tags.length}
+}`)
 
       return memoryId
     } catch (error) {
@@ -130,6 +131,7 @@ export class MemoryAdapter {
         conditions.push(gte(memoriesTable.executedAt, options.executedAfter))
       if (options.executedBefore)
         conditions.push(lte(memoriesTable.executedAt, options.executedBefore))
+      if (options.platformId) conditions.push(eq(memoriesTable.platformId, options.platformId))
 
       // Handle feedback filters
       if (options.minFeedbackScore !== undefined) {
@@ -205,6 +207,19 @@ export class MemoryAdapter {
         .offset(options.offset || 0)
 
       const results = await query
+
+      logger.debug(
+        `Memory search query executed: found ${results.length} results with conditions: ${JSON.stringify(
+          {
+            agentId: options.agentId,
+            action: options.action,
+            platform: options.platform,
+            status: options.status,
+            tags: options.tags,
+            limit: options.limit || 50,
+          },
+        )}`,
+      )
 
       // Convert to Memory objects and apply temporal decay
       const memories: Memory[] = results.map((row) => {

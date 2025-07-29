@@ -1,6 +1,12 @@
 "use client"
 import { UserInfo } from "@/types/user"
-import { actionsTable, charactersTable, imageUploadsTable, InferSelectModel } from "@squib/db"
+import {
+  actionsTable,
+  agentMetricsTable,
+  charactersTable,
+  imageUploadsTable,
+  InferSelectModel,
+} from "@squib/db"
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
 import {
   parseSupabaseErrorPayload,
@@ -18,13 +24,30 @@ export type ImageUpload = InferSelectModel<typeof imageUploadsTable> & {
 
 export type Character = InferSelectModel<typeof charactersTable>
 
-export type AgentTab = "actions" | "settings" | "errors" | "training" | "knowledge" | "calendar"
+export type AgentTab =
+  | "actions"
+  | "settings"
+  | "errors"
+  | "training"
+  | "knowledge"
+  | "calendar"
+  | "analytics"
 
 export type AgentActionFilters = {
   actionType: ("post" | "reply" | "like" | "repost" | "quote")[]
   approvalState: ("approved" | "rejected" | "pending" | "scheduled" | "failed")[]
   startDate: Date | undefined
   endDate: Date | undefined
+}
+
+// Add calendar-specific types
+export type CalendarData = {
+  scheduledActions: ActionInfo[]
+  pendingActions: ActionInfo[]
+  isCalendarLoading: boolean
+  totalPendingCount: number
+  hasMorePending: boolean
+  pendingPage: number
 }
 
 export type SortType = {
@@ -84,12 +107,31 @@ const agentAnalyticsContext = createContext({
   setCharacters: (characters: Character[] | ((prev: Character[]) => Character[])) => {},
   page: 0,
   setPage: (page: number) => {},
-  limit: 5,
+  limit: 20,
   setLimit: (limit: number) => {},
   prefetchedActions: {} as Record<number, ActionInfo[]>,
-  setPrefetchedActions: (actions: Record<number, ActionInfo[]> | ((prev: Record<number, ActionInfo[]>) => Record<number, ActionInfo[]>)) => {},
+  setPrefetchedActions: (
+    actions:
+      | Record<number, ActionInfo[]>
+      | ((prev: Record<number, ActionInfo[]>) => Record<number, ActionInfo[]>),
+  ) => {},
   visiblePages: [] as number[],
   setVisiblePages: (pages: number[] | ((prev: number[]) => number[])) => {},
+  chartData: [] as AnalyticsChartData,
+  hasNextPage: false,
+  loadNextPage: async () => {},
+  // Calendar-specific data and functions
+  calendarData: {} as CalendarData,
+  fetchScheduledActions: async () => {},
+  fetchPendingActions: async (page?: number, append?: boolean) =>
+    Promise.resolve({ actions: [] as ActionInfo[], hasNextPage: false, totalCount: 0 }),
+  loadMorePendingActions: async () => {},
+  refreshCalendarData: async () => {},
+  updateActionStatus: (
+    actionId: string,
+    newStatus: "scheduled" | "rejected" | "pending",
+    postAt?: Date,
+  ) => {},
 })
 
 export type ActionOverviewData = {
@@ -112,16 +154,20 @@ export type AgentErrorData = {
   infoCount: number | undefined
 }
 
+export type AnalyticsChartData = InferSelectModel<typeof agentMetricsTable>[]
+
 export default function AnalyticsProvider({
   children,
   userInfo,
   agentInfo,
   initialCharacters,
+  chartData,
 }: {
   children: React.ReactNode
   userInfo: AnalyticsUserInfo
   agentInfo: AnalyticsAgentInfo
   initialCharacters: Character[]
+  chartData: AnalyticsChartData
 }) {
   const [actions, setActions] = useState<ActionInfo[]>([])
   const [agentData, setAgentData] = useState<AnalyticsAgentInfo>(agentInfo)
@@ -154,7 +200,7 @@ export default function AnalyticsProvider({
   })
   const [isErrorLoading, setIsErrorLoading] = useState(true)
   const [isLoading, setIsLoading] = useState(true)
-  const [limit, setLimit] = useState(5)
+  const [limit, setLimit] = useState(20)
   const [page, setPage] = useState(0)
   const [prefetchedActions, setPrefetchedActions] = useState<Record<number, ActionInfo[]>>({})
   const [visiblePages, setVisiblePages] = useState<number[]>([])
@@ -162,6 +208,17 @@ export default function AnalyticsProvider({
   const errorFetchAbortRef = useRef<AbortController | null>(null)
   const filterChangeRef = useRef(false)
   const supabase = createClient()
+
+  // Calendar-specific state
+  const [calendarData, setCalendarData] = useState<CalendarData>({
+    scheduledActions: [],
+    pendingActions: [],
+    isCalendarLoading: true,
+    totalPendingCount: 0,
+    hasMorePending: true,
+    pendingPage: 0,
+  })
+  const calendarFetchAbortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
     const fetchImages = async () => {
@@ -201,16 +258,38 @@ export default function AnalyticsProvider({
       const index = prevCopy.findIndex((action) => action.id === payload.new.id)
 
       if (index !== -1) {
-        // Merge the update with existing data to preserve any fields not in the update
-        prevCopy[index] = {
-          ...prevCopy[index],
-          ...parsedPayload,
+        // Check if the updated action still matches our current filters
+        let shouldKeep = true
+        
+        if (filters.actionType.length > 0) {
+          if (!filters.actionType.includes(parsedPayload.type)) {
+            shouldKeep = false
+          }
+        }
+        if (filters.approvalState.length > 0) {
+          if (!filters.approvalState.includes(parsedPayload.status)) {
+            shouldKeep = false
+          }
+        }
+        if (filters.startDate && parsedPayload.createdAt < filters.startDate) {
+          shouldKeep = false
+        }
+        if (filters.endDate && parsedPayload.createdAt > filters.endDate) {
+          shouldKeep = false
+        }
+
+        if (shouldKeep) {
+          // Merge the update with existing data to preserve any fields not in the update
+          prevCopy[index] = {
+            ...prevCopy[index],
+            ...parsedPayload,
+          }
         }
       }
 
       return prevCopy
     })
-  }, [])
+  }, [filters])
 
   const handleRealtimeInsert = useCallback((payload: RealtimePayload) => {
     const parsedPayload = parseSupabasePayload(payload)
@@ -234,13 +313,13 @@ export default function AnalyticsProvider({
     }
 
     setActions((prev) => {
-      const newActions = [parsedPayload, ...prev]
+      const newActions = [{ ...parsedPayload, isNew: true }, ...prev]
       if (newActions.length > 100) {
         return newActions.slice(0, 100)
       }
       return newActions
     })
-  }, [])
+  }, [filters])
 
   const handleRealtimeErrorUpdate = useCallback((payload: RealtimeErrorPayload) => {
     const parsedPayload = parseSupabaseErrorPayload(payload)
@@ -276,12 +355,12 @@ export default function AnalyticsProvider({
       prevCopy.push(parsedPayload)
       return prevCopy
     })
-  }, [])
+  }, [errorFilters])
 
-  // for supabase realtime connection
+  // separate schema listeners - public & agents
   useEffect(() => {
     const channel = supabase
-      .channel(`agent-actions-${agentInfo.id}`)
+      .channel(`actions`)
       .on(
         // @ts-expect-error Supabase realtime API typing issue
         "postgres_changes",
@@ -304,6 +383,15 @@ export default function AnalyticsProvider({
         },
         (payload: RealtimePayload) => handleRealtimeUpdate(payload),
       )
+      .subscribe()
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [agentInfo.id, supabase, handleRealtimeInsert, handleRealtimeUpdate])
+
+  useEffect(() => {
+    const channel = supabase
+      .channel(`agent-errors`)
       .on(
         // @ts-expect-error Supabase realtime API typing issue
         "postgres_changes",
@@ -330,13 +418,13 @@ export default function AnalyticsProvider({
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [agentInfo.id, supabase, handleRealtimeInsert, handleRealtimeUpdate, filters])
+  }, [agentInfo.id, supabase, handleRealtimeErrorInsert, handleRealtimeErrorUpdate])
 
   useEffect(() => {
-    setPage(0);
-    setPrefetchedActions({});
-    filterChangeRef.current = true;
-  }, [filters]);
+    setPage(0)
+    setPrefetchedActions({})
+    filterChangeRef.current = true
+  }, [filters])
 
   // for when filters change
   useEffect(() => {
@@ -347,8 +435,8 @@ export default function AnalyticsProvider({
         }
         actionFetchAbortRef.current = new AbortController()
         if (prefetchedActions[page] && !filterChangeRef.current) {
-          setActions(prefetchedActions[page]);
-          return;
+          setActions(prefetchedActions[page])
+          return
         }
         // setup url params to include filters
         const url = new URL("/api/actions", window.location.origin)
@@ -447,25 +535,25 @@ export default function AnalyticsProvider({
       }
     }
     fetchActions()
-    filterChangeRef.current = false;
+    filterChangeRef.current = false
   }, [filters, user.preferences.analyticsCardView, page])
 
   useEffect(() => {
     const prefetchPages = async () => {
       if (!visiblePages || visiblePages.length === 0) {
-        setPrefetchedActions({});
-        return;
+        setPrefetchedActions({})
+        return
       }
       if (filterChangeRef.current) {
-        return;
+        return
       }
-      const newPrefetched: Record<number, ActionInfo[]> = {};
+      const newPrefetched: Record<number, ActionInfo[]> = {}
       await Promise.all(
         visiblePages.map(async (p) => {
-          const url = new URL("/api/actions", window.location.origin);
-          url.searchParams.set("agentId", agentInfo.id);
-          url.searchParams.set("limit", limit.toString());
-          url.searchParams.set("offset", (p * limit).toString());
+          const url = new URL("/api/actions", window.location.origin)
+          url.searchParams.set("agentId", agentInfo.id)
+          url.searchParams.set("limit", limit.toString())
+          url.searchParams.set("offset", (p * limit).toString())
           if (filters.actionType.length > 0) {
             url.searchParams.set("actionType", filters.actionType.join(","))
           }
@@ -505,11 +593,11 @@ export default function AnalyticsProvider({
           ) {
             url.searchParams.set("pendingCount", "true")
           }
-          const res = await fetch(url, { method: "GET" });
+          const res = await fetch(url, { method: "GET" })
           if (res.ok) {
-            const { data, error } = await res.json();
+            const { data, error } = await res.json()
             if (error || !data) {
-              throw new Error("Failed to fetch actions");
+              throw new Error("Failed to fetch actions")
             }
             const fixedData = data.actions.map((data: InferSelectModel<typeof actionsTable>) => ({
               ...data,
@@ -518,17 +606,19 @@ export default function AnalyticsProvider({
                   ? new Date(data.postAt)
                   : data.postAt
                 : null,
-              createdAt: typeof data.createdAt === "string" ? new Date(data.createdAt) : data.createdAt,
-              updatedAt: typeof data.updatedAt === "string" ? new Date(data.updatedAt) : data.updatedAt,
-            }));
-            newPrefetched[p] = fixedData;
+              createdAt:
+                typeof data.createdAt === "string" ? new Date(data.createdAt) : data.createdAt,
+              updatedAt:
+                typeof data.updatedAt === "string" ? new Date(data.updatedAt) : data.updatedAt,
+            }))
+            newPrefetched[p] = fixedData
           }
-        })
-      );
-      setPrefetchedActions(newPrefetched);
-    };
-    prefetchPages();
-  }, [visiblePages, filters, filterChangeRef.current]);
+        }),
+      )
+      setPrefetchedActions(newPrefetched)
+    }
+    prefetchPages()
+  }, [visiblePages, filters, filterChangeRef.current])
 
   useEffect(() => {
     const fetchErrors = async () => {
@@ -594,6 +684,218 @@ export default function AnalyticsProvider({
     fetchErrors()
   }, [errorFilters])
 
+  // Calendar-specific functions
+  const fetchScheduledActions = useCallback(async () => {
+    if (calendarFetchAbortRef.current) {
+      calendarFetchAbortRef.current.abort()
+    }
+    calendarFetchAbortRef.current = new AbortController()
+
+    try {
+      setCalendarData((prev) => ({ ...prev, isCalendarLoading: true }))
+
+      const params = new URLSearchParams({
+        agentId: agentData.id,
+        limit: "1000",
+        offset: "0",
+        actionType: "post,reply,like,repost,quote",
+        approvalState: "scheduled",
+      })
+
+      const response = await fetch(`/api/actions?${params}`, {
+        method: "GET",
+        signal: calendarFetchAbortRef.current.signal,
+      })
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch scheduled actions: ${response.statusText}`)
+      }
+
+      const { data, error } = await response.json()
+
+      if (error || !data) {
+        throw new Error("API returned error or no data")
+      }
+
+      const transformedActions = data.actions.map((action: any) => ({
+        ...action,
+        postAt: action.postAt
+          ? typeof action.postAt === "string"
+            ? new Date(action.postAt)
+            : action.postAt
+          : null,
+        createdAt:
+          typeof action.createdAt === "string" ? new Date(action.createdAt) : action.createdAt,
+        updatedAt:
+          typeof action.updatedAt === "string" ? new Date(action.updatedAt) : action.updatedAt,
+      }))
+
+      setCalendarData((prev) => ({
+        ...prev,
+        scheduledActions: transformedActions,
+        isCalendarLoading: false,
+      }))
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") {
+        return
+      }
+      setCalendarData((prev) => ({ ...prev, isCalendarLoading: false }))
+      toast({
+        title: "Failed to load scheduled actions",
+        description: "Please refresh the page and try again",
+        variant: "destructive",
+      })
+    }
+  }, [agentData.id])
+
+  const fetchPendingActions = useCallback(
+    async (page: number = 0, append: boolean = false) => {
+      try {
+        const response = await fetch(
+          `/api/actions?${new URLSearchParams({
+            agentId: agentData.id,
+            limit: "20",
+            offset: (page * 20).toString(),
+            actionType: "post,reply,like,repost,quote",
+            approvalState: "pending",
+            countWithFilters: "true",
+            pendingCount: "true",
+          })}`,
+          {
+            method: "GET",
+          },
+        )
+
+        if (!response.ok) {
+          throw new Error(`Failed to fetch pending actions: ${response.statusText}`)
+        }
+
+        const { data, error } = await response.json()
+
+        if (error || !data) {
+          throw new Error("API returned error or no data")
+        }
+
+        const transformedActions = data.actions.map((action: any) => ({
+          ...action,
+          postAt: action.postAt
+            ? typeof action.postAt === "string"
+              ? new Date(action.postAt)
+              : action.postAt
+            : null,
+          createdAt:
+            typeof action.createdAt === "string" ? new Date(action.createdAt) : action.createdAt,
+          updatedAt:
+            typeof action.updatedAt === "string" ? new Date(action.updatedAt) : action.updatedAt,
+        }))
+
+        const totalCount = data.countWithFilters || 0
+        const pageCount = Math.ceil(totalCount / 20)
+
+        setCalendarData((prev) => ({
+          ...prev,
+          pendingActions: append
+            ? [
+                ...prev.pendingActions.filter(
+                  (a) => !transformedActions.some((ta: ActionInfo) => ta.id === a.id),
+                ),
+                ...transformedActions,
+              ]
+            : transformedActions,
+          totalPendingCount: totalCount,
+          hasMorePending: page + 1 < pageCount,
+          pendingPage: page,
+        }))
+
+        return {
+          actions: transformedActions,
+          hasNextPage: page + 1 < pageCount,
+          totalCount,
+        }
+      } catch (error) {
+        toast({
+          title: "Failed to load pending actions",
+          description: "Please refresh the page and try again",
+          variant: "destructive",
+        })
+        throw error
+      }
+    },
+    [agentData.id],
+  )
+
+  const loadMorePendingActions = useCallback(async () => {
+    if (!calendarData.hasMorePending) return
+
+    try {
+      await fetchPendingActions(calendarData.pendingPage + 1, true)
+    } catch (error) {
+      // Error already handled in fetchPendingActions
+    }
+  }, [calendarData.hasMorePending, calendarData.pendingPage, fetchPendingActions])
+
+  const refreshCalendarData = useCallback(async () => {
+    await Promise.all([fetchScheduledActions(), fetchPendingActions(0, false)])
+  }, [fetchScheduledActions, fetchPendingActions])
+
+  const updateActionStatus = useCallback(
+    (actionId: string, newStatus: "scheduled" | "rejected" | "pending", postAt?: Date) => {
+      if (newStatus === "scheduled" && postAt) {
+        // Move from pending to scheduled
+        setCalendarData((prev) => {
+          const actionToMove = prev.pendingActions.find((a) => a.id === actionId)
+          if (!actionToMove) return prev
+
+          const updatedAction = { ...actionToMove, status: newStatus, postAt }
+
+          return {
+            ...prev,
+            pendingActions: prev.pendingActions.filter((a) => a.id !== actionId),
+            scheduledActions: [updatedAction, ...prev.scheduledActions],
+            totalPendingCount: Math.max(0, prev.totalPendingCount - 1),
+          }
+        })
+      } else if (newStatus === "pending") {
+        // Move from scheduled back to pending
+        setCalendarData((prev) => {
+          const actionToMove = prev.scheduledActions.find((a) => a.id === actionId)
+          if (!actionToMove) return prev
+
+          const updatedAction = { ...actionToMove, status: newStatus, postAt: null }
+
+          return {
+            ...prev,
+            scheduledActions: prev.scheduledActions.filter((a) => a.id !== actionId),
+            pendingActions: [updatedAction, ...prev.pendingActions],
+            totalPendingCount: prev.totalPendingCount + 1,
+          }
+        })
+      } else if (newStatus === "rejected") {
+        // Remove from pending
+        setCalendarData((prev) => ({
+          ...prev,
+          pendingActions: prev.pendingActions.filter((a) => a.id !== actionId),
+          totalPendingCount: Math.max(0, prev.totalPendingCount - 1),
+        }))
+      }
+
+      // Dispatch events for component communication
+      window.dispatchEvent(
+        new CustomEvent("calendar-action-updated", {
+          detail: { actionId, newStatus, postAt },
+        }),
+      )
+    },
+    [],
+  )
+
+  // Initialize calendar data when agent changes
+  useEffect(() => {
+    if (agentData.id && activeTab === "calendar") {
+      refreshCalendarData()
+    }
+  }, [agentData.id, activeTab, refreshCalendarData])
+
   return (
     <agentAnalyticsContext.Provider
       value={{
@@ -625,6 +927,26 @@ export default function AnalyticsProvider({
         setPrefetchedActions,
         visiblePages,
         setVisiblePages,
+        chartData,
+        hasNextPage: actionData.countWithFilters
+          ? (page + 1) * limit < actionData.countWithFilters
+          : false,
+        loadNextPage: async () => {
+          if (
+            actionData.countWithFilters &&
+            (page + 1) * limit < actionData.countWithFilters &&
+            !isLoading
+          ) {
+            setPage((prev) => prev + 1)
+          }
+        },
+        // Calendar-specific data and functions
+        calendarData,
+        fetchScheduledActions,
+        fetchPendingActions,
+        loadMorePendingActions,
+        refreshCalendarData,
+        updateActionStatus,
       }}
     >
       {children}

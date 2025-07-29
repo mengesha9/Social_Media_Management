@@ -3,7 +3,7 @@ import { useState, useEffect } from "react"
 import { UserInfo } from "@/types/user"
 import AgentCard from "../agent/agent-card/agent-card"
 import AgentStatusFilter from "../agents-page/agent-status-filter"
-import { buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import Link from "next/link"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import AgentCardSkeleton from "../agent/agent-card/agent-card-skeleton"
@@ -16,6 +16,7 @@ export default function OverviewAgentListClient({ user }: OverviewAgentListClien
   const { agentStatus } = useAgentStatus()
   const [selectedStatuses, setSelectedStatuses] = useState<string[]>([])
   const [filteredAgents, setFilteredAgents] = useState(user.agents)
+
 
   useEffect(() => {
     let agents = [...user.agents]
@@ -64,12 +65,10 @@ export default function OverviewAgentListClient({ user }: OverviewAgentListClien
     <>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <h2 className="text-base sm:text-lg font-medium">Your Agents</h2>
-        <div className="flex items-center gap-2">
-          <AgentStatusFilter 
-            selectedStatuses={selectedStatuses}
-            onStatusChange={setSelectedStatuses}
-          />
-        </div>
+        <AgentStatusFilter 
+          selectedStatuses={selectedStatuses}
+          onStatusChange={setSelectedStatuses}
+        />
       </div>
       {filteredAgents.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-6 sm:py-8 text-center">

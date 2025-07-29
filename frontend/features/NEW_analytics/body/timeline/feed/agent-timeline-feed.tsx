@@ -1,6 +1,6 @@
 "use client"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import React, { useEffect, useLayoutEffect, useRef } from "react"
+import React, { useEffect, useLayoutEffect, useRef, useMemo } from "react"
 import FeedItem from "./feed-item-twitter"
 import { Loader2Icon } from "lucide-react"
 import ActionOverview from "./timeline-overview"
@@ -86,6 +86,7 @@ const ActionList = () => {
             action={
               action as InferSelectModel<typeof actionsTable> & {
                 data: TwitterActionData
+                isNew?: boolean
               }
             }
           />
@@ -95,6 +96,7 @@ const ActionList = () => {
             action={
               action as InferSelectModel<typeof actionsTable> & {
                 data: LinkedInActionData
+                isNew?: boolean
               }
             }
           />
@@ -142,11 +144,14 @@ const ActionListPagination = () => {
   };
 
   const pageNumbers = getPageNumbers();
-  const visiblePages = pageNumbers.filter((p) => typeof p === "number");
+  const visiblePages = useMemo(() => 
+    pageNumbers.filter((p): p is number => typeof p === "number"),
+    [page, pageCount]
+  )
 
   useEffect(() => {
     setVisiblePages(visiblePages);
-  }, [visiblePages.map(String).join(","), setVisiblePages]);
+  }, [visiblePages, setVisiblePages]);
 
   return (
     <div className="flex justify-center">

@@ -149,10 +149,11 @@ func (h *ElizaHandler) ValidateCredentials(w http.ResponseWriter, r *http.Reques
 	}
 
 	var requestData struct {
-		Client   string `json:"client"`
-		Username string `json:"username"`
-		Password string `json:"password"`
-		Email    string `json:"email"`
+		Client     string      `json:"client"`
+		Username   string      `json:"username"`
+		Password   string      `json:"password"`
+		Email      string      `json:"email"`
+		CookieData interface{} `json:"cookieData,omitempty"`
 	}
 
 	if len(body) > 0 {
@@ -175,7 +176,7 @@ func (h *ElizaHandler) ValidateCredentials(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	err = h.elizaService.ValidateCredentials(requestData.Client, requestData.Username, requestData.Password, requestData.Email, user.ID)
+	err = h.elizaService.ValidateCredentials(requestData.Client, requestData.Username, requestData.Password, requestData.Email, user.ID, requestData.CookieData)
 	if err != nil {
 
 		fmt.Println("Error: ", err)
@@ -202,6 +203,18 @@ func (h *ElizaHandler) ValidateCredentials(w http.ResponseWriter, r *http.Reques
 			w.WriteHeader(http.StatusInternalServerError)
 			w.Header().Set("Content-Type", "text/plain")
 			w.Write([]byte("PASSKEY_VERIFICATION_ON"))
+			return
+		}
+		if strings.Contains(err.Error(), "INVALID_COOKIES") {
+			w.WriteHeader(http.StatusInternalServerError)
+			w.Header().Set("Content-Type", "text/plain")
+			w.Write([]byte("INVALID_COOKIES"))
+			return
+		}
+		if strings.Contains(err.Error(), "COOKIE_VALIDATION_FAILED") {
+			w.WriteHeader(http.StatusInternalServerError)
+			w.Header().Set("Content-Type", "text/plain")
+			w.Write([]byte("COOKIE_VALIDATION_FAILED"))
 			return
 		}
 
@@ -369,12 +382,35 @@ func (h *ElizaHandler) CancelScheduledAction(w http.ResponseWriter, r *http.Requ
 
 	err := h.elizaService.CancelScheduledAction(actionID)
 	if err != nil {
-		fmt.Println("Failed to cancel scheduled action: ", err)
+		fmt.Printf("Failed to cancel scheduled action %s: %v\n", actionID, err)
+
+		// Provide specific error responses based on the error type
+		errorMsg := err.Error()
+		if strings.Contains(errorMsg, "action not found") {
+			http.Error(w, "Action not found", http.StatusNotFound)
+			return
+		}
+		if strings.Contains(errorMsg, "not scheduled") {
+			http.Error(w, errorMsg, http.StatusBadRequest)
+			return
+		}
+		if strings.Contains(errorMsg, "scheduled for the past") {
+			http.Error(w, "Action was scheduled in the past and may have already executed", http.StatusGone)
+			return
+		}
+
+		// Generic server error for database issues
 		http.Error(w, "Failed to cancel scheduled action", http.StatusInternalServerError)
 		return
 	}
 
+	// Return success response with confirmation
+	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+		"message": "Action cancelled successfully",
+	})
 }
 
 func (h *ElizaHandler) HandleLinkedInWebhook(w http.ResponseWriter, r *http.Request) {

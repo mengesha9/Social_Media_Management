@@ -1,10 +1,8 @@
 "use client"
 
-import { useState } from "react"
 import { TrashIcon } from "lucide-react"
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -41,26 +39,9 @@ export function DeleteAgentModal({
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={(e) => {
-              e.preventDefault()
-              onConfirm()
-            }}
-            disabled={isDeleting}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          >
-            {isDeleting ? (
-              <>
-                <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-                Deleting...
-              </>
-            ) : (
-              <>
-                Delete Agent
-                <TrashIcon className="mr-2 h-4 w-4" />
-              </>
-            )}
-          </AlertDialogAction>
+          <Button variant="destructive" loading={isDeleting} onClick={onConfirm}>
+            Delete Agent <TrashIcon className="h-4 w-4" />
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

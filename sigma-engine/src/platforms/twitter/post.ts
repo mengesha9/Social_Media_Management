@@ -16,6 +16,9 @@ import {
   TwitterCredentials,
   TwitterPostContent,
   TwitterSuccessData,
+  agentMetricsTable,
+  desc,
+  sql,
 } from "@squib/db"
 import fs from "fs"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
@@ -30,10 +33,12 @@ import { getSupabase } from "../../utils/getSupabase"
 import getFeatures from "./utils/getFeatures"
 import {
   AuthenticationContext,
+  getAuthenticatedFetch,
   installAuthHeaders,
   validateBearerToken,
 } from "./utils/getAuthenticatedFetch"
 import { TWITTER_URLS } from "./utils/common"
+import getProxiedFetch from "./utils/getProxiedFetch"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
@@ -158,6 +163,8 @@ export class TwitterPostClient {
           })
           .returning({ id: actionsTable.id })
 
+        await this.updateMetrics()
+
         // Update memory to mark as executed
         if (memoryId) {
           await this.updatePostMemoryAsExecuted(memoryId, autoActionResult[0].id, true, posted)
@@ -221,6 +228,39 @@ export class TwitterPostClient {
     } finally {
       this.isPosting = false
     }
+  }
+
+  private async updateMetrics(): Promise<void> {
+    logger.debug("Updating metrics for Twitter post")
+    const now = new Date()
+    const currentHour = now.getHours()
+    const targetHour = Math.floor(currentHour / 6) * 6 // 0, 6, 12, or 18
+    const targetTime = new Date(now)
+    targetTime.setHours(targetHour, 0, 0, 0)
+
+    let currentPostsSentCount = 0
+    // get current metrics, and add 1 to postsSentCount
+    const currentMetrics = await db.query.agentMetricsTable.findFirst({
+      where: eq(agentMetricsTable.credentialsId, this.agentData.credentialsId!),
+      orderBy: [desc(agentMetricsTable.time)],
+    })
+    if (currentMetrics) {
+      currentPostsSentCount = currentMetrics.postsSentCount
+    }
+
+    await db
+      .insert(agentMetricsTable)
+      .values({
+        credentialsId: this.agentData.credentialsId!,
+        time: targetTime,
+        postsSentCount: currentPostsSentCount + 1,
+      })
+      .onConflictDoUpdate({
+        target: [agentMetricsTable.time, agentMetricsTable.credentialsId],
+        set: {
+          postsSentCount: sql`excluded.posts_sent_count + 1`,
+        },
+      })
   }
 
   /**
@@ -710,7 +750,7 @@ Create variations that give the user meaningful options to choose from.`
     const styleAll = character.style?.all?.join(", ") || ""
     const stylePost = character.style?.post?.join(", ") || ""
 
-    return `You are ${character.name}, creating a Twitter post that reflects your unique voice and perspective.
+    return `You are ${character.name}, creating a Twitter post that reflects your unique voice and perspective. Your post must be less than 280 characters.
 
 <character>
 <name>${character.name}</name>
@@ -734,6 +774,7 @@ ${focusInstruction}
 </task>
 
 <requirements>
+- YOUR POST CONTENT MUST BE LESS THAN 280 CHARACTERS !! IMPORTANT
 - Write a Twitter post in ${character.name}'s voice and style
 - The post should be engaging and authentic to the character
 - CRITICAL: Follow all constraints and avoid patterns mentioned in the constraints section
@@ -746,6 +787,7 @@ ${focusInstruction}
 - Make every character count - Twitter posts should be punchy and memorable
 - Apply the rules listed above and avoid the patterns mentioned
 - Track which rules you applied and which patterns you avoided
+- YOUR POST CONTENT MUST BE LESS THAN 280 CHARACTERS !! IMPORTANT
 </requirements>
 
 Respond with your post, thought process, and metadata about rules applied and patterns avoided. When responding about rules applied and patterns avoided, respond with a single dimensional list.`
@@ -766,6 +808,8 @@ Respond with your post, thought process, and metadata about rules applied and pa
     if (memoryId && actionId) {
       await this.updatePostMemoryAsExecuted(memoryId, actionId, true, postData)
     }
+
+    await this.updateMetrics()
 
     return postData
   }
@@ -821,12 +865,8 @@ Respond with your post, thought process, and metadata about rules applied and pa
         `Created multipart body: ${fullBody.length} bytes total (data: ${mediaData.length}, overhead: ${multipartPrefix.length + multipartSuffix.length})`,
       )
 
-      // Get authentication capabilities
-      const authCapabilities = await client.getAuthCapabilities()
-
       // Get authenticated headers manually since we need to control Content-Type
       const headers = new UndiciHeaders()
-      await authCapabilities.installAuthHeaders(headers)
 
       // Set the proper Content-Type with boundary for multipart data
       headers.set("Content-Type", `multipart/form-data; boundary=${boundary}`)
@@ -836,7 +876,7 @@ Respond with your post, thought process, and metadata about rules applied and pa
       logger.debug(`Content-Type: multipart/form-data; boundary=${boundary}`)
 
       // Use the proxied fetch directly with our constructed body
-      const proxiedFetch = authCapabilities.createProxiedFetch()
+      const proxiedFetch = await getProxiedFetch({ agentInfo: this.runtime?.getAgentData() })
       const uploadResponse = await proxiedFetch(uploadUrl, {
         method: "POST",
         headers: headers as any,
@@ -1121,6 +1161,8 @@ Respond with your post, thought process, and metadata about rules applied and pa
             },
           })
           .returning({ id: actionsTable.id })
+
+        await this.updateMetrics()
         if (memoryId) {
           await this.updatePostMemoryAsExecuted(memoryId, actionResult[0].id, true, posted)
         }

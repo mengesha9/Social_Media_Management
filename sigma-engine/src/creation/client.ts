@@ -78,7 +78,7 @@ export class CreationClient {
   private twitterScrapingResults: ScrapeResult[] = []
   private lastProgressUpdate: number = 0
   private progressUpdateInterval: number = 5000 // 5 seconds minimum between updates
-
+  private linkedinProfileTimeout: NodeJS.Timeout | null = null
   private progressObject: ProgressData = []
 
   constructor(onboarding: InferSelectModel<typeof onboardingTable>) {
@@ -169,6 +169,16 @@ export class CreationClient {
     } else {
       this.linkedinScrapeStatus = "complete"
       this.linkedinTimelineScrapeStatus = "complete"
+    }
+
+    // if no accounts, move to next step
+    if (
+      !this.onboarding.mainTwitterAccount &&
+      this.onboarding.otherTwitterAccounts.length === 0 &&
+      !this.onboarding.linkedinUrl
+    ) {
+      this.generateInitialCharacter()
+      return
     }
   }
 
@@ -275,6 +285,20 @@ export class CreationClient {
     // Start with some progress to show it's working
     await this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 0.1)
     await startGettingLinkedinProfile(this.onboarding.linkedinUrl!, this.onboarding.id)
+    // start a 10 minute timeout
+    this.linkedinProfileTimeout = setTimeout(
+      () => {
+        this.linkedinScrapeStatus = "complete"
+        this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 1, "Timeout")
+        if (
+          this.linkedinTimelineScrapeStatus === "complete" &&
+          this.twitterScrapeStatus === "complete"
+        ) {
+          this.generateInitialCharacter()
+        }
+      },
+      10 * 60 * 1000,
+    )
   }
 
   // async startLinkedinTimelineJob() {
@@ -285,6 +309,9 @@ export class CreationClient {
 
   async finishLinkedinProfileJob(data: ScrapedLinkedInProfile) {
     try {
+      if (this.linkedinProfileTimeout) clearTimeout(this.linkedinProfileTimeout)
+      if (this.linkedinScrapeStatus !== "running") return
+
       logger.info(
         `[CreationClient] LinkedIn profile data received for onboarding ${this.onboarding.id}`,
       )
@@ -549,8 +576,14 @@ export class CreationClient {
 
       // take briggs test
       if (this.onboarding.userId) {
-        logger.info(`Taking briggs test for user ${this.onboarding.userId} and character ${characterRow.id}`)
-        generateMBTI({ userId: this.onboarding.userId, characterId: characterRow.id, userName: this.onboarding.name })
+        logger.info(
+          `Taking briggs test for user ${this.onboarding.userId} and character ${characterRow.id}`,
+        )
+        await generateMBTI({
+          userId: this.onboarding.userId,
+          characterId: characterRow.id,
+          userName: this.onboarding.name,
+        })
       } else {
         logger.error(`Failed to take briggs test: missing userId`)
       }

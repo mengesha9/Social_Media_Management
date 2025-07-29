@@ -1,25 +1,31 @@
+import { agentsTable, db, eq, TwitterCredentials } from "@squib/db"
 import { Router } from "express"
+import updateFollowerCounts from "./updateFollowerCounts"
 
 const router = Router()
 
-router.post("/daily-analytics", async (_, res) => {
-  // const agents = await db.query.agentsTable.findMany()
+// runs every 6 hours
+router.post("/twitter-analytics", async (_, res) => {
+  // get all agents with twitter client
+  const agents = await db.query.agentsTable.findMany({
+    where: eq(agentsTable.client, "twitter"),
+    with: {
+      credentials: true,
+    },
+  })
 
-  // if (agents.length === 0) {
-  //   res.status(200).json({ message: "No agents found" })
-  //   return
-  // }
+  const filteredAgents = agents.filter(
+    (agent) => agent.credentials?.data.client === "twitter" && agent.credentials?.data.username,
+  )
 
-  // const getAnalytics = async () => {
-  //   const analyticsPromises = agents.map(createAnalyticsPromises)
-  //   const analytics = (await Promise.all(analyticsPromises)).filter((item) => item !== null)
+  const followerCountParams = filteredAgents.map((agent) => ({
+    credentialsId: agent.credentials?.id!,
+    username: (agent.credentials?.data as TwitterCredentials).username,
+  }))
 
-  //   await db.insert(agentMetricsTable).values(analytics.map((item) => item.analytics))
-  // }
+  updateFollowerCounts(followerCountParams)
 
-  // getAnalytics()
-
-  res.status(200).json({ message: "Analytics updating..." })
+  res.status(200).json({ message: "Twitter analytics updating..." })
 })
 
 export default router

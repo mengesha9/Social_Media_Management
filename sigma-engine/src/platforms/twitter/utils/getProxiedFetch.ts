@@ -19,7 +19,7 @@ export default function getProxiedFetch({
 
     let country = "us"
     if (agentInfo) {
-      let { country, state, city } = agentInfo.user.metadata
+      let { country } = agentInfo.user.metadata
       if (!country) {
         logger.warn(`No country found for user ${agentInfo.user.id}, defaulting to us`)
         country = "us"
@@ -30,7 +30,7 @@ export default function getProxiedFetch({
         where: eq(userMetadataTable.userId, userId),
       })
       if (metadata) {
-        country = metadata.country
+        country = metadata.country.toLowerCase()
       } else {
         logger.error(`No metadata found for user ${userId}, defaulting to us`)
         country = "us"

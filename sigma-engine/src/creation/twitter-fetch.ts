@@ -1,7 +1,7 @@
 import { COOKIE_LIST } from "./cookies"
 import { PROXY_LIST } from "./proxies"
 import { Rettiwt, User, Tweet, CursoredData } from "rettiwt-api"
-import { InferSelectModel, tweetDumpTable, db, eq, desc, sql } from "@squib/db"
+import { InferSelectModel, tweetDumpTable, db, eq, desc, sql, twitterUserTable } from "@squib/db"
 
 type DatabaseTweet = InferSelectModel<typeof tweetDumpTable>
 
@@ -79,6 +79,15 @@ export class TwitterScrapingFetchClient {
       }
       throw new Error(`@${username} not found`)
     }
+
+    // save user to db
+    await db.insert(twitterUserTable).values({
+      twitterId: userDetails.id,
+      username: userDetails.userName,
+      name: userDetails.fullName,
+      profileImageUrl: userDetails.profileImage,
+      fullData: userDetails,
+    })
 
     const userId = userDetails.id
     const pinnedTweetId = userDetails.pinnedTweet || null
@@ -218,12 +227,13 @@ export class TwitterScrapingFetchClient {
           consecutiveFailures = 0
         }
 
-        // Filter timeline
-        let filteredTimeline = this.filterTweets(timeline.list, pinnedTweetId)
-
-        if (filteredTimeline.length === 0) {
+        if (timeline.list.length === 0 || timeline.list.length === 1) {
+          console.log(`[TwitterScrapingFetchClient] No tweets left for [${userId}], ending scrape`)
           break // End of timeline
         }
+
+        // Filter timeline
+        let filteredTimeline = this.filterTweets(timeline.list, pinnedTweetId)
 
         // Handle re-scraped tweets
         if (existingTweets.length > 0) {

@@ -13,7 +13,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import HoverArrow from "@/components/custom/hover-arrow"
 import EditTwitterDialog from "./edit-twitter-dialog"
 import { credentialsTable, InferSelectModel, TwitterCredentials } from "@squib/db"
 import DeleteCredentialDialog from "./delete-credential-dialog"
@@ -79,7 +78,7 @@ export default function CredentialsSettings({
 
       {/* Header Section */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 max-w-md">
+        <div className="relative max-w-md flex-1">
           <SearchIcon className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
           <Input
             placeholder="Search platforms..."
@@ -111,10 +110,11 @@ export default function CredentialsSettings({
       {/* Alert for no agents */}
       {!hasAgents && (
         <Alert className="border-muted-foreground/20">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center justify-center gap-3">
             <InfoIcon className="h-4 w-4 flex-shrink-0" />
-            <AlertDescription>
-              You don't have any AI agents yet. Create an agent first to assign platform accounts to it.
+            <AlertDescription className="text-center">
+              You don't have any AI agents yet. Create an agent first to assign platform accounts to
+              it.
             </AlertDescription>
           </div>
         </Alert>
@@ -122,9 +122,9 @@ export default function CredentialsSettings({
 
       {/* Platforms Grid/List */}
       {filteredCredentials.length === 0 ? (
-        <div className="rounded-lg border border-dashed bg-muted/20 p-12 text-center">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-muted">
-            <SearchIcon className="h-8 w-8 text-muted-foreground" />
+        <div className="bg-muted/20 rounded-lg border border-dashed p-12 text-center">
+          <div className="bg-muted mx-auto flex h-16 w-16 items-center justify-center rounded-full">
+            <SearchIcon className="text-muted-foreground h-8 w-8" />
           </div>
           <div className="mt-4 space-y-2">
             <h3 className="text-lg font-medium">
@@ -171,116 +171,121 @@ export default function CredentialsSettings({
             const agentForButton = activeAgent || connectedAgents[0]
 
             return (
-                             <div
-                 key={credential.id}
-                 className="rounded-lg border bg-card p-4 sm:p-6 transition-colors hover:bg-muted/20"
-               >
-                                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                   {/* Platform Info */}
-                   <div className="flex items-start gap-3 sm:items-center sm:gap-4">
-                     <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border bg-muted sm:h-12 sm:w-12">
-                       {credential.client === "twitter" ? (
-                         <TwitterIcon className="h-5 w-5 sm:h-6 sm:w-6" />
-                       ) : (
-                         <LinkedinIcon className="h-5 w-5 sm:h-6 sm:w-6" />
-                       )}
-                     </div>
-                     <div className="min-w-0 flex-1">
-                       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
-                         <h3 className="font-semibold text-base sm:text-base">
-                           {credential.client === "twitter" ? "X (Twitter)" : "LinkedIn"}
-                         </h3>
-                         {activeAgent && (
-                           <Badge variant="default" className="h-5 w-fit text-xs bg-green-600 hover:bg-green-700">
-                             Active
-                           </Badge>
-                         )}
-                       </div>
-                       <div className="mt-1 space-y-1 sm:space-y-0">
-                         {/* Username/Name - Always on its own line on mobile */}
-                         <div className="flex items-center">
-                           {credential.data.client === "twitter" ? (
-                             <a
-                               href={`https://x.com/${credential.data.username}`}
-                               className="text-foreground hover:text-primary group flex items-center gap-1 font-medium transition-colors"
-                               target="_blank"
-                               rel="noopener noreferrer"
-                             >
-                               @{credential.data.username}
-                               <ExternalLinkIcon className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
-                             </a>
-                           ) : (
-                             <span className="font-medium text-foreground">{credential.data.name}</span>
-                           )}
-                         </div>
-                         {/* Email and Date - Stack on mobile, inline on desktop */}
-                         <div className="flex flex-col gap-1 text-sm text-muted-foreground sm:flex-row sm:items-center sm:gap-4">
-                           <span>{credential.data.email}</span>
-                           <span className="hidden sm:inline">•</span>
-                           <span>Added {format(credential.createdAt, "MMM d, yyyy")}</span>
-                         </div>
-                       </div>
-                     </div>
-                   </div>
+              <div
+                key={credential.id}
+                className="bg-card hover:bg-muted/20 rounded-lg border p-4 transition-colors sm:p-6"
+              >
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                  {/* Platform Info */}
+                  <div className="flex items-start gap-3 sm:items-center sm:gap-4">
+                    <div className="bg-muted flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border sm:h-12 sm:w-12">
+                      {credential.client === "twitter" ? (
+                        <TwitterIcon className="h-5 w-5 sm:h-6 sm:w-6" />
+                      ) : (
+                        <LinkedinIcon className="h-5 w-5 sm:h-6 sm:w-6" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
+                        <h3 className="text-base font-semibold sm:text-base">
+                          {credential.client === "twitter" ? "X (Twitter)" : "LinkedIn"}
+                        </h3>
+                        {activeAgent && (
+                          <Badge
+                            variant="default"
+                            className="h-5 w-fit bg-green-600 text-xs hover:bg-green-700"
+                          >
+                            Active
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="mt-1 space-y-1 sm:space-y-0">
+                        {/* Username/Name - Always on its own line on mobile */}
+                        <div className="flex items-center">
+                          {credential.data.client === "twitter" ? (
+                            <a
+                              href={`https://x.com/${credential.data.username}`}
+                              className="text-foreground hover:text-primary group flex items-center gap-1 font-medium transition-colors"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                            >
+                              @{credential.data.username}
+                              <ExternalLinkIcon className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
+                            </a>
+                          ) : (
+                            <span className="text-foreground font-medium">
+                              {credential.data.name}
+                            </span>
+                          )}
+                        </div>
+                        {/* Email and Date - Stack on mobile, inline on desktop */}
+                        <div className="text-muted-foreground flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:gap-4">
+                          <span>{credential.data.email}</span>
+                          <span className="hidden sm:inline">•</span>
+                          <span>Added {format(credential.createdAt, "MMM d, yyyy")}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
 
-                   {/* Actions */}
-                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:flex-row">
-                     {/* Agent Selector */}
-                     {hasAgents && (
-                       <div className="min-w-0 sm:min-w-[140px]">
-                         <AgentCredentialSelector
-                           credential={credential}
-                           agents={user.agents.filter((agent) => agent.client === credential.client)}
-                           connectedAgents={connectedAgents}
-                           onAgentUpdate={async () => {
-                             router.refresh()
-                             window.location.reload()
-                           }}
-                         />
-                       </div>
-                     )}
+                  {/* Actions */}
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:flex-row">
+                    {/* Agent Selector */}
+                    {hasAgents && (
+                      <div className="min-w-0 sm:min-w-[140px]">
+                        <AgentCredentialSelector
+                          credential={credential}
+                          agents={user.agents.filter((agent) => agent.client === credential.client)}
+                          connectedAgents={connectedAgents}
+                          onAgentUpdate={async () => {
+                            router.refresh()
+                            window.location.reload()
+                          }}
+                        />
+                      </div>
+                    )}
 
-                     {/* Start/Stop Button */}
-                     <div className="min-w-0 sm:min-w-[100px]">
-                       {agentForButton ? (
-                         <StartStopButton agent={agentForButton} className="w-full sm:w-auto" />
-                       ) : (
-                         <div className="flex h-9 items-center justify-center rounded-md border border-dashed px-3 text-sm text-muted-foreground">
-                           No agent
-                         </div>
-                       )}
-                     </div>
+                    {/* Start/Stop Button */}
+                    <div className="min-w-0 sm:min-w-[100px]">
+                      {agentForButton ? (
+                        <StartStopButton agent={agentForButton} className="w-full sm:w-auto" />
+                      ) : (
+                        <div className="text-muted-foreground flex h-9 items-center justify-center rounded-md border border-dashed px-3 text-sm">
+                          No agent
+                        </div>
+                      )}
+                    </div>
 
-                     {/* Action Buttons */}
-                     <div className="flex items-center justify-end gap-1 sm:justify-start">
-                       {credential.client === "twitter" && (
-                         <EditTwitterDialog
-                           credential={
-                             credential as InferSelectModel<typeof credentialsTable> & {
-                               data: TwitterCredentials
-                             }
-                           }
-                           updateCredentials={setCredentials}
-                         />
-                       )}
-                       {credential.client === "linkedin" && (
-                         <Button
-                           size="sm"
-                           variant="ghost"
-                           className="h-8 w-8 p-0"
-                           onClick={() => router.push(linkedinAuthUrl)}
-                         >
-                           <RepeatIcon className="h-4 w-4" />
-                         </Button>
-                       )}
-                       <DeleteCredentialDialog
-                         credId={credential.id}
-                         setCredentials={setCredentials}
-                         agents={user.agents}
-                       />
-                     </div>
-                   </div>
-                 </div>
+                    {/* Action Buttons */}
+                    <div className="flex items-center justify-end gap-1 sm:justify-start">
+                      {credential.client === "twitter" && (
+                        <EditTwitterDialog
+                          credential={
+                            credential as InferSelectModel<typeof credentialsTable> & {
+                              data: TwitterCredentials
+                            }
+                          }
+                          updateCredentials={setCredentials}
+                        />
+                      )}
+                      {credential.client === "linkedin" && (
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="h-8 w-8 p-0"
+                          onClick={() => router.push(linkedinAuthUrl)}
+                        >
+                          <RepeatIcon className="h-4 w-4" />
+                        </Button>
+                      )}
+                      <DeleteCredentialDialog
+                        credId={credential.id}
+                        setCredentials={setCredentials}
+                        agents={user.agents}
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
             )
           })}

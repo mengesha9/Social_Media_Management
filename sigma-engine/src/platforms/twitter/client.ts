@@ -21,6 +21,7 @@ import {
   RequestInit as UndiciRequestInit,
   Response as UndiciResponse,
 } from "undici"
+import { getAuthenticatedFetch } from "./utils/getAuthenticatedFetch"
 
 interface LoginAttemptInfo {
   count: number
@@ -47,10 +48,33 @@ export class TwitterClient extends PlatformClient {
     this.settings = agentData.settings.settings
     this.proxyConfig = proxyConfig || { enabled: false }
 
-    this.authClient = new TwitterAuthClient(this.credentials, runtime, this.proxyConfig)
+    this.authClient = new TwitterAuthClient(this.credentials, agentData.credentials.id, runtime)
     this.postClient = new TwitterPostClient(agentData, runtime)
     this.fetchClient = new TwitterFetchClient(agentData, runtime, this.proxyConfig)
-    this.interactionClient = new TwitterInteractionClient(agentData, runtime, this.proxyConfig)
+    this.interactionClient = new TwitterInteractionClient(
+      agentData,
+      runtime,
+      this.fetchClient,
+      this.proxyConfig,
+    )
+  }
+
+  /**
+   * Get an authenticated fetch function for making Twitter API requests
+   */
+  async getAuthenticatedFetch(): Promise<
+    (input: UndiciRequestInfo, init?: UndiciRequestInit) => Promise<UndiciResponse>
+  > {
+    if (!this.isAuthenticated) {
+      throw new Error("Twitter client is not authenticated")
+    }
+
+    const authContext = this.authClient.getAuthenticationContext()
+
+    return getAuthenticatedFetch({
+      proxyConfig: this.proxyConfig,
+      authContext,
+    })
   }
 
   async authenticate(): Promise<boolean> {
@@ -129,25 +153,6 @@ export class TwitterClient extends PlatformClient {
     if (!this.isAuthenticated) {
       this.stop()
       logger.error(`Twitter client is not authenticated, shutting down agent:${this.agentData.id}`)
-    }
-  }
-
-  /**
-   * Get authenticated fetch function for making API calls
-   */
-  async getAuthenticatedFetch(): Promise<
-    (input: UndiciRequestInfo, init?: UndiciRequestInit) => Promise<UndiciResponse>
-  > {
-    return await this.authClient.getAuthenticatedFetch()
-  }
-
-  /**
-   * Get authentication capabilities for custom requests (like media upload)
-   */
-  async getAuthCapabilities() {
-    return {
-      installAuthHeaders: this.authClient.installAuthHeaders.bind(this.authClient),
-      createProxiedFetch: this.authClient.createProxiedFetch.bind(this.authClient),
     }
   }
 

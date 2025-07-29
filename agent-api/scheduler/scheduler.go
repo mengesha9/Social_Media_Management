@@ -35,14 +35,17 @@ func (s *Scheduler) runScheduler() {
 	// Run retention email check on startup
 	log.Println("Running initial retention email check...")
 	s.checkRetentionEmails()
-	
+
 	analyticsTicker := time.NewTicker(24 * time.Hour)
-	firefliesTicker := time.NewTicker(5 * time.Minute)     // every 5 minutes
-	crmTicker := time.NewTicker(5 * time.Minute)           // every 5 mins
-	hubspotSyncTicker := time.NewTicker(5 * time.Minute)   // every 5 mins
-	trialExpirationTicker := time.NewTicker(1 * time.Hour) // check hourly for expired trials
-	retentionEmailTicker := time.NewTicker(1 * time.Hour) // check hourly for retention emails to catch users at exact thresholds
+	firefliesTicker := time.NewTicker(5 * time.Minute)               // every 5 minutes
+	crmTicker := time.NewTicker(5 * time.Minute)                     // every 5 mins
+	hubspotSyncTicker := time.NewTicker(5 * time.Minute)             // every 5 mins
+	trialExpirationTicker := time.NewTicker(1 * time.Hour)           // check hourly for expired trials
+	retentionEmailTicker := time.NewTicker(1 * time.Hour)            // check hourly for retention emails to catch users at exact thresholds
 	firstActionNotificationTicker := time.NewTicker(5 * time.Minute) // check every 5 minutes for first actions
+	dailyReportsTicker := time.NewTicker(24 * time.Hour)             // generate daily reports once per day
+	twitterAnalyticsTicker := time.NewTicker(6 * time.Hour)          // update twitter analytics every 6 hours
+	// twitterAnalyticsTicker := time.NewTicker(6 * time.Hour)          // update twitter analytics every 6 hours
 	defer analyticsTicker.Stop()
 	defer firefliesTicker.Stop()
 	defer crmTicker.Stop()
@@ -50,6 +53,7 @@ func (s *Scheduler) runScheduler() {
 	defer trialExpirationTicker.Stop()
 	defer retentionEmailTicker.Stop()
 	defer firstActionNotificationTicker.Stop()
+	defer dailyReportsTicker.Stop()
 
 	for {
 		select {
@@ -67,6 +71,10 @@ func (s *Scheduler) runScheduler() {
 			s.checkRetentionEmails()
 		case <-firstActionNotificationTicker.C:
 			s.checkFirstActionNotifications()
+		case <-dailyReportsTicker.C:
+			s.generateDailyReports()
+		case <-twitterAnalyticsTicker.C:
+			s.updateTwitterAnalytics()
 		case <-s.stopChan:
 			return
 		}
@@ -75,6 +83,22 @@ func (s *Scheduler) runScheduler() {
 
 func (s *Scheduler) collectHourlyAnalytics() {
 	req, err := http.NewRequest("POST", s.expressApiUrl+"/analytics/daily-analytics", nil)
+	if err != nil {
+		fmt.Println("Error creating request: ", err)
+		return
+	}
+	req.Header.Set("X-Express-Secret", s.expressSecret)
+
+	client := &http.Client{}
+	_, err = client.Do(req)
+	if err != nil {
+		fmt.Println("Error sending request to express api: ", err)
+		return
+	}
+}
+
+func (s *Scheduler) updateTwitterAnalytics() {
+	req, err := http.NewRequest("POST", s.expressApiUrl+"/analytics/twitter-analytics", nil)
 	if err != nil {
 		fmt.Println("Error creating request: ", err)
 		return
@@ -272,5 +296,36 @@ func (s *Scheduler) checkFirstActionNotifications() {
 		log.Printf("✅ First action notification check completed: %s", bodyString)
 	} else {
 		log.Printf("❌ First action notification check failed with status %d: %s", resp.StatusCode, bodyString)
+	}
+}
+
+func (s *Scheduler) generateDailyReports() {
+	log.Println("🚀 Starting daily reports generation...")
+	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
+	endpoint := "/reports/generate-all"
+	fullUrl := baseUrl + endpoint
+
+	req, err := http.NewRequest("POST", fullUrl, nil)
+	if err != nil {
+		log.Printf("Error creating daily reports request: %v", err)
+		return
+	}
+	req.Header.Set("X-Express-Secret", s.expressSecret)
+
+	client := &http.Client{Timeout: 30 * time.Minute} // Longer timeout for report generation
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Printf("Error generating daily reports: %v", err)
+		return
+	}
+	defer resp.Body.Close()
+
+	bodyBytes, _ := io.ReadAll(resp.Body)
+	bodyString := string(bodyBytes)
+
+	if resp.StatusCode == 200 {
+		log.Printf("✅ Daily reports generation completed: %s", bodyString)
+	} else {
+		log.Printf("❌ Daily reports generation failed with status %d: %s", resp.StatusCode, bodyString)
 	}
 }

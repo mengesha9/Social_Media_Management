@@ -1,0 +1,37 @@
+/* Critical CSS for preventing animation flicker */
+
+/* Hide motion elements initially */
+[data-motion] {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* Prevent layout shift */
+.motion-safe {
+  will-change: opacity, transform;
+  contain: layout;
+}
+
+/* GPU acceleration for smooth animations */
+.gpu-layer {
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Ensure sections don't flicker */
+section {
+  opacity: 1;
+  visibility: visible;
+}
+
+/* Smooth font loading */
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Prevent image flicker */
+img {
+  image-rendering: -webkit-optimize-contrast;
+}

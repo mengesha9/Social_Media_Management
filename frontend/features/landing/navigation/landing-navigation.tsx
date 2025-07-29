@@ -43,9 +43,6 @@ export default function LandingNavigation() {
     <>
       <div className="hidden md:block">
         <DesktopNav />
-        <div className="fixed top-4 right-4">
-          <DarkModeToggle />
-        </div>
       </div>
       <div className="md:hidden">
         <MobileNav>

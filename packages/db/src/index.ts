@@ -159,6 +159,15 @@ export const {
 
   // Retention
   retentionEmailsTable,
+
+  // Reports
+  dailyReportsTable,
+
+  // Linkedin
+  linkedinProfilesTable,
+
+  // Twitter
+  twitterUserTable,
 } = schema
 
 export type { BusinessFile, ProgressData } from "./schema/onboarding/onboarding-schema"
@@ -199,6 +208,8 @@ export type { AnalyticsCardViewOptions } from "./schema/user/user-schema"
 export type { MessageExample } from "./types/agent"
 
 export type { AgentError } from "./schema/errors/errors-schema"
+
+export type { DailyReport, NewDailyReport } from "./schema/reports/daily-reports-schema"
 
 // Add cleanup handler for proper connection closing
 // Handle Next.js fast refresh and server restarts

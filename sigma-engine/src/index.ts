@@ -13,6 +13,7 @@ import {
   charactersTable,
   usersTable,
   userMetadataTable,
+  linkedinProfilesTable,
 } from "@squib/db"
 import { DirectClient } from "./platforms/direct/client"
 import getAgentById from "./utils/getAgentById"
@@ -23,6 +24,7 @@ import { ScrapedLinkedInProfile, ScrapedLinkedInTimeline } from "./platforms/lin
 import { CreationClient } from "./creation/client"
 import processOnboardingFeedback, { FeedbackRow } from "./onboarding/process-feedback"
 import { getAgentProxyConfig } from "./utils/getAgentProxy"
+import reportsRouter from "./reports/reports-router"
 
 /**
  * TODO:
@@ -89,7 +91,7 @@ export const ANTHROPIC_KEY = process.env.SIGMA_ANTHROPIC_KEY || ""
 
 app.post("/validate-credentials", async (req, res) => {
   try {
-    const { client, username, password, email, userId } = req.body
+    const { client, username, password, email, userId, cookieData } = req.body
 
     if (client !== "twitter") {
       return res.status(400).json({
@@ -98,14 +100,25 @@ app.post("/validate-credentials", async (req, res) => {
       })
     }
 
-    if (!username || !password || !email) {
+    if (!username || !email) {
       return res.status(400).json({
         success: false,
         error: "Missing required credentials",
       })
     }
 
-    logger.info(`Validating credentials for client: ${client}, username: ${username}`)
+    // Allow validation with either password or cookies
+    if (!password && !cookieData) {
+      logger.warn("Either password or cookies are required", {
+        username,
+        email,
+        userId,
+      })
+      return res.status(400).json({
+        success: false,
+        error: "Either password or cookies are required",
+      })
+    }
 
     const metadata = await db.query.userMetadataTable.findFirst({
       where: eq(userMetadataTable.userId, userId),
@@ -124,6 +137,7 @@ app.post("/validate-credentials", async (req, res) => {
         username,
         password,
         email,
+        cookieData,
       },
       userId,
     )
@@ -176,6 +190,25 @@ app.post("/validate-credentials", async (req, res) => {
             details: error399?.message || "Unknown authentication error",
           })
         }
+      }
+
+      // Handle cookie-specific error codes
+      if (codes.includes(994)) {
+        return res.status(400).json({
+          success: false,
+          code: "INVALID_COOKIES",
+          message: "Invalid or expired cookies",
+          details: "The provided cookies are invalid or have expired",
+        })
+      }
+
+      if (codes.includes(993)) {
+        return res.status(400).json({
+          success: false,
+          code: "COOKIE_VALIDATION_FAILED",
+          message: "Failed to validate cookies",
+          details: "An error occurred while validating the cookies",
+        })
       }
 
       // Handle other error codes
@@ -797,6 +830,14 @@ app.post("/linkedin/webhook/profile/:jobId", async (req, res) => {
     // Call the finishLinkedinProfileJob method with the webhook data
     await creationClient.finishLinkedinProfileJob(body)
 
+    // save profile to db
+    await db.insert(linkedinProfilesTable).values({
+      profileId: body.id,
+      profileName: body.name,
+      profileUrl: body.url,
+      data: body,
+    })
+
     logger.info(`LinkedIn profile data processed for onboarding ${jobId}`)
 
     res.status(200).json({
@@ -896,6 +937,9 @@ app.post("/direct/start/:agentId", async (req, res) => {
           logger.error("Error stopping stale client:", error)
         }
         directClients.delete(agentId)
+        
+        // Small delay to allow cleanup to complete fully
+        await new Promise(resolve => setTimeout(resolve, 100))
       }
     }
 
@@ -1049,103 +1093,6 @@ app.get("/direct/status/:agentId", async (req, res) => {
     })
   }
 })
-// Stop direct chat session
-app.post("/direct/stop/:agentId", async (req, res) => {
-  const agentId = req.params.agentId
-  const force = req.query.force === "true"
-
-  try {
-    const directClient = directClients.get(agentId)
-
-    if (!directClient) {
-      if (force) {
-        logger.warn(
-          `Force stopping: No DirectClient found for agent ${agentId}, cleaning up anyway`,
-        )
-        directClients.delete(agentId)
-        return res.json({
-          success: true,
-          message: `Direct chat session force stopped for agent ${agentId}`,
-        })
-      }
-      return res.status(404).json({
-        success: false,
-        error: "Direct client not found",
-        message: "No direct chat session found for this agent",
-      })
-    }
-
-    // Stop the direct client
-    await directClient.stop()
-
-    // Remove from map
-    directClients.delete(agentId)
-
-    logger.info(`Direct chat session stopped for agent ${agentId}`)
-
-    res.json({
-      success: true,
-      message: `Direct chat session stopped for agent ${agentId}`,
-    })
-  } catch (error) {
-    logger.error(`Failed to stop direct chat for agent ${agentId}:`, error)
-
-    // Clean up even on error
-    directClients.delete(agentId)
-
-    res.status(500).json({
-      success: false,
-      error: "Internal server error",
-      message: error instanceof Error ? error.message : "Unknown error",
-    })
-  }
-})
-
-// Get direct chat session status
-app.get("/direct/status/:agentId", async (req, res) => {
-  const agentId = req.params.agentId
-
-  try {
-    const directClient = directClients.get(agentId)
-
-    if (!directClient) {
-      return res.json({
-        success: true,
-        data: {
-          agentId,
-          isRunning: false,
-          session: null,
-        },
-      })
-    }
-
-    const session = directClient.getSession()
-
-    res.json({
-      success: true,
-      data: {
-        agentId,
-        isRunning: directClient.isClientRunning(),
-        session: session
-          ? {
-              sessionId: session.sessionId,
-              startedAt: session.startedAt,
-              lastActivity: session.lastActivity,
-              messageCount: session.messages.length,
-            }
-          : null,
-      },
-    })
-  } catch (error) {
-    logger.error(`Failed to get direct chat status for agent ${agentId}:`, error)
-
-    res.status(500).json({
-      success: false,
-      error: "Internal server error",
-      message: error instanceof Error ? error.message : "Unknown error",
-    })
-  }
-})
 
 export async function generateMBTI({
   userId,
@@ -1188,6 +1135,9 @@ export async function generateMBTI({
     return null
   }
 }
+
+// Reports routes
+app.use("/reports", reportsRouter)
 
 // Error handling middleware
 app.use((error: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
