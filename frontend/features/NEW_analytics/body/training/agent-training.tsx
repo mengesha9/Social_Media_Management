@@ -195,20 +195,84 @@ export default function AgentTraining() {
 
       isInitializingRef.current = true
 
-      try {
-        // Start direct chat session
-        const response = await fetchWithAuthClient(
-          `${process.env.NEXT_PUBLIC_GO_API_URL}/direct/start/${agentData.id}`,
-          {
-            method: "POST",
-          },
-        )
+      // Retry configuration
+      const MAX_RETRIES = 8 // ~60 seconds total with exponential backoff
+      let retryCount = 0
+      
+      const attemptConnection = async (): Promise<boolean> => {
+        try {
+          // Start direct chat session
+          const response = await fetchWithAuthClient(
+            `${process.env.NEXT_PUBLIC_GO_API_URL}/direct/start/${agentData.id}`,
+            {
+              method: "POST",
+            },
+          )
 
-        if (!response.ok) {
-          throw new Error("Failed to start direct chat session")
+          if (!response.ok) {
+            const errorText = await response.text()
+            let errorData
+            try {
+              errorData = JSON.parse(errorText)
+            } catch {
+              errorData = { message: errorText }
+            }
+
+            // Check if this is a recoverable error (client already running)
+            if (response.status === 400 && 
+                (errorData.error === "Direct client already running" || 
+                 errorData.message?.includes("already active") ||
+                 errorData.message?.includes("already running"))) {
+              
+              // This is recoverable - backend cleanup in progress
+              console.log(`DirectClient still cleaning up, retry ${retryCount + 1}/${MAX_RETRIES}`)
+              return false // Indicate retry needed
+            }
+            
+            // For other errors, throw to handle as before
+            throw new Error(`Failed to start direct chat session: ${errorData.message || response.statusText}`)
+          }
+
+          await response.json()
+          return true // Success
+          
+        } catch (error) {
+          // Network errors or other non-recoverable errors
+          if (retryCount < 2) {
+            // Give a couple retries for network issues
+            console.log(`Network error, retry ${retryCount + 1}/${MAX_RETRIES}:`, error)
+            return false
+          }
+          throw error // Re-throw after a few network retries
         }
+      }
 
-        await response.json()
+      const connectWithRetry = async () => {
+        while (retryCount < MAX_RETRIES) {
+          const success = await attemptConnection()
+          if (success) {
+            break // Connection successful
+          }
+          
+          retryCount++
+          if (retryCount >= MAX_RETRIES) {
+            throw new Error("Failed to connect after multiple attempts. The agent may be busy - please try again in a moment.")
+          }
+          
+          // Exponential backoff: 1s, 2s, 4s, 8s, 8s, 8s, 8s, 8s
+          const delay = Math.min(1000 * Math.pow(2, retryCount - 1), 8000)
+          console.log(`Waiting ${delay}ms before retry...`)
+          await new Promise(resolve => setTimeout(resolve, delay))
+        }
+      }
+
+      try {
+        // Show loading state immediately
+        setIsLoading(true)
+        
+        // Attempt connection with retries
+        await connectWithRetry()
+
         // Session data is available if needed
 
         // Create supabase client inside useEffect to prevent re-creation
@@ -234,18 +298,15 @@ export default function AgentTraining() {
 
         // Listen for tool results
         channel.on("broadcast", { event: "tool_result" }, (payload: any) => {
-          const { result } = payload.payload
-          if (result.type === "memory_search") {
-            // Display memory search results
-            const memoryMessage: DirectChatMessage = {
-              id: `memory-${Date.now()}-${Math.random()}`,
-              text: `Memory Search Results:\n${result.summary}\n\nFound ${result.memories.length} memories.`,
-              sender: "agent",
-              timestamp: new Date(),
-              metadata: { type: "memory_search", data: result },
-            }
-            setMessages((prev) => [...prev, memoryMessage])
+          const { messageId, result, timestamp } = payload.payload
+          const toolMessage: DirectChatMessage = {
+            id: messageId,
+            text: `Tool result: ${JSON.stringify(result, null, 2)}`,
+            sender: "agent",
+            timestamp: new Date(timestamp),
+            metadata: { type: "tool_result", result },
           }
+          setMessages((prev) => [...prev, toolMessage])
           setIsLoading(false)
         })
 
@@ -256,7 +317,7 @@ export default function AgentTraining() {
             if (!subscribed) {
               reject(new Error("Subscription timeout"))
             }
-          }, 10000) // 10 second timeout
+          }, 15000) // Increased timeout for production
 
           channel.subscribe((status: string) => {
             if (subscribed) return // Prevent multiple calls
@@ -305,13 +366,15 @@ export default function AgentTraining() {
           }
         }
 
+        // Only show error toast after all retries exhausted
         toast({
           title: "Connection Error",
-          description: "Failed to connect to your agent. Please refresh the page.",
+          description: error instanceof Error ? error.message : "Failed to connect to your agent. Please try again in a moment.",
           variant: "destructive",
         })
       } finally {
         isInitializingRef.current = false
+        setIsLoading(false)
       }
     }
 
