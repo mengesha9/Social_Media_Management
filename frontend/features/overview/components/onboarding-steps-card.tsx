@@ -4,14 +4,14 @@ import { AgentInfo } from "@/types/agent"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { 
-  HammerIcon, 
-  SparklesIcon, 
-  KeyIcon, 
+import {
+  HammerIcon,
+  SparklesIcon,
+  KeyIcon,
   RocketIcon,
   CheckIcon,
   LockIcon,
-  ArrowRightIcon
+  ArrowRightIcon,
 } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { cn } from "@/utils/ui/utils"
@@ -36,17 +36,23 @@ type Step = {
   href?: string
 }
 
-export function OnboardingStepsCard({ agent, onStartAgent, emailVerified = true, compact = false, agentStatus = "draft" }: OnboardingStepsCardProps) {
+export function OnboardingStepsCard({
+  agent,
+  onStartAgent,
+  emailVerified = true,
+  compact = false,
+  agentStatus = "draft",
+}: OnboardingStepsCardProps) {
   const router = useRouter()
   const [buildAgentPopoverOpen, setBuildAgentPopoverOpen] = useState(false)
   const [isGenerating, setIsGenerating] = useState(false)
-  
+
   // Check generation status and refresh agent data periodically
   useEffect(() => {
     if (!agent) return
-    
+
     let interval: NodeJS.Timeout | null = null
-    
+
     const checkStatus = async () => {
       try {
         // If no characterId, check generation status
@@ -64,35 +70,35 @@ export function OnboardingStepsCard({ agent, onStartAgent, emailVerified = true,
         // Ignore errors
       }
     }
-    
+
     checkStatus()
-    
+
     // If in draft mode but has characterId, poll for draft status changes
     if (agent.isDraft && agent.characterId) {
       interval = setInterval(() => {
         router.refresh()
       }, 10000) // Check every 10 seconds
     }
-    
+
     return () => {
       if (interval) {
         clearInterval(interval)
       }
     }
   }, [agent, router])
-  
+
   // Determine step status based on agent state
   const hasCharacterId = Boolean(agent?.characterId)
   const isDraft = agent?.isDraft ?? true
   const hasCredentials = Boolean(agent?.credentials)
   const isDeployed = agentStatus === "running" || agentStatus === "stopped"
-  
+
   // Build Agent is completed if has characterId OR is currently generating
   const isBuildAgentComplete = hasCharacterId || isGenerating
-  
+
   // Check if refinement is complete (has characterId and no longer in draft)
   const isRefinementComplete = hasCharacterId && !isDraft
-  
+
   const steps: Step[] = [
     {
       id: 1,
@@ -108,7 +114,7 @@ export function OnboardingStepsCard({ agent, onStartAgent, emailVerified = true,
           setBuildAgentPopoverOpen(true)
         }
       },
-      href: undefined // Don't set href when no agent exists to prevent navigation
+      href: undefined, // Don't set href when no agent exists to prevent navigation
     },
     {
       id: 2,
@@ -121,7 +127,7 @@ export function OnboardingStepsCard({ agent, onStartAgent, emailVerified = true,
           router.push(`/build-agent/${agent.id}/curation`)
         }
       },
-      href: agent && hasCharacterId ? `/build-agent/${agent.id}/curation` : undefined
+      href: agent && hasCharacterId ? `/build-agent/${agent.id}/curation` : undefined,
     },
     {
       id: 3,
@@ -130,7 +136,7 @@ export function OnboardingStepsCard({ agent, onStartAgent, emailVerified = true,
       icon: <KeyIcon className="h-5 w-5" />,
       status: !isRefinementComplete ? "disabled" : hasCredentials ? "completed" : "active",
       action: () => router.push("/dashboard/settings/platforms"),
-      href: isRefinementComplete ? "/dashboard/settings/platforms" : undefined
+      href: isRefinementComplete ? "/dashboard/settings/platforms" : undefined,
     },
     {
       id: 4,
@@ -142,70 +148,81 @@ export function OnboardingStepsCard({ agent, onStartAgent, emailVerified = true,
         if (hasCredentials && onStartAgent) {
           onStartAgent()
         }
-      }
-    }
+      },
+    },
   ]
 
-  const currentStepIndex = steps.findIndex(step => step.status === "active")
+  const currentStepIndex = steps.findIndex((step) => step.status === "active")
   const firstActiveIndex = currentStepIndex === -1 ? steps.length : currentStepIndex
-  const progressWidth = firstActiveIndex === 0 ? 0 : ((firstActiveIndex - 1) / (steps.length - 1)) * 100
+  const progressWidth =
+    firstActiveIndex === 0 ? 0 : ((firstActiveIndex - 1) / (steps.length - 1)) * 100
 
   if (compact) {
     return (
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-3 w-full">
-        {steps.map((step) => (
-          <div key={step.id} className="flex items-center gap-2 sm:gap-3 sm:flex-1">
+      <div className="grid w-full grid-cols-1 gap-2 sm:grid-cols-2 md:flex md:flex-row md:gap-3">
+        {steps.map((step, index) => (
+          <div key={step.id} className="flex-1">
             <div
               className={cn(
-                "flex items-center gap-2 sm:gap-3 px-2 py-2 sm:px-4 sm:py-3 rounded-lg border transition-all flex-1",
+                "flex h-full flex-col items-start gap-2 rounded-lg border p-3 transition-all md:gap-3 md:p-4",
                 step.status === "completed" && "bg-primary/10 border-primary/30 opacity-60",
                 step.status === "active" && "bg-card border-primary shadow-sm",
                 step.status === "disabled" && "bg-muted/50 border-muted opacity-60",
-                step.status === "active" && "cursor-pointer hover:shadow-md"
+                step.status === "active" && "cursor-pointer hover:shadow-md",
               )}
-              onClick={step.status === "active" && !(step.id === 1 && !agent) ? step.action : undefined}
+              onClick={
+                step.status === "active" && !(step.id === 1 && !agent) ? step.action : undefined
+              }
             >
-              <div
-                className={cn(
-                  "w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-xs sm:text-sm font-medium shrink-0",
-                  step.status === "completed" && "bg-primary/30 text-primary/70",
-                  step.status === "active" && "bg-primary/20 text-primary border border-primary",
-                  step.status === "disabled" && "bg-muted text-muted-foreground"
-                )}
-              >
-                {step.status === "completed" ? (
-                  <CheckIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-                ) : (
-                  step.id
-                )}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className={cn(
-                  "text-xs sm:text-sm font-medium",
-                  step.status === "disabled" && "text-muted-foreground"
-                )}>
-                  {step.title}
-                </p>
-                <p className={cn(
-                  "text-[10px] sm:text-xs text-muted-foreground truncate",
-                  step.status === "disabled" && "opacity-60"
-                )}>
-                  {step.description}
-                </p>
-              </div>
+              <div className="flex w-full flex-1 items-center gap-2 md:gap-3">
+                <div
+                  className={cn(
+                    "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-medium md:h-10 md:w-10 md:text-sm",
+                    step.status === "completed" && "bg-primary/30 text-primary/70",
+                    step.status === "active" && "bg-primary/20 text-primary border-primary border",
+                    step.status === "disabled" && "bg-muted text-muted-foreground",
+                  )}
+                >
+                  {step.status === "completed" ? <CheckIcon className="h-4 w-4 md:h-5 md:w-5" /> : step.id}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p
+                    className={cn(
+                      "text-xs font-medium md:text-sm",
+                      step.status === "disabled" && "text-muted-foreground",
+                    )}
+                  >
+                    {step.title}
+                  </p>
+                  <p
+                    className={cn(
+                      "text-muted-foreground text-[10px] md:text-xs",
+                      step.status === "disabled" && "opacity-60",
+                    )}
+                  >
+                    {step.description}
+                  </p>
+                </div>
                 {step.status === "active" && (
                   <>
                     {step.id === 1 && !agent ? (
                       emailVerified ? (
-                        <Popover open={buildAgentPopoverOpen} onOpenChange={setBuildAgentPopoverOpen}>
+                        <Popover
+                          open={buildAgentPopoverOpen}
+                          onOpenChange={setBuildAgentPopoverOpen}
+                        >
                           <PopoverTrigger asChild>
-                            <Button size="sm" variant="primary" className="h-6 text-[10px] sm:h-7 sm:text-xs ml-1 sm:ml-2">
+                            <Button
+                              size="sm"
+                              variant="primary"
+                              className="h-6 shrink-0 text-[10px] md:h-7 md:text-xs"
+                            >
                               Start
                             </Button>
                           </PopoverTrigger>
                           <PopoverContent className="w-80 p-4">
                             <div className="space-y-3">
-                              <h4 className="font-medium text-sm">Choose your platform</h4>
+                              <h4 className="text-sm font-medium">Choose your platform</h4>
                               <div className="grid grid-cols-2 gap-3">
                                 <CreateButton client="twitter" />
                                 <CreateButton client="linkedin" />
@@ -216,7 +233,12 @@ export function OnboardingStepsCard({ agent, onStartAgent, emailVerified = true,
                       ) : (
                         <Tooltip>
                           <TooltipTrigger asChild>
-                            <Button size="sm" variant="outline" className="h-6 text-[10px] sm:h-7 sm:text-xs ml-1 sm:ml-2" disabled>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              className="h-6 shrink-0 text-[10px] md:h-7 md:text-xs"
+                              disabled
+                            >
                               Start
                             </Button>
                           </TooltipTrigger>
@@ -229,7 +251,7 @@ export function OnboardingStepsCard({ agent, onStartAgent, emailVerified = true,
                       <Button
                         size="sm"
                         variant="primary"
-                        className="h-6 text-[10px] sm:h-7 sm:text-xs ml-1 sm:ml-2"
+                        className="h-6 shrink-0 text-[10px] md:h-7 md:text-xs"
                         onClick={(e) => {
                           e.stopPropagation()
                           step.action()
@@ -242,7 +264,8 @@ export function OnboardingStepsCard({ agent, onStartAgent, emailVerified = true,
                 )}
               </div>
             </div>
-          ))}
+          </div>
+        ))}
       </div>
     )
   }
@@ -251,92 +274,96 @@ export function OnboardingStepsCard({ agent, onStartAgent, emailVerified = true,
     <div className="bg-card rounded-lg border p-4 sm:p-6">
       <div className="mb-6">
         <h3 className="text-lg font-semibold">Get Started with Your Agent</h3>
-        <p className="text-sm text-muted-foreground mt-1">
+        <p className="text-muted-foreground mt-1 text-sm">
           Complete these steps to get your agent up and running
         </p>
       </div>
-      
+
       <div className="relative">
         {/* Steps */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
           {steps.map((step) => {
             const isClickable = step.status === "active" && (step.href || step.action)
-            
+
             return (
               <div key={step.id} className="flex flex-col items-center">
                 {/* Step box */}
                 <div
                   className={cn(
-                    "relative w-full p-4 rounded-lg border-2 transition-all duration-300",
+                    "relative w-full rounded-lg border-2 p-4 transition-all duration-300",
                     step.status === "completed" && "bg-primary/10 border-primary/30 opacity-60",
                     step.status === "active" && "bg-card border-primary shadow-lg",
                     step.status === "disabled" && "bg-muted/50 border-muted opacity-60",
-                    isClickable && !(step.id === 1 && !agent) && "cursor-pointer hover:shadow-md"
+                    isClickable && !(step.id === 1 && !agent) && "cursor-pointer hover:shadow-md",
                   )}
                   onClick={isClickable && !(step.id === 1 && !agent) ? step.action : undefined}
                 >
                   {/* Step indicator */}
-                  <div className="flex items-center justify-between mb-3">
+                  <div className="mb-3 flex items-center justify-between">
                     <div
                       className={cn(
-                        "w-10 h-10 rounded-full flex items-center justify-center transition-all",
+                        "flex h-10 w-10 items-center justify-center rounded-full transition-all",
                         step.status === "completed" && "bg-primary/30 text-primary/70",
-                        step.status === "active" && "bg-primary/20 text-primary border-2 border-primary",
-                        step.status === "disabled" && "bg-muted text-muted-foreground"
+                        step.status === "active" &&
+                          "bg-primary/20 text-primary border-primary border-2",
+                        step.status === "disabled" && "bg-muted text-muted-foreground",
                       )}
                     >
                       {step.status === "completed" ? (
-                        <CheckIcon className="w-5 h-5" />
+                        <CheckIcon className="h-5 w-5" />
                       ) : step.status === "disabled" ? (
-                        <LockIcon className="w-4 h-4" />
+                        <LockIcon className="h-4 w-4" />
                       ) : (
                         <span className="text-sm font-bold">{step.id}</span>
                       )}
                     </div>
                     {step.icon}
                   </div>
-                  
+
                   {/* Step content */}
-                  <h4 
+                  <h4
                     className={cn(
-                      "text-sm font-semibold mb-1",
-                      step.status === "disabled" && "text-muted-foreground"
+                      "mb-1 text-sm font-semibold",
+                      step.status === "disabled" && "text-muted-foreground",
                     )}
                   >
                     {step.title}
                   </h4>
-                  <p 
+                  <p
                     className={cn(
-                      "text-xs text-muted-foreground mb-3",
-                      step.status === "disabled" && "opacity-80"
+                      "text-muted-foreground mb-3 text-xs",
+                      step.status === "disabled" && "opacity-80",
                     )}
                   >
                     {step.description}
                   </p>
-                  
+
                   {/* Action button */}
                   {isClickable && (
                     <>
                       {/* Special handling for Build Agent step when no agent exists */}
                       {step.id === 1 && !agent ? (
                         emailVerified ? (
-                          <Popover open={buildAgentPopoverOpen} onOpenChange={setBuildAgentPopoverOpen}>
+                          <Popover
+                            open={buildAgentPopoverOpen}
+                            onOpenChange={setBuildAgentPopoverOpen}
+                          >
                             <PopoverTrigger asChild>
                               <Button
                                 size="sm"
                                 variant={step.status === "active" ? "primary" : "outline"}
-                                className="w-full h-7 text-xs"
+                                className="h-7 w-full text-xs"
                                 onClick={(e) => {
                                   e.stopPropagation()
                                 }}
                               >
                                 Start
-                                <ArrowRightIcon className="w-3 h-3 ml-1" />
+                                <ArrowRightIcon className="ml-1 h-3 w-3" />
                               </Button>
                             </PopoverTrigger>
                             <PopoverContent className="w-80 p-4">
                               <div className="space-y-3">
-                                <h4 className="font-medium text-sm">Choose your platform</h4>
+                                <h4 className="text-sm font-medium">Choose your platform</h4>
                                 <div className="grid grid-cols-2 gap-3">
                                   <CreateButton client="twitter" />
                                   <CreateButton client="linkedin" />
@@ -350,11 +377,11 @@ export function OnboardingStepsCard({ agent, onStartAgent, emailVerified = true,
                               <Button
                                 size="sm"
                                 variant="outline"
-                                className="w-full h-7 text-xs"
+                                className="h-7 w-full text-xs"
                                 disabled
                               >
                                 Start
-                                <ArrowRightIcon className="w-3 h-3 ml-1" />
+                                <ArrowRightIcon className="ml-1 h-3 w-3" />
                               </Button>
                             </TooltipTrigger>
                             <TooltipContent>
@@ -366,14 +393,14 @@ export function OnboardingStepsCard({ agent, onStartAgent, emailVerified = true,
                         <Button
                           size="sm"
                           variant={step.status === "active" ? "primary" : "outline"}
-                          className="w-full h-7 text-xs"
+                          className="h-7 w-full text-xs"
                           onClick={(e) => {
                             e.stopPropagation()
                             step.action()
                           }}
                         >
                           {step.id === 4 ? "Deploy" : "Start"}
-                          <ArrowRightIcon className="w-3 h-3 ml-1" />
+                          <ArrowRightIcon className="ml-1 h-3 w-3" />
                         </Button>
                       )}
                     </>
@@ -384,7 +411,6 @@ export function OnboardingStepsCard({ agent, onStartAgent, emailVerified = true,
           })}
         </div>
       </div>
-      
     </div>
   )
 }

@@ -237,9 +237,13 @@ export const OverviewDataViewClient = ({
                 />
               ) : (
                 // Has agent but not deployed - show compact version with build button
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4 w-full">
-                  {/* Onboarding Steps - 2x2 grid on mobile, flex on desktop */}
-                  <div className="order-2 sm:order-1 sm:flex-1">
+                <div className="relative">
+                  {/* Agent Limit Button - Positioned absolutely on medium+ screens */}
+                  <div className="mb-3 flex justify-end sm:absolute sm:right-0 sm:top-0 sm:mb-0">
+                    {children && children}
+                  </div>
+                  {/* Onboarding Steps - Full width with padding on medium+ screens to avoid overlap */}
+                  <div className="w-full sm:pt-12">
                     <OnboardingStepsCard 
                       agent={currentAgent} 
                       onStartAgent={() => handleStartAgent(currentAgent.id)}
@@ -247,10 +251,6 @@ export const OverviewDataViewClient = ({
                       compact={true}
                       agentStatus={currentAgentStatus}
                     />
-                  </div>
-                  {/* Agent Limit Button - Full width on mobile, right side on desktop */}
-                  <div className="order-1 sm:order-2 w-full sm:w-auto sm:shrink-0">
-                    {children && children}
                   </div>
                 </div>
               )}
