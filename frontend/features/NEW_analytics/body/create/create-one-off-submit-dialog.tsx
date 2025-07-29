@@ -75,11 +75,6 @@ export default function CreateOneOffSubmitDialog({
               </p>
             </div>
           </div>
-          <div className="flex items-start gap-3">
-            <div className="rounded-full bg-primary/10 p-2">
-              <CheckCircle2 className="size-4 text-primary" />
-            </div>
-          </div>
           <div className="rounded-lg border bg-muted/30 p-3">
             <p className="text-xs text-muted-foreground">
               <span className="font-medium">Pro tip:</span> Once ready, your post will appear in your feed automatically

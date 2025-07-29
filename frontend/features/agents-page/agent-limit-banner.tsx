@@ -35,7 +35,7 @@ export function AgentLimitBanner({ currentCount, limit, plan }: AgentLimitBanner
         title: "Pro Plan Limit Reached",
         description: "You've reached the Pro plan limit of 10 agents. Contact our sales team for additional agents.",
         buttonText: "Contact Sales",
-        href: "mailto:sales@squib.ai?subject=Additional%20Agents%20Request"
+        href: "mailto:jack@squiblabs.ai?subject=Additional%20Agents%20Request"
       }
     }
     return null

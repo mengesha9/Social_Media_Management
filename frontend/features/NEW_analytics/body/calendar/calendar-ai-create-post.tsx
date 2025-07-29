@@ -272,7 +272,7 @@ export default function CalendarAICreatePost() {
       })
       toast({
         title: "Post generation started",
-        description: "Your AI-powered post is being created and will appear in your feed soon.",
+        description: "Your post is being created and will appear in your feed soon.",
       })
     }
     
