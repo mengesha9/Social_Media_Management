@@ -94,14 +94,14 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
     userIdRef.current = user.id
   }
 
-  // get agent status every 2 seconds for more responsive updates
+  // get agent status every 5 seconds for more responsive updates
   useEffect(() => {
     setUserRef().then(() => {
       fetchAgentStatus()
     })
     timerRef.current = setInterval(() => {
       fetchAgentStatus()
-    }, 2000)
+    }, 5000)
     return () => {
       clearInterval(timerRef.current!)
       abortControllerRef.current?.abort()
