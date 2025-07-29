@@ -26,6 +26,7 @@ import { useResearch } from "../research-provider"
 import { Button } from "@/components/ui/button"
 import PlatformFieldWrapper from "../../configuration/platform-field-wrapper"
 import { getPlatformConfig } from "../../configuration/platform-config"
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
 
 export default function BasicInformationResearch({
   defaultValues,
@@ -166,8 +167,28 @@ export default function BasicInformationResearch({
                   return (
                     <FormItem>
                       <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
-                        {fieldConfig?.label ||
-                          `In 1-3 sentences, what do${isPersonal ? " you" : "es your business"} do?`}
+                        <span className="flex items-center gap-2">
+                          {fieldConfig?.label ||
+                            `In 1-3 sentences, what do${isPersonal ? " you" : "es your business"} do?`}
+                          <TooltipProvider>
+                            <Tooltip delayDuration={0}>
+                              <TooltipTrigger asChild>
+                                <span className="inline-flex cursor-help select-none items-center justify-center rounded-full border border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted transition-all h-4 w-4 text-xs text-muted-foreground hover:text-foreground">
+                                  ?
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent 
+                                side="top"
+                                className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm max-w-xs"
+                              >
+                                <div className="space-y-2">
+                                  <p>A concise elevator pitch that your agent will use to introduce {isPersonal ? "you" : "your business"}.</p>
+                                  <p className="text-xs">Keep it clear and focused - this helps your agent understand its core identity and purpose.</p>
+                                </div>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        </span>
                       </FormLabel>
                       <FormControl>
                         <TextareaWithLimit
@@ -245,10 +266,30 @@ export default function BasicInformationResearch({
                   return (
                     <FormItem>
                       <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
-                        {fieldConfig?.label ||
-                          (isPersonal
-                            ? "If applicable, what is the main service or value you offer?"
-                            : "What is the main service or value your business offers?")}
+                        <span className="flex items-center gap-2">
+                          {fieldConfig?.label ||
+                            (isPersonal
+                              ? "If applicable, what is the main service or value you offer?"
+                              : "What is the main service or value your business offers?")}
+                          <TooltipProvider>
+                            <Tooltip delayDuration={0}>
+                              <TooltipTrigger asChild>
+                                <span className="inline-flex cursor-help select-none items-center justify-center rounded-full border border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted transition-all h-4 w-4 text-xs text-muted-foreground hover:text-foreground">
+                                  ?
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent 
+                                side="top"
+                                className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm max-w-xs"
+                              >
+                                <div className="space-y-2">
+                                  <p>Describe the specific value or service {isPersonal ? "you provide" : "your business provides"} to {isPersonal ? "clients or customers" : "customers"}.</p>
+                                  <p className="text-xs">This helps your agent understand what {isPersonal ? "you" : "your business"} can offer to others and how to position {isPersonal ? "yourself" : "your business"} in conversations.</p>
+                                </div>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        </span>
                       </FormLabel>
                       <FormControl>
                         <TextareaWithLimit

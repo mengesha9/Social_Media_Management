@@ -15,7 +15,7 @@ import ArrayInput from "@/components/ui/array-input"
 import { Button } from "@/components/ui/button"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { Input } from "@/components/ui/input"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip"
 import ResearchFileUpload from "./research-file-upload"
 import PlatformFieldWrapper from "../../configuration/platform-field-wrapper"
 import { getPlatformConfig } from "../../configuration/platform-config"
@@ -220,7 +220,27 @@ export default function ReferencesResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
-                    Anything else you would like your Persona to know?
+                    <span className="flex items-center gap-2">
+                      Anything else you would like your Persona to know?
+                      <TooltipProvider>
+                        <Tooltip delayDuration={0}>
+                          <TooltipTrigger asChild>
+                            <span className="inline-flex cursor-help select-none items-center justify-center rounded-full border border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted transition-all h-4 w-4 text-xs text-muted-foreground hover:text-foreground">
+                              ?
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent 
+                            side="top"
+                            className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm max-w-xs"
+                          >
+                            <div className="space-y-2">
+                              <p>Share any final details about your personality, interests, or context that would help your agent represent you better.</p>
+                              <p className="text-xs">This is your last chance to add important information that wasn't covered in previous sections.</p>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </span>
                   </FormLabel>
                   <TextareaWithLimit
                     {...field}
