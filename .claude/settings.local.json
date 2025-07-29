@@ -29,7 +29,9 @@
       "WebFetch(domain:hypefury.com)",
       "WebFetch(domain:www.feedhive.com)",
       "Bash(npm run:*)",
-      "Bash(npx tsx:*)"
+      "Bash(npx tsx:*)",
+      "WebFetch(domain:developer.x.com)",
+      "WebFetch(domain:docs.x.com)"
     ],
     "deny": []
   }
