@@ -25,25 +25,13 @@ interface DirectClientError {
 import {
   BrainIcon,
   SendIcon,
-  PlusIcon,
-  HashIcon,
   Building2Icon,
   FileTextIcon,
   ImageIcon,
-  UserIcon,
   Loader2Icon,
-  CheckIcon,
   XIcon,
   UploadIcon,
 } from "lucide-react"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import AgentBrigs from "../brigs/brigs"
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024 // 250MB
 const ACCEPTED_FILE_TYPES = {
@@ -870,9 +858,6 @@ export default function AgentTraining() {
         </Card>
       </div>
 
-      <div className="w-full">
-        <AgentBrigs />
-      </div>
     </div>
   )
 }

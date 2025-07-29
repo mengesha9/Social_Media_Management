@@ -7,8 +7,6 @@ export * from "./schema/actions/action-schema"
 export * from "./schema/admin-dashboard/fireflies-schema"
 export * from "./schema/admin-dashboard/fireflies-relations"
 
-export * from "./schema/brigs/brigs-schema"
-export * from "./schema/brigs/brigs-relations"
 
 export * from "./schema/character/character-relations"
 export * from "./schema/character/character-schema"
@@ -30,6 +28,7 @@ export * from "./schema/tracking/newsletter-schema"
 export * from "./schema/tracking/blog-schema"
 
 export * from "./schema/retention/retention-schema"
+export * from "./schema/retention/email-bounces-schema"
 export * from "./schema/tracking/blog-relations"
 export * from "./schema/tracking/inbound-contact-schema"
 

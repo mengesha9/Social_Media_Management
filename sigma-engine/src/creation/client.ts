@@ -27,7 +27,6 @@ import ensureCharacterFile from "./validation/ensureCharacterFile"
 import { CharacterRefinement } from "./refinement"
 import { filterScrapedTweets } from "./tweet-filter"
 import { CreationPostGenerationService } from "./CreationPostGenerationService"
-import { generateMBTI } from ".."
 
 export type CharacterFile = {
   system: string // the system prompt for the character
@@ -599,20 +598,6 @@ export class CreationClient {
 
       this.onboarding.characterId = characterRow.id
 
-      // take briggs test
-      if (this.onboarding.userId) {
-        logger.info(
-          `Taking briggs test for user ${this.onboarding.userId} and character ${characterRow.id}`,
-        )
-        await generateMBTI({
-          userId: this.onboarding.userId,
-          characterId: characterRow.id,
-          userName: this.onboarding.name,
-        })
-      } else {
-        logger.error(`Failed to take briggs test: missing userId`)
-      }
-
       // Generate initial posts for user feedback
       await this.generateInitialPosts(characterFile)
 
@@ -633,6 +618,41 @@ export class CreationClient {
         .where(eq(onboardingTable.id, this.onboarding.id))
 
       if (this.overallTimeout) clearTimeout(this.overallTimeout)
+      // Send email notification if user requested it
+      // Fetch the current value from database in case it was updated during generation
+      const currentOnboarding = await db.query.onboardingTable.findFirst({
+        where: eq(onboardingTable.id, this.onboarding.id),
+      })
+      
+      logger.info(`[CreationClient] Checking if should send completion email: notifyUserOnComplete = ${currentOnboarding?.notifyUserOnComplete}`)
+      if (currentOnboarding?.notifyUserOnComplete) {
+        try {
+          logger.info(`[CreationClient] Sending completion email to user ${this.onboarding.userId}`)
+          
+          // Call the express API to send the email
+          const response = await fetch(`${process.env.EXPRESS_API_URL}/character/send-completion-email`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Express-Secret': process.env.EXPRESS_SECRET || '',
+            },
+            body: JSON.stringify({
+              userId: this.onboarding.userId,
+              agentId: this.onboarding.agentId,
+              onboardingId: this.onboarding.id,
+            }),
+          })
+
+          if (!response.ok) {
+            logger.error(`[CreationClient] Failed to send completion email: ${response.status} ${response.statusText}`)
+          } else {
+            logger.info(`[CreationClient] Completion email sent successfully`)
+          }
+        } catch (error) {
+          logger.error(`[CreationClient] Error sending completion email:`, error)
+          // Don't throw - email failure shouldn't fail the generation
+        }
+      }
 
       return characterFile
     } catch (error) {
