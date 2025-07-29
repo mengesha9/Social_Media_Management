@@ -25,6 +25,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { LightBulbIcon } from "@heroicons/react/24/outline"
 import { Button } from "@/components/ui/button"
 import researchGoalsCheckboxItems from "@/types/onboarding-goal-object"
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
 
 export default function GoalsResearch({
   defaultValues,
@@ -133,7 +134,27 @@ export default function GoalsResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
-                    Who is your target audience?
+                    <span className="flex items-center gap-2">
+                      Who is your target audience?
+                      <TooltipProvider>
+                        <Tooltip delayDuration={0}>
+                          <TooltipTrigger asChild>
+                            <span className="inline-flex cursor-help select-none items-center justify-center rounded-full border border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted transition-all h-4 w-4 text-xs text-muted-foreground hover:text-foreground">
+                              ?
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent 
+                            side="top"
+                            className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm max-w-xs"
+                          >
+                            <div className="space-y-2">
+                              <p>Describe who you want to reach and engage with through your content.</p>
+                              <p className="text-xs">Be specific about demographics, interests, or professional roles. This helps your agent tailor its communication style and topics.</p>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </span>
                   </FormLabel>
                   <TextareaWithLimit
                     {...field}
@@ -275,7 +296,27 @@ export default function GoalsResearch({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
-                    Any additional goals or KPIs you would like to add?
+                    <span className="flex items-center gap-2">
+                      Any additional goals or KPIs you would like to add?
+                      <TooltipProvider>
+                        <Tooltip delayDuration={0}>
+                          <TooltipTrigger asChild>
+                            <span className="inline-flex cursor-help select-none items-center justify-center rounded-full border border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted transition-all h-4 w-4 text-xs text-muted-foreground hover:text-foreground">
+                              ?
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent 
+                            side="top"
+                            className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm max-w-xs"
+                          >
+                            <div className="space-y-2">
+                              <p>Share measurable objectives or outcomes you want to achieve with your agent.</p>
+                              <p className="text-xs">Examples: "Increase engagement by 20%", "Generate 10 leads per month", or "Build thought leadership in AI".</p>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </span>
                   </FormLabel>
                   <TextareaWithLimit
                     {...field}

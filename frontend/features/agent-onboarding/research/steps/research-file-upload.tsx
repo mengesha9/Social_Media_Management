@@ -13,6 +13,7 @@ import { FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/comp
 import FilePreview from "@/components/custom/file-preview"
 import { useResearch } from "../research-provider"
 import deleteOnboardingFile from "@/mutations/onboarding/deleteOnboardingFile"
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
 
 interface ResearchFileUploadProps {
   form: UseFormReturn<z.infer<typeof researchReferencesSchema>>
