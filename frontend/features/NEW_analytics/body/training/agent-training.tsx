@@ -15,6 +15,13 @@ import { createClient } from "@/lib/supabase/client"
 import { RealtimeChannel } from "@supabase/supabase-js"
 import CharacterFileHistory from "./char-history/character-file-history"
 
+// Add interface for better error handling
+interface DirectClientError {
+  message: string;
+  details?: any;
+  code?: string;
+}
+
 import {
   BrainIcon,
   SendIcon,
@@ -117,296 +124,311 @@ export default function AgentTraining() {
 
   // Cleanup function
   const cleanup = async () => {
-    // Return existing cleanup promise if one is in progress
     if (cleanupPromiseRef.current) {
-      return cleanupPromiseRef.current
+      return cleanupPromiseRef.current;
     }
 
-    // Create new cleanup promise
     cleanupPromiseRef.current = (async () => {
       try {
-        // Set disconnected state immediately
-        setIsConnected(false)
-        isInitializingRef.current = false
+        console.log("Starting cleanup...");
+        setIsConnected(false);
+        isInitializingRef.current = false;
 
-        // First, unsubscribe from channel
+        // First, unsubscribe from channel with timeout
         if (channelRef.current) {
           try {
-            await channelRef.current.unsubscribe()
-            console.log("Successfully unsubscribed from channel")
+            await Promise.race([
+              channelRef.current.unsubscribe(),
+              new Promise((_, reject) => 
+                setTimeout(() => reject(new Error("Unsubscribe timeout")), 5000)
+              )
+            ]);
+            console.log("Successfully unsubscribed from channel");
           } catch (error) {
-            console.error("Error unsubscribing from channel:", error)
+            console.error("Error unsubscribing from channel:", error);
           } finally {
-            channelRef.current = null
+            channelRef.current = null;
           }
         }
 
-        // Then stop the direct chat session with a reasonable timeout
+        // Then stop the direct chat session with retries
         if (agentData.id) {
-          try {
-            const controller = new AbortController()
-            const timeoutId = setTimeout(() => controller.abort(), 5000) // 5 second timeout
+          const maxRetries = 2;
+          for (let attempt = 1; attempt <= maxRetries; attempt++) {
+            try {
+              const controller = new AbortController();
+              const timeoutId = setTimeout(() => controller.abort(), 8000); // Increased timeout
 
-            await fetchWithAuthClient(
-              `${process.env.NEXT_PUBLIC_GO_API_URL}/direct/stop/${agentData.id}?force=true`,
-              {
-                method: "POST",
-                signal: controller.signal,
-              },
-            )
-            
-            clearTimeout(timeoutId)
-            console.log("Successfully stopped direct chat session")
-          } catch (error) {
-            if (error instanceof Error && error.name === 'AbortError') {
-              console.warn("Direct chat session stop timed out, but continuing cleanup")
-            } else {
-              console.error("Failed to stop direct chat session:", error)
+              await fetchWithAuthClient(
+                `${process.env.NEXT_PUBLIC_GO_API_URL}/direct/stop/${agentData.id}?force=true`,
+                {
+                  method: "POST",
+                  signal: controller.signal,
+                },
+              );
+              
+              clearTimeout(timeoutId);
+              console.log("Successfully stopped direct chat session");
+              break; // Success, exit retry loop
+              
+            } catch (error) {
+              console.error(`Cleanup attempt ${attempt} failed:`, error);
+              
+              if (attempt === maxRetries) {
+                console.warn("All cleanup attempts failed, but continuing with state reset");
+              } else {
+                // Wait before retry
+                await new Promise(resolve => setTimeout(resolve, 1000));
+              }
             }
           }
         }
       } finally {
-        // Always reset state regardless of errors
-        setIsConnected(false)
-        isInitializingRef.current = false
-        cleanupPromiseRef.current = null
+        // Always reset state
+        setIsConnected(false);
+        isInitializingRef.current = false;
+        cleanupPromiseRef.current = null;
+        console.log("Cleanup completed");
       }
-    })()
+    })();
 
-    return cleanupPromiseRef.current
-  }
+    return cleanupPromiseRef.current;
+  };
+
+  // Add helper function for force cleanup
+  const forceBackendCleanup = async () => {
+    try {
+      const response = await fetchWithAuthClient(
+        `${process.env.NEXT_PUBLIC_GO_API_URL}/direct/stop/${agentData.id}?force=true`,
+        {
+          method: "POST",
+        },
+      );
+      
+      if (!response.ok) {
+        console.warn("Force cleanup failed:", response.statusText);
+      } else {
+        console.log("Force cleanup successful");
+      }
+    } catch (error) {
+      console.warn("Force cleanup error:", error);
+    }
+  };
 
   // Initialize DirectClient connection
   useEffect(() => {
     const initializeDirectClient = async () => {
-      // Wait for any pending cleanup to complete
+      // Wait for any pending cleanup with longer timeout
       if (cleanupPromiseRef.current) {
         try {
-          await cleanupPromiseRef.current
+          await Promise.race([
+            cleanupPromiseRef.current,
+            new Promise((_, reject) => 
+              setTimeout(() => reject(new Error("Cleanup timeout")), 10000)
+            )
+          ]);
         } catch (error) {
-          console.error("Error during cleanup:", error)
+          console.error("Error during cleanup:", error);
+          // Reset state if cleanup fails
+          isInitializingRef.current = false;
+          channelRef.current = null;
+          cleanupPromiseRef.current = null;
         }
       }
 
-      // Prevent multiple initializations
+      // Prevent multiple initializations with better checking
       if (isInitializingRef.current || channelRef.current) {
-        return
+        console.log("DirectClient already initializing or connected");
+        return;
       }
 
-      isInitializingRef.current = true
+      isInitializingRef.current = true;
 
-      // Retry configuration
-      const MAX_RETRIES = 8 // ~60 seconds total with exponential backoff
-      let retryCount = 0
+      // Add retry logic for backend start
+      let lastError: DirectClientError | null = null;
       
-      const attemptConnection = async (): Promise<boolean> => {
-        try {
-          // Start direct chat session
-          const response = await fetchWithAuthClient(
-            `${process.env.NEXT_PUBLIC_GO_API_URL}/direct/start/${agentData.id}`,
-            {
-              method: "POST",
-            },
-          )
+      try {
+        const maxRetries = 3;
+        
+        for (let attempt = 1; attempt <= maxRetries; attempt++) {
+          try {
+            console.log(`Starting DirectClient attempt ${attempt}/${maxRetries}`);
+            
+            const response = await fetchWithAuthClient(
+              `${process.env.NEXT_PUBLIC_GO_API_URL}/direct/start/${agentData.id}`,
+              {
+                method: "POST",
+              },
+            );
 
-          if (!response.ok) {
-            const errorText = await response.text()
-            let errorData
-            try {
-              errorData = JSON.parse(errorText)
-            } catch {
-              errorData = { message: errorText }
+            if (!response.ok) {
+              const errorBody = await response.text();
+              lastError = {
+                message: `HTTP ${response.status}: ${response.statusText}`,
+                details: errorBody,
+                code: response.status.toString()
+              };
+              
+              // If it's a 400 (client already running), force stop and retry
+              if (response.status === 400 && attempt < maxRetries) {
+                console.log("Client already running, forcing cleanup...");
+                await forceBackendCleanup();
+                await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1s
+                continue;
+              }
+              
+              throw new Error(lastError.message);
             }
 
-            // Check if this is a recoverable error (client already running)
-            if (response.status === 400 && 
-                (errorData.error === "Direct client already running" || 
-                 errorData.message?.includes("already active") ||
-                 errorData.message?.includes("already running"))) {
-              
-              // This is recoverable - backend cleanup in progress
-              console.log(`DirectClient still cleaning up, retry ${retryCount + 1}/${MAX_RETRIES}`)
-              return false // Indicate retry needed
+            const sessionData = await response.json();
+            console.log("Direct chat session started:", sessionData);
+            break; // Success, exit retry loop
+            
+          } catch (error) {
+            console.error(`Attempt ${attempt} failed:`, error);
+            lastError = {
+              message: error instanceof Error ? error.message : "Unknown error",
+              details: error
+            };
+            
+            if (attempt === maxRetries) {
+              throw error;
             }
             
-            // For other errors, throw to handle as before
-            throw new Error(`Failed to start direct chat session: ${errorData.message || response.statusText}`)
+            // Wait before retry (exponential backoff)
+            await new Promise(resolve => setTimeout(resolve, attempt * 1000));
           }
-
-          await response.json()
-          return true // Success
-          
-        } catch (error) {
-          // Network errors or other non-recoverable errors
-          if (retryCount < 2) {
-            // Give a couple retries for network issues
-            console.log(`Network error, retry ${retryCount + 1}/${MAX_RETRIES}:`, error)
-            return false
-          }
-          throw error // Re-throw after a few network retries
         }
-      }
 
-      const connectWithRetry = async () => {
-        while (retryCount < MAX_RETRIES) {
-          const success = await attemptConnection()
-          if (success) {
-            break // Connection successful
-          }
-          
-          retryCount++
-          if (retryCount >= MAX_RETRIES) {
-            throw new Error("Failed to connect after multiple attempts. The agent may be busy - please try again in a moment.")
-          }
-          
-          // Exponential backoff: 1s, 2s, 4s, 8s, 8s, 8s, 8s, 8s
-          const delay = Math.min(1000 * Math.pow(2, retryCount - 1), 8000)
-          console.log(`Waiting ${delay}ms before retry...`)
-          await new Promise(resolve => setTimeout(resolve, delay))
-        }
-      }
+        // Create supabase client
+        const supabase = createClient();
 
-      try {
-        // Show loading state immediately
-        setIsLoading(true)
-        
-        // Attempt connection with retries
-        await connectWithRetry()
-
-        // Session data is available if needed
-
-        // Create supabase client inside useEffect to prevent re-creation
-        const supabase = createClient()
-
-        // Set up Supabase realtime channel
-        const channelName = `${agentData.id}-realtime-chat`
-        const channel = supabase.channel(channelName)
+        // Set up Supabase realtime channel with better error handling
+        const channelName = `${agentData.id}-realtime-chat`;
+        const channel = supabase.channel(channelName);
 
         // Listen for agent messages
         channel.on("broadcast", { event: "agent_message" }, (payload: any) => {
-          const { messageId, text, timestamp, metadata } = payload.payload
+          const { messageId, text, timestamp, metadata } = payload.payload;
           const agentMessage: DirectChatMessage = {
             id: messageId,
             text,
             sender: "agent",
             timestamp: new Date(timestamp),
             metadata,
-          }
-          setMessages((prev) => [...prev, agentMessage])
-          setIsLoading(false)
-        })
+          };
+          setMessages((prev) => [...prev, agentMessage]);
+          setIsLoading(false);
+        });
 
         // Listen for tool results
         channel.on("broadcast", { event: "tool_result" }, (payload: any) => {
-          const { messageId, result, timestamp } = payload.payload
-          const toolMessage: DirectChatMessage = {
-            id: messageId,
-            text: `Tool result: ${JSON.stringify(result, null, 2)}`,
-            sender: "agent",
-            timestamp: new Date(timestamp),
-            metadata: { type: "tool_result", result },
+          const { result } = payload.payload;
+          if (result.type === "memory_search") {
+            const memoryMessage: DirectChatMessage = {
+              id: `memory-${Date.now()}-${Math.random()}`,
+              text: `Memory Search Results:\n${result.summary}\n\nFound ${result.memories.length} memories.`,
+              sender: "agent",
+              timestamp: new Date(),
+              metadata: { type: "memory_search", data: result },
+            };
+            setMessages((prev) => [...prev, memoryMessage]);
           }
-          setMessages((prev) => [...prev, toolMessage])
-          setIsLoading(false)
-        })
+          setIsLoading(false);
+        });
 
-        // Subscribe to channel with retry logic
+        // Subscribe with longer timeout and better error handling
         await new Promise<void>((resolve, reject) => {
-          let subscribed = false
+          let subscribed = false;
           const timeoutId = setTimeout(() => {
             if (!subscribed) {
-              reject(new Error("Subscription timeout"))
+              reject(new Error("Supabase subscription timeout after 20 seconds"));
             }
-          }, 15000) // Increased timeout for production
+          }, 20000); // Increased to 20 seconds for production
 
           channel.subscribe((status: string) => {
-            if (subscribed) return // Prevent multiple calls
+            console.log(`Channel subscription status: ${status}`);
+            
+            if (subscribed) return;
 
             if (status === "SUBSCRIBED") {
-              subscribed = true
-              clearTimeout(timeoutId)
-              setIsConnected(true)
-              channelRef.current = channel
+              subscribed = true;
+              clearTimeout(timeoutId);
+              setIsConnected(true);
+              channelRef.current = channel;
               
-              // Add welcome message from agent
+              // Add welcome message
               const welcomeMessage: DirectChatMessage = {
                 id: `agent-welcome-${Date.now()}`,
                 text: "Hey! Chat with me to test responses and explore my behavior. I can share recent trends and insights I've gathered. Note: This is a beta feature - memory updates coming soon.",
                 sender: "agent",
                 timestamp: new Date(),
-              }
-              setMessages([welcomeMessage])
-              resolve()
+              };
+              setMessages([welcomeMessage]);
+              resolve();
             } else if (status === "CLOSED" || status === "CHANNEL_ERROR") {
-              subscribed = true
-              clearTimeout(timeoutId)
-              reject(new Error(`Failed to subscribe to channel: ${status}`))
+              subscribed = true;
+              clearTimeout(timeoutId);
+              reject(new Error(`Supabase channel error: ${status}`));
             }
-          })
-        })
+            // Handle other statuses like "CONNECTING" - just wait
+          });
+        });
 
         toast({
           title: "Connected",
           description: "Connected to your agent successfully!",
-        })
+        });
+
       } catch (error) {
-        console.error("Failed to initialize DirectClient:", error)
+        console.error("Failed to initialize DirectClient:", error);
         
-        // If it's a channel error, try to force cleanup the backend state
-        if (error instanceof Error && error.message.includes("CHANNEL_ERROR")) {
-          try {
-            await fetchWithAuthClient(
-              `${process.env.NEXT_PUBLIC_GO_API_URL}/direct/stop/${agentData.id}?force=true`,
-              {
-                method: "POST",
-              },
-            )
-          } catch (cleanupError) {
-            console.error("Failed to force cleanup:", cleanupError)
+        // Enhanced error reporting
+        let errorMessage = "Failed to connect to your agent.";
+        if (lastError) {
+          errorMessage += ` Error: ${lastError.message}`;
+          if (lastError.code) {
+            errorMessage += ` (Code: ${lastError.code})`;
           }
         }
-
-        // Only show error toast after all retries exhausted
+        
         toast({
           title: "Connection Error",
-          description: error instanceof Error ? error.message : "Failed to connect to your agent. Please try again in a moment.",
+          description: errorMessage,
           variant: "destructive",
-        })
+        });
       } finally {
-        isInitializingRef.current = false
-        setIsLoading(false)
+        isInitializingRef.current = false;
       }
     }
 
     if (agentData.id && !isInitializingRef.current) {
-      // Clear any existing timeout
       if (initTimeoutRef.current) {
-        clearTimeout(initTimeoutRef.current)
+        clearTimeout(initTimeoutRef.current);
       }
 
-      // Increase debounce time to allow cleanup to complete
+      // Increased debounce for production
       initTimeoutRef.current = setTimeout(() => {
-        initializeDirectClient()
-      }, 500) // Increased from 300ms to 500ms
+        initializeDirectClient();
+      }, 1000); // Increased from 500ms to 1000ms
     }
 
-    // Add beforeunload event listener for cleanup
-    const handleBeforeUnload = () => {
-      cleanup()
-    }
+    const handleBeforeUnload = (event: BeforeUnloadEvent) => {
+      // Start cleanup immediately (don't wait for it)
+      cleanup();
+      // Don't prevent page unload
+    };
 
-    window.addEventListener("beforeunload", handleBeforeUnload)
+    window.addEventListener("beforeunload", handleBeforeUnload);
 
-    // Cleanup function
     return () => {
-      window.removeEventListener("beforeunload", handleBeforeUnload)
-      // Clear any pending initialization timeout
+      window.removeEventListener("beforeunload", handleBeforeUnload);
       if (initTimeoutRef.current) {
-        clearTimeout(initTimeoutRef.current)
+        clearTimeout(initTimeoutRef.current);
       }
-      // Use void to handle the promise without blocking
-      void cleanup()
-    }
+      // Start cleanup but don't block component unmount
+      void cleanup();
+    };
   }, [agentData.id])
 
   // Handle memory search
