@@ -37,17 +37,13 @@ export const useSquibExtension = (extensionId?: string) => {
   const [accounts, setAccounts] = useState<AccountInfo[]>([])
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
+  const [isChromeBrowser] = useState(() => typeof chrome !== 'undefined' && chrome?.runtime?.sendMessage)
 
   // Check if extension is installed
   const checkExtension = useCallback(async () => {
-    if (!chrome) {
+    if (!isChromeBrowser) {
       setIsLoading(false)
       setIsExtensionInstalled(false)
-      return
-    }
-    if (!chrome?.runtime?.sendMessage) {
-      setError("Chrome extension API not available")
-      setIsLoading(false)
       return
     }
 
@@ -69,11 +65,11 @@ export const useSquibExtension = (extensionId?: string) => {
       setIsExtensionInstalled(false)
       setIsLoading(false)
     }
-  }, [extensionId])
+  }, [extensionId, isChromeBrowser])
 
   // Load all accounts
   const loadAccounts = useCallback(() => {
-    if (!chrome) {
+    if (!isChromeBrowser) {
       setError("Chrome extension API not available")
       setIsLoading(false)
       return
@@ -92,14 +88,13 @@ export const useSquibExtension = (extensionId?: string) => {
         setIsLoading(false)
       },
     )
-  }, [extensionId])
+  }, [extensionId, isChromeBrowser])
 
   // Get cookies for a specific account
   const getCookiesForAccount = useCallback(
     async (username: string): Promise<TwitterCookie[]> => {
-      if (!chrome) {
+      if (!isChromeBrowser) {
         setError("Chrome extension API not available")
-        setIsLoading(false)
         return []
       }
 
@@ -127,34 +122,30 @@ export const useSquibExtension = (extensionId?: string) => {
         )
       })
     },
-    [extensionId, isExtensionInstalled],
+    [extensionId, isExtensionInstalled, isChromeBrowser],
   )
 
   // Check if a specific account exists (case-insensitive)
   const hasAccount = useCallback(
     (username: string): boolean => {
-      if (!chrome) {
-        setError("Chrome extension API not available")
-        setIsLoading(false)
+      if (!isChromeBrowser) {
         return false
       }
       return accounts.some((account) => account.username.toLowerCase() === username.toLowerCase())
     },
-    [accounts],
+    [accounts, isChromeBrowser],
   )
 
   // Get the actual account username (with correct casing) from our accounts list
   const getActualUsername = useCallback(
     (username: string): string | null => {
-      if (!chrome) {
-        setError("Chrome extension API not available")
-        setIsLoading(false)
+      if (!isChromeBrowser) {
         return null
       }
       const account = accounts.find((acc) => acc.username.toLowerCase() === username.toLowerCase())
       return account ? account.username : null
     },
-    [accounts],
+    [accounts, isChromeBrowser],
   )
 
   useEffect(() => {
@@ -170,5 +161,6 @@ export const useSquibExtension = (extensionId?: string) => {
     error,
     getCookiesForAccount,
     refreshStatus: checkExtension,
+    isChromeBrowser,
   }
 }
