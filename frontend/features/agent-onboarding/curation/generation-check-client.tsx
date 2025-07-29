@@ -172,10 +172,11 @@ export default function GenerationCheckClient({
         })
         console.log("Failed to fetch generation data", response.status)
         // wait longer if it fails
-        timeoutRef.current = setTimeout(checkIfGenerationExists, 30000)
+        timeoutRef.current = setTimeout(checkIfGenerationExists, 5000)
         return
       }
       const data = await response.json()
+      console.log(data)
       const fixedData = {
         ...data,
         finishedAt:
@@ -195,7 +196,7 @@ export default function GenerationCheckClient({
       if (data.status === "completed") {
         return
       }
-      timeoutRef.current = setTimeout(checkIfGenerationExists, 10000)
+      timeoutRef.current = setTimeout(checkIfGenerationExists, 2000)
     }
 
     if (onboarding.generationStatus === "completed") {
@@ -218,7 +219,11 @@ export default function GenerationCheckClient({
     }
   }, [generationData.status])
 
-  if (!generationData.data || generationData.data.length === 0) {
+  if (
+    !generationData.data ||
+    generationData.data.length === 0 ||
+    !Array.isArray(generationData.data)
+  ) {
     return <Loading />
   }
 
@@ -292,14 +297,15 @@ export default function GenerationCheckClient({
               </span>
             </div>
           )}
-          {generationData.data.map((section) => (
-            <ListStepDisplay
-              key={section.name}
-              generationData={generationData}
-              generationFailed={generationFailed}
-              section={section}
-            />
-          ))}
+          {generationData.data &&
+            generationData.data.map((section) => (
+              <ListStepDisplay
+                key={section.name}
+                generationData={generationData}
+                generationFailed={generationFailed}
+                section={section}
+              />
+            ))}
         </Accordion>
         {generationFailed && (
           <div className="border-destructive-border bg-destructive-background/60 mx-auto mt-8 flex w-full max-w-screen-md items-center justify-start gap-2 rounded-lg border p-1">

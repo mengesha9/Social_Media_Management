@@ -669,66 +669,73 @@ app.post("/agents/restart/:id", async (req, res) => {
   }
 })
 
-const stepDataObject = [
-  {
-    label: "Processing Feedback",
-    name: "processingFeedback",
-    data: [
-      {
-        label: "Analyzing user feedback",
-        name: "analyzingFeedback",
-        progress: 0.04,
-      },
-      {
-        label: "Identifying improvement areas",
-        name: "identifyingImprovements",
-        progress: 0,
-      },
-    ],
-  },
-  {
-    label: "Updating Persona",
-    name: "updatingPersona",
-    data: [
-      {
-        label: "Applying feedback to character",
-        name: "applyingFeedback",
-        progress: 0,
-      },
-      {
-        label: "Validating changes",
-        name: "validatingChanges",
-        progress: 0,
-      },
-      {
-        label: "Optimizing character consistency",
-        name: "optimizingConsistency",
-        progress: 0,
-      },
-    ],
-  },
-  {
-    label: "Generating New Content",
-    name: "generatingContent",
-    data: [
-      {
-        label: "Creating new posts",
-        name: "creatingPosts",
-        progress: 0,
-      },
-      {
-        label: "Finalizing content",
-        name: "finalizingContent",
-        progress: 0,
-      },
-    ],
-  },
-]
-
-export type FeedbackProgressObject = typeof stepDataObject
+export type FeedbackProgressObject = {
+  label: string
+  name: string
+  data: {
+    progress: number
+    label: string
+    name: string
+  }[]
+}[]
 
 // Creation feedback endpoint for processing user feedback on generated posts
 app.post("/creation/post-feedback", async (req, res) => {
+  const stepDataObject: FeedbackProgressObject = [
+    {
+      label: "Processing Feedback",
+      name: "processingFeedback",
+      data: [
+        {
+          label: "Analyzing user feedback",
+          name: "analyzingFeedback",
+          progress: 0.04,
+        },
+        {
+          label: "Identifying improvement areas",
+          name: "identifyingImprovements",
+          progress: 0,
+        },
+      ],
+    },
+    {
+      label: "Updating Persona",
+      name: "updatingPersona",
+      data: [
+        {
+          label: "Applying feedback to character",
+          name: "applyingFeedback",
+          progress: 0,
+        },
+        {
+          label: "Validating changes",
+          name: "validatingChanges",
+          progress: 0,
+        },
+        {
+          label: "Optimizing character consistency",
+          name: "optimizingConsistency",
+          progress: 0,
+        },
+      ],
+    },
+    {
+      label: "Generating New Content",
+      name: "generatingContent",
+      data: [
+        {
+          label: "Creating new posts",
+          name: "creatingPosts",
+          progress: 0,
+        },
+        {
+          label: "Finalizing content",
+          name: "finalizingContent",
+          progress: 0,
+        },
+      ],
+    },
+  ]
   try {
     const { feedbackData, client, characterId, agentId } = req.body as {
       feedbackData: FeedbackRow[]
@@ -783,7 +790,7 @@ app.post("/creation/post-feedback", async (req, res) => {
       .update(onboardingTable)
       .set({
         generationStatus: "refining",
-        generationStepData: stepDataObject,
+        generationStepData: { ...stepDataObject },
       })
       .where(eq(onboardingTable.id, onboarding.id))
 
@@ -937,9 +944,9 @@ app.post("/direct/start/:agentId", async (req, res) => {
           logger.error("Error stopping stale client:", error)
         }
         directClients.delete(agentId)
-        
+
         // Longer delay to allow cleanup to complete fully in production
-        await new Promise(resolve => setTimeout(resolve, 500))
+        await new Promise((resolve) => setTimeout(resolve, 500))
       }
     }
 
