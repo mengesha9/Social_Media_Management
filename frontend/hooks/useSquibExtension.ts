@@ -40,6 +40,11 @@ export const useSquibExtension = (extensionId?: string) => {
 
   // Check if extension is installed
   const checkExtension = useCallback(async () => {
+    if (!chrome) {
+      setIsLoading(false)
+      setIsExtensionInstalled(false)
+      return
+    }
     if (!chrome?.runtime?.sendMessage) {
       setError("Chrome extension API not available")
       setIsLoading(false)
@@ -68,6 +73,12 @@ export const useSquibExtension = (extensionId?: string) => {
 
   // Load all accounts
   const loadAccounts = useCallback(() => {
+    if (!chrome) {
+      setError("Chrome extension API not available")
+      setIsLoading(false)
+      return
+    }
+
     chrome.runtime.sendMessage(
       extensionId,
       { action: "getAccounts" },
@@ -86,6 +97,12 @@ export const useSquibExtension = (extensionId?: string) => {
   // Get cookies for a specific account
   const getCookiesForAccount = useCallback(
     async (username: string): Promise<TwitterCookie[]> => {
+      if (!chrome) {
+        setError("Chrome extension API not available")
+        setIsLoading(false)
+        return []
+      }
+
       return new Promise((resolve, reject) => {
         if (!isExtensionInstalled) {
           reject(new Error("Extension not installed"))
@@ -116,6 +133,11 @@ export const useSquibExtension = (extensionId?: string) => {
   // Check if a specific account exists (case-insensitive)
   const hasAccount = useCallback(
     (username: string): boolean => {
+      if (!chrome) {
+        setError("Chrome extension API not available")
+        setIsLoading(false)
+        return false
+      }
       return accounts.some((account) => account.username.toLowerCase() === username.toLowerCase())
     },
     [accounts],
@@ -124,6 +146,11 @@ export const useSquibExtension = (extensionId?: string) => {
   // Get the actual account username (with correct casing) from our accounts list
   const getActualUsername = useCallback(
     (username: string): string | null => {
+      if (!chrome) {
+        setError("Chrome extension API not available")
+        setIsLoading(false)
+        return null
+      }
       const account = accounts.find((acc) => acc.username.toLowerCase() === username.toLowerCase())
       return account ? account.username : null
     },
