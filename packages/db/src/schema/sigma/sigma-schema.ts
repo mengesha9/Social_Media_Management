@@ -60,7 +60,7 @@ export type BehaviorEnum = "auto" | "approval" | "disabled"
 //   "repostBehavior": "approval",
 //   "canPostImages": true,
 //   "maxLikesPerWeek": 700,
-//   "maxPostsPerWeek": 700,
+//   "maxPostsPerWeek": 7000,
 //   "maxQuotesPerWeek": 700,
 //   "maxRepliesPerWeek": 700,
 //   "maxRepostsPerWeek": 700,
