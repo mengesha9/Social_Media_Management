@@ -74,6 +74,8 @@ export class CreationClient {
   private twitterScrapingFetchClient: TwitterScrapingFetchClient
   private linkedinProfileData: ScrapedLinkedInProfile | null = null
   private linkedinTimelineData: ScrapedLinkedInTimeline | null = null
+  private overallTimeout: NodeJS.Timeout | null = null
+  private didTimeout: boolean = false
 
   private twitterScrapingResults: ScrapeResult[] = []
   private lastProgressUpdate: number = 0
@@ -149,6 +151,22 @@ export class CreationClient {
   }
 
   async start() {
+    this.overallTimeout = setTimeout(
+      async () => {
+        logger.error(
+          `[CreationClient] Overall timeout reached for onboarding ${this.onboarding.id}`,
+        )
+        await db
+          .update(onboardingTable)
+          .set({
+            generationStatus: "failed",
+            updatedAt: new Date(),
+          })
+          .where(eq(onboardingTable.id, this.onboarding.id))
+      },
+      60 * 60 * 1000, // 1 hour
+    )
+
     const currentOnboarding = await db.query.onboardingTable.findFirst({
       where: eq(onboardingTable.id, this.onboarding.id),
     })
@@ -362,6 +380,9 @@ export class CreationClient {
   }
 
   async generateInitialCharacter() {
+    if (this.didTimeout) {
+      return
+    }
     try {
       logger.info(`[CreationClient] Starting character file generation for ${this.onboarding.name}`)
 
@@ -498,6 +519,10 @@ export class CreationClient {
           }
 
           try {
+            if (this.didTimeout) {
+              return
+            }
+
             // Start initial progress for refinement
             await this.updateProgress("refinementLoop", "firstIteration", 0.1, undefined, true)
 
@@ -607,6 +632,8 @@ export class CreationClient {
         })
         .where(eq(onboardingTable.id, this.onboarding.id))
 
+      if (this.overallTimeout) clearTimeout(this.overallTimeout)
+
       return characterFile
     } catch (error) {
       if (error instanceof GenerationError) {
@@ -637,6 +664,12 @@ export class CreationClient {
     isComplete: boolean
     missingProperties: string[]
   } {
+    if (this.didTimeout) {
+      return {
+        isComplete: false,
+        missingProperties: [],
+      }
+    }
     const missingProperties: string[] = []
 
     // Check minimum requirements for each property
@@ -685,7 +718,9 @@ export class CreationClient {
     property: string,
     data: CharacterFileData,
   ): Promise<void> {
-    logger.info(`[CreationClient] Regenerating missing property: ${property}`)
+    if (this.didTimeout) {
+      return
+    }
 
     try {
       switch (property) {
@@ -738,6 +773,9 @@ export class CreationClient {
   }
   // Generate initial posts for user feedback
   private async generateInitialPosts(characterFile: CharacterFile): Promise<void> {
+    if (this.didTimeout) {
+      return
+    }
     try {
       if (!this.onboarding.agentId) {
         logger.warn("[CreationClient] No agent ID available, skipping initial post generation")
