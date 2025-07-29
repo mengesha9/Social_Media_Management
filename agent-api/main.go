@@ -149,15 +149,16 @@ func main() {
 	userAuth.HandleFunc("/reports/agent/{agentId}", reportsHandler.GetAgentReports).Methods("GET")
 
 	// Slack endpoints
-	log.Printf("Registering Slack endpoints with handler: %+v", slackHandler)
 	userAuth.HandleFunc("/slack-connect/invite", slackHandler.InviteToWorkspace).Methods("POST")
 
 	m.HandleFunc("/linkedin/webhook/profile/{id}", elizaHandler.HandleLinkedInWebhook).Methods("POST")
 	m.HandleFunc("/linkedin/webhook/timeline/{id}", elizaHandler.HandleLinkedInWebhook).Methods("POST")
 
 	m.HandleFunc("/stripe/webhook", stripeHandler.HandleWebhook).Methods("POST")
+
 	m.HandleFunc("/crm/fireflies/webhook", crmHandler.HandleWebhook).Methods("POST")
 	m.HandleFunc("/cal/webhook", calHandler.HandleWebhook).Methods("POST")
+	m.HandleFunc("/crm/contacts/links/history", crmHandler.HandleLinksHistory).Methods("GET")
 
 	headersOk := handlers.AllowedHeaders([]string{
 		"X-Agent-ID",

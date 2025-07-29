@@ -15,6 +15,8 @@ const SCHEMA_ROUTES = [
   "./src/schema/crm/cal-booking-relations.ts",
   "./src/schema/crm/meeting-assignment-schema.ts",
   "./src/schema/crm/meeting-assignment-relations.ts",
+  "./src/schema/crm/contact-links-schema.ts",
+  "./src/schema/crm/contact-links-relations.ts",
   "./src/schema/metrics/metrics-schema.ts",
   "./src/schema/notifications/notification-schema.ts",
   "./src/schema/notifications/notification-relations.ts",
