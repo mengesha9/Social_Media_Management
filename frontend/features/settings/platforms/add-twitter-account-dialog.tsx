@@ -181,7 +181,7 @@ export default function AddTwitterAccountDialog({
           setError("This account is blocked. Please try again later.")
           break
         case "WRONG_PASSWORD":
-          setError("Those credentials seem to be incorrect. Please try again.")
+          setError("These credentials seem to be incorrect. Please try again.")
           break
         case "PASSKEY_VERIFICATION_ON":
           setError(
