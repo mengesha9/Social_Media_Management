@@ -23,6 +23,10 @@ import StartStopButton from "@/features/agent/start-stop-button"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { useSearchParams } from "next/navigation"
+import { useEffect } from "react"
+import { toast } from "sonner"
 
 export default function CredentialsSettings({
   user: initialUser,
@@ -35,6 +39,18 @@ export default function CredentialsSettings({
   const [searchQuery, setSearchQuery] = useState("")
   const router = useRouter()
   const { agentStatus } = useAgentStatus()
+  const searchParams = useSearchParams()
+
+  useEffect(() => {
+    const error = searchParams?.get("error")
+    if (error === "duplicate_account") {
+      toast.error("This LinkedIn account is already connected to your profile")
+      // Remove error from URL
+      const newUrl = new URL(window.location.href)
+      newUrl.searchParams.delete("error")
+      router.replace(newUrl.pathname + newUrl.search)
+    }
+  }, [searchParams, router])
 
   const clientId = process.env.NEXT_PUBLIC_LINKEDIN_CLIENT_ID!
   let redirectUrl = "http://localhost:3001"
@@ -44,7 +60,10 @@ export default function CredentialsSettings({
 
   const redirectUri = `${redirectUrl}/api/linkedin/callback`
   const scope = "openid profile w_member_social email"
-  const linkedinAuthUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}`
+  const createLinkedinAuthUrl = (action: "add" | "update", credentialId?: string) => {
+    const state = JSON.stringify({ action, credentialId })
+    return `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(state)}`
+  }
 
   const hasAgents = user.agents && user.agents.length > 0
 
@@ -86,6 +105,9 @@ export default function CredentialsSettings({
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-10"
           />
+          <a target="_blank" href={`https://www.linkedin.com/m/logout/`}>
+            Logout of linkedin
+          </a>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -99,7 +121,7 @@ export default function CredentialsSettings({
               <TwitterIcon className="h-4 w-4" />
               Twitter / X
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => router.push(linkedinAuthUrl)}>
+            <DropdownMenuItem onClick={() => router.push(createLinkedinAuthUrl("add"))}>
               <LinkedinIcon className="h-4 w-4" />
               LinkedIn
             </DropdownMenuItem>
@@ -150,7 +172,7 @@ export default function CredentialsSettings({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => router.push(linkedinAuthUrl)}
+                onClick={() => router.push(createLinkedinAuthUrl("add"))}
                 className="gap-2"
               >
                 <LinkedinIcon className="h-4 w-4" />
@@ -269,14 +291,25 @@ export default function CredentialsSettings({
                         />
                       )}
                       {credential.client === "linkedin" && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-8 w-8 p-0"
-                          onClick={() => router.push(linkedinAuthUrl)}
-                        >
-                          <RepeatIcon className="h-4 w-4" />
-                        </Button>
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="h-8 w-8 p-0"
+                                onClick={() =>
+                                  router.push(createLinkedinAuthUrl("update", credential.id))
+                                }
+                              >
+                                <RepeatIcon className="h-4 w-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>
+                              <p>Re-authenticate LinkedIn account</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
                       )}
                       <DeleteCredentialDialog
                         credId={credential.id}
