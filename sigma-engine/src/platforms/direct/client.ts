@@ -76,14 +76,44 @@ export class DirectClient {
 
   async start(userId: string): Promise<void> {
     if (this.isRunning) {
-      logger.warn(`DirectClient for agent ${this.agentData.id} is already running`)
-      return
+      logger.warn(`DirectClient for agent ${this.agentData.id} is already running`);
+      return;
     }
 
     try {
-      logger.info(`Starting DirectClient for agent ${this.agentData.id}`)
+      logger.info(`Starting DirectClient for agent ${this.agentData.id}`);
 
-      // Create session
+      // Set up Supabase channel first
+      const channelName = `${this.agentData.id}-realtime-chat`;
+      this.channel = this.supabase.channel(channelName);
+
+      // Listen for messages
+      this.channel.on("broadcast", { event: "user_message" }, (payload) => {
+        this.handleUserMessage(payload.payload);
+      });
+
+      this.channel.on("broadcast", { event: "tool_call" }, (payload) => {
+        this.handleToolCall(payload.payload);
+      });
+
+      // Subscribe with timeout
+      await Promise.race([
+        new Promise<void>((resolve, reject) => {
+          this.channel?.subscribe((status) => {
+            if (status === "SUBSCRIBED") {
+              logger.info(`DirectClient subscribed to channel ${channelName}`);
+              resolve();
+            } else if (status === "CLOSED" || status === "CHANNEL_ERROR") {
+              reject(new Error(`Failed to subscribe to channel: ${status}`));
+            }
+          });
+        }),
+        new Promise<void>((_, reject) => 
+          setTimeout(() => reject(new Error("Channel subscription timeout")), 15000)
+        )
+      ]);
+
+      // Only create session after successful channel setup
       this.session = {
         sessionId: `direct-${this.agentData.id}-${Date.now()}`,
         agentId: this.agentData.id,
@@ -91,45 +121,38 @@ export class DirectClient {
         messages: [],
         startedAt: new Date(),
         lastActivity: new Date(),
+      };
+
+      // Set running state
+      this.isRunning = true;
+
+      // Send initial message (don't throw if this fails)
+      try {
+        await this.sendAgentMessage(
+          `Hello! I'm ${this.agentData.name}. I'm here to chat with you and can tell you about my memories, posts, and experiences. What would you like to know?`,
+        );
+      } catch (error) {
+        logger.warn("Failed to send initial message, but client is running:", error);
       }
 
-      // Set up Supabase realtime channel
-      const channelName = `${this.agentData.id}-realtime-chat`
-      this.channel = this.supabase.channel(channelName)
-
-      // Listen for messages from user
-      this.channel.on("broadcast", { event: "user_message" }, (payload) => {
-        this.handleUserMessage(payload.payload)
-      })
-
-      // Listen for tool calls
-      this.channel.on("broadcast", { event: "tool_call" }, (payload) => {
-        this.handleToolCall(payload.payload)
-      })
-
-      // Subscribe to channel
-      await new Promise<void>((resolve, reject) => {
-        this.channel?.subscribe((status) => {
-          if (status === "SUBSCRIBED") {
-            logger.info(`DirectClient subscribed to channel ${channelName}`)
-            resolve()
-          } else if (status === "CLOSED" || status === "CHANNEL_ERROR") {
-            reject(new Error(`Failed to subscribe to channel: ${status}`))
-          }
-        })
-      })
-
-      this.isRunning = true
-
-      // Send initial greeting
-      await this.sendAgentMessage(
-        `Hello! I'm ${this.agentData.name}. I'm here to chat with you and can tell you about my memories, posts, and experiences. What would you like to know?`,
-      )
-
-      logger.info(`DirectClient started for agent ${this.agentData.id}`)
+      logger.info(`DirectClient started for agent ${this.agentData.id}`);
     } catch (error) {
-      logger.error(`Failed to start DirectClient for agent ${this.agentData.id}:`, error)
-      throw error
+      logger.error(`Failed to start DirectClient for agent ${this.agentData.id}:`, error);
+      
+      // Cleanup on error
+      this.isRunning = false;
+      this.session = null;
+      if (this.channel) {
+        try {
+          await this.channel.unsubscribe();
+        } catch (cleanupError) {
+          logger.error("Error during error cleanup:", cleanupError);
+        } finally {
+          this.channel = null;
+        }
+      }
+      
+      throw error;
     }
   }
 
