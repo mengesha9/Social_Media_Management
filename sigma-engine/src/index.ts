@@ -938,8 +938,8 @@ app.post("/direct/start/:agentId", async (req, res) => {
         }
         directClients.delete(agentId)
         
-        // Small delay to allow cleanup to complete fully
-        await new Promise(resolve => setTimeout(resolve, 100))
+        // Longer delay to allow cleanup to complete fully in production
+        await new Promise(resolve => setTimeout(resolve, 500))
       }
     }
 

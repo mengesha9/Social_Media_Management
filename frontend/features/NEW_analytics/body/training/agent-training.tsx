@@ -252,7 +252,10 @@ export default function AgentTraining() {
         
         for (let attempt = 1; attempt <= maxRetries; attempt++) {
           try {
-            console.log(`Starting DirectClient attempt ${attempt}/${maxRetries}`);
+            // Don't log first attempt to reduce noise
+            if (attempt > 1) {
+              console.log(`Starting DirectClient attempt ${attempt}/${maxRetries}`);
+            }
             
             const response = await fetchWithAuthClient(
               `${process.env.NEXT_PUBLIC_GO_API_URL}/direct/start/${agentData.id}`,
@@ -269,11 +272,22 @@ export default function AgentTraining() {
                 code: response.status.toString()
               };
               
-              // If it's a 400 (client already running), force stop and retry
-              if (response.status === 400 && attempt < maxRetries) {
-                console.log("Client already running, forcing cleanup...");
+              // If it's a 400 or 409 (client already running/conflict), force stop and retry
+              if ((response.status === 400 || response.status === 409) && attempt < maxRetries) {
+                console.log(`Client conflict detected (${response.status}), forcing cleanup...`);
+                
+                // Show user-friendly message only on first retry
+                if (attempt === 1) {
+                  toast({
+                    title: "Connecting...",
+                    description: "Resolving connection conflict, please wait...",
+                  });
+                }
+                
                 await forceBackendCleanup();
-                await new Promise(resolve => setTimeout(resolve, 1000)); // Wait 1s
+                // Longer wait for 409 conflicts as they indicate timing issues
+                const waitTime = response.status === 409 ? 2000 : 1000;
+                await new Promise(resolve => setTimeout(resolve, waitTime));
                 continue;
               }
               
@@ -383,12 +397,17 @@ export default function AgentTraining() {
       } catch (error) {
         console.error("Failed to initialize DirectClient:", error);
         
-        // Enhanced error reporting
+        // Enhanced error reporting with user-friendly messages
         let errorMessage = "Failed to connect to your agent.";
         if (lastError) {
-          errorMessage += ` Error: ${lastError.message}`;
-          if (lastError.code) {
-            errorMessage += ` (Code: ${lastError.code})`;
+          // Make conflict errors more user-friendly
+          if (lastError.code === "409" || lastError.code === "400") {
+            errorMessage = "Your agent is busy right now. Please try refreshing the page in a few seconds.";
+          } else {
+            errorMessage += ` Error: ${lastError.message}`;
+            if (lastError.code && lastError.code !== "409" && lastError.code !== "400") {
+              errorMessage += ` (Code: ${lastError.code})`;
+            }
           }
         }
         
