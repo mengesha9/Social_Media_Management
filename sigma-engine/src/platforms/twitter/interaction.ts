@@ -1431,10 +1431,10 @@ Your quote should provide additional value - analysis, context, or a different a
     }
 
     const sqlTypeMap = {
-      like: agentMetricsTable.likesSentCount,
-      reply: agentMetricsTable.repliesSentCount,
-      repost: agentMetricsTable.repostsSentCount,
-      quote: agentMetricsTable.quotesSentCount,
+      like: "likes_sent_count",
+      reply: "replies_sent_count",
+      repost: "reposts_sent_count",
+      quote: "quotes_sent_count",
     }
 
     const now = new Date()
