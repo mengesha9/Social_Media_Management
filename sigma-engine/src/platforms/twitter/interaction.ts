@@ -1463,7 +1463,7 @@ Your quote should provide additional value - analysis, context, or a different a
       .onConflictDoUpdate({
         target: [agentMetricsTable.time, agentMetricsTable.credentialsId],
         set: {
-          [typeMap[actionType]]: sql`excluded.${sqlTypeMap[actionType].name} + 1`,
+          [typeMap[actionType]]: sql`excluded.${sql.identifier(sqlTypeMap[actionType])} + 1`,
         },
       })
   }
