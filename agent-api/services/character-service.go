@@ -129,7 +129,6 @@ func (s *CharacterService) GenerateReplies(userId string) ([]byte, error) {
 	return s.elizaService.GenerateOnboardingReplies(body)
 }
 
-
 func min(a, b int) int {
 	if a < b {
 		return a

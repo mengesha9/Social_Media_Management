@@ -129,7 +129,6 @@ func (h *CharacterHandler) GenerateReplies(w http.ResponseWriter, r *http.Reques
 	w.Write(replies)
 }
 
-
 func (h *CharacterHandler) SubmitOverallFeedback(w http.ResponseWriter, r *http.Request) {
 	// get user id from auth
 	user := middleware.GetAuthUser(r)
