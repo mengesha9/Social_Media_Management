@@ -257,7 +257,7 @@ export class TwitterPostClient {
       .onConflictDoUpdate({
         target: [agentMetricsTable.time, agentMetricsTable.credentialsId],
         set: {
-          postsSentCount: sql`excluded.${agentMetricsTable.postsSentCount.name} + 1`,
+          postsSentCount: sql`excluded.${sql.identifier("posts_sent_count")} + 1`,
         },
       })
   }
