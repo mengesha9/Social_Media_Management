@@ -27,6 +27,14 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { useSearchParams } from "next/navigation"
 import { useEffect } from "react"
 import { toast } from "sonner"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { LinkedInConnectionModal } from "@/components/linkedin-connection-modal"
 
 export default function CredentialsSettings({
   user: initialUser,
@@ -40,6 +48,14 @@ export default function CredentialsSettings({
   const router = useRouter()
   const { agentStatus } = useAgentStatus()
   const searchParams = useSearchParams()
+  const [isAddLinkedinAccountDialogOpen, setIsAddLinkedinAccountDialogOpen] = useState(false)
+  const [reauthModalState, setReauthModalState] = useState<{ open: boolean; credentialId: string | null }>({
+    open: false,
+    credentialId: null,
+  })
+  
+  // Check if user has LinkedIn credentials
+  const hasLinkedInCredentials = credentials.some(cred => cred.client === "linkedin")
 
   useEffect(() => {
     const error = searchParams?.get("error")
@@ -95,6 +111,29 @@ export default function CredentialsSettings({
         setIsOpen={setIsAddTwitterAccountDialogOpen}
       />
 
+      {/* <Dialog
+        open={isAddLinkedinAccountDialogOpen}
+        onOpenChange={setIsAddLinkedinAccountDialogOpen}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add LinkedIn Account</DialogTitle>
+            <DialogDescription>Add your LinkedIn account to your Squib profile.</DialogDescription>
+          </DialogHeader>
+          <Button
+            className="w-full"
+            onClick={() => {
+              router.push(createLinkedinAuthUrl("add"))
+            }}
+          >
+            Add
+          </Button>
+        </DialogContent>
+      </Dialog> */}
+
+      {/* LinkedIn Connection Modal - only shows if user has LinkedIn connected */}
+      <LinkedInConnectionModal user={user} open={isAddLinkedinAccountDialogOpen} onOpenChange={setIsAddLinkedinAccountDialogOpen} />
+
       {/* Header Section */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative max-w-md flex-1">
@@ -105,9 +144,6 @@ export default function CredentialsSettings({
             onChange={(e) => setSearchQuery(e.target.value)}
             className="pl-10"
           />
-          <a target="_blank" href={`https://www.linkedin.com/m/logout/`}>
-            Logout of linkedin
-          </a>
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -121,7 +157,17 @@ export default function CredentialsSettings({
               <TwitterIcon className="h-4 w-4" />
               Twitter / X
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => router.push(createLinkedinAuthUrl("add"))}>
+            <DropdownMenuItem
+              onClick={() => {
+                if (hasLinkedInCredentials) {
+                  // If user already has LinkedIn connected, show the modal
+                  setIsAddLinkedinAccountDialogOpen(true)
+                } else {
+                  // If user doesn't have LinkedIn connected, go directly to OAuth
+                  router.push(createLinkedinAuthUrl("add"))
+                }
+              }}
+            >
               <LinkedinIcon className="h-4 w-4" />
               LinkedIn
             </DropdownMenuItem>
@@ -299,7 +345,7 @@ export default function CredentialsSettings({
                                 variant="ghost"
                                 className="h-8 w-8 p-0"
                                 onClick={() =>
-                                  router.push(createLinkedinAuthUrl("update", credential.id))
+                                  setReauthModalState({ open: true, credentialId: credential.id })
                                 }
                               >
                                 <RepeatIcon className="h-4 w-4" />
