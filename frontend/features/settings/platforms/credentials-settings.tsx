@@ -26,9 +26,9 @@ import { Badge } from "@/components/ui/badge"
 import { useSearchParams } from "next/navigation"
 import { useEffect } from "react"
 import { toast } from "sonner"
-import { LinkedInConnectionModal } from "@/components/linkedin-connection-modal"
-import { LinkedInReauthenticationModal } from "@/components/linkedin-reauthentication-modal"
-import { LinkedInCountdown } from "@/components/linkedin-countdown"
+import { LinkedInConnectionModal } from "./linkedin-connection-modal"
+import { LinkedInReauthenticationModal } from "./linkedin-reauthentication-modal"
+import { LinkedInCountdown } from "./linkedin-countdown"
 import { differenceInDays } from "date-fns"
 
 export default function CredentialsSettings({
