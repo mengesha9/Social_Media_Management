@@ -16,6 +16,7 @@ import (
 	"github.com/joho/godotenv"
 )
 
+// dom is gay
 func main() {
 	if err := godotenv.Load("../.env"); err != nil {
 		log.Printf("Warning: .env file not found in ../: %v", err)
