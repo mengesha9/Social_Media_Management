@@ -620,7 +620,7 @@ export class TwitterInteractionClient {
             content = await this.generateReply(tweetData, character, contextResult.memories)
           }
         }
-        
+
         await this.queueAction({
           id: `${tweetData.id}_${action.type}_${Date.now()}`,
           type: action.type,
@@ -1431,10 +1431,10 @@ Your quote should provide additional value - analysis, context, or a different a
     }
 
     const sqlTypeMap = {
-      like: "likes_sent_count",
-      reply: "replies_sent_count",
-      repost: "reposts_sent_count",
-      quote: "quotes_sent_count",
+      like: agentMetricsTable.likesSentCount,
+      reply: agentMetricsTable.repliesSentCount,
+      repost: agentMetricsTable.repostsSentCount,
+      quote: agentMetricsTable.quotesSentCount,
     }
 
     const now = new Date()
@@ -1463,7 +1463,7 @@ Your quote should provide additional value - analysis, context, or a different a
       .onConflictDoUpdate({
         target: [agentMetricsTable.time, agentMetricsTable.credentialsId],
         set: {
-          [typeMap[actionType]]: sql`excluded.${sqlTypeMap[actionType]} + 1`,
+          [typeMap[actionType]]: sql`excluded.${sqlTypeMap[actionType].name} + 1`,
         },
       })
   }

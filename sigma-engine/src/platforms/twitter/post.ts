@@ -33,7 +33,6 @@ import { getSupabase } from "../../utils/getSupabase"
 import getFeatures from "./utils/getFeatures"
 import {
   AuthenticationContext,
-  getAuthenticatedFetch,
   installAuthHeaders,
   validateBearerToken,
 } from "./utils/getAuthenticatedFetch"
@@ -258,7 +257,7 @@ export class TwitterPostClient {
       .onConflictDoUpdate({
         target: [agentMetricsTable.time, agentMetricsTable.credentialsId],
         set: {
-          postsSentCount: sql`excluded.posts_sent_count + 1`,
+          postsSentCount: sql`excluded.${agentMetricsTable.postsSentCount.name} + 1`,
         },
       })
   }
