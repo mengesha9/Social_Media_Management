@@ -38,6 +38,7 @@ export const useSquibExtension = (extensionId?: string) => {
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
   const [isChromeBrowser] = useState(() => typeof chrome !== 'undefined' && chrome?.runtime?.sendMessage)
+  const [isTabActive, setIsTabActive] = useState<boolean>(true)
 
   // Check if extension is installed
   const checkExtension = useCallback(async () => {
@@ -148,6 +149,41 @@ export const useSquibExtension = (extensionId?: string) => {
     [accounts, isChromeBrowser],
   )
 
+  // Track tab focus/blur events
+  useEffect(() => {
+    const handleFocus = () => {
+      setIsTabActive(true)
+      // Recheck extension when tab becomes active
+      checkExtension()
+    }
+
+    const handleBlur = () => {
+      setIsTabActive(false)
+    }
+
+    window.addEventListener('focus', handleFocus)
+    window.addEventListener('blur', handleBlur)
+
+    // Also track visibility change
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        setIsTabActive(false)
+      } else {
+        setIsTabActive(true)
+        // Recheck extension when tab becomes visible
+        checkExtension()
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      window.removeEventListener('focus', handleFocus)
+      window.removeEventListener('blur', handleBlur)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [checkExtension])
+
   useEffect(() => {
     checkExtension()
   }, [checkExtension])
@@ -162,5 +198,6 @@ export const useSquibExtension = (extensionId?: string) => {
     getCookiesForAccount,
     refreshStatus: checkExtension,
     isChromeBrowser,
+    isTabActive,
   }
 }

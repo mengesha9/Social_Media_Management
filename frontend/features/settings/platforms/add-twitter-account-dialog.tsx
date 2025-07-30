@@ -72,6 +72,7 @@ export default function AddTwitterAccountDialog({
     error: extensionError,
     getCookiesForAccount,
     isChromeBrowser,
+    isTabActive,
   } = useSquibExtension(EXTENSION_ID)
 
   const handleImportCookies = async () => {
@@ -292,18 +293,56 @@ export default function AddTwitterAccountDialog({
               <span className="text-muted-foreground text-sm">THEN</span>
               <Separator className="flex-1" />
             </div>
+            <div>
+              <span className="flex items-center gap-3 px-4 text-muted-foreground text-sm">
+                <InfoIcon className="h-6 w-6" />
+                Open the Squib Chrome Extension and follow the instructions to add your Twitter
+                account.
+              </span>
+            </div>
 
             <div className="px-4">
-              {!isCheckingExtension && (!isExtensionInstalled || !isChromeBrowser) ? (
-                <a
-                  href={`https://chrome.google.com/webstore/detail/${EXTENSION_ID}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring inline-flex w-full items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
-                >
-                  <ChromeIcon className="h-4 w-4" />
-                  {isChromeBrowser ? "Add Squib Chrome Extension" : "Get Chrome & Add Extension"}
-                </a>
+              {!isCheckingExtension &&
+              (!isExtensionInstalled || !isChromeBrowser || !isTabActive) ? (
+                <>
+                  {!isChromeBrowser ? (
+                    <a
+                      href={`https://chrome.google.com/webstore/detail/${EXTENSION_ID}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring inline-flex w-full items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+                    >
+                      <ChromeIcon className="h-4 w-4" />
+                      Get Chrome & Add Extension
+                    </a>
+                  ) : !isExtensionInstalled ? (
+                    <a
+                      href={`https://chrome.google.com/webstore/detail/${EXTENSION_ID}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring inline-flex w-full items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+                    >
+                      <ChromeIcon className="h-4 w-4" />
+                      Add Squib Chrome Extension
+                    </a>
+                  ) : !isTabActive ? (
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="outline" className="w-full gap-2" disabled>
+                            <ChromeIcon className="h-4 w-4" />
+                            Import cookies from Squib Extension
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p className="max-w-xs">
+                            Please switch to the Squib platform tab to import cookies
+                          </p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  ) : null}
+                </>
               ) : (
                 <TooltipProvider>
                   <Tooltip>
@@ -313,7 +352,10 @@ export default function AddTwitterAccountDialog({
                         className="w-full gap-2"
                         onClick={handleImportCookies}
                         disabled={
-                          accounts.length === 0 || isImportingCookies || isCheckingExtension
+                          accounts.length === 0 ||
+                          isImportingCookies ||
+                          isCheckingExtension ||
+                          !isTabActive
                         }
                         loading={isImportingCookies}
                       >
@@ -326,6 +368,13 @@ export default function AddTwitterAccountDialog({
                         <p className="max-w-xs">
                           No Twitter accounts found in extension. Please collect cookies using the
                           Squib Extension first.
+                        </p>
+                      </TooltipContent>
+                    )}
+                    {!isTabActive && (
+                      <TooltipContent>
+                        <p className="max-w-xs">
+                          Please switch to the Squib platform tab to import cookies
                         </p>
                       </TooltipContent>
                     )}
