@@ -1,5 +1,5 @@
 import { credentialsTable, db, LinkedInCredentials } from "@squib/db"
-import { eq, InferSelectModel } from "drizzle-orm"
+import { eq, and, InferSelectModel, sql } from "drizzle-orm"
 import { encryptToken } from "@squib/encryption"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { NextRequest, NextResponse } from "next/server"
@@ -10,9 +10,20 @@ import { cookies } from "next/headers" // eslint-disable-line
 export async function GET(req: NextRequest) {
   const url = new URL(req.url)
   const code = url.searchParams.get("code")
+  const stateParam = url.searchParams.get("state")
 
   if (!code) {
     return NextResponse.json({ error: "Authorization code not found." }, { status: 400 })
+  }
+
+  // Parse state to determine action
+  let state = { action: "add" as "add" | "update", credentialId: undefined as string | undefined }
+  if (stateParam) {
+    try {
+      state = JSON.parse(decodeURIComponent(stateParam))
+    } catch (e) {
+      console.error("[api/linkedin/callback] Failed to parse state parameter:", e)
+    }
   }
 
   try {
@@ -76,32 +87,52 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Failed to get user info" }, { status: 500 })
     }
 
-    let existingLinkedinCredentials: InferSelectModel<typeof credentialsTable> | undefined =
-      undefined
-    if (dbUser.credentials) {
-      existingLinkedinCredentials = dbUser.credentials.find((cred) => cred.client === "linkedin")
-    }
-
     const encryptedAccessToken = encryptToken(access_token)
     if (!encryptedAccessToken) {
       console.error("[api/linkedin/callback] Encryption failed for access token")
       return NextResponse.json({ error: "Encryption failed" }, { status: 500 })
     }
 
-    if (existingLinkedinCredentials) {
+    if (state.action === "update" && state.credentialId) {
+      // Update specific credential
       await db
         .update(credentialsTable)
         .set({
           data: {
-            ...existingLinkedinCredentials.data,
+            client: "linkedin",
+            name: profile.name,
+            picture: profile.picture,
+            email: profile.email,
+            linkedinId: profile.sub,
             idToken: id_token,
             accessToken: encryptedAccessToken,
             expiresAt: expiresAt,
+            tokenType: token_type,
+            scope: scope,
           } as LinkedInCredentials,
           updatedAt: new Date(),
         })
-        .where(eq(credentialsTable.id, existingLinkedinCredentials.id))
+        .where(
+          and(eq(credentialsTable.id, state.credentialId), eq(credentialsTable.userId, dbUser.id)),
+        )
     } else {
+      // Check for duplicate LinkedIn account
+      const existingAccount = await db.query.credentialsTable.findFirst({
+        where: and(
+          eq(credentialsTable.userId, dbUser.id),
+          eq(credentialsTable.client, "linkedin"),
+          sql`data->>'linkedinId' = ${profile.sub}`,
+        ),
+      })
+
+      if (existingAccount) {
+        // Handle duplicate - redirect with error
+        return NextResponse.redirect(
+          new URL("/dashboard/settings/platforms?error=duplicate_account", req.url),
+        )
+      }
+
+      // Create new credential
       await db.insert(credentialsTable).values({
         userId: dbUser.id,
         client: "linkedin",
