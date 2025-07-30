@@ -111,6 +111,7 @@ export class TwitterScrapingFetchClient {
         cursors: [],
       }
     }
+    let retried = false
 
     // Scrape new tweets
     const { tweets, cursors } = await this.crawlTimeline(userId, pinnedTweetId, actualTweetsToGet, {
@@ -121,6 +122,10 @@ export class TwitterScrapingFetchClient {
 
     // Ensure we have minimum required tweets
     if (tweets.length < 25) {
+      if (!retried) {
+        retried = true
+        return this.scrapeTwitterAccount(username, maxTweets, isMainAccount, progressCallback)
+      }
       throw new Error(`Not enough posts for @${username}.`)
     }
 

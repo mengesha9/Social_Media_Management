@@ -1,13 +1,14 @@
 "use client"
 import { UserInfo } from "@/types/user"
 import fuzzysort from "fuzzysort"
-import { InfoIcon } from "lucide-react"
+import { InfoIcon, Mail } from "lucide-react"
 import React, { useState, useEffect } from "react"
 import AgentCard from "../agent/agent-card/agent-card"
 import { AgentInfo } from "@/types/agent"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { toast } from "@/utils/toast"
+import { Button } from "@/components/ui/button"
 
 interface AgentListClientProps {
   user: UserInfo<{ withAgents: true; withCredentials: true }>
@@ -17,9 +18,39 @@ interface AgentListClientProps {
 
 export default function AgentListClient({ user, searchTerm = "", selectedStatuses = [] }: AgentListClientProps) {
   const [filteredAgents, setFilteredAgents] = useState(user.agents)
+  const [sendingTestEmails, setSendingTestEmails] = useState(false)
   const router = useRouter()
   const searchParams = useSearchParams()
   const { handleStartAgent } = useAgentStatus()
+
+  const handleSendTestEmails = async () => {
+    setSendingTestEmails(true)
+    try {
+      const response = await fetch("/api/test-retention-emails", {
+        method: "POST",
+      })
+      
+      if (!response.ok) {
+        throw new Error("Failed to send test emails")
+      }
+      
+      const data = await response.json()
+      
+      toast({
+        title: "Test emails sent",
+        description: `Sent ${data.totalUsers} retention emails (${data.successCount} success, ${data.errorCount} errors)`,
+        variant: "default",
+      })
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to send test retention emails",
+        variant: "destructive",
+      })
+    } finally {
+      setSendingTestEmails(false)
+    }
+  }
 
   useEffect(() => {
     const trialSuccess = searchParams?.get("trial")
@@ -115,7 +146,8 @@ export default function AgentListClient({ user, searchTerm = "", selectedStatuse
   }, [searchTerm, user.agents, selectedStatuses])
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+    <div>
+      <div className="grid grid-cols-1 gap-3 sm:gap-4 lg:grid-cols-2 2xl:grid-cols-3">
         {filteredAgents.length === 0 ? (
           <div className="col-span-full mt-8 sm:mt-12 flex flex-col items-center justify-center gap-2 px-4">
             <InfoIcon className="text-muted-foreground h-10 w-10 sm:h-12 sm:w-12" />
@@ -133,6 +165,7 @@ export default function AgentListClient({ user, searchTerm = "", selectedStatuse
             />
           ))
         )}
+      </div>
     </div>
   )
 }

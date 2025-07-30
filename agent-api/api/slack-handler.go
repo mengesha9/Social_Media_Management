@@ -22,7 +22,7 @@ func NewSlackHandler(expressApiUrl, expressSecret string) *SlackHandler {
 
 func (h *SlackHandler) InviteToWorkspace(w http.ResponseWriter, r *http.Request) {
 	log.Printf("SlackHandler.InviteToWorkspace called")
-	
+
 	// Read request body
 	body, err := io.ReadAll(r.Body)
 	if err != nil {

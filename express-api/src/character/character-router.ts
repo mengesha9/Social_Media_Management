@@ -1,9 +1,9 @@
 import { Router } from "express"
-import { db, eq, imageUploadsTable, agentsTable, inArray } from "@squib/db"
+import { db, eq, imageUploadsTable, agentsTable, inArray, usersTable, onboardingTable } from "@squib/db"
 
 import generateImageSummary from "./NEW_generation/posts/generateImageSummary"
-import generateMBTI from "./brigs/generateMBTI"
 import logger from "@squib/logger"
+import sendEmailOnCompletion from "./utils/sendEmailOnCompletion"
 
 const router = Router()
 
@@ -55,41 +55,6 @@ router.post("/generate-image-summary", async (req, res) => {
   })
 })
 
-router.post("/generate-mbti", async (req, res) => {
-  const { userId, characterId, userName } = req.body
-
-  if (!userId || !characterId) {
-    return res.status(400).json({ error: "Missing userId or agentId" })
-  }
-
-  try {
-
-    // Verify user owns this agent
-    const agent = await db.query.agentsTable.findFirst({
-      where: eq(agentsTable.characterId, characterId),
-    })
-
-    if (!agent || agent.userId !== userId) {
-      return res.status(403).json({ error: "Unauthorized access to agent" })
-    }
-
-    // Start MBTI generation with agentId
-    const result = await generateMBTI({
-      userId,
-      characterId,
-      userName,
-    })
-
-    if (result?.error) {
-      return res.status(500).json({ error: result?.error })
-    }
-
-    return res.status(200).json(result)
-  } catch (error) {
-    logger.error("[EXPRESS] Exception in MBTI generation route:", error)
-    return res.status(500).json({ error: "Internal server error" })
-  }
-})
 
 router.post("/validate-ownership", async (req, res) => {
   const { userId, agentId } = req.body
@@ -165,5 +130,50 @@ router.post("/validate-ownership", async (req, res) => {
 //     return res.status(500).json({ error: "Internal server error" })
 //   }
 // })
+
+router.post("/send-completion-email", async (req, res) => {
+  const { userId, agentId, onboardingId } = req.body
+
+  if (!userId || !agentId || !onboardingId) {
+    return res.status(400).json({ error: "Missing required fields" })
+  }
+
+  try {
+    // Get user info with onboarding
+    const user = await db.query.usersTable.findFirst({
+      where: eq(usersTable.id, userId),
+      with: {
+        onboarding: {
+          where: eq(onboardingTable.id, onboardingId),
+        },
+      },
+    })
+
+    if (!user) {
+      return res.status(404).json({ error: "User not found" })
+    }
+
+    if (!user.onboarding || user.onboarding.length === 0) {
+      return res.status(404).json({ error: "Onboarding not found" })
+    }
+
+    // Send the email
+    const result = await sendEmailOnCompletion({
+      ...user,
+      onboarding: user.onboarding[0],
+    })
+
+    if (result.success) {
+      logger.info(`[Express API] Completion email sent successfully to ${user.email}`)
+      return res.status(200).json({ message: "Email sent successfully" })
+    } else {
+      logger.error(`[Express API] Failed to send completion email: ${result.error}`)
+      return res.status(500).json({ error: result.error || "Failed to send email" })
+    }
+  } catch (error) {
+    logger.error("[Express API] Error sending completion email:", error)
+    return res.status(500).json({ error: "Internal server error" })
+  }
+})
 
 export default router

@@ -4,7 +4,7 @@ import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { Button } from "@/components/ui/button"
 import { UserInfo } from "@/types/user"
 import { format } from "date-fns"
-import { InfoIcon, PlusIcon, RepeatIcon, SearchIcon, ExternalLinkIcon } from "lucide-react"
+import { InfoIcon, PlusIcon, SearchIcon, ExternalLinkIcon } from "lucide-react"
 import React, { useState, useMemo } from "react"
 import AddTwitterAccountDialog from "./add-twitter-account-dialog"
 import {
@@ -23,6 +23,13 @@ import StartStopButton from "@/features/agent/start-stop-button"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
+import { useSearchParams } from "next/navigation"
+import { useEffect } from "react"
+import { toast } from "sonner"
+import { LinkedInConnectionModal } from "./linkedin-connection-modal"
+import { LinkedInReauthenticationModal } from "./linkedin-reauthentication-modal"
+import { LinkedInCountdown } from "./linkedin-countdown"
+import { differenceInDays } from "date-fns"
 
 export default function CredentialsSettings({
   user: initialUser,
@@ -35,6 +42,26 @@ export default function CredentialsSettings({
   const [searchQuery, setSearchQuery] = useState("")
   const router = useRouter()
   const { agentStatus } = useAgentStatus()
+  const searchParams = useSearchParams()
+  const [isAddLinkedinAccountDialogOpen, setIsAddLinkedinAccountDialogOpen] = useState(false)
+  const [reauthModalState, setReauthModalState] = useState<{ open: boolean; credentialId: string | null }>({
+    open: false,
+    credentialId: null,
+  })
+  
+  // Check if user has LinkedIn credentials
+  const hasLinkedInCredentials = credentials.some(cred => cred.client === "linkedin")
+
+  useEffect(() => {
+    const error = searchParams?.get("error")
+    if (error === "duplicate_account") {
+      toast.error("This LinkedIn account is already connected to your profile")
+      // Remove error from URL
+      const newUrl = new URL(window.location.href)
+      newUrl.searchParams.delete("error")
+      router.replace(newUrl.pathname + newUrl.search)
+    }
+  }, [searchParams, router])
 
   const clientId = process.env.NEXT_PUBLIC_LINKEDIN_CLIENT_ID!
   let redirectUrl = "http://localhost:3001"
@@ -44,7 +71,10 @@ export default function CredentialsSettings({
 
   const redirectUri = `${redirectUrl}/api/linkedin/callback`
   const scope = "openid profile w_member_social email"
-  const linkedinAuthUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}`
+  const createLinkedinAuthUrl = (action: "add" | "update", credentialId?: string) => {
+    const state = JSON.stringify({ action, credentialId })
+    return `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(state)}`
+  }
 
   const hasAgents = user.agents && user.agents.length > 0
 
@@ -76,6 +106,16 @@ export default function CredentialsSettings({
         setIsOpen={setIsAddTwitterAccountDialogOpen}
       />
 
+      <LinkedInConnectionModal user={user} open={isAddLinkedinAccountDialogOpen} onOpenChange={setIsAddLinkedinAccountDialogOpen} />
+      
+      {reauthModalState.credentialId && (
+        <LinkedInReauthenticationModal
+          open={reauthModalState.open}
+          onOpenChange={(open) => setReauthModalState({ ...reauthModalState, open })}
+          credentialId={reauthModalState.credentialId}
+        />
+      )}
+
       {/* Header Section */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative max-w-md flex-1">
@@ -99,7 +139,17 @@ export default function CredentialsSettings({
               <TwitterIcon className="h-4 w-4" />
               Twitter / X
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => router.push(linkedinAuthUrl)}>
+            <DropdownMenuItem
+              onClick={() => {
+                if (hasLinkedInCredentials) {
+                  // If user already has LinkedIn connected, show the modal
+                  setIsAddLinkedinAccountDialogOpen(true)
+                } else {
+                  // If user doesn't have LinkedIn connected, go directly to OAuth
+                  router.push(createLinkedinAuthUrl("add"))
+                }
+              }}
+            >
               <LinkedinIcon className="h-4 w-4" />
               LinkedIn
             </DropdownMenuItem>
@@ -150,7 +200,7 @@ export default function CredentialsSettings({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => router.push(linkedinAuthUrl)}
+                onClick={() => router.push(createLinkedinAuthUrl("add"))}
                 className="gap-2"
               >
                 <LinkedinIcon className="h-4 w-4" />
@@ -223,6 +273,12 @@ export default function CredentialsSettings({
                           <span>{credential.data.email}</span>
                           <span className="hidden sm:inline">•</span>
                           <span>Added {format(credential.createdAt, "MMM d, yyyy")}</span>
+                          {credential.client === "linkedin" && (
+                            <>
+                              <span className="hidden sm:inline">•</span>
+                              <LinkedInCountdown updatedAt={credential.updatedAt} />
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -270,12 +326,12 @@ export default function CredentialsSettings({
                       )}
                       {credential.client === "linkedin" && (
                         <Button
+                          variant="outline"
                           size="sm"
-                          variant="ghost"
-                          className="h-8 w-8 p-0"
-                          onClick={() => router.push(linkedinAuthUrl)}
+                          onClick={() => setReauthModalState({ open: true, credentialId: credential.id })}
+                          className={differenceInDays(new Date(), credential.updatedAt) >= 60 ? "border-red-600 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" : ""}
                         >
-                          <RepeatIcon className="h-4 w-4" />
+                          Reauthenticate
                         </Button>
                       )}
                       <DeleteCredentialDialog

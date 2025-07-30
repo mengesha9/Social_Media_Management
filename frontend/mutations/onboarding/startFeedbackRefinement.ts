@@ -4,12 +4,68 @@ import { AGENT_START_FEEDBACK_REFINEMENT_URL } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { fullFeedbackSchema } from "@/schemas/onboarding/feedback-schemas"
+import { db, eq, onboardingTable } from "@squib/db"
 import z from "zod"
 
 export default async function startFeedbackRefinement(
   data: z.infer<typeof fullFeedbackSchema>,
   agentId?: string,
 ) {
+  const stepDataObject = [
+    {
+      label: "Processing Feedback",
+      name: "processingFeedback",
+      data: [
+        {
+          label: "Analyzing user feedback",
+          name: "analyzingFeedback",
+          progress: 0.04,
+        },
+        {
+          label: "Identifying improvement areas",
+          name: "identifyingImprovements",
+          progress: 0,
+        },
+      ],
+    },
+    {
+      label: "Updating Persona",
+      name: "updatingPersona",
+      data: [
+        {
+          label: "Applying feedback to character",
+          name: "applyingFeedback",
+          progress: 0,
+        },
+        {
+          label: "Validating changes",
+          name: "validatingChanges",
+          progress: 0,
+        },
+        {
+          label: "Optimizing character consistency",
+          name: "optimizingConsistency",
+          progress: 0,
+        },
+      ],
+    },
+    {
+      label: "Generating New Content",
+      name: "generatingContent",
+      data: [
+        {
+          label: "Creating new posts",
+          name: "creatingPosts",
+          progress: 0,
+        },
+        {
+          label: "Finalizing content",
+          name: "finalizingContent",
+          progress: 0,
+        },
+      ],
+    },
+  ]
   try {
     const { data: user, error } = await getUserInfo({
       withOnboarding: true,
@@ -47,6 +103,14 @@ export default async function startFeedbackRefinement(
       console.error("Already refining, returning true but skipping")
       return { error: null }
     }
+
+    await db
+      .update(onboardingTable)
+      .set({
+        generationStatus: "refining",
+        generationStepData: { ...stepDataObject },
+      })
+      .where(eq(onboardingTable.id, currentOnboarding.id))
 
     // Transform feedback data to the new format
     const feedbackData = validatedData.data.filter((item) => item.isRejected !== null) // Only send items with feedback

@@ -71,6 +71,7 @@ export default function AddTwitterAccountDialog({
     isLoading: isCheckingExtension,
     error: extensionError,
     getCookiesForAccount,
+    isChromeBrowser,
   } = useSquibExtension(EXTENSION_ID)
 
   const handleImportCookies = async () => {
@@ -181,7 +182,7 @@ export default function AddTwitterAccountDialog({
           setError("This account is blocked. Please try again later.")
           break
         case "WRONG_PASSWORD":
-          setError("Those credentials seem to be incorrect. Please try again.")
+          setError("These credentials seem to be incorrect. Please try again.")
           break
         case "PASSKEY_VERIFICATION_ON":
           setError(
@@ -293,7 +294,7 @@ export default function AddTwitterAccountDialog({
             </div>
 
             <div className="px-4">
-              {!isCheckingExtension && !isExtensionInstalled ? (
+              {!isCheckingExtension && (!isExtensionInstalled || !isChromeBrowser) ? (
                 <a
                   href={`https://chrome.google.com/webstore/detail/${EXTENSION_ID}`}
                   target="_blank"
@@ -301,7 +302,7 @@ export default function AddTwitterAccountDialog({
                   className="border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring inline-flex w-full items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
                 >
                   <ChromeIcon className="h-4 w-4" />
-                  Add Squib Chrome Extension
+                  {isChromeBrowser ? "Add Squib Chrome Extension" : "Get Chrome & Add Extension"}
                 </a>
               ) : (
                 <TooltipProvider>

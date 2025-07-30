@@ -972,9 +972,7 @@ Respond with your post, thought process, and metadata about rules applied and pa
       if (!client) {
         throw new Error("No client found")
       }
-      const authenticatedFetch = await getProxiedFetch({
-        agentInfo: this.runtime?.getAgentData(),
-      })
+      const authenticatedFetch = await client.getAuthenticatedFetch()
 
       // Make the GraphQL request to create the tweet
       const response = await authenticatedFetch(TWITTER_URLS.CREATE_TWEET, {

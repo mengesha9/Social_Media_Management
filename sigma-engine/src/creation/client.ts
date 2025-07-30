@@ -27,7 +27,6 @@ import ensureCharacterFile from "./validation/ensureCharacterFile"
 import { CharacterRefinement } from "./refinement"
 import { filterScrapedTweets } from "./tweet-filter"
 import { CreationPostGenerationService } from "./CreationPostGenerationService"
-import { generateMBTI } from ".."
 
 export type CharacterFile = {
   system: string // the system prompt for the character
@@ -74,11 +73,13 @@ export class CreationClient {
   private twitterScrapingFetchClient: TwitterScrapingFetchClient
   private linkedinProfileData: ScrapedLinkedInProfile | null = null
   private linkedinTimelineData: ScrapedLinkedInTimeline | null = null
+  private overallTimeout: NodeJS.Timeout | null = null
+  private didTimeout: boolean = false
 
   private twitterScrapingResults: ScrapeResult[] = []
   private lastProgressUpdate: number = 0
   private progressUpdateInterval: number = 5000 // 5 seconds minimum between updates
-
+  private linkedinProfileTimeout: NodeJS.Timeout | null = null
   private progressObject: ProgressData = []
 
   constructor(onboarding: InferSelectModel<typeof onboardingTable>) {
@@ -149,6 +150,22 @@ export class CreationClient {
   }
 
   async start() {
+    this.overallTimeout = setTimeout(
+      async () => {
+        logger.error(
+          `[CreationClient] Overall timeout reached for onboarding ${this.onboarding.id}`,
+        )
+        await db
+          .update(onboardingTable)
+          .set({
+            generationStatus: "failed",
+            updatedAt: new Date(),
+          })
+          .where(eq(onboardingTable.id, this.onboarding.id))
+      },
+      60 * 60 * 1000, // 1 hour
+    )
+
     const currentOnboarding = await db.query.onboardingTable.findFirst({
       where: eq(onboardingTable.id, this.onboarding.id),
     })
@@ -285,6 +302,20 @@ export class CreationClient {
     // Start with some progress to show it's working
     await this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 0.1)
     await startGettingLinkedinProfile(this.onboarding.linkedinUrl!, this.onboarding.id)
+    // start a 10 minute timeout
+    this.linkedinProfileTimeout = setTimeout(
+      () => {
+        this.linkedinScrapeStatus = "complete"
+        this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 1, "Timeout")
+        if (
+          this.linkedinTimelineScrapeStatus === "complete" &&
+          this.twitterScrapeStatus === "complete"
+        ) {
+          this.generateInitialCharacter()
+        }
+      },
+      10 * 60 * 1000,
+    )
   }
 
   // async startLinkedinTimelineJob() {
@@ -295,6 +326,9 @@ export class CreationClient {
 
   async finishLinkedinProfileJob(data: ScrapedLinkedInProfile) {
     try {
+      if (this.linkedinProfileTimeout) clearTimeout(this.linkedinProfileTimeout)
+      if (this.linkedinScrapeStatus !== "running") return
+
       logger.info(
         `[CreationClient] LinkedIn profile data received for onboarding ${this.onboarding.id}`,
       )
@@ -345,6 +379,9 @@ export class CreationClient {
   }
 
   async generateInitialCharacter() {
+    if (this.didTimeout) {
+      return
+    }
     try {
       logger.info(`[CreationClient] Starting character file generation for ${this.onboarding.name}`)
 
@@ -481,6 +518,10 @@ export class CreationClient {
           }
 
           try {
+            if (this.didTimeout) {
+              return
+            }
+
             // Start initial progress for refinement
             await this.updateProgress("refinementLoop", "firstIteration", 0.1, undefined, true)
 
@@ -557,20 +598,6 @@ export class CreationClient {
 
       this.onboarding.characterId = characterRow.id
 
-      // take briggs test
-      if (this.onboarding.userId) {
-        logger.info(
-          `Taking briggs test for user ${this.onboarding.userId} and character ${characterRow.id}`,
-        )
-        await generateMBTI({
-          userId: this.onboarding.userId,
-          characterId: characterRow.id,
-          userName: this.onboarding.name,
-        })
-      } else {
-        logger.error(`Failed to take briggs test: missing userId`)
-      }
-
       // Generate initial posts for user feedback
       await this.generateInitialPosts(characterFile)
 
@@ -589,6 +616,43 @@ export class CreationClient {
           updatedAt: new Date(),
         })
         .where(eq(onboardingTable.id, this.onboarding.id))
+
+      if (this.overallTimeout) clearTimeout(this.overallTimeout)
+      // Send email notification if user requested it
+      // Fetch the current value from database in case it was updated during generation
+      const currentOnboarding = await db.query.onboardingTable.findFirst({
+        where: eq(onboardingTable.id, this.onboarding.id),
+      })
+      
+      logger.info(`[CreationClient] Checking if should send completion email: notifyUserOnComplete = ${currentOnboarding?.notifyUserOnComplete}`)
+      if (currentOnboarding?.notifyUserOnComplete) {
+        try {
+          logger.info(`[CreationClient] Sending completion email to user ${this.onboarding.userId}`)
+          
+          // Call the express API to send the email
+          const response = await fetch(`${process.env.EXPRESS_API_URL}/character/send-completion-email`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Express-Secret': process.env.EXPRESS_SECRET || '',
+            },
+            body: JSON.stringify({
+              userId: this.onboarding.userId,
+              agentId: this.onboarding.agentId,
+              onboardingId: this.onboarding.id,
+            }),
+          })
+
+          if (!response.ok) {
+            logger.error(`[CreationClient] Failed to send completion email: ${response.status} ${response.statusText}`)
+          } else {
+            logger.info(`[CreationClient] Completion email sent successfully`)
+          }
+        } catch (error) {
+          logger.error(`[CreationClient] Error sending completion email:`, error)
+          // Don't throw - email failure shouldn't fail the generation
+        }
+      }
 
       return characterFile
     } catch (error) {
@@ -620,6 +684,12 @@ export class CreationClient {
     isComplete: boolean
     missingProperties: string[]
   } {
+    if (this.didTimeout) {
+      return {
+        isComplete: false,
+        missingProperties: [],
+      }
+    }
     const missingProperties: string[] = []
 
     // Check minimum requirements for each property
@@ -668,7 +738,9 @@ export class CreationClient {
     property: string,
     data: CharacterFileData,
   ): Promise<void> {
-    logger.info(`[CreationClient] Regenerating missing property: ${property}`)
+    if (this.didTimeout) {
+      return
+    }
 
     try {
       switch (property) {
@@ -721,6 +793,9 @@ export class CreationClient {
   }
   // Generate initial posts for user feedback
   private async generateInitialPosts(characterFile: CharacterFile): Promise<void> {
+    if (this.didTimeout) {
+      return
+    }
     try {
       if (!this.onboarding.agentId) {
         logger.warn("[CreationClient] No agent ID available, skipping initial post generation")

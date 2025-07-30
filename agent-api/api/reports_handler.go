@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	
+
 	"github.com/gorilla/mux"
 )
 
@@ -63,12 +63,12 @@ func (h *ReportsHandler) proxyToExpress(w http.ResponseWriter, r *http.Request, 
 	// Copy response headers, excluding CORS headers (they're handled by the main router)
 	for key, values := range resp.Header {
 		// Skip CORS headers to avoid duplicates
-		if key == "Access-Control-Allow-Origin" || 
-		   key == "Access-Control-Allow-Methods" || 
-		   key == "Access-Control-Allow-Headers" ||
-		   key == "Access-Control-Allow-Credentials" ||
-		   key == "Access-Control-Max-Age" ||
-		   key == "Access-Control-Expose-Headers" {
+		if key == "Access-Control-Allow-Origin" ||
+			key == "Access-Control-Allow-Methods" ||
+			key == "Access-Control-Allow-Headers" ||
+			key == "Access-Control-Allow-Credentials" ||
+			key == "Access-Control-Max-Age" ||
+			key == "Access-Control-Expose-Headers" {
 			continue
 		}
 		for _, value := range values {
@@ -100,14 +100,14 @@ func (h *ReportsHandler) GetAgentLatest(w http.ResponseWriter, r *http.Request) 
 func (h *ReportsHandler) GetAgentReports(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	agentId := vars["agentId"]
-	
+
 	// Forward query parameters
 	queryParams := r.URL.Query().Encode()
 	endpoint := fmt.Sprintf("/reports/agent/%s", agentId)
 	if queryParams != "" {
 		endpoint += "?" + queryParams
 	}
-	
+
 	h.proxyToExpress(w, r, endpoint)
 }
 

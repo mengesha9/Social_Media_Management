@@ -63,9 +63,9 @@ export const DailyReportCard = memo(function DailyReportCard({ reports = [], age
     }, [displayHours, hasError])
 
     const defaultReports: Report[] = [
-      { id: "cultural", title: "Cultural Report", content: "No cultural analysis available yet." },
-      { id: "feed", title: "Feed Report", content: "No feed analysis available yet." },
-      { id: "sentiment", title: "Sentiment Report", content: "No sentiment analysis available yet." }
+      { id: "cultural", title: "Cultural Report", content: "Coming soon" },
+      { id: "feed", title: "Feed Report", content: "Coming soon" },
+      { id: "sentiment", title: "Sentiment Report", content: "Coming soon" }
     ]
 
     const displayReports = reports.length > 0 ? reports : defaultReports
@@ -150,9 +150,9 @@ export const DailyReportCard = memo(function DailyReportCard({ reports = [], age
 
     // Fallback UI when time tracking fails
     const defaultReports: Report[] = [
-      { id: "cultural", title: "Cultural Report", content: "No cultural analysis available yet." },
-      { id: "feed", title: "Feed Report", content: "No feed analysis available yet." },
-      { id: "sentiment", title: "Sentiment Report", content: "No sentiment analysis available yet." }
+      { id: "cultural", title: "Cultural Report", content: "Coming soon" },
+      { id: "feed", title: "Feed Report", content: "Coming soon" },
+      { id: "sentiment", title: "Sentiment Report", content: "Coming soon" }
     ]
 
     const displayReports = reports.length > 0 ? reports : defaultReports

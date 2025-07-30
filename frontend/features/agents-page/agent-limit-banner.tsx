@@ -35,7 +35,7 @@ export function AgentLimitBanner({ currentCount, limit, plan }: AgentLimitBanner
         title: "Pro Plan Limit Reached",
         description: "You've reached the Pro plan limit of 10 agents. Contact our sales team for additional agents.",
         buttonText: "Contact Sales",
-        href: "mailto:sales@squib.ai?subject=Additional%20Agents%20Request"
+        href: "mailto:jack@squiblabs.ai?subject=Additional%20Agents%20Request"
       }
     }
     return null
@@ -45,8 +45,8 @@ export function AgentLimitBanner({ currentCount, limit, plan }: AgentLimitBanner
   if (!message) return null
   
   return (
-    <Alert className="bg-muted/50 border-muted-foreground/20" style={{ paddingTop: "1rem", paddingBottom: "1.375rem" }}>
-      <AlertTitle className="flex items-center justify-between">
+    <Alert className="bg-muted/50 border-muted-foreground/20 py-4">
+      <AlertTitle className="flex items-center justify-between mb-2">
         <span className="text-base font-medium">{message.title} ({currentCount}/{limit} agents)</span>
         {plan !== "pro" && (
           <Link href={message.href}>
@@ -57,10 +57,10 @@ export function AgentLimitBanner({ currentCount, limit, plan }: AgentLimitBanner
           </Link>
         )}
       </AlertTitle>
-      <AlertDescription className="text-muted-foreground -mt-3">
+      <AlertDescription className="text-muted-foreground">
         {message.description}
         {plan === "pro" && (
-          <div className="mt-2">
+          <div className="mt-3">
             <a href={message.href} className="text-primary underline underline-offset-2 hover:text-primary/80">
               {message.buttonText}
             </a>

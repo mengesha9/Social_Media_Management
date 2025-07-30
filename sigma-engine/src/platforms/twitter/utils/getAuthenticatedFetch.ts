@@ -31,6 +31,9 @@ export function createProxiedFetch(proxyConfig?: AgentProxyConfig): typeof undic
 
   const dispatcher = new ProxyAgent({
     uri: proxyConfig.proxyUrl,
+    requestTls: {
+      rejectUnauthorized: false,
+    },
   })
 
   return (input: UndiciRequestInfo, init?: UndiciRequestInit) => {

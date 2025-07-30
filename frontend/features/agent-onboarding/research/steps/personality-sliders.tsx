@@ -6,6 +6,7 @@ import { FormField, FormItem, FormLabel } from "@/components/ui/form"
 import { Slider } from "@/components/ui/slider"
 import PlatformFieldWrapper from "../../configuration/platform-field-wrapper"
 import { getPlatformConfig } from "../../configuration/platform-config"
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
 
 const PersonalitySliders = ({
   form,
