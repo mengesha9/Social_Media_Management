@@ -15,6 +15,7 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/joho/godotenv"
 )
+
 // dom is gay
 func main() {
 	if err := godotenv.Load("../.env"); err != nil {
