@@ -20,6 +20,17 @@ export class DailyReportService {
   }
 
   async generateDailyReport() {
+    // Commented out daily report generation - returning "Coming soon" instead
+    return {
+      culturalReport: "## Summary\nComing soon",
+      feedReport: "## Summary\nComing soon",
+      sentimentReport: "## Summary\nComing soon",
+      selectedTweetIds: [],
+      totalTweetsAnalyzed: 0
+    }
+    
+    // Original implementation commented out:
+    /*
     try {
       const { tweets, totalAnalyzed } = await this.selectTweetsForAnalysis()
       
@@ -65,6 +76,7 @@ export class DailyReportService {
       console.error("Error generating daily report:", error)
       throw error
     }
+    */
   }
 
   private async selectTweetsForAnalysis(): Promise<{ tweets: TweetData[], totalAnalyzed: number }> {

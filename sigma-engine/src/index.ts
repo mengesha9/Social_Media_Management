@@ -24,7 +24,7 @@ import { ScrapedLinkedInProfile, ScrapedLinkedInTimeline } from "./platforms/lin
 import { CreationClient } from "./creation/client"
 import processOnboardingFeedback, { FeedbackRow } from "./onboarding/process-feedback"
 import { getAgentProxyConfig } from "./utils/getAgentProxy"
-import reportsRouter from "./reports/reports-router"
+// import reportsRouter from "./reports/reports-router" - DISABLED
 
 /**
  * TODO:
@@ -34,6 +34,14 @@ import reportsRouter from "./reports/reports-router"
  */
 
 config({ path: "../.env" })
+
+// Debug: Log Oxylabs environment variables on startup
+logger.info("[STARTUP] Environment variables loaded:", {
+  USE_OXYLABS: process.env.USE_OXYLABS || "NOT SET",
+  OXYLABS_CUSTOMER_USERNAME: process.env.OXYLABS_CUSTOMER_USERNAME ? "SET" : "NOT SET",
+  OXYLABS_PASSWORD: process.env.OXYLABS_PASSWORD ? "SET" : "NOT SET",
+  env_file_path: "../.env"
+})
 
 const app = express()
 const port = 3000
@@ -1101,50 +1109,9 @@ app.get("/direct/status/:agentId", async (req, res) => {
   }
 })
 
-export async function generateMBTI({
-  userId,
-  characterId,
-  userName,
-}: {
-  userId: string
-  characterId: string
-  userName: string
-}): Promise<any> {
-  try {
-    logger.info(`Generating MBTI for user ${userId} and character ${characterId}`)
-    const expressApiUrl = process.env.EXPRESS_API_URL
-    if (!expressApiUrl) {
-      throw new Error("EXPRESS_API_URL is not set")
-    }
 
-    const response = await fetch(`${expressApiUrl}/character/generate-mbti`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Express-Secret": process.env.EXPRESS_SECRET!,
-      },
-      body: JSON.stringify({ userId, characterId, userName }),
-    })
-    if (!response.ok) {
-      const errorText = await response.text()
-      logger.error(`Failed to generate MBTI: ${response.status} ${errorText}`)
-      return
-    }
-
-    const result = await response.json()
-    logger.info(`MBTI generated successfully for user ${userId}:`, {
-      success: result.success,
-      result: result.result,
-    })
-    return result
-  } catch (error) {
-    logger.error("Error generating MBTI:", error)
-    return null
-  }
-}
-
-// Reports routes
-app.use("/reports", reportsRouter)
+// Reports routes - DISABLED
+// app.use("/reports", reportsRouter)
 
 // Error handling middleware
 app.use((error: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {

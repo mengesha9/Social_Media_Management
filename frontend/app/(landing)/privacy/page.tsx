@@ -58,21 +58,7 @@ const content: {
     sectionId: 2,
     subSectionId: 0,
     header: "Information We Collect",
-    content: (
-      <>
-        HeySquib collects personal data, including but not limited to names,
-        email addresses, and phone numbers provided during account registration
-        or user input. Additionally, Stripe, our payment processor, collects
-        payment details, but we do not store or have direct access to
-        users&apos; financial records or credit card information. We may also
-        collect non-personal data such as IP addresses, device information, and
-        location data, which is used for internal business processes, improving
-        our services, and analytics. While we do not collect biometric or other
-        sensitive data, we reserve the right to use the information we gather in
-        accordance with our operational needs. All data collected is subject to
-        the terms of this Privacy Policy and applicable U.S. laws.
-      </>
-    ),
+    content: null,
   },
   {
     id: 4,
@@ -98,16 +84,20 @@ const content: {
     type: "sub-section",
     sectionId: 2,
     subSectionId: 2,
-    header: "Information Collected Through AI Operations",
+    header: "Information Accessed Through Client Authorizations",
     content: (
       <>
-        Our AI agents collect and process various types of data, including
-        social media posts and comments, direct messages, images and videos,
-        follower and following lists, and profile information. This data allows
-        our AI models to operate efficiently, offering enhanced automation
-        features that streamline your workflow. You have control over the
-        platforms and integrations you enable, and we ensure that collected data
-        is used in compliance with our Privacy Policy and applicable laws.
+        With explicit written consent from our clients, our service accesses social media accounts to:
+        <br /><br />
+        • Schedule and publish posts on behalf of clients
+        <br />
+        • View post performance metrics
+        <br />
+        • Manage client account settings as authorized
+        <br />
+        • Access only the minimum data necessary for content management
+        <br /><br />
+        We do not use any social media data for AI training, model development, or any purpose beyond providing our content management services. All social media content remains the property of the respective platforms and users. We access this data solely to perform the services our clients have explicitly authorized.
       </>
     ),
   },
@@ -144,8 +134,7 @@ const content: {
         our Service. These technologies help enhance your experience by enabling
         personalized interactions and seamless navigation. While you can control
         your cookie settings through your browser, disabling them may limit some
-        features and impact Service functionality. Our use of cookies aligns
-        with industry standards to ensure efficient and secure user experiences.
+        features and impact Service functionality.
       </>
     ),
   },
@@ -157,15 +146,23 @@ const content: {
     header: "How We Use Your Information",
     content: (
       <>
-        We use the information collected to provide and maintain the Service,
-        process transactions through Stripe, authenticate users, and ensure
-        security. Additionally, we use this data to offer customer support, send
-        important service updates, and analyze usage patterns to enhance
-        performance. Fraud detection and compliance with legal obligations are
-        also key priorities, and our data processing practices align with these
-        objectives. By collecting and analyzing information, we continuously
-        work to improve user experience and maintain a secure, efficient
-        platform.
+        We use the information collected to:
+        <br /><br />
+        • Provide and maintain the Service
+        <br />
+        • Process transactions through Stripe
+        <br />
+        • Authenticate users and ensure security
+        <br />
+        • Offer customer support and send important service updates
+        <br />
+        • Analyze usage patterns to enhance performance
+        <br />
+        • Detect fraud and comply with legal obligations
+        <br />
+        • Manage client social media accounts as explicitly authorized
+        <br /><br />
+        We do not use social media data for surveillance, intelligence gathering, monitoring sensitive events, or profiling users based on sensitive information.
       </>
     ),
   },
@@ -188,10 +185,8 @@ const content: {
         We may share information with third-party service providers, including
         Stripe for payment processing, Google Analytics for usage analysis, and
         cloud service providers for hosting. These partnerships allow us to
-        maintain and improve our Service, ensuring reliability and security for
-        our users. Each service provider adheres to strict security and privacy
-        standards, and we only share the necessary information required to
-        fulfill their functions.
+        maintain and improve our Service. Each service provider adheres to strict security and privacy
+        standards.
       </>
     ),
   },
@@ -200,21 +195,10 @@ const content: {
     type: "sub-section",
     sectionId: 4,
     subSectionId: 2,
-    header: "AI-Collected Data",
+    header: "Platform Compliance",
     content: (
       <>
-        By using the Service, you expressly acknowledge and consent to the
-        collection, processing, and potential sharing of data gathered by our AI
-        agents, including but not limited to social media content, direct
-        messages, images, videos, and other publicly accessible or authorized
-        content from connected platforms. Such data may be used to improve AI
-        model performance, provide analytics, and facilitate integrations with
-        third-party platforms as necessary to fulfill contractual obligations.
-        HeySquib does not sell personally identifiable information; however, we
-        may share aggregated, anonymized, or derived data with affiliated
-        partners, service providers, or as required by law. If you do not
-        consent to this data collection, you must refrain from using the Service
-        or disable specific integrations through your account settings.
+        We comply with X&apos;s Developer Agreement and Policy. We do not claim ownership of any X Content. We do not sell, redistribute, or share X API access or X Content with third parties beyond what is necessary to provide our services. Clients requiring agency-scale or government-related services must subscribe to appropriate Enterprise-level access tiers as required by X.
       </>
     ),
   },
@@ -230,9 +214,7 @@ const content: {
         rights or property, and during corporate transactions such as mergers or
         acquisitions. Additionally, information may be shared with your explicit
         consent when necessary for service delivery or compliance with
-        regulatory requirements. We prioritize user privacy and limit data
-        sharing to circumstances where it is legally required or essential for
-        business operations.
+        regulatory requirements.
       </>
     ),
   },
@@ -247,10 +229,8 @@ const content: {
         We implement industry-standard security measures to protect your
         information against unauthorized access, alteration, disclosure, or
         destruction. However, no method of transmission over the internet is
-        100% secure, and we cannot guarantee absolute security. Users are
-        encouraged to use strong passwords and practice safe browsing habits to
-        further enhance security. Our commitment to security includes regular
-        system updates, encryption protocols, and access controls.
+        100% secure. Users are
+        encouraged to use strong passwords and practice safe browsing habits.
       </>
     ),
   },
@@ -263,12 +243,9 @@ const content: {
     content: (
       <>
         We retain your information for as long as necessary to provide the
-        Service and comply with legal obligations. When you delete your account,
+        Service and comply with legal obligations. For any social media content accessed through our Service, we will delete or modify such content within 24 hours of being notified that it has been deleted, modified, or made private on the original platform. When you delete your account,
         we remove your personal data from active databases, though some
-        information may remain in backups or records. Data retention policies
-        are designed to balance operational requirements with privacy
-        considerations. Backup data is eventually purged in accordance with
-        security best practices.
+        information may remain in backups for legal compliance.
       </>
     ),
   },
@@ -288,13 +265,18 @@ const content: {
     header: "Access and Control",
     content: (
       <>
-        You have the right to access your account information, request a data
-        export by emailing{" "}
-        <span className="text-primary font-medium">info@heysquib.com</span>,
-        request account deletion, and opt out of promotional communications. We
-        provide users with control over their personal data to ensure
-        transparency and compliance with privacy laws. These options allow you
-        to manage your data preferences effectively.
+        You have the right to:
+        <br /><br />
+        • Access your account information
+        <br />
+        • Request a data export by emailing{" "}
+        <span className="text-primary font-medium">info@heysquib.com</span>
+        <br />
+        • Request account deletion
+        <br />
+        • Opt out of promotional communications
+        <br />
+        • Revoke social media account authorizations at any time
       </>
     ),
   },
@@ -306,10 +288,7 @@ const content: {
     header: "Response Time",
     content: (
       <>
-        We typically respond to user requests within 14 business days. Our team
-        is committed to addressing inquiries in a timely and efficient manner.
-        If additional processing time is required, we will inform you
-        accordingly.
+        We typically respond to user requests within 14 business days. For requests related to social media content deletion, we will comply within 24 hours as required.
       </>
     ),
   },
@@ -323,10 +302,8 @@ const content: {
       <>
         You may request complete account deletion by contacting{" "}
         <span className="text-primary font-medium">info@heysquib.com</span>.
-        This process ensures that your personal data is removed from active
-        systems and inaccessible for future use. While some records may remain
-        for compliance purposes, they are securely stored and protected from
-        unauthorized access.
+        This process ensures that your personal data and any cached social media content is removed from active
+        systems.
       </>
     ),
   },
@@ -343,7 +320,6 @@ const content: {
         will notify you by posting the updated Policy on our website and
         updating the &quot;Last Updated&quot; date. Continued use of the Service
         after changes take effect constitutes acceptance of the revised Policy.
-        We encourage users to review this document regularly to stay informed.
       </>
     ),
   },
@@ -358,8 +334,7 @@ const content: {
         As a U.S.-based service, we comply with applicable federal and state
         privacy laws. California residents may have additional rights under the
         CCPA. These rights include access to personal data, deletion requests,
-        and the ability to opt out of certain data-sharing practices. Compliance
-        with privacy laws ensures a secure and fair experience for all users.
+        and the ability to opt out of certain data-sharing practices.
       </>
     ),
   },
@@ -494,27 +469,12 @@ const PrivacyPage = () => {
         <div className="flex w-full flex-col gap-4 lg:flex-1">
           <div className="flex flex-col gap-2">
             <p className="text-foreground-secondary text-sm">
-              THE SERVICES ARE NOT A PRODUCT OR SERVICE OF LINKEDIN, TWITTER,
+              THE SERVICES ARE NOT A PRODUCT OR SERVICE OF LINKEDIN, TWITTER/X,
               FACEBOOK, INSTAGRAM, OR ANY OTHER SOCIAL MEDIA PLATFORM. NONE OF
               THESE PLATFORMS ENDORSE THE USE OF, NOR DO THEY HAVE ANY
-              AFFILIATION WITH, HEYSQUIB OR ITS SERVICES. THE USE OF
-              HEYSQUIB&apos;S SERVICES ON THESE PLATFORMS MAY NOT COMPLY WITH
-              THEIR RESPECTIVE USER AGREEMENTS, COMMUNITY POLICIES, OR OTHER
-              APPLICABLE AGREEMENTS OR POLICIES, AND MAY LEAD TO THE RESTRICTION
-              OR BANNING OF YOUR ACCOUNT AND/OR OTHER CONSEQUENCES. YOU
-              UNDERSTAND THAT YOUR USE OF THE SERVICES IS AT YOUR OWN DISCRETION
-              AND RISK.
-            </p>
-            <p className="text-foreground-secondary text-sm">
-              THE SERVICES ARE NOT INTENDED FOR USERS WHO RESIDE OR ARE LOCATED
-              OUTSIDE OF THE UNITED STATES OF AMERICA. IF YOU RESIDE OR ARE
-              LOCATED OUTSIDE OF THE UNITED STATES OF AMERICA, YOU SHALL NOT
-              ACCESS OR USE THE SERVICES.
-            </p>
-            <p className="text-foreground-secondary text-sm">
-              Various trademarks held by their respective owners. HeySquib, Inc.
-              is not endorsed by any social media platform and is not affiliated
-              with any social media platform.
+              AFFILIATION WITH, HEYSQUIB OR ITS SERVICES. WE COMPLY WITH X&apos;S
+              DEVELOPER AGREEMENT AND POLICY. USERS MUST ENSURE THEIR USE OF OUR
+              SERVICES COMPLIES WITH ALL PLATFORM TERMS OF SERVICE.
             </p>
           </div>
           {content.map((item, index) => {
@@ -574,8 +534,7 @@ const PrivacyPage = () => {
                 info@heysquib.com
               </span>
               . Please include &quot;Privacy Policy&quot; in your subject line
-              for faster processing. Our team is dedicated to addressing your
-              concerns and ensuring transparency in data management.
+              for faster processing.
             </p>
             <div className="mt-4 flex flex-col gap-1">
               <p className="text-foreground text-sm font-medium md:text-base">

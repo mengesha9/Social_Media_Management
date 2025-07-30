@@ -1,6 +1,6 @@
 import z from "zod"
 import callLLM from "@squib/llm"
-import { ANTHROPIC_KEY, generateMBTI } from ".."
+import { ANTHROPIC_KEY } from ".."
 import logger from "@squib/logger"
 import { agentsTable, charactersTable, db, eq, InferSelectModel } from "@squib/db"
 import { immediateFeedbackAnalysisSchema } from "./TemporalLearningService"
@@ -228,13 +228,6 @@ export async function applyImmediateCharacterUpdates(
       appliedChanges: instructions,
     })
 
-    // take briggs test
-    if (character.userId) {
-      logger.info(`Taking briggs test for user ${character.userId} and character ${newCharacter.id}`)
-      await generateMBTI({ userId: character.userId, characterId: newCharacter.id, userName: newName })
-    } else {
-      logger.error(`Failed to take briggs test: missing userId`)
-    }
 
     return {
       success: true,

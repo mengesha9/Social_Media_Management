@@ -27,7 +27,11 @@
       "Bash(npm run type-check:*)",
       "WebFetch(domain:taplio.com)",
       "WebFetch(domain:hypefury.com)",
-      "WebFetch(domain:www.feedhive.com)"
+      "WebFetch(domain:www.feedhive.com)",
+      "Bash(npm run:*)",
+      "Bash(npx tsx:*)",
+      "WebFetch(domain:developer.x.com)",
+      "WebFetch(domain:docs.x.com)"
     ],
     "deny": []
   }

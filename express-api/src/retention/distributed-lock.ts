@@ -90,61 +90,25 @@ export class DistributedLock {
    * PostgreSQL advisory locks require bigint
    */
   private static hashKey(key: string): number {
-    let hash = 0
-    for (let i = 0; i < key.length; i++) {
-      const char = key.charCodeAt(i)
-      hash = ((hash << 5) - hash) + char
-      hash = hash & hash // Convert to 32-bit integer
+    // Use a more robust hashing approach to minimize collisions
+    const crypto = require('crypto')
+    
+    // Create SHA-256 hash of the key
+    const hash = crypto.createHash('sha256').update(key).digest()
+    
+    // Convert first 8 bytes to a positive bigint that fits in PostgreSQL's bigint range
+    // PostgreSQL bigint range is -9223372036854775808 to 9223372036854775807
+    // We'll use only positive values for simplicity
+    let result = 0n
+    for (let i = 0; i < 8; i++) {
+      result = (result << 8n) | BigInt(hash[i])
     }
-    return Math.abs(hash)
-  }
-}
-
-// Alternative implementation using a lock table if advisory locks are not available
-export class TableBasedLock {
-  static async acquire(key: string, ttlSeconds: number = 300): Promise<LockResult> {
-    try {
-      const expiresAt = new Date(Date.now() + ttlSeconds * 1000)
-      
-      // Try to insert a lock record
-      const result = await db.execute(sql`
-        INSERT INTO distributed_locks (lock_key, expires_at, acquired_at)
-        VALUES (${key}, ${expiresAt}, NOW())
-        ON CONFLICT (lock_key) DO NOTHING
-        RETURNING lock_key
-      `)
-      
-      if (result.length > 0) {
-        return { acquired: true, lockId: key }
-      }
-      
-      // Check if existing lock is expired
-      const deleteResult = await db.execute(sql`
-        DELETE FROM distributed_locks
-        WHERE lock_key = ${key} AND expires_at < NOW()
-        RETURNING lock_key
-      `)
-      
-      if (deleteResult.length > 0) {
-        // Try to acquire again
-        return this.acquire(key, ttlSeconds)
-      }
-      
-      return { acquired: false }
-    } catch (error) {
-      logger.error(`[TableBasedLock] Error acquiring lock for ${key}:`, error)
-      return { acquired: false }
-    }
-  }
-
-  static async release(key: string): Promise<void> {
-    try {
-      await db.execute(sql`
-        DELETE FROM distributed_locks
-        WHERE lock_key = ${key}
-      `)
-    } catch (error) {
-      logger.error(`[TableBasedLock] Error releasing lock for ${key}:`, error)
-    }
+    
+    // Ensure the result fits in safe JavaScript number range and is positive
+    // Max safe integer is 9007199254740991 (2^53 - 1)
+    const maxSafeInt = BigInt(Number.MAX_SAFE_INTEGER)
+    result = result % maxSafeInt
+    
+    return Number(result)
   }
 }

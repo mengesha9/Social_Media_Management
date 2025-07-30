@@ -268,7 +268,7 @@ export class TwitterAuthChecker {
    * Update guest token
    */
   private async updateGuestToken(): Promise<void> {
-    try {
+    try {      
       const proxiedFetch = getProxiedFetch({ userId: this.userId })
 
       const response = await proxiedFetch(TWITTER_URLS.GUEST_ACTIVATE, {
