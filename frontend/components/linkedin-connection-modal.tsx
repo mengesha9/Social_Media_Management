@@ -1,6 +1,5 @@
 "use client"
 
-import { useState, useEffect } from "react"
 import {
   Dialog,
   DialogContent,
@@ -22,55 +21,32 @@ interface LinkedInConnectionModalProps {
 
 export function LinkedInConnectionModal({
   user,
-  open: controlledOpen,
-  onOpenChange: controlledOnOpenChange,
+  open,
+  onOpenChange,
 }: LinkedInConnectionModalProps) {
-  const [internalOpen, setInternalOpen] = useState(false)
   const router = useRouter()
-  
-  // LinkedIn OAuth configuration
+
   const clientId = process.env.NEXT_PUBLIC_LINKEDIN_CLIENT_ID!
   let redirectUrl = "http://localhost:3001"
   if (process.env.NEXT_PUBLIC_APP_URL) {
     redirectUrl = process.env.NEXT_PUBLIC_APP_URL
   }
-  
+
   const redirectUri = `${redirectUrl}/api/linkedin/callback`
   const scope = "openid profile w_member_social email"
-  
+
   const createLinkedinAuthUrl = (action: "add" | "update", credentialId?: string) => {
     const state = JSON.stringify({ action, credentialId })
     return `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(state)}`
   }
 
-  // Use controlled state if provided, otherwise use internal state
-  const isOpen = controlledOpen !== undefined ? controlledOpen : internalOpen
-  const setIsOpen = controlledOnOpenChange || setInternalOpen
-
-  // Check if user has LinkedIn credentials
   const hasLinkedInCredentials = user.credentials.some((cred) => cred.client === "linkedin")
   const linkedInCredential = user.credentials.find((cred) => cred.client === "linkedin")
 
-  useEffect(() => {
-    // Don't show automatically if controlled
-    if (controlledOpen !== undefined) return
-    
-    // Only show modal if user doesn't have LinkedIn credentials
-    if (!hasLinkedInCredentials) {
-      // Check if we should show the modal
-      const hasShownBefore = localStorage.getItem("linkedInModalShown")
-      if (!hasShownBefore) {
-        setInternalOpen(true)
-        localStorage.setItem("linkedInModalShown", "true")
-      }
-    }
-  }, [hasLinkedInCredentials, controlledOpen])
-
-  // If controlled by parent and user already has LinkedIn, show different content
-  const isAddingNewAccount = controlledOpen !== undefined && hasLinkedInCredentials
+  const isAddingNewAccount = open !== undefined && hasLinkedInCredentials
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="mx-auto max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -78,7 +54,7 @@ export function LinkedInConnectionModal({
             {isAddingNewAccount ? "Add Another LinkedIn Account" : "Connect Your LinkedIn Account"}
           </DialogTitle>
           <DialogDescription>
-            {isAddingNewAccount 
+            {isAddingNewAccount
               ? "You already have a LinkedIn account connected. Follow these steps to add another one:"
               : "Follow these simple steps to connect your LinkedIn account to Squib:"}
           </DialogDescription>
@@ -102,7 +78,7 @@ export function LinkedInConnectionModal({
               {linkedInCredential && (
                 <div className="rounded-lg border p-4">
                   <p className="text-sm font-medium">Connected Account:</p>
-                  <p className="text-sm text-muted-foreground mt-1">
+                  <p className="text-muted-foreground mt-1 text-sm">
                     {linkedInCredential.data.email}
                   </p>
                 </div>
@@ -149,11 +125,13 @@ export function LinkedInConnectionModal({
                   3
                 </div>
                 <div className="space-y-1">
-                  <p className="text-sm font-medium">Click the button below to connect your LinkedIn account</p>
+                  <p className="text-sm font-medium">
+                    Click the button below to connect your LinkedIn account
+                  </p>
                   <p className="text-muted-foreground text-sm">
                     This will securely connect your LinkedIn account to Squib
                   </p>
-                  <Button 
+                  <Button
                     className="mt-2 gap-2"
                     onClick={() => {
                       router.push(createLinkedinAuthUrl("add"))
@@ -169,13 +147,13 @@ export function LinkedInConnectionModal({
         </div>
 
         <div className="mt-6 flex justify-end gap-2">
-          <Button variant="outline" onClick={() => setIsOpen(false)}>
+          <Button variant="outline" onClick={() => onOpenChange?.(false)}>
             Close
           </Button>
           {!hasLinkedInCredentials || isAddingNewAccount ? (
             <Button
               onClick={() => {
-                setIsOpen(false)
+                onOpenChange?.(false)
               }}
               className="gap-2"
             >
@@ -185,7 +163,7 @@ export function LinkedInConnectionModal({
           ) : (
             <Button
               onClick={() => {
-                setIsOpen(false)
+                onOpenChange?.(false)
                 router.push("/dashboard/settings/platforms")
               }}
               className="gap-2"

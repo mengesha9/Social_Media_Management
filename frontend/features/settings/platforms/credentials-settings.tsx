@@ -4,7 +4,7 @@ import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { Button } from "@/components/ui/button"
 import { UserInfo } from "@/types/user"
 import { format } from "date-fns"
-import { InfoIcon, PlusIcon, RepeatIcon, SearchIcon, ExternalLinkIcon } from "lucide-react"
+import { InfoIcon, PlusIcon, SearchIcon, ExternalLinkIcon } from "lucide-react"
 import React, { useState, useMemo } from "react"
 import AddTwitterAccountDialog from "./add-twitter-account-dialog"
 import {
@@ -23,18 +23,13 @@ import StartStopButton from "@/features/agent/start-stop-button"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useSearchParams } from "next/navigation"
 import { useEffect } from "react"
 import { toast } from "sonner"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { LinkedInConnectionModal } from "@/components/linkedin-connection-modal"
+import { LinkedInReauthenticationModal } from "@/components/linkedin-reauthentication-modal"
+import { LinkedInCountdown } from "@/components/linkedin-countdown"
+import { differenceInDays } from "date-fns"
 
 export default function CredentialsSettings({
   user: initialUser,
@@ -111,28 +106,15 @@ export default function CredentialsSettings({
         setIsOpen={setIsAddTwitterAccountDialogOpen}
       />
 
-      {/* <Dialog
-        open={isAddLinkedinAccountDialogOpen}
-        onOpenChange={setIsAddLinkedinAccountDialogOpen}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Add LinkedIn Account</DialogTitle>
-            <DialogDescription>Add your LinkedIn account to your Squib profile.</DialogDescription>
-          </DialogHeader>
-          <Button
-            className="w-full"
-            onClick={() => {
-              router.push(createLinkedinAuthUrl("add"))
-            }}
-          >
-            Add
-          </Button>
-        </DialogContent>
-      </Dialog> */}
-
-      {/* LinkedIn Connection Modal - only shows if user has LinkedIn connected */}
       <LinkedInConnectionModal user={user} open={isAddLinkedinAccountDialogOpen} onOpenChange={setIsAddLinkedinAccountDialogOpen} />
+      
+      {reauthModalState.credentialId && (
+        <LinkedInReauthenticationModal
+          open={reauthModalState.open}
+          onOpenChange={(open) => setReauthModalState({ ...reauthModalState, open })}
+          credentialId={reauthModalState.credentialId}
+        />
+      )}
 
       {/* Header Section */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -291,6 +273,12 @@ export default function CredentialsSettings({
                           <span>{credential.data.email}</span>
                           <span className="hidden sm:inline">•</span>
                           <span>Added {format(credential.createdAt, "MMM d, yyyy")}</span>
+                          {credential.client === "linkedin" && (
+                            <>
+                              <span className="hidden sm:inline">•</span>
+                              <LinkedInCountdown updatedAt={credential.updatedAt} />
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -337,25 +325,14 @@ export default function CredentialsSettings({
                         />
                       )}
                       {credential.client === "linkedin" && (
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-8 w-8 p-0"
-                                onClick={() =>
-                                  setReauthModalState({ open: true, credentialId: credential.id })
-                                }
-                              >
-                                <RepeatIcon className="h-4 w-4" />
-                              </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                              <p>Re-authenticate LinkedIn account</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setReauthModalState({ open: true, credentialId: credential.id })}
+                          className={differenceInDays(new Date(), credential.updatedAt) >= 60 ? "border-red-600 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" : ""}
+                        >
+                          Reauthenticate
+                        </Button>
                       )}
                       <DeleteCredentialDialog
                         credId={credential.id}
