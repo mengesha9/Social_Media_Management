@@ -117,7 +117,7 @@ export class AgentManager {
   async startAgent(agentId: string, force: boolean = false): Promise<StartAgentResult> {
     try {
       // Check if agent is already running locally
-      if (this.agents.has(agentId)) {
+      if (this.agents.has(agentId) && this.agents.get(agentId)?.isAgentRunning()) {
         logger.info(`Agent ${agentId} is already running on this instance`)
         return {
           success: false,
