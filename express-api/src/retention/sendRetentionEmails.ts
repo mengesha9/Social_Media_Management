@@ -363,7 +363,7 @@ function getRetentionEmailHtml(data: RetentionEmailData): string {
         🎁 Special Offer: Start Your Free Trial Today!
       </h3>
       <p style="color: #1a1a1a; font-size: 16px; margin-bottom: 20px;">
-        Get access to create up to <strong>10 AI agents</strong> completely free for 3 days.
+        Get access to create up to <strong>10 AI agents</strong> completely free for 7 days.
       </p>
       <a href="${appUrl}/dashboard/agents/new" 
          style="background-color: #8b5cf6; color: white; padding: 16px 32px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold; font-size: 16px;">
