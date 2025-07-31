@@ -38,8 +38,6 @@ export default function EmailRequest() {
     if (requestPasswordReset) {
       const result = await requestPasswordReset(data.email)
 
-      console.log("result", result)
-
       if (result.success) {
         toast({
           title: "Verification Code Sent",

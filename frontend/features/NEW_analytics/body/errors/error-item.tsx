@@ -131,11 +131,6 @@ export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
   const logData = error.data as AgentUserLog
   const errorType = logData.data?.type
 
-  console.log("[ErrorItem] error:", error)
-  console.log("[ErrorItem] error.data:", error.data)
-  console.log("[ErrorItem] logData:", logData)
-  console.log("[ErrorItem] error type:", errorType)
-
   const handleMarkAsSeen = async (errorId: string) => {
     setIsDeleting(true)
     await deleteAgentLog(errorId)

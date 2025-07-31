@@ -9,7 +9,6 @@ const stripe = new Stripe(process.env.STRIPE_SK!)
 
 export async function POST(request: NextRequest) {
   try {
-    console.log("Update subscription endpoint called")
     
     const { data: user, error } = await getUserInfo()
 
@@ -21,15 +20,11 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    console.log("User authenticated:", user.id)
-
     const body = await request.json()
     const { targetPlan, billingInterval } = body as { 
       targetPlan: "STANDARD" | "PRO"
       billingInterval: "monthly" | "yearly" 
     }
-
-    console.log("Request body:", { targetPlan, billingInterval })
 
     if (!targetPlan || !billingInterval) {
       return NextResponse.json(
@@ -58,17 +53,12 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       )
     }
-
-    // Get active subscriptions for this customer
-    console.log("Fetching subscriptions for customer:", userData.stripeCustomerId)
     
     const subscriptions = await stripe.subscriptions.list({
       customer: userData.stripeCustomerId,
       status: "active",
       limit: 10,
     })
-
-    console.log("Active subscriptions found:", subscriptions.data.length)
 
     if (subscriptions.data.length === 0) {
       // Check if they have a trialing subscription
@@ -77,8 +67,6 @@ export async function POST(request: NextRequest) {
         status: "trialing",
         limit: 10,
       })
-      
-      console.log("Trialing subscriptions found:", trialingSubscriptions.data.length)
       
       if (trialingSubscriptions.data.length === 0) {
         return NextResponse.json(
@@ -92,18 +80,11 @@ export async function POST(request: NextRequest) {
     }
 
     const activeSubscription = subscriptions.data[0]
-    console.log("Active subscription ID:", activeSubscription.id)
-    console.log("Current subscription status:", activeSubscription.status)
-    console.log("Current price ID:", activeSubscription.items.data[0].price.id)
     
     // Determine the new price ID based on target plan and billing interval
     let newPriceId: string
     const priceKey = `${targetPlan}${billingInterval === 'yearly' ? '_YEARLY' : ''}` as keyof typeof PRICE_IDS
     newPriceId = PRICE_IDS[priceKey]
-
-    console.log("Price key:", priceKey)
-    console.log("New price ID:", newPriceId)
-    console.log("Available price IDs:", PRICE_IDS)
 
     if (!newPriceId) {
       console.error("Invalid plan configuration - price ID not found for:", priceKey)
@@ -116,14 +97,11 @@ export async function POST(request: NextRequest) {
     // Check if user is trying to change to the same plan
     const currentPriceId = activeSubscription.items.data[0].price.id
     if (currentPriceId === newPriceId) {
-      console.log("User is already on this plan")
       return NextResponse.json(
         { error: "You are already on this plan." },
         { status: 400 }
       )
     }
-
-    console.log("Proceeding with subscription update from", currentPriceId, "to", newPriceId)
 
     // Update the subscription with the new price
     // Stripe will automatically handle proration

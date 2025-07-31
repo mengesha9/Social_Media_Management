@@ -39,12 +39,6 @@ export default function VoiceResearch({
     handleSetFormStep(nextStep)
   }
 
-  // Add debugging for form state
-  console.log("Voice form rendered with platform:", platform)
-  console.log("Form is valid:", form.formState.isValid)
-  console.log("Form errors:", form.formState.errors)
-  console.log("Form values:", form.getValues())
-
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -61,9 +55,6 @@ export default function VoiceResearch({
             type="button"
             loading={form.formState.isSubmitting}
             onClick={() => {
-              console.log("Direct button click - bypassing form validation")
-              console.log("Platform:", platform)
-              console.log("Current form values:", form.getValues())
               // For Twitter, skip post length step (3) and go directly to references (4)
               // For LinkedIn, go to post length step (3)
               const nextStep = platform === "twitter" ? 4 : 3

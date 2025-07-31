@@ -233,7 +233,6 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
   const loadPostsAndReplies = useCallback(
     async (forceRefresh = false) => {
       if (postFeedbackDisplay && !forceRefresh) {
-        console.log("[Curation] Skipping load - already have posts and not forcing refresh")
         return
       }
 
@@ -256,7 +255,6 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
         }
 
         // For LinkedIn, the posts should already be in the correct format from the database
-        console.log(`[Curation] Loaded posts:`, posts.data)
         setPostFeedbackDisplay(posts.data || [])
       } catch (error) {
         console.error("Error loading posts and replies:", error)
