@@ -32,6 +32,7 @@ import z from "zod"
 import { useSquibExtension } from "@/hooks/useSquibExtension"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { Separator } from "@/components/ui/separator"
+import * as Sentry from "@sentry/nextjs"
 
 interface TwitterAccountDialogProps {
   updateCredentials: React.Dispatch<
@@ -140,6 +141,21 @@ export default function AddTwitterAccountDialog({
         } else if (error === "COOKIE_VALIDATION_FAILED") {
           setError("Failed to validate the cookies. Please try again or collect new cookies.")
         } else {
+          console.error("[AddTwitterAccountDialog] Unknown error saving account", {
+            error,
+            errorType: typeof error,
+            username: actualUsername
+          })
+          Sentry.captureException(new Error("Failed to save Twitter account with cookies"), {
+            extra: {
+              error,
+              errorType: typeof error,
+              username: actualUsername,
+              cookieCount: cookies.length,
+              hasAuthToken: cookies.some((c) => c.key === "auth_token"),
+              hasCt0: cookies.some(c => c.key === "ct0")
+            }
+          })
           setError("Failed to save Twitter account with cookies")
         }
       } else {
