@@ -132,6 +132,14 @@ export default function AddTwitterAccountDialog({
 
       const { data, error } = await updateTwitterCredentials(credentialsWithCookies)
       if (error || !data) {
+        Sentry.captureException(new Error("Failed to add Twitter account with cookies"), {
+          extra: {
+            error,
+            username: actualUsername,
+            cookieCount: cookies.length,
+            cookieDomains: [...new Set(cookies.map(c => c.domain))]
+          }
+        })
         console.error("[AddTwitterAccountDialog] Failed to add Twitter account with cookies", {
           error,
           username: actualUsername,
@@ -141,6 +149,20 @@ export default function AddTwitterAccountDialog({
         })
         // Handle specific cookie errors
         if (error === "INVALID_COOKIES") {
+          Sentry.captureException(new Error("Invalid cookies detected"), {
+            extra: {
+              username: actualUsername,
+              cookieCount: cookies.length,
+              sampleCookie: cookies[0] ? {
+                key: cookies[0].key,
+                domain: cookies[0].domain,  
+                path: cookies[0].path,
+                secure: cookies[0].secure,
+                httpOnly: cookies[0].httpOnly,
+                sameSite: cookies[0].sameSite
+              } : null
+            }
+          })
           console.error("[AddTwitterAccountDialog] Invalid cookies detected", {
             username: actualUsername,
             cookieCount: cookies.length,
@@ -157,6 +179,14 @@ export default function AddTwitterAccountDialog({
             "The cookies are invalid or have expired. Please collect new cookies from the extension.",
           )
         } else if (error === "COOKIE_VALIDATION_FAILED") {
+          Sentry.captureException(new Error("Cookie validation failed"), {
+            extra: {
+              username: actualUsername,
+              cookieCount: cookies.length,
+              hasAuthToken: cookies.some((c) => c.key === "auth_token"),
+              hasCt0: cookies.some(c => c.key === "ct0")
+            }
+          })
           console.error("[AddTwitterAccountDialog] Cookie validation failed", {
             username: actualUsername,
             cookieCount: cookies.length,
@@ -192,6 +222,15 @@ export default function AddTwitterAccountDialog({
         updateCredentials((prev) => [...prev, data])
       }
     } catch (err) {
+      Sentry.captureException(new Error("Failed to import cookies - catch all block"), {
+        extra: {
+          error: err,
+          errorMessage: err instanceof Error ? err.message : String(err),
+          errorStack: err instanceof Error ? err.stack : undefined,
+          username: form.getValues().username,
+          timestamp: new Date().toISOString()
+        }
+      })
       console.error("[AddTwitterAccountDialog] Failed to import cookies - catch block", {
         error: err,
         errorMessage: err instanceof Error ? err.message : String(err),
