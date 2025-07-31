@@ -42,7 +42,7 @@ export const createTrialCheckout = async (
   const stripe = new Stripe(STRIPE_SK)
 
   try {
-    // Create checkout session with 3-day trial
+    // Create checkout session with 7-day trial
     const session = await stripe.checkout.sessions.create({
       success_url: `${APP_URL}/dashboard/agents?trial=success`,
       cancel_url: `${APP_URL}/dashboard/agents/checkout?error=cancel`,
@@ -50,7 +50,7 @@ export const createTrialCheckout = async (
       customer: user.stripeCustomerId,
       allow_promotion_codes: true,
       subscription_data: {
-        trial_period_days: 3,
+        trial_period_days: 7,
       },
       line_items: [
         {

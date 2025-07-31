@@ -168,7 +168,7 @@ const createPlanSubscription = async (
     if (isTrialSubscription) {
       const trialStartDate = new Date()
       const trialEndDate = new Date(trialStartDate)
-      trialEndDate.setDate(trialEndDate.getDate() + 3)
+      trialEndDate.setDate(trialEndDate.getDate() + 7)
 
       updateData.hasUsedTrial = true
       updateData.trialStartedAt = trialStartDate
