@@ -119,7 +119,6 @@ export const OverviewDataViewClient = ({
     if (agentNavigation.currentAgentId && allAgents.length > 0) {
       const newIndex = allAgents.findIndex(agent => agent.id === agentNavigation.currentAgentId)
       if (newIndex !== -1 && newIndex !== agentNavigation.currentIndex) {
-        console.log(`[AgentNavigation] Agent ${agentNavigation.currentAgentId} moved from index ${agentNavigation.currentIndex} to ${newIndex}`)
         setAgentNavigation(prev => ({
           ...prev,
           currentIndex: newIndex
@@ -154,7 +153,6 @@ export const OverviewDataViewClient = ({
     const newAgent = allAgents[newIndex]
     
     if (newAgent) {
-      console.log(`[AgentNavigation] Previous: switching to agent ${newAgent.id} at index ${newIndex}`)
       setAgentNavigation({
         currentIndex: newIndex,
         currentAgentId: newAgent.id
@@ -167,7 +165,6 @@ export const OverviewDataViewClient = ({
     const newAgent = allAgents[newIndex]
     
     if (newAgent) {
-      console.log(`[AgentNavigation] Next: switching to agent ${newAgent.id} at index ${newIndex}`)
       setAgentNavigation({
         currentIndex: newIndex,
         currentAgentId: newAgent.id
@@ -177,12 +174,10 @@ export const OverviewDataViewClient = ({
 
   const handleTimeTrackerStart = useCallback(async () => {
     if (currentAgent && !currentAgent.isDraft) {
-      console.log(`[TimeTracking] Starting agent ${currentAgent.id} (currentAgentId: ${agentNavigation.currentAgentId})`)
       
       // The AgentStatusProvider will handle the actual API call and state management
       try {
         await handleStartAgent(currentAgent.id)
-        console.log(`[AgentNavigation] After start: currentAgent=${currentAgent.id}, currentAgentId=${agentNavigation.currentAgentId}, index=${agentNavigation.currentIndex}`)
       } catch (error) {
         console.error('[TimeTracking] Error starting agent:', error)
       }
@@ -191,7 +186,6 @@ export const OverviewDataViewClient = ({
 
   const handleTimeTrackerStop = useCallback(async () => {
     if (currentAgent && !currentAgent.isDraft) {
-      console.log(`[TimeTracking] Stopping agent ${currentAgent.id} (currentAgentId: ${agentNavigation.currentAgentId})`)
       
       // Calculate session time if running
       const agent = agentStatus?.find((a) => a.id === currentAgent.id)
@@ -200,7 +194,6 @@ export const OverviewDataViewClient = ({
         const now = new Date()
         const sessionSeconds = Math.floor((now.getTime() - startTime.getTime()) / 1000)
         
-        console.log('[TimeTracking] Session duration:', sessionSeconds, 'seconds')
         
         // Save session time through context
         if (sessionSeconds > 0) {
@@ -211,7 +204,6 @@ export const OverviewDataViewClient = ({
       // Stop the agent
       try {
         await handleStopAgent(currentAgent.id)
-        console.log(`[AgentNavigation] After stop: currentAgent=${currentAgent.id}, currentAgentId=${agentNavigation.currentAgentId}, index=${agentNavigation.currentIndex}`)
       } catch (error) {
         console.error('[TimeTracking] Error stopping agent:', error)
       }

@@ -121,7 +121,6 @@ export default async function validateFiles(
           upsert: false,
         })
       if (signedUrlError || !signedUrlData) {
-        console.log("Error creating signed URL:", signedUrlError)
         signedUrlsErrors.push({
           name: file.name,
           parsedName: fileName,

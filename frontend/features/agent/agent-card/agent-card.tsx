@@ -81,7 +81,6 @@ export default function AgentCard({
 
   const handleDelete = async () => {
     setIsDeleting(true)
-    console.log("deleting agent:", agent.id)
     try {
       const result = await deleteAgent(agent.id)
       if (result.error) {

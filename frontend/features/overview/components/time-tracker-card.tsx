@@ -45,7 +45,6 @@ export const TimeTrackerCard = memo(function TimeTrackerCard({
     // Reset error state if hook works successfully
     useEffect(() => {
       if (hasError) {
-        console.log('[TimeTrackerCard] Time tracking recovered, clearing error state')
         setHasError(false)
       }
     }, [currentSessionTime, hasError])

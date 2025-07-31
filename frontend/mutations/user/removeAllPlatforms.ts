@@ -44,7 +44,6 @@ export async function removeAllPlatforms() {
             console.error(`[removeAllPlatforms] Failed to stop agent ${agent.id}:`, res.statusText)
             continue
           }
-          console.log(`[removeAllPlatforms] Stopped agent ${agent.id}`)
 
           await tx.update(agentsTable)
             .set({ 

@@ -131,15 +131,44 @@ export default function AddTwitterAccountDialog({
 
       const { data, error } = await updateTwitterCredentials(credentialsWithCookies)
       if (error || !data) {
-        console.error("[AddTwitterAccountDialog] Failed to add Twitter account with cookies", error)
+        console.error("[AddTwitterAccountDialog] Failed to add Twitter account with cookies", {
+          error,
+          username: actualUsername,
+          cookieCount: cookies.length,
+          cookieDomains: [...new Set(cookies.map(c => c.domain))],
+          timestamp: new Date().toISOString()
+        })
         // Handle specific cookie errors
         if (error === "INVALID_COOKIES") {
+          console.error("[AddTwitterAccountDialog] Invalid cookies detected", {
+            username: actualUsername,
+            cookieCount: cookies.length,
+            sampleCookie: cookies[0] ? {
+              key: cookies[0].key,
+              domain: cookies[0].domain,
+              path: cookies[0].path,
+              secure: cookies[0].secure,
+              httpOnly: cookies[0].httpOnly,
+              sameSite: cookies[0].sameSite
+            } : null
+          })
           setError(
             "The cookies are invalid or have expired. Please collect new cookies from the extension.",
           )
         } else if (error === "COOKIE_VALIDATION_FAILED") {
+          console.error("[AddTwitterAccountDialog] Cookie validation failed", {
+            username: actualUsername,
+            cookieCount: cookies.length,
+            hasAuthToken: cookies.some((c) => c.key === "auth_token"),
+            hasCt0: cookies.some(c => c.key === "ct0")
+          })
           setError("Failed to validate the cookies. Please try again or collect new cookies.")
         } else {
+          console.error("[AddTwitterAccountDialog] Unknown error saving account", {
+            error,
+            errorType: typeof error,
+            username: actualUsername
+          })
           setError("Failed to save Twitter account with cookies")
         }
       } else {
@@ -152,7 +181,13 @@ export default function AddTwitterAccountDialog({
         updateCredentials((prev) => [...prev, data])
       }
     } catch (err) {
-      console.error("Failed to import cookies:", err)
+      console.error("[AddTwitterAccountDialog] Failed to import cookies - catch block", {
+        error: err,
+        errorMessage: err instanceof Error ? err.message : String(err),
+        errorStack: err instanceof Error ? err.stack : undefined,
+        username: form.getValues().username,
+        timestamp: new Date().toISOString()
+      })
       setError(err instanceof Error ? err.message : "Failed to import cookies")
     } finally {
       setIsImportingCookies(false)
@@ -177,7 +212,12 @@ export default function AddTwitterAccountDialog({
 
     const { data, error } = await updateTwitterCredentials(values)
     if (error || !data) {
-      console.error("[AddTwitterAccountDialog] Failed to add Twitter account", error)
+      console.error("[AddTwitterAccountDialog] Failed to add Twitter account", {
+        error,
+        username: values.username,
+        hasEmail: !!values.email,
+        timestamp: new Date().toISOString()
+      })
       switch (error) {
         case "ACCOUNT_BLOCKED":
           setError("This account is blocked. Please try again later.")

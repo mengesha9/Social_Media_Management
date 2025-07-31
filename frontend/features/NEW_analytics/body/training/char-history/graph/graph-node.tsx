@@ -214,7 +214,6 @@ export default function CustomNode({ data }: CustomNodeProps) {
 
   const handleViewPreviousVersion = () => {
     if (data.prevX === undefined || data.prevY === undefined) {
-      console.log(data.prevX, data.prevY)
       console.error("No previous version found")
       return
     }

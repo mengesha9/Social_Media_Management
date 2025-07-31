@@ -23,8 +23,6 @@ export async function POST(request: Request) {
       })
       .where(eq(usersTable.id, user.id))
 
-    console.log(`Updated email preferences for user ${user.id}:`, preferences)
-
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("Error updating email preferences:", error)

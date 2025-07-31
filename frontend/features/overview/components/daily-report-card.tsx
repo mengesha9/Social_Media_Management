@@ -57,7 +57,6 @@ export const DailyReportCard = memo(function DailyReportCard({ reports = [], age
     // Reset error state if hook works successfully
     useEffect(() => {
       if (hasError) {
-        console.log('[DailyReportCard] Time tracking recovered, clearing error state')
         setHasError(false)
       }
     }, [displayHours, hasError])
