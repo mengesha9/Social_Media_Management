@@ -93,7 +93,6 @@ export async function sendVerificationEmailOnSignup(user: UserData): Promise<{ s
       return { success: false, error: `Failed to send email: ${response.statusText}` }
     }
 
-    console.log(`[sendVerificationEmailOnSignup] Successfully sent verification email to ${user.email}`)
     return { success: true }
   } catch (error) {
     console.error("[sendVerificationEmailOnSignup] Error:", error)

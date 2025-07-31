@@ -251,7 +251,7 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
                       Processing...
                     </>
                   ) : (
-                    "Start 3-Day Free Trial"
+                    "Start 7-Day Free Trial"
                   )}
                 </Button>
               )}

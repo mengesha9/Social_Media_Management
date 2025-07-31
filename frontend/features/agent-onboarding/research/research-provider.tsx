@@ -374,7 +374,6 @@ export function ResearchProvider({
     name: keyof z.infer<typeof researchLocalStorageSchema>,
   ) => {
     try {
-      console.log("handleInputChange", name, data)
       const fieldSchema = researchLocalStorageSchema.shape[name]
       const validatedData = fieldSchema.safeParse(data)
       if (!validatedData.success) {

@@ -62,7 +62,7 @@ func (h *StripeHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 	case "customer.subscription.deleted":
 		url = h.expressUrl + "/stripe/delete"
 	case "customer.subscription.trial_will_end":
-		// Sent 3 days before trial ends
+		// Sent 7 days before trial ends
 		url = h.expressUrl + "/stripe/trial-ending"
 	case "invoice.payment_failed":
 		// Payment failed, handle grace period or downgrade

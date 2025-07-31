@@ -61,10 +61,10 @@ supabase migration up
 
 ### 5. Trial Configuration
 
-Both plans include a 3-day free trial. This is already configured in the code with:
+Both plans include a 7-day free trial. This is already configured in the code with:
 ```typescript
 subscription_data: {
-  trial_period_days: 3,
+  trial_period_days: 7,
 }
 ```
 

@@ -97,7 +97,6 @@ const getUsersLocationData = async () => {
     }
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone
     const locData = await getLocationDataFromIP(ip, timezone)
-    console.log(locData)
     return locData
   } catch (error) {
     console.error("Failed to get user IP from ipify", error)

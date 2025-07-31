@@ -118,7 +118,6 @@ export default function AgentTraining() {
 
     cleanupPromiseRef.current = (async () => {
       try {
-        console.log("Starting cleanup...");
         setIsConnected(false);
         isInitializingRef.current = false;
 
@@ -131,7 +130,6 @@ export default function AgentTraining() {
                 setTimeout(() => reject(new Error("Unsubscribe timeout")), 5000)
               )
             ]);
-            console.log("Successfully unsubscribed from channel");
           } catch (error) {
             console.error("Error unsubscribing from channel:", error);
           } finally {
@@ -156,7 +154,6 @@ export default function AgentTraining() {
               );
               
               clearTimeout(timeoutId);
-              console.log("Successfully stopped direct chat session");
               break; // Success, exit retry loop
               
             } catch (error) {
@@ -176,7 +173,6 @@ export default function AgentTraining() {
         setIsConnected(false);
         isInitializingRef.current = false;
         cleanupPromiseRef.current = null;
-        console.log("Cleanup completed");
       }
     })();
 
@@ -195,8 +191,6 @@ export default function AgentTraining() {
       
       if (!response.ok) {
         console.warn("Force cleanup failed:", response.statusText);
-      } else {
-        console.log("Force cleanup successful");
       }
     } catch (error) {
       console.warn("Force cleanup error:", error);
@@ -226,7 +220,6 @@ export default function AgentTraining() {
 
       // Prevent multiple initializations with better checking
       if (isInitializingRef.current || channelRef.current) {
-        console.log("DirectClient already initializing or connected");
         return;
       }
 
@@ -240,11 +233,6 @@ export default function AgentTraining() {
         
         for (let attempt = 1; attempt <= maxRetries; attempt++) {
           try {
-            // Don't log first attempt to reduce noise
-            if (attempt > 1) {
-              console.log(`Starting DirectClient attempt ${attempt}/${maxRetries}`);
-            }
-            
             const response = await fetchWithAuthClient(
               `${process.env.NEXT_PUBLIC_GO_API_URL}/direct/start/${agentData.id}`,
               {
@@ -262,8 +250,6 @@ export default function AgentTraining() {
               
               // If it's a 400 or 409 (client already running/conflict), force stop and retry
               if ((response.status === 400 || response.status === 409) && attempt < maxRetries) {
-                console.log(`Client conflict detected (${response.status}), forcing cleanup...`);
-                
                 // Show user-friendly message only on first retry
                 if (attempt === 1) {
                   toast({
@@ -283,7 +269,6 @@ export default function AgentTraining() {
             }
 
             const sessionData = await response.json();
-            console.log("Direct chat session started:", sessionData);
             break; // Success, exit retry loop
             
           } catch (error) {
@@ -349,8 +334,6 @@ export default function AgentTraining() {
           }, 20000); // Increased to 20 seconds for production
 
           channel.subscribe((status: string) => {
-            console.log(`Channel subscription status: ${status}`);
-            
             if (subscribed) return;
 
             if (status === "SUBSCRIBED") {

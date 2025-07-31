@@ -78,7 +78,6 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
 
     try {
       // Get current user ID from Supabase auth
-      console.log("handleSlackInvite", slackEmail)
       const supabase = createClient()
       const {
         data: { user },
@@ -91,7 +90,6 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
         return
       }
 
-      console.log("Making request to /api/slack-connect/invite")
       const response = await fetch("/api/slack-connect/invite", {
         method: "POST",
         headers: {
@@ -104,16 +102,12 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
       })
 
       const result = await response.json()
-      console.log("Slack Connect response:", result)
 
       if (response.ok && result.success) {
-        console.log("Slack Connect response ok and success")
         setSlackResponse("success")
       } else if (response.status === 429 || result.error?.includes("already")) {
-        console.log("Slack Connect response already sent")
         setSlackResponse("already-sent")
       } else {
-        console.log("Slack Connect response error")
         setSlackResponse("error")
       }
     } catch (error) {

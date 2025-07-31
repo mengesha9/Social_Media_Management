@@ -57,8 +57,6 @@ export async function deleteCredential(credId: string) {
             continue
           }
 
-          console.log(`[deleteCredential] Stopped agent ${agent.id}`)
-
           await tx.update(agentsTable)
           .set({ 
             status: "stopped",

@@ -53,8 +53,6 @@ export async function createPost(data: z.infer<typeof createOneOffPostSchema>, a
     }
   }
 
-  console.log("Starting post creation for agent:", foundAgent.name)
-
   startPostCreationJob(
     agentId,
     userData.id,
@@ -74,7 +72,6 @@ const startPostCreationJob = async (
   text: string,
   uploadedImageIds: string[],
 ) => {
-  console.log("Starting post creation job for agent:", agentId)
   if (uploadedImageIds.length !== 0) {
     const res = await fetchWithAuthServer(AGENT_GENERATE_IMAGE_SUMMARY_URL, {
       method: "POST",
@@ -87,10 +84,7 @@ const startPostCreationJob = async (
       console.error("Error generating image summaries: ", await res.text())
       // TODO: add a user log to show this error
     }
-    console.log("summaries generated")
   }
-
-  console.log("telling sigma to create post")
 
   // now that summaries are generated, we tell sigma to start creating the post
   const res = await fetchWithAuthServer(CREATE_POST_URL, {
@@ -106,5 +100,4 @@ const startPostCreationJob = async (
     console.error("Error creating post: ", await res.text())
     // TODO: add a user log to show this error
   }
-  console.log("post creation job started")
 }

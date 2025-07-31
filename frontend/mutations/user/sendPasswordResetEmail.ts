@@ -36,7 +36,6 @@ export async function sendPasswordResetEmail(email: string) {
         
         // If it's because the user doesn't exist, don't reveal that
         if (resetError.message?.includes("User not found")) {
-          console.log(`Password reset requested for non-existent email: ${email}`)
           return { data: true, error: null }
         }
         
@@ -45,7 +44,6 @@ export async function sendPasswordResetEmail(email: string) {
       }
 
       // Return success - Supabase has sent the email
-      console.log(`Password reset email sent to ${email} via Supabase. Redirect URL: ${redirectUrl}`)
       return { data: true, error: null }
     } catch (error) {
       console.error("Password reset error:", error)
