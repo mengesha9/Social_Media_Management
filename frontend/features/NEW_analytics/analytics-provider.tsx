@@ -17,6 +17,7 @@ import {
 import { createClient } from "@/lib/supabase/client"
 import { toast } from "@/utils/toast"
 import { ActionInfo, AgentErrorInfo, AgentInfo } from "@/types/agent"
+import { AgentStatus } from "@/context/agent-status/agent-status-provider"
 
 export type ImageUpload = InferSelectModel<typeof imageUploadsTable> & {
   signedUrl?: string
