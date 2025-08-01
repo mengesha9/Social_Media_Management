@@ -11,7 +11,7 @@ export const CONFIG = {
   },
   linkedin: {
     maxPostsPerProfile: 30,
-    createInitialPost: false,
+    createInitialPost: true,
   },
   twitter: {
     // Set to true in development to immediately start actions without startup delay
