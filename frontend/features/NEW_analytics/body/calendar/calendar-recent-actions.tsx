@@ -39,6 +39,7 @@ export default function CalendarRecentActions() {
     refreshCalendarData,
     updateActionStatus,
     agentData,
+    refreshAgentData,
   } = useAgentAnalytics()
 
   // Initialize pending actions on mount
@@ -63,9 +64,13 @@ export default function CalendarRecentActions() {
   ])
 
   // Manual refresh function
-  const handleRefresh = useCallback(() => {
-    refreshCalendarData()
-  }, [refreshCalendarData])
+  const handleRefresh = useCallback(async () => {
+    // Refresh both calendar data and agent status
+    await Promise.all([
+      refreshCalendarData(),
+      refreshAgentData()
+    ])
+  }, [refreshCalendarData, refreshAgentData])
 
   // Listen for actions being cancelled and returned to pending
   useEffect(() => {
@@ -186,6 +191,7 @@ function ActionItem({
 }) {
   const { agentData } = useAgentAnalytics()
   const [isScheduleOpen, setIsScheduleOpen] = useState(false)
+  const [isRejectOpen, setIsRejectOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [postDate, setPostDate] = useState(() => {
     const now = new Date()
@@ -291,6 +297,7 @@ function ActionItem({
     )
 
     setIsLoading(true)
+    setIsRejectOpen(false)
 
     try {
       const res = await fetchWithAuthClient(AGENT_ACTION_REJECT_URL(action.id), {
@@ -433,9 +440,40 @@ function ActionItem({
             </DialogContent>
           </Dialog>
 
-          <Button variant="ghost" size="sm" onClick={handleReject} disabled={isLoading}>
-            <XIcon className="h-4 w-4" />
-          </Button>
+          <Popover open={isRejectOpen} onOpenChange={setIsRejectOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="sm" disabled={isLoading}>
+                <XIcon className="h-4 w-4" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-80">
+              <div className="space-y-3">
+                <div>
+                  <h4 className="font-medium text-sm">Reject Action</h4>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Are you sure you want to reject this action? This action cannot be undone.
+                  </p>
+                </div>
+                <div className="flex gap-2 justify-end">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setIsRejectOpen(false)}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={handleReject}
+                  >
+                    Reject
+                  </Button>
+                </div>
+              </div>
+            </PopoverContent>
+          </Popover>
+
         </div>
       </div>
     </div>
