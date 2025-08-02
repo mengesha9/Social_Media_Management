@@ -196,7 +196,6 @@ export default function GenerationCheckClient({
         return
       }
       const data = await response.json()
-      console.log(data)
       const fixedData = {
         ...data,
         finishedAt:
