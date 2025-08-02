@@ -191,9 +191,7 @@ export class TwitterOAuthClient {
     }
     
     if (quoteTweetId) {
-      tweetData.quote = {
-        tweet_id: quoteTweetId
-      }
+      tweetData.quote_tweet_id = quoteTweetId
     }
     
     console.log('🐦 Creating tweet:', {
