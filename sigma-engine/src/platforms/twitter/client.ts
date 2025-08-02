@@ -60,11 +60,11 @@ export class TwitterClient extends PlatformClient {
       this.credentials,
       process.env.TWITTER_CLIENT_SECRET!,
       agentData.credentials.id,
-      async (tokens) => {
+      async (tokens: { accessToken: string; refreshToken?: string; expiresAt: Date }) => {
         // Update tokens in database when refreshed
         await this.updateTokensInDatabase(tokens)
       },
-      async (error) => {
+      async (error: Error) => {
         // Handle OAuth authentication failures
         await this.handleOAuthFailure(error)
       }
@@ -222,11 +222,11 @@ export class TwitterClient extends PlatformClient {
         updatedCredentials as TwitterCredentialsOAuth,
         process.env.TWITTER_CLIENT_SECRET!,
         this.agentData.credentials.id,
-        async (refreshedTokens) => {
+        async (refreshedTokens: { accessToken: string; refreshToken?: string; expiresAt: Date }) => {
           // Update tokens in database when refreshed
           await this.updateTokensInDatabase(refreshedTokens)
         },
-        async (error) => {
+        async (error: Error) => {
           // Handle OAuth authentication failures
           await this.handleOAuthFailure(error)
         }
