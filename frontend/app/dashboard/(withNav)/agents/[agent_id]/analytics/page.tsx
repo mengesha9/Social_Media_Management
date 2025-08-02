@@ -30,7 +30,7 @@ export default async function page({ params }: { params: Promise<{ agent_id: str
     return <div>Error: {agentData.error}</div>
   }
   if (!agentData.data.character) {
-    return <div>Error: No character found</div>
+    return <div>Opps! No character found. If you believe this is an error, please contact support.</div>
   }
 
   const characters = user.data.characters.filter((char) => char.agentId === agentId)
