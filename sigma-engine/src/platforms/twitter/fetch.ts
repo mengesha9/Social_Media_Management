@@ -35,8 +35,8 @@ export class TwitterFetchClient {
   private retryCount: number = 0
   private customCooldownPeriod: number = CONFIG.twitter.fetchRetryDelay
 
-  private readonly FETCH_INTERVAL_MS = 15 * 60 * 1000 // 15 minutes - reduced frequency for better rate limiting
-  private readonly MAX_TWEETS_PER_FETCH = 25 // Reduced to stay within limits
+  private readonly FETCH_INTERVAL_MS = 60 * 60 * 1000 // 1 hour - reduced frequency for better rate limiting
+  private readonly MAX_TWEETS_PER_FETCH = 4 // Reduced to ~100 posts per day (4 × 24 = 96)
 
   constructor(agentData: FullTwitterAgent, runtime: SigmaRuntime, proxyConfig?: AgentProxyConfig) {
     this.agentData = agentData
