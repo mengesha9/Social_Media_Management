@@ -130,6 +130,8 @@ export const {
   memoriesTable,
   agentLogsTable,
   credentialsTable,
+  oauthTokensTable,
+  quotaUsageTable,
   cacheTable,
   agentLocksTable,
   agentCoordinationTable,
@@ -165,6 +167,7 @@ export type { BusinessFile, ProgressData } from "./schema/onboarding/onboarding-
 export type {
   AgentCredentials,
   TwitterCredentials,
+  TwitterCredentialsOAuth,
   LinkedInCredentials,
   AgentSettings,
   TwitterAgentSettings,

@@ -25,7 +25,7 @@ import { configLoginSchema } from "@/schemas/onboarding/config-schemas"
 import { toast } from "@/utils/toast"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { credentialsTable, InferSelectModel } from "@squib/db"
-import { InfoIcon, LockIcon, ChromeIcon } from "lucide-react"
+import { InfoIcon, LockIcon, ChromeIcon, ShieldCheckIcon } from "lucide-react"
 import React, { useState } from "react"
 import { useForm } from "react-hook-form"
 import z from "zod"
@@ -63,6 +63,7 @@ export default function AddTwitterAccountDialog({
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [isImportingCookies, setIsImportingCookies] = useState(false)
+  const [isConnectingOAuth, setIsConnectingOAuth] = useState(false)
 
   const {
     isExtensionInstalled,
@@ -75,6 +76,34 @@ export default function AddTwitterAccountDialog({
     isChromeBrowser,
     isTabActive,
   } = useSquibExtension(EXTENSION_ID)
+
+  const handleConnectOAuth = async () => {
+    setIsConnectingOAuth(true)
+    setError(null)
+
+    try {
+      // Call the OAuth initiation endpoint
+      const response = await fetch('/api/auth/twitter/oauth', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to initiate OAuth flow')
+      }
+
+      const { authUrl } = await response.json()
+      
+      // Redirect to Twitter OAuth
+      window.location.href = authUrl
+    } catch (err) {
+      console.error('OAuth initiation error:', err)
+      setError(err instanceof Error ? err.message : 'Failed to start OAuth flow')
+      setIsConnectingOAuth(false)
+    }
+  }
 
   const handleImportCookies = async () => {
     setIsImportingCookies(true)
@@ -315,6 +344,37 @@ export default function AddTwitterAccountDialog({
           <AlertDialogTitle>Add Twitter account</AlertDialogTitle>
           <AlertDialogDescription></AlertDialogDescription>
         </AlertDialogHeader>
+        
+        {/* OAuth 2.0 Section */}
+        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-3">
+          <div className="flex items-center gap-3">
+            <div className="bg-blue-100 text-blue-600 rounded-md p-2">
+              <ShieldCheckIcon className="size-5" />
+            </div>
+            <div>
+              <h4 className="font-medium text-blue-900">Official Twitter API (Recommended)</h4>
+              <p className="text-sm text-blue-700">
+                Connect using Twitter's official OAuth 2.0 API for improved reliability and security.
+              </p>
+            </div>
+          </div>
+          <Button
+            onClick={handleConnectOAuth}
+            disabled={isConnectingOAuth || isLoading || isImportingCookies}
+            loading={isConnectingOAuth}
+            className="w-full bg-blue-500 hover:bg-blue-600 text-white"
+          >
+            <TwitterIcon className="size-4 mr-2" />
+            Connect with Twitter OAuth
+          </Button>
+        </div>
+
+        <div className="flex items-center gap-3 px-4">
+          <Separator className="flex-1" />
+          <span className="text-muted-foreground text-sm">OR</span>
+          <Separator className="flex-1" />
+        </div>
+
         <div className="flex flex-col items-center justify-center gap-4 p-4">
           <div className="bg-muted/50 text-muted-foreground rounded-md border p-3">
             <LockIcon className="size-8" />

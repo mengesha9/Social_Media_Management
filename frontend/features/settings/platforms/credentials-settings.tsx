@@ -6,7 +6,6 @@ import { UserInfo } from "@/types/user"
 import { format } from "date-fns"
 import { InfoIcon, PlusIcon, SearchIcon, ExternalLinkIcon } from "lucide-react"
 import React, { useState, useMemo } from "react"
-import AddTwitterAccountDialog from "./add-twitter-account-dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,7 +37,6 @@ export default function CredentialsSettings({
 }) {
   const [user] = useState(initialUser)
   const [credentials, setCredentials] = useState(user.credentials)
-  const [isAddTwitterAccountDialogOpen, setIsAddTwitterAccountDialogOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState("")
   const router = useRouter()
   const { agentStatus } = useAgentStatus()
@@ -76,6 +74,30 @@ export default function CredentialsSettings({
     return `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(state)}`
   }
 
+  const handleTwitterOAuth = async () => {
+    try {
+      // Call the OAuth initiation endpoint
+      const response = await fetch('/api/auth/twitter/oauth', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to initiate OAuth flow')
+      }
+
+      const { authUrl } = await response.json()
+      
+      // Redirect to Twitter OAuth
+      window.location.href = authUrl
+    } catch (err) {
+      console.error('OAuth initiation error:', err)
+      toast.error(err instanceof Error ? err.message : 'Failed to start OAuth flow')
+    }
+  }
+
   const hasAgents = user.agents && user.agents.length > 0
 
   // Filter credentials based on search query
@@ -99,12 +121,6 @@ export default function CredentialsSettings({
 
   return (
     <div className="space-y-6">
-      <AddTwitterAccountDialog
-        existingCredentials={credentials}
-        updateCredentials={setCredentials}
-        isOpen={isAddTwitterAccountDialogOpen}
-        setIsOpen={setIsAddTwitterAccountDialogOpen}
-      />
 
       <LinkedInConnectionModal user={user} open={isAddLinkedinAccountDialogOpen} onOpenChange={setIsAddLinkedinAccountDialogOpen} />
       
@@ -135,7 +151,7 @@ export default function CredentialsSettings({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
-            <DropdownMenuItem onClick={() => setIsAddTwitterAccountDialogOpen(true)}>
+            <DropdownMenuItem onClick={handleTwitterOAuth}>
               <TwitterIcon className="h-4 w-4" />
               Twitter / X
             </DropdownMenuItem>
@@ -191,7 +207,7 @@ export default function CredentialsSettings({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setIsAddTwitterAccountDialogOpen(true)}
+                onClick={handleTwitterOAuth}
                 className="gap-2"
               >
                 <TwitterIcon className="h-4 w-4" />

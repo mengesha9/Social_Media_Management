@@ -1,5 +1,5 @@
 {
-  "buildCommand": "pnpm --filter @squib/db build && pnpm --filter @squib/encryption build && cd frontend && pnpm build",
+  "buildCommand": "pnpm --filter @squib/db build && pnpm --filter @squib/encryption build && pnpm --filter @squib/twitter-oauth build && cd frontend && pnpm build",
   "outputDirectory": "frontend/.next",
   "installCommand": "pnpm install --no-frozen-lockfile",
   "framework": "nextjs",
