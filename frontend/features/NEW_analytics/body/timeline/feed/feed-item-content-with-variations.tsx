@@ -18,6 +18,7 @@ import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { EditableText } from "@/components/custom/editable-text"
 import { toast } from "@/utils/toast"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
+import { uploadUserMediaFiles } from "@/lib/upload-user-media"
 import ImageUploadButton from "./image-upload-button"
 import ImagePreviewGrid from "./image-preview-grid"
 
@@ -76,6 +77,42 @@ export default function FeedItemContentWithVariations({
   const [createdAt, setCreatedAt] = useState(action.createdAt)
   const [selectedVariation, setSelectedVariation] = useState<number>(-1) // -1 means original
   const [uploadedImages, setUploadedImages] = useState<File[]>([])
+  const [uploadedImageUrls, setUploadedImageUrls] = useState<Array<{id: string, signedUrl: string}>>([])
+
+  const handleUpload = async () => {
+    console.log("[Client] handleUpload called with", uploadedImages.length, "images")
+    if (uploadedImages.length > 0) {
+      try {
+        console.log("[Client] Calling uploadUserMediaFiles with", uploadedImages.length, "files")
+        const { data, error } = await uploadUserMediaFiles(uploadedImages)
+        
+        if (error || !data) {
+          console.error("[Client] Upload error:", error)
+          toast({
+            title: "Error",
+            description: error || "Failed to upload images",
+            variant: "destructive"
+          })
+          throw new Error(error || "Failed to upload images")
+        } else {
+          console.log("[Client] Upload success:", data)
+          setUploadedImageUrls(data.map((file: any) => ({ id: file.id, signedUrl: file.signedUrl || '' })))
+          toast({
+            title: "Success",
+            description: "Images uploaded successfully"
+          })
+        }
+      } catch (err: any) {
+        console.error("[Client] Upload error:", err)
+        toast({
+          title: "Error",
+          description: err.message || "Failed to upload images",
+          variant: "destructive"
+        })
+        throw err
+      }
+    }
+  }
 
   const displayContent =
     selectedVariation === -1 
@@ -333,13 +370,20 @@ export default function FeedItemContentWithVariations({
             images={uploadedImages} 
             onRemoveImage={(index) => {
               setUploadedImages(prev => prev.filter((_, i) => i !== index))
+              setUploadedImageUrls(prev => prev.filter((_, i) => i !== index))
             }}
             editable={action.status !== "approved"}
           />
           <div className="flex items-center justify-between">
             <ImageUploadButton 
               images={uploadedImages}
-              onImagesChange={setUploadedImages}
+              onImagesChange={(newImages) => {
+                setUploadedImages(newImages)
+                if (newImages.length === 0) {
+                  setUploadedImageUrls([])
+                }
+              }}
+              onUpload={handleUpload}
               disabled={action.status === "approved"}
             />
             {action.data.client === "twitter" &&

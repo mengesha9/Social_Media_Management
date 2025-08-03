@@ -13,6 +13,7 @@ import React, { useState } from "react"
 import { EditableText } from "@/components/custom/editable-text"
 import { toast } from "@/utils/toast"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
+import { uploadUserMediaFiles } from "@/lib/upload-user-media"
 import ImageUploadButton from "./image-upload-button"
 import ImagePreviewGrid from "./image-preview-grid"
 
@@ -37,10 +38,47 @@ export default function FeedItemContent({
   excludePostContent?: boolean
 }) {
   const { agentData } = useAgentAnalytics()
+  console.log("[FeedItemContent] Rendering action type:", action.data.type, "client:", action.data.client)
 
   // for now we type this for only twitter, will change when we add linkedin
   if (action.data.client === "linkedin") {
     const [uploadedImages, setUploadedImages] = useState<File[]>([])
+    const [uploadedImageUrls, setUploadedImageUrls] = useState<Array<{id: string, signedUrl: string}>>([])
+
+    const handleUpload = async () => {
+      console.log("[Client] handleUpload called with", uploadedImages.length, "images")
+      if (uploadedImages.length > 0) {
+        try {
+          console.log("[Client] Calling uploadUserMediaFiles with", uploadedImages.length, "files")
+          const { data, error } = await uploadUserMediaFiles(uploadedImages)
+          
+          if (error || !data) {
+            console.error("[Client] Upload error:", error)
+            toast({
+              title: "Error",
+              description: error || "Failed to upload images",
+              variant: "destructive"
+            })
+            throw new Error(error || "Failed to upload images")
+          } else {
+            console.log("[Client] Upload success:", data)
+            setUploadedImageUrls(data.map((file: any) => ({ id: file.id, signedUrl: file.signedUrl || '' })))
+            toast({
+              title: "Success",
+              description: "Images uploaded successfully"
+            })
+          }
+        } catch (err: any) {
+          console.error("[Client] Upload error:", err)
+          toast({
+            title: "Error",
+            description: err.message || "Failed to upload images",
+            variant: "destructive"
+          })
+          throw err
+        }
+      }
+    }
     
     return (
       <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
@@ -87,13 +125,20 @@ export default function FeedItemContent({
           images={uploadedImages} 
           onRemoveImage={(index) => {
             setUploadedImages(prev => prev.filter((_, i) => i !== index))
+            setUploadedImageUrls(prev => prev.filter((_, i) => i !== index))
           }}
           editable={action.status !== "approved"}
         />
         <div className="flex items-center justify-between">
           <ImageUploadButton 
             images={uploadedImages}
-            onImagesChange={setUploadedImages}
+            onImagesChange={(newImages) => {
+              setUploadedImages(newImages)
+              if (newImages.length === 0) {
+                setUploadedImageUrls([])
+              }
+            }}
+            onUpload={handleUpload}
             disabled={action.status === "approved"}
           />
           {action.data.url ? (
@@ -113,6 +158,42 @@ export default function FeedItemContent({
 
   if (action.data.type === "post") {
     const [uploadedImages, setUploadedImages] = useState<File[]>([])
+    const [uploadedImageUrls, setUploadedImageUrls] = useState<Array<{id: string, signedUrl: string}>>([])
+
+    const handleUpload = async () => {
+      console.log("[Client] handleUpload called with", uploadedImages.length, "images")
+      if (uploadedImages.length > 0) {
+        try {
+          console.log("[Client] Calling uploadUserMediaFiles with", uploadedImages.length, "files")
+          const { data, error } = await uploadUserMediaFiles(uploadedImages)
+          
+          if (error || !data) {
+            console.error("[Client] Upload error:", error)
+            toast({
+              title: "Error",
+              description: error || "Failed to upload images",
+              variant: "destructive"
+            })
+            throw new Error(error || "Failed to upload images")
+          } else {
+            console.log("[Client] Upload success:", data)
+            setUploadedImageUrls(data.map((file: any) => ({ id: file.id, signedUrl: file.signedUrl || '' })))
+            toast({
+              title: "Success",
+              description: "Images uploaded successfully"
+            })
+          }
+        } catch (err: any) {
+          console.error("[Client] Upload error:", err)
+          toast({
+            title: "Error",
+            description: err.message || "Failed to upload images",
+            variant: "destructive"
+          })
+          throw err
+        }
+      }
+    }
     
     return (
       <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
@@ -155,13 +236,20 @@ export default function FeedItemContent({
           images={uploadedImages} 
           onRemoveImage={(index) => {
             setUploadedImages(prev => prev.filter((_, i) => i !== index))
+            setUploadedImageUrls(prev => prev.filter((_, i) => i !== index))
           }}
           editable={action.status !== "approved"}
         />
         <div className="flex items-center justify-between">
           <ImageUploadButton 
             images={uploadedImages}
-            onImagesChange={setUploadedImages}
+            onImagesChange={(newImages) => {
+              setUploadedImages(newImages)
+              if (newImages.length === 0) {
+                setUploadedImageUrls([])
+              }
+            }}
+            onUpload={handleUpload}
             disabled={action.status === "approved"}
           />
           {action.data.client === 'twitter' && action.data.posted?.tweetId ? (
@@ -183,6 +271,7 @@ export default function FeedItemContent({
   }
 
   if (action.data.type === "repost" || action.data.type === "like") {
+    console.log("[FeedItemContent] Rendering repost/like - no upload button here")
     const tweetData =
       action.data.type === "repost" ? action.data.repostedTweet : action.data.likedTweet
     return (
@@ -268,6 +357,42 @@ export default function FeedItemContent({
 
   if (action.data.type === "quote" || action.data.type === "reply") {
     const [uploadedImages, setUploadedImages] = useState<File[]>([])
+    const [uploadedImageUrls, setUploadedImageUrls] = useState<Array<{id: string, signedUrl: string}>>([])
+
+    const handleUpload = async () => {
+      console.log("[Client] handleUpload called with", uploadedImages.length, "images")
+      if (uploadedImages.length > 0) {
+        try {
+          console.log("[Client] Calling uploadUserMediaFiles with", uploadedImages.length, "files")
+          const { data, error } = await uploadUserMediaFiles(uploadedImages)
+          
+          if (error || !data) {
+            console.error("[Client] Upload error:", error)
+            toast({
+              title: "Error",
+              description: error || "Failed to upload images",
+              variant: "destructive"
+            })
+            throw new Error(error || "Failed to upload images")
+          } else {
+            console.log("[Client] Upload success:", data)
+            setUploadedImageUrls(data.map((file: any) => ({ id: file.id, signedUrl: file.signedUrl || '' })))
+            toast({
+              title: "Success",
+              description: "Images uploaded successfully"
+            })
+          }
+        } catch (err: any) {
+          console.error("[Client] Upload error:", err)
+          toast({
+            title: "Error",
+            description: err.message || "Failed to upload images",
+            variant: "destructive"
+          })
+          throw err
+        }
+      }
+    }
     const tweetData =
       action.data.type === "quote" ? action.data.quotedTweet : action.data.replyingTo
     return (
@@ -404,7 +529,13 @@ export default function FeedItemContent({
           <div className="flex items-center justify-between">
             <ImageUploadButton 
               images={uploadedImages}
-              onImagesChange={setUploadedImages}
+              onImagesChange={(newImages) => {
+                setUploadedImages(newImages)
+                if (newImages.length === 0) {
+                  setUploadedImageUrls([])
+                }
+              }}
+              onUpload={handleUpload}
               disabled={action.status === "approved"}
             />
             {action.data.client === 'twitter' && action.data.posted?.tweetId ? (
@@ -423,5 +554,6 @@ export default function FeedItemContent({
     )
   }
 
+  console.log("[FeedItemContent] Unhandled action type:", (action.data as any).type, "client:", (action.data as any).client)
   return null
 }

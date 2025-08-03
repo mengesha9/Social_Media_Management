@@ -37,11 +37,18 @@ const formatFileSize = (size: number) => {
 interface ImageUploadButtonProps {
   images: File[]
   onImagesChange: (images: File[]) => void
+  onUpload?: () => Promise<void>
   disabled?: boolean
 }
 
-export default function ImageUploadButton({ images, onImagesChange, disabled }: ImageUploadButtonProps) {
+export default function ImageUploadButton({
+  images,
+  onImagesChange,
+  onUpload,
+  disabled,
+}: ImageUploadButtonProps) {
   const [isOpen, setIsOpen] = useState(false)
+  const [isUploading, setIsUploading] = useState(false)
 
   const onDrop = async (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
     // Handle rejected files
@@ -109,10 +116,10 @@ export default function ImageUploadButton({ images, onImagesChange, disabled }: 
             resolve(null)
           }
         })
-      
+
       const checkedImages = await Promise.all(newImages.map((file) => checkImageDimensions(file)))
       const validImages = checkedImages.filter((img): img is File => !!img)
-      
+
       onImagesChange([...images, ...validImages])
     }
 
@@ -123,14 +130,16 @@ export default function ImageUploadButton({ images, onImagesChange, disabled }: 
         variant: "warning",
         description: (
           <span className="text-xs">
-            {errorCounts["duplicates"]} image{errorCounts["duplicates"] === 1 ? " was" : "s were"} already uploaded and {errorCounts["duplicates"] === 1 ? "has" : "have"} been skipped.
+            {errorCounts["duplicates"]} image{errorCounts["duplicates"] === 1 ? " was" : "s were"}{" "}
+            already uploaded and {errorCounts["duplicates"] === 1 ? "has" : "have"} been skipped.
           </span>
         ),
       })
     }
-    
+
     // Handle other errors with destructive toast
-    const otherErrorCount = Object.values(errorCounts).reduce((acc, curr) => acc + curr, 0) - errorCounts["duplicates"]
+    const otherErrorCount =
+      Object.values(errorCounts).reduce((acc, curr) => acc + curr, 0) - errorCounts["duplicates"]
     if (otherErrorCount > 0) {
       toast({
         title: "Image upload error",
@@ -155,12 +164,7 @@ export default function ImageUploadButton({ images, onImagesChange, disabled }: 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="gap-1"
-          disabled={disabled}
-        >
+        <Button variant="ghost" size="sm" className="gap-1" disabled={disabled}>
           <ImagePlusIcon className="size-4" />
           {images.length > 0 && <span className="text-xs">({images.length})</span>}
         </Button>
@@ -182,10 +186,13 @@ export default function ImageUploadButton({ images, onImagesChange, disabled }: 
             <div className="flex flex-col items-center gap-2">
               <ImagePlusIcon className="text-muted-foreground size-10" />
               <p className="text-muted-foreground text-sm">
-                {isDragActive ? "Drop the images here" : "Drag & drop images here, or click to select"}
+                {isDragActive
+                  ? "Drop the images here"
+                  : "Drag & drop images here, or click to select"}
               </p>
               <p className="text-muted-foreground text-xs">
-                Up to {MAX_IMAGE_COUNT} images • PNG, JPEG, GIF, WebP (max {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB)
+                Up to {MAX_IMAGE_COUNT} images • PNG, JPEG, GIF, WebP (max{" "}
+                {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB)
               </p>
             </div>
           </div>
@@ -193,7 +200,10 @@ export default function ImageUploadButton({ images, onImagesChange, disabled }: 
           {images.length > 0 && (
             <div className="grid grid-cols-2 gap-4">
               {images.map((image, index) => (
-                <div key={`${image.name}_${index}`} className="group relative overflow-hidden rounded-lg border">
+                <div
+                  key={`${image.name}_${index}`}
+                  className="group relative overflow-hidden rounded-lg border"
+                >
                   <img
                     src={URL.createObjectURL(image)}
                     alt={image.name}
@@ -207,7 +217,7 @@ export default function ImageUploadButton({ images, onImagesChange, disabled }: 
                         className="h-8 w-8 text-white hover:bg-white/20"
                         onClick={() => {
                           const url = URL.createObjectURL(image)
-                          window.open(url, '_blank')
+                          window.open(url, "_blank")
                         }}
                       >
                         <ExternalLinkIcon className="size-4" />
@@ -222,8 +232,8 @@ export default function ImageUploadButton({ images, onImagesChange, disabled }: 
                       </Button>
                     </div>
                   </div>
-                  <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-2">
-                    <p className="text-xs text-white truncate">{image.name}</p>
+                  <div className="absolute right-0 bottom-0 left-0 bg-gradient-to-t from-black/60 to-transparent p-2">
+                    <p className="truncate text-xs text-white">{image.name}</p>
                     <p className="text-xs text-white/80">{formatFileSize(image.size)}</p>
                   </div>
                 </div>
@@ -235,8 +245,34 @@ export default function ImageUploadButton({ images, onImagesChange, disabled }: 
             <Button variant="outline" onClick={() => setIsOpen(false)}>
               Cancel
             </Button>
-            <Button onClick={() => setIsOpen(false)}>
-              Done
+            <Button
+              onClick={async () => {
+                console.log(
+                  "[ImageUploadButton] Done clicked, onUpload:",
+                  !!onUpload,
+                  "images:",
+                  images.length,
+                )
+                if (onUpload && images.length > 0) {
+                  setIsUploading(true)
+                  try {
+                    console.log("[ImageUploadButton] Calling onUpload...")
+                    await onUpload()
+                    console.log("[ImageUploadButton] Upload completed successfully")
+                    setIsOpen(false)
+                  } catch (error) {
+                    console.error("[ImageUploadButton] Upload failed:", error)
+                  } finally {
+                    setIsUploading(false)
+                  }
+                } else {
+                  console.log("[ImageUploadButton] No upload function or no images, closing dialog")
+                  setIsOpen(false)
+                }
+              }}
+              disabled={isUploading}
+            >
+              {isUploading ? "Uploading..." : "Done"}
             </Button>
           </div>
         </div>
