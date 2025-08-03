@@ -8,19 +8,19 @@ export const agentSettingsSchema = z.object({
 
 export const twitterAgentBehaviorSchema = z.object({
   postBehavior: behaviorEnum,
-  maxPostsPerDay: z.number().min(1).max(126),
+  maxPostsPerWeek: z.number().min(1).max(126),
 
   replyBehavior: behaviorEnum,
-  maxRepliesPerDay: z.number().min(1).max(126),
+  maxRepliesPerWeek: z.number().min(1).max(126),
 
   repostBehavior: behaviorEnum,
-  maxRepostsPerDay: z.number().min(1).max(126),
+  maxRepostsPerWeek: z.number().min(1).max(126),
 
   likeBehavior: behaviorEnum,
-  maxLikesPerDay: z.number().min(1).max(126),
+  maxLikesPerWeek: z.number().min(1).max(126),
 
   quoteBehavior: behaviorEnum,
-  maxQuotesPerDay: z.number().min(1).max(126),
+  maxQuotesPerWeek: z.number().min(1).max(126),
 
   canPostImages: z.boolean().default(true),
 })

@@ -152,15 +152,52 @@ export class TwitterOAuthClient {
       
       // Check if this is an invalid token error that requires re-authentication
       const errorMessage = error instanceof Error ? error.message : ''
-      if (errorMessage.includes('invalid') || errorMessage.includes('expired') || errorMessage.includes('unauthorized')) {
+      const lowerErrorMessage = errorMessage.toLowerCase()
+      
+      // Comprehensive OAuth error patterns that require re-authentication
+      const oauthFailurePatterns = [
+        'invalid',
+        'expired', 
+        'unauthorized',
+        'revoked',
+        'authentication failed',
+        'token not found',
+        'access denied',
+        'forbidden',
+        'invalid_token',
+        'token_expired',
+        'authorization_pending',
+        'invalid_client',
+        'invalid_grant'
+      ]
+      
+      const requiresReauth = oauthFailurePatterns.some(pattern => 
+        lowerErrorMessage.includes(pattern)
+      )
+      
+      console.log('🔍 Checking if error requires re-authentication:', {
+        errorMessage,
+        lowerErrorMessage,
+        requiresReauth,
+        matchedPatterns: oauthFailurePatterns.filter(pattern => lowerErrorMessage.includes(pattern)),
+        hasOnAuthFailure: !!this.onAuthFailure
+      })
+      
+      if (requiresReauth) {
         console.error('🚨 OAuth tokens are completely invalid - re-authentication required')
         if (this.onAuthFailure) {
+          console.log('🔄 Calling onAuthFailure callback...')
           try {
             await this.onAuthFailure(error instanceof Error ? error : new Error('OAuth authentication failed'))
+            console.log('✅ onAuthFailure callback completed successfully')
           } catch (callbackError) {
             console.error('❌ Failed to handle auth failure:', callbackError)
           }
+        } else {
+          console.error('❌ No onAuthFailure callback available!')
         }
+      } else {
+        console.log('ℹ️ Error does not require re-authentication, skipping callback')
       }
       
       throw error
@@ -237,36 +274,94 @@ export class TwitterOAuthClient {
     return createTweetResponseSchema.parse(data)
   }
 
-  async likeTweet(tweetId: string): Promise<LikeResponse> {
-    await this.ensureValidToken()
+  async likeTweet(tweetId: string, retryCount = 0): Promise<LikeResponse> {
+    const maxRetries = 2
     
-    // Check quota before making the request
-    const quotaCheck = await this.quotaManager.checkQuota('write')
-    if (!quotaCheck.allowed) {
-      throw new Error(`Quota exceeded: ${quotaCheck.reason}`)
-    }
-    
-    const response = await fetch(`https://api.twitter.com/2/users/${this.userId}/likes`, {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${this.accessToken}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        tweet_id: tweetId
+    try {
+      await this.ensureValidToken()
+      
+      // Check quota before making the request
+      const quotaCheck = await this.quotaManager.checkQuota('write')
+      if (!quotaCheck.allowed) {
+        throw new Error(`Quota exceeded: ${quotaCheck.reason}`)
+      }
+      
+      console.log('🤍 Attempting to like tweet:', { tweetId, retryCount, maxRetries })
+      
+      const response = await fetch(`https://api.twitter.com/2/users/${this.userId}/likes`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${this.accessToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          tweet_id: tweetId
+        })
       })
-    })
-    
-    const data = await response.json()
-    
-    if (!response.ok) {
-      throw new Error(`Like tweet failed: ${data.detail || data.error || 'Unknown error'}`)
+      
+      const data = await response.json()
+      
+      console.log('🤍 Like tweet response:', {
+        status: response.status,
+        ok: response.ok,
+        data: data,
+        retryCount
+      })
+      
+      if (!response.ok) {
+        const errorMessage = data.detail || data.error || `HTTP ${response.status}`
+        const error = new Error(`Like tweet failed: ${errorMessage}`)
+        
+        // Check if this is an OAuth error that should trigger re-authentication
+        const lowerErrorMessage = errorMessage.toLowerCase()
+        const oauthFailurePatterns = [
+          'invalid', 'expired', 'unauthorized', 'revoked', 'authentication failed',
+          'token not found', 'access denied', 'forbidden', 'invalid_token', 'token_expired'
+        ]
+        
+        const isOAuthError = oauthFailurePatterns.some(pattern => 
+          lowerErrorMessage.includes(pattern)
+        )
+        
+        if (isOAuthError) {
+          console.error('🚨 OAuth error detected in likeTweet:', { errorMessage, isOAuthError })
+          if (this.onAuthFailure) {
+            console.log('🔄 Triggering onAuthFailure from likeTweet...')
+            try {
+              await this.onAuthFailure(error)
+              console.log('✅ onAuthFailure completed from likeTweet')
+            } catch (callbackError) {
+              console.error('❌ onAuthFailure failed in likeTweet:', callbackError)
+            }
+          }
+          throw error // Don't retry OAuth errors
+        }
+        
+        // Retry transient errors
+        if (retryCount < maxRetries && (response.status === 429 || response.status >= 500)) {
+          const delay = Math.pow(2, retryCount) * 1000 // Exponential backoff
+          console.log(`⏳ Retrying like tweet in ${delay}ms (attempt ${retryCount + 1}/${maxRetries})`)
+          await new Promise(resolve => setTimeout(resolve, delay))
+          return this.likeTweet(tweetId, retryCount + 1)
+        }
+        
+        throw error
+      }
+      
+      // Increment quota after successful request
+      await this.quotaManager.incrementQuota('write')
+      
+      console.log('✅ Successfully liked tweet:', { tweetId, retryCount })
+      return likeResponseSchema.parse(data)
+      
+    } catch (error) {
+      console.error('❌ Error in likeTweet:', { 
+        tweetId, 
+        retryCount, 
+        error: error instanceof Error ? error.message : error 
+      })
+      throw error
     }
-    
-    // Increment quota after successful request
-    await this.quotaManager.incrementQuota('write')
-    
-    return likeResponseSchema.parse(data)
   }
 
   async unlikeTweet(tweetId: string): Promise<LikeResponse> {

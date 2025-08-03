@@ -2,7 +2,8 @@
 
 import { GO_RESTART_AGENT_URL } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
+import { fetchWithAuthServerResilient } from "@/lib/fetches/fetchWithAuthServerResilient"
+import { withUpdateLock } from "@/lib/utils/updateLocks"
 import { twitterAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
 import { db, eq, agentSettingsTable, agentsTable, TwitterAgentSettings } from "@squib/db"
 import z from "zod"
@@ -11,7 +12,8 @@ export default async function updateTwitterAgentBehavior(
   agentId: string,
   behavior: z.infer<typeof twitterAgentBehaviorSchema>,
 ) {
-  try {
+  return withUpdateLock(`twitter-settings-${agentId}`, async () => {
+    try {
     const { data: user, error } = await getUserInfo({ withAgents: true })
     if (error || !user) {
       return { error: "Could not get user info" }
@@ -49,21 +51,31 @@ export default async function updateTwitterAgentBehavior(
           repostBehavior: validatedBehavior.data.repostBehavior,
           likeBehavior: validatedBehavior.data.likeBehavior,
           quoteBehavior: validatedBehavior.data.quoteBehavior,
-          maxPostsPerWeek: validatedBehavior.data.maxPostsPerDay,
-          maxRepliesPerWeek: validatedBehavior.data.maxRepliesPerDay,
-          maxRepostsPerWeek: validatedBehavior.data.maxRepostsPerDay,
-          maxLikesPerWeek: validatedBehavior.data.maxLikesPerDay,
-          maxQuotesPerWeek: validatedBehavior.data.maxQuotesPerDay,
+          maxPostsPerWeek: validatedBehavior.data.maxPostsPerWeek,
+          maxRepliesPerWeek: validatedBehavior.data.maxRepliesPerWeek,
+          maxRepostsPerWeek: validatedBehavior.data.maxRepostsPerWeek,
+          maxLikesPerWeek: validatedBehavior.data.maxLikesPerWeek,
+          maxQuotesPerWeek: validatedBehavior.data.maxQuotesPerWeek,
         } as TwitterAgentSettings,
       })
       .where(eq(agentSettingsTable.agentId, agentId))
 
-    fetchWithAuthServer(GO_RESTART_AGENT_URL(agentId), {
+    await fetchWithAuthServerResilient(GO_RESTART_AGENT_URL(agentId), {
       method: "POST",
+    }, {
+      maxRetries: 3,
+      retryCondition: (error, response) => {
+        // Retry on network errors or 5xx errors, but not 4xx client errors
+        return !response || (response.status >= 500 && response.status < 600)
+      }
     })
     return { error: null }
-  } catch (error) {
-    console.error(error)
-    return { error: "Could not update agent behavior" }
-  }
+    } catch (error) {
+      console.error(error)
+      return { error: "Could not update agent behavior" }
+    }
+  }, {
+    debounceMs: 1000, // Wait 1 second for rapid changes
+    lockTimeout: 30000 // 30 second timeout
+  })
 }

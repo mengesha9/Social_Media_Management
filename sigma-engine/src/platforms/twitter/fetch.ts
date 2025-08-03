@@ -1,6 +1,6 @@
 import logger from "@squib/logger"
 import { FullTwitterAgent } from "../../types/agent"
-import { Tweet, TwitterAgentSettings, TwitterCredentials } from "@squib/db"
+import { Tweet, TwitterAgentSettings, TwitterCredentials, PooledTweet } from "@squib/db"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
 import { TwitterClient } from "./client"
@@ -11,6 +11,9 @@ import {
   TimelineResponse,
 } from "./fetch-types"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
+import { TimelinePoolManager } from "../../utils/TimelinePoolManager"
+
+
 
 export class TwitterFetchClient {
   private agentData: FullTwitterAgent
@@ -21,6 +24,7 @@ export class TwitterFetchClient {
   private isRunning: boolean = false
   private fetchInterval: NodeJS.Timeout | null = null
   private periodicFetchEnabled: boolean
+  private timelinePoolManager: TimelinePoolManager
 
   // Cursor management for pagination
   private homeCursor: string | null = null
@@ -43,6 +47,7 @@ export class TwitterFetchClient {
     this.settings = agentData.settings.settings
     this.credentials = agentData.credentials.data
     this.runtime = runtime
+    this.timelinePoolManager = TimelinePoolManager.getInstance()
 
     // Use config to determine if passive timeline fetching is enabled
     this.periodicFetchEnabled = CONFIG.twitter.passiveTimelineFetching
@@ -111,6 +116,14 @@ export class TwitterFetchClient {
   private async fetchTimelines(): Promise<void> {
     logger.info("📥 Starting timeline fetch cycle...")
     
+    // Check if timeline fetching is allowed (hot refresh detection)
+    const isAllowed = await this.timelinePoolManager.isTimelineFetchAllowed()
+    if (!isAllowed) {
+      logger.info("🔥 Timeline fetch blocked due to hot refresh cooldown - checking for pooled data instead...")
+      await this.tryUsePooledData()
+      return
+    }
+    
     // Check if we're in cooldown period after an error
     if (this.lastFetchError) {
       const timeSinceError = Date.now() - this.lastFetchError.getTime()
@@ -118,6 +131,8 @@ export class TwitterFetchClient {
         logger.info(
           `⏳ Still in cooldown period, ${Math.round((this.customCooldownPeriod - timeSinceError) / 1000)}s remaining`,
         )
+        // Try pooled data during error cooldown
+        await this.tryUsePooledData()
         return
       }
 
@@ -223,6 +238,15 @@ export class TwitterFetchClient {
         await this.processTimelineResponse(parsedResponse, "home")
 
         logger.info(`✅ Fetched ${parsedResponse.tweets.length} tweets from home timeline`)
+        
+        // Store in timeline pool for sharing with other agents
+        const pooledTweets = this.convertToPooledTweets(parsedResponse.tweets)
+        await this.timelinePoolManager.storeTimelineData(
+          this.agentData.id,
+          this.credentials.username,
+          "home",
+          pooledTweets
+        )
         
         // Log detailed info about each tweet
         parsedResponse.tweets.forEach((tweet, index) => {
@@ -633,5 +657,131 @@ export class TwitterFetchClient {
       isInRetryMode: this.isInRetryMode,
       retryCount: this.retryCount,
     }
+  }
+
+  /**
+   * Try to use pooled timeline data instead of making API calls
+   */
+  private async tryUsePooledData(): Promise<void> {
+    if (!this.settings.timelines || this.settings.timelines.length === 0) {
+      return
+    }
+
+    const enabledTimelines = this.settings.timelines.filter((t) => t.enabled)
+    
+    for (const timeline of enabledTimelines) {
+      if (timeline.name === "home") {
+        const pooledData = await this.timelinePoolManager.getPooledTimelineData("home", 15) // 15 minutes max age
+        
+        if (pooledData) {
+          logger.info(`🔄 Using pooled home timeline data from @${pooledData.sourceUsername} (${pooledData.tweets.length} tweets)`)
+          
+          // Convert pooled tweets back to Tweet format and process them
+          const tweets = this.convertFromPooledTweets(pooledData.tweets)
+          const timelineResponse: TimelineResponse = { tweets }
+          await this.processTimelineResponse(timelineResponse, "home")
+          
+          // Track that this agent used the pooled data
+          await this.timelinePoolManager.trackPoolUsage(pooledData.poolId, this.agentData.id)
+        } else {
+          logger.info("📭 No fresh pooled home timeline data available")
+        }
+      } else if (timeline.name === "following") {
+        const pooledData = await this.timelinePoolManager.getPooledTimelineData("following", 15)
+        
+        if (pooledData) {
+          logger.info(`🔄 Using pooled following timeline data from @${pooledData.sourceUsername} (${pooledData.tweets.length} tweets)`)
+          
+          const tweets = this.convertFromPooledTweets(pooledData.tweets)
+          const timelineResponse: TimelineResponse = { tweets }
+          await this.processTimelineResponse(timelineResponse, "following")
+          
+          await this.timelinePoolManager.trackPoolUsage(pooledData.poolId, this.agentData.id)
+        } else {
+          logger.info("📭 No fresh pooled following timeline data available")
+        }
+      }
+    }
+  }
+
+  /**
+   * Convert Tweet objects to PooledTweet format for storage
+   */
+  private convertToPooledTweets(tweets: Tweet[]): PooledTweet[] {
+    return tweets.map(tweet => ({
+      id: tweet.id || '',
+      text: tweet.text || '',
+      userId: tweet.userId || '',
+      username: tweet.username || '',
+      userAvatar: tweet.userAvatar,
+      userFollowers: tweet.userFollowers,
+      
+      retweets: tweet.retweets || 0,
+      likes: tweet.likes || 0,
+      replies: tweet.replies || 0,
+      views: tweet.views,
+      
+      photos: tweet.photos || [],
+      videos: tweet.videos || [],
+      urls: tweet.urls || [],
+      mentions: (tweet.mentions || []).map(mention => ({
+        id: mention.id,
+        username: mention.username || mention.id, // fallback to id if username missing
+        name: mention.name || mention.username || mention.id // fallback chain
+      })),
+      hashtags: tweet.hashtags || [],
+      
+      conversationId: tweet.conversationId,
+      inReplyToStatusId: tweet.inReplyToStatusId,
+      isReply: tweet.isReply || false,
+      isRetweet: tweet.isRetweet || false,
+      isQuoted: tweet.isQuoted || false,
+      quotedStatusId: tweet.quotedStatusId,
+      
+      timestamp: tweet.timestamp || Date.now(),
+      timeParsed: tweet.timeParsed || new Date(),
+      
+      permanentUrl: tweet.permanentUrl || '',
+      poll: tweet.poll
+    }))
+  }
+
+  /**
+   * Convert PooledTweet objects back to Tweet format
+   */
+  private convertFromPooledTweets(pooledTweets: PooledTweet[]): Tweet[] {
+    return pooledTweets.map(pooledTweet => ({
+      id: pooledTweet.id,
+      text: pooledTweet.text,
+      userId: pooledTweet.userId,
+      username: pooledTweet.username,
+      userAvatar: pooledTweet.userAvatar,
+      userFollowers: pooledTweet.userFollowers,
+      
+      retweets: pooledTweet.retweets,
+      likes: pooledTweet.likes,
+      replies: pooledTweet.replies,
+      views: pooledTweet.views,
+      
+      photos: pooledTweet.photos,
+      videos: pooledTweet.videos,
+      urls: pooledTweet.urls,
+      mentions: pooledTweet.mentions,
+      hashtags: pooledTweet.hashtags,
+      thread: [], // Not stored in pooled format
+      
+      conversationId: pooledTweet.conversationId,
+      inReplyToStatusId: pooledTweet.inReplyToStatusId,
+      isReply: pooledTweet.isReply,
+      isRetweet: pooledTweet.isRetweet,
+      isQuoted: pooledTweet.isQuoted,
+      quotedStatusId: pooledTweet.quotedStatusId,
+      
+      timestamp: pooledTweet.timestamp,
+      timeParsed: pooledTweet.timeParsed,
+      
+      permanentUrl: pooledTweet.permanentUrl,
+      poll: pooledTweet.poll
+    } as Tweet))
   }
 }

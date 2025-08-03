@@ -33,6 +33,7 @@ import { useSquibExtension } from "@/hooks/useSquibExtension"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { Separator } from "@/components/ui/separator"
 import * as Sentry from "@sentry/nextjs"
+import { TwitterAccountSwitchModal } from "./twitter-account-switch-modal"
 
 interface TwitterAccountDialogProps {
   updateCredentials: React.Dispatch<
@@ -64,6 +65,7 @@ export default function AddTwitterAccountDialog({
   const [error, setError] = useState<string | null>(null)
   const [isImportingCookies, setIsImportingCookies] = useState(false)
   const [isConnectingOAuth, setIsConnectingOAuth] = useState(false)
+  const [showAccountSwitchModal, setShowAccountSwitchModal] = useState(false)
 
   const {
     isExtensionInstalled,
@@ -78,6 +80,22 @@ export default function AddTwitterAccountDialog({
   } = useSquibExtension(EXTENSION_ID)
 
   const handleConnectOAuth = async () => {
+    // Check if user already has ANY Twitter credentials (OAuth or regular)
+    const hasExistingTwitterCredentials = existingCredentials.some(cred => {
+      return cred.data.client === 'twitter'
+    })
+
+    // If they have existing Twitter credentials, show the account switch modal
+    if (hasExistingTwitterCredentials) {
+      setShowAccountSwitchModal(true)
+      return
+    }
+
+    // Otherwise proceed with OAuth flow
+    await proceedWithOAuth()
+  }
+
+  const proceedWithOAuth = async () => {
     setIsConnectingOAuth(true)
     setError(null)
 
@@ -338,8 +356,9 @@ export default function AddTwitterAccountDialog({
   }
 
   return (
-    <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
-      <AlertDialogContent>
+    <>
+      <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
+        <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Add Twitter account</AlertDialogTitle>
           <AlertDialogDescription></AlertDialogDescription>
@@ -559,5 +578,12 @@ export default function AddTwitterAccountDialog({
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
+    
+      <TwitterAccountSwitchModal
+        open={showAccountSwitchModal}
+        onOpenChange={setShowAccountSwitchModal}
+        onProceedWithOAuth={proceedWithOAuth}
+      />
+    </>
   )
 }

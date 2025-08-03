@@ -7,6 +7,9 @@ import {
   TwitterAgentSettings,
   TwitterCredentials,
   TwitterSuccessData,
+  TwitterReplyData,
+  TwitterQuoteData,
+  PostVariation,
   actionsTable,
   agentMetricsTable,
   db,
@@ -42,6 +45,9 @@ interface ScoredAction {
   score: number
   reasoning: string
   content?: string // For replies and quotes
+  variations?: PostVariation[] // For reply/quote variations
+  originalVersion?: PostVariation // For reply/quote original version
+  thought?: string // For reply/quote thought process
   priority: number // Higher number = higher priority
   queuedAt: Date
   tweet: Tweet
@@ -108,6 +114,46 @@ const quoteGenerationSchema = z.object({
   quote: z.string(),
   reasoning: z.string(),
   perspective: z.string(),
+})
+
+const replyVariationsSchema = z.object({
+  original: z.object({
+    reply: z.string(),
+    reasoning: z.string(),
+    tone: z.string(),
+    style: z.string().optional(),
+    objectives: z.array(z.string()).optional(),
+  }),
+  variations: z.array(
+    z.object({
+      reply: z.string(),
+      reasoning: z.string(),
+      tone: z.string(),
+      style: z.string().optional(),
+      objectives: z.array(z.string()).optional(),
+      lengthType: z.enum(["shorter", "standard", "longer"]).optional(),
+    }),
+  ),
+})
+
+const quoteVariationsSchema = z.object({
+  original: z.object({
+    quote: z.string(),
+    reasoning: z.string(),
+    perspective: z.string(),
+    style: z.string().optional(),
+    objectives: z.array(z.string()).optional(),
+  }),
+  variations: z.array(
+    z.object({
+      quote: z.string(),
+      reasoning: z.string(),
+      perspective: z.string(),
+      style: z.string().optional(),
+      objectives: z.array(z.string()).optional(),
+      lengthType: z.enum(["shorter", "standard", "longer"]).optional(),
+    }),
+  ),
 })
 
 export class TwitterInteractionClient {
@@ -655,17 +701,42 @@ export class TwitterInteractionClient {
       const shouldQueue = this.shouldQueueAction(action, threshold, isExceptionalContent)
 
       if (shouldQueue) {
-        // Generate content for quote/reply if not already present
+        // Generate content and variations for quote/reply actions
         let content = action.content
-        if (!content && (action.type === "quote" || action.type === "reply")) {
+        let variations: PostVariation[] = []
+        let originalVersion: PostVariation | undefined = undefined
+        let thought = ""
+        
+        if (action.type === "quote" || action.type === "reply") {
+          logger.info(`🔄 Generating content and variations for ${action.type} action on tweet ${tweetData.id}`)
+          
           if (action.type === "quote") {
-            content = await this.generateQuote(tweetData, character, contextResult.memories)
+            const quoteResult = await this.generateQuote(tweetData, character, contextResult.memories)
+            content = quoteResult.quote
+            variations = quoteResult.variations
+            originalVersion = quoteResult.originalVersion
+            thought = quoteResult.thought
+            
+            logger.info(`✅ Quote generation complete - Content: "${content}" | Variations: ${variations.length} | OriginalVersion: ${originalVersion ? 'YES' : 'NO'}`)
+            if (variations.length > 0) {
+              logger.info(`📝 Quote variations: ${variations.map((v, i) => `[${i}] "${v.quote}"`).join(' | ')}`)
+            }
           } else if (action.type === "reply") {
-            content = await this.generateReply(tweetData, character, contextResult.memories)
+            const replyResult = await this.generateReply(tweetData, character, contextResult.memories)
+            content = replyResult.reply
+            variations = replyResult.variations
+            originalVersion = replyResult.originalVersion
+            thought = replyResult.thought
+            
+            logger.info(`✅ Reply generation complete - Content: "${content}" | Variations: ${variations.length} | OriginalVersion: ${originalVersion ? 'YES' : 'NO'}`)
+            if (variations.length > 0) {
+              logger.info(`📝 Reply variations: ${variations.map((v, i) => `[${i}] "${v.reply}"`).join(' | ')}`)
+            }
           }
         }
 
         logger.info(`✅ Queuing ${action.type} action for tweet ${tweetData.id} - score ${action.score} vs threshold ${threshold}`)
+        logger.info(`📦 Queueing with variations data: variations=${variations.length}, originalVersion=${originalVersion ? 'YES' : 'NO'}, content="${content}"`)
         
         await this.queueAction({
           id: `${tweetData.id}_${action.type}_${Date.now()}`,
@@ -674,6 +745,9 @@ export class TwitterInteractionClient {
           score: action.score,
           reasoning: action.reasoning,
           content: content,
+          variations: variations,
+          originalVersion: originalVersion,
+          thought: thought,
           priority: this.calculatePriority(action.score, tweetData, isExceptionalContent),
           queuedAt: new Date(),
           tweet: tweetData,
@@ -890,7 +964,12 @@ Be authentic to your character. Quality over quantity.
     tweet: Tweet,
     character: any,
     contextMemories: Memory[],
-  ): Promise<string> {
+  ): Promise<{
+    reply: string
+    variations: PostVariation[]
+    originalVersion: PostVariation
+    thought: string
+  }> {
     try {
       // Enhanced memory integration like post system
       let memorySections: string[] = []
@@ -1015,32 +1094,193 @@ Be human - talk however you want - be short tho
       })
 
       const reply = response?.reply || "Thanks for sharing this!"
+      const thought = response?.reasoning || "Engaging with this tweet"
       
       // Validate length and warn if too long
+      let finalReply = reply
       if (reply.length > maxLength) {
         logger.warn(`Generated reply too long (${reply.length} chars), truncating to ${maxLength}`)
-        return reply.substring(0, maxLength - 3) + "..."
+        finalReply = reply.substring(0, maxLength - 3) + "..."
       }
       
       if (reply.length < minLength) {
         logger.warn(`Generated reply too short (${reply.length} chars), using fallback`)
-        return "Interesting perspective!"
+        finalReply = "Interesting perspective!"
+      }
+
+      // Generate variations
+      let variations: PostVariation[] = []
+      try {
+        logger.info(`🔄 Attempting to generate reply variations...`)
+        const variationsPrompt = this.buildReplyVariationsPrompt(
+          character,
+          finalReply,
+          thought,
+          tweet,
+          minLength,
+          maxLength,
+        )
+
+        logger.debug(`Variations prompt length: ${variationsPrompt.length} chars`)
+        const variationsResponse = await callLLM<z.infer<typeof replyVariationsSchema>>(
+          variationsPrompt,
+          {
+            apiKey: ANTHROPIC_KEY,
+            provider: "anthropic",
+            modelSize: "large",
+            maxTokens: 4000,
+            maxTimeout: 30000,
+            temperature: 0.9,
+            zodSchema: replyVariationsSchema,
+          },
+        )
+
+        logger.info(`🔄 LLM response received for reply variations: ${!!variationsResponse}`)
+        if (variationsResponse) {
+          logger.info(`🔄 Variations response has variations: ${!!variationsResponse.variations}, count: ${variationsResponse.variations?.length || 0}`)
+        }
+
+        if (variationsResponse && variationsResponse.variations) {
+          variations = variationsResponse.variations.map(v => ({
+            reply: v.reply,
+            thought: v.reasoning,
+            style: v.style || "standard",
+            objectives: v.objectives || ["Engaging reply variation"],
+            lengthType: v.lengthType || "standard",
+          }))
+          logger.info(`✅ Generated ${variations.length} variations for reply`)
+        } else {
+          logger.warn(`❌ No variations in LLM response for reply`)
+        }
+      } catch (error) {
+        logger.error("Failed to generate reply variations, continuing with original only:", error)
       }
       
-      logger.debug(`Generated reply: ${reply.length} chars - "${reply}"`)
-      return reply
+      logger.debug(`Generated reply: ${finalReply.length} chars - "${finalReply}"`)
+      logger.info(`🔧 Reply generation returning: reply="${finalReply}", variations=${variations.length}, originalVersion=YES`)
+      
+      return {
+        reply: finalReply,
+        variations,
+        originalVersion: {
+          reply: finalReply,
+          thought: thought,
+          style: "original",
+          objectives: ["Primary reply following character voice and guidelines"],
+        },
+        thought,
+      }
       
     } catch (error) {
       logger.error("Failed to generate reply:", error)
-      return "Thanks for sharing this!"
+      return {
+        reply: "Thanks for sharing this!",
+        variations: [],
+        originalVersion: {
+          reply: "Thanks for sharing this!",
+          thought: "Error fallback reply",
+          style: "original",
+          objectives: ["Fallback reply due to generation error"],
+        },
+        thought: "Error fallback reply",
+      }
     }
+  }
+
+  private buildReplyVariationsPrompt(
+    character: any,
+    originalReply: string,
+    originalThought: string,
+    tweet: Tweet,
+    minLength: number,
+    maxLength: number,
+  ): string {
+    const characterName = character.name
+    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
+
+    return `You are ${characterName}. You've just created this reply to a tweet:
+
+<original_tweet>
+@${tweet.username}: "${tweet.text}"
+</original_tweet>
+
+<original_reply>
+${originalReply}
+</original_reply>
+
+<original_thought>
+${originalThought}
+</original_thought>
+
+Now create 4 variations of this reply that maintain the same core message but offer different approaches.
+
+Return your response in this exact JSON format:
+
+{
+  "original": {
+    "reply": "${originalReply}",
+    "reasoning": "${originalThought}",
+    "tone": "describe the tone of the original reply",
+    "style": "describe the style",
+    "objectives": ["list of objectives"]
+  },
+  "variations": [
+    {
+      "reply": "shorter version (${Math.floor(minLength * 0.8)}-${Math.floor(maxLength * 0.6)} chars)",
+      "reasoning": "explain why this variation works",
+      "tone": "describe the tone",
+      "style": "concise",
+      "objectives": ["be brief", "maintain impact"],
+      "lengthType": "shorter"
+    },
+    {
+      "reply": "standard variation with different wording",
+      "reasoning": "explain the approach",
+      "tone": "describe the tone",
+      "style": "standard",
+      "objectives": ["maintain core message", "different phrasing"],
+      "lengthType": "standard"
+    },
+    {
+      "reply": "longer detailed version (up to ${maxLength} chars)",
+      "reasoning": "explain the elaboration",
+      "tone": "describe the tone",
+      "style": "detailed",
+      "objectives": ["provide more depth", "expand on ideas"],
+      "lengthType": "longer"
+    },
+    {
+      "reply": "alternative angle or framing",
+      "reasoning": "explain the different perspective",
+      "tone": "describe the tone",
+      "style": "alternative",
+      "objectives": ["different angle", "fresh perspective"],
+      "lengthType": "standard"
+    }
+  ]
+}
+
+<requirements>
+- Each variation must stay true to ${characterName}'s voice and character
+- Maintain the core message and intent of the original reply
+- Keep replies concise and Twitter-appropriate
+- Ensure each variation feels natural and not forced
+- Each must be within Twitter's character limits
+- Provide distinct value - not just minor word changes
+- CRITICAL: Include all required fields: reply, reasoning, tone, style, objectives, lengthType
+</requirements>`
   }
 
   private async generateQuote(
     tweet: Tweet,
     character: any,
     contextMemories: Memory[],
-  ): Promise<string> {
+  ): Promise<{
+    quote: string
+    variations: PostVariation[]
+    originalVersion: PostVariation
+    thought: string
+  }> {
     try {
       // Enhanced memory integration like post system
       let memorySections: string[] = []
@@ -1158,25 +1398,181 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
       })
 
       const quote = response?.quote || "Great point!"
+      const thought = response?.reasoning || "Quoting this tweet with commentary"
       
       // Validate length and warn if too long
+      let finalQuote = quote
       if (quote.length > maxLength) {
         logger.warn(`Generated quote too long (${quote.length} chars), truncating to ${maxLength}`)
-        return quote.substring(0, maxLength - 3) + "..."
+        finalQuote = quote.substring(0, maxLength - 3) + "..."
       }
       
       if (quote.length < minLength) {
         logger.warn(`Generated quote too short (${quote.length} chars), using fallback`)
-        return "Insightful perspective!"
+        finalQuote = "Insightful perspective!"
+      }
+
+      // Generate variations
+      let variations: PostVariation[] = []
+      try {
+        logger.info(`🔄 Attempting to generate quote variations...`)
+        const variationsPrompt = this.buildQuoteVariationsPrompt(
+          character,
+          finalQuote,
+          thought,
+          tweet,
+          minLength,
+          maxLength,
+        )
+
+        logger.debug(`Quote variations prompt length: ${variationsPrompt.length} chars`)
+        const variationsResponse = await callLLM<z.infer<typeof quoteVariationsSchema>>(
+          variationsPrompt,
+          {
+            apiKey: ANTHROPIC_KEY,
+            provider: "anthropic",
+            modelSize: "large",
+            maxTokens: 4000,
+            maxTimeout: 30000,
+            temperature: 0.9,
+            zodSchema: quoteVariationsSchema,
+          },
+        )
+
+        logger.info(`🔄 LLM response received for quote variations: ${!!variationsResponse}`)
+        if (variationsResponse) {
+          logger.info(`🔄 Quote variations response has variations: ${!!variationsResponse.variations}, count: ${variationsResponse.variations?.length || 0}`)
+        }
+
+        if (variationsResponse && variationsResponse.variations) {
+          variations = variationsResponse.variations.map(v => ({
+            quote: v.quote,
+            thought: v.reasoning,
+            style: v.style || "standard",
+            objectives: v.objectives || ["Insightful quote variation"],
+            lengthType: v.lengthType || "standard",
+          }))
+          logger.info(`✅ Generated ${variations.length} variations for quote`)
+        } else {
+          logger.warn(`❌ No variations in LLM response for quote`)
+        }
+      } catch (error) {
+        logger.error("Failed to generate quote variations, continuing with original only:", error)
       }
       
-      logger.debug(`Generated quote: ${quote.length} chars - "${quote}"`)
-      return quote
+      logger.debug(`Generated quote: ${finalQuote.length} chars - "${finalQuote}"`)
+      logger.info(`🔧 Quote generation returning: quote="${finalQuote}", variations=${variations.length}, originalVersion=YES`)
+      
+      return {
+        quote: finalQuote,
+        variations,
+        originalVersion: {
+          quote: finalQuote,
+          thought: thought,
+          style: "original",
+          objectives: ["Primary quote following character voice and guidelines"],
+        },
+        thought,
+      }
       
     } catch (error) {
       logger.error("Failed to generate quote:", error)
-      return "Great point!"
+      return {
+        quote: "Great point!",
+        variations: [],
+        originalVersion: {
+          quote: "Great point!",
+          thought: "Error fallback quote",
+          style: "original",
+          objectives: ["Fallback quote due to generation error"],
+        },
+        thought: "Error fallback quote",
+      }
     }
+  }
+
+  private buildQuoteVariationsPrompt(
+    character: any,
+    originalQuote: string,
+    originalThought: string,
+    tweet: Tweet,
+    minLength: number,
+    maxLength: number,
+  ): string {
+    const characterName = character.name
+    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
+
+    return `You are ${characterName}. You've just created this quote tweet commentary:
+
+<original_tweet>
+@${tweet.username}: "${tweet.text}"
+</original_tweet>
+
+<original_quote>
+${originalQuote}
+</original_quote>
+
+<original_thought>
+${originalThought}
+</original_thought>
+
+Now create 4 variations of this quote tweet that maintain the same core message but offer different approaches.
+
+Return your response in this exact JSON format:
+
+{
+  "original": {
+    "quote": "${originalQuote}",
+    "reasoning": "${originalThought}",
+    "perspective": "describe the perspective of the original quote",
+    "style": "describe the style",
+    "objectives": ["list of objectives"]
+  },
+  "variations": [
+    {
+      "quote": "shorter version (${Math.floor(minLength * 0.8)}-${Math.floor(maxLength * 0.6)} chars)",
+      "reasoning": "explain why this variation works",
+      "perspective": "describe the perspective",
+      "style": "concise",
+      "objectives": ["be brief", "maintain impact"],
+      "lengthType": "shorter"
+    },
+    {
+      "quote": "standard variation with different wording",
+      "reasoning": "explain the approach",
+      "perspective": "describe the perspective",
+      "style": "standard",
+      "objectives": ["maintain core message", "different phrasing"],
+      "lengthType": "standard"
+    },
+    {
+      "quote": "longer detailed version (up to ${maxLength} chars)",
+      "reasoning": "explain the elaboration",
+      "perspective": "describe the perspective",
+      "style": "detailed",
+      "objectives": ["provide more depth", "expand on ideas"],
+      "lengthType": "longer"
+    },
+    {
+      "quote": "alternative angle or framing",
+      "reasoning": "explain the different perspective",
+      "perspective": "describe the alternative perspective",
+      "style": "alternative",
+      "objectives": ["different angle", "fresh perspective"],
+      "lengthType": "standard"
+    }
+  ]
+}
+
+<requirements>
+- Each variation must stay true to ${characterName}'s voice and character
+- Maintain the core message and intent of the original quote
+- Keep quote tweets concise and Twitter-appropriate
+- Ensure each variation feels natural and not forced
+- Each must be within Twitter's character limits
+- Provide distinct value - not just minor word changes
+- CRITICAL: Include all required fields: quote, reasoning, perspective, style, objectives, lengthType
+</requirements>`
   }
 
   private async getRelevantContext(
@@ -1623,7 +2019,9 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
     action: ScoredAction,
     result?: TwitterSuccessData,
   ): TwitterAction {
-    return {
+    logger.info(`💾 Converting ${action.type} ScoredAction to TwitterAction - variations=${action.variations?.length || 0}, originalVersion=${action.originalVersion ? 'YES' : 'NO'}`)
+    
+    const twitterAction = {
       client: "twitter",
       type: action.type,
 
@@ -1635,8 +2033,20 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
       ...(action.type === "like" && { likedTweet: action.tweet as Tweet }),
       ...(action.type === "reply" && { replyingTo: action.tweet as Tweet }),
 
+      // Include variations for replies and quotes
+      ...((action.type === "quote" || action.type === "reply") && action.variations && { variations: action.variations }),
+      ...((action.type === "quote" || action.type === "reply") && action.originalVersion && { originalVersion: action.originalVersion }),
+
       ...(result && { posted: result }),
     } as TwitterAction
+    
+    if (action.type === "quote" || action.type === "reply") {
+      // Type assertion for reply/quote actions which have variations
+      const actionWithVariations = twitterAction as TwitterReplyData | TwitterQuoteData
+      logger.info(`💾 Final TwitterAction for storage: hasVariations=${!!actionWithVariations.variations}, variationsCount=${actionWithVariations.variations?.length || 0}, hasOriginalVersion=${!!actionWithVariations.originalVersion}`)
+    }
+    
+    return twitterAction
   }
 
   private async updateMetrics(actionType: ActionType): Promise<void> {

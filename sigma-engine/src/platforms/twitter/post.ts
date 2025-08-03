@@ -27,6 +27,7 @@ import { ANTHROPIC_KEY } from "../../index"
 import { CONFIG } from "../../config"
 import { getSupabase } from "../../utils/getSupabase"
 import { TwitterOAuthClient } from "@squib/twitter-oauth"
+import { DatabaseScheduler } from "../../scheduling/DatabaseScheduler"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
@@ -48,16 +49,18 @@ export class TwitterPostClient {
   private agentData: FullTwitterAgent
   private agentSettings: TwitterAgentSettings
   private isPosting: boolean = false
+  private databaseScheduler?: DatabaseScheduler
   private runtime: SigmaRuntime
   private isAuthenticated: boolean = false
   private memoryAdapter: MemoryAdapter | null = null
   private oauthClient: TwitterOAuthClient
 
-  constructor(agentData: FullTwitterAgent, runtime: SigmaRuntime, oauthClient: TwitterOAuthClient) {
+  constructor(agentData: FullTwitterAgent, runtime: SigmaRuntime, oauthClient: TwitterOAuthClient, databaseScheduler?: DatabaseScheduler) {
     this.agentData = agentData
     this.agentSettings = agentData.settings.settings
     this.runtime = runtime
     this.oauthClient = oauthClient
+    this.databaseScheduler = databaseScheduler
   }
 
   /**
@@ -796,13 +799,60 @@ Create variations that give the user meaningful options to choose from.`
       return
     }
 
-    // Calculate interval in milliseconds
-    // 1 week = 7 * 24 * 60 * 60 * 1000 milliseconds
+    // Use DatabaseScheduler if available, otherwise fallback to setInterval
+    if (this.databaseScheduler) {
+      // Calculate correct weekly interval - user sets posts per week
+      const weekInMs = 7 * 24 * 60 * 60 * 1000
+      const intervalMs = weekInMs / maxPostsPerWeek
+      
+      logger.info(
+        `Setting up persistent Twitter posting schedule: ${maxPostsPerWeek} posts/week (every ${Math.round(intervalMs / 1000 / 60)} minutes)`
+      )
+      
+      const frequencyConfig = {
+        maxPerWeek: maxPostsPerWeek,
+        maxPerDay: Math.ceil(maxPostsPerWeek / 7), // Distribute weekly posts across days
+        intervalMs: intervalMs,
+        randomOffset: true,
+        quietHours: {
+          start: "22:00",
+          end: "08:00"
+        }
+      }
+
+      this.databaseScheduler.createPostingSchedule(
+        this.agentData.id,
+        "twitter",
+        "post",
+        frequencyConfig
+      ).catch(error => {
+        logger.error("Failed to create persistent posting schedule:", error)
+        // Fallback to setInterval if database scheduling fails
+        this.setupLegacyInterval(maxPostsPerWeek)
+      })
+
+      if (CONFIG.twitter.createInitialPost) {
+        logger.info("Initial post enabled, will post in 5 seconds")
+        setTimeout(() => {
+          this.createPost()
+        }, 5000)
+      }
+    } else {
+      // Legacy setInterval approach
+      this.setupLegacyInterval(maxPostsPerWeek)
+    }
+  }
+
+  /**
+   * Legacy setInterval setup for backward compatibility
+   */
+  private setupLegacyInterval(maxPostsPerWeek: number): void {
+    // Calculate correct weekly interval - user sets posts per week
     const weekInMs = 7 * 24 * 60 * 60 * 1000
     const intervalMs = weekInMs / maxPostsPerWeek
 
     logger.info(
-      `Setting up Twitter posting interval: ${maxPostsPerWeek} posts/week (every ${Math.round(intervalMs / 1000 / 60)} minutes)`,
+      `Setting up legacy Twitter posting interval: ${maxPostsPerWeek} posts/week (every ${Math.round(intervalMs / 1000 / 60)} minutes)`,
     )
 
     if (CONFIG.twitter.createInitialPost) {
@@ -839,13 +889,23 @@ Create variations that give the user meaningful options to choose from.`
   /**
    * Stop the posting client
    */
-  stop(): void {
+  async stop(): Promise<void> {
     logger.info("Stopping Twitter post client...")
 
-    // Clear posting interval
+    // Clear legacy posting interval
     if (this.postingInterval) {
       clearInterval(this.postingInterval)
       this.postingInterval = null
+    }
+
+    // Cancel database schedules if using DatabaseScheduler
+    if (this.databaseScheduler) {
+      try {
+        await this.databaseScheduler.cancelAgentSchedules(this.agentData.id)
+        logger.info("Cancelled persistent posting schedules")
+      } catch (error) {
+        logger.error("Failed to cancel persistent posting schedules:", error)
+      }
     }
 
     this.isAuthenticated = false

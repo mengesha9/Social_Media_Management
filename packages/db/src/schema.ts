@@ -54,3 +54,6 @@ export * from "./schema/support/support-schema"
 export * from "./schema/tracking/slack-invitation-schema"
 export * from "./schema/tracking/linkedin-schema"
 export * from "./schema/tracking/twitter-user-schema"
+
+export * from "./schema/scheduling/scheduling-schema"
+export * from "./schema/timeline/timeline-pool-schema"

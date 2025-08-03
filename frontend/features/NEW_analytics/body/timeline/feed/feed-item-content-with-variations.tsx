@@ -134,7 +134,7 @@ export default function FeedItemContentWithVariations({
   return (
     <>
       <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-col">
+        <div className="flex flex-1 flex-col">
           <div className="flex items-center gap-1 text-xs">
             <div className="group/time relative">
               <p
