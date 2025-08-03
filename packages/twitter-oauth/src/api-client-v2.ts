@@ -501,8 +501,9 @@ export class TwitterOAuthClient {
       const requiresChunkedUpload = isVideo || (isGif && mediaSizeInMB > 5)
       
       if (requiresChunkedUpload) {
-        const chunkedCategory = isVideo ? 'tweet_video' : 'tweet_gif'
-        return await this.uploadMediaChunked(mediaData, mediaType, chunkedCategory)
+        // Use amplify_video for videos in v2 API
+        const chunkedCategory = isVideo ? 'amplify_video' : 'tweet_gif'
+        return await this.uploadMediaChunked(mediaData, mediaType, chunkedCategory as any)
       }
       
       // Simple upload for images under 5MB
@@ -521,7 +522,7 @@ export class TwitterOAuthClient {
         formData.append('media_category', mediaCategory)
       }
       
-      // Use X API v2 media upload endpoint with OAuth 2.0
+      // Use v2 media upload endpoint with OAuth 2.0
       const uploadUrl = 'https://api.x.com/2/media/upload'
       const headers: HeadersInit = {
         'Authorization': `Bearer ${this.accessToken}`,
@@ -576,8 +577,12 @@ export class TwitterOAuthClient {
         throw new Error(`Media upload failed (${response.status}): ${errorDetail}`)
       }
       
-      const parsedData = mediaUploadResponseSchema.parse(data)
-      return parsedData.data.id
+      // v2 API returns id in data object
+      const mediaId = data.data?.id
+      if (!mediaId) {
+        throw new Error('No media ID returned from upload')
+      }
+      return mediaId
       
     } catch (error) {
       console.error('❌ Media upload error:', {
@@ -603,12 +608,12 @@ export class TwitterOAuthClient {
 
   /**
    * Chunked upload for large media files (videos, large GIFs)
-   * Implements Twitter's 3-step chunked upload process
+   * Implements Twitter's 3-step chunked upload process for v2 API
    */
   private async uploadMediaChunked(
     mediaData: Buffer,
     mediaType: string,
-    mediaCategory: 'tweet_video' | 'tweet_gif' | 'dm_video' | 'dm_gif'
+    mediaCategory: 'amplify_video' | 'tweet_video' | 'tweet_gif' | 'dm_video' | 'dm_gif'
   ): Promise<string> {
     const chunkSize = 5 * 1024 * 1024 // 5MB chunks
     const totalBytes = mediaData.length
@@ -621,36 +626,44 @@ export class TwitterOAuthClient {
       totalChunks
     })
     
-    // Step 1: INIT
-    const initParams = new URLSearchParams({
-      command: 'INIT',
-      total_bytes: totalBytes.toString(),
+    // Step 1: INIT - Initialize the upload using v2 API
+    const initBody = {
       media_type: mediaType,
-      media_category: mediaCategory
-    })
+      media_category: mediaCategory,
+      total_bytes: totalBytes
+    }
     
-    const initUrl = `https://api.x.com/2/media/upload?${initParams}`
-    const initHeaders: HeadersInit = { 'Authorization': `Bearer ${this.accessToken}` }
-    
-    const initResponse = await fetch(initUrl, {
+    const initResponse = await fetch('https://api.x.com/2/media/upload/initialize', {
       method: 'POST',
-      headers: initHeaders
+      headers: {
+        'Authorization': `Bearer ${this.accessToken}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(initBody)
     })
     
     const initData = await initResponse.json()
     
+    console.log('📦 INIT response:', {
+      status: initResponse.status,
+      ok: initResponse.ok,
+      data: initData
+    })
+    
     if (!initResponse.ok) {
-      throw new Error(`Chunked upload INIT failed: ${initData.error || 'Unknown error'}`)
+      console.error('❌ INIT failed with response:', initData)
+      throw new Error(`Chunked upload INIT failed: ${initData.errors?.[0]?.message || initData.error || initData.detail || JSON.stringify(initData)}`)
     }
     
-    // v2 API returns data wrapped in a 'data' object
-    const mediaId = initData.data?.id || initData.media_id_string
+    // v2 API returns id in data object
+    const mediaId = initData.data?.id
     if (!mediaId) {
+      console.error('❌ No media ID in response:', initData)
       throw new Error('No media ID returned from INIT response')
     }
     console.log('📦 INIT complete, media_id:', mediaId)
     
-    // Step 2: APPEND chunks
+    // Step 2: APPEND chunks - Upload media in chunks
     for (let segmentIndex = 0; segmentIndex < totalChunks; segmentIndex++) {
       const start = segmentIndex * chunkSize
       const end = Math.min(start + chunkSize, totalBytes)
@@ -658,18 +671,16 @@ export class TwitterOAuthClient {
       
       console.log(`📦 Uploading chunk ${segmentIndex + 1}/${totalChunks}...`)
       
+      // Use v2 endpoint for APPEND with multipart form data
       const appendFormData = new FormData()
-      appendFormData.append('command', 'APPEND')
-      appendFormData.append('media_id', mediaId)
+      appendFormData.append('media', new Blob([chunk], { type: 'application/octet-stream' }), 'chunk.mp4')
       appendFormData.append('segment_index', segmentIndex.toString())
-      appendFormData.append('media', new Blob([chunk], { type: 'application/octet-stream' }))
       
-      const appendUrl = 'https://api.x.com/2/media/upload'
-      const appendHeaders: HeadersInit = { 'Authorization': `Bearer ${this.accessToken}` }
-      
-      const appendResponse = await fetch(appendUrl, {
+      const appendResponse = await fetch(`https://api.x.com/2/media/upload/${mediaId}/append`, {
         method: 'POST',
-        headers: appendHeaders,
+        headers: {
+          'Authorization': `Bearer ${this.accessToken}`
+        },
         body: appendFormData
       })
       
@@ -679,32 +690,28 @@ export class TwitterOAuthClient {
       }
     }
     
-    // Step 3: FINALIZE
+    // Step 3: FINALIZE - Complete the upload
     console.log('📦 Finalizing upload...')
-    const finalizeParams = new URLSearchParams({
-      command: 'FINALIZE',
-      media_id: mediaId
-    })
     
-    const finalizeUrl = `https://api.x.com/2/media/upload?${finalizeParams}`
-    const finalizeHeaders: HeadersInit = { 'Authorization': `Bearer ${this.accessToken}` }
-    
-    const finalizeResponse = await fetch(finalizeUrl, {
+    const finalizeResponse = await fetch(`https://api.x.com/2/media/upload/${mediaId}/finalize`, {
       method: 'POST',
-      headers: finalizeHeaders
+      headers: {
+        'Authorization': `Bearer ${this.accessToken}`
+      }
+      // No body required for finalize
     })
     
     const finalizeData = await finalizeResponse.json()
     
     if (!finalizeResponse.ok) {
-      throw new Error(`Chunked upload FINALIZE failed: ${finalizeData.error || 'Unknown error'}`)
+      throw new Error(`Chunked upload FINALIZE failed: ${finalizeData.errors?.[0]?.message || finalizeData.error || 'Unknown error'}`)
     }
     
-    // Check processing status for async media
-    const processingInfo = finalizeData.data?.processing_info || finalizeData.processing_info
-    if (processingInfo) {
+    // Check processing status for async media (v2 format)
+    const processingInfo = finalizeData.data?.processing_info
+    if (processingInfo && processingInfo.state === 'pending') {
       console.log('📦 Media is processing asynchronously...')
-      await this.waitForMediaProcessing(mediaId, processingInfo)
+      await this.waitForMediaProcessing(mediaId, processingInfo.check_after_secs || 1)
     }
     
     console.log('✅ Chunked upload complete:', mediaId)
@@ -716,46 +723,48 @@ export class TwitterOAuthClient {
    */
   private async waitForMediaProcessing(
     mediaId: string,
-    processingInfo: any,
+    checkAfterSecs: number,
     maxAttempts = 30
   ): Promise<void> {
     let attempts = 0
-    let checkAfterSecs = processingInfo.check_after_secs || 1
     
     while (attempts < maxAttempts) {
       await new Promise(resolve => setTimeout(resolve, checkAfterSecs * 1000))
       
+      // v2 API status check endpoint
       const statusParams = new URLSearchParams({
-        command: 'STATUS',
-        media_id: mediaId
+        media_id: mediaId,
+        command: 'STATUS'
       })
       
       const statusUrl = `https://api.x.com/2/media/upload?${statusParams}`
-      const statusHeaders: HeadersInit = { 'Authorization': `Bearer ${this.accessToken}` }
       
       const statusResponse = await fetch(statusUrl, {
         method: 'GET',
-        headers: statusHeaders
+        headers: {
+          'Authorization': `Bearer ${this.accessToken}`
+        }
       })
       
       const statusData = await statusResponse.json()
       
       if (!statusResponse.ok) {
-        throw new Error(`Media status check failed: ${statusData.error || 'Unknown error'}`)
+        throw new Error(`Media status check failed: ${statusData.errors?.[0]?.message || statusData.error || 'Unknown error'}`)
       }
       
-      // v2 API wraps response in 'data' object
-      const processingInfo = statusData.data?.processing_info || statusData.processing_info
-      const state = processingInfo?.state
+      const processingInfo = statusData.data?.processing_info
+      const state = processingInfo?.state || statusData.data?.state
       console.log(`📦 Processing status: ${state} (attempt ${attempts + 1}/${maxAttempts})`)
       
-      if (state === 'succeeded') {
+      if (state === 'succeeded' || state === 'success') {
         return
-      } else if (state === 'failed') {
-        throw new Error(`Media processing failed: ${processingInfo?.error?.message || 'Unknown error'}`)
+      } else if (state === 'failed' || state === 'fail') {
+        const errorMessage = processingInfo?.error?.message || processingInfo?.error?.name || 'Unknown error'
+        throw new Error(`Media processing failed: ${errorMessage}`)
       }
       
-      checkAfterSecs = processingInfo?.check_after_secs || 1
+      // Update check interval if provided
+      checkAfterSecs = processingInfo?.check_after_secs || checkAfterSecs || 1
       attempts++
     }
     
@@ -837,6 +846,7 @@ export class TwitterOAuthClient {
       // Auto-detect category if not provided
       if (!mediaCategory) {
         if (mediaType.startsWith('video/')) {
+          // Videos need special handling - we'll let uploadMedia decide
           mediaCategory = 'tweet_video'
         } else if (mediaType === 'image/gif' && sizeInMB > 5) {
           mediaCategory = 'tweet_gif'

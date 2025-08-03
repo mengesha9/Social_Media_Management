@@ -7,8 +7,6 @@ import {
   eq,
   and,
   asc,
-
-  
   inArray,
   isNotNull,
   imageUploadsTable,
@@ -57,7 +55,12 @@ export class TwitterPostClient {
   private memoryAdapter: MemoryAdapter | null = null
   private oauthClient: TwitterOAuthClient
 
-  constructor(agentData: FullTwitterAgent, runtime: SigmaRuntime, oauthClient: TwitterOAuthClient, databaseScheduler?: DatabaseScheduler) {
+  constructor(
+    agentData: FullTwitterAgent,
+    runtime: SigmaRuntime,
+    oauthClient: TwitterOAuthClient,
+    databaseScheduler?: DatabaseScheduler,
+  ) {
     this.agentData = agentData
     this.agentSettings = agentData.settings.settings
     this.runtime = runtime
@@ -96,11 +99,11 @@ export class TwitterPostClient {
       logger.info("Creating Twitter post")
 
       const { post, memoryId, variations, thought, imageData } = await this.handleCreatePost()
-      
+
       if (imageData && imageData.length > 0) {
         console.log("📸 Post includes media:", {
           imageCount: imageData.length,
-          imageIds: imageData.map(img => img.imageId)
+          imageIds: imageData.map((img) => img.imageId),
         })
       }
 
@@ -746,7 +749,7 @@ Create variations that give the user meaningful options to choose from.`
     content: TwitterPostContent,
     memoryId?: string,
     actionId?: string,
-    imageData?: Array<{ url: string; summary?: ImageSummary; imageId?: string; id?: string }>
+    imageData?: Array<{ url: string; summary?: ImageSummary; imageId?: string; id?: string }>,
   ): Promise<TwitterSuccessData> {
     this.ensureAuthenticated()
     const postData = await this.sendPostToTwitter(content, imageData)
@@ -764,55 +767,57 @@ Create variations that give the user meaningful options to choose from.`
   /**
    * Actually send the post to Twitter using OAuth client
    */
-  private async sendPostToTwitter(content: TwitterPostContent, imageData?: Array<{ url: string; summary?: ImageSummary; imageId?: string; id?: string }>): Promise<TwitterSuccessData> {
+  private async sendPostToTwitter(
+    content: TwitterPostContent,
+    imageData?: Array<{ url: string; summary?: ImageSummary; imageId?: string; id?: string }>,
+  ): Promise<TwitterSuccessData> {
     try {
       if (!["text", "image"].includes(content.type)) {
         throw new Error(`Twitter post content type "${content.type}" is not supported yet`)
       }
 
       let mediaIds: string[] = []
-      
+
       // Handle image uploads if imageData is provided, regardless of content type
       if (imageData && imageData.length > 0) {
         console.log("🎨 Starting Twitter media upload process:", {
           imageCount: imageData.length,
-          imageIds: imageData.map(img => img.imageId || img.id),
-          urls: imageData.map(img => img.url.substring(0, 100) + "...")
+          imageIds: imageData.map((img) => img.imageId || img.id),
+          urls: imageData.map((img) => img.url.substring(0, 100) + "..."),
         })
         logger.info(`Uploading ${imageData.length} images to Twitter...`)
-        
+
         // Validate image count (Twitter max is 4)
         if (imageData.length > 4) {
           console.log("⚠️ Too many images, limiting to 4")
           logger.warn(`Too many images (${imageData.length}), using first 4 only`)
           imageData = imageData.slice(0, 4)
         }
-        
+
         const uploadPromises: Promise<string | null>[] = []
-        
+
         // Upload each image to Twitter
         for (const image of imageData) {
-          const uploadPromise = this.uploadSingleMediaToTwitter(image)
-            .catch(error => {
-              logger.error(`Failed to upload image ${image.imageId}:`, error)
-              return null // Return null for failed uploads
-            })
+          const uploadPromise = this.uploadSingleMediaToTwitter(image).catch((error) => {
+            logger.error(`Failed to upload image ${image.imageId}:`, error)
+            return null // Return null for failed uploads
+          })
           uploadPromises.push(uploadPromise)
         }
-        
+
         // Wait for all uploads (successful or failed)
         const uploadResults = await Promise.all(uploadPromises)
-        
+
         // Filter out failed uploads
         mediaIds = uploadResults.filter((id): id is string => id !== null)
-        
+
         console.log("📊 Media upload results:", {
           attempted: imageData.length,
           successful: mediaIds.length,
           failed: imageData.length - mediaIds.length,
-          mediaIds: mediaIds
+          mediaIds: mediaIds,
         })
-        
+
         if (mediaIds.length === 0 && imageData.length > 0) {
           // All uploads failed - decide whether to fail or continue with text only
           console.error("❌ All media uploads failed!")
@@ -832,9 +837,9 @@ Create variations that give the user meaningful options to choose from.`
       console.log("🐦 Creating tweet:", {
         textLength: content.text.length,
         hasMedia: mediaIds.length > 0,
-        mediaCount: mediaIds.length
+        mediaCount: mediaIds.length,
       })
-      
+
       const response = await this.oauthClient.createTweet(content.text, mediaIds)
 
       // OAuth API v2 response format (properly typed)
@@ -844,10 +849,12 @@ Create variations that give the user meaningful options to choose from.`
         tweetId: tweetId,
         url: `https://twitter.com/user/status/${tweetId}`,
         withMedia: mediaIds.length > 0,
-        mediaCount: mediaIds.length
+        mediaCount: mediaIds.length,
       })
-      
-      logger.info(`Successfully created Twitter post with ID: ${tweetId}${mediaIds.length > 0 ? ` (with ${mediaIds.length} images)` : ''}`)
+
+      logger.info(
+        `Successfully created Twitter post with ID: ${tweetId}${mediaIds.length > 0 ? ` (with ${mediaIds.length} images)` : ""}`,
+      )
 
       return {
         tweetId: tweetId,
@@ -859,41 +866,56 @@ Create variations that give the user meaningful options to choose from.`
       throw error
     }
   }
-  
+
   /**
    * Upload a single media item to Twitter
    */
-  private async uploadSingleMediaToTwitter(image: { url: string; summary?: ImageSummary; imageId?: string; id?: string }): Promise<string> {
-    const imageId = image.imageId || image.id || 'unknown'
-    
+  private async uploadSingleMediaToTwitter(image: {
+    url: string
+    summary?: ImageSummary
+    imageId?: string
+    id?: string
+  }): Promise<string> {
+    const imageId = image.imageId || image.id || "unknown"
+
     try {
       console.log(`📤 Uploading image ${imageId}:`, {
         url: image.url.substring(0, 100) + "...",
-        hasGif: image.url.toLowerCase().includes('.gif'),
-        summary: image.summary ? {
-          subjects: image.summary.subjects,
-          mood: image.summary.mood,
-          quality: image.summary.quality
-        } : 'No summary available'
+        hasGif: image.url.toLowerCase().includes(".gif"),
+        summary: image.summary
+          ? {
+              subjects: image.summary.subjects,
+              mood: image.summary.mood,
+              quality: image.summary.quality,
+            }
+          : "No summary available",
       })
-      
-      // Determine media category based on image summary if available
-      let mediaCategory: 'tweet_image' | 'tweet_gif' = 'tweet_image'
-      
-      // Check if it might be a GIF based on mime type or other indicators
-      if (image.url.toLowerCase().includes('.gif')) {
-        mediaCategory = 'tweet_gif'
+
+      // Determine media category based on URL extension
+      let mediaCategory: "tweet_image" | "tweet_video" | "tweet_gif" = "tweet_image"
+
+      const urlLower = image.url.toLowerCase()
+      if (urlLower.includes(".gif")) {
+        mediaCategory = "tweet_gif"
+      } else if (
+        urlLower.includes(".mp4") ||
+        urlLower.includes(".mov") ||
+        urlLower.includes(".mpeg")
+      ) {
+        mediaCategory = "tweet_video"
       }
-      
-      // Upload using the OAuth client
+
+      // Upload using the OAuth client (will automatically use chunked upload for videos)
       const mediaId = await this.oauthClient.uploadMediaFromUrl(image.url, mediaCategory)
-      
+
       console.log(`✅ Image ${imageId} uploaded successfully! Twitter media ID: ${mediaId}`)
       logger.debug(`Uploaded image ${imageId} to Twitter with media ID: ${mediaId}`)
       return mediaId
-      
     } catch (error) {
-      console.error(`❌ Failed to upload image ${imageId}:`, error instanceof Error ? error.message : error)
+      console.error(
+        `❌ Failed to upload image ${imageId}:`,
+        error instanceof Error ? error.message : error,
+      )
       logger.error(`Error uploading image ${imageId} to Twitter:`, error)
       throw error
     }
@@ -916,11 +938,11 @@ Create variations that give the user meaningful options to choose from.`
       // Calculate correct weekly interval - user sets posts per week
       const weekInMs = 7 * 24 * 60 * 60 * 1000
       const intervalMs = weekInMs / maxPostsPerWeek
-      
+
       logger.info(
-        `Setting up persistent Twitter posting schedule: ${maxPostsPerWeek} posts/week (every ${Math.round(intervalMs / 1000 / 60)} minutes)`
+        `Setting up persistent Twitter posting schedule: ${maxPostsPerWeek} posts/week (every ${Math.round(intervalMs / 1000 / 60)} minutes)`,
       )
-      
+
       const frequencyConfig = {
         maxPerWeek: maxPostsPerWeek,
         maxPerDay: Math.ceil(maxPostsPerWeek / 7), // Distribute weekly posts across days
@@ -928,20 +950,17 @@ Create variations that give the user meaningful options to choose from.`
         randomOffset: true,
         quietHours: {
           start: "22:00",
-          end: "08:00"
-        }
+          end: "08:00",
+        },
       }
 
-      this.databaseScheduler.createPostingSchedule(
-        this.agentData.id,
-        "twitter",
-        "post",
-        frequencyConfig
-      ).catch(error => {
-        logger.error("Failed to create persistent posting schedule:", error)
-        // Fallback to setInterval if database scheduling fails
-        this.setupLegacyInterval(maxPostsPerWeek)
-      })
+      this.databaseScheduler
+        .createPostingSchedule(this.agentData.id, "twitter", "post", frequencyConfig)
+        .catch((error) => {
+          logger.error("Failed to create persistent posting schedule:", error)
+          // Fallback to setInterval if database scheduling fails
+          this.setupLegacyInterval(maxPostsPerWeek)
+        })
 
       if (CONFIG.twitter.createInitialPost) {
         logger.info("Initial post enabled, will post in 5 seconds")
@@ -1045,17 +1064,17 @@ Create variations that give the user meaningful options to choose from.`
       console.log("🎨 Manual post creation:", {
         hasContext: !!context,
         imageCount: imageIds.length,
-        imageIds: imageIds
+        imageIds: imageIds,
       })
-      
+
       logger.debug("sending to handleCreatePost with context: ", userContent)
       const { post, memoryId, variations, thought, imageData } =
         await this.handleCreatePost(userContent)
-        
+
       if (imageData && imageData.length > 0) {
         console.log("📸 Manual post generated with media:", {
           imageCount: imageData.length,
-          urls: imageData.map(img => img.url.substring(0, 100) + "...")
+          urls: imageData.map((img) => img.url.substring(0, 100) + "..."),
         })
       }
 
@@ -1136,7 +1155,7 @@ Create variations that give the user meaningful options to choose from.`
   }
 
   private async updateMetrics(hasMedia: boolean = false): Promise<void> {
-    logger.debug(`Updating metrics for Twitter post${hasMedia ? ' with media' : ''}`)
+    logger.debug(`Updating metrics for Twitter post${hasMedia ? " with media" : ""}`)
     const now = new Date()
     const currentHour = now.getHours()
     const targetHour = Math.floor(currentHour / 6) * 6 // 0, 6, 12, or 18
@@ -1169,7 +1188,7 @@ Create variations that give the user meaningful options to choose from.`
           postsSentCount: sql`excluded.${sql.identifier("posts_sent_count")} + 1`,
         },
       })
-    
+
     // Log media post metric
     if (hasMedia) {
       logger.info(`Post with media tracked in metrics for agent ${this.agentData.id}`)
