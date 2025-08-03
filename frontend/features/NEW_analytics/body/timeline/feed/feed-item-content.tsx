@@ -13,8 +13,8 @@ import React, { useState } from "react"
 import { EditableText } from "@/components/custom/editable-text"
 import { toast } from "@/utils/toast"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
-import MediaUploadButton from "./media-upload-button"
-import MediaPreviewGrid from "./media-preview-grid"
+import ImageUploadButton from "./image-upload-button"
+import ImagePreviewGrid from "./image-preview-grid"
 
 const formatNumber = (number: number) => {
   if (number >= 1000000) {
@@ -40,7 +40,7 @@ export default function FeedItemContent({
 
   // for now we type this for only twitter, will change when we add linkedin
   if (action.data.client === "linkedin") {
-    const [uploadedMedia, setUploadedMedia] = useState<File[]>([])
+    const [uploadedImages, setUploadedImages] = useState<File[]>([])
     
     return (
       <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
@@ -83,17 +83,17 @@ export default function FeedItemContent({
           className="w-full text-sm break-words whitespace-pre-wrap"
           disabled={action.status === "approved"}
         />
-        <MediaPreviewGrid 
-          media={uploadedMedia} 
-          onRemoveMedia={(index) => {
-            setUploadedMedia(prev => prev.filter((_, i) => i !== index))
+        <ImagePreviewGrid 
+          images={uploadedImages} 
+          onRemoveImage={(index) => {
+            setUploadedImages(prev => prev.filter((_, i) => i !== index))
           }}
           editable={action.status !== "approved"}
         />
         <div className="flex items-center justify-between">
-          <MediaUploadButton 
-            media={uploadedMedia}
-            onMediaChange={setUploadedMedia}
+          <ImageUploadButton 
+            images={uploadedImages}
+            onImagesChange={setUploadedImages}
             disabled={action.status === "approved"}
           />
           {action.data.url ? (
@@ -112,7 +112,7 @@ export default function FeedItemContent({
   }
 
   if (action.data.type === "post") {
-    const [uploadedMedia, setUploadedMedia] = useState<File[]>([])
+    const [uploadedImages, setUploadedImages] = useState<File[]>([])
     
     return (
       <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
@@ -151,17 +151,17 @@ export default function FeedItemContent({
           className="w-full text-sm break-words whitespace-pre-wrap"
           disabled={action.status === "approved"}
         />
-        <MediaPreviewGrid 
-          media={uploadedMedia} 
-          onRemoveMedia={(index) => {
-            setUploadedMedia(prev => prev.filter((_, i) => i !== index))
+        <ImagePreviewGrid 
+          images={uploadedImages} 
+          onRemoveImage={(index) => {
+            setUploadedImages(prev => prev.filter((_, i) => i !== index))
           }}
           editable={action.status !== "approved"}
         />
         <div className="flex items-center justify-between">
-          <MediaUploadButton 
-            media={uploadedMedia}
-            onMediaChange={setUploadedMedia}
+          <ImageUploadButton 
+            images={uploadedImages}
+            onImagesChange={setUploadedImages}
             disabled={action.status === "approved"}
           />
           {action.data.client === 'twitter' && action.data.posted?.tweetId ? (
@@ -267,7 +267,7 @@ export default function FeedItemContent({
   }
 
   if (action.data.type === "quote" || action.data.type === "reply") {
-    const [uploadedMedia, setUploadedMedia] = useState<File[]>([])
+    const [uploadedImages, setUploadedImages] = useState<File[]>([])
     const tweetData =
       action.data.type === "quote" ? action.data.quotedTweet : action.data.replyingTo
     return (
@@ -394,17 +394,17 @@ export default function FeedItemContent({
             className="w-full text-sm break-words whitespace-pre-wrap"
             disabled={action.status === "approved"}
           />
-          <MediaPreviewGrid 
-            media={uploadedMedia} 
-            onRemoveMedia={(index) => {
-              setUploadedMedia(prev => prev.filter((_, i) => i !== index))
+          <ImagePreviewGrid 
+            images={uploadedImages} 
+            onRemoveImage={(index) => {
+              setUploadedImages(prev => prev.filter((_, i) => i !== index))
             }}
             editable={action.status !== "approved"}
           />
           <div className="flex items-center justify-between">
-            <MediaUploadButton 
-              media={uploadedMedia}
-              onMediaChange={setUploadedMedia}
+            <ImageUploadButton 
+              images={uploadedImages}
+              onImagesChange={setUploadedImages}
               disabled={action.status === "approved"}
             />
             {action.data.client === 'twitter' && action.data.posted?.tweetId ? (
