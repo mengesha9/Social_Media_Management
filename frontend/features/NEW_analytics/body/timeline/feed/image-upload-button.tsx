@@ -12,14 +12,15 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 
-// Image upload constants
-const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
-const MAX_IMAGE_COUNT = 4
-const ACCEPTED_IMAGE_TYPES = {
+// Media upload constants
+const MAX_MEDIA_SIZE = 10 * 1024 * 1024 // 10MB
+const MAX_MEDIA_COUNT = 4
+const ACCEPTED_MEDIA_TYPES = {
   "image/png": [".png"],
   "image/jpeg": [".jpg", ".jpeg"],
   "image/gif": [".gif"],
   "image/webp": [".webp"],
+  "video/mp4": [".mp4"],
 }
 
 const formatFileSize = (size: number) => {
@@ -34,19 +35,19 @@ const formatFileSize = (size: number) => {
   }
 }
 
-interface ImageUploadButtonProps {
-  images: File[]
-  onImagesChange: (images: File[]) => void
+interface MediaUploadButtonProps {
+  media: File[]
+  onMediaChange: (media: File[]) => void
   onUpload?: () => Promise<void>
   disabled?: boolean
 }
 
-export default function ImageUploadButton({
-  images,
-  onImagesChange,
+export default function MediaUploadButton({
+  media = [],
+  onMediaChange,
   onUpload,
   disabled,
-}: ImageUploadButtonProps) {
+}: MediaUploadButtonProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
 
@@ -70,67 +71,76 @@ export default function ImageUploadButton({
     })
 
     if (acceptedFiles.length > 0) {
-      if (images.length + acceptedFiles.length > MAX_IMAGE_COUNT) {
+      if (media.length + acceptedFiles.length > MAX_MEDIA_COUNT) {
         toast({
-          title: "Too many images",
-          description: `You can only add up to ${MAX_IMAGE_COUNT} images`,
+          title: "Too many files",
+          description: `You can only add up to ${MAX_MEDIA_COUNT} files`,
           variant: "destructive",
         })
         return
       }
 
-      const newImages = acceptedFiles.filter(
-        (file) => !images.some((f) => f.name === file.name && f.size === file.size),
+      const newFiles = acceptedFiles.filter(
+        (file) => !media.some((f: File) => f.name === file.name && f.size === file.size),
       )
 
-      if (newImages.length === 0) {
+      if (newFiles.length === 0) {
         errorCounts["duplicates"] += acceptedFiles.length
-      } else if (newImages.length !== acceptedFiles.length) {
-        const duplicateCount = acceptedFiles.length - newImages.length
+      } else if (newFiles.length !== acceptedFiles.length) {
+        const duplicateCount = acceptedFiles.length - newFiles.length
         errorCounts["duplicates"] += duplicateCount
       }
 
-      // Helper to load image and check dimensions
-      const checkImageDimensions = (file: File) =>
+      // Helper to validate media files
+      const validateMediaFile = (file: File) =>
         new Promise<File | null>((resolve) => {
-          const img = new Image()
-          img.src = URL.createObjectURL(file)
-          img.onload = () => {
-            if (img.width < 400 || img.height < 400) {
-              errorCounts["file-too-small"]++
-              resolve(null)
-            } else if (img.width > 8000 || img.height > 8000) {
-              errorCounts["file-too-large"]++
-              resolve(null)
-            } else {
-              resolve(file)
+          if (file.type.startsWith("image/")) {
+            // For images, check dimensions
+            const img = new Image()
+            img.src = URL.createObjectURL(file)
+            img.onload = () => {
+              if (img.width < 400 || img.height < 400) {
+                errorCounts["file-too-small"]++
+                resolve(null)
+              } else if (img.width > 8000 || img.height > 8000) {
+                errorCounts["file-too-large"]++
+                resolve(null)
+              } else {
+                resolve(file)
+              }
             }
-          }
-          img.onerror = () => {
-            toast({
-              title: "Error loading image",
-              description: "Please try again with a different image.",
-              variant: "destructive",
-            })
-            errorCounts["other"]++
+            img.onerror = () => {
+              toast({
+                title: "Error loading image",
+                description: "Please try again with a different image.",
+                variant: "destructive",
+              })
+              errorCounts["other"]++
+              resolve(null)
+            }
+          } else if (file.type.startsWith("video/")) {
+            // For videos, just accept them (size is already checked by dropzone)
+            resolve(file)
+          } else {
+            errorCounts["file-not-supported"]++
             resolve(null)
           }
         })
 
-      const checkedImages = await Promise.all(newImages.map((file) => checkImageDimensions(file)))
-      const validImages = checkedImages.filter((img): img is File => !!img)
+      const validatedFiles = await Promise.all(newFiles.map((file) => validateMediaFile(file)))
+      const validFiles = validatedFiles.filter((file): file is File => !!file)
 
-      onImagesChange([...images, ...validImages])
+      onMediaChange([...media, ...validFiles])
     }
 
     // Handle duplicates separately with a warning toast
     if (errorCounts["duplicates"] > 0) {
       toast({
-        title: "Duplicate images detected",
+        title: "Duplicate files detected",
         variant: "warning",
         description: (
           <span className="text-xs">
-            {errorCounts["duplicates"]} image{errorCounts["duplicates"] === 1 ? " was" : "s were"}{" "}
+            {errorCounts["duplicates"]} file{errorCounts["duplicates"] === 1 ? " was" : "s were"}{" "}
             already uploaded and {errorCounts["duplicates"] === 1 ? "has" : "have"} been skipped.
           </span>
         ),
@@ -142,23 +152,23 @@ export default function ImageUploadButton({
       Object.values(errorCounts).reduce((acc, curr) => acc + curr, 0) - errorCounts["duplicates"]
     if (otherErrorCount > 0) {
       toast({
-        title: "Image upload error",
+        title: "Media upload error",
         variant: "destructive",
-        description: "Some images could not be uploaded. Check file size and format.",
+        description: "Some files could not be uploaded. Check file size and format.",
       })
     }
   }
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accept: ACCEPTED_IMAGE_TYPES,
-    maxSize: MAX_IMAGE_SIZE,
+    accept: ACCEPTED_MEDIA_TYPES,
+    maxSize: MAX_MEDIA_SIZE,
     multiple: true,
   })
 
-  const removeImage = (index: number) => {
-    const newImages = images.filter((_, i) => i !== index)
-    onImagesChange(newImages)
+  const removeMedia = (index: number) => {
+    const newMedia = media.filter((_: File, i: number) => i !== index)
+    onMediaChange(newMedia)
   }
 
   return (
@@ -166,12 +176,12 @@ export default function ImageUploadButton({
       <DialogTrigger asChild>
         <Button variant="ghost" size="sm" className="gap-1" disabled={disabled}>
           <ImagePlusIcon className="size-4" />
-          {images.length > 0 && <span className="text-xs">({images.length})</span>}
+          {media.length > 0 && <span className="text-xs">({media.length})</span>}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
-          <DialogTitle>Add Images</DialogTitle>
+          <DialogTitle>Add Media</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-4">
           <div
@@ -187,28 +197,36 @@ export default function ImageUploadButton({
               <ImagePlusIcon className="text-muted-foreground size-10" />
               <p className="text-muted-foreground text-sm">
                 {isDragActive
-                  ? "Drop the images here"
-                  : "Drag & drop images here, or click to select"}
+                  ? "Drop the files here"
+                  : "Drag & drop files here, or click to select"}
               </p>
               <p className="text-muted-foreground text-xs">
-                Up to {MAX_IMAGE_COUNT} images • PNG, JPEG, GIF, WebP (max{" "}
-                {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB)
+                Up to {MAX_MEDIA_COUNT} files • PNG, JPEG, GIF, WebP, MP4 (max{" "}
+                {(MAX_MEDIA_SIZE / 1024 / 1024).toFixed(0)}MB)
               </p>
             </div>
           </div>
 
-          {images.length > 0 && (
+          {media.length > 0 && (
             <div className="grid grid-cols-2 gap-4">
-              {images.map((image, index) => (
+              {media.map((file: File, index: number) => (
                 <div
-                  key={`${image.name}_${index}`}
+                  key={`${file.name}_${index}`}
                   className="group relative overflow-hidden rounded-lg border"
                 >
-                  <img
-                    src={URL.createObjectURL(image)}
-                    alt={image.name}
-                    className="aspect-video w-full object-cover"
-                  />
+                  {file.type.startsWith("image/") ? (
+                    <img
+                      src={URL.createObjectURL(file)}
+                      alt={file.name}
+                      className="aspect-video w-full object-cover"
+                    />
+                  ) : (
+                    <video
+                      src={URL.createObjectURL(file)}
+                      className="aspect-video w-full object-cover"
+                      muted
+                    />
+                  )}
                   <div className="absolute inset-0 bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
                     <div className="flex h-full items-center justify-center gap-2">
                       <Button
@@ -216,7 +234,7 @@ export default function ImageUploadButton({
                         size="icon"
                         className="h-8 w-8 text-white hover:bg-white/20"
                         onClick={() => {
-                          const url = URL.createObjectURL(image)
+                          const url = URL.createObjectURL(file)
                           window.open(url, "_blank")
                         }}
                       >
@@ -226,15 +244,15 @@ export default function ImageUploadButton({
                         variant="ghost"
                         size="icon"
                         className="h-8 w-8 text-white hover:bg-white/20"
-                        onClick={() => removeImage(index)}
+                        onClick={() => removeMedia(index)}
                       >
                         <XIcon className="size-4" />
                       </Button>
                     </div>
                   </div>
                   <div className="absolute right-0 bottom-0 left-0 bg-gradient-to-t from-black/60 to-transparent p-2">
-                    <p className="truncate text-xs text-white">{image.name}</p>
-                    <p className="text-xs text-white/80">{formatFileSize(image.size)}</p>
+                    <p className="truncate text-xs text-white">{file.name}</p>
+                    <p className="text-xs text-white/80">{formatFileSize(file.size)}</p>
                   </div>
                 </div>
               ))}
@@ -248,25 +266,25 @@ export default function ImageUploadButton({
             <Button
               onClick={async () => {
                 console.log(
-                  "[ImageUploadButton] Done clicked, onUpload:",
+                  "[MediaUploadButton] Done clicked, onUpload:",
                   !!onUpload,
-                  "images:",
-                  images.length,
+                  "media:",
+                  media.length,
                 )
-                if (onUpload && images.length > 0) {
+                if (onUpload && media.length > 0) {
                   setIsUploading(true)
                   try {
-                    console.log("[ImageUploadButton] Calling onUpload...")
+                    console.log("[MediaUploadButton] Calling onUpload...")
                     await onUpload()
-                    console.log("[ImageUploadButton] Upload completed successfully")
+                    console.log("[MediaUploadButton] Upload completed successfully")
                     setIsOpen(false)
                   } catch (error) {
-                    console.error("[ImageUploadButton] Upload failed:", error)
+                    console.error("[MediaUploadButton] Upload failed:", error)
                   } finally {
                     setIsUploading(false)
                   }
                 } else {
-                  console.log("[ImageUploadButton] No upload function or no images, closing dialog")
+                  console.log("[MediaUploadButton] No upload function or no media, closing dialog")
                   setIsOpen(false)
                 }
               }}

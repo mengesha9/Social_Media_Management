@@ -483,58 +483,376 @@ export class TwitterOAuthClient {
     return timelineResponseSchema.parse(data)
   }
 
-  async uploadMedia(mediaData: Buffer, mediaType: string): Promise<string> {
-    await this.ensureValidToken()
+  async uploadMedia(
+    mediaData: Buffer, 
+    mediaType: string, 
+    mediaCategory?: 'tweet_image' | 'tweet_video' | 'tweet_gif' | 'dm_image' | 'dm_video' | 'dm_gif',
+    retryCount = 0
+  ): Promise<string> {
+    const maxRetries = 1 // Total of 2 attempts
     
-    // Note: Media upload still uses v1.1 API
-    const formData = new FormData()
-    formData.append('media', new Blob([mediaData], { type: mediaType }))
-    
-    const response = await fetch('https://upload.twitter.com/1.1/media/upload.json', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${this.accessToken}`
-      },
-      body: formData
-    })
-    
-    const data = await response.json()
-    
-    if (!response.ok) {
-      throw new Error(`Media upload failed: ${data.error || 'Unknown error'}`)
+    try {
+      await this.ensureValidToken()
+      
+      // Determine if we need chunked upload based on size and type
+      const mediaSizeInMB = mediaData.length / (1024 * 1024)
+      const isVideo = mediaType.startsWith('video/')
+      const isGif = mediaType === 'image/gif'
+      const requiresChunkedUpload = isVideo || (isGif && mediaSizeInMB > 5)
+      
+      if (requiresChunkedUpload) {
+        const chunkedCategory = isVideo ? 'tweet_video' : 'tweet_gif'
+        return await this.uploadMediaChunked(mediaData, mediaType, chunkedCategory)
+      }
+      
+      // Simple upload for images under 5MB
+      console.log('📸 Uploading media:', {
+        mediaType,
+        sizeInMB: mediaSizeInMB.toFixed(2),
+        category: mediaCategory,
+        attempt: retryCount + 1,
+        tokenLength: this.accessToken?.length || 0,
+        tokenPreview: this.accessToken ? `${this.accessToken.substring(0, 10)}...` : 'no token'
+      })
+      
+      const formData = new FormData()
+      formData.append('media', new Blob([mediaData], { type: mediaType }))
+      if (mediaCategory) {
+        formData.append('media_category', mediaCategory)
+      }
+      
+      // Use X API v2 media upload endpoint with OAuth 2.0
+      const uploadUrl = 'https://api.x.com/2/media/upload'
+      const headers: HeadersInit = {
+        'Authorization': `Bearer ${this.accessToken}`,
+        'User-Agent': 'Squib/1.0'
+      }
+      
+      const response = await fetch(uploadUrl, {
+        method: 'POST',
+        headers,
+        body: formData
+      })
+      
+      // Check if response has content before parsing
+      const responseText = await response.text()
+      console.log('📸 Raw media upload response:', {
+        status: response.status,
+        ok: response.ok,
+        contentLength: responseText.length,
+        preview: responseText.substring(0, 200),
+        contentType: response.headers.get('content-type')
+      })
+      
+      // Handle empty responses
+      if (!responseText || responseText.trim() === '') {
+        if (response.status === 401) {
+          throw new Error('Twitter API authentication failed - OAuth token may be invalid or expired')
+        }
+        throw new Error(`Empty response from Twitter API (HTTP ${response.status})`)
+      }
+      
+      let data: any
+      try {
+        data = JSON.parse(responseText)
+      } catch (parseError) {
+        console.error('❌ Failed to parse Twitter response:', responseText)
+        // Check if it's HTML (common error response)
+        if (responseText.includes('<!DOCTYPE') || responseText.includes('<html')) {
+          throw new Error(`Twitter API returned HTML instead of JSON (HTTP ${response.status}) - likely an authentication or endpoint error`)
+        }
+        throw new Error(`Invalid JSON response from Twitter: ${responseText.substring(0, 100)}`)
+      }
+      
+      console.log('📸 Media upload response:', {
+        status: response.status,
+        ok: response.ok,
+        hasMediaId: !!data.data?.id,
+        error: data.error || data.errors
+      })
+      
+      if (!response.ok) {
+        const errorDetail = data.errors?.[0]?.message || data.error || 'Unknown error'
+        throw new Error(`Media upload failed (${response.status}): ${errorDetail}`)
+      }
+      
+      const parsedData = mediaUploadResponseSchema.parse(data)
+      return parsedData.data.id
+      
+    } catch (error) {
+      console.error('❌ Media upload error:', {
+        attempt: retryCount + 1,
+        error: error instanceof Error ? error.message : error
+      })
+      
+      // Retry logic
+      if (retryCount < maxRetries) {
+        const delay = Math.pow(2, retryCount) * 1000 // Exponential backoff
+        console.log(`⏳ Retrying media upload in ${delay}ms...`)
+        await new Promise(resolve => setTimeout(resolve, delay))
+        return this.uploadMedia(mediaData, mediaType, mediaCategory, retryCount + 1)
+      }
+      
+      // If all retries failed, throw with detailed error
+      if (error instanceof Error) {
+        throw new Error(`Media upload failed after ${retryCount + 1} attempts: ${error.message}`)
+      }
+      throw error
     }
-    
-    const parsedData = mediaUploadResponseSchema.parse(data)
-    return parsedData.media_id_string
   }
 
-  async uploadMediaFromUrl(imageUrl: string): Promise<string> {
-    await this.ensureValidToken()
+  /**
+   * Chunked upload for large media files (videos, large GIFs)
+   * Implements Twitter's 3-step chunked upload process
+   */
+  private async uploadMediaChunked(
+    mediaData: Buffer,
+    mediaType: string,
+    mediaCategory: 'tweet_video' | 'tweet_gif' | 'dm_video' | 'dm_gif'
+  ): Promise<string> {
+    const chunkSize = 5 * 1024 * 1024 // 5MB chunks
+    const totalBytes = mediaData.length
+    const totalChunks = Math.ceil(totalBytes / chunkSize)
     
-    // Download the image first
-    const imageResponse = await fetch(imageUrl)
-    if (!imageResponse.ok) {
-      throw new Error(`Failed to download image from URL: ${imageResponse.status}`)
+    console.log('📦 Starting chunked upload:', {
+      mediaType,
+      mediaCategory,
+      totalSizeMB: (totalBytes / (1024 * 1024)).toFixed(2),
+      totalChunks
+    })
+    
+    // Step 1: INIT
+    const initParams = new URLSearchParams({
+      command: 'INIT',
+      total_bytes: totalBytes.toString(),
+      media_type: mediaType,
+      media_category: mediaCategory
+    })
+    
+    const initUrl = `https://api.x.com/2/media/upload?${initParams}`
+    const initHeaders: HeadersInit = { 'Authorization': `Bearer ${this.accessToken}` }
+    
+    const initResponse = await fetch(initUrl, {
+      method: 'POST',
+      headers: initHeaders
+    })
+    
+    const initData = await initResponse.json()
+    
+    if (!initResponse.ok) {
+      throw new Error(`Chunked upload INIT failed: ${initData.error || 'Unknown error'}`)
     }
     
-    const imageBuffer = Buffer.from(await imageResponse.arrayBuffer())
+    // v2 API returns data wrapped in a 'data' object
+    const mediaId = initData.data?.id || initData.media_id_string
+    if (!mediaId) {
+      throw new Error('No media ID returned from INIT response')
+    }
+    console.log('📦 INIT complete, media_id:', mediaId)
     
-    // Determine media type from the response or URL
-    let mediaType = imageResponse.headers.get('content-type') || 'image/jpeg'
-    if (!mediaType.startsWith('image/')) {
-      // Fallback based on URL extension
-      if (imageUrl.includes('.png')) {
-        mediaType = 'image/png'
-      } else if (imageUrl.includes('.gif')) {
-        mediaType = 'image/gif'
-      } else if (imageUrl.includes('.webp')) {
-        mediaType = 'image/webp'
-      } else {
-        mediaType = 'image/jpeg' // Default fallback
+    // Step 2: APPEND chunks
+    for (let segmentIndex = 0; segmentIndex < totalChunks; segmentIndex++) {
+      const start = segmentIndex * chunkSize
+      const end = Math.min(start + chunkSize, totalBytes)
+      const chunk = mediaData.slice(start, end)
+      
+      console.log(`📦 Uploading chunk ${segmentIndex + 1}/${totalChunks}...`)
+      
+      const appendFormData = new FormData()
+      appendFormData.append('command', 'APPEND')
+      appendFormData.append('media_id', mediaId)
+      appendFormData.append('segment_index', segmentIndex.toString())
+      appendFormData.append('media', new Blob([chunk], { type: 'application/octet-stream' }))
+      
+      const appendUrl = 'https://api.x.com/2/media/upload'
+      const appendHeaders: HeadersInit = { 'Authorization': `Bearer ${this.accessToken}` }
+      
+      const appendResponse = await fetch(appendUrl, {
+        method: 'POST',
+        headers: appendHeaders,
+        body: appendFormData
+      })
+      
+      if (!appendResponse.ok) {
+        const appendError = await appendResponse.text()
+        throw new Error(`Chunked upload APPEND failed for chunk ${segmentIndex}: ${appendError}`)
       }
     }
     
-    return await this.uploadMedia(imageBuffer, mediaType)
+    // Step 3: FINALIZE
+    console.log('📦 Finalizing upload...')
+    const finalizeParams = new URLSearchParams({
+      command: 'FINALIZE',
+      media_id: mediaId
+    })
+    
+    const finalizeUrl = `https://api.x.com/2/media/upload?${finalizeParams}`
+    const finalizeHeaders: HeadersInit = { 'Authorization': `Bearer ${this.accessToken}` }
+    
+    const finalizeResponse = await fetch(finalizeUrl, {
+      method: 'POST',
+      headers: finalizeHeaders
+    })
+    
+    const finalizeData = await finalizeResponse.json()
+    
+    if (!finalizeResponse.ok) {
+      throw new Error(`Chunked upload FINALIZE failed: ${finalizeData.error || 'Unknown error'}`)
+    }
+    
+    // Check processing status for async media
+    const processingInfo = finalizeData.data?.processing_info || finalizeData.processing_info
+    if (processingInfo) {
+      console.log('📦 Media is processing asynchronously...')
+      await this.waitForMediaProcessing(mediaId, processingInfo)
+    }
+    
+    console.log('✅ Chunked upload complete:', mediaId)
+    return mediaId
+  }
+  
+  /**
+   * Wait for async media processing to complete
+   */
+  private async waitForMediaProcessing(
+    mediaId: string,
+    processingInfo: any,
+    maxAttempts = 30
+  ): Promise<void> {
+    let attempts = 0
+    let checkAfterSecs = processingInfo.check_after_secs || 1
+    
+    while (attempts < maxAttempts) {
+      await new Promise(resolve => setTimeout(resolve, checkAfterSecs * 1000))
+      
+      const statusParams = new URLSearchParams({
+        command: 'STATUS',
+        media_id: mediaId
+      })
+      
+      const statusUrl = `https://api.x.com/2/media/upload?${statusParams}`
+      const statusHeaders: HeadersInit = { 'Authorization': `Bearer ${this.accessToken}` }
+      
+      const statusResponse = await fetch(statusUrl, {
+        method: 'GET',
+        headers: statusHeaders
+      })
+      
+      const statusData = await statusResponse.json()
+      
+      if (!statusResponse.ok) {
+        throw new Error(`Media status check failed: ${statusData.error || 'Unknown error'}`)
+      }
+      
+      // v2 API wraps response in 'data' object
+      const processingInfo = statusData.data?.processing_info || statusData.processing_info
+      const state = processingInfo?.state
+      console.log(`📦 Processing status: ${state} (attempt ${attempts + 1}/${maxAttempts})`)
+      
+      if (state === 'succeeded') {
+        return
+      } else if (state === 'failed') {
+        throw new Error(`Media processing failed: ${processingInfo?.error?.message || 'Unknown error'}`)
+      }
+      
+      checkAfterSecs = processingInfo?.check_after_secs || 1
+      attempts++
+    }
+    
+    throw new Error('Media processing timed out')
+  }
+
+  async uploadMediaFromUrl(imageUrl: string, mediaCategory?: 'tweet_image' | 'tweet_video' | 'tweet_gif'): Promise<string> {
+    await this.ensureValidToken()
+    
+    console.log('🌐 Downloading media from URL:', {
+      url: imageUrl.substring(0, 100) + '...',
+      isSignedUrl: imageUrl.includes('sign=') || imageUrl.includes('token=')
+    })
+    
+    try {
+      // Download the image with timeout
+      const controller = new AbortController()
+      const timeout = setTimeout(() => controller.abort(), 30000) // 30 second timeout
+      
+      const imageResponse = await fetch(imageUrl, {
+        signal: controller.signal,
+        headers: {
+          // Some signed URLs require specific headers
+          'Accept': 'image/*,video/*',
+        }
+      })
+      
+      clearTimeout(timeout)
+      
+      if (!imageResponse.ok) {
+        throw new Error(`Failed to download media from URL: HTTP ${imageResponse.status} ${imageResponse.statusText}`)
+      }
+      
+      const imageBuffer = Buffer.from(await imageResponse.arrayBuffer())
+      
+      // Validate download size
+      const sizeInMB = imageBuffer.length / (1024 * 1024)
+      console.log('🌐 Downloaded media:', {
+        sizeInMB: sizeInMB.toFixed(2),
+        contentType: imageResponse.headers.get('content-type')
+      })
+      
+      // Validate file size based on Twitter limits
+      if (sizeInMB > 512) {
+        throw new Error(`Media file too large: ${sizeInMB.toFixed(2)}MB (max 512MB)`)
+      }
+      
+      // Determine media type from the response or URL
+      let mediaType = imageResponse.headers.get('content-type') || 'image/jpeg'
+      
+      // Clean up media type (remove charset etc)
+      mediaType = mediaType.split(';')[0].trim()
+      
+      // Validate media type
+      const supportedTypes = [
+        'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp',
+        'video/mp4', 'video/quicktime', 'video/mpeg'
+      ]
+      
+      if (!supportedTypes.includes(mediaType)) {
+        // Fallback based on URL extension
+        const urlPath = new URL(imageUrl).pathname.toLowerCase()
+        if (urlPath.endsWith('.png')) {
+          mediaType = 'image/png'
+        } else if (urlPath.endsWith('.gif')) {
+          mediaType = 'image/gif'
+        } else if (urlPath.endsWith('.webp')) {
+          mediaType = 'image/webp'
+        } else if (urlPath.endsWith('.mp4')) {
+          mediaType = 'video/mp4'
+        } else if (urlPath.endsWith('.jpg') || urlPath.endsWith('.jpeg')) {
+          mediaType = 'image/jpeg'
+        } else {
+          console.warn('⚠️ Unknown media type, defaulting to image/jpeg')
+          mediaType = 'image/jpeg'
+        }
+      }
+      
+      // Auto-detect category if not provided
+      if (!mediaCategory) {
+        if (mediaType.startsWith('video/')) {
+          mediaCategory = 'tweet_video'
+        } else if (mediaType === 'image/gif' && sizeInMB > 5) {
+          mediaCategory = 'tweet_gif'
+        } else {
+          mediaCategory = 'tweet_image'
+        }
+      }
+      
+      return await this.uploadMedia(imageBuffer, mediaType, mediaCategory)
+      
+    } catch (error) {
+      if (error instanceof Error && error.name === 'AbortError') {
+        throw new Error('Media download timed out after 30 seconds')
+      }
+      throw error
+    }
   }
 
   async uploadMediaFromImageIds(imageIds: string[]): Promise<string[]> {

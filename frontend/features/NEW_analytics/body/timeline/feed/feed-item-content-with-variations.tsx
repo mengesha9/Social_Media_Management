@@ -1,6 +1,16 @@
 import React, { useState } from "react"
 import { format, formatDistanceToNow } from "date-fns"
-import { ChevronDownIcon, UserIcon, InfoIcon, ExternalLinkIcon, MessagesSquareIcon, RepeatIcon, HeartIcon, UsersIcon, XIcon } from "lucide-react"
+import {
+  ChevronDownIcon,
+  UserIcon,
+  InfoIcon,
+  ExternalLinkIcon,
+  MessagesSquareIcon,
+  RepeatIcon,
+  HeartIcon,
+  UsersIcon,
+  XIcon,
+} from "lucide-react"
 import Link from "next/link"
 import {
   DropdownMenu,
@@ -20,7 +30,7 @@ import { toast } from "@/utils/toast"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { updateActionMedia } from "@/mutations/agent/updateActionMedia"
 import { uploadUserMediaFiles } from "@/lib/upload-user-media"
-import ImageUploadButton from "./image-upload-button"
+import MediaUploadButton from "./image-upload-button"
 import ImagePreviewGrid from "./image-preview-grid"
 
 const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
@@ -78,16 +88,20 @@ export default function FeedItemContentWithVariations({
   const [createdAt, setCreatedAt] = useState(action.createdAt)
   const [selectedVariation, setSelectedVariation] = useState<number>(-1) // -1 means original
   const [uploadedImages, setUploadedImages] = useState<File[]>([])
-  const [uploadedImageUrls, setUploadedImageUrls] = useState<Array<{id: string, signedUrl: string}>>([])
+  const [uploadedImageUrls, setUploadedImageUrls] = useState<
+    Array<{ id: string; signedUrl: string }>
+  >([])
 
   // Initialize uploaded images from action data on component mount
   React.useEffect(() => {
     const actionData = action.data as any
     if (actionData.imageData && Array.isArray(actionData.imageData)) {
-      setUploadedImageUrls(actionData.imageData.map((media: any) => ({
-        id: media.id,
-        signedUrl: media.url
-      })))
+      setUploadedImageUrls(
+        actionData.imageData.map((media: any) => ({
+          id: media.id,
+          signedUrl: media.url,
+        })),
+      )
     }
   }, [action.data])
 
@@ -96,27 +110,27 @@ export default function FeedItemContentWithVariations({
       // Get current image data from action
       const actionData = action.data as any
       const currentImages = actionData.imageData || []
-      
+
       // Filter out the deleted image
       const updatedImages = currentImages.filter((img: any) => img.id !== imageId)
-      
+
       // Update the action with the new media references
       const { error: updateError } = await updateActionMedia(action.id, updatedImages, "image")
       if (updateError) {
         toast({
           title: "Error",
           description: updateError,
-          variant: "destructive"
+          variant: "destructive",
         })
         return
       }
-      
+
       // Delete the actual file from storage and database
       try {
         const deleteResponse = await fetch(`/api/user-media/${imageId}`, {
-          method: 'DELETE',
+          method: "DELETE",
         })
-        
+
         if (!deleteResponse.ok) {
           console.error("Failed to delete file from storage")
           // Continue anyway - the reference is already removed from the action
@@ -125,10 +139,10 @@ export default function FeedItemContentWithVariations({
         console.error("Error deleting file:", deleteError)
         // Continue anyway - the reference is already removed from the action
       }
-      
+
       // Update local state
-      setUploadedImageUrls(prev => prev.filter(img => img.id !== imageId))
-      
+      setUploadedImageUrls((prev) => prev.filter((img) => img.id !== imageId))
+
       // Update actions state
       setActions((prev) => {
         const newActions = [...prev]
@@ -144,17 +158,17 @@ export default function FeedItemContentWithVariations({
         }
         return newActions
       })
-      
+
       toast({
         title: "Success",
-        description: "Image removed successfully"
+        description: "Image removed successfully",
       })
     } catch (err: any) {
       console.error("[Client] Delete image error:", err)
       toast({
         title: "Error",
         description: err.message || "Failed to remove image",
-        variant: "destructive"
+        variant: "destructive",
       })
     }
   }
@@ -165,32 +179,38 @@ export default function FeedItemContentWithVariations({
       try {
         console.log("[Client] Calling uploadUserMediaFiles with", uploadedImages.length, "files")
         const { data, error } = await uploadUserMediaFiles(uploadedImages)
-        
+
         if (error || !data) {
           console.error("[Client] Upload error:", error)
           toast({
             title: "Error",
             description: error || "Failed to upload images",
-            variant: "destructive"
+            variant: "destructive",
           })
           throw new Error(error || "Failed to upload images")
         } else {
           console.log("[Client] Upload success:", data)
-          const newMediaReferences = data.map((file: any) => ({ 
-            id: file.id, 
-            url: file.signedUrl || '',
+          const newMediaReferences = data.map((file: any) => ({
+            id: file.id,
+            url: file.signedUrl || "",
             mimeType: file.mimeType,
-            path: file.path
+            path: file.path,
           }))
-          setUploadedImageUrls(data.map((file: any) => ({ id: file.id, signedUrl: file.signedUrl || '' })))
-          
+          setUploadedImageUrls(
+            data.map((file: any) => ({ id: file.id, signedUrl: file.signedUrl || "" })),
+          )
+
           // Update the action with the new media references
-          const { error: updateError } = await updateActionMedia(action.id, newMediaReferences, "image")
+          const { error: updateError } = await updateActionMedia(
+            action.id,
+            newMediaReferences,
+            "image",
+          )
           if (updateError) {
             toast({
               title: "Error",
               description: updateError,
-              variant: "destructive"
+              variant: "destructive",
             })
           } else {
             // Update local state to reflect the changes
@@ -208,10 +228,10 @@ export default function FeedItemContentWithVariations({
               }
               return newActions
             })
-            
+
             toast({
               title: "Success",
-              description: "Images uploaded successfully"
+              description: "Images uploaded successfully",
             })
           }
         }
@@ -220,7 +240,7 @@ export default function FeedItemContentWithVariations({
         toast({
           title: "Error",
           description: err.message || "Failed to upload images",
-          variant: "destructive"
+          variant: "destructive",
         })
         throw err
       }
@@ -228,12 +248,12 @@ export default function FeedItemContentWithVariations({
   }
 
   const displayContent =
-    selectedVariation === -1 
-      ? content 
-      : (variations?.[selectedVariation]?.post || 
-         variations?.[selectedVariation]?.reply || 
-         variations?.[selectedVariation]?.quote || 
-         content)
+    selectedVariation === -1
+      ? content
+      : variations?.[selectedVariation]?.post ||
+        variations?.[selectedVariation]?.reply ||
+        variations?.[selectedVariation]?.quote ||
+        content
 
   const hasVariations = variations && variations.length > 0
 
@@ -300,7 +320,8 @@ export default function FeedItemContentWithVariations({
               className="max-h-[70vh] w-[420px] overflow-y-auto antialiased sm:w-[480px]"
             >
               <DropdownMenuLabel className="px-3 py-2 font-medium">
-                {action.type === "post" ? "Post" : action.type === "reply" ? "Reply" : "Quote"} Variations
+                {action.type === "post" ? "Post" : action.type === "reply" ? "Reply" : "Quote"}{" "}
+                Variations
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
 
@@ -361,7 +382,7 @@ export default function FeedItemContentWithVariations({
         )}
       </div>
 
-{action.type === "post" ? (
+      {action.type === "post" ? (
         // Post layout
         <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
           {(agentData.credentials?.data as TwitterCredentials)?.username ? (
@@ -409,7 +430,7 @@ export default function FeedItemContentWithVariations({
                 })
                 throw new Error(error || "Failed to update content")
               }
-              
+
               // Update local state to reflect the changes
               setActions((prev) => {
                 const newActions = [...prev]
@@ -417,30 +438,43 @@ export default function FeedItemContentWithVariations({
                 if (index !== -1) {
                   const currentAction = newActions[index]
                   const updatedData = { ...currentAction.data } as any
-                  
+
                   const isEditingVariation = selectedVariation !== -1
-                  
+
                   if (isEditingVariation) {
                     if (updatedData.variations && Array.isArray(updatedData.variations)) {
-                      const contentKey = action.type === "post" ? "post" : action.type === "reply" ? "reply" : "quote"
+                      const contentKey =
+                        action.type === "post"
+                          ? "post"
+                          : action.type === "reply"
+                            ? "reply"
+                            : "quote"
                       updatedData.variations[selectedVariation] = {
                         ...updatedData.variations[selectedVariation],
                         [contentKey]: newValue,
                       }
                     }
                   } else {
-                    if (typeof updatedData.content === "object" && updatedData.content.text !== undefined) {
+                    if (
+                      typeof updatedData.content === "object" &&
+                      updatedData.content.text !== undefined
+                    ) {
                       updatedData.content.text = newValue
                     } else {
                       updatedData.content = { type: "text", text: newValue }
                     }
-                    
+
                     if (updatedData.originalVersion) {
-                      const contentKey = action.type === "post" ? "post" : action.type === "reply" ? "reply" : "quote"
+                      const contentKey =
+                        action.type === "post"
+                          ? "post"
+                          : action.type === "reply"
+                            ? "reply"
+                            : "quote"
                       updatedData.originalVersion[contentKey] = newValue
                     }
                   }
-                  
+
                   newActions[index] = {
                     ...currentAction,
                     data: updatedData,
@@ -448,12 +482,13 @@ export default function FeedItemContentWithVariations({
                 }
                 return newActions
               })
-              
+
               toast({
                 title: "Content updated",
-                description: selectedVariation === -1 
-                  ? `The original ${action.type} content has been updated successfully.` 
-                  : `Variation ${selectedVariation + 2} has been updated successfully.`,
+                description:
+                  selectedVariation === -1
+                    ? `The original ${action.type} content has been updated successfully.`
+                    : `Variation ${selectedVariation + 2} has been updated successfully.`,
               })
             }}
             className="w-full text-sm break-words whitespace-pre-wrap"
@@ -474,7 +509,10 @@ export default function FeedItemContentWithVariations({
                     <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
                       <ExternalLinkIcon className="text-background size-4" />
                     </div>
-                    <img src={url} className="z-0 h-24 w-24 rounded-md object-cover object-center" />
+                    <img
+                      src={url}
+                      className="z-0 h-24 w-24 rounded-md object-cover object-center"
+                    />
                   </a>
                 ))}
               </div>
@@ -487,7 +525,10 @@ export default function FeedItemContentWithVariations({
                   key={media.id}
                   className="group/photo relative flex items-center justify-center overflow-hidden rounded-md"
                 >
-                  <img src={media.signedUrl} className="z-0 h-24 w-24 rounded-md object-cover object-center" />
+                  <img
+                    src={media.signedUrl}
+                    className="z-0 h-24 w-24 rounded-md object-cover object-center"
+                  />
                   {action.status !== "approved" && (
                     <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center gap-2 opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
                       <Button
@@ -496,7 +537,7 @@ export default function FeedItemContentWithVariations({
                         className="h-8 w-8 text-white hover:bg-white/20"
                         onClick={(e) => {
                           e.stopPropagation()
-                          window.open(media.signedUrl, '_blank')
+                          window.open(media.signedUrl, "_blank")
                         }}
                       >
                         <ExternalLinkIcon className="size-4" />
@@ -519,18 +560,18 @@ export default function FeedItemContentWithVariations({
             </div>
           )}
           {/* Display new images being uploaded */}
-          <ImagePreviewGrid 
-            images={uploadedImages} 
+          <ImagePreviewGrid
+            images={uploadedImages}
             onRemoveImage={(index) => {
-              setUploadedImages(prev => prev.filter((_, i) => i !== index))
-              setUploadedImageUrls(prev => prev.filter((_, i) => i !== index))
+              setUploadedImages((prev) => prev.filter((_, i) => i !== index))
+              setUploadedImageUrls((prev) => prev.filter((_, i) => i !== index))
             }}
             editable={action.status !== "approved"}
           />
           <div className="flex items-center justify-between">
-            <ImageUploadButton 
-              images={uploadedImages}
-              onImagesChange={(newImages) => {
+            <MediaUploadButton
+              media={uploadedImages}
+              onMediaChange={(newImages: File[]) => {
                 setUploadedImages(newImages)
                 if (newImages.length === 0) {
                   setUploadedImageUrls([])
@@ -562,12 +603,13 @@ export default function FeedItemContentWithVariations({
           {/* Original tweet being replied to or quoted */}
           <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
             {(() => {
-              const tweetData = action.type === "quote" 
-                ? (action.data as TwitterAction & { type: "quote" }).quotedTweet 
-                : action.type === "reply"
-                ? (action.data as TwitterAction & { type: "reply" }).replyingTo
-                : null
-              
+              const tweetData =
+                action.type === "quote"
+                  ? (action.data as TwitterAction & { type: "quote" }).quotedTweet
+                  : action.type === "reply"
+                    ? (action.data as TwitterAction & { type: "reply" }).replyingTo
+                    : null
+
               if (!tweetData) return null
               const formatNumber = (number: number) => {
                 if (number >= 1000000) return (number / 1000000).toFixed(1) + "M"
@@ -602,10 +644,12 @@ export default function FeedItemContentWithVariations({
                     </div>
                   </a>
                   <div className="flex flex-col gap-1">
-                    <p className="w-full text-sm break-words whitespace-pre-wrap">{tweetData.text}</p>
+                    <p className="w-full text-sm break-words whitespace-pre-wrap">
+                      {tweetData.text}
+                    </p>
                     {tweetData.photos?.length > 0 && (
                       <div className="flex items-center gap-2">
-                        {tweetData.photos.slice(0, 4).map((photo: Tweet['photos'][0]) => (
+                        {tweetData.photos.slice(0, 4).map((photo: Tweet["photos"][0]) => (
                           <a
                             key={photo.url}
                             href={photo.url}
@@ -656,12 +700,12 @@ export default function FeedItemContentWithVariations({
               )
             })()}
           </div>
-          
+
           {/* "And replied with" or "And said" text */}
           <span className="text-muted-foreground text-xs">
             {action.type === "quote" ? "And said" : "And replied with"}
           </span>
-          
+
           {/* Agent's response with variations */}
           <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
             {agentData.credentials && (
@@ -698,7 +742,7 @@ export default function FeedItemContentWithVariations({
                   })
                   throw new Error(error || "Failed to update content")
                 }
-                
+
                 // Update local state to reflect the changes
                 setActions((prev) => {
                   const newActions = [...prev]
@@ -706,30 +750,43 @@ export default function FeedItemContentWithVariations({
                   if (index !== -1) {
                     const currentAction = newActions[index]
                     const updatedData = { ...currentAction.data } as any
-                    
+
                     const isEditingVariation = selectedVariation !== -1
-                    
+
                     if (isEditingVariation) {
                       if (updatedData.variations && Array.isArray(updatedData.variations)) {
-                        const contentKey = action.type === "post" ? "post" : action.type === "reply" ? "reply" : "quote"
+                        const contentKey =
+                          action.type === "post"
+                            ? "post"
+                            : action.type === "reply"
+                              ? "reply"
+                              : "quote"
                         updatedData.variations[selectedVariation] = {
                           ...updatedData.variations[selectedVariation],
                           [contentKey]: newValue,
                         }
                       }
                     } else {
-                      if (typeof updatedData.content === "object" && updatedData.content.text !== undefined) {
+                      if (
+                        typeof updatedData.content === "object" &&
+                        updatedData.content.text !== undefined
+                      ) {
                         updatedData.content.text = newValue
                       } else {
                         updatedData.content = { type: "text", text: newValue }
                       }
-                      
+
                       if (updatedData.originalVersion) {
-                        const contentKey = action.type === "post" ? "post" : action.type === "reply" ? "reply" : "quote"
+                        const contentKey =
+                          action.type === "post"
+                            ? "post"
+                            : action.type === "reply"
+                              ? "reply"
+                              : "quote"
                         updatedData.originalVersion[contentKey] = newValue
                       }
                     }
-                    
+
                     newActions[index] = {
                       ...currentAction,
                       data: updatedData,
@@ -737,12 +794,13 @@ export default function FeedItemContentWithVariations({
                   }
                   return newActions
                 })
-                
+
                 toast({
                   title: "Content updated",
-                  description: selectedVariation === -1 
-                    ? `The original ${action.type} content has been updated successfully.` 
-                    : `Variation ${selectedVariation + 2} has been updated successfully.`,
+                  description:
+                    selectedVariation === -1
+                      ? `The original ${action.type} content has been updated successfully.`
+                      : `Variation ${selectedVariation + 2} has been updated successfully.`,
                 })
               }}
               className="w-full text-sm break-words whitespace-pre-wrap"
@@ -756,7 +814,10 @@ export default function FeedItemContentWithVariations({
                     key={media.id}
                     className="group/photo relative flex items-center justify-center overflow-hidden rounded-md"
                   >
-                    <img src={media.signedUrl} className="z-0 h-24 w-24 rounded-md object-cover object-center" />
+                    <img
+                      src={media.signedUrl}
+                      className="z-0 h-24 w-24 rounded-md object-cover object-center"
+                    />
                     {action.status !== "approved" && (
                       <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center gap-2 opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
                         <Button
@@ -765,7 +826,7 @@ export default function FeedItemContentWithVariations({
                           className="h-8 w-8 text-white hover:bg-white/20"
                           onClick={(e) => {
                             e.stopPropagation()
-                            window.open(media.signedUrl, '_blank')
+                            window.open(media.signedUrl, "_blank")
                           }}
                         >
                           <ExternalLinkIcon className="size-4" />
@@ -788,17 +849,17 @@ export default function FeedItemContentWithVariations({
               </div>
             )}
             {/* Display new images being uploaded */}
-            <ImagePreviewGrid 
-              images={uploadedImages} 
+            <ImagePreviewGrid
+              images={uploadedImages}
               onRemoveImage={(index) => {
-                setUploadedImages(prev => prev.filter((_, i) => i !== index))
+                setUploadedImages((prev) => prev.filter((_, i) => i !== index))
               }}
               editable={action.status !== "approved"}
             />
             <div className="flex items-center justify-between">
-              <ImageUploadButton 
-                images={uploadedImages}
-                onImagesChange={(newImages) => {
+              <MediaUploadButton
+                media={uploadedImages}
+                onMediaChange={(newImages: File[]) => {
                   setUploadedImages(newImages)
                   if (newImages.length === 0) {
                     setUploadedImageUrls([])
@@ -807,7 +868,7 @@ export default function FeedItemContentWithVariations({
                 onUpload={handleUpload}
                 disabled={action.status === "approved"}
               />
-              {action.data.client === 'twitter' && action.data.posted?.tweetId ? (
+              {action.data.client === "twitter" && action.data.posted?.tweetId ? (
                 <a
                   href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted.tweetId}`}
                   target="_blank"
