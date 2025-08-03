@@ -30,7 +30,7 @@ import { toast } from "@/utils/toast"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { updateActionMedia } from "@/mutations/agent/updateActionMedia"
 import { uploadUserMediaFiles } from "@/lib/upload-user-media"
-import MediaUploadButton from "./image-upload-button"
+import EnhancedMediaUploadButton from "./enhanced-media-upload-button"
 import ImagePreviewGrid from "./image-preview-grid"
 
 const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
@@ -539,7 +539,7 @@ export default function FeedItemContentWithVariations({
             editable={action.status !== "approved"}
           />
           <div className="flex items-center justify-between">
-            <MediaUploadButton
+            <EnhancedMediaUploadButton
               media={uploadedImages}
               onMediaChange={(newImages: File[]) => {
                 setUploadedImages(newImages)
@@ -797,7 +797,7 @@ export default function FeedItemContentWithVariations({
               editable={action.status !== "approved"}
             />
             <div className="flex items-center justify-between">
-              <MediaUploadButton
+              <EnhancedMediaUploadButton
                 media={uploadedImages}
                 onMediaChange={(newImages: File[]) => {
                   setUploadedImages(newImages)
