@@ -5,9 +5,11 @@ import { db, userMediaTable, eq } from "@squib/db"
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
+    const { id } = await params
+    
     // Get user info
     const { data: user, error: userError } = await getUserInfo()
     if (userError || !user) {
@@ -21,7 +23,7 @@ export async function DELETE(
     const [mediaRecord] = await db
       .select()
       .from(userMediaTable)
-      .where(eq(userMediaTable.id, params.id))
+      .where(eq(userMediaTable.id, id))
       .limit(1)
 
     if (!mediaRecord) {
@@ -61,7 +63,7 @@ export async function DELETE(
     // Delete from database
     await db
       .delete(userMediaTable)
-      .where(eq(userMediaTable.id, params.id))
+      .where(eq(userMediaTable.id, id))
 
     return NextResponse.json({ data: { success: true } })
   } catch (error) {
