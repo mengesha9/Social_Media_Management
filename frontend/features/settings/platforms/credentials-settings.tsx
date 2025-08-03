@@ -29,6 +29,8 @@ import { LinkedInConnectionModal } from "./linkedin-connection-modal"
 import { LinkedInReauthenticationModal } from "./linkedin-reauthentication-modal"
 import { LinkedInCountdown } from "./linkedin-countdown"
 import { differenceInDays } from "date-fns"
+import AddTwitterAccountDialog from "./add-twitter-account-dialog"
+import { TwitterAccountSwitchModal } from "./twitter-account-switch-modal"
 
 export default function CredentialsSettings({
   user: initialUser,
@@ -46,6 +48,8 @@ export default function CredentialsSettings({
     open: false,
     credentialId: null,
   })
+  const [isAddTwitterAccountDialogOpen, setIsAddTwitterAccountDialogOpen] = useState(false)
+  const [showTwitterAccountSwitchModal, setShowTwitterAccountSwitchModal] = useState(false)
   
   // Check if user has LinkedIn credentials
   const hasLinkedInCredentials = credentials.some(cred => cred.client === "linkedin")
@@ -74,7 +78,7 @@ export default function CredentialsSettings({
     return `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(state)}`
   }
 
-  const handleTwitterOAuth = async () => {
+  const proceedWithTwitterOAuth = async () => {
     try {
       // Call the OAuth initiation endpoint
       const response = await fetch('/api/auth/twitter/oauth', {
@@ -96,6 +100,22 @@ export default function CredentialsSettings({
       console.error('OAuth initiation error:', err)
       toast.error(err instanceof Error ? err.message : 'Failed to start OAuth flow')
     }
+  }
+
+  const handleTwitterOAuth = () => {
+    // Check if user already has ANY Twitter credentials (OAuth or regular)
+    const hasExistingTwitterCredentials = credentials.some(cred => {
+      return cred.data.client === 'twitter'
+    })
+
+    // If they have existing Twitter credentials, show the account switch modal
+    if (hasExistingTwitterCredentials) {
+      setShowTwitterAccountSwitchModal(true)
+      return
+    }
+
+    // Otherwise open the regular add dialog
+    setIsAddTwitterAccountDialogOpen(true)
   }
 
   const hasAgents = user.agents && user.agents.length > 0
@@ -123,6 +143,19 @@ export default function CredentialsSettings({
     <div className="space-y-6">
 
       <LinkedInConnectionModal user={user} open={isAddLinkedinAccountDialogOpen} onOpenChange={setIsAddLinkedinAccountDialogOpen} />
+      
+      <AddTwitterAccountDialog
+        updateCredentials={setCredentials}
+        existingCredentials={credentials}
+        isOpen={isAddTwitterAccountDialogOpen}
+        setIsOpen={setIsAddTwitterAccountDialogOpen}
+      />
+
+      <TwitterAccountSwitchModal
+        open={showTwitterAccountSwitchModal}
+        onOpenChange={setShowTwitterAccountSwitchModal}
+        onProceedWithOAuth={proceedWithTwitterOAuth}
+      />
       
       {reauthModalState.credentialId && (
         <LinkedInReauthenticationModal

@@ -160,6 +160,14 @@ export const {
 
   // Twitter
   twitterUserTable,
+
+  // Scheduling
+  scheduledPostsTable,
+  scheduledPostStatusEnum,
+
+  // Timeline Pooling
+  timelinePoolTable,
+  hotRefreshTrackingTable,
 } = schema
 
 export type { BusinessFile, ProgressData } from "./schema/onboarding/onboarding-schema"
@@ -190,6 +198,10 @@ export type { MessageExample } from "./types/agent"
 export type { AgentError } from "./schema/errors/errors-schema"
 
 export type { DailyReport, NewDailyReport } from "./schema/reports/daily-reports-schema"
+
+export type { FrequencyConfig } from "./schema/scheduling/scheduling-schema"
+
+export type { PooledTweet, RateLimitInfo } from "./schema/timeline/timeline-pool-schema"
 
 // Add cleanup handler for proper connection closing
 // Handle Next.js fast refresh and server restarts

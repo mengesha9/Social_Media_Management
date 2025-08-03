@@ -32,7 +32,7 @@ export class TwitterClient extends PlatformClient {
   private proxyConfig: AgentProxyConfig
   private runtime?: any
 
-  constructor(agentData: FullTwitterAgent, runtime?: any, proxyConfig?: AgentProxyConfig) {
+  constructor(agentData: FullTwitterAgent, runtime?: any, proxyConfig?: AgentProxyConfig, databaseScheduler?: any) {
     super()
     this.agentData = agentData
     this.credentials = agentData.credentials.data as TwitterCredentialsOAuth
@@ -77,7 +77,7 @@ export class TwitterClient extends PlatformClient {
       this.fetchClient,
       this.proxyConfig,
     )
-    this.postClient = new TwitterPostClient(agentData, runtime, this.oauthClient)
+    this.postClient = new TwitterPostClient(agentData, runtime, this.oauthClient, databaseScheduler)
   }
 
   /**
@@ -245,6 +245,13 @@ export class TwitterClient extends PlatformClient {
    * Handle OAuth authentication failures by marking agent for re-authentication
    */
   private async handleOAuthFailure(error: Error): Promise<void> {
+    console.log("🔥 handleOAuthFailure called!", {
+      agentId: this.agentData.id,
+      credentialsId: this.agentData.credentials.id,
+      error: error.message,
+      hasRuntime: !!this.runtime
+    })
+    
     try {
       logger.error("🚨 OAuth authentication failed - marking agent for re-authentication", {
         agentId: this.agentData.id,

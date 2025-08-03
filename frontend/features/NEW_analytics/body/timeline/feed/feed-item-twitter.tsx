@@ -52,7 +52,8 @@ export default function FeedItem({
       </div>
       <div className="flex flex-grow flex-col gap-2">
         {(action.data.type === "post" || action.data.type === "reply" || action.data.type === "quote") && 
-         (('variations' in action.data && action.data.variations) || ('originalVersion' in action.data && action.data.originalVersion)) ? (
+         (('variations' in action.data && action.data.variations) || ('originalVersion' in action.data && action.data.originalVersion)) &&
+         action.status !== "approved" ? (
           <>
             <FeedItemContentWithVariations
               agentName={agentData.name}
