@@ -81,7 +81,8 @@ export async function POST(request: NextRequest) {
 
       uploadedFiles.push({
         ...insertedFile,
-        signedUrl: signedUrlData?.signedUrl
+        signedUrl: signedUrlData?.signedUrl,
+        path: insertedFile.path
       })
     }
 

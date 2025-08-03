@@ -1,4 +1,9 @@
-import { ImageSummary } from "../images/images-schema"
+export type UserMediaReference = {
+  id: string
+  url: string
+  mimeType?: string
+  path?: string
+}
 
 export type Tweet = {
   id?: string
@@ -86,6 +91,8 @@ export type TwitterPostData = {
   posted?: TwitterSuccessData
   variations?: PostVariation[]
   originalVersion?: PostVariation
+  imageData?: UserMediaReference[]
+  videoData?: UserMediaReference[]
 }
 
 export type TwitterReplyData = {
@@ -95,6 +102,8 @@ export type TwitterReplyData = {
   posted?: TwitterSuccessData
   variations?: PostVariation[]
   originalVersion?: PostVariation
+  imageData?: UserMediaReference[]
+  videoData?: UserMediaReference[]
 }
 
 export type TwitterQuoteData = {
@@ -104,6 +113,8 @@ export type TwitterQuoteData = {
   posted?: TwitterSuccessData
   variations?: PostVariation[]
   originalVersion?: PostVariation
+  imageData?: UserMediaReference[]
+  videoData?: UserMediaReference[]
 }
 
 export type TwitterLikeData = {
@@ -132,6 +143,8 @@ export type TwitterAction = {
 export type LinkedInPostContentText = {
   type: "text"
   text: string
+  imageData?: UserMediaReference[]
+  videoData?: UserMediaReference[]
 }
 
 export type LinkedInPostContentImage = {
@@ -148,7 +161,8 @@ export type LinkedInPostData = {
   url?: string
   variations?: PostVariation[]
   originalVersion?: PostVariation
-  imageData?: Array<{ url: string; summary: ImageSummary }>
+  imageData?: UserMediaReference[]
+  videoData?: UserMediaReference[]
 }
 
 export type LinkedInActionData = LinkedInPostData

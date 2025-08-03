@@ -18,6 +18,7 @@ import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { EditableText } from "@/components/custom/editable-text"
 import { toast } from "@/utils/toast"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
+import { updateActionMedia } from "@/mutations/agent/updateActionMedia"
 import { uploadUserMediaFiles } from "@/lib/upload-user-media"
 import ImageUploadButton from "./image-upload-button"
 import ImagePreviewGrid from "./image-preview-grid"
@@ -79,6 +80,17 @@ export default function FeedItemContentWithVariations({
   const [uploadedImages, setUploadedImages] = useState<File[]>([])
   const [uploadedImageUrls, setUploadedImageUrls] = useState<Array<{id: string, signedUrl: string}>>([])
 
+  // Initialize uploaded images from action data on component mount
+  React.useEffect(() => {
+    const actionData = action.data as any
+    if (actionData.imageData && Array.isArray(actionData.imageData)) {
+      setUploadedImageUrls(actionData.imageData.map((media: any) => ({
+        id: media.id,
+        signedUrl: media.url
+      })))
+    }
+  }, [action.data])
+
   const handleUpload = async () => {
     console.log("[Client] handleUpload called with", uploadedImages.length, "images")
     if (uploadedImages.length > 0) {
@@ -96,11 +108,44 @@ export default function FeedItemContentWithVariations({
           throw new Error(error || "Failed to upload images")
         } else {
           console.log("[Client] Upload success:", data)
+          const newMediaReferences = data.map((file: any) => ({ 
+            id: file.id, 
+            url: file.signedUrl || '',
+            mimeType: file.mimeType,
+            path: file.path
+          }))
           setUploadedImageUrls(data.map((file: any) => ({ id: file.id, signedUrl: file.signedUrl || '' })))
-          toast({
-            title: "Success",
-            description: "Images uploaded successfully"
-          })
+          
+          // Update the action with the new media references
+          const { error: updateError } = await updateActionMedia(action.id, newMediaReferences, "image")
+          if (updateError) {
+            toast({
+              title: "Error",
+              description: updateError,
+              variant: "destructive"
+            })
+          } else {
+            // Update local state to reflect the changes
+            setActions((prev) => {
+              const newActions = [...prev]
+              const index = newActions.findIndex((a) => a.id === action.id)
+              if (index !== -1) {
+                const currentAction = newActions[index]
+                const updatedData = { ...currentAction.data } as any
+                updatedData.imageData = newMediaReferences
+                newActions[index] = {
+                  ...currentAction,
+                  data: updatedData,
+                }
+              }
+              return newActions
+            })
+            
+            toast({
+              title: "Success",
+              description: "Images uploaded successfully"
+            })
+          }
         }
       } catch (err: any) {
         console.error("[Client] Upload error:", err)
@@ -366,6 +411,25 @@ export default function FeedItemContentWithVariations({
                 ))}
               </div>
             )}
+          {/* Display existing uploaded images */}
+          {uploadedImageUrls.length > 0 && uploadedImages.length === 0 && (
+            <div className="flex flex-wrap gap-2">
+              {uploadedImageUrls.map((media, index) => (
+                <a
+                  key={media.id}
+                  href={media.signedUrl}
+                  target="_blank"
+                  className="group/photo relative flex items-center justify-center overflow-hidden rounded-md"
+                >
+                  <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
+                    <ExternalLinkIcon className="text-background size-4" />
+                  </div>
+                  <img src={media.signedUrl} className="z-0 h-24 w-24 rounded-md object-cover object-center" />
+                </a>
+              ))}
+            </div>
+          )}
+          {/* Display new images being uploaded */}
           <ImagePreviewGrid 
             images={uploadedImages} 
             onRemoveImage={(index) => {
@@ -595,6 +659,25 @@ export default function FeedItemContentWithVariations({
               className="w-full text-sm break-words whitespace-pre-wrap"
               disabled={action.status === "approved"}
             />
+            {/* Display existing uploaded images */}
+            {uploadedImageUrls.length > 0 && uploadedImages.length === 0 && (
+              <div className="flex flex-wrap gap-2">
+                {uploadedImageUrls.map((media, index) => (
+                  <a
+                    key={media.id}
+                    href={media.signedUrl}
+                    target="_blank"
+                    className="group/photo relative flex items-center justify-center overflow-hidden rounded-md"
+                  >
+                    <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
+                      <ExternalLinkIcon className="text-background size-4" />
+                    </div>
+                    <img src={media.signedUrl} className="z-0 h-24 w-24 rounded-md object-cover object-center" />
+                  </a>
+                ))}
+              </div>
+            )}
+            {/* Display new images being uploaded */}
             <ImagePreviewGrid 
               images={uploadedImages} 
               onRemoveImage={(index) => {
@@ -605,7 +688,13 @@ export default function FeedItemContentWithVariations({
             <div className="flex items-center justify-between">
               <ImageUploadButton 
                 images={uploadedImages}
-                onImagesChange={setUploadedImages}
+                onImagesChange={(newImages) => {
+                  setUploadedImages(newImages)
+                  if (newImages.length === 0) {
+                    setUploadedImageUrls([])
+                  }
+                }}
+                onUpload={handleUpload}
                 disabled={action.status === "approved"}
               />
               {action.data.client === 'twitter' && action.data.posted?.tweetId ? (

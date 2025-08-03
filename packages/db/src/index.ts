@@ -98,6 +98,7 @@ export const {
 
   usersTable,
   userMetadataTable,
+  userMediaTable,
 
   tweetDumpTable,
 
