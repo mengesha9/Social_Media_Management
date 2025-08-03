@@ -18,6 +18,8 @@ import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { EditableText } from "@/components/custom/editable-text"
 import { toast } from "@/utils/toast"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
+import ImageUploadButton from "./image-upload-button"
+import ImagePreviewGrid from "./image-preview-grid"
 
 const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
   const actionMessage = {
@@ -73,6 +75,7 @@ export default function FeedItemContentWithVariations({
   const { agentData, setActions } = useAgentAnalytics()
   const [createdAt, setCreatedAt] = useState(action.createdAt)
   const [selectedVariation, setSelectedVariation] = useState<number>(-1) // -1 means original
+  const [uploadedImages, setUploadedImages] = useState<File[]>([])
 
   const displayContent =
     selectedVariation === -1 
@@ -326,21 +329,35 @@ export default function FeedItemContentWithVariations({
                 ))}
               </div>
             )}
-          {action.data.client === "twitter" &&
-          "posted" in action.data &&
-          (action.data as TwitterAction).posted?.tweetId ? (
-            <a
-              href={
-                (action.data as TwitterAction).posted?.url ||
-                `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${(action.data as TwitterAction).posted?.tweetId}`
-              }
-              target="_blank"
-              className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
-            >
-              View on X
-              <HoverArrow overrideGroupName />
-            </a>
-          ) : undefined}
+          <ImagePreviewGrid 
+            images={uploadedImages} 
+            onRemoveImage={(index) => {
+              setUploadedImages(prev => prev.filter((_, i) => i !== index))
+            }}
+            editable={action.status !== "approved"}
+          />
+          <div className="flex items-center justify-between">
+            <ImageUploadButton 
+              images={uploadedImages}
+              onImagesChange={setUploadedImages}
+              disabled={action.status === "approved"}
+            />
+            {action.data.client === "twitter" &&
+            "posted" in action.data &&
+            (action.data as TwitterAction).posted?.tweetId ? (
+              <a
+                href={
+                  (action.data as TwitterAction).posted?.url ||
+                  `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${(action.data as TwitterAction).posted?.tweetId}`
+                }
+                target="_blank"
+                className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+              >
+                View on X
+                <HoverArrow overrideGroupName />
+              </a>
+            ) : undefined}
+          </div>
         </div>
       ) : (
         // Reply/Quote layout - shows original tweet first, then response
@@ -534,16 +551,30 @@ export default function FeedItemContentWithVariations({
               className="w-full text-sm break-words whitespace-pre-wrap"
               disabled={action.status === "approved"}
             />
-            {action.data.client === 'twitter' && action.data.posted?.tweetId ? (
-              <a
-                href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted.tweetId}`}
-                target="_blank"
-                className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
-              >
-                View on X
-                <HoverArrow overrideGroupName />
-              </a>
-            ) : undefined}
+            <ImagePreviewGrid 
+              images={uploadedImages} 
+              onRemoveImage={(index) => {
+                setUploadedImages(prev => prev.filter((_, i) => i !== index))
+              }}
+              editable={action.status !== "approved"}
+            />
+            <div className="flex items-center justify-between">
+              <ImageUploadButton 
+                images={uploadedImages}
+                onImagesChange={setUploadedImages}
+                disabled={action.status === "approved"}
+              />
+              {action.data.client === 'twitter' && action.data.posted?.tweetId ? (
+                <a
+                  href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted.tweetId}`}
+                  target="_blank"
+                  className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+                >
+                  View on X
+                  <HoverArrow overrideGroupName />
+                </a>
+              ) : undefined}
+            </div>
           </div>
         </div>
       )}
