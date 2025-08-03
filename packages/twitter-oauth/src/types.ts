@@ -88,19 +88,6 @@ export const likeResponseSchema = z.object({
   })
 })
 
-// v1.1 media upload response schema
-export const mediaUploadResponseSchemaV1 = z.object({
-  media_id_string: z.string(),
-  media_id: z.number(),
-  size: z.number().optional(),
-  expires_after_secs: z.number().optional(),
-  image: z.object({
-    image_type: z.string(),
-    w: z.number(),
-    h: z.number()
-  }).optional()
-})
-
 // v2 media upload response schema
 export const mediaUploadResponseSchemaV2 = z.object({
   data: z.object({

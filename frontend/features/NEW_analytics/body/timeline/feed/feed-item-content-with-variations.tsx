@@ -517,54 +517,24 @@ export default function FeedItemContentWithVariations({
                 ))}
               </div>
             )}
-          {/* Display existing uploaded images */}
-          {uploadedImageUrls.length > 0 && uploadedImages.length === 0 && (
-            <div className="flex flex-wrap gap-2">
-              {uploadedImageUrls.map((media, index) => (
-                <div
-                  key={media.id}
-                  className="group/photo relative flex items-center justify-center overflow-hidden rounded-md"
-                >
-                  <img
-                    src={media.signedUrl}
-                    className="z-0 h-24 w-24 rounded-md object-cover object-center"
-                  />
-                  {action.status !== "approved" && (
-                    <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center gap-2 opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-white hover:bg-white/20"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          window.open(media.signedUrl, "_blank")
-                        }}
-                      >
-                        <ExternalLinkIcon className="size-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-white hover:bg-white/20"
-                        onClick={async (e) => {
-                          e.stopPropagation()
-                          await handleDeleteImage(media.id)
-                        }}
-                      >
-                        <XIcon className="size-4" />
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-          {/* Display new images being uploaded */}
+          {/* Display images - both uploaded and stored */}
           <ImagePreviewGrid
-            images={uploadedImages}
+            images={action.status === "approved" ? [] : uploadedImages}
+            imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : uploadedImageUrls.map(img => ({ url: img.signedUrl, id: img.id }))}
             onRemoveImage={(index) => {
-              setUploadedImages((prev) => prev.filter((_, i) => i !== index))
-              setUploadedImageUrls((prev) => prev.filter((_, i) => i !== index))
+              if (action.status === "approved") return // Cannot remove from approved posts
+              
+              if (uploadedImages.length > 0) {
+                // Removing from new uploads
+                setUploadedImages((prev) => prev.filter((_, i) => i !== index))
+                setUploadedImageUrls((prev) => prev.filter((_, i) => i !== index))
+              } else {
+                // Removing from existing uploads
+                const imageToRemove = uploadedImageUrls[index]
+                if (imageToRemove) {
+                  handleDeleteImage(imageToRemove.id)
+                }
+              }
             }}
             editable={action.status !== "approved"}
           />
@@ -806,53 +776,23 @@ export default function FeedItemContentWithVariations({
               className="w-full text-sm break-words whitespace-pre-wrap"
               disabled={action.status === "approved"}
             />
-            {/* Display existing uploaded images */}
-            {uploadedImageUrls.length > 0 && uploadedImages.length === 0 && (
-              <div className="flex flex-wrap gap-2">
-                {uploadedImageUrls.map((media, index) => (
-                  <div
-                    key={media.id}
-                    className="group/photo relative flex items-center justify-center overflow-hidden rounded-md"
-                  >
-                    <img
-                      src={media.signedUrl}
-                      className="z-0 h-24 w-24 rounded-md object-cover object-center"
-                    />
-                    {action.status !== "approved" && (
-                      <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center gap-2 opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-white hover:bg-white/20"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            window.open(media.signedUrl, "_blank")
-                          }}
-                        >
-                          <ExternalLinkIcon className="size-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-white hover:bg-white/20"
-                          onClick={async (e) => {
-                            e.stopPropagation()
-                            await handleDeleteImage(media.id)
-                          }}
-                        >
-                          <XIcon className="size-4" />
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-            {/* Display new images being uploaded */}
+            {/* Display images - both uploaded and stored */}
             <ImagePreviewGrid
-              images={uploadedImages}
+              images={action.status === "approved" ? [] : uploadedImages}
+              imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : uploadedImageUrls.map(img => ({ url: img.signedUrl, id: img.id }))}
               onRemoveImage={(index) => {
-                setUploadedImages((prev) => prev.filter((_, i) => i !== index))
+                if (action.status === "approved") return // Cannot remove from approved posts
+                
+                if (uploadedImages.length > 0) {
+                  // Removing from new uploads
+                  setUploadedImages((prev) => prev.filter((_, i) => i !== index))
+                } else {
+                  // Removing from existing uploads
+                  const imageToRemove = uploadedImageUrls[index]
+                  if (imageToRemove) {
+                    handleDeleteImage(imageToRemove.id)
+                  }
+                }
               }}
               editable={action.status !== "approved"}
             />

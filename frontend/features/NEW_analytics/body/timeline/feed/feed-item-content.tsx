@@ -137,7 +137,8 @@ export default function FeedItemContent({
           disabled={action.status === "approved"}
         />
         <ImagePreviewGrid
-          images={uploadedImages}
+          images={action.status === "approved" ? [] : uploadedImages}
+          imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : []}
           onRemoveImage={(index) => {
             setUploadedImages((prev) => prev.filter((_, i) => i !== index))
             setUploadedImageUrls((prev) => prev.filter((_, i) => i !== index))
@@ -252,7 +253,8 @@ export default function FeedItemContent({
           disabled={action.status === "approved"}
         />
         <ImagePreviewGrid
-          images={uploadedImages}
+          images={action.status === "approved" ? [] : uploadedImages}
+          imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : []}
           onRemoveImage={(index) => {
             setUploadedImages((prev) => prev.filter((_, i) => i !== index))
             setUploadedImageUrls((prev) => prev.filter((_, i) => i !== index))
@@ -543,7 +545,8 @@ export default function FeedItemContent({
             disabled={action.status === "approved"}
           />
           <ImagePreviewGrid
-            images={uploadedImages}
+            images={action.status === "approved" ? [] : uploadedImages}
+            imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : []}
             onRemoveImage={(index) => {
               setUploadedImages((prev) => prev.filter((_, i) => i !== index))
             }}
