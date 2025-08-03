@@ -1,6 +1,6 @@
 import React, { useState } from "react"
 import { format, formatDistanceToNow } from "date-fns"
-import { ChevronDownIcon, UserIcon, InfoIcon, ExternalLinkIcon, MessagesSquareIcon, RepeatIcon, HeartIcon, UsersIcon } from "lucide-react"
+import { ChevronDownIcon, UserIcon, InfoIcon, ExternalLinkIcon, MessagesSquareIcon, RepeatIcon, HeartIcon, UsersIcon, XIcon } from "lucide-react"
 import Link from "next/link"
 import {
   DropdownMenu,
@@ -90,6 +90,74 @@ export default function FeedItemContentWithVariations({
       })))
     }
   }, [action.data])
+
+  const handleDeleteImage = async (imageId: string) => {
+    try {
+      // Get current image data from action
+      const actionData = action.data as any
+      const currentImages = actionData.imageData || []
+      
+      // Filter out the deleted image
+      const updatedImages = currentImages.filter((img: any) => img.id !== imageId)
+      
+      // Update the action with the new media references
+      const { error: updateError } = await updateActionMedia(action.id, updatedImages, "image")
+      if (updateError) {
+        toast({
+          title: "Error",
+          description: updateError,
+          variant: "destructive"
+        })
+        return
+      }
+      
+      // Delete the actual file from storage and database
+      try {
+        const deleteResponse = await fetch(`/api/user-media/${imageId}`, {
+          method: 'DELETE',
+        })
+        
+        if (!deleteResponse.ok) {
+          console.error("Failed to delete file from storage")
+          // Continue anyway - the reference is already removed from the action
+        }
+      } catch (deleteError) {
+        console.error("Error deleting file:", deleteError)
+        // Continue anyway - the reference is already removed from the action
+      }
+      
+      // Update local state
+      setUploadedImageUrls(prev => prev.filter(img => img.id !== imageId))
+      
+      // Update actions state
+      setActions((prev) => {
+        const newActions = [...prev]
+        const index = newActions.findIndex((a) => a.id === action.id)
+        if (index !== -1) {
+          const currentAction = newActions[index]
+          const updatedData = { ...currentAction.data } as any
+          updatedData.imageData = updatedImages
+          newActions[index] = {
+            ...currentAction,
+            data: updatedData,
+          }
+        }
+        return newActions
+      })
+      
+      toast({
+        title: "Success",
+        description: "Image removed successfully"
+      })
+    } catch (err: any) {
+      console.error("[Client] Delete image error:", err)
+      toast({
+        title: "Error",
+        description: err.message || "Failed to remove image",
+        variant: "destructive"
+      })
+    }
+  }
 
   const handleUpload = async () => {
     console.log("[Client] handleUpload called with", uploadedImages.length, "images")
@@ -415,17 +483,38 @@ export default function FeedItemContentWithVariations({
           {uploadedImageUrls.length > 0 && uploadedImages.length === 0 && (
             <div className="flex flex-wrap gap-2">
               {uploadedImageUrls.map((media, index) => (
-                <a
+                <div
                   key={media.id}
-                  href={media.signedUrl}
-                  target="_blank"
                   className="group/photo relative flex items-center justify-center overflow-hidden rounded-md"
                 >
-                  <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
-                    <ExternalLinkIcon className="text-background size-4" />
-                  </div>
                   <img src={media.signedUrl} className="z-0 h-24 w-24 rounded-md object-cover object-center" />
-                </a>
+                  {action.status !== "approved" && (
+                    <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center gap-2 opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-white hover:bg-white/20"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          window.open(media.signedUrl, '_blank')
+                        }}
+                      >
+                        <ExternalLinkIcon className="size-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-white hover:bg-white/20"
+                        onClick={async (e) => {
+                          e.stopPropagation()
+                          await handleDeleteImage(media.id)
+                        }}
+                      >
+                        <XIcon className="size-4" />
+                      </Button>
+                    </div>
+                  )}
+                </div>
               ))}
             </div>
           )}
@@ -663,17 +752,38 @@ export default function FeedItemContentWithVariations({
             {uploadedImageUrls.length > 0 && uploadedImages.length === 0 && (
               <div className="flex flex-wrap gap-2">
                 {uploadedImageUrls.map((media, index) => (
-                  <a
+                  <div
                     key={media.id}
-                    href={media.signedUrl}
-                    target="_blank"
                     className="group/photo relative flex items-center justify-center overflow-hidden rounded-md"
                   >
-                    <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
-                      <ExternalLinkIcon className="text-background size-4" />
-                    </div>
                     <img src={media.signedUrl} className="z-0 h-24 w-24 rounded-md object-cover object-center" />
-                  </a>
+                    {action.status !== "approved" && (
+                      <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center gap-2 opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-white hover:bg-white/20"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            window.open(media.signedUrl, '_blank')
+                          }}
+                        >
+                          <ExternalLinkIcon className="size-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-white hover:bg-white/20"
+                          onClick={async (e) => {
+                            e.stopPropagation()
+                            await handleDeleteImage(media.id)
+                          }}
+                        >
+                          <XIcon className="size-4" />
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                 ))}
               </div>
             )}
