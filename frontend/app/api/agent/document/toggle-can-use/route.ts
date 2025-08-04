@@ -1,0 +1,29 @@
+import { documentUploadsTable, db, eq } from "@squib/db"
+import { NextRequest, NextResponse } from "next/server"
+
+export async function POST(req: NextRequest) {
+  try {
+    const { documentId, canUse } = await req.json()
+
+    if (!documentId || typeof canUse !== "boolean") {
+      return NextResponse.json({ error: "Missing documentId or canUse" }, { status: 400 })
+    }
+
+    // Update the document's canUse status
+    await db
+      .update(documentUploadsTable)
+      .set({ 
+        canUse, 
+        updated_at: new Date() 
+      })
+      .where(eq(documentUploadsTable.id, documentId))
+
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error("Error updating document canUse status:", error)
+    return NextResponse.json(
+      { error: "Failed to update document status" },
+      { status: 500 }
+    )
+  }
+}

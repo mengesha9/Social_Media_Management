@@ -25,10 +25,10 @@ export class TwitterClient extends PlatformClient {
   private credentials: TwitterCredentialsOAuth
   private settings: TwitterAgentSettings
   private agentData: FullTwitterAgent
-  private oauthClient: TwitterOAuthClient
+  private oauthClient!: TwitterOAuthClient
   private fetchClient: TwitterFetchClient
   private interactionClient: TwitterInteractionClient
-  private postClient: TwitterPostClient
+  private postClient!: TwitterPostClient
   private proxyConfig: AgentProxyConfig
   private runtime?: any
 
@@ -45,31 +45,7 @@ export class TwitterClient extends PlatformClient {
       throw new Error('Only OAuth credentials are supported. Please migrate to OAuth 2.0.')
     }
 
-    // Debug OAuth credentials
-    console.log('🔑 OAuth credentials loaded:', {
-      credentialsId: agentData.credentials.id,
-      clientId: this.credentials.oauthData.clientId,
-      userId: this.credentials.oauthData.userId,
-      hasAccessToken: !!this.credentials.oauthData.accessToken,
-      hasRefreshToken: !!this.credentials.oauthData.refreshToken,
-      expiresAt: this.credentials.oauthData.expiresAt,
-      isExpired: new Date(this.credentials.oauthData.expiresAt) <= new Date()
-    })
-
-    this.oauthClient = new TwitterOAuthClient(
-      this.credentials,
-      process.env.TWITTER_CLIENT_SECRET!,
-      agentData.credentials.id,
-      async (tokens: { accessToken: string; refreshToken?: string; expiresAt: Date }) => {
-        // Update tokens in database when refreshed
-        await this.updateTokensInDatabase(tokens)
-      },
-      async (error: Error) => {
-        // Handle OAuth authentication failures
-        await this.handleOAuthFailure(error)
-      }
-    )
-
+    // OAuth client will be initialized in start() method
     this.fetchClient = new TwitterFetchClient(agentData, runtime, this.proxyConfig)
     this.interactionClient = new TwitterInteractionClient(
       agentData,
@@ -77,11 +53,68 @@ export class TwitterClient extends PlatformClient {
       this.fetchClient,
       this.proxyConfig,
     )
-    this.postClient = new TwitterPostClient(agentData, runtime, this.oauthClient, databaseScheduler)
+    // Post client will be created after OAuth client is initialized
+  }
+
+  /**
+   * Initialize OAuth client with latest tokens from database
+   */
+  private async initializeOAuthClient(): Promise<void> {
+    try {
+      // Load latest tokens from database (single source of truth)
+      const latestTokens = await db
+        .select()
+        .from(oauthTokensTable)
+        .where(eq(oauthTokensTable.credentialsId, this.agentData.credentials.id))
+        .limit(1)
+
+      if (latestTokens.length === 0) {
+        throw new Error('No OAuth tokens found in database')
+      }
+
+      const tokens = latestTokens[0]
+      
+      // Update local credentials with latest tokens from database
+      this.credentials.oauthData.accessToken = tokens.accessToken
+      if (tokens.refreshToken) {
+        this.credentials.oauthData.refreshToken = tokens.refreshToken
+      }
+      if (tokens.expiresAt) {
+        this.credentials.oauthData.expiresAt = tokens.expiresAt
+      }
+
+      console.log('🔑 OAuth credentials loaded from database:', {
+        credentialsId: this.agentData.credentials.id,
+        clientId: this.credentials.oauthData.clientId,
+        userId: this.credentials.oauthData.userId,
+        hasAccessToken: !!this.credentials.oauthData.accessToken,
+        hasRefreshToken: !!this.credentials.oauthData.refreshToken,
+        expiresAt: this.credentials.oauthData.expiresAt,
+        isExpired: new Date(this.credentials.oauthData.expiresAt) <= new Date()
+      })
+
+      this.oauthClient = new TwitterOAuthClient(
+        this.credentials,
+        process.env.TWITTER_CLIENT_SECRET!,
+        this.agentData.credentials.id,
+        async (refreshedTokens: { accessToken: string; refreshToken?: string; expiresAt: Date }) => {
+          // Update tokens in database when refreshed
+          await this.updateTokensInDatabase(refreshedTokens)
+        },
+        async (error: Error) => {
+          // Handle OAuth authentication failures
+          await this.handleOAuthFailure(error)
+        }
+      )
+    } catch (error) {
+      logger.error("❌ Failed to initialize OAuth client:", error)
+      throw error
+    }
   }
 
   /**
    * Update OAuth tokens in database when they are refreshed
+   * ONLY updates oauthTokensTable - single source of truth
    */
   private async updateTokensInDatabase(tokens: { accessToken: string; refreshToken?: string; expiresAt: Date }): Promise<void> {
     try {
@@ -118,34 +151,24 @@ export class TwitterClient extends PlatformClient {
           .from(oauthTokensTable)
           .limit(5)
         logger.error("❌ Existing OAuth token records:", existingOAuthTokens)
+        throw new Error("Failed to update OAuth tokens in database")
       }
       
-      // Update local credentials to reflect new tokens
-      if (this.credentials && 'oauthData' in this.credentials) {
-        const oldRefreshToken = this.credentials.oauthData.refreshToken
-        this.credentials.oauthData.accessToken = tokens.accessToken
-        if (tokens.refreshToken) {
-          this.credentials.oauthData.refreshToken = tokens.refreshToken
-        }
-        this.credentials.oauthData.expiresAt = tokens.expiresAt
-        
-        logger.info("✅ OAuth tokens updated in database and local credentials", {
-          hasNewRefreshToken: !!tokens.refreshToken,
-          newExpiresAt: tokens.expiresAt.toISOString(),
-          refreshTokenChanged: tokens.refreshToken !== oldRefreshToken,
-          dbRowsUpdated: result.length
-        })
-
-        // Also reload the credentials from database to ensure consistency
-        await this.reloadCredentialsFromDatabase()
-        
-        // CRITICAL: Update the OAuth client with the new refresh token
-        await this.updateOAuthClientTokens(tokens)
-      } else {
-        logger.info("✅ OAuth tokens updated in database only", {
-          dbRowsUpdated: result.length
-        })
+      // Update local credentials to reflect new tokens (keep in sync)
+      const oldRefreshToken = this.credentials.oauthData.refreshToken
+      this.credentials.oauthData.accessToken = tokens.accessToken
+      if (tokens.refreshToken) {
+        this.credentials.oauthData.refreshToken = tokens.refreshToken
       }
+      this.credentials.oauthData.expiresAt = tokens.expiresAt
+      
+      logger.info("✅ OAuth tokens updated in database and local credentials", {
+        hasNewRefreshToken: !!tokens.refreshToken,
+        newExpiresAt: tokens.expiresAt.toISOString(),
+        refreshTokenChanged: tokens.refreshToken !== oldRefreshToken,
+        dbRowsUpdated: result.length
+      })
+
     } catch (error) {
       logger.error("❌ Failed to update OAuth tokens in database:", error)
       logger.error("❌ Database update error details:", {
@@ -158,88 +181,6 @@ export class TwitterClient extends PlatformClient {
     }
   }
 
-  /**
-   * Reload credentials from database to ensure consistency
-   */
-  private async reloadCredentialsFromDatabase(): Promise<void> {
-    try {
-      const latestOAuthTokens = await db
-        .select()
-        .from(oauthTokensTable)
-        .where(eq(oauthTokensTable.credentialsId, this.agentData.credentials.id))
-        .limit(1)
-
-      if (latestOAuthTokens.length > 0 && this.credentials && 'oauthData' in this.credentials) {
-        const latestTokens = latestOAuthTokens[0]
-        
-        logger.info("🔄 Reloading credentials from database:", {
-          oldAccessTokenPrefix: this.credentials.oauthData.accessToken.substring(0, 10) + '...',
-          newAccessTokenPrefix: latestTokens.accessToken.substring(0, 10) + '...',
-          oldRefreshTokenPrefix: this.credentials.oauthData.refreshToken?.substring(0, 10) + '...',
-          newRefreshTokenPrefix: latestTokens.refreshToken?.substring(0, 10) + '...',
-          oldExpiresAt: this.credentials.oauthData.expiresAt,
-          newExpiresAt: latestTokens.expiresAt
-        })
-
-        // Update local credentials with latest from database
-        this.credentials.oauthData.accessToken = latestTokens.accessToken
-        if (latestTokens.refreshToken) {
-          this.credentials.oauthData.refreshToken = latestTokens.refreshToken
-        }
-        if (latestTokens.expiresAt) {
-          this.credentials.oauthData.expiresAt = latestTokens.expiresAt
-        }
-
-        logger.info("✅ Credentials reloaded from database")
-      } else {
-        logger.warn("⚠️ No OAuth tokens found in database for credentials ID:", this.agentData.credentials.id)
-      }
-    } catch (error) {
-      logger.error("❌ Failed to reload credentials from database:", error)
-    }
-  }
-
-  /**
-   * Update the OAuth client instance with new tokens after refresh
-   * This is CRITICAL because the OAuth client holds tokens in memory
-   */
-  private async updateOAuthClientTokens(tokens: { accessToken: string; refreshToken?: string; expiresAt: Date }): Promise<void> {
-    try {
-      logger.info("🔄 Updating OAuth client with refreshed tokens...")
-      
-      // Create a new OAuth client with the updated credentials
-      const updatedCredentials = { ...this.credentials }
-      if ('oauthData' in updatedCredentials) {
-        updatedCredentials.oauthData.accessToken = tokens.accessToken
-        if (tokens.refreshToken) {
-          updatedCredentials.oauthData.refreshToken = tokens.refreshToken
-        }
-        updatedCredentials.oauthData.expiresAt = tokens.expiresAt
-      }
-
-      // Replace the OAuth client with a new instance using updated tokens
-      this.oauthClient = new TwitterOAuthClient(
-        updatedCredentials as TwitterCredentialsOAuth,
-        process.env.TWITTER_CLIENT_SECRET!,
-        this.agentData.credentials.id,
-        async (refreshedTokens: { accessToken: string; refreshToken?: string; expiresAt: Date }) => {
-          // Update tokens in database when refreshed
-          await this.updateTokensInDatabase(refreshedTokens)
-        },
-        async (error: Error) => {
-          // Handle OAuth authentication failures
-          await this.handleOAuthFailure(error)
-        }
-      )
-
-      logger.info("✅ OAuth client updated with new tokens", {
-        hasNewRefreshToken: !!tokens.refreshToken,
-        newExpiresAt: tokens.expiresAt.toISOString()
-      })
-    } catch (error) {
-      logger.error("❌ Failed to update OAuth client with new tokens:", error)
-    }
-  }
 
   /**
    * Handle OAuth authentication failures by marking agent for re-authentication
@@ -332,6 +273,12 @@ export class TwitterClient extends PlatformClient {
   }
 
   async start(): Promise<void> {
+    // Initialize OAuth client with latest tokens from database
+    await this.initializeOAuthClient()
+
+    // Create post client now that OAuth client is ready
+    this.postClient = new TwitterPostClient(this.agentData, this.runtime, this.oauthClient, undefined)
+
     if (!this.isAuthenticated) {
       const authenticated = await this.authenticate()
       if (!authenticated) {
@@ -377,7 +324,9 @@ export class TwitterClient extends PlatformClient {
     // Stop all clients
     await this.fetchClient.stop()
     await this.interactionClient.stop()
-    await this.postClient.stop()
+    if (this.postClient) {
+      await this.postClient.stop()
+    }
 
     this.isAuthenticated = false
     this.rateLimitWindow.clear()

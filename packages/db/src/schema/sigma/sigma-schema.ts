@@ -18,6 +18,7 @@ import { relations } from "drizzle-orm"
 import { AgentUserLog, CredentialsError } from "./sigma-types"
 import { agentClientEnum, agentUserLogsLevelEnum, agentStatusEnum } from "../shared/enums-schema"
 import { imageUploadsTable } from "../images/images-schema"
+import { documentUploadsTable } from "../documents/documents-schema"
 
 export const agentSchema = pgSchema("agents")
 
@@ -149,8 +150,8 @@ export type MemoryAction =
   | "like"
   | "repost"
   | "quote"
-  | "interaction"
   | "knowledge"
+  | "interaction"
   | "fetch"
 
 export type MemoryStatus = "pending" | "approved" | "rejected" | "executed"
@@ -201,6 +202,7 @@ export const agentRelations = relations(agentsTable, ({ many, one }) => ({
   memories: many(memoriesTable),
   actions: many(actionsTable),
   images: many(imageUploadsTable),
+  documents: many(documentUploadsTable),
 }))
 
 // ik this is shitty but i just want ts and to get this done quickly

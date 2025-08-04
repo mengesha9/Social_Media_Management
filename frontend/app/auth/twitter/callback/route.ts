@@ -93,7 +93,7 @@ export async function GET(request: NextRequest) {
     // Get user info from Twitter
     const userInfo = await getUserInfo(tokens.access_token)
 
-    // Store credentials in database
+    // Store credentials in database (tokens will be stored separately in oauthTokensTable)
     const credentialsData = {
       client: 'twitter' as const,
       username: userInfo.data.username,

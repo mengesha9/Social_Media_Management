@@ -98,6 +98,7 @@ export class ContextAwareMemoryService {
           styleGuidelines: [],
           recentActions: [],
           contextualMemories: [],
+          documentKnowledge: [],
           applicableRules: [],
           allMemories: [],
         },
@@ -111,6 +112,7 @@ export class ContextAwareMemoryService {
             hasApplicableRules: false,
             hasRecentActions: false,
             hasContextualMemories: false,
+            hasDocumentKnowledge: false,
           },
         },
         contextMetrics: {
@@ -157,6 +159,7 @@ export class ContextAwareMemoryService {
       hasApplicableRules: categorizedMemories.applicableRules.length > 0,
       hasRecentActions: categorizedMemories.recentActions.length > 0,
       hasContextualMemories: categorizedMemories.contextualMemories.length > 0,
+      hasDocumentKnowledge: categorizedMemories.documentKnowledge.length > 0,
     }
 
     // Build successful examples section
@@ -260,6 +263,25 @@ ${contextual}
 </contextual_memories>`)
     }
 
+    // Build document knowledge section
+    if (summary.hasDocumentKnowledge) {
+      const documentKnowledge = categorizedMemories.documentKnowledge
+        .slice(0, 6) // Limit document knowledge to avoid overwhelming prompt
+        .map((memory) => {
+          const content = memory.content
+          const importance = memory.tags?.find(tag => tag.startsWith('importance:'))?.split(':')[1] || 'medium'
+          const chunkType = memory.tags?.find(tag => tag.startsWith('chunk_type:'))?.split(':')[1] || 'context'
+          const source = memory.tags?.find(tag => tag.startsWith('source:'))?.split(':')[1] || 'document'
+          return `- [${importance.toUpperCase()}] ${content} (Source: ${source})`
+        })
+        .join("\n")
+
+      sections.push(`<document_knowledge>
+Relevant knowledge from uploaded documents:
+${documentKnowledge}
+</document_knowledge>`)
+    }
+
     // Build applicable rules section
     if (summary.hasApplicableRules) {
       const rules = categorizedMemories.applicableRules
@@ -292,6 +314,7 @@ ${rules}
     if (memories.styleGuidelines.length > 0) count++
     if (memories.recentActions.length > 0) count++
     if (memories.contextualMemories.length > 0) count++
+    if (memories.documentKnowledge.length > 0) count++
     if (memories.applicableRules.length > 0) count++
     return count
   }
@@ -331,6 +354,7 @@ ${rules}
       styleGuidelines: [],
       recentActions: [],
       contextualMemories: [],
+      documentKnowledge: [],
       applicableRules: [],
       allMemories: memories,
     }
@@ -361,6 +385,11 @@ ${rules}
       // Topic preferences (memories with topic tags)
       if (memory.tags?.some((tag) => context.topic && tag.includes(context.topic))) {
         categorized.topicPreferences.push(memory)
+      }
+
+      // Document knowledge (memories from documents with knowledge action)
+      if (memory.action === "knowledge" && memory.platform === "document") {
+        categorized.documentKnowledge.push(memory)
       }
 
       // Contextual memories (all relevant memories)

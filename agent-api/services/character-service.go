@@ -117,6 +117,42 @@ func (s *CharacterService) GenerateImageSummary(userId string, uploadedImages []
 
 }
 
+func (s *CharacterService) GenerateDocumentSummary(userId string, uploadedDocuments []string) error {
+	body, err := json.Marshal(map[string]interface{}{
+		"userId":            userId,
+		"uploadedDocuments": uploadedDocuments,
+	})
+
+	if err != nil {
+		return err
+	}
+
+	req, err := http.NewRequest("POST", s.expressApiUrl+"/character/generate-document-summary", bytes.NewBuffer(body))
+	if err != nil {
+		return err
+	}
+
+	req.Header.Set("X-Express-Secret", s.expressSecret)
+	req.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		fmt.Println("Error generating document summary:", err)
+		return err
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		fmt.Printf("Failed to generate document summary: %s\n", resp.Status)
+		return fmt.Errorf("failed to generate document summary: %s", resp.Status)
+	}
+
+	return nil
+
+}
+
 func (s *CharacterService) GenerateReplies(userId string) ([]byte, error) {
 	// Delegate to eliza service which has proper sigma-engine integration
 	body, err := json.Marshal(map[string]interface{}{

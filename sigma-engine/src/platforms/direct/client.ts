@@ -273,6 +273,16 @@ export class DirectClient {
         orderBy: "relevance",
       })
 
+      // Get relevant document knowledge for context
+      const documentKnowledge = await this.memoryAdapter.searchMemories({
+        agentId: this.agentData.id,
+        action: "knowledge",
+        platform: "document",
+        query: userMessage,
+        limit: 3, // Limit to most relevant document chunks
+        orderBy: "relevance",
+      })
+
       // Get recent conversation context
       const recentMessages = this.session?.messages.slice(-10) || []
 
@@ -282,6 +292,7 @@ export class DirectClient {
         userMessage,
         recentMessages,
         recentMemories.memories,
+        documentKnowledge.memories,
       )
 
       // Generate response using LLM
@@ -369,6 +380,7 @@ export class DirectClient {
     userMessage: string,
     recentMessages: DirectChatMessage[],
     relevantMemories: any[],
+    documentKnowledge: any[] = [],
   ): string {
     const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
     const loreText = character.lore?.join(" ") || ""
@@ -379,8 +391,16 @@ export class DirectClient {
 
     const memoryContext =
       relevantMemories.length > 0
-        ? relevantMemories.map((m) => `- ${m.content.text} (${m.type})`).join("\n")
+        ? relevantMemories.map((m) => `- ${m.content} (${m.action})`).join("\n")
         : "No relevant memories found"
+
+    const documentContext = documentKnowledge.length > 0
+      ? documentKnowledge.map((doc) => {
+          const importanceTag = doc.tags?.find((tag: string) => tag.startsWith('importance:'))?.split(':')[1] || 'medium'
+          const sourceTag = doc.tags?.find((tag: string) => tag.startsWith('source:'))?.split(':')[1] || 'document'
+          return `- [${importanceTag.toUpperCase()}] ${doc.content} (Source: ${sourceTag})`
+        }).join("\n")
+      : ""
 
     return `You are ${character.name}, having a direct conversation with a user.
 
@@ -399,6 +419,11 @@ ${conversationContext}
 <relevant_memories>
 ${memoryContext}
 </relevant_memories>
+
+${documentContext ? `<document_knowledge>
+Relevant knowledge from your documents (reference naturally if helpful):
+${documentContext}
+</document_knowledge>` : ""}
 
 <current_message>
 User: ${userMessage}

@@ -65,6 +65,7 @@ export {
   sql,
   ne,
   cosineDistance,
+  arrayContains,
   type InferSelectModel,
   type SQL,
 } from "drizzle-orm"
@@ -138,6 +139,7 @@ export const {
   agentUserLogsTable,
   webhookEventsTable,
   imageUploadsTable,
+  documentUploadsTable,
 
   // Support
   supportTable,
@@ -190,6 +192,7 @@ export type * from "./schema/sigma/sigma-types"
 export type * from "./schema/tracking/slack-invitation-schema"
 
 export type { ImageSummary } from "./schema/images/images-schema"
+export type { DocumentSummary } from "./schema/documents/documents-schema"
 
 export type { AnalyticsCardViewOptions } from "./schema/user/user-schema"
 
