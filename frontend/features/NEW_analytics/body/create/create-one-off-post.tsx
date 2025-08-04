@@ -46,11 +46,15 @@ import {
 // Image upload constants
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
 const MAX_IMAGE_COUNT = 2
-const ACCEPTED_IMAGE_TYPES = {
+const ACCEPTED_IMAGE_TYPES_TWITTER = {
   "image/png": [".png"],
   "image/jpeg": [".jpg", ".jpeg"],
   "image/gif": [".gif"],
   "image/webp": [".webp"],
+}
+const ACCEPTED_IMAGE_TYPES_LINKEDIN = {
+  "image/png": [".png"],
+  "image/jpeg": [".jpg", ".jpeg"],
 }
 
 const formatFileSize = (size: number) => {
@@ -86,6 +90,11 @@ export default function CreateOneOffPost() {
   const [openValue, setOpenValue] = useState<string[]>([])
   const { agentData } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
+  
+  // Get the appropriate accepted image types based on client
+  const acceptedImageTypes = agentData?.client === "linkedin" 
+    ? ACCEPTED_IMAGE_TYPES_LINKEDIN 
+    : ACCEPTED_IMAGE_TYPES_TWITTER
 
   // Track feature discovery when component mounts
   React.useEffect(() => {
@@ -250,7 +259,7 @@ export default function CreateOneOffPost() {
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accept: ACCEPTED_IMAGE_TYPES,
+    accept: acceptedImageTypes,
     maxSize: MAX_IMAGE_SIZE,
     multiple: true,
   })
@@ -368,7 +377,7 @@ export default function CreateOneOffPost() {
                                 {isDragActive ? "Drop the images here" : "Add images to your post"}
                               </p>
                               <p className="text-muted-foreground text-xs text-center">
-                                Accepted formats: PNG, JPEG, GIF, WebP (max{" "}
+                                Accepted formats: {agentData?.client === "linkedin" ? "PNG, JPEG" : "PNG, JPEG, GIF, WebP"} (max{" "}
                                 {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB)
                               </p>
                             </div>

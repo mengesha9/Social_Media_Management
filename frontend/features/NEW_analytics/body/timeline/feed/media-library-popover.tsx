@@ -23,12 +23,14 @@ interface MediaLibraryPopoverProps {
   onMediaSelect: (selectedMedia: UserMedia[]) => void
   disabled?: boolean
   trigger?: React.ReactNode
+  acceptedMediaTypes?: Record<string, string[]>
 }
 
 export default function MediaLibraryPopover({
   onMediaSelect,
   disabled,
   trigger,
+  acceptedMediaTypes,
 }: MediaLibraryPopoverProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [userMedia, setUserMedia] = useState<UserMedia[]>([])
@@ -42,7 +44,7 @@ export default function MediaLibraryPopover({
   // Media upload constants
   const MAX_MEDIA_SIZE = 10 * 1024 * 1024 // 10MB
   const MAX_MEDIA_COUNT = 4
-  const ACCEPTED_MEDIA_TYPES = {
+  const ACCEPTED_MEDIA_TYPES = acceptedMediaTypes || {
     "image/png": [".png"],
     "image/jpeg": [".jpg", ".jpeg"],
     "image/gif": [".gif"],

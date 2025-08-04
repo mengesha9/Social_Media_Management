@@ -18,7 +18,7 @@ export async function sendLinkedInTextPost(content: string, personSub: string, t
 
     const postPayload = {
       author: urn,
-      lifecycleState: "DRAFT",
+      lifecycleState: "PUBLISHED",
       specificContent: {
         "com.linkedin.ugc.ShareContent": {
           shareCommentary: {
@@ -45,8 +45,14 @@ export async function sendLinkedInTextPost(content: string, personSub: string, t
       const errorBody = await response.text()
       throw new Error(`LinkedIn API error ${response.status}: ${errorBody}`)
     }
-    const responseData = await response.json()
-    const postId = responseData.id || `linkedin_${Date.now()}`
+    
+    // LinkedIn returns the post ID in the X-RestLi-Id header
+    const postId = response.headers.get('X-RestLi-Id') || response.headers.get('x-restli-id') || `linkedin_${Date.now()}`
+    
+    // LinkedIn post URLs use the format: https://www.linkedin.com/feed/update/urn:li:share:SHARE_ID
+    const postUrl = postId.includes('urn:li:share:') 
+      ? `https://www.linkedin.com/feed/update/${postId}`
+      : `https://linkedin.com/posts/${personSub}_${postId}`
 
     const post: PlatformPost = {
       id: postId,
@@ -56,7 +62,7 @@ export async function sendLinkedInTextPost(content: string, personSub: string, t
       likes: 0,
       shares: 0,
       replies: 0,
-      url: `https://linkedin.com/posts/${personSub}_${postId}`,
+      url: postUrl,
       metadata: { platform: "linkedin" },
     }
 
@@ -469,8 +475,13 @@ export async function sendLinkedInPostWithImages(
       throw new Error(`LinkedIn API error ${response.status}: ${errorBody}`)
     }
 
-    const responseData = await response.json()
-    const postId = responseData.id || `linkedin_${Date.now()}`
+    // LinkedIn returns the post ID in the X-RestLi-Id header
+    const postId = response.headers.get('X-RestLi-Id') || response.headers.get('x-restli-id') || `linkedin_${Date.now()}`
+    
+    // LinkedIn post URLs use the format: https://www.linkedin.com/feed/update/urn:li:share:SHARE_ID
+    const postUrl = postId.includes('urn:li:share:') 
+      ? `https://www.linkedin.com/feed/update/${postId}`
+      : `https://linkedin.com/posts/${personSub}_${postId}`
 
     const post: PlatformPost = {
       id: postId,
@@ -480,7 +491,7 @@ export async function sendLinkedInPostWithImages(
       likes: 0,
       shares: 0,
       replies: 0,
-      url: `https://linkedin.com/posts/${personSub}_${postId}`,
+      url: postUrl,
       metadata: {
         platform: "linkedin",
         hasImages: true,

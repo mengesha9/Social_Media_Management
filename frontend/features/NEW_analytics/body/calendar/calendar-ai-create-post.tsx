@@ -41,11 +41,15 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 // Image upload constants
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
 const MAX_IMAGE_COUNT = 2
-const ACCEPTED_IMAGE_TYPES = {
+const ACCEPTED_IMAGE_TYPES_TWITTER = {
   "image/png": [".png"],
   "image/jpeg": [".jpg", ".jpeg"],
   "image/gif": [".gif"],
   "image/webp": [".webp"],
+}
+const ACCEPTED_IMAGE_TYPES_LINKEDIN = {
+  "image/png": [".png"],
+  "image/jpeg": [".jpg", ".jpeg"],
 }
 
 const formatFileSize = (size: number) => {
@@ -107,6 +111,11 @@ export default function CalendarAICreatePost() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [openValue, setOpenValue] = useState<string[]>([])
   const { agentData } = useAgentAnalytics()
+  
+  // Get the appropriate accepted image types based on client
+  const acceptedImageTypes = agentData?.client === "linkedin" 
+    ? ACCEPTED_IMAGE_TYPES_LINKEDIN 
+    : ACCEPTED_IMAGE_TYPES_TWITTER
 
   const onDrop = async (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
     // Handle rejected files
@@ -219,7 +228,7 @@ export default function CalendarAICreatePost() {
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accept: ACCEPTED_IMAGE_TYPES,
+    accept: acceptedImageTypes,
     maxSize: MAX_IMAGE_SIZE,
     multiple: true,
   })
@@ -365,7 +374,7 @@ export default function CalendarAICreatePost() {
                                 {isDragActive ? "Drop images here" : "Click or drag to add images"}
                               </p>
                               <p className="text-muted-foreground text-xs">
-                                PNG, JPEG, GIF, WebP (max {MAX_IMAGE_COUNT} images, {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB each)
+                                {agentData?.client === "linkedin" ? "PNG, JPEG" : "PNG, JPEG, GIF, WebP"} (max {MAX_IMAGE_COUNT} images, {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB each)
                               </p>
                             </div>
                           </div>

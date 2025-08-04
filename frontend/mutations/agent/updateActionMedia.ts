@@ -51,6 +51,24 @@ export const updateActionMedia = async (
     // Add media references to the action data
     if (mediaType === "image") {
       updatedData.imageData = mediaReferences
+      
+      // For LinkedIn, we need to update the content structure when adding images
+      if (currentAction.client === "linkedin" && updatedData.content) {
+        if (mediaReferences.length > 0) {
+          // If images are being added, update content to image type
+          updatedData.content = {
+            type: "image",
+            url: mediaReferences.map((ref) => ref.url),
+            text: updatedData.content.text || updatedData.content,
+          }
+        } else {
+          // If all images are removed, revert to text type
+          updatedData.content = {
+            type: "text",
+            text: typeof updatedData.content === "string" ? updatedData.content : updatedData.content.text,
+          }
+        }
+      }
     } else {
       updatedData.videoData = mediaReferences
     }

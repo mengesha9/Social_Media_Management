@@ -149,7 +149,7 @@ export class LinkedInPostClient {
                 style: "original",
                 objectives: ["Primary version following character voice and guidelines"],
               },
-              imageData: imageData && imageData.length > 0 ? imageData : undefined,
+              imageData: imageData && imageData.length > 0 ? imageData : [],
             },
           })
           .returning({ id: actionsTable.id })
@@ -192,7 +192,7 @@ export class LinkedInPostClient {
                 style: "original",
                 objectives: ["Primary version following character voice and guidelines"],
               },
-              imageData: imageData && imageData.length > 0 ? imageData : undefined,
+              imageData: imageData && imageData.length > 0 ? imageData : [],
             },
           })
           .returning({ id: actionsTable.id })
@@ -331,7 +331,7 @@ export class LinkedInPostClient {
                 style: "original",
                 objectives: ["Manual post created by user"],
               },
-              imageData: imageData && imageData.length > 0 ? imageData : undefined,
+              imageData: imageData && imageData.length > 0 ? imageData : [],
             },
           })
           .returning({ id: actionsTable.id })
@@ -364,7 +364,7 @@ export class LinkedInPostClient {
                 style: "original",
                 objectives: ["Manual post created by user"],
               },
-              imageData: imageData && imageData.length > 0 ? imageData : undefined,
+              imageData: imageData && imageData.length > 0 ? imageData : [],
             },
           })
           .returning({ id: actionsTable.id })

@@ -6,6 +6,7 @@ import MediaLibraryPopover from "./media-library-popover"
 import { UserMedia } from "@/fetches/user/getUserMedia"
 import { uploadUserMediaFiles } from "@/lib/upload-user-media"
 import { toast } from "@/utils/toast"
+import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 
 interface EnhancedMediaUploadButtonProps {
   media: File[]
@@ -20,6 +21,21 @@ export default function EnhancedMediaUploadButton({
   onUpload,
   disabled,
 }: EnhancedMediaUploadButtonProps) {
+  const { agentData } = useAgentAnalytics()
+  
+  // Define accepted media types based on client
+  const acceptedMediaTypes: Record<string, string[]> = agentData?.client === "linkedin" 
+    ? {
+        "image/png": [".png"],
+        "image/jpeg": [".jpg", ".jpeg"],
+      }
+    : {
+        "image/png": [".png"],
+        "image/jpeg": [".jpg", ".jpeg"],
+        "image/gif": [".gif"],
+        "image/webp": [".webp"],
+        "video/mp4": [".mp4"],
+      }
   const handleMediaLibrarySelect = async (selectedMedia: UserMedia[]) => {
     if (selectedMedia.length === 0) return
 
@@ -80,6 +96,7 @@ export default function EnhancedMediaUploadButton({
     <MediaLibraryPopover
       onMediaSelect={handleMediaLibrarySelect}
       disabled={disabled}
+      acceptedMediaTypes={acceptedMediaTypes}
       trigger={
         <Button variant="ghost" size="sm" className="gap-1" disabled={disabled}>
           <ImagePlusIcon className="size-4" />
