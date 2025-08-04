@@ -831,7 +831,15 @@ Create variations that give the user meaningful options to choose from.`
         // Upload each image to Twitter
         for (const image of imageData) {
           const uploadPromise = this.uploadSingleMediaToTwitter(image).catch((error) => {
-            logger.error(`Failed to upload image ${image.imageId}:`, error)
+            const imageId = image.imageId || image.id || "unknown"
+            logger.error(`Failed to upload image ${imageId}:`, {
+              error: error instanceof Error ? error.message : error,
+              imageUrl: image.url ? image.url.substring(0, 100) + "..." : "No URL",
+              imageId: imageId,
+              hasImageId: !!image.imageId,
+              hasId: !!image.id,
+              imageSummary: image.summary ? "Present" : "Missing"
+            })
             return null // Return null for failed uploads
           })
           uploadPromises.push(uploadPromise)
@@ -894,7 +902,14 @@ Create variations that give the user meaningful options to choose from.`
         postedAt: new Date(),
       }
     } catch (error) {
-      logger.error("Failed to send Twitter post:", error)
+      logger.error("Failed to send Twitter post:", {
+        error: error instanceof Error ? error.message : error,
+        errorStack: error instanceof Error ? error.stack : undefined,
+        contentType: content.type,
+        textLength: content.text?.length,
+        hasImageData: !!imageData,
+        imageDataCount: imageData?.length || 0,
+      })
       throw error
     }
   }
@@ -948,7 +963,12 @@ Create variations that give the user meaningful options to choose from.`
         `❌ Failed to upload image ${imageId}:`,
         error instanceof Error ? error.message : error,
       )
-      logger.error(`Error uploading image ${imageId} to Twitter:`, error)
+      logger.error(`Error uploading image ${imageId} to Twitter:`, {
+        error: error instanceof Error ? error.message : error,
+        errorStack: error instanceof Error ? error.stack : undefined,
+        imageId: imageId,
+        imageUrl: image.url ? image.url.substring(0, 100) + "..." : "No URL",
+      })
       throw error
     }
   }

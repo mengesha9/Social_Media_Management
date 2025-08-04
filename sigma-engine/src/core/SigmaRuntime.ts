@@ -110,7 +110,14 @@ export class SigmaRuntime {
           throw new Error(`Unsupported action type: ${action.type}`)
       }
     } catch (error) {
-      logger.error(`Failed to approve action ${action.id}:`, error)
+      logger.error(`Failed to approve action ${action.id}:`, {
+        error: error instanceof Error ? error.message : error,
+        errorStack: error instanceof Error ? error.stack : undefined,
+        actionId: action.id,
+        actionType: action.type,
+        actionClient: action.data?.client,
+        actionStatus: action.status,
+      })
       throw error
     }
   }
