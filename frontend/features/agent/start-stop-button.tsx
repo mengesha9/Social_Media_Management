@@ -66,7 +66,7 @@ export default function StartStopButton({
     (('oauthData' in agent.credentials.data) || agent.credentials.data.username?.trim() !== "")
   
   const hasValidLinkedinCredentials = agent.credentials?.data?.client === "linkedin" && 
-    agent.credentials.data.expiresAt >= new Date()
+    new Date(agent.credentials.data.expiresAt) >= new Date()
 
   if (
     !agent.credentials ||
