@@ -340,7 +340,7 @@ export default function CalendarAICreatePost() {
                   )}
                 />
                 
-                {/* <FormField
+                <FormField
                   control={form.control}
                   name="images"
                   render={({ field }) => (
@@ -393,7 +393,7 @@ export default function CalendarAICreatePost() {
                       </FormControl>
                     </FormItem>
                   )}
-                /> */}
+                />
                 
                 <Button 
                   type="submit" 
