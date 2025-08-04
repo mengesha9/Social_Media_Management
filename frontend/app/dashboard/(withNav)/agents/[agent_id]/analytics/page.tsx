@@ -20,6 +20,7 @@ export default async function page({ params }: { params: Promise<{ agent_id: str
       withLogs: true,
       withCharacter: true,
       withImages: true,
+      withDocuments: true,
     }),
     getAnalyticsChartData(agentId),
   ])

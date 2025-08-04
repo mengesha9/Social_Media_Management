@@ -4,7 +4,7 @@ import { Memory } from "./types"
 /**
  * Platform types supported by the memory system
  */
-export type PlatformType = "twitter" | "linkedin"
+export type PlatformType = "twitter" | "linkedin" | "document"
 
 /**
  * Base context for memory retrieval
@@ -32,6 +32,7 @@ export interface MemoryRetrievalConfig {
   includeRecentActions?: boolean
   includeApplicableRules?: boolean
   includeContextualMemories?: boolean
+  includeDocumentKnowledge?: boolean // Include document-derived knowledge
   limit?: number
   searchLimit?: number // Limit per search type
 }
@@ -46,6 +47,7 @@ export interface CategorizedMemories {
   styleGuidelines: Memory[]
   recentActions: Memory[]
   contextualMemories: Memory[]
+  documentKnowledge: Memory[] // Document-derived knowledge chunks
   applicableRules: any[]
   allMemories: Memory[]
 }
@@ -63,6 +65,7 @@ export interface StructuredMemoryContext {
     hasApplicableRules: boolean
     hasRecentActions: boolean
     hasContextualMemories: boolean
+    hasDocumentKnowledge: boolean
   }
 }
 
@@ -253,6 +256,7 @@ export const DEFAULT_MEMORY_CONFIGS: Record<string, MemoryRetrievalConfig> = {
     includeRecentActions: true,
     includeApplicableRules: true,
     includeContextualMemories: false,
+    includeDocumentKnowledge: true, // Include document memories for post generation
     limit: 15,
     searchLimit: 5,
   },
@@ -264,6 +268,7 @@ export const DEFAULT_MEMORY_CONFIGS: Record<string, MemoryRetrievalConfig> = {
     includeRecentActions: true,
     includeApplicableRules: true,
     includeContextualMemories: false,
+    includeDocumentKnowledge: true, // Include document memories for LinkedIn posts
     limit: 15,
     searchLimit: 5,
   },
@@ -286,6 +291,7 @@ export const DEFAULT_MEMORY_CONFIGS: Record<string, MemoryRetrievalConfig> = {
     includeRecentActions: true,
     includeApplicableRules: true,
     includeContextualMemories: true,
+    includeDocumentKnowledge: true, // Include document memories for replies
     limit: 15,
     searchLimit: 4,
   },

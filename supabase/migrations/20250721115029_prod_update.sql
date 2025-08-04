@@ -1,12 +1,26 @@
 BEGIN;
 
--- Create new types first (skip user_plans as it already exists)
-CREATE TYPE "public"."billing_intervals" AS ENUM('monthly', 'yearly');
-CREATE TYPE "public"."platform" AS ENUM('twitter', 'linkedin');
-CREATE TYPE "public"."support_type" AS ENUM('Bug', 'Question', 'Complaint', 'Feature Request', 'Other');
+-- Create new types first (skip if they already exist)
+DO $$ BEGIN
+    CREATE TYPE "public"."billing_intervals" AS ENUM('monthly', 'yearly');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
 
--- Create tweet_dump table
-CREATE TABLE "tweet_dump" (
+DO $$ BEGIN
+    CREATE TYPE "public"."platform" AS ENUM('twitter', 'linkedin');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+DO $$ BEGIN
+    CREATE TYPE "public"."support_type" AS ENUM('Bug', 'Question', 'Complaint', 'Feature Request', 'Other');
+EXCEPTION
+    WHEN duplicate_object THEN null;
+END $$;
+
+-- Create tweet_dump table (skip if exists)
+CREATE TABLE IF NOT EXISTS "tweet_dump" (
     "id" text PRIMARY KEY NOT NULL,
     "posted_at" timestamp NOT NULL,
     "updated_at" timestamp DEFAULT now() NOT NULL,
@@ -24,73 +38,118 @@ CREATE TABLE "tweet_dump" (
     CONSTRAINT "tweet_dump_id_author_id_unique" UNIQUE("id","author_id")
 );
 
-CREATE INDEX "tweet_dump_author_id_idx" ON "tweet_dump" USING btree ("author_id");
+CREATE INDEX IF NOT EXISTS "tweet_dump_author_id_idx" ON "tweet_dump" USING btree ("author_id");
 
 -- Update users table (handle existing user_plans enum)
--- First, remove the default value and convert to text to allow modification
-ALTER TABLE "users" 
-    ALTER COLUMN "plan" DROP DEFAULT,
-    ALTER COLUMN "plan" TYPE text;
+-- Only run if the new columns don't exist
+DO $$
+BEGIN
+    -- Check if we need to update the users table
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'users' AND column_name = 'trial_started_at') THEN
+        -- First, remove the default value and convert to text to allow modification
+        ALTER TABLE "users" 
+            ALTER COLUMN "plan" DROP DEFAULT,
+            ALTER COLUMN "plan" TYPE text;
 
--- Add new columns
-ALTER TABLE "users"
-    ADD COLUMN "trial_started_at" timestamp,
-    ADD COLUMN "trial_ends_at" timestamp,
-    ADD COLUMN "has_used_trial" boolean DEFAULT false NOT NULL,
-    ADD COLUMN "billing_interval" "billing_intervals" DEFAULT 'monthly' NOT NULL,
-    ADD COLUMN "concurrent_agent_limit" integer DEFAULT 0 NOT NULL;
+        -- Add new columns
+        ALTER TABLE "users"
+            ADD COLUMN "trial_started_at" timestamp,
+            ADD COLUMN "trial_ends_at" timestamp,
+            ADD COLUMN "has_used_trial" boolean DEFAULT false NOT NULL,
+            ADD COLUMN "billing_interval" "billing_intervals" DEFAULT 'monthly' NOT NULL,
+            ADD COLUMN "concurrent_agent_limit" integer DEFAULT 0 NOT NULL;
 
--- Drop the old enum type and create new one
-DROP TYPE "public"."user_plans";
-CREATE TYPE "public"."user_plans" AS ENUM('free', 'trial', 'standard', 'pro');
+        -- Drop the old enum type and create new one
+        DROP TYPE IF EXISTS "public"."user_plans";
+        CREATE TYPE "public"."user_plans" AS ENUM('free', 'trial', 'standard', 'pro');
 
--- Convert back to enum with proper mapping
-ALTER TABLE "users"
-    ALTER COLUMN "plan" TYPE "public"."user_plans" 
-        USING CASE 
-            WHEN "plan" = 'free' THEN 'free'::"public"."user_plans"
-            WHEN "plan" = 'hourly' THEN 'pro'::"public"."user_plans"  -- Map hourly to pro
-            WHEN "plan" = 'monthly' THEN 'pro'::"public"."user_plans"      -- Map monthly to pro
-            WHEN "plan" = 'trial' THEN 'trial'::"public"."user_plans"
-            WHEN "plan" = 'standard' THEN 'standard'::"public"."user_plans"
-            WHEN "plan" = 'pro' THEN 'pro'::"public"."user_plans"
-            ELSE 'free'::"public"."user_plans"
-        END,
-    ALTER COLUMN "plan" SET DEFAULT 'free'::"public"."user_plans";
+        -- Convert back to enum with proper mapping
+        ALTER TABLE "users"
+            ALTER COLUMN "plan" TYPE "public"."user_plans" 
+                USING CASE 
+                    WHEN "plan" = 'free' THEN 'free'::"public"."user_plans"
+                    WHEN "plan" = 'hourly' THEN 'pro'::"public"."user_plans"  -- Map hourly to pro
+                    WHEN "plan" = 'monthly' THEN 'pro'::"public"."user_plans"      -- Map monthly to pro
+                    WHEN "plan" = 'trial' THEN 'trial'::"public"."user_plans"
+                    WHEN "plan" = 'standard' THEN 'standard'::"public"."user_plans"
+                    WHEN "plan" = 'pro' THEN 'pro'::"public"."user_plans"
+                    ELSE 'free'::"public"."user_plans"
+                END,
+            ALTER COLUMN "plan" SET DEFAULT 'free'::"public"."user_plans";
+    END IF;
+END $$;
 
 -- Update agents.credentials table
-ALTER TABLE "agents"."credentials" 
-    ADD COLUMN "last_error" jsonb,
-    ALTER COLUMN "client" TYPE "public"."agent_client" USING "client"::"public"."agent_client";
+DO $$
+BEGIN
+    -- Add last_error column if it doesn't exist
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'agents' AND table_name = 'credentials' AND column_name = 'last_error') THEN
+        ALTER TABLE "agents"."credentials" ADD COLUMN "last_error" jsonb;
+    END IF;
+    
+    -- Update client column type (always safe to run)
+    ALTER TABLE "agents"."credentials" ALTER COLUMN "client" TYPE "public"."agent_client" USING "client"::"public"."agent_client";
+END $$;
 
 -- Update actions table
 ALTER TABLE "actions" 
     ALTER COLUMN "client" TYPE "public"."agent_client" USING "client"::"public"."agent_client";
 
 -- Update agents.agents table
-ALTER TABLE "agents"."agents" 
-    ALTER COLUMN "client" TYPE "public"."agent_client" USING "client"::"public"."agent_client",
-    ADD COLUMN "status_reason" text,
-    ADD COLUMN "is_draft" boolean DEFAULT false NOT NULL,
-    DROP CONSTRAINT "agents_credentials_id_credentials_id_fk",
-    ADD CONSTRAINT "agents_credentials_id_credentials_id_fk" 
+DO $$
+BEGIN
+    -- Update client column type (always safe to run)
+    ALTER TABLE "agents"."agents" ALTER COLUMN "client" TYPE "public"."agent_client" USING "client"::"public"."agent_client";
+    
+    -- Add status_reason column if it doesn't exist
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'agents' AND table_name = 'agents' AND column_name = 'status_reason') THEN
+        ALTER TABLE "agents"."agents" ADD COLUMN "status_reason" text;
+    END IF;
+    
+    -- Add is_draft column if it doesn't exist
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'agents' AND table_name = 'agents' AND column_name = 'is_draft') THEN
+        ALTER TABLE "agents"."agents" ADD COLUMN "is_draft" boolean DEFAULT false NOT NULL;
+    END IF;
+    
+    -- Drop and recreate constraint (safe to run multiple times)
+    ALTER TABLE "agents"."agents" DROP CONSTRAINT IF EXISTS "agents_credentials_id_credentials_id_fk";
+    ALTER TABLE "agents"."agents" ADD CONSTRAINT "agents_credentials_id_credentials_id_fk" 
         FOREIGN KEY ("credentials_id") 
         REFERENCES "agents"."credentials" ("id") 
         ON DELETE set null ON UPDATE no action;
+END $$;
 
 -- Update characters table
-ALTER TABLE "characters" 
-    ADD COLUMN "previous_id" uuid,
-    ADD COLUMN "feedback_applied" text[] DEFAULT '{}' NOT NULL,
-    ADD COLUMN "agent_id" uuid,
-    ADD CONSTRAINT "characters_previous_id_characters_id_fk" 
+DO $$
+BEGIN
+    -- Add previous_id column if it doesn't exist
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'characters' AND column_name = 'previous_id') THEN
+        ALTER TABLE "characters" ADD COLUMN "previous_id" uuid;
+    END IF;
+    
+    -- Add feedback_applied column if it doesn't exist
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'characters' AND column_name = 'feedback_applied') THEN
+        ALTER TABLE "characters" ADD COLUMN "feedback_applied" text[] DEFAULT '{}' NOT NULL;
+    END IF;
+    
+    -- Add agent_id column if it doesn't exist
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'public' AND table_name = 'characters' AND column_name = 'agent_id') THEN
+        ALTER TABLE "characters" ADD COLUMN "agent_id" uuid;
+    END IF;
+    
+    -- Drop and recreate constraints (safe to run multiple times)
+    ALTER TABLE "characters" DROP CONSTRAINT IF EXISTS "characters_previous_id_characters_id_fk";
+    ALTER TABLE "characters" ADD CONSTRAINT "characters_previous_id_characters_id_fk" 
         FOREIGN KEY ("previous_id") 
         REFERENCES "public"."characters"("id") 
-        ON DELETE set null ON UPDATE no action,
-    ADD CONSTRAINT "characters_agent_id_agents_id_fk" 
+        ON DELETE set null ON UPDATE no action;
+        
+    ALTER TABLE "characters" DROP CONSTRAINT IF EXISTS "characters_agent_id_agents_id_fk";
+    ALTER TABLE "characters" ADD CONSTRAINT "characters_agent_id_agents_id_fk" 
         FOREIGN KEY ("agent_id") 
         REFERENCES "agents"."agents"("id") 
         ON DELETE cascade ON UPDATE no action;
+END $$;
 
 -- Recreate brigs table
 DROP TABLE IF EXISTS "public"."brigs";
@@ -115,8 +174,8 @@ ALTER TABLE "public"."brigs"
     REFERENCES "agents"."agents"("id") 
     ON DELETE cascade ON UPDATE no action;
 
--- Create image_uploads table
-CREATE TABLE "image_uploads" (
+-- Create image_uploads table (skip if exists)
+CREATE TABLE IF NOT EXISTS "image_uploads" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
     "agent_id" uuid,
     "name" text NOT NULL,
@@ -128,37 +187,105 @@ CREATE TABLE "image_uploads" (
     "can_use" boolean DEFAULT true NOT NULL
 );
 
-ALTER TABLE "image_uploads" 
-    ADD CONSTRAINT "image_uploads_agent_id_agents_id_fk" 
-    FOREIGN KEY ("agent_id") 
-    REFERENCES "agents"."agents"("id") 
-    ON DELETE cascade ON UPDATE no action;
+DO $$
+BEGIN
+    -- Add constraint if it doesn't exist
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'image_uploads_agent_id_agents_id_fk') THEN
+        ALTER TABLE "image_uploads" 
+            ADD CONSTRAINT "image_uploads_agent_id_agents_id_fk" 
+            FOREIGN KEY ("agent_id") 
+            REFERENCES "agents"."agents"("id") 
+            ON DELETE cascade ON UPDATE no action;
+    END IF;
+END $$;
 
 -- Update onboarding table
-ALTER TABLE "onboarding" 
-    ADD COLUMN "platform" "platform" DEFAULT 'twitter' NOT NULL,
-    ADD COLUMN "agent_id" uuid,
-    ADD COLUMN "professional_title" text,
-    ADD COLUMN "company_or_organization" text,
-    ADD COLUMN "years_of_experience" text,
-    ADD COLUMN "thought_leadership_focus" text,
-    ADD COLUMN "professional_objectives" text,
-    ADD COLUMN "content_strategy" text,
-    ADD COLUMN "communication_approach" text,
-    ADD COLUMN "professional_tone" text,
-    ADD COLUMN "content_types" text,
-    ADD COLUMN "comment_style" text,
-    ADD COLUMN "storytelling_approach" text,
-    ADD COLUMN "thought_leadership_style" text,
-    ADD COLUMN "linkedin_influencers" text,
-    ADD COLUMN "people_to_emulate" text,
-    ADD COLUMN "competitors" text,
-    ADD COLUMN "other_websites" text,
-    ALTER COLUMN "generation_step_data" SET DEFAULT '[]'::jsonb,
-    ADD CONSTRAINT "onboarding_agent_id_agents_id_fk" 
-        FOREIGN KEY ("agent_id") 
-        REFERENCES "agents"."agents"("id") 
-        ON DELETE cascade ON UPDATE no action;
+DO $$
+BEGIN
+    -- Add columns only if they don't exist
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'onboarding' AND column_name = 'platform') THEN
+        ALTER TABLE "onboarding" ADD COLUMN "platform" "platform" DEFAULT 'twitter' NOT NULL;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'onboarding' AND column_name = 'agent_id') THEN
+        ALTER TABLE "onboarding" ADD COLUMN "agent_id" uuid;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'onboarding' AND column_name = 'professional_title') THEN
+        ALTER TABLE "onboarding" ADD COLUMN "professional_title" text;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'onboarding' AND column_name = 'company_or_organization') THEN
+        ALTER TABLE "onboarding" ADD COLUMN "company_or_organization" text;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'onboarding' AND column_name = 'years_of_experience') THEN
+        ALTER TABLE "onboarding" ADD COLUMN "years_of_experience" text;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'onboarding' AND column_name = 'thought_leadership_focus') THEN
+        ALTER TABLE "onboarding" ADD COLUMN "thought_leadership_focus" text;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'onboarding' AND column_name = 'professional_objectives') THEN
+        ALTER TABLE "onboarding" ADD COLUMN "professional_objectives" text;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'onboarding' AND column_name = 'content_strategy') THEN
+        ALTER TABLE "onboarding" ADD COLUMN "content_strategy" text;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'onboarding' AND column_name = 'communication_approach') THEN
+        ALTER TABLE "onboarding" ADD COLUMN "communication_approach" text;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'onboarding' AND column_name = 'professional_tone') THEN
+        ALTER TABLE "onboarding" ADD COLUMN "professional_tone" text;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'onboarding' AND column_name = 'content_types') THEN
+        ALTER TABLE "onboarding" ADD COLUMN "content_types" text;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'onboarding' AND column_name = 'comment_style') THEN
+        ALTER TABLE "onboarding" ADD COLUMN "comment_style" text;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'onboarding' AND column_name = 'storytelling_approach') THEN
+        ALTER TABLE "onboarding" ADD COLUMN "storytelling_approach" text;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'onboarding' AND column_name = 'thought_leadership_style') THEN
+        ALTER TABLE "onboarding" ADD COLUMN "thought_leadership_style" text;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'onboarding' AND column_name = 'linkedin_influencers') THEN
+        ALTER TABLE "onboarding" ADD COLUMN "linkedin_influencers" text;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'onboarding' AND column_name = 'people_to_emulate') THEN
+        ALTER TABLE "onboarding" ADD COLUMN "people_to_emulate" text;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'onboarding' AND column_name = 'competitors') THEN
+        ALTER TABLE "onboarding" ADD COLUMN "competitors" text;
+    END IF;
+    
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'onboarding' AND column_name = 'other_websites') THEN
+        ALTER TABLE "onboarding" ADD COLUMN "other_websites" text;
+    END IF;
+    
+    -- Update column default (safe to run multiple times)
+    ALTER TABLE "onboarding" ALTER COLUMN "generation_step_data" SET DEFAULT '[]'::jsonb;
+    
+    -- Add constraint if it doesn't exist
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'onboarding_agent_id_agents_id_fk') THEN
+        ALTER TABLE "onboarding" ADD CONSTRAINT "onboarding_agent_id_agents_id_fk" 
+            FOREIGN KEY ("agent_id") 
+            REFERENCES "agents"."agents"("id") 
+            ON DELETE cascade ON UPDATE no action;
+    END IF;
+END $$;
 
 -- Update existing onboarding records to link with agents
 UPDATE "onboarding" 
@@ -172,15 +299,24 @@ SET "agent_id" = (
 WHERE "character_id" IS NOT NULL;
 
 -- Update temp_post_feedback_display table
-ALTER TABLE "temp_post_feedback_display" 
-    ADD COLUMN "agent_id" uuid NOT NULL,
-    ADD CONSTRAINT "temp_post_feedback_display_agent_id_agents_id_fk" 
-        FOREIGN KEY ("agent_id") 
-        REFERENCES "agents"."agents"("id") 
-        ON DELETE cascade ON UPDATE no action;
+DO $$
+BEGIN
+    -- Add agent_id column if it doesn't exist
+    IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'temp_post_feedback_display' AND column_name = 'agent_id') THEN
+        ALTER TABLE "temp_post_feedback_display" ADD COLUMN "agent_id" uuid NOT NULL;
+    END IF;
+    
+    -- Add constraint if it doesn't exist
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'temp_post_feedback_display_agent_id_agents_id_fk') THEN
+        ALTER TABLE "temp_post_feedback_display" ADD CONSTRAINT "temp_post_feedback_display_agent_id_agents_id_fk" 
+            FOREIGN KEY ("agent_id") 
+            REFERENCES "agents"."agents"("id") 
+            ON DELETE cascade ON UPDATE no action;
+    END IF;
+END $$;
 
--- Create support table
-CREATE TABLE "support" (
+-- Create support table (skip if exists)
+CREATE TABLE IF NOT EXISTS "support" (
     "id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
     "user_id" uuid,
     "message" text,
@@ -189,10 +325,16 @@ CREATE TABLE "support" (
     "created_at" timestamp DEFAULT now() NOT NULL
 );
 
-ALTER TABLE "support" 
-    ADD CONSTRAINT "support_user_id_users_id_fk" 
-        FOREIGN KEY ("user_id") 
-        REFERENCES "public"."users"("id") 
-        ON DELETE no action ON UPDATE no action;
+DO $$
+BEGIN
+    -- Add constraint if it doesn't exist
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'support_user_id_users_id_fk') THEN
+        ALTER TABLE "support" 
+            ADD CONSTRAINT "support_user_id_users_id_fk" 
+            FOREIGN KEY ("user_id") 
+            REFERENCES "public"."users"("id") 
+            ON DELETE no action ON UPDATE no action;
+    END IF;
+END $$;
 
 COMMIT;

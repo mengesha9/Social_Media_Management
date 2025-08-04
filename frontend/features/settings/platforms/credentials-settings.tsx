@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { UserInfo } from "@/types/user"
 import { format } from "date-fns"
 import { InfoIcon, PlusIcon, SearchIcon, ExternalLinkIcon } from "lucide-react"
-import React, { useState, useMemo } from "react"
+import React, { useState, useMemo, useEffect } from "react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,7 +23,6 @@ import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { useSearchParams } from "next/navigation"
-import { useEffect } from "react"
 import { toast } from "sonner"
 import { LinkedInConnectionModal } from "./linkedin-connection-modal"
 import { LinkedInReauthenticationModal } from "./linkedin-reauthentication-modal"
@@ -49,15 +48,18 @@ export default function CredentialsSettings({
   const { agentStatus } = useAgentStatus()
   const searchParams = useSearchParams()
   const [isAddLinkedinAccountDialogOpen, setIsAddLinkedinAccountDialogOpen] = useState(false)
-  const [reauthModalState, setReauthModalState] = useState<{ open: boolean; credentialId: string | null }>({
+  const [reauthModalState, setReauthModalState] = useState<{
+    open: boolean
+    credentialId: string | null
+  }>({
     open: false,
     credentialId: null,
   })
   const [isAddTwitterAccountDialogOpen, setIsAddTwitterAccountDialogOpen] = useState(false)
   const [showTwitterAccountSwitchModal, setShowTwitterAccountSwitchModal] = useState(false)
-  
+
   // Check if user has LinkedIn credentials
-  const hasLinkedInCredentials = credentials.some(cred => cred.client === "linkedin")
+  const hasLinkedInCredentials = credentials.some((cred) => cred.client === "linkedin")
 
   useEffect(() => {
     const error = searchParams?.get("error")
@@ -86,31 +88,31 @@ export default function CredentialsSettings({
   const proceedWithTwitterOAuth = async () => {
     try {
       // Call the OAuth initiation endpoint
-      const response = await fetch('/api/auth/twitter/oauth', {
-        method: 'POST',
+      const response = await fetch("/api/auth/twitter/oauth", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
       })
 
       if (!response.ok) {
-        throw new Error('Failed to initiate OAuth flow')
+        throw new Error("Failed to initiate OAuth flow")
       }
 
       const { authUrl } = await response.json()
-      
+
       // Redirect to Twitter OAuth
       window.location.href = authUrl
     } catch (err) {
-      console.error('OAuth initiation error:', err)
-      toast.error(err instanceof Error ? err.message : 'Failed to start OAuth flow')
+      console.error("OAuth initiation error:", err)
+      toast.error(err instanceof Error ? err.message : "Failed to start OAuth flow")
     }
   }
 
   const handleTwitterOAuth = () => {
     // Check if user already has ANY Twitter credentials (OAuth or regular)
-    const hasExistingTwitterCredentials = credentials.some(cred => {
-      return cred.data.client === 'twitter'
+    const hasExistingTwitterCredentials = credentials.some((cred) => {
+      return cred.data.client === "twitter"
     })
 
     // If they have existing Twitter credentials, show the account switch modal
@@ -146,9 +148,12 @@ export default function CredentialsSettings({
 
   return (
     <div className="space-y-6">
+      <LinkedInConnectionModal
+        user={user}
+        open={isAddLinkedinAccountDialogOpen}
+        onOpenChange={setIsAddLinkedinAccountDialogOpen}
+      />
 
-      <LinkedInConnectionModal user={user} open={isAddLinkedinAccountDialogOpen} onOpenChange={setIsAddLinkedinAccountDialogOpen} />
-      
       <AddTwitterAccountDialog
         updateCredentials={setCredentials}
         existingCredentials={credentials}
@@ -161,7 +166,7 @@ export default function CredentialsSettings({
         onOpenChange={setShowTwitterAccountSwitchModal}
         onProceedWithOAuth={proceedWithTwitterOAuth}
       />
-      
+
       {reauthModalState.credentialId && (
         <LinkedInReauthenticationModal
           open={reauthModalState.open}
@@ -242,12 +247,7 @@ export default function CredentialsSettings({
           </div>
           {credentials.length === 0 && (
             <div className="mt-6 flex justify-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleTwitterOAuth}
-                className="gap-2"
-              >
+              <Button variant="outline" size="sm" onClick={handleTwitterOAuth} className="gap-2">
                 <TwitterIcon className="h-4 w-4" />
                 Add Twitter
               </Button>
@@ -382,8 +382,14 @@ export default function CredentialsSettings({
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => setReauthModalState({ open: true, credentialId: credential.id })}
-                          className={differenceInDays(new Date(), credential.updatedAt) >= 60 ? "border-red-600 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20" : ""}
+                          onClick={() =>
+                            setReauthModalState({ open: true, credentialId: credential.id })
+                          }
+                          className={
+                            differenceInDays(new Date(), credential.updatedAt) >= 60
+                              ? "border-red-600 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                              : ""
+                          }
                         >
                           Reauthenticate
                         </Button>

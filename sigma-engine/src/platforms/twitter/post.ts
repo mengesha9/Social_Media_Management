@@ -596,6 +596,17 @@ export class TwitterPostClient {
         orderBy: "relevance",
         query: `Post about ${selectedTopic} with a ${selectedAdjective} tone/perspective`,
       })
+      
+      // Get relevant document knowledge (low weight, topic-triggered)
+      const relevantDocumentKnowledge = await this.memoryAdapter.searchMemories({
+        agentId: this.agentData.id,
+        action: "knowledge",
+        platform: "document",
+        limit: 3, // Keep it light - only 3 most relevant chunks
+        orderBy: "relevance",
+        query: `${selectedTopic} ${selectedAdjective} knowledge insights`,
+      })
+      
       logger.info(
         "recent feedback: " +
           fiveRejectedPosts.memories.map((memory) => memory.feedback?.reason).join("\n"),
@@ -617,6 +628,22 @@ export class TwitterPostClient {
         <relevant_posts>
         ${fiveRelevantPosts.memories.map((memory) => `<post>${memory.content}</post>`).join("\n")}
         </relevant_posts>`)
+      }
+      
+      // Add document knowledge as supplementary context (low weight)
+      if (relevantDocumentKnowledge.memories.length > 0) {
+        const docKnowledge = relevantDocumentKnowledge.memories
+          .map((memory) => {
+            const importanceTag = memory.tags?.find(tag => tag.startsWith('importance:'))?.split(':')[1] || 'medium'
+            const sourceTag = memory.tags?.find(tag => tag.startsWith('source:'))?.split(':')[1] || 'document'
+            return `[${importanceTag.toUpperCase()}] ${memory.content} (Source: ${sourceTag})`
+          })
+          .join("\n")
+        
+        memorySections.push(`You may reference relevant knowledge from your uploaded documents if it naturally fits the topic. This is supplementary context - don't force it into every post.
+        <document_knowledge>
+        ${docKnowledge}
+        </document_knowledge>`)
       }
 
       logger.debug(

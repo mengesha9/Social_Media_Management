@@ -812,6 +812,16 @@ Create variations that give the user meaningful options to choose from.`
         orderBy: "recency",
         query: `Post about ${selectedTopic} with a ${selectedAdjective} tone/perspective`,
       })
+      // Get relevant document knowledge for LinkedIn posts
+      const relevantDocumentKnowledge = await this.memoryAdapter.searchMemories({
+        agentId: this.agentData.id,
+        action: "knowledge", 
+        platform: "document",
+        limit: 4, // LinkedIn posts can be longer - 4 most relevant chunks
+        orderBy: "relevance",
+        query: `${selectedTopic} ${selectedAdjective} professional insights knowledge`
+      })
+      
       memorySections = [
         ` Do not repeat content from the recent posts
         <recent_posts>
@@ -824,8 +834,24 @@ Create variations that give the user meaningful options to choose from.`
         `These posts are relevant to the topic and tone/perspective, use them to understand the user's preferences. Your post should be unique from these posts.
         <relevant_posts>
         ${fiveRelevantPosts.memories.map((memory) => memory.content).join("\n")}
-        </relevant_posts>`,
+        </relevant_posts>`
       ]
+      
+      // Add document knowledge as professional context for LinkedIn
+      if (relevantDocumentKnowledge.memories.length > 0) {
+        const docKnowledge = relevantDocumentKnowledge.memories
+          .map((memory) => {
+            const importanceTag = memory.tags?.find(tag => tag.startsWith('importance:'))?.split(':')[1] || 'medium'
+            const sourceTag = memory.tags?.find(tag => tag.startsWith('source:'))?.split(':')[1] || 'document'
+            return `[${importanceTag.toUpperCase()}] ${memory.content} (Source: ${sourceTag})`
+          })
+          .join("\n")
+        
+        memorySections.push(`You may reference relevant professional knowledge from your uploaded documents to add depth and authority to your LinkedIn post. LinkedIn audience appreciates detailed insights:
+        <document_knowledge>
+        ${docKnowledge}
+        </document_knowledge>`)
+      }
     }
 
     // Handle topics and adjectives based on mode

@@ -19,11 +19,24 @@ export async function updateTwitterOAuthCredentials(
       let credentials_result: InferSelectModel<typeof credentialsTable> | null = null
 
       if (credentialsId) {
-        // Update existing credentials
+        // Update existing credentials (basic info only, not tokens)
         const [upd] = await tx
           .update(credentialsTable)
           .set({
-            data: credentials,
+            data: {
+              client: credentials.client,
+              username: credentials.username,
+              email: credentials.email,
+              oauthData: {
+                clientId: credentials.oauthData.clientId,
+                userId: credentials.oauthData.userId,
+                // Don't store tokens in credentials table - use oauthTokensTable as single source of truth
+                accessToken: "", 
+                refreshToken: "",
+                expiresAt: new Date(0),
+                scope: credentials.oauthData.scope
+              }
+            },
             lastError: null,
             updatedAt: new Date(),
           })
@@ -31,7 +44,7 @@ export async function updateTwitterOAuthCredentials(
           .returning()
         credentials_result = upd
 
-        // Update OAuth tokens if they exist
+        // Update OAuth tokens in dedicated table (single source of truth)
         await tx
           .update(oauthTokensTable)
           .set({
@@ -43,19 +56,32 @@ export async function updateTwitterOAuthCredentials(
           })
           .where(eq(oauthTokensTable.credentialsId, credentialsId))
       } else {
-        // Insert new credentials
+        // Insert new credentials (basic info only, not tokens)
         const [newCredentials] = await tx
           .insert(credentialsTable)
           .values({
             client: "twitter",
             userId: data.id,
-            data: credentials,
+            data: {
+              client: credentials.client,
+              username: credentials.username,
+              email: credentials.email,
+              oauthData: {
+                clientId: credentials.oauthData.clientId,
+                userId: credentials.oauthData.userId,
+                // Don't store tokens in credentials table - use oauthTokensTable as single source of truth
+                accessToken: "", 
+                refreshToken: "",
+                expiresAt: new Date(0),
+                scope: credentials.oauthData.scope
+              }
+            },
           })
           .returning()
         
         credentials_result = newCredentials
 
-        // Insert OAuth tokens for better management
+        // Insert OAuth tokens in dedicated table (single source of truth)
         if (newCredentials) {
           await tx.insert(oauthTokensTable).values({
             credentialsId: newCredentials.id,

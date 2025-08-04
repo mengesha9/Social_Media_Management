@@ -1020,6 +1020,31 @@ Be authentic to your character. Quality over quantity.
           ${relevantReplies.memories.map((memory) => `<reply>${memory.content}</reply>`).join("\n")}
           </relevant_replies>`)
         }
+        
+        // Get relevant document knowledge for reply context
+        const relevantDocumentKnowledge = await this.memoryAdapter.searchMemories({
+          agentId: this.agentData.id,
+          action: "knowledge",
+          platform: "document",
+          limit: 2, // Keep it light for replies - only 2 most relevant chunks
+          orderBy: "relevance",
+          query: `Reply context: ${tweet.text?.substring(0, 150)}`
+        })
+        
+        if (relevantDocumentKnowledge.memories.length > 0) {
+          const docKnowledge = relevantDocumentKnowledge.memories
+            .map((memory) => {
+              const importanceTag = memory.tags?.find(tag => tag.startsWith('importance:'))?.split(':')[1] || 'medium'
+              const sourceTag = memory.tags?.find(tag => tag.startsWith('source:'))?.split(':')[1] || 'document'
+              return `[${importanceTag.toUpperCase()}] ${memory.content} (Source: ${sourceTag})`
+            })
+            .join("\n")
+          
+          memorySections.push(`You may reference relevant knowledge from your uploaded documents if it naturally fits the conversation. Keep it conversational and natural:
+          <document_knowledge>
+          ${docKnowledge}
+          </document_knowledge>`)
+        }
       }
 
       const contextText =
@@ -1330,6 +1355,31 @@ Return your response in this exact JSON format:
           <relevant_quotes>
           ${relevantQuotes.memories.map((memory) => `<quote>${memory.content}</quote>`).join("\n")}
           </relevant_quotes>`)
+        }
+        
+        // Get relevant document knowledge for quote context
+        const relevantDocumentKnowledge = await this.memoryAdapter.searchMemories({
+          agentId: this.agentData.id,
+          action: "knowledge",
+          platform: "document",
+          limit: 3, // Slightly more for quotes - 3 most relevant chunks
+          orderBy: "relevance",
+          query: `Quote perspective on: ${tweet.text?.substring(0, 150)}`
+        })
+        
+        if (relevantDocumentKnowledge.memories.length > 0) {
+          const docKnowledge = relevantDocumentKnowledge.memories
+            .map((memory) => {
+              const importanceTag = memory.tags?.find(tag => tag.startsWith('importance:'))?.split(':')[1] || 'medium'
+              const sourceTag = memory.tags?.find(tag => tag.startsWith('source:'))?.split(':')[1] || 'document'
+              return `[${importanceTag.toUpperCase()}] ${memory.content} (Source: ${sourceTag})`
+            })
+            .join("\n")
+          
+          memorySections.push(`You may reference relevant knowledge from your uploaded documents if it adds valuable perspective to your quote. Keep it insightful but concise:
+          <document_knowledge>
+          ${docKnowledge}
+          </document_knowledge>`)
         }
       }
 

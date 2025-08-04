@@ -5,6 +5,7 @@ import {
   agentMetricsTable,
   charactersTable,
   imageUploadsTable,
+  documentUploadsTable,
   InferSelectModel,
 } from "@squib/db"
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
@@ -22,6 +23,8 @@ import { AgentStatus } from "@/context/agent-status/agent-status-provider"
 export type ImageUpload = InferSelectModel<typeof imageUploadsTable> & {
   signedUrl?: string
 }
+
+export type DocumentUpload = InferSelectModel<typeof documentUploadsTable>
 
 export type Character = InferSelectModel<typeof charactersTable>
 
@@ -65,6 +68,7 @@ type AnalyticsAgentInfo = AgentInfo<{
   withCharacter: true
 }> & {
   images: ImageUpload[]
+  documents: DocumentUpload[]
 }
 
 type AnalyticsUserInfo = UserInfo<{
