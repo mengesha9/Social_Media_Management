@@ -1,4 +1,5 @@
 import { InferSelectModel, userMediaTable } from "@squib/db"
+import * as Sentry from "@sentry/nextjs"
 
 export type UserMedia = InferSelectModel<typeof userMediaTable> & {
   signedUrl?: string
@@ -31,6 +32,7 @@ export async function getUserMedia(): Promise<{
     }
   } catch (error) {
     console.error("Error fetching user media:", error)
+    Sentry.captureException(error)
     return {
       data: null,
       error: "Failed to fetch user media",

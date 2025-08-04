@@ -2,35 +2,24 @@
 import React, { useState, useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
-import { ImagePlusIcon, UploadIcon, CheckIcon, XIcon, Loader2 } from "lucide-react"
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+import { ImagePlusIcon, UploadIcon, CheckIcon, XIcon } from "lucide-react"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { getUserMedia, UserMedia } from "@/fetches/user/getUserMedia"
 import { toast } from "@/utils/toast"
 import { uploadUserMediaFiles } from "@/lib/upload-user-media"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { FileRejection, useDropzone } from "react-dropzone"
 
 interface MediaLibraryPopoverProps {
   onMediaSelect: (selectedMedia: UserMedia[]) => void
   disabled?: boolean
   trigger?: React.ReactNode
-  acceptedMediaTypes?: Record<string, string[]>
 }
 
 export default function MediaLibraryPopover({
   onMediaSelect,
   disabled,
   trigger,
-  acceptedMediaTypes,
 }: MediaLibraryPopoverProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [userMedia, setUserMedia] = useState<UserMedia[]>([])
@@ -44,7 +33,7 @@ export default function MediaLibraryPopover({
   // Media upload constants
   const MAX_MEDIA_SIZE = 10 * 1024 * 1024 // 10MB
   const MAX_MEDIA_COUNT = 4
-  const ACCEPTED_MEDIA_TYPES = acceptedMediaTypes || {
+  const ACCEPTED_MEDIA_TYPES = {
     "image/png": [".png"],
     "image/jpeg": [".jpg", ".jpeg"],
     "image/gif": [".gif"],
@@ -95,10 +84,7 @@ export default function MediaLibraryPopover({
   }
 
   const handleConfirm = () => {
-    const selectedMediaItems = userMedia.filter((media) =>
-      selectedMedia.has(media.id)
-    )
-    console.log("[MediaLibraryPopover] handleConfirm calling onMediaSelect with", selectedMediaItems.length, "items")
+    const selectedMediaItems = userMedia.filter((media) => selectedMedia.has(media.id))
     onMediaSelect(selectedMediaItems)
     setSelectedMedia(new Set())
     setIsOpen(false)
@@ -185,19 +171,19 @@ export default function MediaLibraryPopover({
           </Button>
         )}
       </PopoverTrigger>
-      <PopoverContent 
-        className={`p-0 ${gridSize[0] === 1 ? 'w-96' : 'w-80'}`} 
-        side="top" 
+      <PopoverContent
+        className={`p-0 ${gridSize[0] === 1 ? "w-96" : "w-80"}`}
+        side="top"
         align="start"
       >
-        <div className="flex flex-col h-96">
+        <div className="flex h-96 flex-col">
           {/* Header with upload button and size slider */}
-          <div className="flex flex-col gap-3 p-3 border-b">
+          <div className="flex flex-col gap-3 border-b p-3">
             <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-sm">Media Library</h3>
-              <Button 
-                variant="outline" 
-                size="sm" 
+              <h3 className="text-sm font-semibold">Media Library</h3>
+              <Button
+                variant="outline"
+                size="sm"
                 className="gap-1"
                 onClick={() => setShowUploadDialog(true)}
                 disabled={disabled}
@@ -206,10 +192,10 @@ export default function MediaLibraryPopover({
                 Upload
               </Button>
             </div>
-            
+
             {/* Size control slider */}
             <div className="flex items-center gap-2">
-              <span className="text-xs text-muted-foreground min-w-fit">Size:</span>
+              <span className="text-muted-foreground min-w-fit text-xs">Size:</span>
               <Slider
                 value={gridSize}
                 onValueChange={setGridSize}
@@ -218,8 +204,8 @@ export default function MediaLibraryPopover({
                 step={1}
                 className="flex-1"
               />
-              <span className="text-xs text-muted-foreground min-w-fit">
-                {gridSize[0]} col{gridSize[0] === 1 ? '' : 's'}
+              <span className="text-muted-foreground min-w-fit text-xs">
+                {gridSize[0]} col{gridSize[0] === 1 ? "" : "s"}
               </span>
             </div>
           </div>
@@ -227,31 +213,33 @@ export default function MediaLibraryPopover({
           {/* Media grid */}
           <div className="flex-1 overflow-y-auto p-3">
             {isLoading ? (
-              <div className="flex items-center justify-center h-full">
-                <Loader2 className="size-6 animate-spin" />
+              <div className="flex h-full items-center justify-center">
+                <p className="text-muted-foreground text-sm">Loading media...</p>
               </div>
             ) : userMedia.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-full gap-2">
-                <ImagePlusIcon className="size-8 text-muted-foreground/50" />
-                <p className="text-sm text-muted-foreground text-center">
-                  No media uploaded yet
-                </p>
-                <p className="text-xs text-muted-foreground text-center">
+              <div className="flex h-full flex-col items-center justify-center gap-2">
+                <ImagePlusIcon className="text-muted-foreground/50 size-8" />
+                <p className="text-muted-foreground text-center text-sm">No media uploaded yet</p>
+                <p className="text-muted-foreground text-center text-xs">
                   Click the upload button above to add media
                 </p>
               </div>
             ) : (
-              <div className={`grid gap-2 ${
-                gridSize[0] === 1 ? 'grid-cols-1' : 
-                gridSize[0] === 2 ? 'grid-cols-2' : 
-                'grid-cols-3'
-              }`}>
+              <div
+                className={`grid gap-2 ${
+                  gridSize[0] === 1
+                    ? "grid-cols-1"
+                    : gridSize[0] === 2
+                      ? "grid-cols-2"
+                      : "grid-cols-3"
+                }`}
+              >
                 {userMedia.map((media) => (
                   <div
                     key={media.id}
                     className={`relative ${
-                      gridSize[0] === 1 ? 'aspect-video' : 'aspect-square'
-                    } rounded-lg overflow-hidden border cursor-pointer transition-all ${
+                      gridSize[0] === 1 ? "aspect-video" : "aspect-square"
+                    } cursor-pointer overflow-hidden rounded-lg border transition-all ${
                       selectedMedia.has(media.id)
                         ? "border-primary shadow-md"
                         : "border-border hover:border-border-hover"
@@ -262,17 +250,13 @@ export default function MediaLibraryPopover({
                       <img
                         src={media.signedUrl}
                         alt={media.name}
-                        className="w-full h-full object-contain"
+                        className="h-full w-full object-contain"
                       />
                     ) : (
-                      <video
-                        src={media.signedUrl}
-                        className="w-full h-full object-contain"
-                        muted
-                      />
+                      <video src={media.signedUrl} className="h-full w-full object-contain" muted />
                     )}
                     {selectedMedia.has(media.id) && (
-                      <div className="absolute top-1 right-1 bg-primary text-primary-foreground rounded-full p-1">
+                      <div className="bg-primary text-primary-foreground absolute top-1 right-1 rounded-full p-1">
                         <CheckIcon className="size-3" />
                       </div>
                     )}
@@ -284,18 +268,13 @@ export default function MediaLibraryPopover({
 
           {/* Footer with confirm button */}
           {selectedMedia.size > 0 && (
-            <div className="p-3 border-t">
-              <Button
-                onClick={handleConfirm}
-                size="sm"
-                className="w-full"
-              >
+            <div className="border-t p-3">
+              <Button onClick={handleConfirm} size="sm" className="w-full">
                 Confirm ({selectedMedia.size} selected)
               </Button>
             </div>
           )}
         </div>
-
       </PopoverContent>
 
       {/* Upload Dialog */}
@@ -333,7 +312,7 @@ export default function MediaLibraryPopover({
                 {uploadFiles.map((file: File, index: number) => (
                   <div
                     key={`${file.name}_${index}`}
-                    className="group relative overflow-hidden rounded-lg border border-border hover:border-border-hover bg-muted/20 transition-all"
+                    className="group border-border hover:border-border-hover bg-muted/20 relative overflow-hidden rounded-lg border transition-all"
                   >
                     {file.type.startsWith("image/") ? (
                       <img

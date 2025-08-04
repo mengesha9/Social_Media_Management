@@ -10,6 +10,7 @@ import {
   HeartIcon,
   UsersIcon,
   XIcon,
+  ImagePlusIcon,
 } from "lucide-react"
 import Link from "next/link"
 import {
@@ -32,6 +33,8 @@ import { updateActionMedia } from "@/mutations/agent/updateActionMedia"
 import { uploadUserMediaFiles } from "@/lib/upload-user-media"
 import EnhancedMediaUploadButton from "./enhanced-media-upload-button"
 import ImagePreviewGrid from "./image-preview-grid"
+import MediaLibraryPopover from "./media-library-popover"
+import { UserMedia } from "@/fetches/user/getUserMedia"
 
 const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
   const actionMessage = {
@@ -104,6 +107,84 @@ export default function FeedItemContentWithVariations({
       )
     }
   }, [action.data])
+
+  const handleMediaLibrarySelect = async (selectedMedia: UserMedia[]) => {
+    if (selectedMedia.length === 0) return
+
+    try {
+      // Get current image data from action
+      const actionData = action.data as any
+      const currentImages = actionData.imageData || []
+
+      // Create media references from selected media
+      const newMediaReferences = selectedMedia.map((media) => ({
+        id: media.id,
+        url: media.signedUrl,
+        mimeType: media.mimeType,
+        path: media.path,
+      }))
+
+      // Combine with existing images
+      const allImages = [...currentImages, ...newMediaReferences]
+
+      // Check the 4 image limit
+      if (allImages.length > 4) {
+        toast({
+          title: "Too many images",
+          description: "You can only add up to 4 images",
+          variant: "destructive",
+        })
+        return
+      }
+
+      // Update the action with the new media references
+      const { error: updateError } = await updateActionMedia(action.id, allImages, "image")
+      if (updateError) {
+        toast({
+          title: "Error",
+          description: updateError,
+          variant: "destructive",
+        })
+        return
+      }
+
+      // Update local state
+      setUploadedImageUrls(
+        allImages.map((img: any) => ({
+          id: img.id,
+          signedUrl: img.url,
+        })),
+      )
+
+      // Update actions state
+      setActions((prev) => {
+        const newActions = [...prev]
+        const index = newActions.findIndex((a) => a.id === action.id)
+        if (index !== -1) {
+          const currentAction = newActions[index]
+          const updatedData = { ...currentAction.data } as any
+          updatedData.imageData = allImages
+          newActions[index] = {
+            ...currentAction,
+            data: updatedData,
+          }
+        }
+        return newActions
+      })
+
+      toast({
+        title: "Success",
+        description: `${selectedMedia.length} image${selectedMedia.length === 1 ? "" : "s"} added successfully`,
+      })
+    } catch (err: any) {
+      console.error("[Client] Media library select error:", err)
+      toast({
+        title: "Error",
+        description: err.message || "Failed to add images from library",
+        variant: "destructive",
+      })
+    }
+  }
 
   const handleDeleteImage = async (imageId: string) => {
     try {
@@ -520,10 +601,14 @@ export default function FeedItemContentWithVariations({
           {/* Display images - both uploaded and stored */}
           <ImagePreviewGrid
             images={action.status === "approved" ? [] : uploadedImages}
-            imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : uploadedImageUrls.map(img => ({ url: img.signedUrl, id: img.id }))}
+            imageUrls={
+              action.status === "approved"
+                ? (action.data as any).imageData || []
+                : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
+            }
             onRemoveImage={(index) => {
               if (action.status === "approved") return // Cannot remove from approved posts
-              
+
               if (uploadedImages.length > 0) {
                 // Removing from new uploads
                 setUploadedImages((prev) => prev.filter((_, i) => i !== index))
@@ -539,16 +624,15 @@ export default function FeedItemContentWithVariations({
             editable={action.status !== "approved"}
           />
           <div className="flex items-center justify-between">
-            <EnhancedMediaUploadButton
-              media={uploadedImages}
-              onMediaChange={(newImages: File[]) => {
-                setUploadedImages(newImages)
-                if (newImages.length === 0) {
-                  setUploadedImageUrls([])
-                }
-              }}
-              onUpload={handleUpload}
+            <MediaLibraryPopover
+              onMediaSelect={handleMediaLibrarySelect}
               disabled={action.status === "approved"}
+              trigger={
+                <Button variant="ghost" size="sm" className="gap-1" disabled={action.status === "approved"}>
+                  <ImagePlusIcon className="size-4" />
+                  {uploadedImageUrls.length > 0 && <span className="text-xs">({uploadedImageUrls.length})</span>}
+                </Button>
+              }
             />
             {action.data.client === "twitter" &&
             "posted" in action.data &&
@@ -779,10 +863,14 @@ export default function FeedItemContentWithVariations({
             {/* Display images - both uploaded and stored */}
             <ImagePreviewGrid
               images={action.status === "approved" ? [] : uploadedImages}
-              imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : uploadedImageUrls.map(img => ({ url: img.signedUrl, id: img.id }))}
+              imageUrls={
+                action.status === "approved"
+                  ? (action.data as any).imageData || []
+                  : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
+              }
               onRemoveImage={(index) => {
                 if (action.status === "approved") return // Cannot remove from approved posts
-                
+
                 if (uploadedImages.length > 0) {
                   // Removing from new uploads
                   setUploadedImages((prev) => prev.filter((_, i) => i !== index))
@@ -797,16 +885,15 @@ export default function FeedItemContentWithVariations({
               editable={action.status !== "approved"}
             />
             <div className="flex items-center justify-between">
-              <EnhancedMediaUploadButton
-                media={uploadedImages}
-                onMediaChange={(newImages: File[]) => {
-                  setUploadedImages(newImages)
-                  if (newImages.length === 0) {
-                    setUploadedImageUrls([])
-                  }
-                }}
-                onUpload={handleUpload}
+              <MediaLibraryPopover
+                onMediaSelect={handleMediaLibrarySelect}
                 disabled={action.status === "approved"}
+                trigger={
+                  <Button variant="ghost" size="sm" className="gap-1" disabled={action.status === "approved"}>
+                    <ImagePlusIcon className="size-4" />
+                    {uploadedImageUrls.length > 0 && <span className="text-xs">({uploadedImageUrls.length})</span>}
+                  </Button>
+                }
               />
               {action.data.client === "twitter" && action.data.posted?.tweetId ? (
                 <a

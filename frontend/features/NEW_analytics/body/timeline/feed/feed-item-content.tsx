@@ -44,12 +44,6 @@ export default function FeedItemContent({
   excludePostContent?: boolean
 }) {
   const { agentData } = useAgentAnalytics()
-  console.log(
-    "[FeedItemContent] Rendering action type:",
-    action.data.type,
-    "client:",
-    action.data.client,
-  )
 
   // for now we type this for only twitter, will change when we add linkedin
   if (action.data.client === "linkedin") {
