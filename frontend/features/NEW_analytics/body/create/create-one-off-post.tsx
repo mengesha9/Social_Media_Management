@@ -352,7 +352,7 @@ export default function CreateOneOffPost() {
                         <FormLabel className="mb-2 text-sm font-medium">
                           Attachments (Optional)
                         </FormLabel>
-                        <FormControl className="flex-grow">
+                        {/* <FormControl className="flex-grow">
                           <div
                             {...getRootProps()}
                             className={`flex flex-grow cursor-pointer items-center rounded-lg border-2 border-dashed p-4 text-center transition-colors min-h-[120px] ${
@@ -373,7 +373,7 @@ export default function CreateOneOffPost() {
                               </p>
                             </div>
                           </div>
-                        </FormControl>
+                        </FormControl> */}
                         <div className="w-full">
                           <GetFromKnowledgeDialog
                             selectedImages={field.value.map((image) => image.name)}
