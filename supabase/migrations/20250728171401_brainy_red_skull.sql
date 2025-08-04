@@ -1,4 +1,4 @@
-CREATE TABLE "twitter_user" (
+CREATE TABLE IF NOT EXISTS "twitter_user" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"twitter_id" text NOT NULL,
 	"username" text NOT NULL,
