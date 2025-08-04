@@ -221,7 +221,7 @@ export class TwitterPostClient {
     memoryId: string
     variations: any[]
     thought: string
-    imageData?: Array<{ url: string; summary: ImageSummary; imageId: string }>
+    imageData?: Array<{ id: string; url: string; summary: ImageSummary; imageId: string }>
   }> {
     try {
       const character = this.agentData.character
@@ -231,7 +231,7 @@ export class TwitterPostClient {
 
       // Handle image content type by fetching image data and summaries
       let imageContext = ""
-      let imageData: Array<{ url: string; summary: ImageSummary; imageId: string }> = []
+      let imageData: Array<{ id: string; url: string; summary: ImageSummary; imageId: string }> = []
       let selectedImageIds: string[] = []
 
       // Check if we should autonomously include an image
@@ -278,6 +278,7 @@ export class TwitterPostClient {
             }
 
             imageData.push({
+              id: image.id,
               url: imageUrl,
               summary: image.ai_summary,
               imageId: image.id,
@@ -517,6 +518,7 @@ export class TwitterPostClient {
             const imageUrl = await this.getImageUrl(selectedImage)
             if (selectedImage.ai_summary) {
               imageData.push({
+                id: selectedImage.id,
                 url: imageUrl,
                 summary: selectedImage.ai_summary,
                 imageId: selectedImage.id,
