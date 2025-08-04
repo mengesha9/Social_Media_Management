@@ -46,8 +46,29 @@ export async function createDocumentMemories(
   const { documentContent, documentSummary, documentName, agentId, characterTopics, maxChunks = 15 } = options
 
   try {
-    logger.info(`[CHUNK] Creating document memories for "${documentName}" (${documentContent.length} chars)`)
+    logger.info(`[CHUNK] Creating document memories for "${documentName}" (${documentContent.length} chars, ${characterTopics.length} topics, maxChunks: ${maxChunks})`)
+    
+    // Validate input parameters
+    if (!documentContent || documentContent.trim().length === 0) {
+      logger.error(`[CHUNK] Document content is empty for "${documentName}"`)
+      return {
+        success: false,
+        memoriesCreated: 0,
+        error: "Document content is empty"
+      }
+    }
+    
+    if (!agentId) {
+      logger.error(`[CHUNK] Agent ID is missing for "${documentName}"`)
+      return {
+        success: false,
+        memoriesCreated: 0,
+        error: "Agent ID is required"
+      }
+    }
 
+    logger.info(`[CHUNK] Starting semantic chunking for "${documentName}"`)
+    
     // 1. Create semantic chunks using AI
     const chunks = await createSemanticChunks(
       documentContent, 
@@ -57,7 +78,10 @@ export async function createDocumentMemories(
       maxChunks
     )
 
+    logger.info(`[CHUNK] Semantic chunking completed for "${documentName}": ${chunks?.length || 0} chunks generated`)
+
     if (!chunks || chunks.length === 0) {
+      logger.error(`[CHUNK] No chunks generated for "${documentName}" - this should not happen with valid content`)
       return {
         success: false,
         memoriesCreated: 0,
@@ -82,7 +106,9 @@ export async function createDocumentMemories(
 
         if (success) {
           memoriesCreated++
-          logger.debug(`[CHUNK] Created knowledge memory for chunk: ${chunk.summary}`)
+          logger.info(`[CHUNK] ✅ Created memory ${memoriesCreated}/${chunks.length}: ${chunk.summary}`)
+        } else {
+          logger.error(`[CHUNK] ❌ Failed to create memory for chunk: ${chunk.summary}`)
         }
       } catch (error) {
         logger.error(`[CHUNK] Failed to create memory for chunk:`, error)
@@ -90,7 +116,12 @@ export async function createDocumentMemories(
       }
     }
 
-    logger.info(`[CHUNK] Successfully created ${memoriesCreated}/${chunks.length} document memories`)
+    const successRate = Math.round((memoriesCreated / chunks.length) * 100)
+    logger.info(`[CHUNK] Memory creation completed for "${documentName}": ${memoriesCreated}/${chunks.length} (${successRate}%) memories created`)
+    
+    if (memoriesCreated === 0) {
+      logger.error(`[CHUNK] CRITICAL: No memories were created for "${documentName}" despite having ${chunks.length} chunks`)
+    }
 
     return {
       success: true,
@@ -122,27 +153,34 @@ async function createSemanticChunks(
   characterTopics: string[],
   maxChunks: number
 ): Promise<DocumentChunk[]> {
+  // Ensure we always try to create at least 3 chunks
+  const targetChunks = Math.max(3, Math.min(maxChunks, 8))
+  const topicsText = characterTopics.length > 0 ? characterTopics.join(", ") : "general knowledge, insights, facts"
+  
   try {
-    // Create a simpler prompt for semantic chunking
-    const prompt = `Break this document into ${Math.min(maxChunks, 8)} meaningful chunks for an AI agent's knowledge base.
+    
+    logger.info(`[CHUNK] Targeting ${targetChunks} chunks for "${documentName}" with topics: ${topicsText}`)
+    
+    // Create a robust prompt that should always generate chunks
+    const prompt = `Break this document into ${targetChunks} meaningful chunks for an AI agent's knowledge base.
 
 Document: "${documentName}"
-Topics: ${characterTopics.join(", ")}
+Topics: ${topicsText}
 
 Content (first 3000 chars):
 ${content.substring(0, 3000)}
 
-Create chunks that are:
+CREATE EXACTLY ${targetChunks} CHUNKS. Each chunk must be:
 - 400-700 characters each
 - Self-contained and meaningful
 - Focus on key insights and facts
 - Assign importance: high/medium/low
 - Assign type: key_insight/context/detail
-- Match topics when possible: ${characterTopics.slice(0, 5).join(", ")}
+${characterTopics.length > 0 ? `- Match topics when possible: ${characterTopics.slice(0, 5).join(", ")}` : "- Extract the most important information"}
 
-Make each chunk useful for informing responses about these topics.`
+IMPORTANT: You MUST return exactly ${targetChunks} chunks. Even if the content seems limited, extract ${targetChunks} distinct pieces of information.`
 
-    logger.info(`[CHUNK] Sending chunking request to LLM for "${documentName}"`)
+    logger.info(`[CHUNK] Sending chunking request to LLM for "${documentName}" (content: ${content.length} chars, target: ${targetChunks} chunks)`)
     
     const response = await callLLM<z.infer<typeof documentChunkingSchema>>(prompt, {
       apiKey: ANTHROPIC_CHAR_KEY,
@@ -157,15 +195,51 @@ Make each chunk useful for informing responses about these topics.`
     
 
     if (!response || !response.chunks) {
+      logger.error(`[CHUNK] LLM returned invalid response for "${documentName}": ${JSON.stringify(response)}`)
       throw new Error("No chunks returned from LLM")
     }
+    
+    if (response.chunks.length === 0) {
+      logger.error(`[CHUNK] LLM returned empty chunks array for "${documentName}"`)
+      throw new Error("LLM returned empty chunks array")
+    }
+    
+    if (response.chunks.length < targetChunks) {
+      logger.warn(`[CHUNK] LLM returned fewer chunks than requested for "${documentName}": ${response.chunks.length}/${targetChunks}`)
+    }
 
-    logger.info(`[CHUNK] Generated ${response.chunks.length} semantic chunks for "${documentName}"`)
-    return response.chunks
+    logger.info(`[CHUNK] ✅ Successfully generated ${response.chunks.length} semantic chunks for "${documentName}"`)
+    
+    // Validate each chunk has required properties
+    const validChunks = response.chunks.filter(chunk => 
+      chunk.content && 
+      chunk.content.length > 50 && 
+      chunk.summary && 
+      chunk.importance && 
+      chunk.chunkType
+    )
+    
+    if (validChunks.length < response.chunks.length) {
+      logger.warn(`[CHUNK] Filtered out ${response.chunks.length - validChunks.length} invalid chunks for "${documentName}"`)
+    }
+    
+    if (validChunks.length === 0) {
+      throw new Error(`All generated chunks were invalid for "${documentName}"`)
+    }
+    
+    return validChunks
 
   } catch (error) {
-    logger.error("[CHUNK] Error generating semantic chunks:", error)
-    throw error
+    logger.error(`[CHUNK] Error generating semantic chunks for "${documentName}":`, error)
+    
+    // Fallback: Create simple chunks if AI fails
+    logger.info(`[CHUNK] Attempting fallback chunking for "${documentName}"`) 
+    try {
+      return createFallbackChunks(content, documentName, characterTopics, targetChunks)
+    } catch (fallbackError) {
+      logger.error(`[CHUNK] Fallback chunking also failed for "${documentName}":`, fallbackError)
+      throw error // Throw original error
+    }
   }
 }
 
@@ -220,4 +294,38 @@ async function storeDocumentMemory(options: {
     })
     return false
   }
+}
+
+/**
+ * Fallback chunking method if AI fails
+ */
+function createFallbackChunks(
+  content: string, 
+  documentName: string, 
+  characterTopics: string[], 
+  targetChunks: number
+): DocumentChunk[] {
+  logger.info(`[CHUNK] Creating ${targetChunks} fallback chunks for "${documentName}"`)
+  
+  const chunkSize = Math.ceil(content.length / targetChunks)
+  const chunks: DocumentChunk[] = []
+  
+  for (let i = 0; i < targetChunks; i++) {
+    const start = i * chunkSize
+    const end = Math.min(start + chunkSize, content.length)
+    const chunkContent = content.substring(start, end).trim()
+    
+    if (chunkContent.length > 50) { // Only include meaningful chunks
+      chunks.push({
+        content: chunkContent,
+        importance: i < 2 ? 'high' : (i < Math.ceil(targetChunks * 0.6) ? 'medium' : 'low'),
+        topics: characterTopics.slice(0, 3), // Use first 3 topics
+        chunkType: i === 0 ? 'key_insight' : (i < Math.ceil(targetChunks * 0.5) ? 'context' : 'detail'),
+        summary: `Content section ${i + 1} from ${documentName}`
+      })
+    }
+  }
+  
+  logger.info(`[CHUNK] Created ${chunks.length} fallback chunks for "${documentName}"`)
+  return chunks
 }

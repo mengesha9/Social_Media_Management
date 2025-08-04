@@ -26,11 +26,15 @@ export async function processDocumentMemories(
 
   try {
     logger.info(`[MEMORY] Processing document memories for document ${documentId}`)
+    logger.info(`[MEMORY] Input parameters: documentId=${documentId}, agentId=${agentId}, maxChunksPerDocument=${maxChunksPerDocument}`)
 
     // 1. Get document from database
+    logger.info(`[MEMORY] Step 1: Fetching document from database`)
     const document = await db.query.documentUploadsTable.findFirst({
       where: eq(documentUploadsTable.id, documentId),
     })
+    
+    logger.info(`[MEMORY] Document query result: ${document ? 'found' : 'not found'}`)
 
     if (!document) {
       return {
@@ -42,7 +46,10 @@ export async function processDocumentMemories(
     }
 
     // 2. Verify document is parsed and has AI summary
+    logger.info(`[MEMORY] Step 2: Checking document status - isParsed: ${document.isParsed}, parsedPath: ${!!document.parsedPath}, ai_summary: ${!!document.ai_summary}`)
+    
     if (!document.isParsed || !document.parsedPath) {
+      logger.error(`[MEMORY] Document validation failed - isParsed: ${document.isParsed}, parsedPath: ${document.parsedPath}`)
       return {
         success: false,
         memoriesCreated: 0,
@@ -52,6 +59,7 @@ export async function processDocumentMemories(
     }
 
     if (!document.ai_summary) {
+      logger.error(`[MEMORY] Document validation failed - missing AI summary`)
       return {
         success: false,
         memoriesCreated: 0,
@@ -61,13 +69,14 @@ export async function processDocumentMemories(
     }
 
     // 3. Get parsed content from Supabase
+    logger.info(`[MEMORY] Step 3: Downloading parsed content from path: ${document.parsedPath}`)
     const supabase = createClient()
     const { data: parsedTextData, error: textError } = await supabase.storage
       .from("agent-create-files")
       .download(document.parsedPath)
 
     if (!parsedTextData || textError) {
-      logger.error("Error downloading parsed text:", textError)
+      logger.error(`[MEMORY] Error downloading parsed text from ${document.parsedPath}:`, textError)
       return {
         success: false,
         memoriesCreated: 0,
@@ -76,9 +85,13 @@ export async function processDocumentMemories(
       }
     }
 
+    logger.info(`[MEMORY] Step 4: Converting parsed data to text`)
     const parsedContent = await parsedTextData.text()
     
+    logger.info(`[MEMORY] Parsed content length: ${parsedContent?.length || 0} characters`)
+    
     if (!parsedContent || parsedContent.trim().length === 0) {
+      logger.error(`[MEMORY] Parsed content is empty for document ${document.name}`)
       return {
         success: false,
         memoriesCreated: 0,
@@ -88,31 +101,41 @@ export async function processDocumentMemories(
     }
 
     // 4. Get agent's character for topic matching
+    logger.info(`[MEMORY] Step 5: Fetching agent and character data for agent ${agentId}`)
     const agent = await db.query.agentsTable.findFirst({
       where: eq(agentsTable.id, agentId),
       with: { character: true }
     })
 
-    if (!agent?.character) {
+    if (!agent) {
+      logger.error(`[MEMORY] Agent not found: ${agentId}`)
       return {
         success: false,
         memoriesCreated: 0,
         documentName: document.name,
-        error: "Agent character not found"
+        error: "Agent not found"
       }
     }
+    
+    // Use character topics if available, otherwise use empty array (generic processing)
+    const characterTopics = agent.character?.topics || []
+    logger.info(`[MEMORY] Agent found: ${agent.id}, has character: ${!!agent.character}, topics: ${characterTopics.length}`)
 
     // 5. Create semantic chunks using DocumentMemoryGenerator
+    logger.info(`[MEMORY] Step 6: Starting semantic chunking process`)
     const { createDocumentMemories } = await import('./createDocumentMemories')
     
+    logger.info(`[MEMORY] Calling createDocumentMemories with content length: ${parsedContent.length}, maxChunks: ${maxChunksPerDocument}`)
     const chunkingResult = await createDocumentMemories({
       documentContent: parsedContent,
       documentSummary: document.ai_summary,
       documentName: document.name,
       agentId,
-      characterTopics: agent.character.topics || [],
+      characterTopics: characterTopics,
       maxChunks: maxChunksPerDocument
     })
+    
+    logger.info(`[MEMORY] Chunking result: success=${chunkingResult.success}, memoriesCreated=${chunkingResult.memoriesCreated}`)
 
     if (!chunkingResult.success) {
       return {
