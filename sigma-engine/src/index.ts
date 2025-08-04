@@ -259,7 +259,16 @@ app.post("/actions/approve/:id", async (req, res) => {
       message: "Action approved",
     })
   } catch (error) {
-    logger.error("Failed to approve action:", error)
+    logger.error("Failed to approve action:", {
+      error: error instanceof Error ? error.message : error,
+      errorStack: error instanceof Error ? error.stack : undefined,
+      actionId: id,
+      actionFound: !!action,
+      actionStatus: action?.status,
+      actionType: action?.type,
+      hasRuntime: !!runtime,
+      agentId: action?.agentId
+    })
 
     return res.status(500).json({
       success: false,

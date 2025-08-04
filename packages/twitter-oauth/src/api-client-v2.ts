@@ -637,6 +637,10 @@ export class TwitterOAuthClient {
       console.error("❌ Media upload error:", {
         attempt: retryCount + 1,
         error: error instanceof Error ? error.message : error,
+        errorStack: error instanceof Error ? error.stack : undefined,
+        mediaType: mediaType,
+        mediaCategory: mediaCategory,
+        isSimpleUpload: true
       })
 
       // Retry logic
@@ -741,6 +745,13 @@ export class TwitterOAuthClient {
 
       if (!appendResponse.ok) {
         const appendError = await appendResponse.text()
+        console.error("❌ Chunked upload APPEND failed:", {
+          chunk: segmentIndex + 1,
+          totalChunks: totalChunks,
+          status: appendResponse.status,
+          error: appendError,
+          mediaId: mediaId
+        })
         throw new Error(`Chunked upload APPEND failed for chunk ${segmentIndex}: ${appendError}`)
       }
     }
@@ -759,6 +770,12 @@ export class TwitterOAuthClient {
     const finalizeData = await finalizeResponse.json()
 
     if (!finalizeResponse.ok) {
+      console.error("❌ Chunked upload FINALIZE failed:", {
+        status: finalizeResponse.status,
+        error: finalizeData.errors?.[0]?.message || finalizeData.error,
+        fullError: finalizeData,
+        mediaId: mediaId
+      })
       throw new Error(
         `Chunked upload FINALIZE failed: ${finalizeData.errors?.[0]?.message || finalizeData.error || "Unknown error"}`,
       )
@@ -806,6 +823,13 @@ export class TwitterOAuthClient {
       const statusData = await statusResponse.json()
 
       if (!statusResponse.ok) {
+        console.error("❌ Media status check failed:", {
+          status: statusResponse.status,
+          error: statusData.errors?.[0]?.message || statusData.error,
+          fullError: statusData,
+          mediaId: mediaId,
+          attempt: attempts + 1
+        })
         throw new Error(
           `Media status check failed: ${statusData.errors?.[0]?.message || statusData.error || "Unknown error"}`,
         )
@@ -820,6 +844,12 @@ export class TwitterOAuthClient {
       } else if (state === "failed" || state === "fail") {
         const errorMessage =
           processingInfo?.error?.message || processingInfo?.error?.name || "Unknown error"
+        console.error("❌ Media processing failed:", {
+          state: state,
+          errorMessage: errorMessage,
+          fullProcessingInfo: processingInfo,
+          mediaId: mediaId
+        })
         throw new Error(`Media processing failed: ${errorMessage}`)
       }
 
@@ -858,6 +888,12 @@ export class TwitterOAuthClient {
       clearTimeout(timeout)
 
       if (!imageResponse.ok) {
+        console.error("❌ Failed to download media:", {
+          status: imageResponse.status,
+          statusText: imageResponse.statusText,
+          url: imageUrl.substring(0, 100) + "...",
+          headers: Object.fromEntries(imageResponse.headers.entries())
+        })
         throw new Error(
           `Failed to download media from URL: HTTP ${imageResponse.status} ${imageResponse.statusText}`,
         )
@@ -928,6 +964,12 @@ export class TwitterOAuthClient {
 
       return await this.uploadMedia(imageBuffer, mediaType, mediaCategory)
     } catch (error) {
+      console.error("❌ uploadMediaFromUrl failed:", {
+        error: error instanceof Error ? error.message : error,
+        errorName: error instanceof Error ? error.name : undefined,
+        url: imageUrl.substring(0, 100) + "...",
+        mediaCategory: mediaCategory
+      })
       if (error instanceof Error && error.name === "AbortError") {
         throw new Error("Media download timed out after 30 seconds")
       }
