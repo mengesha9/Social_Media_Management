@@ -37,6 +37,7 @@ export default function EnhancedMediaUploadButton({
         "video/mp4": [".mp4"],
       }
   const handleMediaLibrarySelect = async (selectedMedia: UserMedia[]) => {
+    console.log("[EnhancedMediaUploadButton] handleMediaLibrarySelect called with", selectedMedia.length, "media items")
     if (selectedMedia.length === 0) return
 
     try {
@@ -76,6 +77,7 @@ export default function EnhancedMediaUploadButton({
         return
       }
 
+      console.log("[EnhancedMediaUploadButton] Calling onMediaChange with", newMedia.length, "files")
       onMediaChange(newMedia)
 
       toast({

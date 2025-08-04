@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
-import { ImagePlusIcon, UploadIcon, CheckIcon, XIcon } from "lucide-react"
+import { ImagePlusIcon, UploadIcon, CheckIcon, XIcon, Loader2 } from "lucide-react"
 import {
   Popover,
   PopoverContent,
@@ -98,6 +98,7 @@ export default function MediaLibraryPopover({
     const selectedMediaItems = userMedia.filter((media) =>
       selectedMedia.has(media.id)
     )
+    console.log("[MediaLibraryPopover] handleConfirm calling onMediaSelect with", selectedMediaItems.length, "items")
     onMediaSelect(selectedMediaItems)
     setSelectedMedia(new Set())
     setIsOpen(false)
@@ -227,7 +228,7 @@ export default function MediaLibraryPopover({
           <div className="flex-1 overflow-y-auto p-3">
             {isLoading ? (
               <div className="flex items-center justify-center h-full">
-                <p className="text-sm text-muted-foreground">Loading media...</p>
+                <Loader2 className="size-6 animate-spin" />
               </div>
             ) : userMedia.length === 0 ? (
               <div className="flex flex-col items-center justify-center h-full gap-2">
