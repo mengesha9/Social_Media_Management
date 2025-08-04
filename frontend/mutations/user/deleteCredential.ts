@@ -2,6 +2,8 @@
 
 import { credentialsTable, db, eq, agentsTable, agentUserLogsTable, usersTable } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
+import { AGENT_API_STOP_URL } from "@/constants/api"
+import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 
 export async function deleteCredential(credId: string) {
   try {
@@ -46,13 +48,22 @@ export async function deleteCredential(credId: string) {
       // Stop running agents and update their status
       for (const agent of affectedAgents) {
         if (agent.status === "running") {
+          const res = await fetchWithAuthServer(AGENT_API_STOP_URL(agent.id), {
+            method: "POST",
+          })
+
+          if (res.status !== 200) {
+            console.error(`[deleteCredential] Failed to stop agent ${agent.id}:`, res.statusText)
+            continue
+          }
+
           await tx.update(agentsTable)
-            .set({ 
-              status: "stopped",
-              statusReason: "Credentials removed - agent stopped automatically"
-            })
-            .where(eq(agentsTable.id, agent.id))
-          
+          .set({ 
+            status: "stopped",
+            statusReason: "Credentials removed - agent stopped automatically"
+          })
+          .where(eq(agentsTable.id, agent.id))
+
           // Log the change
           await tx.insert(agentUserLogsTable).values({
             agentId: agent.id,
@@ -74,7 +85,7 @@ export async function deleteCredential(credId: string) {
       // Delete the credential (agents' credentialsId will be set to NULL)
       await tx.delete(credentialsTable).where(eq(credentialsTable.id, credId))
     })
-    
+
     return { error: null }
   } catch (error) {
     console.error("Error deleting credential", error)

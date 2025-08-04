@@ -43,15 +43,15 @@ export const TwitterAgentBehaviorForm = () => {
   const form = useForm<z.infer<typeof twitterAgentBehaviorSchema>>({
     defaultValues: {
       postBehavior: settings.postBehavior,
-      maxPostsPerDay: settings.maxPostsPerWeek,
+      maxPostsPerWeek: settings.maxPostsPerWeek,
       replyBehavior: settings.replyBehavior,
-      maxRepliesPerDay: settings.maxRepliesPerWeek,
+      maxRepliesPerWeek: settings.maxRepliesPerWeek,
       repostBehavior: settings.repostBehavior,
-      maxRepostsPerDay: settings.maxRepostsPerWeek,
+      maxRepostsPerWeek: settings.maxRepostsPerWeek,
       likeBehavior: settings.likeBehavior,
-      maxLikesPerDay: settings.maxLikesPerWeek,
+      maxLikesPerWeek: settings.maxLikesPerWeek,
       quoteBehavior: settings.quoteBehavior,
-      maxQuotesPerDay: settings.maxQuotesPerWeek,
+      maxQuotesPerWeek: settings.maxQuotesPerWeek,
     },
   })
 
@@ -75,15 +75,15 @@ export const TwitterAgentBehaviorForm = () => {
           settings: {
             ...prev.settings!.settings,
             postBehavior: values.postBehavior,
-            maxPostsPerWeek: values.maxPostsPerDay,
+            maxPostsPerWeek: values.maxPostsPerWeek,
             replyBehavior: values.replyBehavior,
-            maxRepliesPerWeek: values.maxRepliesPerDay,
+            maxRepliesPerWeek: values.maxRepliesPerWeek,
             repostBehavior: values.repostBehavior,
-            maxRepostsPerWeek: values.maxRepostsPerDay,
+            maxRepostsPerWeek: values.maxRepostsPerWeek,
             likeBehavior: values.likeBehavior,
-            maxLikesPerWeek: values.maxLikesPerDay,
+            maxLikesPerWeek: values.maxLikesPerWeek,
             quoteBehavior: values.quoteBehavior,
-            maxQuotesPerWeek: values.maxQuotesPerDay,
+            maxQuotesPerWeek: values.maxQuotesPerWeek,
           },
         },
       }))
@@ -107,7 +107,7 @@ export const TwitterAgentBehaviorForm = () => {
             <AgentSettingsItem
               form={form}
               name="postBehavior"
-              sliderName="maxPostsPerDay"
+              sliderName="maxPostsPerWeek"
               sliderLabel="posts"
               label={
                 <span className="flex items-center gap-1.5 text-lg font-medium">
@@ -121,7 +121,7 @@ export const TwitterAgentBehaviorForm = () => {
             <AgentSettingsItem
               form={form}
               name="replyBehavior"
-              sliderName="maxRepliesPerDay"
+              sliderName="maxRepliesPerWeek"
               sliderLabel="replies"
               label={
                 <span className="flex items-center gap-1.5 text-lg font-medium">
@@ -135,7 +135,7 @@ export const TwitterAgentBehaviorForm = () => {
             <AgentSettingsItem
               form={form}
               name="repostBehavior"
-              sliderName="maxRepostsPerDay"
+              sliderName="maxRepostsPerWeek"
               sliderLabel="reposts"
               label={
                 <span className="flex items-center gap-1.5 text-lg font-medium">
@@ -149,7 +149,7 @@ export const TwitterAgentBehaviorForm = () => {
             <AgentSettingsItem
               form={form}
               name="likeBehavior"
-              sliderName="maxLikesPerDay"
+              sliderName="maxLikesPerWeek"
               sliderLabel="likes"
               label={
                 <span className="flex items-center gap-1.5 text-lg font-medium">
@@ -162,7 +162,7 @@ export const TwitterAgentBehaviorForm = () => {
             <AgentSettingsItem
               form={form}
               name="quoteBehavior"
-              sliderName="maxQuotesPerDay"
+              sliderName="maxQuotesPerWeek"
               sliderLabel="quotes"
               label={
                 <span className="flex items-center gap-1.5 text-lg font-medium">

@@ -16,6 +16,7 @@ import (
 	"github.com/joho/godotenv"
 )
 
+// dom is gay
 func main() {
 	if err := godotenv.Load("../.env"); err != nil {
 		log.Printf("Warning: .env file not found in ../: %v", err)
@@ -107,7 +108,7 @@ func main() {
 	userAuth.HandleFunc("/sigma/create-post", elizaHandler.CreatePost).Methods("POST")
 
 	userAuth.HandleFunc("/delta/generate-image-summary", characterHandler.GenerateImageSummary).Methods("POST")
-	userAuth.HandleFunc("/delta/generate-mbti", characterHandler.GenerateMBTI).Methods("POST")
+	userAuth.HandleFunc("/delta/generate-document-summary", characterHandler.GenerateDocumentSummary).Methods("POST")
 
 	// Onboarding post generation routes (go to Sigma Engine) - user-facing endpoints
 	elizaAuth.HandleFunc("/sigma/onboarding/generate-posts", elizaHandler.GenerateOnboardingPosts).Methods("POST")

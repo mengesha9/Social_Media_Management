@@ -22,8 +22,6 @@ const SCHEMA_ROUTES = [
   "./src/schema/notifications/notification-relations.ts",
   "./src/schema/tracking/blog-schema.ts",
   "./src/schema/tracking/business-tracking-schema.ts",
-  "./src/schema/brigs/brigs-schema.ts",
-  "./src/schema/brigs/brigs-relations.ts",
   "./src/schema/tracking/inbound-contact-schema.ts",
   "./src/schema/tracking/newsletter-schema.ts",
   "./src/schema/user/user-schema.ts",
@@ -40,10 +38,13 @@ const SCHEMA_ROUTES = [
   "./src/schema/shared/enums-schema.ts",
   "./src/schema/tracking/slack-invitation-schema.ts",
   "./src/schema/retention/retention-schema.ts",
+  "./src/schema/retention/email-bounces-schema.ts",
   "./src/schema/reports/daily-reports-schema.ts",
   "./src/schema/reports/daily-reports-relations.ts",
   "./src/schema/tracking/linkedin-schema.ts",
   "./src/schema/tracking/twitter-user-schema.ts",
+  "./src/schema/scheduling/scheduling-schema.ts",
+  "./src/schema/timeline/timeline-pool-schema.ts",
 ]
 
 export default defineConfig({

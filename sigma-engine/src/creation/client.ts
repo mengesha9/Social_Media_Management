@@ -3,11 +3,15 @@ import {
   onboardingTable,
   db,
   eq,
+  and,
   MessageExample,
   charactersTable,
   ProgressData,
   agentsTable,
   postFeedbackDisplayTable,
+  BusinessFile,
+  memoriesTable,
+  documentUploadsTable,
 } from "@squib/db"
 import { ScrapeResult, TwitterScrapingFetchClient } from "./twitter-fetch"
 import { startGettingLinkedinProfile } from "../platforms/linkedin/utils"
@@ -27,7 +31,9 @@ import ensureCharacterFile from "./validation/ensureCharacterFile"
 import { CharacterRefinement } from "./refinement"
 import { filterScrapedTweets } from "./tweet-filter"
 import { CreationPostGenerationService } from "./CreationPostGenerationService"
-import { generateMBTI } from ".."
+import { getSupabase } from "../utils/getSupabase"
+import callLLM from "@squib/llm"
+import { z } from "zod"
 
 export type CharacterFile = {
   system: string // the system prompt for the character
@@ -74,6 +80,8 @@ export class CreationClient {
   private twitterScrapingFetchClient: TwitterScrapingFetchClient
   private linkedinProfileData: ScrapedLinkedInProfile | null = null
   private linkedinTimelineData: ScrapedLinkedInTimeline | null = null
+  private overallTimeout: NodeJS.Timeout | null = null
+  private didTimeout: boolean = false
 
   private twitterScrapingResults: ScrapeResult[] = []
   private lastProgressUpdate: number = 0
@@ -149,6 +157,22 @@ export class CreationClient {
   }
 
   async start() {
+    this.overallTimeout = setTimeout(
+      async () => {
+        logger.error(
+          `[CreationClient] Overall timeout reached for onboarding ${this.onboarding.id}`,
+        )
+        await db
+          .update(onboardingTable)
+          .set({
+            generationStatus: "failed",
+            updatedAt: new Date(),
+          })
+          .where(eq(onboardingTable.id, this.onboarding.id))
+      },
+      60 * 60 * 1000, // 1 hour
+    )
+
     const currentOnboarding = await db.query.onboardingTable.findFirst({
       where: eq(onboardingTable.id, this.onboarding.id),
     })
@@ -362,6 +386,9 @@ export class CreationClient {
   }
 
   async generateInitialCharacter() {
+    if (this.didTimeout) {
+      return
+    }
     try {
       logger.info(`[CreationClient] Starting character file generation for ${this.onboarding.name}`)
 
@@ -498,6 +525,10 @@ export class CreationClient {
           }
 
           try {
+            if (this.didTimeout) {
+              return
+            }
+
             // Start initial progress for refinement
             await this.updateProgress("refinementLoop", "firstIteration", 0.1, undefined, true)
 
@@ -533,6 +564,16 @@ export class CreationClient {
         } else {
           logger.info(`[CreationClient] Skipping character refinement - insufficient Twitter data`)
         }
+      }
+
+      // Process onboarding documents BEFORE saving the character to prevent race conditions
+      logger.info(`[CreationClient] Processing onboarding documents for memory creation`)
+      try {
+        await this.processOnboardingDocuments(characterFile.topics)
+      } catch (error) {
+        logger.error(`[CreationClient] Error processing onboarding documents:`, error)
+        // Don't fail the entire generation if document processing fails
+        // Continue with character creation
       }
 
       const [characterRow] = await db
@@ -574,20 +615,6 @@ export class CreationClient {
 
       this.onboarding.characterId = characterRow.id
 
-      // take briggs test
-      if (this.onboarding.userId) {
-        logger.info(
-          `Taking briggs test for user ${this.onboarding.userId} and character ${characterRow.id}`,
-        )
-        await generateMBTI({
-          userId: this.onboarding.userId,
-          characterId: characterRow.id,
-          userName: this.onboarding.name,
-        })
-      } else {
-        logger.error(`Failed to take briggs test: missing userId`)
-      }
-
       // Generate initial posts for user feedback
       await this.generateInitialPosts(characterFile)
 
@@ -606,6 +633,43 @@ export class CreationClient {
           updatedAt: new Date(),
         })
         .where(eq(onboardingTable.id, this.onboarding.id))
+
+      if (this.overallTimeout) clearTimeout(this.overallTimeout)
+      // Send email notification if user requested it
+      // Fetch the current value from database in case it was updated during generation
+      const currentOnboarding = await db.query.onboardingTable.findFirst({
+        where: eq(onboardingTable.id, this.onboarding.id),
+      })
+      
+      logger.info(`[CreationClient] Checking if should send completion email: notifyUserOnComplete = ${currentOnboarding?.notifyUserOnComplete}`)
+      if (currentOnboarding?.notifyUserOnComplete) {
+        try {
+          logger.info(`[CreationClient] Sending completion email to user ${this.onboarding.userId}`)
+          
+          // Call the express API to send the email
+          const response = await fetch(`${process.env.EXPRESS_API_URL}/character/send-completion-email`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Express-Secret': process.env.EXPRESS_SECRET || '',
+            },
+            body: JSON.stringify({
+              userId: this.onboarding.userId,
+              agentId: this.onboarding.agentId,
+              onboardingId: this.onboarding.id,
+            }),
+          })
+
+          if (!response.ok) {
+            logger.error(`[CreationClient] Failed to send completion email: ${response.status} ${response.statusText}`)
+          } else {
+            logger.info(`[CreationClient] Completion email sent successfully`)
+          }
+        } catch (error) {
+          logger.error(`[CreationClient] Error sending completion email:`, error)
+          // Don't throw - email failure shouldn't fail the generation
+        }
+      }
 
       return characterFile
     } catch (error) {
@@ -637,6 +701,12 @@ export class CreationClient {
     isComplete: boolean
     missingProperties: string[]
   } {
+    if (this.didTimeout) {
+      return {
+        isComplete: false,
+        missingProperties: [],
+      }
+    }
     const missingProperties: string[] = []
 
     // Check minimum requirements for each property
@@ -685,7 +755,9 @@ export class CreationClient {
     property: string,
     data: CharacterFileData,
   ): Promise<void> {
-    logger.info(`[CreationClient] Regenerating missing property: ${property}`)
+    if (this.didTimeout) {
+      return
+    }
 
     try {
       switch (property) {
@@ -738,6 +810,9 @@ export class CreationClient {
   }
   // Generate initial posts for user feedback
   private async generateInitialPosts(characterFile: CharacterFile): Promise<void> {
+    if (this.didTimeout) {
+      return
+    }
     try {
       if (!this.onboarding.agentId) {
         logger.warn("[CreationClient] No agent ID available, skipping initial post generation")
@@ -792,6 +867,322 @@ export class CreationClient {
     } catch (error) {
       logger.error("[CreationClient] Failed to generate initial posts:", error)
       // Don't throw - post generation failure shouldn't fail the entire character creation
+    }
+  }
+
+  // Document Processing Methods
+  private readonly documentChunkingSchema = z.object({
+    chunks: z.array(z.object({
+      content: z.string().describe("The text content of this chunk (500-800 characters)"),
+      importance: z.enum(['high', 'medium', 'low']).describe("Importance level based on relevance and value"),
+      topics: z.array(z.string()).describe("Topics this chunk relates to"),
+      chunkType: z.enum(['key_insight', 'context', 'detail']).describe("Type of information in this chunk"),
+      summary: z.string().describe("Brief 1-sentence summary of this chunk's main point")
+    }))
+  })
+
+  /**
+   * Process uploaded documents from onboarding and create memory chunks
+   */
+  private async processOnboardingDocuments(characterTopics: string[]): Promise<void> {
+    if (!this.onboarding.referenceFiles || this.onboarding.referenceFiles.length === 0) {
+      logger.info(`[CreationClient] No reference files to process for onboarding ${this.onboarding.id}`)
+      return
+    }
+
+    // Validate that the agent exists before processing documents
+    if (!this.onboarding.agentId) {
+      logger.error(`[CreationClient] No agent ID available for onboarding ${this.onboarding.id}`)
+      return
+    }
+
+    const agent = await db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, this.onboarding.agentId)
+    })
+
+    if (!agent) {
+      logger.error(`[CreationClient] Agent ${this.onboarding.agentId} not found, skipping document processing`)
+      return
+    }
+
+    // Filter for documents only (not images)
+    const documentFiles = this.onboarding.referenceFiles.filter((file: BusinessFile) => !file.isImage)
+    
+    if (documentFiles.length === 0) {
+      logger.info(`[CreationClient] No document files to process for onboarding ${this.onboarding.id}`)
+      return
+    }
+
+    logger.info(`[CreationClient] Processing ${documentFiles.length} document files for memory creation`)
+
+    // Process documents with limited concurrency to avoid overwhelming Supabase
+    const concurrencyLimit = 2
+    const results: Array<{ file: BusinessFile; success: boolean; error?: string }> = []
+
+    for (let i = 0; i < documentFiles.length; i += concurrencyLimit) {
+      const batch = documentFiles.slice(i, i + concurrencyLimit)
+      const batchPromises = batch.map(async (file) => {
+        try {
+          await this.processSingleDocument(file, characterTopics)
+          return { file, success: true }
+        } catch (error) {
+          logger.error(`[CreationClient] Error processing document ${file.name}:`, error)
+          return { 
+            file, 
+            success: false, 
+            error: error instanceof Error ? error.message : 'Unknown error'
+          }
+        }
+      })
+
+      const batchResults = await Promise.all(batchPromises)
+      results.push(...batchResults)
+    }
+
+    const successCount = results.filter(r => r.success).length
+    const failureCount = results.length - successCount
+    
+    logger.info(`[CreationClient] Document processing complete: ${successCount} successful, ${failureCount} failed`)
+    
+    // Update document status to "AI Analyzed" for successfully processed documents
+    if (successCount > 0) {
+      try {
+        const successfulFiles = results.filter(r => r.success).map(r => r.file)
+        
+        for (const file of successfulFiles) {
+          // Find the document in the database by matching file path
+          const document = await db.query.documentUploadsTable.findFirst({
+            where: and(
+              eq(documentUploadsTable.agentId, this.onboarding.agentId!),
+              eq(documentUploadsTable.name, file.name)
+            )
+          })
+          
+          if (document) {
+            await db
+              .update(documentUploadsTable)
+              .set({ 
+                updated_at: new Date()
+              })
+              .where(eq(documentUploadsTable.id, document.id))
+            
+            logger.debug(`[CreationClient] Updated document "${file.name}" status to "AI Analyzed"`)
+          }
+        }
+        
+        logger.info(`[CreationClient] Updated ${successfulFiles.length} documents to "AI Analyzed" status`)
+      } catch (statusUpdateError) {
+        logger.error(`[CreationClient] Error updating document statuses:`, statusUpdateError)
+        // Don't fail the entire process if status updates fail
+      }
+    }
+    
+    if (failureCount > 0) {
+      const failedFiles = results.filter(r => !r.success).map(r => r.file.name)
+      logger.warn(`[CreationClient] Failed to process documents: ${failedFiles.join(', ')}`)
+    }
+  }
+
+  /**
+   * Process a single document file from onboarding
+   */
+  private async processSingleDocument(file: BusinessFile, characterTopics: string[]): Promise<void> {
+    try {
+      logger.info(`[CreationClient] Processing document: ${file.name}`)
+
+      // 1. Download the document content from Supabase
+      const documentContent = await this.downloadDocumentContent(file.path)
+      if (!documentContent || documentContent.trim().length === 0) {
+        logger.warn(`[CreationClient] Document ${file.name} is empty or could not be read`)
+        return
+      }
+
+      // 2. Generate semantic chunks using AI
+      const chunks = await this.createSemanticChunks(
+        documentContent,
+        file.name,
+        characterTopics
+      )
+
+      if (!chunks || chunks.length === 0) {
+        logger.warn(`[CreationClient] No chunks generated for document ${file.name}`)
+        return
+      }
+
+      // 3. Store each chunk as a knowledge memory
+      let memoriesCreated = 0
+      for (const chunk of chunks) {
+        const success = await this.storeDocumentMemory({
+          agentId: this.onboarding.agentId!,
+          content: chunk.content,
+          summary: chunk.summary,
+          topics: chunk.topics,
+          importance: chunk.importance,
+          chunkType: chunk.chunkType,
+          documentName: file.name
+        })
+
+        if (success) {
+          memoriesCreated++
+        }
+      }
+
+      logger.info(`[CreationClient] Created ${memoriesCreated}/${chunks.length} memories for document ${file.name}`)
+
+    } catch (error) {
+      logger.error(`[CreationClient] Error processing document ${file.name}:`, error)
+      // Re-throw to be handled by the calling function
+      throw error
+    }
+  }
+
+  /**
+   * Download document content from Supabase storage
+   */
+  private async downloadDocumentContent(filePath: string): Promise<string | null> {
+    try {
+      const supabase = getSupabase()
+      
+      // Download the file from the onboarding-research-files bucket
+      const { data, error } = await supabase.storage
+        .from('onboarding-research-files')
+        .download(filePath)
+
+      if (error || !data) {
+        logger.error(`[CreationClient] Error downloading file ${filePath}:`, error)
+        return null
+      }
+
+      // Convert blob to text
+      const text = await data.text()
+      return text
+
+    } catch (error) {
+      logger.error(`[CreationClient] Error reading document content for ${filePath}:`, error)
+      return null
+    }
+  }
+
+  /**
+   * Create semantic chunks from document content using AI
+   */
+  private async createSemanticChunks(
+    content: string,
+    documentName: string,
+    characterTopics: string[]
+  ): Promise<Array<{
+    content: string
+    importance: 'high' | 'medium' | 'low'
+    topics: string[]
+    chunkType: 'key_insight' | 'context' | 'detail'
+    summary: string
+  }> | null> {
+    try {
+      const maxChunks = Math.min(8, Math.max(3, Math.floor(content.length / 1000)))
+      
+      const prompt = `Break this document into ${maxChunks} meaningful chunks for an AI agent's knowledge base.
+
+Document: "${documentName}"
+Agent Topics: ${characterTopics.join(", ")}
+
+Content (first 3000 chars):
+${content.substring(0, 3000)}
+
+Create chunks that are:
+- 400-700 characters each
+- Self-contained and meaningful
+- Focus on key insights and facts
+- Assign importance: high/medium/low
+- Assign type: key_insight/context/detail
+- Match topics when possible: ${characterTopics.slice(0, 5).join(", ")}
+
+Make each chunk useful for informing responses about these topics.`
+
+      logger.info(`[CreationClient] Sending chunking request to LLM for "${documentName}"`)
+
+      const response = await callLLM<z.infer<typeof this.documentChunkingSchema>>(prompt, {
+        apiKey: process.env.ANTHROPIC_API_KEY!,
+        provider: "anthropic",
+        maxTokens: 2500,
+        maxTimeout: 30000,
+        zodSchema: this.documentChunkingSchema,
+        temperature: 0.5
+      })
+
+      if (!response || !response.chunks) {
+        throw new Error("No chunks returned from LLM")
+      }
+
+      logger.info(`[CreationClient] Generated ${response.chunks.length} semantic chunks for "${documentName}"`)
+      return response.chunks
+
+    } catch (error) {
+      logger.error(`[CreationClient] Error generating semantic chunks for ${documentName}:`, error)
+      return null
+    }
+  }
+
+  /**
+   * Store a document memory chunk directly in the database
+   */
+  private async storeDocumentMemory(options: {
+    agentId: string
+    content: string
+    summary: string
+    topics: string[]
+    importance: string
+    chunkType: string
+    documentName: string
+  }): Promise<boolean> {
+    try {
+      // Check for existing memory with the same content to prevent duplicates
+      const existingMemory = await db.query.memoriesTable.findFirst({
+        where: and(
+          eq(memoriesTable.agentId, options.agentId),
+          eq(memoriesTable.content, options.content),
+          eq(memoriesTable.action, "knowledge"),
+          eq(memoriesTable.platform, "document")
+        )
+      })
+
+      if (existingMemory) {
+        logger.debug(`[CreationClient] Memory already exists for content: ${options.content.substring(0, 100)}...`)
+        return true // Consider it successful since the memory already exists
+      }
+
+      const memoryId = crypto.randomUUID()
+
+      logger.debug(`[CreationClient] Storing memory chunk: ${options.content.substring(0, 100)}...`)
+
+      // Store the memory with proper tags for retrieval
+      await db.insert(memoriesTable).values({
+        id: memoryId,
+        agentId: options.agentId,
+        action: "knowledge",
+        content: options.content,
+        platform: "document",
+        embedding: null, // Will be generated by sigma-engine memory system
+        status: "approved", // Document knowledge is pre-approved
+        platformId: null,
+        targetUserId: null,
+        tags: [
+          "document",
+          "knowledge",
+          `importance:${options.importance}`,
+          `chunk_type:${options.chunkType}`,
+          `source:${options.documentName.toLowerCase().replace(/\s+/g, '_')}`,
+          ...options.topics.map(topic => `topic:${topic.toLowerCase()}`)
+        ],
+        createdAt: new Date(),
+        feedback: null,
+        executedAt: null
+      })
+
+      logger.debug(`[CreationClient] Successfully stored memory ${memoryId}`)
+      return true
+    } catch (error) {
+      logger.error(`[CreationClient] Error storing document memory:`, error)
+      return false
     }
   }
 

@@ -71,7 +71,9 @@ export type TwitterSuccessData = {
 }
 
 export type PostVariation = {
-  post: string
+  post?: string
+  reply?: string
+  quote?: string
   thought: string
   style?: string
   objectives?: string[]
@@ -100,6 +102,8 @@ export type TwitterQuoteData = {
   content: string
   quotedTweet: Tweet
   posted?: TwitterSuccessData
+  variations?: PostVariation[]
+  originalVersion?: PostVariation
 }
 
 export type TwitterLikeData = {

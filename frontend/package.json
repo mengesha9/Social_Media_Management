@@ -53,6 +53,7 @@
     "@sentry/nextjs": "^9.30.0",
     "@squib/db": "workspace:*",
     "@squib/encryption": "workspace:*",
+    "@squib/twitter-oauth": "workspace:*",
     "@stripe/react-stripe-js": "^3.7.0",
     "@supabase/ssr": "^0.6.1",
     "@supabase/supabase-js": "2.50.3",

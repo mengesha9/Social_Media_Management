@@ -21,6 +21,7 @@ export async function GET(request: NextRequest) {
       id: agent.id,
       status: agent.status,
       lastActivity: agent.lastActivity,
+      statusReason: agent.statusReason,
     }))
 
     return NextResponse.json({ status, error: null })

@@ -44,10 +44,10 @@ export default async function AgentCheckoutPage() {
 
       <div className="mt-16 flex flex-col items-center gap-2">
         <h3 className="text-center text-2xl font-semibold">
-          Start Your Agent with 3-Day Free Trial
+          Start Your Agent with 7-Day Free Trial
         </h3>
         <p className="text-muted-foreground max-w-[520px] text-center text-base">
-          Try your AI agent risk-free for 3 days, then continue with our monthly plan. Cancel
+          Try your AI agent risk-free for 7 days, then continue with our monthly plan. Cancel
           anytime during the trial period.
         </p>
       </div>

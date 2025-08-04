@@ -65,6 +65,7 @@ export {
   sql,
   ne,
   cosineDistance,
+  arrayContains,
   type InferSelectModel,
   type SQL,
 } from "drizzle-orm"
@@ -87,7 +88,6 @@ export const {
 
   agentMetricsTable,
   agentTopTweetsTable,
-  brigsTable,
 
   businessesTable,
   businessFinancialsTable,
@@ -140,12 +140,15 @@ export const {
   memoriesTable,
   agentLogsTable,
   credentialsTable,
+  oauthTokensTable,
+  quotaUsageTable,
   cacheTable,
   agentLocksTable,
   agentCoordinationTable,
   agentUserLogsTable,
   webhookEventsTable,
   imageUploadsTable,
+  documentUploadsTable,
 
   // Support
   supportTable,
@@ -168,6 +171,14 @@ export const {
 
   // Twitter
   twitterUserTable,
+
+  // Scheduling
+  scheduledPostsTable,
+  scheduledPostStatusEnum,
+
+  // Timeline Pooling
+  timelinePoolTable,
+  hotRefreshTrackingTable,
 } = schema
 
 export type { BusinessFile, ProgressData } from "./schema/onboarding/onboarding-schema"
@@ -188,6 +199,7 @@ export type {
 export type {
   AgentCredentials,
   TwitterCredentials,
+  TwitterCredentialsOAuth,
   LinkedInCredentials,
   AgentSettings,
   TwitterAgentSettings,
@@ -202,6 +214,7 @@ export type * from "./schema/sigma/sigma-types"
 export type * from "./schema/tracking/slack-invitation-schema"
 
 export type { ImageSummary } from "./schema/images/images-schema"
+export type { DocumentSummary } from "./schema/documents/documents-schema"
 
 export type { AnalyticsCardViewOptions } from "./schema/user/user-schema"
 
@@ -210,6 +223,10 @@ export type { MessageExample } from "./types/agent"
 export type { AgentError } from "./schema/errors/errors-schema"
 
 export type { DailyReport, NewDailyReport } from "./schema/reports/daily-reports-schema"
+
+export type { FrequencyConfig } from "./schema/scheduling/scheduling-schema"
+
+export type { PooledTweet, RateLimitInfo } from "./schema/timeline/timeline-pool-schema"
 
 // Add cleanup handler for proper connection closing
 // Handle Next.js fast refresh and server restarts

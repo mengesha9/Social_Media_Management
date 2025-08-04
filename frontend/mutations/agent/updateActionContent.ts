@@ -66,9 +66,10 @@ export const updateActionContent = async (
       }
       
       // Update the specific variation
+      const contentKey = updatedData.type === "post" ? "post" : updatedData.type === "reply" ? "reply" : "quote"
       updatedData.variations[variationIndex] = {
         ...updatedData.variations[variationIndex],
-        post: content,
+        [contentKey]: content,
       }
     } else {
       // Editing the original content (existing logic)
@@ -96,7 +97,8 @@ export const updateActionContent = async (
       
       // Also update the originalVersion if it exists
       if (updatedData.originalVersion) {
-        updatedData.originalVersion.post = content
+        const contentKey = updatedData.type === "post" ? "post" : updatedData.type === "reply" ? "reply" : "quote"
+        updatedData.originalVersion[contentKey] = content
       }
     }
 

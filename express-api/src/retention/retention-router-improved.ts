@@ -4,8 +4,9 @@ import { sendWeeklySchedulingReminder } from "./sendWeeklySchedulingReminder"
 import { checkAndSendPostApprovalReminders } from "./sendPostApprovalReminderEmail"
 import { TimezoneAwareScheduler } from "./timezone-aware-scheduler"
 import { DistributedLock } from "./distributed-lock"
-import { db, eq, usersTable, sql, and, ne } from "@squib/db"
+import { db, eq, and, usersTable, sql, ne } from "@squib/db"
 import logger from "@squib/logger"
+import { emailTestRateLimiter, emailBulkRateLimiter } from "./rate-limiter"
 
 const retentionRouter = Router()
 
@@ -33,7 +34,7 @@ retentionRouter.post("/scheduled-check", async (req, res) => {
     const retentionLock = await DistributedLock.acquire(`retention-emails-${timestamp}`, 3600)
     if (retentionLock.acquired) {
       try {
-        const retentionResult = await checkAndSendRetentionEmails()
+        const retentionResult = await checkAndSendRetentionEmails(false) // Normal mode, not forced
         if (retentionResult.success) {
           results.retention = {
             totalUsers: retentionResult.totalUsers || 0,
@@ -107,6 +108,14 @@ retentionRouter.post("/test/:emailType/:userId", async (req, res) => {
     const { emailType, userId } = req.params
     const { force = false } = req.body
     
+    // Apply rate limiting
+    if (!emailTestRateLimiter.isAllowed(userId)) {
+      return res.status(429).json({ 
+        error: "Too many requests", 
+        retryAfter: Math.ceil((emailTestRateLimiter.getResetTime(userId) - Date.now()) / 1000)
+      })
+    }
+    
     // Validate user exists and has valid email
     const user = await db.query.usersTable.findFirst({
       where: eq(usersTable.id, userId)
@@ -147,7 +156,7 @@ retentionRouter.post("/test/:emailType/:userId", async (req, res) => {
         result = await sendWeeklySchedulingReminder(userId)
         break
       case 'retention':
-        result = await checkAndSendRetentionEmails()
+        result = await checkAndSendRetentionEmails(force)
         break
       case 'approval':
         result = await checkAndSendPostApprovalReminders()
@@ -170,48 +179,66 @@ retentionRouter.post("/test/:emailType/:userId", async (req, res) => {
   }
 })
 
-// Unsubscribe endpoint
-retentionRouter.get("/unsubscribe/:token", async (req, res) => {
+// Unsubscribe endpoint - redirect to frontend unsubscribe page
+retentionRouter.get("/unsubscribe", async (req, res) => {
   try {
-    const { token } = req.params
-    const { type = "all" } = req.query
+    const { userId, email, type = "all" } = req.query
     
-    const user = await db.query.usersTable.findFirst({
-      where: eq(usersTable.unsubscribeToken, token)
-    })
-    
-    if (!user) {
-      return res.status(404).send("Invalid unsubscribe link")
+    if (!userId || !email) {
+      return res.status(400).send("Missing required parameters")
     }
     
-    const emailPrefs = user.emailPreferences as any || {}
-    const typeString = Array.isArray(type) ? String(type[0]) : String(type) || "all"
+    // Redirect to the frontend unsubscribe page
+    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://heysquib.com"
+    const unsubscribeUrl = `${appUrl}/unsubscribe?userId=${encodeURIComponent(String(userId))}&email=${encodeURIComponent(String(email))}&type=${encodeURIComponent(String(type))}`
     
-    if (typeString === "all") {
-      emailPrefs.retention = false
-      emailPrefs.marketing = false
-      emailPrefs.weekly_digest = false
-    } else {
-      emailPrefs[typeString] = false
-    }
-    
-    await db.update(usersTable)
-      .set({ emailPreferences: emailPrefs })
-      .where(eq(usersTable.id, user.id))
-    
-    res.send(`
-      <html>
-        <body style="font-family: Arial, sans-serif; text-align: center; padding: 50px;">
-          <h1>Unsubscribed Successfully</h1>
-          <p>You have been unsubscribed from ${typeString === 'all' ? 'all' : typeString} emails.</p>
-          <p>You can manage your preferences in your account settings.</p>
-          <a href="${process.env.NEXT_PUBLIC_APP_URL}/dashboard/settings">Go to Settings</a>
-        </body>
-      </html>
-    `)
+    res.redirect(302, unsubscribeUrl)
   } catch (error) {
-    logger.error("[retention-router] Unsubscribe error:", error)
+    logger.error("[retention-router] Unsubscribe redirect error:", error)
     res.status(500).send("Error processing unsubscribe request")
+  }
+})
+
+// Manual trigger endpoint to check and send all retention emails
+retentionRouter.post("/check-and-send", async (req, res) => {
+  try {
+    logger.info(`[retention-router] Request body:`, req.body)
+    const { force = false } = req.body
+    
+    // Apply stricter rate limiting for bulk operations
+    const clientId = req.ip || 'unknown'
+    if (!emailBulkRateLimiter.isAllowed(clientId)) {
+      return res.status(429).json({ 
+        error: "Too many bulk requests", 
+        retryAfter: Math.ceil((emailBulkRateLimiter.getResetTime(clientId) - Date.now()) / 1000)
+      })
+    }
+    
+    logger.info(`[retention-router] Manual retention email check triggered${force ? ' (FORCE MODE)' : ''} - force=${force}`)
+    
+    const result = await checkAndSendRetentionEmails(force)
+    
+    if (result.success) {
+      res.json({
+        success: true,
+        message: `Retention email check completed. Sent ${result.successCount} emails to ${result.totalUsers} users`,
+        totalUsers: result.totalUsers,
+        successCount: result.successCount,
+        errorCount: result.errorCount,
+        details: result.details,
+      })
+    } else {
+      res.status(500).json({
+        success: false,
+        error: result.error || "Failed to check and send retention emails",
+      })
+    }
+  } catch (error) {
+    logger.error("[retention-router] Manual check error:", error)
+    res.status(500).json({
+      success: false,
+      error: "Failed to process retention email check",
+    })
   }
 })
 

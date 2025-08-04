@@ -117,6 +117,42 @@ func (s *CharacterService) GenerateImageSummary(userId string, uploadedImages []
 
 }
 
+func (s *CharacterService) GenerateDocumentSummary(userId string, uploadedDocuments []string) error {
+	body, err := json.Marshal(map[string]interface{}{
+		"userId":            userId,
+		"uploadedDocuments": uploadedDocuments,
+	})
+
+	if err != nil {
+		return err
+	}
+
+	req, err := http.NewRequest("POST", s.expressApiUrl+"/character/generate-document-summary", bytes.NewBuffer(body))
+	if err != nil {
+		return err
+	}
+
+	req.Header.Set("X-Express-Secret", s.expressSecret)
+	req.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		fmt.Println("Error generating document summary:", err)
+		return err
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		fmt.Printf("Failed to generate document summary: %s\n", resp.Status)
+		return fmt.Errorf("failed to generate document summary: %s", resp.Status)
+	}
+
+	return nil
+
+}
+
 func (s *CharacterService) GenerateReplies(userId string) ([]byte, error) {
 	// Delegate to eliza service which has proper sigma-engine integration
 	body, err := json.Marshal(map[string]interface{}{
@@ -127,52 +163,6 @@ func (s *CharacterService) GenerateReplies(userId string) ([]byte, error) {
 	}
 
 	return s.elizaService.GenerateOnboardingReplies(body)
-}
-
-func (s *CharacterService) GenerateMBTI(userId string, characterId string) ([]byte, error) {
-	body, err := json.Marshal(map[string]interface{}{
-		"userId":      userId,
-		"characterId": characterId,
-	})
-
-	if err != nil {
-		return nil, err
-	}
-
-	req, err := http.NewRequest("POST", s.expressApiUrl+"/character/generate-mbti", bytes.NewBuffer(body))
-	if err != nil {
-		return nil, err
-	}
-
-	req.Header.Set("X-Express-Secret", s.expressSecret)
-	req.Header.Set("Content-Type", "application/json")
-
-	client := &http.Client{}
-	resp, err := client.Do(req)
-	if err != nil {
-		return nil, err
-	}
-
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		responseBody, readErr := io.ReadAll(resp.Body)
-		if readErr != nil {
-			fmt.Printf("[GO_SERVICE] Failed to read error response body: %v\n", readErr)
-		} else {
-			fmt.Printf("[GO_SERVICE] Failed response body: %s\n", string(responseBody))
-		}
-		fmt.Printf("[GO_SERVICE] Failed to generate MBTI: %s\n", resp.Status)
-		return nil, fmt.Errorf("failed to generate MBTI: %s", resp.Status)
-	}
-
-	body, err = io.ReadAll(resp.Body)
-	if err != nil {
-		fmt.Printf("[GO_SERVICE] Failed to read response body: %v\n", err)
-		return nil, err
-	}
-	
-	return body, nil
 }
 
 func min(a, b int) int {

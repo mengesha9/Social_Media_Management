@@ -20,8 +20,52 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Parse request body
-    const body = await request.json()
+    // Check if this is a simple trigger all retention emails request
+    const contentType = request.headers.get("content-type")
+    let body = {}
+    
+    if (contentType && contentType.includes("application/json")) {
+      try {
+        body = await request.json()
+      } catch {
+        // Empty body is fine for triggering all emails
+      }
+    }
+    
+    // If no body provided, trigger all retention emails
+    if (!body || Object.keys(body).length === 0) {
+      // Trigger the retention email check with force=true for testing
+      const response = await fetchWithAuthServer(
+        `${process.env.EXPRESS_API_URL}/retention/check-and-send`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Express-Secret": process.env.EXPRESS_SECRET || "",
+          },
+          body: JSON.stringify({ force: true }),
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        return NextResponse.json(
+          { error: data.error || "Failed to send retention emails" },
+          { status: response.status }
+        )
+      }
+
+      return NextResponse.json({
+        success: true,
+        totalUsers: data.totalUsers || 0,
+        successCount: data.successCount || 0,
+        errorCount: data.errorCount || 0,
+        details: data.details,
+      })
+    }
+
+    // Parse request body for specific test emails
     const validatedData = testEmailSchema.safeParse(body)
 
     if (!validatedData.success) {

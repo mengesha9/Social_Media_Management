@@ -28,7 +28,7 @@ export default function FeedItemLinkedin({
         <div className="bg-muted-foreground/30 h-3/4 w-0.5 flex-grow rounded-full" />
       </div>
       <div className="flex flex-grow flex-col gap-2">
-        {action.data.type === "post" && (action.data.variations || action.data.originalVersion) ? (
+        {action.data.type === "post" && (('variations' in action.data && action.data.variations) || ('originalVersion' in action.data && action.data.originalVersion)) ? (
           <>
             <FeedItemContentWithVariationsLinkedIn
               agentName={agentData.name}

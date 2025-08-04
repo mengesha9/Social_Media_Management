@@ -53,6 +53,7 @@ services:
       - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
       - NODE_ENV=${NODE_ENV}
       - BRIGHTDATA_CUSTOMER_ID=${BRIGHTDATA_CUSTOMER_ID}
+      - TWITTER_CLIENT_SECRET=${TWITTER_CLIENT_SECRET}
     deploy:
       resources:
         limits:

@@ -203,25 +203,21 @@ async function sendMessageWithFallback(
 ): Promise<void> {
   // Try sending rich message first
   const richMessage = buildSlackMessage(user, metadata)
-  console.log("Sending rich message to Slack webhook...")
 
   const richResult = await sendWebhookMessage(webhookUrl, richMessage)
 
   if (richResult.success) {
-    console.log("✅ Rich Slack message sent successfully!")
     return
   }
 
   console.error("Rich message failed:", richResult.error)
 
   // Fallback to simple message
-  console.log("Attempting fallback simple message...")
   const fallbackMessage = createFallbackMessage(user, metadata)
 
   const fallbackResult = await sendWebhookMessage(webhookUrl, fallbackMessage)
 
   if (fallbackResult.success) {
-    console.log("✅ Fallback message sent successfully!")
   } else {
     console.error("Fallback message also failed:", fallbackResult.error)
     throw new Error(
@@ -247,19 +243,6 @@ function validateSlackConfig(): { webhookUrl: string | null; error?: string } {
 }
 
 /**
- * Logs user information for debugging purposes
- */
-function logUserInfo(user: User, metadata: UserMetadata): void {
-  console.log("sendRegisterMessage called with user:", user.id, user.email)
-  console.log("User metadata:", {
-    email: metadata.email,
-    full_name: metadata.full_name,
-    timezone: metadata.timezone,
-    hasStripeId: !!metadata.stripe_customer_id,
-  })
-}
-
-/**
  * Send Slack Registration Notification
  *
  * Sends a formatted Slack message to notify the team of new user registrations.
@@ -277,9 +260,6 @@ export const sendRegisterMessage = async (user: User): Promise<void> => {
     // Extract user metadata
     const metadata = extractUserMetadata(user)
 
-    // Log user information for debugging
-    logUserInfo(user, metadata)
-
     // Validate Slack configuration
     const { webhookUrl, error: configError } = validateSlackConfig()
 
@@ -287,8 +267,6 @@ export const sendRegisterMessage = async (user: User): Promise<void> => {
       console.error("Slack configuration missing:", configError)
       return
     }
-
-    console.log("Slack config validated - Webhook URL exists:", !!webhookUrl)
 
     // Send message with fallback handling
     await sendMessageWithFallback(webhookUrl, user, metadata)
@@ -304,6 +282,5 @@ export const sendRegisterMessage = async (user: User): Promise<void> => {
       })
     }
 
-    // Don't throw - we want registration to continue even if Slack fails
   }
 }

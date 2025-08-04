@@ -13,6 +13,7 @@ export type AgentStatus = {
   id: string
   status: "running" | "starting" | "stopped"
   lastActivity: Date | null
+  statusReason: string | null
 }
 
 interface AgentStatusContextType {

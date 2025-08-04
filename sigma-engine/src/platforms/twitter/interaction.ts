@@ -7,6 +7,9 @@ import {
   TwitterAgentSettings,
   TwitterCredentials,
   TwitterSuccessData,
+  TwitterReplyData,
+  TwitterQuoteData,
+  PostVariation,
   actionsTable,
   agentMetricsTable,
   db,
@@ -30,7 +33,7 @@ import {
 import { TwitterClient } from "./client"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { ANTHROPIC_KEY } from "../../index"
-import { CONFIG } from "sigma-engine/src/config"
+import { CONFIG } from "../../config"
 import { TwitterFetchClient } from "./fetch"
 
 type ActionType = "like" | "reply" | "repost" | "quote"
@@ -42,6 +45,9 @@ interface ScoredAction {
   score: number
   reasoning: string
   content?: string // For replies and quotes
+  variations?: PostVariation[] // For reply/quote variations
+  originalVersion?: PostVariation // For reply/quote original version
+  thought?: string // For reply/quote thought process
   priority: number // Higher number = higher priority
   queuedAt: Date
   tweet: Tweet
@@ -110,6 +116,46 @@ const quoteGenerationSchema = z.object({
   perspective: z.string(),
 })
 
+const replyVariationsSchema = z.object({
+  original: z.object({
+    reply: z.string(),
+    reasoning: z.string(),
+    tone: z.string(),
+    style: z.string().optional(),
+    objectives: z.array(z.string()).optional(),
+  }),
+  variations: z.array(
+    z.object({
+      reply: z.string(),
+      reasoning: z.string(),
+      tone: z.string(),
+      style: z.string().optional(),
+      objectives: z.array(z.string()).optional(),
+      lengthType: z.enum(["shorter", "standard", "longer"]).optional(),
+    }),
+  ),
+})
+
+const quoteVariationsSchema = z.object({
+  original: z.object({
+    quote: z.string(),
+    reasoning: z.string(),
+    perspective: z.string(),
+    style: z.string().optional(),
+    objectives: z.array(z.string()).optional(),
+  }),
+  variations: z.array(
+    z.object({
+      quote: z.string(),
+      reasoning: z.string(),
+      perspective: z.string(),
+      style: z.string().optional(),
+      objectives: z.array(z.string()).optional(),
+      lengthType: z.enum(["shorter", "standard", "longer"]).optional(),
+    }),
+  ),
+})
+
 export class TwitterInteractionClient {
   private agentData: FullTwitterAgent
   private settings: TwitterAgentSettings
@@ -151,6 +197,18 @@ export class TwitterInteractionClient {
   private readonly EXECUTION_INTERVAL_MS = 2 * 60 * 1000 // 2 minutes
   private readonly MAX_ACTIONS_PER_PROCESSING = 25 // Increased from 10 for better throughput
   private readonly QUEUE_MAX_SIZE = 100
+
+  // Company/Brand filtering configuration
+  private readonly BRAND_FILTER_CONFIG = {
+    // Engagement threshold above which we check for institutional language
+    HIGH_ENGAGEMENT_THRESHOLD: 500,
+    LIKES_THRESHOLD: 100,
+    RETWEETS_THRESHOLD: 50,
+    // Whether to enable company/brand filtering (set to false to disable)
+    ENABLED: true,
+    // Override filter for mentions (if true, always process tweets that mention us)
+    ALLOW_MENTIONS_OVERRIDE: true,
+  }
 
   // Dynamic processing interval based on action frequencies
   private processingIntervalMs: number = 10 * 60 * 1000 // Default 10 minutes
@@ -201,33 +259,56 @@ export class TwitterInteractionClient {
   }
 
   async start(): Promise<void> {
+    logger.info("🚀 TwitterInteractionClient.start() called")
+    
     if (this.isRunning) {
       logger.warn("TwitterInteractionClient is already running")
       return
     }
 
-    this.isRunning = true
-    logger.info("Starting TwitterInteractionClient...")
+    try {
+      this.isRunning = true
+      logger.info(`Starting TwitterInteractionClient with ${this.EXECUTION_INTERVAL_MS / 1000}s execution interval and ${this.processingIntervalMs / 1000}s processing interval...`)
+      logger.info(`Max actions per cycle: ${this.MAX_ACTIONS_PER_PROCESSING}, Action thresholds: like=${CONFIG.twitter.actionThresholds.like}, reply=${CONFIG.twitter.actionThresholds.reply}, repost=${CONFIG.twitter.actionThresholds.repost}`)
 
-    // Set up periodic processing
-    this.processingInterval = setInterval(async () => {
-      try {
-        await this.processUnprocessedTweets()
-      } catch (error) {
-        logger.error("Error during scheduled tweet processing:", error)
-      }
-    }, this.processingIntervalMs)
+      // Set up periodic processing
+      logger.info(`Setting up processing interval: ${this.processingIntervalMs}ms`)
+      this.processingInterval = setInterval(async () => {
+        try {
+          logger.info("🔄 Processing unprocessed tweets for interactions...")
+          await this.processUnprocessedTweets()
+        } catch (error) {
+          logger.error("Error during scheduled tweet processing:", error)
+        }
+      }, this.processingIntervalMs)
 
-    // Set up periodic action execution
-    this.executionInterval = setInterval(async () => {
-      try {
-        await this.executeQueuedActions()
-      } catch (error) {
-        logger.error("Error during scheduled action execution:", error)
-      }
-    }, this.EXECUTION_INTERVAL_MS)
+      // Set up periodic action execution  
+      logger.info(`Setting up execution interval: ${this.EXECUTION_INTERVAL_MS}ms`)
+      this.executionInterval = setInterval(async () => {
+        try {
+          logger.info("⚡ Executing queued actions...")
+          await this.executeQueuedActions()
+        } catch (error) {
+          logger.error("Error during scheduled action execution:", error)
+        }
+      }, this.EXECUTION_INTERVAL_MS)
 
-    logger.info("TwitterInteractionClient started successfully")
+      logger.info("✅ TwitterInteractionClient started successfully with both intervals active")
+      
+      // Trigger initial processing after a short delay
+      setTimeout(async () => {
+        try {
+          logger.info("🔄 Initial processing of unprocessed tweets...")
+          await this.processUnprocessedTweets()
+        } catch (error) {
+          logger.error("Error during initial tweet processing:", error)
+        }
+      }, 5000) // 5 second delay to let timeline fetch populate some data
+      
+    } catch (error) {
+      logger.error("Failed to start TwitterInteractionClient:", error)
+      throw error
+    }
   }
 
   async stop(): Promise<void> {
@@ -354,8 +435,8 @@ export class TwitterInteractionClient {
       await new Promise((resolve) => setTimeout(resolve, 5000))
 
       // Find unprocessed tweets from memory
-      logger.debug(
-        `Searching for memories with agentId: ${this.agentData.id}, action: fetch, platform: twitter, status: pending`,
+      logger.info(
+        `🔍 Searching for memories with agentId: ${this.agentData.id}, action: fetch, platform: twitter, status: pending`,
       )
 
       let unprocessedTweets = await this.memoryAdapter.searchMemories({
@@ -369,12 +450,22 @@ export class TwitterInteractionClient {
       })
 
       logger.info(
-        `Memory search returned ${unprocessedTweets.memories.length} tweets with status 'pending'`,
+        `🔍 Found ${unprocessedTweets.memories.length} unprocessed tweets from timeline fetching`,
       )
+      
+      // Log details about the tweets found
+      if (unprocessedTweets.memories.length > 0) {
+        unprocessedTweets.memories.slice(0, 3).forEach((memory, index) => {
+          logger.info(`📋 Tweet ${index + 1}: ${memory.content?.substring(0, 100)}...`)
+        })
+        if (unprocessedTweets.memories.length > 3) {
+          logger.info(`📋 ... and ${unprocessedTweets.memories.length - 3} more tweets`)
+        }
+      }
 
       // If no results, try without tags filter
       if (unprocessedTweets.memories.length === 0) {
-        logger.debug("No memories found with tags filter, trying without tags")
+        logger.info("❌ No memories found with tags filter, trying without tags...")
         const withoutTags = await this.memoryAdapter.searchMemories({
           agentId: this.agentData.id,
           action: "fetch",
@@ -492,11 +583,10 @@ export class TwitterInteractionClient {
     // Pre-filtering to reduce LLM calls
     // Skip low-quality tweets before expensive LLM processing
     if (!this.shouldProcessTweet(tweetText, likes, retweets, replies, username)) {
-      logger.debug(`Pre-filtered tweet ${memory.platformId} - low quality signal`)
       await this.storeDecision(memory.platformId, "none", 0, "Pre-filtered: low quality signal")
       return
     }
-
+    
     // Parse tweet data from memory content
     const tweetData: Tweet = {
       id: memory.platformId,
@@ -611,15 +701,42 @@ export class TwitterInteractionClient {
       const shouldQueue = this.shouldQueueAction(action, threshold, isExceptionalContent)
 
       if (shouldQueue) {
-        // Generate content for quote/reply if not already present
+        // Generate content and variations for quote/reply actions
         let content = action.content
-        if (!content && (action.type === "quote" || action.type === "reply")) {
+        let variations: PostVariation[] = []
+        let originalVersion: PostVariation | undefined = undefined
+        let thought = ""
+        
+        if (action.type === "quote" || action.type === "reply") {
+          logger.info(`🔄 Generating content and variations for ${action.type} action on tweet ${tweetData.id}`)
+          
           if (action.type === "quote") {
-            content = await this.generateQuote(tweetData, character, contextResult.memories)
+            const quoteResult = await this.generateQuote(tweetData, character, contextResult.memories)
+            content = quoteResult.quote
+            variations = quoteResult.variations
+            originalVersion = quoteResult.originalVersion
+            thought = quoteResult.thought
+            
+            logger.info(`✅ Quote generation complete - Content: "${content}" | Variations: ${variations.length} | OriginalVersion: ${originalVersion ? 'YES' : 'NO'}`)
+            if (variations.length > 0) {
+              logger.info(`📝 Quote variations: ${variations.map((v, i) => `[${i}] "${v.quote}"`).join(' | ')}`)
+            }
           } else if (action.type === "reply") {
-            content = await this.generateReply(tweetData, character, contextResult.memories)
+            const replyResult = await this.generateReply(tweetData, character, contextResult.memories)
+            content = replyResult.reply
+            variations = replyResult.variations
+            originalVersion = replyResult.originalVersion
+            thought = replyResult.thought
+            
+            logger.info(`✅ Reply generation complete - Content: "${content}" | Variations: ${variations.length} | OriginalVersion: ${originalVersion ? 'YES' : 'NO'}`)
+            if (variations.length > 0) {
+              logger.info(`📝 Reply variations: ${variations.map((v, i) => `[${i}] "${v.reply}"`).join(' | ')}`)
+            }
           }
         }
+
+        logger.info(`✅ Queuing ${action.type} action for tweet ${tweetData.id} - score ${action.score} vs threshold ${threshold}`)
+        logger.info(`📦 Queueing with variations data: variations=${variations.length}, originalVersion=${originalVersion ? 'YES' : 'NO'}, content="${content}"`)
         
         await this.queueAction({
           id: `${tweetData.id}_${action.type}_${Date.now()}`,
@@ -628,14 +745,17 @@ export class TwitterInteractionClient {
           score: action.score,
           reasoning: action.reasoning,
           content: content,
+          variations: variations,
+          originalVersion: originalVersion,
+          thought: thought,
           priority: this.calculatePriority(action.score, tweetData, isExceptionalContent),
           queuedAt: new Date(),
           tweet: tweetData,
         })
       } else {
         const timePenalty = this.calculateTimePenalty(action.type)
-        logger.debug(
-          `Skipping ${action.type} action for tweet ${tweetData.id} - score ${action.score} vs threshold ${threshold} (time penalty: ${timePenalty})`,
+        logger.info(
+          `❌ Skipping ${action.type} action for tweet ${tweetData.id} - score ${action.score} vs threshold ${threshold} (time penalty: ${timePenalty})`,
         )
       }
     }
@@ -844,22 +964,116 @@ Be authentic to your character. Quality over quantity.
     tweet: Tweet,
     character: any,
     contextMemories: Memory[],
-  ): Promise<string> {
+  ): Promise<{
+    reply: string
+    variations: PostVariation[]
+    originalVersion: PostVariation
+    thought: string
+  }> {
     try {
+      // Enhanced memory integration like post system
+      let memorySections: string[] = []
+      if (this.memoryAdapter) {
+        // Get recent replies to avoid repetition  
+        const recentReplies = await this.memoryAdapter.searchMemories({
+          agentId: this.agentData.id,
+          action: "reply",
+          limit: 5,
+          orderBy: "recency",
+        })
+        
+        // Get rejected replies to learn from feedback
+        const rejectedReplies = await this.memoryAdapter.searchMemories({
+          agentId: this.agentData.id, 
+          action: "reply",
+          limit: 10,
+          orderBy: "recency",
+          status: "rejected",
+        })
+
+        // Get relevant replies for this type of conversation
+        const relevantReplies = await this.memoryAdapter.searchMemories({
+          agentId: this.agentData.id,
+          action: "reply", 
+          limit: 5,
+          orderBy: "relevance",
+          query: `Reply to tweet about: ${tweet.text?.substring(0, 100)}`,
+        })
+
+        if (recentReplies.memories.length > 0) {
+          memorySections.push(`Do not repeat content from recent replies:
+          <recent_replies>
+          ${recentReplies.memories.map((memory) => `<reply>${memory.content}</reply>`).join("\n")}
+          </recent_replies>`)
+        }
+        
+        if (rejectedReplies.memories.length > 0) {
+          memorySections.push(`These replies were rejected by the user. Learn from the feedback to avoid more rejections:
+          <rejected_replies>
+          ${rejectedReplies.memories.map((memory) => `<reply>${memory.content}${memory.feedback?.reason ? ` Feedback: "${memory.feedback.reason}"` : ""}</reply>`).join("\n")}
+          </rejected_replies>`)
+        }
+        
+        if (relevantReplies.memories.length > 0) {
+          memorySections.push(`These replies are relevant to similar conversations. Use them to understand preferred reply style, but make your response unique:
+          <relevant_replies>
+          ${relevantReplies.memories.map((memory) => `<reply>${memory.content}</reply>`).join("\n")}
+          </relevant_replies>`)
+        }
+        
+        // Get relevant document knowledge for reply context
+        const relevantDocumentKnowledge = await this.memoryAdapter.searchMemories({
+          agentId: this.agentData.id,
+          action: "knowledge",
+          platform: "document",
+          limit: 2, // Keep it light for replies - only 2 most relevant chunks
+          orderBy: "relevance",
+          query: `Reply context: ${tweet.text?.substring(0, 150)}`
+        })
+        
+        if (relevantDocumentKnowledge.memories.length > 0) {
+          const docKnowledge = relevantDocumentKnowledge.memories
+            .map((memory) => {
+              const importanceTag = memory.tags?.find(tag => tag.startsWith('importance:'))?.split(':')[1] || 'medium'
+              const sourceTag = memory.tags?.find(tag => tag.startsWith('source:'))?.split(':')[1] || 'document'
+              return `[${importanceTag.toUpperCase()}] ${memory.content} (Source: ${sourceTag})`
+            })
+            .join("\n")
+          
+          memorySections.push(`You may reference relevant knowledge from your uploaded documents if it naturally fits the conversation. Keep it conversational and natural:
+          <document_knowledge>
+          ${docKnowledge}
+          </document_knowledge>`)
+        }
+      }
+
       const contextText =
         contextMemories.length > 0
           ? contextMemories.map((m) => `- ${m.content}`).join("\n")
           : "No relevant previous context"
 
       const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
-      const styleText = character.style?.chat?.join(", ") || ""
-      const maxLength = character.replyLengthConstraints?.max || 280
+      const loreText = character.lore?.join(" ") || ""
+      
+      // Use chat style for replies (more conversational)
+      const styleAll = character.style?.all?.join(", ") || ""
+      const styleChat = character.style?.chat?.join(", ") || ""
+      const styleText = `${styleAll} ${styleChat}`.trim()
+      
+      // Conservative length constraints - replies should be shorter and more focused
+      const maxLength = Math.min(character.replyLengthConstraints?.max || 280, 200) // Cap at 200 chars
+      const minLength = 10 // Minimum meaningful reply
 
-      const prompt = `You are ${character.name}, crafting a thoughtful reply to this tweet.
+      const prompt = `You are ${character.name}, crafting a thoughtful reply to this tweet. Keep it concise and valuable.
 
 <character>
+<name>${character.name}</name>
 <bio>${bioText}</bio>
+<lore>${loreText}</lore>
+<topics>${character.topics?.join(", ") || ""}</topics>
 <style>${styleText}</style>
+<adjectives>${character.adjectives?.join(", ") || ""}</adjectives>
+<style_guidelines>${styleText}</style_guidelines>
 <reply_examples>${
         character.messageExamples
           ?.flat()
@@ -878,53 +1092,324 @@ Be authentic to your character. Quality over quantity.
 ${contextText}
 </context>
 
+${memorySections.length > 0 ? `<memories>\n${memorySections.join("\n")}\n</memories>` : ""}
+
 <task>
 Write a thoughtful reply that:
 - Adds value to the conversation
 - Reflects your expertise and perspective  
-- Matches your communication style
-- Is concise and engaging (max ${maxLength} characters)
+- Matches your communication style from the guidelines above
+- Is CONCISE and engaging (${minLength}-${maxLength} characters - Twitter replies should be short!)
 - Feels natural and authentic to your character
+- CRITICAL: Follow style guidelines and avoid patterns from rejected replies
+- CRITICAL: Do not repeat or closely paraphrase recent replies listed above
+- Be helpful, insightful, funny, bland, short, or thought-provoking without being verbose
 
-Be helpful, insightful, or thought-provoking. Avoid generic responses.
+IMPORTANT: Keep replies SHORT and impactful. Long replies get ignored on Twitter.
+Be human - talk however you want - be short tho
 </task>`
 
       const response = await callLLM<z.infer<typeof replyGenerationSchema>>(prompt, {
         apiKey: ANTHROPIC_KEY,
         provider: "anthropic",
         modelSize: "large", // Use large model for content generation
-        maxTokens: 800,
+        maxTokens: 600, // Reduced from 800 to encourage shorter responses
         temperature: 0.8,
         zodSchema: replyGenerationSchema,
       })
 
-      return response?.reply || "Thanks for sharing this!"
+      const reply = response?.reply || "Thanks for sharing this!"
+      const thought = response?.reasoning || "Engaging with this tweet"
+      
+      // Validate length and warn if too long
+      let finalReply = reply
+      if (reply.length > maxLength) {
+        logger.warn(`Generated reply too long (${reply.length} chars), truncating to ${maxLength}`)
+        finalReply = reply.substring(0, maxLength - 3) + "..."
+      }
+      
+      if (reply.length < minLength) {
+        logger.warn(`Generated reply too short (${reply.length} chars), using fallback`)
+        finalReply = "Interesting perspective!"
+      }
+
+      // Generate variations
+      let variations: PostVariation[] = []
+      try {
+        logger.info(`🔄 Attempting to generate reply variations...`)
+        const variationsPrompt = this.buildReplyVariationsPrompt(
+          character,
+          finalReply,
+          thought,
+          tweet,
+          minLength,
+          maxLength,
+        )
+
+        logger.debug(`Variations prompt length: ${variationsPrompt.length} chars`)
+        const variationsResponse = await callLLM<z.infer<typeof replyVariationsSchema>>(
+          variationsPrompt,
+          {
+            apiKey: ANTHROPIC_KEY,
+            provider: "anthropic",
+            modelSize: "large",
+            maxTokens: 4000,
+            maxTimeout: 30000,
+            temperature: 0.9,
+            zodSchema: replyVariationsSchema,
+          },
+        )
+
+        logger.info(`🔄 LLM response received for reply variations: ${!!variationsResponse}`)
+        if (variationsResponse) {
+          logger.info(`🔄 Variations response has variations: ${!!variationsResponse.variations}, count: ${variationsResponse.variations?.length || 0}`)
+        }
+
+        if (variationsResponse && variationsResponse.variations) {
+          variations = variationsResponse.variations.map(v => ({
+            reply: v.reply,
+            thought: v.reasoning,
+            style: v.style || "standard",
+            objectives: v.objectives || ["Engaging reply variation"],
+            lengthType: v.lengthType || "standard",
+          }))
+          logger.info(`✅ Generated ${variations.length} variations for reply`)
+        } else {
+          logger.warn(`❌ No variations in LLM response for reply`)
+        }
+      } catch (error) {
+        logger.error("Failed to generate reply variations, continuing with original only:", error)
+      }
+      
+      logger.debug(`Generated reply: ${finalReply.length} chars - "${finalReply}"`)
+      logger.info(`🔧 Reply generation returning: reply="${finalReply}", variations=${variations.length}, originalVersion=YES`)
+      
+      return {
+        reply: finalReply,
+        variations,
+        originalVersion: {
+          reply: finalReply,
+          thought: thought,
+          style: "original",
+          objectives: ["Primary reply following character voice and guidelines"],
+        },
+        thought,
+      }
+      
     } catch (error) {
       logger.error("Failed to generate reply:", error)
-      return "Thanks for sharing this!"
+      return {
+        reply: "Thanks for sharing this!",
+        variations: [],
+        originalVersion: {
+          reply: "Thanks for sharing this!",
+          thought: "Error fallback reply",
+          style: "original",
+          objectives: ["Fallback reply due to generation error"],
+        },
+        thought: "Error fallback reply",
+      }
     }
+  }
+
+  private buildReplyVariationsPrompt(
+    character: any,
+    originalReply: string,
+    originalThought: string,
+    tweet: Tweet,
+    minLength: number,
+    maxLength: number,
+  ): string {
+    const characterName = character.name
+    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
+
+    return `You are ${characterName}. You've just created this reply to a tweet:
+
+<original_tweet>
+@${tweet.username}: "${tweet.text}"
+</original_tweet>
+
+<original_reply>
+${originalReply}
+</original_reply>
+
+<original_thought>
+${originalThought}
+</original_thought>
+
+Now create 4 variations of this reply that maintain the same core message but offer different approaches.
+
+Return your response in this exact JSON format:
+
+{
+  "original": {
+    "reply": "${originalReply}",
+    "reasoning": "${originalThought}",
+    "tone": "describe the tone of the original reply",
+    "style": "describe the style",
+    "objectives": ["list of objectives"]
+  },
+  "variations": [
+    {
+      "reply": "shorter version (${Math.floor(minLength * 0.8)}-${Math.floor(maxLength * 0.6)} chars)",
+      "reasoning": "explain why this variation works",
+      "tone": "describe the tone",
+      "style": "concise",
+      "objectives": ["be brief", "maintain impact"],
+      "lengthType": "shorter"
+    },
+    {
+      "reply": "standard variation with different wording",
+      "reasoning": "explain the approach",
+      "tone": "describe the tone",
+      "style": "standard",
+      "objectives": ["maintain core message", "different phrasing"],
+      "lengthType": "standard"
+    },
+    {
+      "reply": "longer detailed version (up to ${maxLength} chars)",
+      "reasoning": "explain the elaboration",
+      "tone": "describe the tone",
+      "style": "detailed",
+      "objectives": ["provide more depth", "expand on ideas"],
+      "lengthType": "longer"
+    },
+    {
+      "reply": "alternative angle or framing",
+      "reasoning": "explain the different perspective",
+      "tone": "describe the tone",
+      "style": "alternative",
+      "objectives": ["different angle", "fresh perspective"],
+      "lengthType": "standard"
+    }
+  ]
+}
+
+<requirements>
+- Each variation must stay true to ${characterName}'s voice and character
+- Maintain the core message and intent of the original reply
+- Keep replies concise and Twitter-appropriate
+- Ensure each variation feels natural and not forced
+- Each must be within Twitter's character limits
+- Provide distinct value - not just minor word changes
+- CRITICAL: Include all required fields: reply, reasoning, tone, style, objectives, lengthType
+</requirements>`
   }
 
   private async generateQuote(
     tweet: Tweet,
     character: any,
     contextMemories: Memory[],
-  ): Promise<string> {
+  ): Promise<{
+    quote: string
+    variations: PostVariation[]
+    originalVersion: PostVariation
+    thought: string
+  }> {
     try {
+      // Enhanced memory integration like post system
+      let memorySections: string[] = []
+      if (this.memoryAdapter) {
+        // Get recent quotes to avoid repetition  
+        const recentQuotes = await this.memoryAdapter.searchMemories({
+          agentId: this.agentData.id,
+          action: "quote",
+          limit: 5,
+          orderBy: "recency",
+        })
+        
+        // Get rejected quotes to learn from feedback
+        const rejectedQuotes = await this.memoryAdapter.searchMemories({
+          agentId: this.agentData.id, 
+          action: "quote",
+          limit: 10,
+          orderBy: "recency",
+          status: "rejected",
+        })
+
+        // Get relevant quotes for this type of content
+        const relevantQuotes = await this.memoryAdapter.searchMemories({
+          agentId: this.agentData.id,
+          action: "quote", 
+          limit: 5,
+          orderBy: "relevance",
+          query: `Quote tweet about: ${tweet.text?.substring(0, 100)}`,
+        })
+
+        if (recentQuotes.memories.length > 0) {
+          memorySections.push(`Do not repeat content from recent quotes:
+          <recent_quotes>
+          ${recentQuotes.memories.map((memory) => `<quote>${memory.content}</quote>`).join("\n")}
+          </recent_quotes>`)
+        }
+        
+        if (rejectedQuotes.memories.length > 0) {
+          memorySections.push(`These quotes were rejected by the user. Learn from the feedback to avoid more rejections:
+          <rejected_quotes>
+          ${rejectedQuotes.memories.map((memory) => `<quote>${memory.content}${memory.feedback?.reason ? ` Feedback: "${memory.feedback.reason}"` : ""}</quote>`).join("\n")}
+          </rejected_quotes>`)
+        }
+        
+        if (relevantQuotes.memories.length > 0) {
+          memorySections.push(`These quotes are relevant to similar content. Use them to understand preferred quote style, but make your response unique:
+          <relevant_quotes>
+          ${relevantQuotes.memories.map((memory) => `<quote>${memory.content}</quote>`).join("\n")}
+          </relevant_quotes>`)
+        }
+        
+        // Get relevant document knowledge for quote context
+        const relevantDocumentKnowledge = await this.memoryAdapter.searchMemories({
+          agentId: this.agentData.id,
+          action: "knowledge",
+          platform: "document",
+          limit: 3, // Slightly more for quotes - 3 most relevant chunks
+          orderBy: "relevance",
+          query: `Quote perspective on: ${tweet.text?.substring(0, 150)}`
+        })
+        
+        if (relevantDocumentKnowledge.memories.length > 0) {
+          const docKnowledge = relevantDocumentKnowledge.memories
+            .map((memory) => {
+              const importanceTag = memory.tags?.find(tag => tag.startsWith('importance:'))?.split(':')[1] || 'medium'
+              const sourceTag = memory.tags?.find(tag => tag.startsWith('source:'))?.split(':')[1] || 'document'
+              return `[${importanceTag.toUpperCase()}] ${memory.content} (Source: ${sourceTag})`
+            })
+            .join("\n")
+          
+          memorySections.push(`You may reference relevant knowledge from your uploaded documents if it adds valuable perspective to your quote. Keep it insightful but concise:
+          <document_knowledge>
+          ${docKnowledge}
+          </document_knowledge>`)
+        }
+      }
+
       const contextText =
         contextMemories.length > 0
           ? contextMemories.map((m) => `- ${m.content}`).join("\n")
           : "No relevant previous context"
 
       const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
-      const styleText = character.style?.post?.join(", ") || ""
-      const maxLength = character.postLengthConstraints?.max || 280
+      const loreText = character.lore?.join(" ") || ""
+      
+      // Use post style for quotes (more like original posts)
+      const styleAll = character.style?.all?.join(", ") || ""
+      const stylePost = character.style?.post?.join(", ") || ""
+      const styleText = `${styleAll} ${stylePost}`.trim()
+      
+      // Quotes can be longer than replies but shorter than full posts
+      const maxLength = Math.min(character.postLengthConstraints?.max || 280, 240) // Cap at 240 chars
+      const minLength = 30 // Minimum meaningful quote
 
-      const prompt = `You are ${character.name}, adding your perspective to this tweet via quote tweet.
+      const prompt = `You are ${character.name}, adding your perspective to this tweet via quote tweet. Be insightful but concise.
 
 <character>
+<name>${character.name}</name>
 <bio>${bioText}</bio>
+<lore>${loreText}</lore>
+<topics>${character.topics?.join(", ") || ""}</topics>
 <style>${styleText}</style>
+<adjectives>${character.adjectives?.join(", ") || ""}</adjectives>
+<style_guidelines>${styleText}</style_guidelines>
 <post_examples>${character.postExamples?.slice(0, 3).join("\n") || ""}</post_examples>
 </character>
 
@@ -936,31 +1421,208 @@ Be helpful, insightful, or thought-provoking. Avoid generic responses.
 ${contextText}
 </context>
 
+${memorySections.length > 0 ? `<memories>\n${memorySections.join("\n")}\n</memories>` : ""}
+
 <task>
 Write a quote tweet that:
 - Adds your unique perspective or insight
-- Complements the original tweet
+- Complements the original tweet with valuable commentary
 - Reflects your expertise and viewpoint
-- Matches your posting style
-- Is concise and impactful (max ${maxLength} characters)
-
-Your quote should provide additional value - analysis, context, or a different angle.
+- Matches your posting style from the guidelines above
+- Is concise and impactful (${minLength}-${maxLength} characters - quote tweets need room for the original!)
+- Feels natural and authentic to your character
+- CRITICAL: Follow style guidelines and avoid patterns from rejected quotes
+- CRITICAL: Do not repeat or closely paraphrase recent quotes listed above
+- Provides additional value through analysis, context, or a different angle
+- Be human - talk however you want - be short tho
+IMPORTANT: Quote tweets compete for attention - make your addition meaningful and brief.
 </task>`
 
       const response = await callLLM<z.infer<typeof quoteGenerationSchema>>(prompt, {
         apiKey: ANTHROPIC_KEY,
         provider: "anthropic",
         modelSize: "large", // Use large model for content generation
-        maxTokens: 800,
+        maxTokens: 600, // Reduced from 800 to encourage shorter responses
         temperature: 0.8,
         zodSchema: quoteGenerationSchema,
       })
 
-      return response?.quote || "Great point!"
+      const quote = response?.quote || "Great point!"
+      const thought = response?.reasoning || "Quoting this tweet with commentary"
+      
+      // Validate length and warn if too long
+      let finalQuote = quote
+      if (quote.length > maxLength) {
+        logger.warn(`Generated quote too long (${quote.length} chars), truncating to ${maxLength}`)
+        finalQuote = quote.substring(0, maxLength - 3) + "..."
+      }
+      
+      if (quote.length < minLength) {
+        logger.warn(`Generated quote too short (${quote.length} chars), using fallback`)
+        finalQuote = "Insightful perspective!"
+      }
+
+      // Generate variations
+      let variations: PostVariation[] = []
+      try {
+        logger.info(`🔄 Attempting to generate quote variations...`)
+        const variationsPrompt = this.buildQuoteVariationsPrompt(
+          character,
+          finalQuote,
+          thought,
+          tweet,
+          minLength,
+          maxLength,
+        )
+
+        logger.debug(`Quote variations prompt length: ${variationsPrompt.length} chars`)
+        const variationsResponse = await callLLM<z.infer<typeof quoteVariationsSchema>>(
+          variationsPrompt,
+          {
+            apiKey: ANTHROPIC_KEY,
+            provider: "anthropic",
+            modelSize: "large",
+            maxTokens: 4000,
+            maxTimeout: 30000,
+            temperature: 0.9,
+            zodSchema: quoteVariationsSchema,
+          },
+        )
+
+        logger.info(`🔄 LLM response received for quote variations: ${!!variationsResponse}`)
+        if (variationsResponse) {
+          logger.info(`🔄 Quote variations response has variations: ${!!variationsResponse.variations}, count: ${variationsResponse.variations?.length || 0}`)
+        }
+
+        if (variationsResponse && variationsResponse.variations) {
+          variations = variationsResponse.variations.map(v => ({
+            quote: v.quote,
+            thought: v.reasoning,
+            style: v.style || "standard",
+            objectives: v.objectives || ["Insightful quote variation"],
+            lengthType: v.lengthType || "standard",
+          }))
+          logger.info(`✅ Generated ${variations.length} variations for quote`)
+        } else {
+          logger.warn(`❌ No variations in LLM response for quote`)
+        }
+      } catch (error) {
+        logger.error("Failed to generate quote variations, continuing with original only:", error)
+      }
+      
+      logger.debug(`Generated quote: ${finalQuote.length} chars - "${finalQuote}"`)
+      logger.info(`🔧 Quote generation returning: quote="${finalQuote}", variations=${variations.length}, originalVersion=YES`)
+      
+      return {
+        quote: finalQuote,
+        variations,
+        originalVersion: {
+          quote: finalQuote,
+          thought: thought,
+          style: "original",
+          objectives: ["Primary quote following character voice and guidelines"],
+        },
+        thought,
+      }
+      
     } catch (error) {
       logger.error("Failed to generate quote:", error)
-      return "Great point!"
+      return {
+        quote: "Great point!",
+        variations: [],
+        originalVersion: {
+          quote: "Great point!",
+          thought: "Error fallback quote",
+          style: "original",
+          objectives: ["Fallback quote due to generation error"],
+        },
+        thought: "Error fallback quote",
+      }
     }
+  }
+
+  private buildQuoteVariationsPrompt(
+    character: any,
+    originalQuote: string,
+    originalThought: string,
+    tweet: Tweet,
+    minLength: number,
+    maxLength: number,
+  ): string {
+    const characterName = character.name
+    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
+
+    return `You are ${characterName}. You've just created this quote tweet commentary:
+
+<original_tweet>
+@${tweet.username}: "${tweet.text}"
+</original_tweet>
+
+<original_quote>
+${originalQuote}
+</original_quote>
+
+<original_thought>
+${originalThought}
+</original_thought>
+
+Now create 4 variations of this quote tweet that maintain the same core message but offer different approaches.
+
+Return your response in this exact JSON format:
+
+{
+  "original": {
+    "quote": "${originalQuote}",
+    "reasoning": "${originalThought}",
+    "perspective": "describe the perspective of the original quote",
+    "style": "describe the style",
+    "objectives": ["list of objectives"]
+  },
+  "variations": [
+    {
+      "quote": "shorter version (${Math.floor(minLength * 0.8)}-${Math.floor(maxLength * 0.6)} chars)",
+      "reasoning": "explain why this variation works",
+      "perspective": "describe the perspective",
+      "style": "concise",
+      "objectives": ["be brief", "maintain impact"],
+      "lengthType": "shorter"
+    },
+    {
+      "quote": "standard variation with different wording",
+      "reasoning": "explain the approach",
+      "perspective": "describe the perspective",
+      "style": "standard",
+      "objectives": ["maintain core message", "different phrasing"],
+      "lengthType": "standard"
+    },
+    {
+      "quote": "longer detailed version (up to ${maxLength} chars)",
+      "reasoning": "explain the elaboration",
+      "perspective": "describe the perspective",
+      "style": "detailed",
+      "objectives": ["provide more depth", "expand on ideas"],
+      "lengthType": "longer"
+    },
+    {
+      "quote": "alternative angle or framing",
+      "reasoning": "explain the different perspective",
+      "perspective": "describe the alternative perspective",
+      "style": "alternative",
+      "objectives": ["different angle", "fresh perspective"],
+      "lengthType": "standard"
+    }
+  ]
+}
+
+<requirements>
+- Each variation must stay true to ${characterName}'s voice and character
+- Maintain the core message and intent of the original quote
+- Keep quote tweets concise and Twitter-appropriate
+- Ensure each variation feels natural and not forced
+- Each must be within Twitter's character limits
+- Provide distinct value - not just minor word changes
+- CRITICAL: Include all required fields: quote, reasoning, perspective, style, objectives, lengthType
+</requirements>`
   }
 
   private async getRelevantContext(
@@ -1104,6 +1766,9 @@ Your quote should provide additional value - analysis, context, or a different a
   }
 
   private calculateTimePenalty(actionType: ActionType): number {
+    // TESTING: Disable time penalties for more frequent interactions
+    if (process.env.NODE_ENV === "development") return 0
+    
     const lastAction = this.lastActionTimestamps[actionType]
 
     // No penalty if this action type has never been taken
@@ -1117,7 +1782,6 @@ Your quote should provide additional value - analysis, context, or a different a
     // Calculate ideal interval between actions (in milliseconds)
     const weekInMs = 7 * 24 * 60 * 60 * 1000
     const idealInterval = weekInMs / weeklyLimit
-    const quarterInterval = idealInterval / 4
 
     // Apply graduated penalties based on time since last action
     // More lenient timing to allow for better action distribution
@@ -1389,7 +2053,7 @@ Your quote should provide additional value - analysis, context, or a different a
           this.actionQueue.splice(bestActionIndex, 1)
         }
       } else {
-        logger.warn("No executable actions available to force")
+        // logger.warn("No executable actions available to force")
       }
     }
 
@@ -1405,7 +2069,9 @@ Your quote should provide additional value - analysis, context, or a different a
     action: ScoredAction,
     result?: TwitterSuccessData,
   ): TwitterAction {
-    return {
+    logger.info(`💾 Converting ${action.type} ScoredAction to TwitterAction - variations=${action.variations?.length || 0}, originalVersion=${action.originalVersion ? 'YES' : 'NO'}`)
+    
+    const twitterAction = {
       client: "twitter",
       type: action.type,
 
@@ -1417,8 +2083,20 @@ Your quote should provide additional value - analysis, context, or a different a
       ...(action.type === "like" && { likedTweet: action.tweet as Tweet }),
       ...(action.type === "reply" && { replyingTo: action.tweet as Tweet }),
 
+      // Include variations for replies and quotes
+      ...((action.type === "quote" || action.type === "reply") && action.variations && { variations: action.variations }),
+      ...((action.type === "quote" || action.type === "reply") && action.originalVersion && { originalVersion: action.originalVersion }),
+
       ...(result && { posted: result }),
     } as TwitterAction
+    
+    if (action.type === "quote" || action.type === "reply") {
+      // Type assertion for reply/quote actions which have variations
+      const actionWithVariations = twitterAction as TwitterReplyData | TwitterQuoteData
+      logger.info(`💾 Final TwitterAction for storage: hasVariations=${!!actionWithVariations.variations}, variationsCount=${actionWithVariations.variations?.length || 0}, hasOriginalVersion=${!!actionWithVariations.originalVersion}`)
+    }
+    
+    return twitterAction
   }
 
   private async updateMetrics(actionType: ActionType): Promise<void> {
@@ -1463,7 +2141,7 @@ Your quote should provide additional value - analysis, context, or a different a
       .onConflictDoUpdate({
         target: [agentMetricsTable.time, agentMetricsTable.credentialsId],
         set: {
-          [typeMap[actionType]]: sql`excluded.${sqlTypeMap[actionType]} + 1`,
+          [typeMap[actionType]]: sql`excluded.${sql.identifier(sqlTypeMap[actionType])} + 1`,
         },
       })
   }
@@ -1584,7 +2262,6 @@ Your quote should provide additional value - analysis, context, or a different a
 
     // Calculate engagement ratio
     const totalEngagement = likes + retweets + replies
-
     // Always process tweets that mention us
     if (text.includes(`@${this.credentials.username}`)) return true
 
@@ -1601,23 +2278,140 @@ Your quote should provide additional value - analysis, context, or a different a
       if (hasRelevantTopic) return true
     }
 
-    // Filter out likely spam patterns
+    // Always process tweets that mention us (override all other filters)
+    if (this.BRAND_FILTER_CONFIG.ALLOW_MENTIONS_OVERRIDE && text.includes(`@${this.credentials.username}`)) {
+      return true
+    }
+
+    // Filter out companies and brands - we only want to interact with individuals
+    if (this.BRAND_FILTER_CONFIG.ENABLED && this.isCompanyOrBrandAccount(username, text, likes, retweets, replies)) {
+      logger.debug(`Skipping tweet - company/brand account: @${username}`)
+      return false
+    }
+
+    // Filter out obvious spam patterns only
     const spamPatterns = [
       /follow\s+for\s+follow/i,
       /check\s+out\s+my/i,
       /link\s+in\s+bio/i,
       /dm\s+for/i,
       /giveaway/i,
-      /🚀{3,}/, // Excessive rocket emojis
-      /💰{3,}/, // Excessive money emojis
+      /free\s+money/i,
+      /click\s+here/i,
+      /subscribe\s+to\s+my/i,
+      /buy\s+now/i,
+      /limited\s+time\s+offer/i,
+      /act\s+now/i,
+      /urgent/i,
+      /don't\s+miss\s+out/i,
+      /get\s+rich\s+quick/i,
+      
     ]
 
-    if (spamPatterns.some((pattern) => pattern.test(text))) return false
-
-    // Process tweets with moderate engagement or length
     if (totalEngagement > 10 || text.length > 100) return true
 
-    // Skip everything else
+    if (spamPatterns.some((pattern) => pattern.test(text))) {
+      return false
+    }
+
+    // Process individual accounts for interactions
+    return true
+  }
+
+  /**
+   * Determine if an account is a company/brand vs individual person
+   */
+  private isCompanyOrBrandAccount(
+    username: string,
+    text: string,
+    likes: number,
+    retweets: number,
+    replies: number,
+  ): boolean {
+    const usernameUpper = username.toUpperCase()
+    const textLower = text.toLowerCase()
+    
+    // Common company/brand username patterns
+    const companyUsernamePatterns = [
+      // News and media outlets
+      /^(CNN|BBC|NBC|ABC|CBS|FOX|MSNBC|ESPN|REUTERS|AP|NYT|WSJONLINE)$/i,
+      /(NEWS|TIMES|POST|HERALD|TRIBUNE|JOURNAL|MAGAZINE|MEDIA|TV|RADIO)$/i,
+      /(FINANCE|FINANCIAL|MONEY|BUSINESS|MARKET|TECH|INSIDER|DAILY)$/i,
+      
+      // Specific companies from user's examples
+      /^(YAHOOFINANCE|ANTHROPICAI|MARKETWATCH|TECHINSIDER)$/i,
+      
+      // Tech companies and brands  
+      /^(APPLE|GOOGLE|MICROSOFT|AMAZON|META|FACEBOOK|TWITTER|TESLA|NETFLIX|UBER|AIRBNB)$/i,
+      /^(ANTHROPIC|OPENAI|NVIDIA|AMD|INTEL|IBM|ORACLE|SALESFORCE|ADOBE|SHOPIFY)$/i,
+      
+      // Finance and crypto
+      /^(JPMORGAN|GOLDMAN|MORGAN|CHASE|WELLS|CITIBANK|AMEX|VISA|MASTERCARD)$/i,
+      /^(COINBASE|BINANCE|CRYPTO|BITCOIN|ETHEREUM|BLOCKCHAIN)$/i,
+      
+      // General business suffixes
+      /(CORP|COMPANY|INC|LLC|LTD|GROUP|BRANDS|OFFICIAL|HQ|TEAM)$/i,
+    ]
+
+    // Check username patterns
+    if (companyUsernamePatterns.some(pattern => pattern.test(username))) {
+      return true
+    }
+
+    // High follower threshold - companies typically have many followers
+    // We'll use engagement as a proxy since we don't have direct follower count
+    const totalEngagement = likes + retweets + replies
+    
+    // Very high engagement typically indicates large institutional accounts
+    if (totalEngagement > this.BRAND_FILTER_CONFIG.HIGH_ENGAGEMENT_THRESHOLD && 
+        (likes > this.BRAND_FILTER_CONFIG.LIKES_THRESHOLD || retweets > this.BRAND_FILTER_CONFIG.RETWEETS_THRESHOLD)) {
+      // Additional checks for institutional language patterns
+      const institutionalPatterns = [
+        /\b(announces?|launches?|partnership|acquisition|investment|funding|rounds?)\b/i,
+        /\b(company|corporation|inc\.|llc|ltd\.|official|team|staff)\b/i,
+        /\b(breaking|exclusive|report|analysis|market|industry)\b/i,
+        /\b(customers?|clients?|users?|subscribers?|followers?)\b/i,
+      ]
+      
+      if (institutionalPatterns.some(pattern => pattern.test(textLower))) {
+        return true
+      }
+    }
+
+    // Known individual exceptions - high-profile people who should be treated as individuals
+    const knownIndividuals = [
+      'ELONMUSK', 'BILLGATES', 'SUNDARPICHAI', 'SATYANADELLA', 'JEFFBEZOS',
+      'SUNDARPICHAI', 'TSTIVERS', 'SAMA', 'GARYMARC', 'NAVAL', 'PAULG',
+    ]
+    
+    if (knownIndividuals.includes(usernameUpper)) {
+      return false // These are individuals, not companies
+    }
+
+    // Marketing/promotional language patterns (often used by brands)
+    const brandLanguagePatterns = [
+      /\b(buy now|limited time|offer|discount|sale|promo|exclusive deal)\b/i,
+      /\b(subscribe|follow us|join us|sign up|get started|learn more)\b/i,
+      /\b(proud to announce|excited to share|thrilled to|pleased to)\b/i,
+      /\b(our (team|company|product|service|customers|clients))\b/i,
+    ]
+
+    if (brandLanguagePatterns.some(pattern => pattern.test(textLower))) {
+      return true
+    }
+
+    // URL patterns that suggest corporate accounts
+    if (textLower.includes('http') && (
+      textLower.includes('.com/press') ||
+      textLower.includes('/news') ||
+      textLower.includes('/blog') ||
+      textLower.includes('investor') ||
+      textLower.includes('corporate')
+    )) {
+      return true
+    }
+
+    // Default to individual account
     return false
   }
 

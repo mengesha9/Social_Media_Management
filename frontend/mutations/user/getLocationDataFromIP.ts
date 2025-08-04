@@ -10,9 +10,32 @@ export default async function getLocationDataFromIP(ip: string, timezone: string
     if (!ipApiKey) {
       throw new Error("IPAPI_KEY is not set")
     }
-    const geoRes = await fetch(`https://api.ipapi.com/api/${ip}?access_key=${ipApiKey}&output=json`)
-    if (!geoRes.ok) {
-      throw new Error(`IP geolocation failed: ${geoRes.statusText}`)
+    
+    // Retry logic for rate limiting
+    let geoRes: Response | null = null
+    let retries = 3
+    let delay = 1000 // Start with 1 second delay
+    
+    while (retries > 0) {
+      geoRes = await fetch(`https://api.ipapi.com/api/${ip}?access_key=${ipApiKey}&output=json`)
+      
+      if (geoRes.ok) {
+        break
+      }
+      
+      if (geoRes.status === 429 && retries > 1) {
+        // Rate limited, wait and retry
+        console.warn(`IP geolocation rate limited, retrying in ${delay}ms...`)
+        await new Promise(resolve => setTimeout(resolve, delay))
+        delay *= 2 // Exponential backoff
+        retries--
+      } else {
+        throw new Error(`IP geolocation failed: ${geoRes.statusText}`)
+      }
+    }
+    
+    if (!geoRes || !geoRes.ok) {
+      throw new Error("IP geolocation failed after retries")
     }
 
     const geoData = await geoRes.json()
@@ -36,16 +59,26 @@ export default async function getLocationDataFromIP(ip: string, timezone: string
       returnState = geoData.region_code.toLowerCase()
     }
 
-    return {
+    const locationData = {
       timezone: timezone,
       country: returnCountry,
       region: returnState,
       city: returnCity,
       zip: returnZip,
     }
+    
+    return locationData
   } catch (error) {
     console.error("IP geolocation failed", error)
-    return { timezone: "", country: "", region: "", city: "", zip: "" }
+    // Return default US location when geolocation fails
+    // This ensures users can still sign up even if IP lookup fails
+    return { 
+      timezone: timezone || "America/New_York", 
+      country: "us", 
+      region: "", 
+      city: "", 
+      zip: "" 
+    }
   }
 }
 
@@ -73,7 +106,7 @@ const getBrightDataCity = async (countryCode: string, targetCity: string) => {
     if (!targetCityData) {
       throw new Error(`Didn't find city in brightdata: ${targetCity}`)
     } else {
-      return targetCityData.name.replace(" ", "").toLowerCase()
+      return targetCityData.name.toLowerCase()
     }
   } catch (error) {
     console.error("BrightData API failed: ", error)

@@ -33,9 +33,11 @@ export class SigmaRuntime {
   private agentData: FullAgent
   private platformClient: PlatformClient | null = null
   private isRunning: boolean = false
+  private agentManager?: any // Import would cause circular dependency
 
-  constructor(agentData: FullAgent) {
+  constructor(agentData: FullAgent, agentManager?: any) {
     this.agentData = agentData
+    this.agentManager = agentManager
   }
 
   async start(): Promise<void> {
@@ -236,7 +238,8 @@ export class SigmaRuntime {
     switch (agentData.client) {
       case "twitter":
         const proxyConfig = getAgentProxyConfig(agentData.user.metadata)
-        const twitterClient = new TwitterClient(agentData as FullTwitterAgent, this, proxyConfig)
+        const databaseScheduler = this.agentManager?.getDatabaseScheduler()
+        const twitterClient = new TwitterClient(agentData as FullTwitterAgent, this, proxyConfig, databaseScheduler)
         client = twitterClient
         break
       case "linkedin":

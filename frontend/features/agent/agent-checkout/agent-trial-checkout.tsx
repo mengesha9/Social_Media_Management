@@ -111,9 +111,9 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
   ]
 
   return (
-    <div className="w-full space-y-4 sm:space-y-6 px-4 sm:px-0">
+    <div className="w-full space-y-6 px-4">
       <div className="text-center">
-        <h2 className="text-2xl sm:text-3xl font-bold">Choose Your Plan</h2>
+        <h2 className="text-xl sm:text-2xl md:text-3xl font-bold">Choose Your Plan</h2>
       </div>
 
       <div className="flex justify-center mb-6">
@@ -121,7 +121,7 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
           <button
             onClick={() => setBillingInterval("monthly")}
             className={cn(
-              "px-4 py-2 rounded-md text-sm font-medium transition-all cursor-pointer",
+              "px-3 py-1.5 sm:px-4 sm:py-2 rounded-md text-xs sm:text-sm font-medium transition-all cursor-pointer",
               billingInterval === "monthly"
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
@@ -132,19 +132,21 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
           <button
             onClick={() => setBillingInterval("yearly")}
             className={cn(
-              "px-4 py-2 rounded-md text-sm font-medium transition-all cursor-pointer",
+              "px-3 py-1.5 sm:px-4 sm:py-2 rounded-md text-xs sm:text-sm font-medium transition-all cursor-pointer",
               billingInterval === "yearly"
                 ? "bg-background text-foreground shadow-sm"
                 : "text-muted-foreground hover:text-foreground"
             )}
           >
-            Yearly
-            <Badge variant="secondary" className="ml-2 -my-1">Save 20%</Badge>
+            <span className="inline-flex items-center">
+              Yearly
+              <Badge variant="secondary" className="ml-1.5 sm:ml-2 -my-0.5 sm:-my-1 text-[10px] sm:text-xs">Save 20%</Badge>
+            </span>
           </button>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {plans.map((plan) => (
           <Card
             key={plan.id}
@@ -162,11 +164,11 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
               </Badge>
             )}
             
-            <CardHeader className="p-4 sm:p-6">
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <CardTitle className="text-xl sm:text-2xl">{plan.name}</CardTitle>
-                  <CardDescription className="text-sm sm:text-base">{plan.description}</CardDescription>
+            <CardHeader className="p-4 sm:p-5 lg:p-6">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex-1 min-w-0">
+                  <CardTitle className="text-lg sm:text-xl lg:text-2xl">{plan.name}</CardTitle>
+                  <CardDescription className="text-xs sm:text-sm lg:text-base mt-1">{plan.description}</CardDescription>
                 </div>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -187,29 +189,29 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
                   </TooltipContent>
                 </Tooltip>
               </div>
-              <div className="mt-3 sm:mt-4">
-                <span className="text-3xl sm:text-4xl font-bold">{plan.price}</span>
-                <span className="text-muted-foreground text-sm sm:text-base">/{billingInterval === "monthly" ? "month" : "year"}</span>
+              <div className="mt-3">
+                <span className="text-2xl sm:text-3xl lg:text-4xl font-bold">{plan.price}</span>
+                <span className="text-muted-foreground text-xs sm:text-sm lg:text-base">/{billingInterval === "monthly" ? "month" : "year"}</span>
                 {billingInterval === "yearly" && plan.id !== "agency" && (
-                  <div className="text-sm text-muted-foreground mt-1">
+                  <div className="text-xs sm:text-sm text-muted-foreground mt-1">
                     <span className="line-through">{plan.monthlyPrice} × 12</span>
-                    <span className="text-green-600 ml-2">Save $600/year</span>
+                    <span className="text-green-600 ml-1 sm:ml-2 block sm:inline">Save $600/year</span>
                   </div>
                 )}
               </div>
             </CardHeader>
 
-            <CardContent className="space-y-4 px-4 sm:px-6 pt-0 pb-3 sm:pb-4">
+            <CardContent className="space-y-3 sm:space-y-4 px-4 sm:px-5 lg:px-6 pt-0 pb-4 sm:pb-5">
               <div className="space-y-2">
                 {plan.features.map((feature, idx) => (
-                  <div key={idx} className="flex items-center gap-2 sm:gap-3">
+                  <div key={idx} className="flex items-start gap-2">
                     {feature.included ? (
-                      <CheckCircle className="h-4 w-4 sm:h-5 sm:w-5 text-green-500 flex-shrink-0" />
+                      <CheckCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4 lg:h-5 lg:w-5 text-green-500 flex-shrink-0 mt-0.5" />
                     ) : (
-                      <X className="h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground flex-shrink-0" />
+                      <X className="h-3.5 w-3.5 sm:h-4 sm:w-4 lg:h-5 lg:w-5 text-muted-foreground flex-shrink-0 mt-0.5" />
                     )}
                     <span className={cn(
-                      "text-xs sm:text-sm",
+                      "text-xs sm:text-sm leading-relaxed",
                       !feature.included && "text-muted-foreground"
                     )}>
                       {feature.text}
@@ -227,7 +229,7 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
                   }}
                   disabled={isLoading !== null}
                   className="w-full"
-                  size="lg"
+                  size="default"
                   variant="outline"
                 >
                   Contact Sales
@@ -240,7 +242,7 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
                   }}
                   disabled={isLoading !== null}
                   className="w-full"
-                  size="lg"
+                  size="default"
                   variant={plan.id === "pro" ? "primary" : "outline"}
                 >
                   {isLoading === plan.id ? (
@@ -249,7 +251,7 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
                       Processing...
                     </>
                   ) : (
-                    "Start 3-Day Free Trial"
+                    "Start 7-Day Free Trial"
                   )}
                 </Button>
               )}
@@ -259,24 +261,24 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
         ))}
       </div>
 
-      <div className="rounded-lg bg-muted/50 p-4">
-        <h3 className="mb-3 sm:mb-4 text-center text-base sm:text-lg font-semibold">What's Included in All Plans</h3>
+      <div className="rounded-lg bg-muted/50 p-4 sm:p-6">
+        <h3 className="mb-4 text-center text-sm sm:text-base lg:text-lg font-semibold">What's Included in All Plans</h3>
         <div className="flex justify-center">
-          <div className="grid grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2 max-w-4xl">
-            <div className="flex items-start gap-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 max-w-4xl">
+            <div className="flex items-start gap-2 sm:gap-3">
               <Brain className="h-4 w-4 sm:h-5 sm:w-5 text-primary mt-0.5 flex-shrink-0" />
-              <div>
+              <div className="min-w-0">
                 <p className="font-medium text-sm sm:text-base">Digital Twin Technology</p>
-                <p className="text-xs sm:text-sm text-muted-foreground">
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                   Proprietary reinforcement learning that creates your authentic AI persona
                 </p>
               </div>
             </div>
-            <div className="flex items-start gap-3">
+            <div className="flex items-start gap-2 sm:gap-3">
               <Sparkles className="h-4 w-4 sm:h-5 sm:w-5 text-primary mt-0.5 flex-shrink-0" />
-              <div>
+              <div className="min-w-0">
                 <p className="font-medium text-sm sm:text-base">Full Customization</p>
-                <p className="text-xs sm:text-sm text-muted-foreground">
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                   Complete control over your digital twin's personality and behavior
                 </p>
               </div>
@@ -285,7 +287,7 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
         </div>
       </div>
 
-      <div className="text-muted-foreground text-center text-xs">
+      <div className="text-muted-foreground text-center text-[10px] sm:text-xs px-2">
         By starting your trial, you agree to our{" "}
         <a 
           href="https://www.heysquib.com/terms" 

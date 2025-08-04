@@ -165,6 +165,26 @@ export default function GenerationCheckClient({
         method: "GET",
       })
       if (!response.ok) {
+        if (response.status === 404) {
+          // Agent was deleted, stop polling and redirect
+          toast({
+            title: "Agent not found",
+            description: "This agent has been deleted. Redirecting...",
+            variant: "destructive",
+          })
+          console.log("Agent not found - likely deleted", response.status)
+          // Clear the timeout to stop polling
+          if (timeoutRef.current) {
+            clearTimeout(timeoutRef.current)
+          }
+          // Redirect to dashboard after a brief delay
+          setTimeout(() => {
+            router.push("/dashboard/overview")
+          }, 2000)
+          return
+        }
+        
+        // Other errors - continue polling with longer interval
         toast({
           title: "Error",
           description: "Failed to fetch generation data",
@@ -172,7 +192,7 @@ export default function GenerationCheckClient({
         })
         console.log("Failed to fetch generation data", response.status)
         // wait longer if it fails
-        timeoutRef.current = setTimeout(checkIfGenerationExists, 30000)
+        timeoutRef.current = setTimeout(checkIfGenerationExists, 5000)
         return
       }
       const data = await response.json()
@@ -195,7 +215,7 @@ export default function GenerationCheckClient({
       if (data.status === "completed") {
         return
       }
-      timeoutRef.current = setTimeout(checkIfGenerationExists, 10000)
+      timeoutRef.current = setTimeout(checkIfGenerationExists, 2000)
     }
 
     if (onboarding.generationStatus === "completed") {
@@ -218,7 +238,11 @@ export default function GenerationCheckClient({
     }
   }, [generationData.status])
 
-  if (!generationData.data || generationData.data.length === 0) {
+  if (
+    !generationData.data ||
+    generationData.data.length === 0 ||
+    !Array.isArray(generationData.data)
+  ) {
     return <Loading />
   }
 
@@ -292,14 +316,15 @@ export default function GenerationCheckClient({
               </span>
             </div>
           )}
-          {generationData.data.map((section) => (
-            <ListStepDisplay
-              key={section.name}
-              generationData={generationData}
-              generationFailed={generationFailed}
-              section={section}
-            />
-          ))}
+          {generationData.data &&
+            generationData.data.map((section) => (
+              <ListStepDisplay
+                key={section.name}
+                generationData={generationData}
+                generationFailed={generationFailed}
+                section={section}
+              />
+            ))}
         </Accordion>
         {generationFailed && (
           <div className="border-destructive-border bg-destructive-background/60 mx-auto mt-8 flex w-full max-w-screen-md items-center justify-start gap-2 rounded-lg border p-1">
@@ -331,13 +356,15 @@ export default function GenerationCheckClient({
                 </span>
               </div>
             )}
-            <div className="border-primary-border bg-primary-background/60 mx-auto mt-8 flex w-full max-w-screen-md items-center justify-start gap-2 rounded-lg border p-1">
-              <div className="bg-primary-background border-primary-border rounded-md border p-2">
-                <CheckCircle2Icon className="text-primary-foreground size-5" />
+            <div className="border-primary-border bg-primary-background/60 mx-auto mt-8 flex w-full max-w-screen-md flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:gap-2 sm:p-1">
+              <div className="flex items-center gap-2">
+                <div className="bg-primary-background border-primary-border rounded-md border p-2">
+                  <CheckCircle2Icon className="text-primary-foreground size-5" />
+                </div>
+                <p className="text-sm font-normal">Your Persona was successfully created!</p>
               </div>
-              <p className="text-sm font-normal">Your Persona was successfully created!</p>
-              <Link href={`/build-agent/${onboarding.agentId}/curation`} className="ml-auto">
-                <Button hoverArrow variant="outline">
+              <Link href={`/build-agent/${onboarding.agentId}/curation`} className="sm:ml-auto">
+                <Button hoverArrow variant="outline" className="w-full sm:w-auto">
                   See your Persona
                 </Button>
               </Link>

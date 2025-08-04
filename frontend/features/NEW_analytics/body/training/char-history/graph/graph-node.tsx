@@ -5,10 +5,8 @@ import { setCharacterAsActive } from "@/mutations/agent/setCharacterAsActive"
 import { toast } from "@/utils/toast"
 import { Handle, Position, useReactFlow } from "@xyflow/react"
 import { format, formatDistanceToNow } from "date-fns"
-import { CalendarIcon, CornerLeftUpIcon, SquareDashed, Brain } from "lucide-react"
+import { CalendarIcon, CornerLeftUpIcon, SquareDashed } from "lucide-react"
 import { useState } from "react"
-import { useBrigsData } from "@/hooks/use-brigs-data"
-import BrigsRadarChart from "@/features/NEW_analytics/body/brigs/brigsRadarChart"
 
 interface CharacterCardProps {
   character: Character
@@ -27,7 +25,6 @@ const CharacterCard = ({
   viewPreviousVersion,
   handleSetAsActive,
 }: CharacterCardProps) => {
-  const brigsResult = useBrigsData(character.id)
 
   return (
     <div
@@ -140,32 +137,6 @@ const CharacterCard = ({
         </>
       )}
 
-      {/* BRIGS Radar Chart Section */}
-      <div className="mt-4 border-t pt-4">
-        <div className="flex items-center gap-2 mb-3">
-          <Brain className="h-4 w-4 text-muted-foreground" />
-          <span className="text-sm font-medium">Personality Analysis</span>
-        </div>
-        
-        {
-          brigsResult.loading ? (
-          <div className="flex h-32 items-center justify-center">
-            <div className="border-primary h-6 w-6 animate-spin rounded-full border-b-2"></div>
-          </div>
-        ) : brigsResult.error ? (
-          <div className="flex h-32 items-center justify-center text-center">
-            <p className="text-muted-foreground text-sm">No personality data available</p>
-          </div>
-        ) : brigsResult.data ? (
-          <div className="h-32 w-full">
-            <BrigsRadarChart data={brigsResult.data} />
-          </div>
-        ) : (
-          <div className="flex h-32 items-center justify-center text-center">
-            <p className="text-muted-foreground text-sm">Your agent is taking the Briggs test. Check back in a few minutes.</p>
-          </div>
-        )}
-      </div>
 
       <div className="mt-4 flex gap-2">
         <Button
@@ -243,7 +214,6 @@ export default function CustomNode({ data }: CustomNodeProps) {
 
   const handleViewPreviousVersion = () => {
     if (data.prevX === undefined || data.prevY === undefined) {
-      console.log(data.prevX, data.prevY)
       console.error("No previous version found")
       return
     }

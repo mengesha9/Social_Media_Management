@@ -43,8 +43,8 @@ func (s *Scheduler) runScheduler() {
 	trialExpirationTicker := time.NewTicker(1 * time.Hour)           // check hourly for expired trials
 	retentionEmailTicker := time.NewTicker(1 * time.Hour)            // check hourly for retention emails to catch users at exact thresholds
 	firstActionNotificationTicker := time.NewTicker(5 * time.Minute) // check every 5 minutes for first actions
-	dailyReportsTicker := time.NewTicker(24 * time.Hour)             // generate daily reports once per day
-	twitterAnalyticsTicker := time.NewTicker(6 * time.Hour)          // update twitter analytics every 6 hours
+	// dailyReportsTicker := time.NewTicker(24 * time.Hour)             // generate daily reports once per day - DISABLED
+	twitterAnalyticsTicker := time.NewTicker(6 * time.Hour) // update twitter analytics every 6 hours
 	// twitterAnalyticsTicker := time.NewTicker(6 * time.Hour)          // update twitter analytics every 6 hours
 	defer analyticsTicker.Stop()
 	defer firefliesTicker.Stop()
@@ -53,7 +53,7 @@ func (s *Scheduler) runScheduler() {
 	defer trialExpirationTicker.Stop()
 	defer retentionEmailTicker.Stop()
 	defer firstActionNotificationTicker.Stop()
-	defer dailyReportsTicker.Stop()
+	// defer dailyReportsTicker.Stop() - DISABLED
 
 	for {
 		select {
@@ -71,8 +71,8 @@ func (s *Scheduler) runScheduler() {
 			s.checkRetentionEmails()
 		case <-firstActionNotificationTicker.C:
 			s.checkFirstActionNotifications()
-		case <-dailyReportsTicker.C:
-			s.generateDailyReports()
+		// case <-dailyReportsTicker.C:
+		// 	s.generateDailyReports() - DISABLED
 		case <-twitterAnalyticsTicker.C:
 			s.updateTwitterAnalytics()
 		case <-s.stopChan:
@@ -299,6 +299,8 @@ func (s *Scheduler) checkFirstActionNotifications() {
 	}
 }
 
+// Daily report generation - DISABLED
+/*
 func (s *Scheduler) generateDailyReports() {
 	log.Println("🚀 Starting daily reports generation...")
 	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
@@ -329,3 +331,4 @@ func (s *Scheduler) generateDailyReports() {
 		log.Printf("❌ Daily reports generation failed with status %d: %s", resp.StatusCode, bodyString)
 	}
 }
+*/

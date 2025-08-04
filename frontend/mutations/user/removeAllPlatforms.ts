@@ -2,6 +2,8 @@
 
 import { credentialsTable, db, eq, agentsTable, agentUserLogsTable, usersTable } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
+import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
+import { AGENT_API_STOP_URL } from "@/constants/api"
 
 export async function removeAllPlatforms() {
   try {
@@ -34,6 +36,15 @@ export async function removeAllPlatforms() {
       // Stop all running agents and update their status
       for (const agent of agentsWithCredentials) {
         if (agent.status === "running") {
+          const res = await fetchWithAuthServer(AGENT_API_STOP_URL(agent.id), {
+            method: "POST",
+          })
+
+          if (res.status !== 200) {
+            console.error(`[removeAllPlatforms] Failed to stop agent ${agent.id}:`, res.statusText)
+            continue
+          }
+
           await tx.update(agentsTable)
             .set({ 
               status: "stopped",

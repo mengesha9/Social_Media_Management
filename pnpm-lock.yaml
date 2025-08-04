@@ -266,6 +266,9 @@ importers:
       '@squib/encryption':
         specifier: workspace:*
         version: link:../packages/encryption
+      '@squib/twitter-oauth':
+        specifier: workspace:*
+        version: link:../packages/twitter-oauth
       '@stripe/react-stripe-js':
         specifier: ^3.7.0
         version: 3.7.0(@stripe/stripe-js@5.10.0)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
@@ -563,6 +566,25 @@ importers:
         specifier: ^5.3.3
         version: 5.8.3
 
+  packages/twitter-oauth:
+    dependencies:
+      '@squib/db':
+        specifier: workspace:*
+        version: link:../db
+      zod:
+        specifier: ^3.22.4
+        version: 3.25.76
+    devDependencies:
+      '@types/node':
+        specifier: ^20.10.5
+        version: 20.19.9
+      tsc-alias:
+        specifier: ^1.8.16
+        version: 1.8.16
+      typescript:
+        specifier: ^5.3.3
+        version: 5.8.3
+
   sigma-engine:
     dependencies:
       '@squib/db':
@@ -577,6 +599,9 @@ importers:
       '@squib/logger':
         specifier: workspace:*
         version: link:../packages/logger
+      '@squib/twitter-oauth':
+        specifier: workspace:*
+        version: link:../packages/twitter-oauth
       '@supabase/supabase-js':
         specifier: ^2.50.3
         version: 2.50.3

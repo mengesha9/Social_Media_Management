@@ -5,6 +5,7 @@ import {
   agentMetricsTable,
   charactersTable,
   imageUploadsTable,
+  documentUploadsTable,
   InferSelectModel,
 } from "@squib/db"
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
@@ -17,10 +18,13 @@ import {
 import { createClient } from "@/lib/supabase/client"
 import { toast } from "@/utils/toast"
 import { ActionInfo, AgentErrorInfo, AgentInfo } from "@/types/agent"
+import { AgentStatus } from "@/context/agent-status/agent-status-provider"
 
 export type ImageUpload = InferSelectModel<typeof imageUploadsTable> & {
   signedUrl?: string
 }
+
+export type DocumentUpload = InferSelectModel<typeof documentUploadsTable>
 
 export type Character = InferSelectModel<typeof charactersTable>
 
@@ -64,6 +68,7 @@ type AnalyticsAgentInfo = AgentInfo<{
   withCharacter: true
 }> & {
   images: ImageUpload[]
+  documents: DocumentUpload[]
 }
 
 type AnalyticsUserInfo = UserInfo<{
@@ -132,6 +137,8 @@ const agentAnalyticsContext = createContext({
     newStatus: "scheduled" | "rejected" | "pending",
     postAt?: Date,
   ) => {},
+  // Agent data refresh
+  refreshAgentData: async () => {},
 })
 
 export type ActionOverviewData = {
@@ -838,6 +845,36 @@ export default function AnalyticsProvider({
     await Promise.all([fetchScheduledActions(), fetchPendingActions(0, false)])
   }, [fetchScheduledActions, fetchPendingActions])
 
+  const refreshAgentData = useCallback(async () => {
+    try {
+      // Fetch the latest agent status from the server
+      const res = await fetch(`/api/status?userId=${user.id}`)
+      if (!res.ok) {
+        throw new Error("Failed to fetch agent status")
+      }
+      const { status, error } = await res.json() as {
+        status: AgentStatus[]
+        error: string | null
+      }
+      if (error) {
+        throw new Error("Failed to fetch agent status")
+      }
+
+      // Find the current agent's status
+      const currentAgentStatus = status.find((s) => s.id === agentData.id)
+      if (currentAgentStatus) {
+        setAgentData((prev) => ({
+          ...prev,
+          status: currentAgentStatus.status,
+          lastActivity: currentAgentStatus.lastActivity,
+        }))
+      }
+    } catch (error) {
+      console.error("Error refreshing agent data:", error)
+      // Silently fail - don't show toast for background refresh
+    }
+  }, [agentData.id, user.id])
+
   const updateActionStatus = useCallback(
     (actionId: string, newStatus: "scheduled" | "rejected" | "pending", postAt?: Date) => {
       if (newStatus === "scheduled" && postAt) {
@@ -947,6 +984,7 @@ export default function AnalyticsProvider({
         loadMorePendingActions,
         refreshCalendarData,
         updateActionStatus,
+        refreshAgentData,
       }}
     >
       {children}

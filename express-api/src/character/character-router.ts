@@ -1,9 +1,11 @@
 import { Router } from "express"
-import { db, eq, imageUploadsTable, agentsTable, inArray } from "@squib/db"
+import { db, eq, imageUploadsTable, agentsTable, inArray, usersTable, onboardingTable, documentUploadsTable } from "@squib/db"
 
 import generateImageSummary from "./NEW_generation/posts/generateImageSummary"
-import generateMBTI from "./brigs/generateMBTI"
+import generateDocumentSummary from "./NEW_generation/documents/generateDocumentSummary"
+import { processMultipleDocumentMemories } from "./NEW_generation/documents/processDocumentMemories"
 import logger from "@squib/logger"
+import sendEmailOnCompletion from "./utils/sendEmailOnCompletion"
 
 const router = Router()
 
@@ -55,40 +57,124 @@ router.post("/generate-image-summary", async (req, res) => {
   })
 })
 
-router.post("/generate-mbti", async (req, res) => {
-  const { userId, characterId, userName } = req.body
-
-  if (!userId || !characterId) {
-    return res.status(400).json({ error: "Missing userId or agentId" })
-  }
-
-  try {
-
-    // Verify user owns this agent
-    const agent = await db.query.agentsTable.findFirst({
-      where: eq(agentsTable.characterId, characterId),
-    })
-
-    if (!agent || agent.userId !== userId) {
-      return res.status(403).json({ error: "Unauthorized access to agent" })
-    }
-
-    // Start MBTI generation with agentId
-    const result = await generateMBTI({
+router.post("/generate-document-summary", async (req, res) => {
+  // values have already been validated by the frontend server
+  const { userId, uploadedDocuments } = req.body as { userId: string; uploadedDocuments: string[] }
+  
+  logger.info(`[EXPRESS API] Document summary request - userId: ${userId}, documents: ${uploadedDocuments?.length || 0}`)
+  
+  if (!userId || !uploadedDocuments) {
+    logger.error(
+      "[Express API] Missing userId or uploadedDocuments - userId:",
       userId,
-      characterId,
-      userName,
-    })
-
-    if (result?.error) {
-      return res.status(500).json({ error: result?.error })
-    }
-
-    return res.status(200).json(result)
-  } catch (error) {
-    logger.error("[EXPRESS] Exception in MBTI generation route:", error)
-    return res.status(500).json({ error: "Internal server error" })
+      "uploadedDocuments:",
+      uploadedDocuments,
+    )
+    return res.status(400).json({ error: "Missing userId or uploadedDocuments" })
   }
+
+  logger.info(`[EXPRESS API] Fetching document data for IDs: ${uploadedDocuments.join(", ")}`)
+
+  const documentRows = await db
+    .select()
+    .from(documentUploadsTable)
+    .where(inArray(documentUploadsTable.id, uploadedDocuments))
+
+  logger.info(`[EXPRESS API] Found ${documentRows.length} documents in database`)
+  
+  // Log status of each document
+  documentRows.forEach(doc => {
+    logger.info(`[EXPRESS API] Document "${doc.name}": isParsed=${doc.isParsed}, parsedPath=${doc.parsedPath}, hasAISummary=${!!doc.ai_summary}`)
+  })
+
+  const needsSummary = documentRows.filter((documentRow) => !documentRow.ai_summary && documentRow.isParsed)
+  const needsParsing = documentRows.filter((documentRow) => !documentRow.isParsed)
+  const alreadyProcessed = documentRows.filter((documentRow) => !!documentRow.ai_summary)
+
+  logger.info(`[EXPRESS API] Document status: ${needsSummary.length} need summary, ${needsParsing.length} need parsing, ${alreadyProcessed.length} already processed`)
+
+  if (needsParsing.length > 0) {
+    logger.warn(`[EXPRESS API] ${needsParsing.length} documents are not parsed yet:`, needsParsing.map(d => d.name))
+  }
+
+  if (needsSummary.length === 0) {
+    // No documents need summary generation, early exit
+    logger.info("[EXPRESS API] No documents need summary generation, returning early")
+    return res.status(200).json({ message: "No documents need summary generation" })
+  }
+
+  logger.info(`Generating ${needsSummary.length} document summaries for user ${userId}`)
+  logger.debug(`Document rows: ${JSON.stringify(needsSummary, null, 2)}`)
+
+  const summaryPromises = needsSummary.map(async (documentRow) => {
+    const response = await generateDocumentSummary(documentRow)
+    return response
+  })
+
+  // Use database transaction to ensure atomicity
+  try {
+    await db.transaction(async (tx) => {
+      // Generate and save summaries
+      const summary = await Promise.all(summaryPromises)
+      for (const res of summary) {
+        await tx
+          .update(documentUploadsTable)
+          .set({ ai_summary: res.documentSummary as any })
+          .where(eq(documentUploadsTable.id, res.id))
+      }
+
+      logger.info(`[EXPRESS] ${summary.length} document summaries generated successfully for ${userId}`)
+
+      // Generate memory chunks from the processed documents
+      const firstDocument = documentRows[0]
+      if (firstDocument && firstDocument.agentId) {
+        logger.info(`Generating memory chunks for ${summary.length} documents`)
+        
+        const processedDocumentIds = summary
+          .filter(res => res.documentSummary !== null)
+          .map(res => res.id)
+
+        if (processedDocumentIds.length > 0) {
+          const memoryResults = await processMultipleDocumentMemories(
+            processedDocumentIds,
+            firstDocument.agentId
+          )
+
+          const totalMemories = memoryResults.reduce((sum, result) => sum + result.memoriesCreated, 0)
+          logger.info(`[EXPRESS] Generated ${totalMemories} memory chunks from ${processedDocumentIds.length} documents`)
+          
+          // Update document status to "AI Analyzed" for successfully processed documents
+          for (let i = 0; i < processedDocumentIds.length; i++) {
+            const documentId = processedDocumentIds[i]
+            const memoryResult = memoryResults[i]
+            
+            if (memoryResult && memoryResult.success) {
+              await tx
+                .update(documentUploadsTable)
+                .set({ 
+                  updated_at: new Date()
+                })
+                .where(eq(documentUploadsTable.id, documentId))
+              
+              logger.debug(`[EXPRESS] Updated document ${documentId} status to "AI Analyzed"`)
+            }
+          }
+          
+          const successfulCount = memoryResults.filter(r => r.success).length
+          logger.info(`[EXPRESS] Updated ${successfulCount} documents to "AI Analyzed" status`)
+        }
+      }
+    })
+  } catch (transactionError) {
+    logger.error("Error in document processing transaction:", transactionError)
+    return res.status(500).json({ 
+      error: "Failed to process documents and generate memories" 
+    })
+  }
+
+  return res.status(200).json({
+    message: "Document summaries and memories generated successfully",
+  })
 })
 
 router.post("/validate-ownership", async (req, res) => {
@@ -165,5 +251,50 @@ router.post("/validate-ownership", async (req, res) => {
 //     return res.status(500).json({ error: "Internal server error" })
 //   }
 // })
+
+router.post("/send-completion-email", async (req, res) => {
+  const { userId, agentId, onboardingId } = req.body
+
+  if (!userId || !agentId || !onboardingId) {
+    return res.status(400).json({ error: "Missing required fields" })
+  }
+
+  try {
+    // Get user info with onboarding
+    const user = await db.query.usersTable.findFirst({
+      where: eq(usersTable.id, userId),
+      with: {
+        onboarding: {
+          where: eq(onboardingTable.id, onboardingId),
+        },
+      },
+    })
+
+    if (!user) {
+      return res.status(404).json({ error: "User not found" })
+    }
+
+    if (!user.onboarding || user.onboarding.length === 0) {
+      return res.status(404).json({ error: "Onboarding not found" })
+    }
+
+    // Send the email
+    const result = await sendEmailOnCompletion({
+      ...user,
+      onboarding: user.onboarding[0],
+    })
+
+    if (result.success) {
+      logger.info(`[Express API] Completion email sent successfully to ${user.email}`)
+      return res.status(200).json({ message: "Email sent successfully" })
+    } else {
+      logger.error(`[Express API] Failed to send completion email: ${result.error}`)
+      return res.status(500).json({ error: result.error || "Failed to send email" })
+    }
+  } catch (error) {
+    logger.error("[Express API] Error sending completion email:", error)
+    return res.status(500).json({ error: "Internal server error" })
+  }
+})
 
 export default router

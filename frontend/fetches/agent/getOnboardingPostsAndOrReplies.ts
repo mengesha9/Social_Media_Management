@@ -25,7 +25,6 @@ export async function fetchOnboardingPostsAndOrReplies(
   agentId: string,
 ) {
   try {
-    console.log(`[getOnboardingPostsAndOrReplies] Fetching ${type} for agentId: ${agentId}`)
 
     const { data: user, error } = await getUserInfo()
     if (error || !user) {
@@ -38,10 +37,6 @@ export async function fetchOnboardingPostsAndOrReplies(
       console.error("[getOnboardingPostsAndOrReplies] Missing agentId")
       return { data: null, error: "Agent ID is required" }
     }
-
-    console.log(
-      `[getOnboardingPostsAndOrReplies] Querying for userId: ${user.id}, agentId: ${agentId}, type: ${type}`,
-    )
 
     if (type === "post") {
       const generatePosts = await db.query.postFeedbackDisplayTable.findMany({

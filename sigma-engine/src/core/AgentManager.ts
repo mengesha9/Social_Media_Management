@@ -6,6 +6,8 @@ import { FullAgent } from "../types/agent"
 import { CONFIG } from "../config"
 import { TemporalLearningService } from "../memory/TemporalLearningService"
 import { CreationClient } from "../creation/client"
+import { DatabaseScheduler } from "../scheduling/DatabaseScheduler"
+import { TimelinePoolManager } from "../utils/TimelinePoolManager"
 
 export interface AgentStatus {
   id: string
@@ -35,6 +37,7 @@ export class AgentManager {
   private agentRetries: Map<string, AgentRetryInfo> = new Map()
   private creationClients: Map<string, CreationClient> = new Map()
   private temporalLearningService: TemporalLearningService
+  private databaseScheduler: DatabaseScheduler
   private nonRetryableErrors: string[] = [
     "account_blocked",
     "bad_password",
@@ -52,6 +55,7 @@ export class AgentManager {
 
   constructor() {
     this.temporalLearningService = new TemporalLearningService(this)
+    this.databaseScheduler = new DatabaseScheduler(this)
 
     setInterval(() => {
       this.healthCheckAllAgents()
@@ -117,7 +121,7 @@ export class AgentManager {
   async startAgent(agentId: string, force: boolean = false): Promise<StartAgentResult> {
     try {
       // Check if agent is already running locally
-      if (this.agents.has(agentId)) {
+      if (this.agents.has(agentId) && this.agents.get(agentId)?.isAgentRunning()) {
         logger.info(`Agent ${agentId} is already running on this instance`)
         return {
           success: false,
@@ -214,7 +218,7 @@ export class AgentManager {
           `Starting agent ${agentId} - attempt ${attempt}/${CONFIG.manager.maxStartRetries + 1}`,
         )
 
-        const runtime = new SigmaRuntime(agentData)
+        const runtime = new SigmaRuntime(agentData, this)
         await runtime.start()
 
         // Set up crash recovery monitoring for runtime failures (not startup)
@@ -288,7 +292,7 @@ export class AgentManager {
     agentData: FullAgent,
   ): Promise<StartAgentResult> {
     try {
-      const runtime = new SigmaRuntime(agentData)
+      const runtime = new SigmaRuntime(agentData, this)
       await runtime.start()
 
       // Set up crash recovery monitoring
@@ -510,8 +514,15 @@ export class AgentManager {
   async initialHealthCheck() {
     logger.info("Initializing agent manager - checking for agents that can be recovered")
 
+    // Initialize timeline pool manager (hot refresh detection)
+    const timelinePoolManager = TimelinePoolManager.getInstance()
+    await timelinePoolManager.initialize()
+
     // Start temporal learning service
     this.temporalLearningService.start()
+
+    // Start database scheduler
+    await this.databaseScheduler.start()
 
     try {
       // mark starting agents as stoppped
@@ -660,6 +671,9 @@ export class AgentManager {
     // Stop temporal learning service
     this.temporalLearningService.stop()
 
+    // Stop database scheduler
+    await this.databaseScheduler.stop()
+
     // Stop all running agents owned by this instance
     // const ownedAgentIds = this.lockManager.getOwnedAgents()
     // const stopPromises = ownedAgentIds.map((agentId) => this.stopAgent(agentId))
@@ -676,6 +690,13 @@ export class AgentManager {
    */
   getTemporalLearningService(): TemporalLearningService {
     return this.temporalLearningService
+  }
+
+  /**
+   * Get database scheduler for persistent scheduling
+   */
+  getDatabaseScheduler(): DatabaseScheduler {
+    return this.databaseScheduler
   }
 
   /**
