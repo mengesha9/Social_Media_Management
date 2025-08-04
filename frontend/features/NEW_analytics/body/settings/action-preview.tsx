@@ -78,22 +78,22 @@ type WatchItemsProps =
 const WatchItems = ({ client, form }: WatchItemsProps) => {
   if (client === "twitter") {
     const [
-      postsPerDay,
-      repliesPerDay,
-      repostsPerDay,
-      likesPerDay,
-      quotesPerDay,
+      postsPerWeek,
+      repliesPerWeek,
+      repostsPerWeek,
+      likesPerWeek,
+      quotesPerWeek,
       postBehavior,
       replyBehavior,
       repostBehavior,
       likeBehavior,
       quoteBehavior,
     ] = form.watch([
-      "maxPostsPerDay",
-      "maxRepliesPerDay",
-      "maxRepostsPerDay",
-      "maxLikesPerDay",
-      "maxQuotesPerDay",
+      "maxPostsPerWeek",
+      "maxRepliesPerWeek",
+      "maxRepostsPerWeek",
+      "maxLikesPerWeek",
+      "maxQuotesPerWeek",
       "postBehavior",
       "replyBehavior",
       "repostBehavior",
@@ -104,27 +104,27 @@ const WatchItems = ({ client, form }: WatchItemsProps) => {
       <>
         <ActionPreviewItem
           icon={<MessageSquarePlusIcon className="size-4.5" />}
-          value={postsPerDay}
+          value={postsPerWeek}
           behavior={postBehavior}
         />
         <ActionPreviewItem
           icon={<MessagesSquareIcon className="size-4.5" />}
-          value={repliesPerDay}
+          value={repliesPerWeek}
           behavior={replyBehavior}
         />
         <ActionPreviewItem
           icon={<RepeatIcon className="size-4.5" />}
-          value={repostsPerDay}
+          value={repostsPerWeek}
           behavior={repostBehavior}
         />
         <ActionPreviewItem
           icon={<HeartIcon className="size-4.5" />}
-          value={likesPerDay}
+          value={likesPerWeek}
           behavior={likeBehavior}
         />
         <ActionPreviewItem
           icon={<MessageSquareQuoteIcon className="size-4.5" />}
-          value={quotesPerDay}
+          value={quotesPerWeek}
           behavior={quoteBehavior}
         />
       </>

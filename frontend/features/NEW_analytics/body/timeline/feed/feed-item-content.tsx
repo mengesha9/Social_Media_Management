@@ -1,6 +1,6 @@
 import HoverArrow from "@/components/custom/hover-arrow"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { actionsTable, InferSelectModel, LinkedInCredentials, TwitterCredentials } from "@squib/db"
+import { actionsTable, InferSelectModel, LinkedInCredentials, TwitterCredentials, Tweet } from "@squib/db"
 import {
   ExternalLinkIcon,
   HeartIcon,
@@ -131,11 +131,11 @@ export default function FeedItemContent({
           className="w-full text-sm break-words whitespace-pre-wrap"
           disabled={action.status === "approved"}
         />
-        {action.data.posted?.tweetId ? (
+        {action.data.client === 'twitter' && action.data.posted?.tweetId ? (
           <a
             href={
-              action.data.posted?.url ||
-              `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted?.tweetId}`
+              action.data.posted.url ||
+              `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted.tweetId}`
             }
             target="_blank"
             className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
@@ -182,7 +182,7 @@ export default function FeedItemContent({
         <div className="flex flex-col gap-1">
           <p className="w-full text-sm break-words whitespace-pre-wrap">{tweetData.text}</p>
           <div className="flex items-center gap-2">
-            {tweetData.photos.slice(0, 4).map((photo) => (
+            {tweetData.photos.slice(0, 4).map((photo: Tweet['photos'][0]) => (
               <a
                 key={photo.url}
                 href={photo.url}
@@ -267,7 +267,7 @@ export default function FeedItemContent({
           <div className="flex flex-col gap-1">
             <p className="w-full text-sm break-words whitespace-pre-wrap">{tweetData.text}</p>
             <div className="flex items-center gap-2">
-              {tweetData.photos.slice(0, 4).map((photo) => (
+              {tweetData.photos.slice(0, 4).map((photo: Tweet['photos'][0]) => (
                 <a
                   key={photo.url}
                   href={photo.url}
@@ -359,9 +359,9 @@ export default function FeedItemContent({
             className="w-full text-sm break-words whitespace-pre-wrap"
             disabled={action.status === "approved"}
           />
-          {action.data.posted?.tweetId ? (
+          {action.data.client === 'twitter' && action.data.posted?.tweetId ? (
             <a
-              href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted?.tweetId}`}
+              href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted.tweetId}`}
               target="_blank"
               className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
             >

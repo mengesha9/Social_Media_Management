@@ -1,6 +1,6 @@
 import React, { useState } from "react"
 import { format, formatDistanceToNow } from "date-fns"
-import { ChevronDownIcon, UserIcon, InfoIcon, ExternalLinkIcon } from "lucide-react"
+import { ChevronDownIcon, UserIcon, InfoIcon, ExternalLinkIcon, MessagesSquareIcon, RepeatIcon, HeartIcon, UsersIcon } from "lucide-react"
 import Link from "next/link"
 import {
   DropdownMenu,
@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { InferSelectModel, actionsTable, TwitterCredentials, TwitterAction } from "@squib/db"
+import { InferSelectModel, actionsTable, TwitterCredentials, TwitterAction, Tweet } from "@squib/db"
 import HoverArrow from "@/components/custom/hover-arrow"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { EditableText } from "@/components/custom/editable-text"
@@ -75,7 +75,12 @@ export default function FeedItemContentWithVariations({
   const [selectedVariation, setSelectedVariation] = useState<number>(-1) // -1 means original
 
   const displayContent =
-    selectedVariation === -1 ? content : variations?.[selectedVariation]?.post || content
+    selectedVariation === -1 
+      ? content 
+      : (variations?.[selectedVariation]?.post || 
+         variations?.[selectedVariation]?.reply || 
+         variations?.[selectedVariation]?.quote || 
+         content)
 
   const hasVariations = variations && variations.length > 0
 
@@ -89,7 +94,7 @@ export default function FeedItemContentWithVariations({
   return (
     <>
       <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-col">
+        <div className="flex flex-1 flex-col">
           <div className="flex items-center gap-1 text-xs">
             <div className="group/time relative">
               <p
@@ -133,7 +138,7 @@ export default function FeedItemContentWithVariations({
                   align="center"
                   className="bg-background/95 border-border text-muted-foreground text-xs backdrop-blur-sm"
                 >
-                  Choose post variation
+                  Choose {action.type} variation
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
@@ -142,7 +147,7 @@ export default function FeedItemContentWithVariations({
               className="max-h-[70vh] w-[420px] overflow-y-auto antialiased sm:w-[480px]"
             >
               <DropdownMenuLabel className="px-3 py-2 font-medium">
-                Post Variations
+                {action.type === "post" ? "Post" : action.type === "reply" ? "Reply" : "Quote"} Variations
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
 
@@ -160,9 +165,9 @@ export default function FeedItemContentWithVariations({
                     )}
                   </div>
                 </div>
-                {originalVersion?.objectives && (
+                {(originalVersion?.objectives?.[0] || originalVersion?.reasoning) && (
                   <span className="text-muted-foreground line-clamp-1 text-xs">
-                    {originalVersion.objectives[0]}
+                    {originalVersion.objectives?.[0] || originalVersion.reasoning}
                   </span>
                 )}
               </DropdownMenuItem>
@@ -188,13 +193,13 @@ export default function FeedItemContentWithVariations({
                       )}
                     </div>
                   </div>
-                  {variation.objectives && variation.objectives[0] && (
+                  {(variation.objectives?.[0] || variation.reasoning) && (
                     <span className="text-muted-foreground line-clamp-1 text-xs">
-                      {variation.objectives[0]}
+                      {variation.objectives?.[0] || variation.reasoning}
                     </span>
                   )}
                   <span className="text-muted-foreground/70 text-xs">
-                    {variation.post.length} characters
+                    {(variation.post || variation.reply || variation.quote || "").length} characters
                   </span>
                 </DropdownMenuItem>
               ))}
@@ -203,140 +208,345 @@ export default function FeedItemContentWithVariations({
         )}
       </div>
 
-      <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
-        {(agentData.credentials?.data as TwitterCredentials)?.username ? (
-          <a
-            href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}`}
-            target="_blank"
-            className="group/arrow flex w-fit items-center gap-2 text-sm"
-          >
-            <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-              {(agentData.credentials?.data as TwitterCredentials).username.charAt(0)}
-            </div>
-            <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-              {`@${(agentData.credentials?.data as TwitterCredentials).username}`}
-              <HoverArrow overrideGroupName />
-            </span>
-          </a>
-        ) : (
-          <Link
-            href="/dashboard/settings/platforms"
-            className="group/arrow flex w-fit items-center gap-2 text-sm"
-          >
-            <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-              <UserIcon className="size-4" />
-            </div>
-            <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-              Link X account
-              <HoverArrow overrideGroupName />
-            </span>
-          </Link>
-        )}
-        <EditableText
-          value={displayContent}
-          onSave={async (newValue) => {
-            const { data, error } = await updateActionContent(
-              action.id,
-              newValue,
-              action.type as "post" | "reply" | "quote",
-              selectedVariation === -1 ? undefined : selectedVariation, // Pass variation index
-            )
-            if (error || !data) {
-              toast({
-                title: "Error",
-                description: error || "Failed to update content",
-                variant: "destructive",
-              })
-              throw new Error(error || "Failed to update content")
-            }
-            
-            // Update local state to reflect the changes
-            setActions((prev) => {
-              const newActions = [...prev]
-              const index = newActions.findIndex((a) => a.id === action.id)
-              if (index !== -1) {
-                const currentAction = newActions[index]
-                const updatedData = { ...currentAction.data } as any
-                
-                // Check if we're updating a variation
-                const isEditingVariation = selectedVariation !== -1
-                
-                if (isEditingVariation) {
-                  // Update the specific variation
-                  if (updatedData.variations && Array.isArray(updatedData.variations)) {
-                    updatedData.variations[selectedVariation] = {
-                      ...updatedData.variations[selectedVariation],
-                      post: newValue,
+{action.type === "post" ? (
+        // Post layout
+        <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+          {(agentData.credentials?.data as TwitterCredentials)?.username ? (
+            <a
+              href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}`}
+              target="_blank"
+              className="group/arrow flex w-fit items-center gap-2 text-sm"
+            >
+              <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+                {(agentData.credentials?.data as TwitterCredentials).username.charAt(0)}
+              </div>
+              <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
+                {`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+                <HoverArrow overrideGroupName />
+              </span>
+            </a>
+          ) : (
+            <Link
+              href="/dashboard/settings/platforms"
+              className="group/arrow flex w-fit items-center gap-2 text-sm"
+            >
+              <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+                <UserIcon className="size-4" />
+              </div>
+              <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
+                Link X account
+                <HoverArrow overrideGroupName />
+              </span>
+            </Link>
+          )}
+          <EditableText
+            value={displayContent}
+            onSave={async (newValue) => {
+              const { data, error } = await updateActionContent(
+                action.id,
+                newValue,
+                action.type as "post" | "reply" | "quote",
+                selectedVariation === -1 ? undefined : selectedVariation,
+              )
+              if (error || !data) {
+                toast({
+                  title: "Error",
+                  description: error || "Failed to update content",
+                  variant: "destructive",
+                })
+                throw new Error(error || "Failed to update content")
+              }
+              
+              // Update local state to reflect the changes
+              setActions((prev) => {
+                const newActions = [...prev]
+                const index = newActions.findIndex((a) => a.id === action.id)
+                if (index !== -1) {
+                  const currentAction = newActions[index]
+                  const updatedData = { ...currentAction.data } as any
+                  
+                  const isEditingVariation = selectedVariation !== -1
+                  
+                  if (isEditingVariation) {
+                    if (updatedData.variations && Array.isArray(updatedData.variations)) {
+                      const contentKey = action.type === "post" ? "post" : action.type === "reply" ? "reply" : "quote"
+                      updatedData.variations[selectedVariation] = {
+                        ...updatedData.variations[selectedVariation],
+                        [contentKey]: newValue,
+                      }
+                    }
+                  } else {
+                    if (typeof updatedData.content === "object" && updatedData.content.text !== undefined) {
+                      updatedData.content.text = newValue
+                    } else {
+                      updatedData.content = { type: "text", text: newValue }
+                    }
+                    
+                    if (updatedData.originalVersion) {
+                      const contentKey = action.type === "post" ? "post" : action.type === "reply" ? "reply" : "quote"
+                      updatedData.originalVersion[contentKey] = newValue
                     }
                   }
-                } else {
-                  // Update the original content
-                  if (typeof updatedData.content === "object" && updatedData.content.text !== undefined) {
-                    updatedData.content.text = newValue
-                  } else {
-                    updatedData.content = { type: "text", text: newValue }
-                  }
                   
-                  // Also update the originalVersion if it exists
-                  if (updatedData.originalVersion) {
-                    updatedData.originalVersion.post = newValue
+                  newActions[index] = {
+                    ...currentAction,
+                    data: updatedData,
                   }
+                }
+                return newActions
+              })
+              
+              toast({
+                title: "Content updated",
+                description: selectedVariation === -1 
+                  ? `The original ${action.type} content has been updated successfully.` 
+                  : `Variation ${selectedVariation + 2} has been updated successfully.`,
+              })
+            }}
+            className="w-full text-sm break-words whitespace-pre-wrap"
+            disabled={action.status === "approved"}
+          />
+          {action.data.client === "twitter" &&
+            action.data.type === "post" &&
+            action.data.content.type === "image" &&
+            action.data.content.url.length > 0 && (
+              <div className="flex items-center gap-2">
+                {action.data.content.url.map((url) => (
+                  <a
+                    key={url}
+                    href={url}
+                    target="_blank"
+                    className="group/photo group/photo relative flex items-center justify-center overflow-hidden rounded-md"
+                  >
+                    <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
+                      <ExternalLinkIcon className="text-background size-4" />
+                    </div>
+                    <img src={url} className="z-0 h-24 w-24 rounded-md object-cover object-center" />
+                  </a>
+                ))}
+              </div>
+            )}
+          {action.data.client === "twitter" &&
+          "posted" in action.data &&
+          (action.data as TwitterAction).posted?.tweetId ? (
+            <a
+              href={
+                (action.data as TwitterAction).posted?.url ||
+                `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${(action.data as TwitterAction).posted?.tweetId}`
+              }
+              target="_blank"
+              className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+            >
+              View on X
+              <HoverArrow overrideGroupName />
+            </a>
+          ) : undefined}
+        </div>
+      ) : (
+        // Reply/Quote layout - shows original tweet first, then response
+        <div className="flex flex-col gap-2">
+          {/* Original tweet being replied to or quoted */}
+          <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+            {(() => {
+              const tweetData = action.type === "quote" 
+                ? (action.data as TwitterAction & { type: "quote" }).quotedTweet 
+                : action.type === "reply"
+                ? (action.data as TwitterAction & { type: "reply" }).replyingTo
+                : null
+              
+              if (!tweetData) return null
+              const formatNumber = (number: number) => {
+                if (number >= 1000000) return (number / 1000000).toFixed(1) + "M"
+                if (number >= 1000) return (number / 1000).toFixed(1) + "K"
+                return number.toLocaleString()
+              }
+              return (
+                <>
+                  <a
+                    href={`https://x.com/${tweetData.username}`}
+                    target="_blank"
+                    className="group/arrow flex w-fit items-center gap-2 text-sm"
+                  >
+                    {tweetData.userAvatar ? (
+                      <img src={tweetData.userAvatar} className="bg-muted h-8 w-8 rounded-full" />
+                    ) : (
+                      <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+                        {tweetData.username?.charAt(0) || <UserIcon className="size-4" />}
+                      </div>
+                    )}
+                    <div className="flex flex-col">
+                      <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
+                        {`@${tweetData.username}`}
+                        <HoverArrow overrideGroupName />
+                      </span>
+                      {tweetData.userFollowers && (
+                        <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                          <UsersIcon className="size-3" />
+                          {formatNumber(tweetData.userFollowers)}
+                        </span>
+                      )}
+                    </div>
+                  </a>
+                  <div className="flex flex-col gap-1">
+                    <p className="w-full text-sm break-words whitespace-pre-wrap">{tweetData.text}</p>
+                    {tweetData.photos?.length > 0 && (
+                      <div className="flex items-center gap-2">
+                        {tweetData.photos.slice(0, 4).map((photo: Tweet['photos'][0]) => (
+                          <a
+                            key={photo.url}
+                            href={photo.url}
+                            target="_blank"
+                            className="group/photo group/photo relative flex items-center justify-center overflow-hidden rounded-md"
+                          >
+                            <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
+                              <ExternalLinkIcon className="text-background size-4" />
+                            </div>
+                            <img
+                              src={photo.url}
+                              className="z-0 h-24 w-24 rounded-md object-cover object-center"
+                            />
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                  <div className="text-muted-foreground flex items-center gap-4">
+                    {tweetData.replies !== undefined && (
+                      <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                        <MessagesSquareIcon className="size-3 text-blue-800 dark:text-blue-300" />
+                        {formatNumber(tweetData.replies)}
+                      </span>
+                    )}
+                    {tweetData.retweets !== undefined && (
+                      <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                        <RepeatIcon className="size-3 text-green-800 dark:text-green-300" />
+                        {formatNumber(tweetData.retweets)}
+                      </span>
+                    )}
+                    {tweetData.likes !== undefined && (
+                      <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                        <HeartIcon className="size-3 text-red-800 dark:text-red-300" />
+                        {formatNumber(tweetData.likes)}
+                      </span>
+                    )}
+                    <a
+                      href={`https://x.com/${tweetData.username}/status/${tweetData.id}`}
+                      target="_blank"
+                      className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+                    >
+                      View on X
+                      <HoverArrow overrideGroupName />
+                    </a>
+                  </div>
+                </>
+              )
+            })()}
+          </div>
+          
+          {/* "And replied with" or "And said" text */}
+          <span className="text-muted-foreground text-xs">
+            {action.type === "quote" ? "And said" : "And replied with"}
+          </span>
+          
+          {/* Agent's response with variations */}
+          <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+            {agentData.credentials && (
+              <a
+                href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}`}
+                target="_blank"
+                className="group/arrow flex w-fit items-center gap-2 text-sm"
+              >
+                <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+                  {(agentData.credentials?.data as TwitterCredentials).username?.charAt(0) || (
+                    <UserIcon className="size-4" />
+                  )}
+                </div>
+                <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
+                  {`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+                  <HoverArrow overrideGroupName />
+                </span>
+              </a>
+            )}
+            <EditableText
+              value={displayContent}
+              onSave={async (newValue) => {
+                const { data, error } = await updateActionContent(
+                  action.id,
+                  newValue,
+                  action.type as "post" | "reply" | "quote",
+                  selectedVariation === -1 ? undefined : selectedVariation,
+                )
+                if (error || !data) {
+                  toast({
+                    title: "Error",
+                    description: error || "Failed to update content",
+                    variant: "destructive",
+                  })
+                  throw new Error(error || "Failed to update content")
                 }
                 
-                newActions[index] = {
-                  ...currentAction,
-                  data: updatedData,
-                }
-              }
-              return newActions
-            })
-            
-            toast({
-              title: "Content updated",
-              description: selectedVariation === -1 
-                ? "The original post content has been updated successfully." 
-                : `Variation ${selectedVariation + 2} has been updated successfully.`,
-            })
-          }}
-          className="w-full text-sm break-words whitespace-pre-wrap"
-          disabled={action.status === "approved"}
-        />
-        {action.data.client === "twitter" &&
-          action.data.type === "post" &&
-          action.data.content.type === "image" &&
-          action.data.content.url.length > 0 && (
-            <div className="flex items-center gap-2">
-              {action.data.content.url.map((url) => (
-                <a
-                  key={url}
-                  href={url}
-                  target="_blank"
-                  className="group/photo group/photo relative flex items-center justify-center overflow-hidden rounded-md"
-                >
-                  <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
-                    <ExternalLinkIcon className="text-background size-4" />
-                  </div>
-                  <img src={url} className="z-0 h-24 w-24 rounded-md object-cover object-center" />
-                </a>
-              ))}
-            </div>
-          )}
-        {action.data.client === "twitter" &&
-        "posted" in action.data &&
-        (action.data as TwitterAction).posted?.tweetId ? (
-          <a
-            href={
-              (action.data as TwitterAction).posted?.url ||
-              `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${(action.data as TwitterAction).posted?.tweetId}`
-            }
-            target="_blank"
-            className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
-          >
-            View on X
-            <HoverArrow overrideGroupName />
-          </a>
-        ) : undefined}
-      </div>
+                // Update local state to reflect the changes
+                setActions((prev) => {
+                  const newActions = [...prev]
+                  const index = newActions.findIndex((a) => a.id === action.id)
+                  if (index !== -1) {
+                    const currentAction = newActions[index]
+                    const updatedData = { ...currentAction.data } as any
+                    
+                    const isEditingVariation = selectedVariation !== -1
+                    
+                    if (isEditingVariation) {
+                      if (updatedData.variations && Array.isArray(updatedData.variations)) {
+                        const contentKey = action.type === "post" ? "post" : action.type === "reply" ? "reply" : "quote"
+                        updatedData.variations[selectedVariation] = {
+                          ...updatedData.variations[selectedVariation],
+                          [contentKey]: newValue,
+                        }
+                      }
+                    } else {
+                      if (typeof updatedData.content === "object" && updatedData.content.text !== undefined) {
+                        updatedData.content.text = newValue
+                      } else {
+                        updatedData.content = { type: "text", text: newValue }
+                      }
+                      
+                      if (updatedData.originalVersion) {
+                        const contentKey = action.type === "post" ? "post" : action.type === "reply" ? "reply" : "quote"
+                        updatedData.originalVersion[contentKey] = newValue
+                      }
+                    }
+                    
+                    newActions[index] = {
+                      ...currentAction,
+                      data: updatedData,
+                    }
+                  }
+                  return newActions
+                })
+                
+                toast({
+                  title: "Content updated",
+                  description: selectedVariation === -1 
+                    ? `The original ${action.type} content has been updated successfully.` 
+                    : `Variation ${selectedVariation + 2} has been updated successfully.`,
+                })
+              }}
+              className="w-full text-sm break-words whitespace-pre-wrap"
+              disabled={action.status === "approved"}
+            />
+            {action.data.client === 'twitter' && action.data.posted?.tweetId ? (
+              <a
+                href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted.tweetId}`}
+                target="_blank"
+                className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+              >
+                View on X
+                <HoverArrow overrideGroupName />
+              </a>
+            ) : undefined}
+          </div>
+        </div>
+      )}
     </>
   )
 }

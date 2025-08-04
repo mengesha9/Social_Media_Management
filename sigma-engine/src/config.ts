@@ -11,7 +11,7 @@ export const CONFIG = {
   },
   linkedin: {
     maxPostsPerProfile: 30,
-    createInitialPost: false,
+    createInitialPost: true,
   },
   twitter: {
     // Set to true in development to immediately start actions without startup delay
@@ -20,7 +20,7 @@ export const CONFIG = {
 
     // Controls whether the fetch client automatically fetches timelines on an interval
     // When false, timeline fetching only happens when manually triggered (e.g. by interaction client)
-    passiveTimelineFetching: false,
+    passiveTimelineFetching: true,
 
     fetchRetryDelay: 5 * 60 * 1000, // 5 minutes
     maxFetchRetries: 1, // Only retry once

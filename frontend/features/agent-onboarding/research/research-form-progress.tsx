@@ -211,7 +211,7 @@ export default function ResearchFormProgress() {
               </TooltipTrigger>
               <TooltipContent>
                 <p>
-                  Not all fields are required, but the more you add, the better
+                  Not all fields are required, but the more information you add, the more accurate
                   your Persona will be.
                 </p>
               </TooltipContent>

@@ -111,6 +111,48 @@ func (h *CharacterHandler) GenerateImageSummary(w http.ResponseWriter, r *http.R
 	w.Write([]byte("Image summary generated successfully"))
 }
 
+func (h *CharacterHandler) GenerateDocumentSummary(w http.ResponseWriter, r *http.Request) {
+	// get user id from auth
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Failed to get user ID from auth", http.StatusUnauthorized)
+		return
+	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	var requestBody struct {
+		UserId            string   `json:"userId"`
+		UploadedDocuments []string `json:"uploadedDocuments"`
+	}
+
+	err = json.Unmarshal(body, &requestBody)
+	if err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	if requestBody.UserId != user.ID {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	err = h.characterService.GenerateDocumentSummary(user.ID, requestBody.UploadedDocuments)
+	if err != nil {
+		fmt.Println("Failed to generate document summary: ", err)
+		http.Error(w, "Failed to generate document summary", http.StatusInternalServerError)
+		return
+	}
+
+	fmt.Println("Generated document summary successfully")
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("Document summary generated successfully"))
+}
+
 func (h *CharacterHandler) GenerateReplies(w http.ResponseWriter, r *http.Request) {
 	// get user id from auth
 	user := middleware.GetAuthUser(r)

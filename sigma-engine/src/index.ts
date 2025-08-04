@@ -18,7 +18,6 @@ import {
 import { DirectClient } from "./platforms/direct/client"
 import getAgentById from "./utils/getAgentById"
 import { config } from "dotenv"
-import { validateTwitterCredentials } from "./platforms/twitter/auth-checker"
 import fs from "fs"
 import { ScrapedLinkedInProfile, ScrapedLinkedInTimeline } from "./platforms/linkedin/types"
 import { CreationClient } from "./creation/client"
@@ -99,7 +98,7 @@ export const ANTHROPIC_KEY = process.env.SIGMA_ANTHROPIC_KEY || ""
 
 app.post("/validate-credentials", async (req, res) => {
   try {
-    const { client, username, password, email, userId, cookieData } = req.body
+    const { client } = req.body
 
     if (client !== "twitter") {
       return res.status(400).json({
@@ -108,137 +107,16 @@ app.post("/validate-credentials", async (req, res) => {
       })
     }
 
-    if (!username || !email) {
-      return res.status(400).json({
-        success: false,
-        error: "Missing required credentials",
-      })
-    }
-
-    // Allow validation with either password or cookies
-    if (!password && !cookieData) {
-      logger.warn("Either password or cookies are required", {
-        username,
-        email,
-        userId,
-      })
-      return res.status(400).json({
-        success: false,
-        error: "Either password or cookies are required",
-      })
-    }
-
-    const metadata = await db.query.userMetadataTable.findFirst({
-      where: eq(userMetadataTable.userId, userId),
-    })
-
-    if (!metadata) {
-      return res.status(400).json({
-        success: false,
-        error: "User metadata not found",
-      })
-    }
-
-    // Validate the credentials
-    const result = await validateTwitterCredentials(
-      {
-        username,
-        password,
-        email,
-        cookieData,
-      },
-      userId,
-    )
-
-    if (result.success) {
-      logger.info(
-        `Credentials validation successful for ${username}${result.requiresTwoFactor ? " (requires 2FA)" : ""}`,
-      )
-      return res.json({
-        success: true,
-        message: result.requiresTwoFactor
-          ? "Credentials valid - 2FA required"
-          : "Credentials validated successfully",
-        requiresTwoFactor: result.requiresTwoFactor || false,
-      })
-    }
-
-    if (result.error?.errors) {
-      const codes = result.error.errors.map((err) => err.code)
-      const messages = result.error.errors.map((err) => err.message)
-
-      logger.warn(
-        `Credentials validation failed for ${username} with error codes ${codes.join(", ")}`,
-        result.error.errors,
-      )
-
-      // Handle specific Twitter error cases
-      if (codes.includes(399)) {
-        // Check message content to distinguish between different 399 errors
-        const error399 = result.error.errors.find((err) => err.code === 399)
-        if (error399?.message.includes("could not find your account")) {
-          return res.status(400).json({
-            success: false,
-            code: "ACCOUNT_NOT_FOUND",
-            message: "Account not found",
-            details: error399.message,
-          })
-        } else if (error399?.message.includes("Wrong password")) {
-          return res.status(400).json({
-            success: false,
-            code: "WRONG_PASSWORD",
-            message: "Incorrect password",
-            details: error399.message,
-          })
-        } else {
-          return res.status(400).json({
-            success: false,
-            code: "AUTHENTICATION_FAILED",
-            message: "Authentication failed",
-            details: error399?.message || "Unknown authentication error",
-          })
-        }
-      }
-
-      // Handle cookie-specific error codes
-      if (codes.includes(994)) {
-        return res.status(400).json({
-          success: false,
-          code: "INVALID_COOKIES",
-          message: "Invalid or expired cookies",
-          details: "The provided cookies are invalid or have expired",
-        })
-      }
-
-      if (codes.includes(993)) {
-        return res.status(400).json({
-          success: false,
-          code: "COOKIE_VALIDATION_FAILED",
-          message: "Failed to validate cookies",
-          details: "An error occurred while validating the cookies",
-        })
-      }
-
-      // Handle other error codes
-      return res.status(400).json({
-        success: false,
-        code: "VALIDATION_FAILED",
-        message: "Credential validation failed",
-        errors: result.error.errors,
-      })
-    }
-
-    logger.warn(`Credentials validation failed for ${username} with undefined error`)
-    return res.status(400).json({
+    return res.status(410).json({
       success: false,
-      code: "UNKNOWN_ERROR",
-      message: "Credential validation failed with unknown error",
+      error: "AUTHENTICATION_METHOD_DEPRECATED",
+      message: "Cookie-based authentication is deprecated. Please use OAuth 2.0 instead.",
     })
   } catch (error) {
-    logger.error("Error validating credentials:", error)
+    logger.error("Error in deprecated credentials endpoint:", error)
     return res.status(500).json({
       success: false,
-      error: "Internal server error during validation",
+      error: "Internal server error",
       message: error instanceof Error ? error.message : "Unknown error",
     })
   }

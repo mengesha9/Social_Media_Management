@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from "react"
-import { useAgentAnalytics } from "../../analytics-provider"
+import React, { useState, useEffect, useRef, useCallback } from "react"
+import { useAgentAnalytics, ImageUpload, DocumentUpload } from "../../analytics-provider"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -14,6 +14,22 @@ import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { createClient } from "@/lib/supabase/client"
 import { RealtimeChannel } from "@supabase/supabase-js"
 import CharacterFileHistory from "./char-history/character-file-history"
+import { uploadImagesToSupabase } from "../create/create-one-off-utils"
+import { uploadDocumentsToSupabase } from "../create/document-upload-utils"
+import { deleteImageWithStorage } from "@/mutations/agent/create/deleteImageWithStorage"
+import { deleteDocumentWithStorage } from "@/mutations/agent/create/deleteDocumentWithStorage"
+import { triggerImageDescription } from "@/mutations/agent/create/triggerImageDescription"
+import { triggerDocumentSummary } from "@/mutations/agent/create/triggerDocumentParsing"
+import { trackKnowledgeBaseUsage, trackFeatureDiscovery } from "@/lib/posthog-product-events"
+import { Separator } from "@/components/ui/separator"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
 
 // Add interface for better error handling
 interface DirectClientError {
@@ -31,6 +47,8 @@ import {
   Loader2Icon,
   XIcon,
   UploadIcon,
+  ImagePlusIcon,
+  InfoIcon,
 } from "lucide-react"
 
 const MAX_FILE_SIZE = 250 * 1024 * 1024 // 250MB
@@ -43,6 +61,45 @@ const ACCEPTED_FILE_TYPES = {
   "image/gif": [".gif"],
 }
 
+// Image upload constants
+const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
+const MAX_IMAGE_COUNT = 50
+const ACCEPTED_IMAGE_TYPES = {
+  "image/png": [".png"],
+  "image/jpeg": [".jpg", ".jpeg"],
+  "image/jpg": [".jpg"],
+  "image/webp": [".webp"],
+}
+
+// Document upload constants
+const MAX_DOCUMENT_SIZE = 250 * 1024 * 1024 // 250MB
+const MAX_DOCUMENT_COUNT = 20
+const ACCEPTED_DOCUMENT_TYPES = {
+  "application/pdf": [".pdf"],
+  "text/plain": [".txt"],
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
+}
+
+const formatFileSize = (size: number) => {
+  if (size < 1024) {
+    return `${size}B`
+  } else if (size < 1024 * 1024) {
+    return `${(size / 1024).toFixed(0)}KB`
+  } else if (size < 1024 * 1024 * 1024) {
+    return `${(size / 1024 / 1024).toFixed(0)}MB`
+  } else {
+    return `${(size / 1024 / 1024 / 1024).toFixed(0)}GB`
+  }
+}
+
+const formatFileName = (name: string, cutoff: number = 25) => {
+  const [baseName, extension] = name.split(".")
+  if (baseName.length > cutoff) {
+    return [`${baseName.slice(0, cutoff)}...`, extension]
+  }
+  return [baseName, extension]
+}
+
 interface DirectChatMessage {
   id: string
   text: string
@@ -52,17 +109,65 @@ interface DirectChatMessage {
 }
 
 export default function AgentTraining() {
-  const { agentData } = useAgentAnalytics()
+  const { agentData, setAgentData, user, refreshAgentData } = useAgentAnalytics()
   const channelRef = useRef<RealtimeChannel | null>(null)
   const isInitializingRef = useRef(false)
   const cleanupPromiseRef = useRef<Promise<void> | null>(null)
   const messagesContainerRef = useRef<HTMLDivElement>(null)
   const initTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const documentChannelRef = useRef<RealtimeChannel | null>(null)
 
   // Chat interface state
   const [message, setMessage] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [isConnected, setIsConnected] = useState(false)
+
+  // Set up real-time document updates
+  const setupDocumentListener = useCallback(() => {
+    if (!agentData?.id || documentChannelRef.current) return
+
+    const supabase = createClient()
+    console.log(`[DEBUG] Setting up document listener for agent ${agentData.id}`)
+    
+    const channel = supabase
+      .channel('document-updates')
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'document_uploads',
+          filter: `agent_id=eq.${agentData.id}`
+        },
+        (payload) => {
+          console.log('[DEBUG] Document updated via realtime:', payload)
+          
+          // Update the specific document in agentData
+          setAgentData(prev => ({
+            ...prev,
+            documents: prev.documents?.map(doc => 
+              doc.id === payload.new.id 
+                ? { ...doc, ...payload.new }
+                : doc
+            ) || []
+          }))
+        }
+      )
+      .subscribe((status) => {
+        console.log(`[DEBUG] Document listener subscription status: ${status}`)
+      })
+
+    documentChannelRef.current = channel
+    console.log(`[DEBUG] Document listener channel created for agent ${agentData.id}`)
+  }, [agentData?.id, setAgentData])
+
+  // Clean up document listener
+  const cleanupDocumentListener = useCallback(() => {
+    if (documentChannelRef.current) {
+      documentChannelRef.current.unsubscribe()
+      documentChannelRef.current = null
+    }
+  }, [])
   const [messages, setMessages] = useState<DirectChatMessage[]>([])
 
   // Memory selection state
@@ -81,6 +186,18 @@ export default function AgentTraining() {
     }>
   >([])
 
+  // Image upload state
+  const [isImageUploading, setIsImageUploading] = useState(false)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [imageToDelete, setImageToDelete] = useState<ImageUpload | null>(null)
+  const [isDeleting, setIsDeleting] = useState(false)
+
+  // Document upload state
+  const [isDocumentUploading, setIsDocumentUploading] = useState(false)
+  const [deleteDocumentDialogOpen, setDeleteDocumentDialogOpen] = useState(false)
+  const [documentToDelete, setDocumentToDelete] = useState<DocumentUpload | null>(null)
+  const [isDeletingDocument, setIsDeletingDocument] = useState(false)
+
 
   // Behavior sliders state
   const [behaviorValues, setBehaviorValues] = useState({
@@ -91,6 +208,19 @@ export default function AgentTraining() {
     educational: [50],
     conversational: [50],
   })
+
+  // Track feature discovery when component mounts
+  useEffect(() => {
+    if (agentData?.id) {
+      trackFeatureDiscovery('knowledge_base', 'discovered', agentData.id)
+    }
+  }, [agentData?.id])
+
+  // Set up document change listener
+  useEffect(() => {
+    setupDocumentListener()
+    return cleanupDocumentListener
+  }, [setupDocumentListener, cleanupDocumentListener])
 
   // Auto-scroll to bottom when messages change
   useEffect(() => {
@@ -544,7 +674,7 @@ export default function AgentTraining() {
     setAddedMemories((prev) => prev.filter((memory) => memory.id !== id))
   }
 
-  const onDocumentDrop = (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
+  const onMemoryDocumentDrop = (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
     if (rejectedFiles.length > 0) {
       toast({
         title: "File upload error",
@@ -579,11 +709,11 @@ export default function AgentTraining() {
   }
 
   const {
-    getRootProps: getDocumentRootProps,
-    getInputProps: getDocumentInputProps,
-    isDragActive: isDocumentDragActive,
+    getRootProps: getMemoryDocumentRootProps,
+    getInputProps: getMemoryDocumentInputProps,
+    isDragActive: isMemoryDocumentDragActive,
   } = useDropzone({
-    onDrop: onDocumentDrop,
+    onDrop: onMemoryDocumentDrop,
     accept: {
       "application/pdf": [".pdf"],
       "text/plain": [".txt"],
@@ -622,6 +752,441 @@ export default function AgentTraining() {
     }
   }
 
+  // Image upload handlers for knowledge base
+  const onImageDrop = async (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
+    // Handle rejected files
+    const errorCounts = {
+      "file-too-large": 0,
+      "file-too-small": 0,
+      "file-not-supported": 0,
+      duplicates: 0,
+      other: 0,
+    }
+
+    rejectedFiles.forEach((rejection) => {
+      const errorCode = rejection.errors[0].code
+      if (errorCode in errorCounts) {
+        errorCounts[errorCode as keyof typeof errorCounts]++
+      } else {
+        errorCounts["other"]++
+      }
+    })
+
+    if (acceptedFiles.length > 0) {
+      if (agentData.images.length + acceptedFiles.length > MAX_IMAGE_COUNT) {
+        toast({
+          title: "Too many images",
+          description: `You can only have up to ${MAX_IMAGE_COUNT} images total`,
+          variant: "destructive",
+        })
+        return
+      }
+
+      const newImages = acceptedFiles.filter(
+        (file) => !agentData.images.some((img) => img.name === file.name && img.size === file.size),
+      )
+
+      if (newImages.length === 0) {
+        errorCounts["duplicates"] += acceptedFiles.length
+      } else if (newImages.length !== acceptedFiles.length) {
+        const duplicateCount = acceptedFiles.length - newImages.length
+        errorCounts["duplicates"] += duplicateCount
+      }
+
+      // Helper to load image and check dimensions
+      const checkImageDimensions = (file: File) =>
+        new Promise<File | null>((resolve) => {
+          const img = new Image()
+          img.src = URL.createObjectURL(file)
+          img.onload = () => {
+            if (img.width < 400 || img.height < 400) {
+              errorCounts["file-too-small"]++
+              resolve(null)
+            } else if (img.width > 8000 || img.height > 8000) {
+              errorCounts["file-too-large"]++
+              resolve(null)
+            } else {
+              resolve(file)
+            }
+          }
+          img.onerror = () => {
+            errorCounts["other"]++
+            resolve(null)
+          }
+        })
+
+      const checkedImages = await Promise.all(newImages.map((file) => checkImageDimensions(file)))
+      const validImages = checkedImages.filter((img): img is File => !!img)
+
+      if (validImages.length > 0) {
+        setIsImageUploading(true)
+        const { data, error } = await uploadImagesToSupabase(validImages as File[], agentData.id)
+
+        if (data && !error) {
+          // Track knowledge base file upload
+          trackKnowledgeBaseUsage(
+            'file_uploaded', 
+            'image',
+            data.reduce((total, img) => total + (img.size || 0), 0),
+            agentData.id
+          )
+
+          // Trigger AI description generation
+          const imageIds = data.map((img) => img.id)
+          triggerImageDescription(imageIds)
+
+          // Update local state with new images
+          setAgentData((prev) => ({
+            ...prev,
+            images: [...prev.images, ...(data as ImageUpload[])],
+          }))
+
+          toast({
+            title: "Images uploaded successfully",
+            description: `${data.length} image${data.length > 1 ? "s" : ""} uploaded. AI descriptions are being generated.`,
+          })
+        } else {
+          toast({
+            title: "Error uploading images",
+            description: "Please try again.",
+            variant: "destructive",
+          })
+        }
+        setIsImageUploading(false)
+      }
+    }
+
+    const errorCountSum = Object.values(errorCounts).reduce((acc, curr) => acc + curr, 0)
+    
+    // Handle duplicates separately with a warning toast
+    if (errorCounts["duplicates"] > 0) {
+      toast({
+        title: "Duplicate images detected",
+        variant: "warning",
+        description: (
+          <span className="text-xs">
+            {errorCounts["duplicates"]} image{errorCounts["duplicates"] === 1 ? " was" : "s were"} already uploaded and {errorCounts["duplicates"] === 1 ? "has" : "have"} been skipped.
+          </span>
+        ),
+      })
+    }
+    
+    // Handle other errors with destructive toast (excluding duplicates)
+    const otherErrorCount = errorCountSum - errorCounts["duplicates"]
+    if (otherErrorCount > 0) {
+      toast({
+        title: "Image upload error",
+        variant: "destructive",
+        description: (
+          <span className="flex flex-col text-xs">
+            {errorCounts["file-too-large"] > 0 && (
+              <span>
+                {errorCounts["file-too-large"]} image
+                {errorCounts["file-too-large"] === 1 ? " was" : "s were"} over 8000x8000px or 5MB
+              </span>
+            )}
+            {errorCounts["file-too-small"] > 0 && (
+              <span>
+                {errorCounts["file-too-small"]} image
+                {errorCounts["file-too-small"] === 1
+                  ? " was under 400x400px"
+                  : "s were under 400x400px"}
+              </span>
+            )}
+            {errorCounts["file-not-supported"] > 0 && (
+              <span>
+                {errorCounts["file-not-supported"]} file
+                {errorCounts["file-not-supported"] === 1
+                  ? " was not supported"
+                  : "s were not supported"}
+              </span>
+            )}
+            {errorCounts["other"] > 0 && (
+              <span>
+                {errorCounts["other"]} file
+                {errorCounts["other"] === 1
+                  ? " was rejected for other reasons"
+                  : "s were rejected for other reasons"}
+              </span>
+            )}
+          </span>
+        ),
+      })
+    }
+  }
+
+  const {
+    getRootProps: getImageRootProps,
+    getInputProps: getImageInputProps,
+    isDragActive: isImageDragActive,
+  } = useDropzone({
+    onDrop: onImageDrop,
+    accept: ACCEPTED_IMAGE_TYPES,
+    maxSize: MAX_IMAGE_SIZE,
+    multiple: true,
+  })
+
+  // Document drop handler
+  const onDocumentDrop = async (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
+    // Handle rejected files
+    if (rejectedFiles.length > 0) {
+      const rejectedFile = rejectedFiles[0]
+      let errorMessage = "File rejected"
+
+      if (rejectedFile.errors.some((e) => e.code === "file-too-large")) {
+        errorMessage = `File too large. Maximum size is ${formatFileSize(MAX_DOCUMENT_SIZE)}.`
+      } else if (rejectedFile.errors.some((e) => e.code === "file-invalid-type")) {
+        errorMessage = "Invalid file type. Please upload PDF, TXT, or DOCX files."
+      }
+
+      toast({
+        title: "Upload Error",
+        description: errorMessage,
+        variant: "destructive",
+      })
+      return
+    }
+
+    // Check if adding files would exceed the limit
+    if (agentData.documents.length + acceptedFiles.length > MAX_DOCUMENT_COUNT) {
+      toast({
+        title: "Too many documents",
+        description: `You can only upload up to ${MAX_DOCUMENT_COUNT} documents.`,
+        variant: "destructive",
+      })
+      return
+    }
+
+    setIsDocumentUploading(true)
+
+    try {
+      // Track knowledge base file upload (using 'file_uploaded' event)
+      acceptedFiles.forEach(file => {
+        trackKnowledgeBaseUsage(
+          'file_uploaded',
+          'document',
+          file.size,
+          agentData.id
+        )
+      })
+
+      const uploadResult = await uploadDocumentsToSupabase(acceptedFiles, agentData.id)
+      if (uploadResult.error) {
+        throw new Error(uploadResult.error)
+      }
+
+      if (uploadResult.data && uploadResult.data.length > 0) {
+        // Update agent data
+        setAgentData((prev) => ({
+          ...prev,
+          documents: [...prev.documents, ...uploadResult.data],
+        }))
+
+        // Track successful uploads
+        uploadResult.data.forEach(doc => {
+          trackKnowledgeBaseUsage(
+            'file_uploaded',
+            'document',
+            doc.size || 0,
+            agentData.id
+          )
+        })
+
+        // First trigger document parsing, then summary generation
+        const documentIds = uploadResult.data.map(doc => doc.id)
+        
+        console.log("Triggering document parsing for", documentIds.length, "documents")
+        // Import the parsing function
+        const { triggerDocumentParsing } = await import("@/mutations/agent/create/triggerDocumentParsing")
+        await triggerDocumentParsing(documentIds)
+        
+        console.log("Triggering document summary generation")
+        await triggerDocumentSummary(documentIds)
+
+        toast({
+          title: "Documents uploaded",
+          description: `${uploadResult.data.length} document(s) uploaded successfully. Processing...`,
+        })
+      }
+    } catch (error) {
+      console.error("Error uploading documents:", error)
+      toast({
+        title: "Upload failed",
+        description: error instanceof Error ? error.message : "Failed to upload documents",
+        variant: "destructive",
+      })
+    } finally {
+      setIsDocumentUploading(false)
+    }
+  }
+
+  const {
+    getRootProps: getDocumentRootProps,
+    getInputProps: getDocumentInputProps,
+    isDragActive: isDocumentDragActive,
+  } = useDropzone({
+    onDrop: onDocumentDrop,
+    accept: ACCEPTED_DOCUMENT_TYPES,
+    maxSize: MAX_DOCUMENT_SIZE,
+    multiple: true,
+  })
+
+  const handleDeleteImage = async () => {
+    if (!imageToDelete) return
+
+    setIsDeleting(true)
+    const { error } = await deleteImageWithStorage(imageToDelete.id)
+
+    if (!error) {
+      // Track knowledge base file deletion
+      trackKnowledgeBaseUsage(
+        'file_deleted',
+        'image',
+        imageToDelete.size || 0,
+        agentData.id
+      )
+
+      setAgentData((prev) => ({
+        ...prev,
+        images: prev.images.filter((img) => img.id !== imageToDelete.id),
+      }))
+      toast({
+        title: "Image deleted",
+        description: "The image has been removed from your agent's knowledge.",
+      })
+    } else {
+      toast({
+        title: "Error deleting image",
+        description: "Please try again.",
+        variant: "destructive",
+      })
+    }
+
+    setIsDeleting(false)
+    setDeleteDialogOpen(false)
+    setImageToDelete(null)
+  }
+
+  const handleToggleCanUse = async (image: ImageUpload) => {
+    const newCanUse = !image.canUse
+
+    try {
+      const response = await fetch("/api/agent/image/toggle-can-use", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          imageId: image.id,
+          canUse: newCanUse,
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error("Failed to update image status")
+      }
+
+      // Update local state
+      setAgentData((prev) => ({
+        ...prev,
+        images: prev.images.map((img) =>
+          img.id === image.id ? { ...img, canUse: newCanUse } : img,
+        ),
+      }))
+
+      toast({
+        title: newCanUse ? "Image enabled" : "Image marked as used",
+        description: newCanUse
+          ? "This image can now be used by your agent."
+          : "This image has been marked as used.",
+      })
+    } catch (error) {
+      toast({
+        title: "Error updating image",
+        description: "Please try again.",
+        variant: "destructive",
+      })
+    }
+  }
+
+  const handleDeleteDocument = async () => {
+    if (!documentToDelete) return
+
+    setIsDeletingDocument(true)
+    const { error } = await deleteDocumentWithStorage(documentToDelete.id)
+
+    if (!error) {
+      // Track knowledge base file deletion
+      trackKnowledgeBaseUsage(
+        'file_deleted',
+        'document',
+        documentToDelete.size || 0,
+        agentData.id
+      )
+
+      setAgentData((prev) => ({
+        ...prev,
+        documents: prev.documents.filter((doc) => doc.id !== documentToDelete.id),
+      }))
+      toast({
+        title: "Document deleted",
+        description: "The document has been removed from your agent's knowledge.",
+      })
+    } else {
+      toast({
+        title: "Error deleting document",
+        description: "Please try again.",
+        variant: "destructive",
+      })
+    }
+
+    setIsDeletingDocument(false)
+    setDeleteDocumentDialogOpen(false)
+    setDocumentToDelete(null)
+  }
+
+  const handleToggleDocumentCanUse = async (document: DocumentUpload) => {
+    const newCanUse = !document.canUse
+
+    try {
+      const response = await fetch("/api/agent/document/toggle-can-use", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          documentId: document.id,
+          canUse: newCanUse,
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error("Failed to update document status")
+      }
+
+      // Update local state
+      setAgentData((prev) => ({
+        ...prev,
+        documents: prev.documents.map((doc) =>
+          doc.id === document.id ? { ...doc, canUse: newCanUse } : doc,
+        ),
+      }))
+
+      toast({
+        title: newCanUse ? "Document enabled" : "Document marked as used",
+        description: newCanUse
+          ? "This document can now be used by your agent."
+          : "This document has been marked as used.",
+      })
+    } catch (error) {
+      toast({
+        title: "Error updating document",
+        description: "Please try again.",
+        variant: "destructive",
+      })
+    }
+  }
+
   const renderMemoryForm = () => {
     switch (selectedMemoryType) {
       case "website":
@@ -642,18 +1207,18 @@ export default function AgentTraining() {
           <div className="space-y-3">
             <Label>Upload Documents</Label>
             <div
-              {...getDocumentRootProps()}
+              {...getMemoryDocumentRootProps()}
               className={`cursor-pointer rounded-lg border-2 border-dashed p-6 text-center transition-colors ${
-                isDocumentDragActive
+                isMemoryDocumentDragActive
                   ? "border-primary bg-primary/5"
                   : "border-muted-foreground/25 hover:border-primary/50"
               }`}
             >
-              <input {...getDocumentInputProps()} />
+              <input {...getMemoryDocumentInputProps()} />
               <div className="flex flex-col items-center gap-2">
                 <UploadIcon className="text-muted-foreground h-8 w-8" />
                 <p className="text-muted-foreground text-sm">
-                  {isDocumentDragActive
+                  {isMemoryDocumentDragActive
                     ? "Drop documents here"
                     : "Drag & drop documents, or click to select"}
                 </p>
@@ -841,6 +1406,479 @@ export default function AgentTraining() {
         </Card>
       </div>
 
+      {/* Knowledge Base Section - Images and Documents */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Image Knowledge Base */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ImagePlusIcon className="h-5 w-5" />
+              Agent Image Knowledge
+            </CardTitle>
+            <CardDescription>
+              Manage images your agent can use when creating posts. Images will be analyzed by AI.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-muted-foreground text-sm">
+                  {agentData.images.length} of {MAX_IMAGE_COUNT} images
+                </span>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger>
+                      <InfoIcon className="text-muted-foreground size-4" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      Images must be between 400x400 and 8000x8000 pixels,<br />
+                      and under 5MB in size.<br />
+                      Supported formats: PNG, JPEG, JPG, WebP.
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
+
+              <div
+                {...getImageRootProps()}
+                className={`cursor-pointer rounded-lg border-2 border-dashed px-4 py-2 text-center transition-colors ${
+                  isImageDragActive
+                    ? "border-primary bg-primary/5"
+                    : "border-muted-foreground/25 hover:border-primary/50"
+                } ${isImageUploading ? "cursor-not-allowed opacity-50" : ""}`}
+              >
+                <input
+                  {...getImageInputProps()}
+                  disabled={isImageUploading || agentData.images.length >= MAX_IMAGE_COUNT}
+                />
+                <div className="flex items-center gap-2">
+                  {isImageUploading ? (
+                    <Loader2Icon className="text-muted-foreground size-4 animate-spin" />
+                  ) : (
+                    <ImagePlusIcon className="text-muted-foreground size-4" />
+                  )}
+                  <p className="text-muted-foreground text-sm">
+                    {isImageUploading ? "Uploading..." : isImageDragActive ? "Drop images here" : "Add images"}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <Separator />
+
+            {agentData.images.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 text-center">
+                <ImagePlusIcon className="text-muted-foreground mb-4 size-12" />
+                <p className="text-muted-foreground mb-2">No images in knowledge base</p>
+                <p className="text-muted-foreground text-sm">
+                  Add images for your agent to use when creating posts
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+                {agentData.images.map((image) => {
+                  return (
+                    <ImageCard
+                      key={image.id}
+                      image={image}
+                      onDelete={() => {
+                        setImageToDelete(image)
+                        setDeleteDialogOpen(true)
+                      }}
+                      onToggleCanUse={() => handleToggleCanUse(image)}
+                    />
+                  )
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Document Knowledge Base */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <FileTextIcon className="h-5 w-5" />
+              Agent Document Knowledge
+            </CardTitle>
+            <CardDescription>
+              Upload documents for your agent to reference. PDFs, TXT, and DOCX files will be parsed.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <span className="text-muted-foreground text-sm">
+                  {agentData.documents.length} of {MAX_DOCUMENT_COUNT} documents
+                </span>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger>
+                      <InfoIcon className="text-muted-foreground size-4" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      Documents must be under 250MB in size.<br />
+                      Supported formats: PDF, TXT, DOCX.
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </div>
+
+              <div
+                {...getDocumentRootProps()}
+                className={`cursor-pointer rounded-lg border-2 border-dashed px-4 py-2 text-center transition-colors ${
+                  isDocumentDragActive
+                    ? "border-primary bg-primary/5"
+                    : "border-muted-foreground/25 hover:border-primary/50"
+                } ${isDocumentUploading ? "cursor-not-allowed opacity-50" : ""}`}
+              >
+                <input
+                  {...getDocumentInputProps()}
+                  disabled={isDocumentUploading || agentData.documents.length >= MAX_DOCUMENT_COUNT}
+                />
+                <div className="flex items-center gap-2">
+                  {isDocumentUploading ? (
+                    <Loader2Icon className="text-muted-foreground size-4 animate-spin" />
+                  ) : (
+                    <FileTextIcon className="text-muted-foreground size-4" />
+                  )}
+                  <p className="text-muted-foreground text-sm">
+                    {isDocumentUploading ? "Uploading..." : isDocumentDragActive ? "Drop documents here" : "Add documents"}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <Separator />
+
+            {agentData.documents.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-12 text-center">
+                <FileTextIcon className="text-muted-foreground mb-4 size-12" />
+                <p className="text-muted-foreground mb-2">No documents in knowledge base</p>
+                <p className="text-muted-foreground text-sm">
+                  Add documents for your agent to reference and learn from
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {agentData.documents.map((document) => {
+                  return (
+                    <DocumentCard
+                      key={document.id}
+                      document={document}
+                      onDelete={() => {
+                        setDocumentToDelete(document)
+                        setDeleteDocumentDialogOpen(true)
+                      }}
+                      onToggleCanUse={() => handleToggleDocumentCanUse(document)}
+                    />
+                  )
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Image</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete "{imageToDelete?.name}"? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteDialogOpen(false)}
+              disabled={isDeleting}
+            >
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleDeleteImage} loading={isDeleting}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={deleteDocumentDialogOpen} onOpenChange={setDeleteDocumentDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Document</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete "{documentToDelete?.name}"? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setDeleteDocumentDialogOpen(false)}
+              disabled={isDeletingDocument}
+            >
+              Cancel
+            </Button>
+            <Button variant="destructive" onClick={handleDeleteDocument} loading={isDeletingDocument}>
+              Delete
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+    </div>
+  )
+}
+
+interface ImageCardProps {
+  image: ImageUpload
+  onDelete: () => void
+  onToggleCanUse: () => void
+}
+
+const ImageCard = ({ image, onDelete, onToggleCanUse }: ImageCardProps) => {
+  const [fileName, fileExtension] = formatFileName(image.name, 20)
+
+  if (!image.signedUrl) {
+    return <p>loading</p>
+  }
+
+  const isUsed = image.canUse === false
+
+  return (
+    <div
+      className={`group bg-card relative flex flex-col overflow-hidden rounded-lg border ${isUsed ? "opacity-60" : ""}`}
+    >
+      <div className="relative aspect-video overflow-hidden">
+        <img src={image.signedUrl} alt={image.name} className="size-full object-cover" />
+        {isUsed && (
+          <div className="bg-background/90 absolute top-2 right-2 rounded border px-2 py-1 text-xs font-medium backdrop-blur-sm">
+            Used
+          </div>
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
+
+        {/* Action buttons overlay */}
+        <div className="absolute inset-0 flex items-end justify-center gap-2 pb-6 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+          <a href={image.signedUrl} target="_blank" rel="noopener noreferrer" className="">
+            <Button variant="outline" size="sm" hoverArrow>
+              View
+            </Button>
+          </a>
+          <Button variant="destructive" size="sm" onClick={onDelete}>
+            Remove
+            <XIcon className="size-4" />
+          </Button>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-1 p-2">
+        <p className="text-foreground line-clamp-1 text-xs font-medium" title={image.name}>
+          {fileName}
+        </p>
+        <div className="text-muted-foreground flex items-center justify-between text-xs">
+          <span>{formatFileSize(image.size)}</span>
+          <span>.{fileExtension?.toUpperCase()}</span>
+        </div>
+        {image.ai_summary ? (
+          <div className="mt-1 flex items-center justify-between">
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex items-center gap-1">
+                    <div className="bg-success-background border-success-border size-2 rounded-full border" />
+                    <span className="text-muted-foreground text-xs">AI analyzed</span>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  This image has been analyzed by AI<br />
+                  and can be understood by your agent.
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+            {isUsed && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onToggleCanUse()
+                      }}
+                      className="text-muted-foreground hover:text-foreground h-auto px-1.5 py-0.5 text-xs"
+                    >
+                      Used
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    This image has been used in a post.<br />
+                    Click to reset and allow reuse.
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+          </div>
+        ) : (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="mt-1 flex items-center gap-1">
+                  <div className="bg-muted size-2 rounded-full border" />
+                  <span className="text-muted-foreground text-xs">Analyzing...</span>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>
+                This image is currently being analyzed<br />
+                and will be ready soon.
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        )}
+      </div>
+    </div>
+  )
+}
+
+interface DocumentCardProps {
+  document: DocumentUpload
+  onDelete: () => void
+  onToggleCanUse: () => void
+}
+
+const DocumentCard = ({ document, onDelete, onToggleCanUse }: DocumentCardProps) => {
+  const [fileName, fileExtension] = formatFileName(document.name, 30)
+  const isUsed = document.canUse === false
+
+  const getDocumentIcon = () => {
+    switch (document.mimeType) {
+      case "application/pdf":
+        return "📄"
+      case "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+        return "📝"
+      case "text/plain":
+        return "📃"
+      default:
+        return "📄"
+    }
+  }
+
+  const getStatusInfo = () => {
+    if (document.parseError) {
+      return {
+        color: "text-destructive",
+        bgColor: "bg-destructive/10 border-destructive/20",
+        text: "Parse Error",
+        tooltip: `Failed to parse document: ${document.parseError}`,
+      }
+    } else if (document.isParsed && document.ai_summary) {
+      return {
+        color: "text-success",
+        bgColor: "bg-success-background border-success-border",
+        text: "AI Analyzed",
+        tooltip: "This document has been parsed and analyzed by AI.",
+      }
+    } else if (document.isParsed) {
+      return {
+        color: "text-warning",
+        bgColor: "bg-warning/10 border-warning/20",
+        text: "Parsed",
+        tooltip: "Document has been parsed but not yet analyzed by AI.",
+      }
+    } else {
+      return {
+        color: "text-muted-foreground",
+        bgColor: "bg-muted/30 border-muted",
+        text: "Parsing...",
+        tooltip: "Document is currently being parsed.",
+      }
+    }
+  }
+
+  const status = getStatusInfo()
+
+  return (
+    <div
+      className={`group bg-card flex items-center justify-between rounded-lg border p-3 transition-colors hover:bg-accent/5 ${
+        isUsed ? "opacity-60" : ""
+      }`}
+    >
+      <div className="flex items-center gap-3 min-w-0 flex-1">
+        <div className="text-2xl flex-shrink-0">{getDocumentIcon()}</div>
+        
+        <div className="min-w-0 flex-1">
+          <div className="flex items-center gap-2">
+            <p className="text-foreground line-clamp-1 text-sm font-medium" title={document.name}>
+              {fileName}
+            </p>
+            {fileExtension && (
+              <span className="text-muted-foreground flex-shrink-0 text-xs font-mono">
+                .{fileExtension.toUpperCase()}
+              </span>
+            )}
+            {isUsed && (
+              <span className="bg-muted text-muted-foreground flex-shrink-0 rounded px-1.5 py-0.5 text-xs">
+                Used
+              </span>
+            )}
+          </div>
+          
+          <div className="flex items-center gap-3 mt-1">
+            <span className="text-muted-foreground text-xs">
+              {formatFileSize(document.size)}
+            </span>
+            
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className={`flex items-center gap-1 rounded-full px-2 py-1 ${status.bgColor}`}>
+                    <div className={`size-1.5 rounded-full ${status.bgColor.replace('/10', '').replace('/20', '')}`} />
+                    <span className={`text-xs ${status.color}`}>
+                      {status.text}
+                    </span>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent>
+                  {status.tooltip}
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-2 opacity-0 transition-opacity group-hover:opacity-100">
+        {isUsed && (
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={onToggleCanUse}
+                  className="text-muted-foreground hover:text-foreground h-8 px-2"
+                >
+                  Reset
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                This document has been used.<br />
+                Click to reset and allow reuse.
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        )}
+        
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onDelete}
+          className="text-muted-foreground hover:text-destructive h-8 w-8 p-0"
+        >
+          <XIcon className="size-4" />
+        </Button>
+      </div>
     </div>
   )
 }

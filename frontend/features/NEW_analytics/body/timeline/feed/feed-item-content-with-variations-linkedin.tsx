@@ -265,7 +265,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
             {(action.data as any).imageData.map((image: any, index: number) => (
               <img
                 key={index}
-                src={image.url}
+                src={image.path || image.url}
                 alt={`LinkedIn post image ${index + 1}`}
                 className="w-full rounded-md object-cover"
               />

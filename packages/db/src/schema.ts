@@ -11,6 +11,8 @@ export * from "./schema/admin-dashboard/fireflies-relations"
 export * from "./schema/character/character-relations"
 export * from "./schema/character/character-schema"
 
+export * from "./schema/documents/documents-schema"
+
 export * from "./schema/images/images-schema"
 
 export * from "./schema/metrics/metrics-schema"
@@ -54,3 +56,6 @@ export * from "./schema/support/support-schema"
 export * from "./schema/tracking/slack-invitation-schema"
 export * from "./schema/tracking/linkedin-schema"
 export * from "./schema/tracking/twitter-user-schema"
+
+export * from "./schema/scheduling/scheduling-schema"
+export * from "./schema/timeline/timeline-pool-schema"

@@ -11,14 +11,12 @@ import {
   LogsIcon,
   SettingsIcon,
   MoreVerticalIcon,
-  BookOpenIcon,
   CalendarIcon,
   ChartBarIcon,
 } from "lucide-react"
 import AgentSettings from "./settings/agent-settings"
 import AgentTimeline from "./timeline/agent-timeline"
 import AnalyticsErrors from "./errors/analytics-errors"
-import AgentKnowledge from "./knowledge/agent-knowledge"
 import AgentTraining from "./training/agent-training"
 import AgentCalendar from "./calendar/agent-calendar"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
@@ -77,8 +75,6 @@ export default function AnalyticsTabSelector() {
                   ? "errors"
                   : activeTab === "training"
                     ? "training"
-                    : activeTab === "knowledge"
-                      ? "knowledge"
                       : "timeline",
             agentData.id,
             Math.floor(timeSpent / 1000),
@@ -86,7 +82,7 @@ export default function AnalyticsTabSelector() {
         }
 
         setActiveTab(
-          value as "actions" | "settings" | "errors" | "training" | "knowledge" | "calendar",
+          value as "actions" | "settings" | "errors" | "training" | "calendar",
         )
         setStartTime(Date.now())
       }}
@@ -113,12 +109,6 @@ export default function AnalyticsTabSelector() {
           <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
             <CalendarIcon className="size-5" />
             Calendar
-          </span>
-        </Tabs.Trigger>
-        <Tabs.Trigger value="knowledge" asChild>
-          <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
-            <BookOpenIcon className="size-5" />
-            Knowledge
           </span>
         </Tabs.Trigger>
         <Tabs.Trigger value="training" asChild>
@@ -156,9 +146,6 @@ export default function AnalyticsTabSelector() {
       <Tabs.Content value="actions">
         <AgentTimeline />
       </Tabs.Content>
-      <Tabs.Content value="knowledge">
-        <AgentKnowledge />
-      </Tabs.Content>
       <Tabs.Content value="training">
         <AgentTraining />
       </Tabs.Content>
@@ -183,13 +170,12 @@ const tabMap = {
   settings: "Settings",
   errors: "Logs",
   training: "Evolution",
-  knowledge: "Knowledge",
   calendar: "Calendar",
   analytics: "Analytics",
 }
 
 const MobileTabSelector = () => {
-  const { agentData, activeTab, setActiveTab, errorData, user } = useAgentAnalytics()
+  const { agentData, activeTab, setActiveTab, errorData } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
   const barRef = useRef<HTMLDivElement>(null)
   const lastTop = useRef(0)
@@ -322,23 +308,6 @@ const MobileTabSelector = () => {
           >
             <CalendarIcon className="size-5" />
             <span className="font-medium">Calendar</span>
-          </button>
-          <button
-            onClick={() => {
-              setActiveTab("knowledge")
-              setIsDrawerOpen(false)
-            }}
-            className={`animate-pop-up-in flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
-              activeTab === "knowledge"
-                ? "bg-muted text-foreground"
-                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-            }`}
-            style={{
-              animationDelay: "0.18s",
-            }}
-          >
-            <BookOpenIcon className="size-5" />
-            <span className="font-medium">Knowledge</span>
           </button>
           <button
             onClick={() => {

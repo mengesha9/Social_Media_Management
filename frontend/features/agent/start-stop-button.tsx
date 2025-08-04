@@ -23,14 +23,56 @@ export default function StartStopButton({
   const { handleStartAgent, handleStopAgent, agentStatus } = useAgentStatus()
   const router = useRouter()
 
-  const status = agentStatus?.find((a) => a.id === agent.id)?.status || "stopped"
+  const agentStatusData = agentStatus?.find((a) => a.id === agent.id)
+  const status = agentStatusData?.status || "stopped"
+  const statusReason = agentStatusData?.statusReason
+
+  // Check if OAuth re-authentication is required
+  const needsOAuthReauth = statusReason?.includes("OAuth re-authentication required")
+
+  const handleOAuthReauth = async () => {
+    try {
+      // Call the OAuth initiation endpoint with credentials ID and return URL
+      const response = await fetch('/api/auth/twitter/oauth', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          credentialsId: agent.credentials?.id,
+          returnUrl: window.location.pathname + window.location.search
+        })
+      })
+
+      if (!response.ok) {
+        throw new Error('Failed to initiate OAuth flow')
+      }
+
+      const { authUrl } = await response.json()
+      
+      // Redirect to Twitter OAuth
+      window.location.href = authUrl
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to start re-authentication. Please try again.",
+        variant: "destructive",
+      })
+    }
+  }
+
+  // Check if credentials are missing or invalid
+  const hasValidTwitterCredentials = agent.credentials?.data?.client === "twitter" && 
+    (('oauthData' in agent.credentials.data) || agent.credentials.data.username?.trim() !== "")
+  
+  const hasValidLinkedinCredentials =
+    agent.credentials?.data?.client === "linkedin" &&
+    new Date(agent.credentials.data.expiresAt) >= new Date()
 
   if (
     !agent.credentials ||
-    (agent.credentials?.data?.client === "twitter" &&
-      agent.credentials?.data?.username?.trim() === "") ||
-    (agent.credentials?.data?.client === "linkedin" &&
-      agent.credentials?.data?.expiresAt < new Date())
+    (agent.client === "twitter" && !hasValidTwitterCredentials) ||
+    (agent.client === "linkedin" && !hasValidLinkedinCredentials)
   ) {
     return (
       <Tooltip>
@@ -86,6 +128,12 @@ export default function StartStopButton({
   }
 
   const handleStart = async () => {
+    // Check if OAuth re-authentication is required
+    if (needsOAuthReauth) {
+      await handleOAuthReauth()
+      return
+    }
+
     const eligibility = await checkAgentStartEligibility(agent.id)
 
     if (!eligibility.eligible) {
@@ -139,11 +187,17 @@ export default function StartStopButton({
       }
       className={className}
       loading={status === "starting"}
+      variant={needsOAuthReauth ? "destructive" : "primary"}
     >
       {status === "running" ? (
         <>
           <StopIcon className="h-4 w-4" />
           Stop
+        </>
+      ) : needsOAuthReauth ? (
+        <>
+          <PlayIcon className="h-4 w-4" />
+          Re-authenticate
         </>
       ) : (
         <>

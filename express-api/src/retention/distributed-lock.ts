@@ -1,5 +1,6 @@
 import { db, sql } from "@squib/db"
 import logger from "@squib/logger"
+import crypto from "crypto"
 
 interface LockResult {
   acquired: boolean
@@ -91,7 +92,6 @@ export class DistributedLock {
    */
   private static hashKey(key: string): number {
     // Use a more robust hashing approach to minimize collisions
-    const crypto = require('crypto')
     
     // Create SHA-256 hash of the key
     const hash = crypto.createHash('sha256').update(key).digest()
