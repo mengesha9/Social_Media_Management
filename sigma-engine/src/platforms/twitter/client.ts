@@ -11,6 +11,7 @@ import {
   TwitterCredentialsOAuth,
   TwitterPostContent,
   imageUploadsTable,
+  TwitterPostData,
 } from "@squib/db"
 import { FullTwitterAgent } from "../../types/agent"
 import { TwitterFetchClient } from "./fetch"
@@ -442,12 +443,21 @@ export class TwitterClient extends PlatformClient {
     let actionData = { ...action, data: action.data as TwitterActionData }
     if (actionData.data.type === "post") {
       // Use post client for approved post actions
-      const content = actionData.data.content as TwitterPostContent
+      const postData = actionData.data as TwitterPostData
+      const content = postData.content as TwitterPostContent
+      const imageData = postData.imageData // Extract imageData from the action
 
       // Get memory ID if it was stored during action creation
       const memoryId = await this.runtime?.getCache(`action_memory_${action.id}`)
       
-      const result = await this.postClient.sendPost(content, memoryId, action.id)
+      console.log("🔄 Processing approved post action:", {
+        actionId: action.id,
+        hasImageData: !!imageData,
+        imageCount: imageData?.length || 0,
+        imageIds: imageData?.map(img => img.id) || []
+      })
+      
+      const result = await this.postClient.sendPost(content, memoryId, action.id, imageData)
       
       // Update action data with result
       actionData.data.posted = result

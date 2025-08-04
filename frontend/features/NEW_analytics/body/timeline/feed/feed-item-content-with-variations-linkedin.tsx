@@ -1,6 +1,6 @@
 import React, { useState } from "react"
 import { format, formatDistanceToNow } from "date-fns"
-import { ChevronDownIcon, UserIcon } from "lucide-react"
+import { ChevronDownIcon, UserIcon, ImagePlusIcon } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,6 +17,12 @@ import HoverArrow from "@/components/custom/hover-arrow"
 import { EditableText } from "@/components/custom/editable-text"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
+import EnhancedMediaUploadButton from "./enhanced-media-upload-button"
+import ImagePreviewGrid from "./image-preview-grid"
+import { updateActionMedia } from "@/mutations/agent/updateActionMedia"
+import { uploadUserMediaFiles } from "@/lib/upload-user-media"
+import MediaLibraryPopover from "./media-library-popover"
+import { UserMedia } from "@/fetches/user/getUserMedia"
 
 const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
   // LinkedIn only supports post type for now
@@ -48,11 +54,28 @@ export default function FeedItemContentWithVariationsLinkedIn({
   const { agentData, setActions } = useAgentAnalytics()
   const [createdAt, setCreatedAt] = useState(action.createdAt)
   const [selectedVariation, setSelectedVariation] = useState<number>(-1) // -1 means original
+  const [uploadedImages, setUploadedImages] = useState<File[]>([])
+  const [uploadedImageUrls, setUploadedImageUrls] = useState<
+    Array<{ id: string; signedUrl: string }>
+  >([])
 
   const displayContent =
     selectedVariation === -1 ? content : variations?.[selectedVariation]?.post || content
 
   const hasVariations = variations && variations.length > 0
+
+  // Initialize uploaded images from action data on component mount
+  React.useEffect(() => {
+    const actionData = action.data as any
+    if (actionData.imageData && Array.isArray(actionData.imageData)) {
+      setUploadedImageUrls(
+        actionData.imageData.map((media: any) => ({
+          id: media.id || media.imageId,
+          signedUrl: media.url,
+        })),
+      )
+    }
+  }, [action.data])
 
   React.useEffect(() => {
     const interval = setInterval(() => {
@@ -60,6 +83,229 @@ export default function FeedItemContentWithVariationsLinkedIn({
     }, 30000)
     return () => clearInterval(interval)
   }, [action.createdAt])
+
+  const handleMediaLibrarySelect = async (selectedMedia: UserMedia[]) => {
+    if (selectedMedia.length === 0) return
+
+    try {
+      // Get current image data from action
+      const actionData = action.data as any
+      const currentImages = actionData.imageData || []
+
+      // Create media references from selected media
+      const newMediaReferences = selectedMedia.map((media) => ({
+        id: media.id,
+        url: media.signedUrl,
+        mimeType: media.mimeType,
+        path: media.path,
+      }))
+
+      // Combine with existing images
+      const allImages = [...currentImages, ...newMediaReferences]
+
+      // Check the 4 image limit
+      if (allImages.length > 4) {
+        toast({
+          title: "Too many images",
+          description: "You can only add up to 4 images",
+          variant: "destructive",
+        })
+        return
+      }
+
+      // Update the action with the new media references
+      const { error: updateError } = await updateActionMedia(action.id, allImages, "image")
+      if (updateError) {
+        toast({
+          title: "Error",
+          description: updateError,
+          variant: "destructive",
+        })
+        return
+      }
+
+      // Update local state
+      setUploadedImageUrls(
+        allImages.map((img: any) => ({
+          id: img.id,
+          signedUrl: img.url,
+        })),
+      )
+
+      // Update actions state
+      setActions((prev) => {
+        const newActions = [...prev]
+        const index = newActions.findIndex((a) => a.id === action.id)
+        if (index !== -1) {
+          const currentAction = newActions[index]
+          const updatedData = { ...currentAction.data } as any
+          updatedData.imageData = allImages
+          newActions[index] = {
+            ...currentAction,
+            data: updatedData,
+          }
+        }
+        return newActions
+      })
+
+      toast({
+        title: "Success",
+        description: `${selectedMedia.length} image${selectedMedia.length === 1 ? "" : "s"} added successfully`,
+      })
+    } catch (err: any) {
+      console.error("[Client] Media library select error:", err)
+      toast({
+        title: "Error",
+        description: err.message || "Failed to add images from library",
+        variant: "destructive",
+      })
+    }
+  }
+
+  const handleDeleteImage = async (imageId: string) => {
+    try {
+      // Get current image data from action
+      const actionData = action.data as any
+      const currentImages = actionData.imageData || []
+
+      // Filter out the deleted image
+      const updatedImages = currentImages.filter((img: any) => (img.id || img.imageId) !== imageId)
+
+      // Update the action with the new media references
+      const { error: updateError } = await updateActionMedia(action.id, updatedImages, "image")
+      if (updateError) {
+        toast({
+          title: "Error",
+          description: updateError,
+          variant: "destructive",
+        })
+        return
+      }
+
+      // Delete the actual file from storage and database
+      try {
+        const deleteResponse = await fetch(`/api/user-media/${imageId}`, {
+          method: "DELETE",
+        })
+
+        if (!deleteResponse.ok) {
+          console.error("Failed to delete file from storage")
+          // Continue anyway - the reference is already removed from the action
+        }
+      } catch (deleteError) {
+        console.error("Error deleting file:", deleteError)
+        // Continue anyway - the reference is already removed from the action
+      }
+
+      // Update local state
+      setUploadedImageUrls((prev) => prev.filter((img) => img.id !== imageId))
+
+      // Update actions state
+      setActions((prev) => {
+        const newActions = [...prev]
+        const index = newActions.findIndex((a) => a.id === action.id)
+        if (index !== -1) {
+          const currentAction = newActions[index]
+          const updatedData = { ...currentAction.data } as any
+          updatedData.imageData = updatedImages
+          newActions[index] = {
+            ...currentAction,
+            data: updatedData,
+          }
+        }
+        return newActions
+      })
+
+      toast({
+        title: "Success",
+        description: "Image removed successfully",
+      })
+    } catch (err: any) {
+      console.error("[Client] Delete image error:", err)
+      toast({
+        title: "Error",
+        description: err.message || "Failed to remove image",
+        variant: "destructive",
+      })
+    }
+  }
+
+  const handleUpload = async () => {
+    console.log("[Client] handleUpload called with", uploadedImages.length, "images")
+    if (uploadedImages.length > 0) {
+      try {
+        console.log("[Client] Calling uploadUserMediaFiles with", uploadedImages.length, "files")
+        const { data, error } = await uploadUserMediaFiles(uploadedImages)
+
+        if (error || !data) {
+          console.error("[Client] Upload error:", error)
+          toast({
+            title: "Error",
+            description: error || "Failed to upload images",
+            variant: "destructive",
+          })
+          throw new Error(error || "Failed to upload images")
+        } else {
+          console.log("[Client] Upload success:", data)
+          const newMediaReferences = data.map((file: any) => ({
+            id: file.id,
+            url: file.signedUrl || "",
+            imageId: file.id,
+            summary: file.summary,
+            mimeType: file.mimeType,
+            path: file.path,
+          }))
+          setUploadedImageUrls(
+            data.map((file: any) => ({ id: file.id, signedUrl: file.signedUrl || "" })),
+          )
+
+          // Get existing images from action
+          const actionData = action.data as any
+          const existingImages = actionData.imageData || []
+
+          // Combine existing and new images
+          const allImages = [...existingImages, ...newMediaReferences]
+
+          // Update the action with the combined media
+          const { error: updateError } = await updateActionMedia(action.id, allImages, "image")
+          if (updateError) {
+            console.error("[Client] Update action media error:", updateError)
+            throw new Error(updateError)
+          }
+
+          // Update local state to reflect the changes
+          setActions((prev) => {
+            const newActions = [...prev]
+            const index = newActions.findIndex((a) => a.id === action.id)
+            if (index !== -1) {
+              const currentAction = newActions[index]
+              const updatedData = { ...currentAction.data } as any
+              updatedData.imageData = allImages
+              newActions[index] = {
+                ...currentAction,
+                data: updatedData,
+              }
+            }
+            return newActions
+          })
+
+          // Clear the uploaded images
+          setUploadedImages([])
+          toast({
+            title: "Success",
+            description: `${data.length} image${data.length > 1 ? "s" : ""} uploaded successfully`,
+          })
+        }
+      } catch (err: any) {
+        console.error("[Client] Upload error:", err)
+        toast({
+          title: "Error",
+          description: err.message || "Failed to upload images",
+          variant: "destructive",
+        })
+      }
+    }
+  }
 
   return (
     <>
@@ -259,18 +505,47 @@ export default function FeedItemContentWithVariationsLinkedIn({
           className="w-full text-sm break-words whitespace-pre-wrap"
           disabled={action.status === "approved"}
         />
-        {/* Display images if present in the action data */}
-        {(action.data as any).imageData && (action.data as any).imageData.length > 0 && (
-          <div className="grid grid-cols-1 gap-2">
-            {(action.data as any).imageData.map((image: any, index: number) => (
-              <img
-                key={index}
-                src={image.path || image.url}
-                alt={`LinkedIn post image ${index + 1}`}
-                className="w-full rounded-md object-cover"
-              />
-            ))}
-          </div>
+        <div className="flex items-center justify-between">
+          <MediaLibraryPopover
+            onMediaSelect={handleMediaLibrarySelect}
+            disabled={action.status === "approved"}
+            trigger={
+              <Button variant="ghost" size="sm" className="gap-1" disabled={action.status === "approved"}>
+                <ImagePlusIcon className="size-4" />
+                {uploadedImageUrls.length > 0 && <span className="text-xs">({uploadedImageUrls.length})</span>}
+              </Button>
+            }
+          />
+        </div>
+        {(uploadedImageUrls.length > 0 ||
+          ((action.data as any).imageData && (action.data as any).imageData.length > 0)) && (
+          <ImagePreviewGrid
+            imageUrls={
+              uploadedImageUrls.length > 0
+                ? uploadedImageUrls.map((img) => ({
+                    url: img.signedUrl,
+                    id: img.id,
+                  }))
+                : ((action.data as any).imageData || []).map((img: any) => ({
+                    url: img.url,
+                    id: img.id || img.imageId,
+                  }))
+            }
+            onRemoveImage={
+              action.status !== "approved"
+                ? (index: number) => {
+                    const imageToDelete =
+                      uploadedImageUrls.length > 0
+                        ? uploadedImageUrls[index]
+                        : (action.data as any).imageData?.[index]
+                    if (imageToDelete) {
+                      handleDeleteImage(imageToDelete.id || imageToDelete.imageId)
+                    }
+                  }
+                : undefined
+            }
+            editable={action.status !== "approved"}
+          />
         )}
         {action.data.client === "linkedin" && (action.data as LinkedInAction).url ? (
           <a

@@ -173,8 +173,29 @@ export class LinkedInClient extends PlatformClient {
       const memoryId = await this.runtime.getCache(`action_memory_${action.id}`)
 
       let postResult
-      if (actionData.content.type === "image") {
-        // Use image posting method for image content
+      // Check if we have imageData (from user-media uploads)
+      if (actionData.imageData && actionData.imageData.length > 0) {
+        // Use image posting method for posts with user-media images
+        if (!this.credentials.accessToken || this.credentials.accessToken.trim() === "") {
+          throw new Error("LinkedIn access token is not configured")
+        }
+
+        const decryptedToken = decryptToken(this.credentials.accessToken)
+        if (!decryptedToken || decryptedToken.trim() === "") {
+          throw new Error("Failed to decrypt LinkedIn access token or token is empty")
+        }
+
+        // Extract URLs from imageData
+        const imageUrls = actionData.imageData.map((img: any) => img.url)
+        
+        postResult = await sendLinkedInPostWithImages(
+          actionData.content.text,
+          this.personSub,
+          decryptedToken,
+          imageUrls,
+        )
+      } else if (actionData.content.type === "image") {
+        // Legacy support for old format
         if (!this.credentials.accessToken || this.credentials.accessToken.trim() === "") {
           throw new Error("LinkedIn access token is not configured")
         }
@@ -211,6 +232,7 @@ export class LinkedInClient extends PlatformClient {
             url: postResult.url,
             variations: actionData.variations,
             originalVersion: actionData.originalVersion,
+            imageData: actionData.imageData,
           },
         })
         .where(eq(actionsTable.id, action.id))

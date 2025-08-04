@@ -1,6 +1,17 @@
 import React, { useState } from "react"
 import { format, formatDistanceToNow } from "date-fns"
-import { ChevronDownIcon, UserIcon, InfoIcon, ExternalLinkIcon, MessagesSquareIcon, RepeatIcon, HeartIcon, UsersIcon } from "lucide-react"
+import {
+  ChevronDownIcon,
+  UserIcon,
+  InfoIcon,
+  ExternalLinkIcon,
+  MessagesSquareIcon,
+  RepeatIcon,
+  HeartIcon,
+  UsersIcon,
+  XIcon,
+  ImagePlusIcon,
+} from "lucide-react"
 import Link from "next/link"
 import {
   DropdownMenu,
@@ -18,6 +29,12 @@ import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { EditableText } from "@/components/custom/editable-text"
 import { toast } from "@/utils/toast"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
+import { updateActionMedia } from "@/mutations/agent/updateActionMedia"
+import { uploadUserMediaFiles } from "@/lib/upload-user-media"
+import EnhancedMediaUploadButton from "./enhanced-media-upload-button"
+import ImagePreviewGrid from "./image-preview-grid"
+import MediaLibraryPopover from "./media-library-popover"
+import { UserMedia } from "@/fetches/user/getUserMedia"
 
 const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
   const actionMessage = {
@@ -73,14 +90,251 @@ export default function FeedItemContentWithVariations({
   const { agentData, setActions } = useAgentAnalytics()
   const [createdAt, setCreatedAt] = useState(action.createdAt)
   const [selectedVariation, setSelectedVariation] = useState<number>(-1) // -1 means original
+  const [uploadedImages, setUploadedImages] = useState<File[]>([])
+  const [uploadedImageUrls, setUploadedImageUrls] = useState<
+    Array<{ id: string; signedUrl: string }>
+  >([])
+
+  // Initialize uploaded images from action data on component mount
+  React.useEffect(() => {
+    const actionData = action.data as any
+    if (actionData.imageData && Array.isArray(actionData.imageData)) {
+      setUploadedImageUrls(
+        actionData.imageData.map((media: any) => ({
+          id: media.id,
+          signedUrl: media.url,
+        })),
+      )
+    }
+  }, [action.data])
+
+  const handleMediaLibrarySelect = async (selectedMedia: UserMedia[]) => {
+    if (selectedMedia.length === 0) return
+
+    try {
+      // Get current image data from action
+      const actionData = action.data as any
+      const currentImages = actionData.imageData || []
+
+      // Create media references from selected media
+      const newMediaReferences = selectedMedia.map((media) => ({
+        id: media.id,
+        url: media.signedUrl,
+        mimeType: media.mimeType,
+        path: media.path,
+      }))
+
+      // Combine with existing images
+      const allImages = [...currentImages, ...newMediaReferences]
+
+      // Check the 4 image limit
+      if (allImages.length > 4) {
+        toast({
+          title: "Too many images",
+          description: "You can only add up to 4 images",
+          variant: "destructive",
+        })
+        return
+      }
+
+      // Update the action with the new media references
+      const { error: updateError } = await updateActionMedia(action.id, allImages, "image")
+      if (updateError) {
+        toast({
+          title: "Error",
+          description: updateError,
+          variant: "destructive",
+        })
+        return
+      }
+
+      // Update local state
+      setUploadedImageUrls(
+        allImages.map((img: any) => ({
+          id: img.id,
+          signedUrl: img.url,
+        })),
+      )
+
+      // Update actions state
+      setActions((prev) => {
+        const newActions = [...prev]
+        const index = newActions.findIndex((a) => a.id === action.id)
+        if (index !== -1) {
+          const currentAction = newActions[index]
+          const updatedData = { ...currentAction.data } as any
+          updatedData.imageData = allImages
+          newActions[index] = {
+            ...currentAction,
+            data: updatedData,
+          }
+        }
+        return newActions
+      })
+
+      toast({
+        title: "Success",
+        description: `${selectedMedia.length} image${selectedMedia.length === 1 ? "" : "s"} added successfully`,
+      })
+    } catch (err: any) {
+      console.error("[Client] Media library select error:", err)
+      toast({
+        title: "Error",
+        description: err.message || "Failed to add images from library",
+        variant: "destructive",
+      })
+    }
+  }
+
+  const handleDeleteImage = async (imageId: string) => {
+    try {
+      // Get current image data from action
+      const actionData = action.data as any
+      const currentImages = actionData.imageData || []
+
+      // Filter out the deleted image
+      const updatedImages = currentImages.filter((img: any) => img.id !== imageId)
+
+      // Update the action with the new media references
+      const { error: updateError } = await updateActionMedia(action.id, updatedImages, "image")
+      if (updateError) {
+        toast({
+          title: "Error",
+          description: updateError,
+          variant: "destructive",
+        })
+        return
+      }
+
+      // Delete the actual file from storage and database
+      try {
+        const deleteResponse = await fetch(`/api/user-media/${imageId}`, {
+          method: "DELETE",
+        })
+
+        if (!deleteResponse.ok) {
+          console.error("Failed to delete file from storage")
+          // Continue anyway - the reference is already removed from the action
+        }
+      } catch (deleteError) {
+        console.error("Error deleting file:", deleteError)
+        // Continue anyway - the reference is already removed from the action
+      }
+
+      // Update local state
+      setUploadedImageUrls((prev) => prev.filter((img) => img.id !== imageId))
+
+      // Update actions state
+      setActions((prev) => {
+        const newActions = [...prev]
+        const index = newActions.findIndex((a) => a.id === action.id)
+        if (index !== -1) {
+          const currentAction = newActions[index]
+          const updatedData = { ...currentAction.data } as any
+          updatedData.imageData = updatedImages
+          newActions[index] = {
+            ...currentAction,
+            data: updatedData,
+          }
+        }
+        return newActions
+      })
+
+      toast({
+        title: "Success",
+        description: "Image removed successfully",
+      })
+    } catch (err: any) {
+      console.error("[Client] Delete image error:", err)
+      toast({
+        title: "Error",
+        description: err.message || "Failed to remove image",
+        variant: "destructive",
+      })
+    }
+  }
+
+  const handleUpload = async () => {
+    console.log("[Client] handleUpload called with", uploadedImages.length, "images")
+    if (uploadedImages.length > 0) {
+      try {
+        console.log("[Client] Calling uploadUserMediaFiles with", uploadedImages.length, "files")
+        const { data, error } = await uploadUserMediaFiles(uploadedImages)
+
+        if (error || !data) {
+          console.error("[Client] Upload error:", error)
+          toast({
+            title: "Error",
+            description: error || "Failed to upload images",
+            variant: "destructive",
+          })
+          throw new Error(error || "Failed to upload images")
+        } else {
+          console.log("[Client] Upload success:", data)
+          const newMediaReferences = data.map((file: any) => ({
+            id: file.id,
+            url: file.signedUrl || "",
+            mimeType: file.mimeType,
+            path: file.path,
+          }))
+          setUploadedImageUrls(
+            data.map((file: any) => ({ id: file.id, signedUrl: file.signedUrl || "" })),
+          )
+
+          // Update the action with the new media references
+          const { error: updateError } = await updateActionMedia(
+            action.id,
+            newMediaReferences,
+            "image",
+          )
+          if (updateError) {
+            toast({
+              title: "Error",
+              description: updateError,
+              variant: "destructive",
+            })
+          } else {
+            // Update local state to reflect the changes
+            setActions((prev) => {
+              const newActions = [...prev]
+              const index = newActions.findIndex((a) => a.id === action.id)
+              if (index !== -1) {
+                const currentAction = newActions[index]
+                const updatedData = { ...currentAction.data } as any
+                updatedData.imageData = newMediaReferences
+                newActions[index] = {
+                  ...currentAction,
+                  data: updatedData,
+                }
+              }
+              return newActions
+            })
+
+            toast({
+              title: "Success",
+              description: "Images uploaded successfully",
+            })
+          }
+        }
+      } catch (err: any) {
+        console.error("[Client] Upload error:", err)
+        toast({
+          title: "Error",
+          description: err.message || "Failed to upload images",
+          variant: "destructive",
+        })
+        throw err
+      }
+    }
+  }
 
   const displayContent =
-    selectedVariation === -1 
-      ? content 
-      : (variations?.[selectedVariation]?.post || 
-         variations?.[selectedVariation]?.reply || 
-         variations?.[selectedVariation]?.quote || 
-         content)
+    selectedVariation === -1
+      ? content
+      : variations?.[selectedVariation]?.post ||
+        variations?.[selectedVariation]?.reply ||
+        variations?.[selectedVariation]?.quote ||
+        content
 
   const hasVariations = variations && variations.length > 0
 
@@ -147,7 +401,8 @@ export default function FeedItemContentWithVariations({
               className="max-h-[70vh] w-[420px] overflow-y-auto antialiased sm:w-[480px]"
             >
               <DropdownMenuLabel className="px-3 py-2 font-medium">
-                {action.type === "post" ? "Post" : action.type === "reply" ? "Reply" : "Quote"} Variations
+                {action.type === "post" ? "Post" : action.type === "reply" ? "Reply" : "Quote"}{" "}
+                Variations
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
 
@@ -208,7 +463,7 @@ export default function FeedItemContentWithVariations({
         )}
       </div>
 
-{action.type === "post" ? (
+      {action.type === "post" ? (
         // Post layout
         <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
           {(agentData.credentials?.data as TwitterCredentials)?.username ? (
@@ -256,7 +511,7 @@ export default function FeedItemContentWithVariations({
                 })
                 throw new Error(error || "Failed to update content")
               }
-              
+
               // Update local state to reflect the changes
               setActions((prev) => {
                 const newActions = [...prev]
@@ -264,30 +519,43 @@ export default function FeedItemContentWithVariations({
                 if (index !== -1) {
                   const currentAction = newActions[index]
                   const updatedData = { ...currentAction.data } as any
-                  
+
                   const isEditingVariation = selectedVariation !== -1
-                  
+
                   if (isEditingVariation) {
                     if (updatedData.variations && Array.isArray(updatedData.variations)) {
-                      const contentKey = action.type === "post" ? "post" : action.type === "reply" ? "reply" : "quote"
+                      const contentKey =
+                        action.type === "post"
+                          ? "post"
+                          : action.type === "reply"
+                            ? "reply"
+                            : "quote"
                       updatedData.variations[selectedVariation] = {
                         ...updatedData.variations[selectedVariation],
                         [contentKey]: newValue,
                       }
                     }
                   } else {
-                    if (typeof updatedData.content === "object" && updatedData.content.text !== undefined) {
+                    if (
+                      typeof updatedData.content === "object" &&
+                      updatedData.content.text !== undefined
+                    ) {
                       updatedData.content.text = newValue
                     } else {
                       updatedData.content = { type: "text", text: newValue }
                     }
-                    
+
                     if (updatedData.originalVersion) {
-                      const contentKey = action.type === "post" ? "post" : action.type === "reply" ? "reply" : "quote"
+                      const contentKey =
+                        action.type === "post"
+                          ? "post"
+                          : action.type === "reply"
+                            ? "reply"
+                            : "quote"
                       updatedData.originalVersion[contentKey] = newValue
                     }
                   }
-                  
+
                   newActions[index] = {
                     ...currentAction,
                     data: updatedData,
@@ -295,12 +563,13 @@ export default function FeedItemContentWithVariations({
                 }
                 return newActions
               })
-              
+
               toast({
                 title: "Content updated",
-                description: selectedVariation === -1 
-                  ? `The original ${action.type} content has been updated successfully.` 
-                  : `Variation ${selectedVariation + 2} has been updated successfully.`,
+                description:
+                  selectedVariation === -1
+                    ? `The original ${action.type} content has been updated successfully.`
+                    : `Variation ${selectedVariation + 2} has been updated successfully.`,
               })
             }}
             className="w-full text-sm break-words whitespace-pre-wrap"
@@ -321,26 +590,66 @@ export default function FeedItemContentWithVariations({
                     <div className="bg-foreground/50 absolute inset-0 z-10 flex items-center justify-center opacity-0 transition-opacity duration-75 group-hover/photo:opacity-100">
                       <ExternalLinkIcon className="text-background size-4" />
                     </div>
-                    <img src={url} className="z-0 h-24 w-24 rounded-md object-cover object-center" />
+                    <img
+                      src={url}
+                      className="z-0 h-24 w-24 rounded-md object-cover object-center"
+                    />
                   </a>
                 ))}
               </div>
             )}
-          {action.data.client === "twitter" &&
-          "posted" in action.data &&
-          (action.data as TwitterAction).posted?.tweetId ? (
-            <a
-              href={
-                (action.data as TwitterAction).posted?.url ||
-                `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${(action.data as TwitterAction).posted?.tweetId}`
+          {/* Display images - both uploaded and stored */}
+          <ImagePreviewGrid
+            images={action.status === "approved" ? [] : uploadedImages}
+            imageUrls={
+              action.status === "approved"
+                ? (action.data as any).imageData || []
+                : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
+            }
+            onRemoveImage={(index) => {
+              if (action.status === "approved") return // Cannot remove from approved posts
+
+              if (uploadedImages.length > 0) {
+                // Removing from new uploads
+                setUploadedImages((prev) => prev.filter((_, i) => i !== index))
+                setUploadedImageUrls((prev) => prev.filter((_, i) => i !== index))
+              } else {
+                // Removing from existing uploads
+                const imageToRemove = uploadedImageUrls[index]
+                if (imageToRemove) {
+                  handleDeleteImage(imageToRemove.id)
+                }
               }
-              target="_blank"
-              className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
-            >
-              View on X
-              <HoverArrow overrideGroupName />
-            </a>
-          ) : undefined}
+            }}
+            editable={action.status !== "approved"}
+          />
+          <div className="flex items-center justify-between">
+            <MediaLibraryPopover
+              onMediaSelect={handleMediaLibrarySelect}
+              disabled={action.status === "approved"}
+              trigger={
+                <Button variant="ghost" size="sm" className="gap-1" disabled={action.status === "approved"}>
+                  <ImagePlusIcon className="size-4" />
+                  {uploadedImageUrls.length > 0 && <span className="text-xs">({uploadedImageUrls.length})</span>}
+                </Button>
+              }
+            />
+            {action.data.client === "twitter" &&
+            "posted" in action.data &&
+            (action.data as TwitterAction).posted?.tweetId ? (
+              <a
+                href={
+                  (action.data as TwitterAction).posted?.url ||
+                  `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${(action.data as TwitterAction).posted?.tweetId}`
+                }
+                target="_blank"
+                className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+              >
+                View on X
+                <HoverArrow overrideGroupName />
+              </a>
+            ) : undefined}
+          </div>
         </div>
       ) : (
         // Reply/Quote layout - shows original tweet first, then response
@@ -348,12 +657,13 @@ export default function FeedItemContentWithVariations({
           {/* Original tweet being replied to or quoted */}
           <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
             {(() => {
-              const tweetData = action.type === "quote" 
-                ? (action.data as TwitterAction & { type: "quote" }).quotedTweet 
-                : action.type === "reply"
-                ? (action.data as TwitterAction & { type: "reply" }).replyingTo
-                : null
-              
+              const tweetData =
+                action.type === "quote"
+                  ? (action.data as TwitterAction & { type: "quote" }).quotedTweet
+                  : action.type === "reply"
+                    ? (action.data as TwitterAction & { type: "reply" }).replyingTo
+                    : null
+
               if (!tweetData) return null
               const formatNumber = (number: number) => {
                 if (number >= 1000000) return (number / 1000000).toFixed(1) + "M"
@@ -388,10 +698,12 @@ export default function FeedItemContentWithVariations({
                     </div>
                   </a>
                   <div className="flex flex-col gap-1">
-                    <p className="w-full text-sm break-words whitespace-pre-wrap">{tweetData.text}</p>
+                    <p className="w-full text-sm break-words whitespace-pre-wrap">
+                      {tweetData.text}
+                    </p>
                     {tweetData.photos?.length > 0 && (
                       <div className="flex items-center gap-2">
-                        {tweetData.photos.slice(0, 4).map((photo: Tweet['photos'][0]) => (
+                        {tweetData.photos.slice(0, 4).map((photo: Tweet["photos"][0]) => (
                           <a
                             key={photo.url}
                             href={photo.url}
@@ -442,12 +754,12 @@ export default function FeedItemContentWithVariations({
               )
             })()}
           </div>
-          
+
           {/* "And replied with" or "And said" text */}
           <span className="text-muted-foreground text-xs">
             {action.type === "quote" ? "And said" : "And replied with"}
           </span>
-          
+
           {/* Agent's response with variations */}
           <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
             {agentData.credentials && (
@@ -484,7 +796,7 @@ export default function FeedItemContentWithVariations({
                   })
                   throw new Error(error || "Failed to update content")
                 }
-                
+
                 // Update local state to reflect the changes
                 setActions((prev) => {
                   const newActions = [...prev]
@@ -492,30 +804,43 @@ export default function FeedItemContentWithVariations({
                   if (index !== -1) {
                     const currentAction = newActions[index]
                     const updatedData = { ...currentAction.data } as any
-                    
+
                     const isEditingVariation = selectedVariation !== -1
-                    
+
                     if (isEditingVariation) {
                       if (updatedData.variations && Array.isArray(updatedData.variations)) {
-                        const contentKey = action.type === "post" ? "post" : action.type === "reply" ? "reply" : "quote"
+                        const contentKey =
+                          action.type === "post"
+                            ? "post"
+                            : action.type === "reply"
+                              ? "reply"
+                              : "quote"
                         updatedData.variations[selectedVariation] = {
                           ...updatedData.variations[selectedVariation],
                           [contentKey]: newValue,
                         }
                       }
                     } else {
-                      if (typeof updatedData.content === "object" && updatedData.content.text !== undefined) {
+                      if (
+                        typeof updatedData.content === "object" &&
+                        updatedData.content.text !== undefined
+                      ) {
                         updatedData.content.text = newValue
                       } else {
                         updatedData.content = { type: "text", text: newValue }
                       }
-                      
+
                       if (updatedData.originalVersion) {
-                        const contentKey = action.type === "post" ? "post" : action.type === "reply" ? "reply" : "quote"
+                        const contentKey =
+                          action.type === "post"
+                            ? "post"
+                            : action.type === "reply"
+                              ? "reply"
+                              : "quote"
                         updatedData.originalVersion[contentKey] = newValue
                       }
                     }
-                    
+
                     newActions[index] = {
                       ...currentAction,
                       data: updatedData,
@@ -523,27 +848,64 @@ export default function FeedItemContentWithVariations({
                   }
                   return newActions
                 })
-                
+
                 toast({
                   title: "Content updated",
-                  description: selectedVariation === -1 
-                    ? `The original ${action.type} content has been updated successfully.` 
-                    : `Variation ${selectedVariation + 2} has been updated successfully.`,
+                  description:
+                    selectedVariation === -1
+                      ? `The original ${action.type} content has been updated successfully.`
+                      : `Variation ${selectedVariation + 2} has been updated successfully.`,
                 })
               }}
               className="w-full text-sm break-words whitespace-pre-wrap"
               disabled={action.status === "approved"}
             />
-            {action.data.client === 'twitter' && action.data.posted?.tweetId ? (
-              <a
-                href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted.tweetId}`}
-                target="_blank"
-                className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
-              >
-                View on X
-                <HoverArrow overrideGroupName />
-              </a>
-            ) : undefined}
+            {/* Display images - both uploaded and stored */}
+            <ImagePreviewGrid
+              images={action.status === "approved" ? [] : uploadedImages}
+              imageUrls={
+                action.status === "approved"
+                  ? (action.data as any).imageData || []
+                  : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
+              }
+              onRemoveImage={(index) => {
+                if (action.status === "approved") return // Cannot remove from approved posts
+
+                if (uploadedImages.length > 0) {
+                  // Removing from new uploads
+                  setUploadedImages((prev) => prev.filter((_, i) => i !== index))
+                } else {
+                  // Removing from existing uploads
+                  const imageToRemove = uploadedImageUrls[index]
+                  if (imageToRemove) {
+                    handleDeleteImage(imageToRemove.id)
+                  }
+                }
+              }}
+              editable={action.status !== "approved"}
+            />
+            <div className="flex items-center justify-between">
+              <MediaLibraryPopover
+                onMediaSelect={handleMediaLibrarySelect}
+                disabled={action.status === "approved"}
+                trigger={
+                  <Button variant="ghost" size="sm" className="gap-1" disabled={action.status === "approved"}>
+                    <ImagePlusIcon className="size-4" />
+                    {uploadedImageUrls.length > 0 && <span className="text-xs">({uploadedImageUrls.length})</span>}
+                  </Button>
+                }
+              />
+              {action.data.client === "twitter" && action.data.posted?.tweetId ? (
+                <a
+                  href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted.tweetId}`}
+                  target="_blank"
+                  className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+                >
+                  View on X
+                  <HoverArrow overrideGroupName />
+                </a>
+              ) : undefined}
+            </div>
           </div>
         </div>
       )}
