@@ -65,8 +65,9 @@ export default function StartStopButton({
   const hasValidTwitterCredentials = agent.credentials?.data?.client === "twitter" && 
     (('oauthData' in agent.credentials.data) || agent.credentials.data.username?.trim() !== "")
   
-  const hasValidLinkedinCredentials = agent.credentials?.data?.client === "linkedin" && 
-    agent.credentials.data.expiresAt >= new Date()
+  const hasValidLinkedinCredentials =
+    agent.credentials?.data?.client === "linkedin" &&
+    new Date(agent.credentials.data.expiresAt) >= new Date()
 
   if (
     !agent.credentials ||
