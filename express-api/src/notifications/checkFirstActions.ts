@@ -1,6 +1,7 @@
 import { db, eq, and, notificationPreferencesTable, sentNotificationsTable, actionsTable, agentsTable, isNotNull } from "@squib/db"
 import { sendAgentFirstActionEmail } from "./sendAgentFirstActionEmail"
 import logger from "@squib/logger"
+import * as Sentry from "@sentry/nextjs"
 
 export async function checkAndSendFirstActionNotifications() {
   try {
@@ -14,8 +15,6 @@ export async function checkAndSendFirstActionNotifications() {
         agent: true,
       }
     })
-
-    logger.info(`[checkFirstActions] Found ${activePreferences.length} active notification preferences`)
 
     let emailsSent = 0
     let errors = 0
@@ -81,10 +80,10 @@ export async function checkAndSendFirstActionNotifications() {
       errors,
     }
 
-    logger.info(`[checkFirstActions] Completed: ${JSON.stringify(summary)}`)
     return summary
   } catch (error) {
     logger.error("[checkFirstActions] Fatal error:", error)
+    Sentry.captureException(error)
     throw error
   }
 }
