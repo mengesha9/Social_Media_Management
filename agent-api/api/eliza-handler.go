@@ -661,9 +661,9 @@ func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var requestData struct {
-		AgentId           string   `json:"agentId"`
-		Context           string   `json:"text"`
-		ImageIds          []string `json:"imageIds"`
+		AgentId            string   `json:"agentId"`
+		Context            string   `json:"text"`
+		ImageIds           []string `json:"imageIds"`
 		GenerateVariations bool     `json:"generateVariations"`
 	}
 

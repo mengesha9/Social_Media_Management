@@ -1010,9 +1010,9 @@ func (s *ElizaService) CreatePost(agentID string, context string, imageIds []str
 	url := fmt.Sprintf("%s/create-post", s.elizaApiUrl)
 
 	requestBody := map[string]interface{}{
-		"agentId":           agentID,
-		"context":           context,
-		"imageIds":          imageIds,
+		"agentId":            agentID,
+		"context":            context,
+		"imageIds":           imageIds,
 		"generateVariations": generateVariations,
 	}
 
