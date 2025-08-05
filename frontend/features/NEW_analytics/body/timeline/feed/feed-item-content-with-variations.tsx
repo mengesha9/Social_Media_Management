@@ -1,17 +1,6 @@
 import React, { useState } from "react"
 import { format, formatDistanceToNow } from "date-fns"
-import {
-  ChevronDownIcon,
-  UserIcon,
-  InfoIcon,
-  ExternalLinkIcon,
-  MessagesSquareIcon,
-  RepeatIcon,
-  HeartIcon,
-  UsersIcon,
-  XIcon,
-  ImagePlusIcon,
-} from "lucide-react"
+import { ChevronDownIcon, UserIcon, InfoIcon, ExternalLinkIcon, MessagesSquareIcon, RepeatIcon, HeartIcon, UsersIcon, Sparkles, Loader2, XIcon, ImagePlusIcon } from "lucide-react"
 import Link from "next/link"
 import {
   DropdownMenu,
@@ -27,6 +16,7 @@ import { InferSelectModel, actionsTable, TwitterCredentials, TwitterAction, Twee
 import HoverArrow from "@/components/custom/hover-arrow"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { EditableText } from "@/components/custom/editable-text"
+import { generateVariations } from "@/mutations/agent/generateVariations"
 import { toast } from "@/utils/toast"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { updateActionMedia } from "@/mutations/agent/updateActionMedia"
@@ -90,6 +80,19 @@ export default function FeedItemContentWithVariations({
   const { agentData, setActions } = useAgentAnalytics()
   const [createdAt, setCreatedAt] = useState(action.createdAt)
   const [selectedVariation, setSelectedVariation] = useState<number>(-1) // -1 means original
+  const [localVariations, setLocalVariations] = useState(variations || [])
+  const [isGenerating, setIsGenerating] = useState(false)
+
+  const displayContent =
+    selectedVariation === -1 
+      ? content 
+      : (localVariations?.[selectedVariation]?.post || 
+         localVariations?.[selectedVariation]?.reply || 
+         localVariations?.[selectedVariation]?.quote || 
+         content)
+  const hasVariations = localVariations && localVariations.length > 0
+
+
   const [uploadedImages, setUploadedImages] = useState<File[]>([])
   const [uploadedImageUrls, setUploadedImageUrls] = useState<
     Array<{ id: string; signedUrl: string }>
@@ -328,15 +331,10 @@ export default function FeedItemContentWithVariations({
     }
   }
 
-  const displayContent =
-    selectedVariation === -1
-      ? content
-      : variations?.[selectedVariation]?.post ||
-        variations?.[selectedVariation]?.reply ||
-        variations?.[selectedVariation]?.quote ||
-        content
-
-  const hasVariations = variations && variations.length > 0
+  // Update local variations when props change
+  React.useEffect(() => {
+    setLocalVariations(variations || [])
+  }, [variations])
 
   React.useEffect(() => {
     const interval = setInterval(() => {
@@ -344,6 +342,72 @@ export default function FeedItemContentWithVariations({
     }, 30000)
     return () => clearInterval(interval)
   }, [action.createdAt])
+
+  const handleGenerateVariations = async () => {
+    if (isGenerating) return
+    
+    setIsGenerating(true)
+    try {
+      toast({
+        title: "Generating variations...",
+        description: "This will use ~8k tokens to create 4 alternative versions.",
+      })
+      
+      const result = await generateVariations(
+        agentData.id,
+        content,
+        action.type as "post" | "reply" | "quote"
+      )
+      
+      console.log("Generate variations result:", result)
+      
+      if (result.error) {
+        console.error("API returned error:", result.error)
+        throw new Error(result.error)
+      }
+      
+      // The API successfully returned variations
+      if (result.data && result.data.length > 0) {
+        console.log("Variations returned successfully:", result.data)
+        
+        // Update local state immediately
+        setLocalVariations(result.data)
+        
+        // Update the action data with new variations
+        setActions((prev) => {
+          const newActions = [...prev]
+          const index = newActions.findIndex((a) => a.id === action.id)
+          if (index !== -1) {
+            const currentAction = newActions[index]
+            const updatedData = { ...currentAction.data } as any
+            updatedData.variations = result.data
+            
+            newActions[index] = {
+              ...currentAction,
+              data: updatedData,
+            }
+          }
+          return newActions
+        })
+        
+        toast({
+          title: "✨ Variations generated!",
+          description: `Created ${result.data.length} alternative versions. Use the dropdown to select one.`,
+        })
+      } else {
+        throw new Error("No variations returned from server")
+      }
+    } catch (error) {
+      console.error("Failed to generate variations:", error)
+      toast({
+        title: "Error generating variations",
+        description: error instanceof Error ? error.message : "Please try again later.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsGenerating(false)
+    }
+  }
 
   return (
     <>
@@ -368,7 +432,7 @@ export default function FeedItemContentWithVariations({
           </div>
         </div>
 
-        {hasVariations && (
+{hasVariations ? (
           <DropdownMenu>
             <TooltipProvider>
               <Tooltip delayDuration={0}>
@@ -427,7 +491,7 @@ export default function FeedItemContentWithVariations({
                 )}
               </DropdownMenuItem>
 
-              {variations.map((variation, index) => (
+              {localVariations.map((variation, index) => (
                 <DropdownMenuItem
                   key={index}
                   onClick={() => setSelectedVariation(index)}
@@ -458,8 +522,49 @@ export default function FeedItemContentWithVariations({
                   </span>
                 </DropdownMenuItem>
               ))}
+              
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={handleGenerateVariations}
+                disabled={action.status === "approved" || isGenerating}
+                className="flex cursor-pointer items-center gap-2 px-3 py-2"
+              >
+                {isGenerating ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Sparkles className="h-3 w-3" />
+                )}
+                <span className="text-sm">
+                  {isGenerating ? "Generating..." : "Generate New Variations"}
+                </span>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+        ) : (
+          // Show Generate Variations button when no variations exist
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleGenerateVariations}
+                  disabled={action.status === "approved" || isGenerating}
+                  className="gap-2 text-xs"
+                >
+                  {isGenerating ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3 w-3" />
+                  )}
+                  {isGenerating ? "Generating..." : "Generate Variations"}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Generate 4 alternative versions (+8k tokens)</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
         )}
       </div>
 
@@ -566,10 +671,9 @@ export default function FeedItemContentWithVariations({
 
               toast({
                 title: "Content updated",
-                description:
-                  selectedVariation === -1
-                    ? `The original ${action.type} content has been updated successfully.`
-                    : `Variation ${selectedVariation + 2} has been updated successfully.`,
+                description: selectedVariation === -1
+                  ? `The original ${action.type} content has been updated successfully.` 
+                  : `Variation ${selectedVariation + 2} has been updated successfully.`,
               })
             }}
             className="w-full text-sm break-words whitespace-pre-wrap"
@@ -759,8 +863,6 @@ export default function FeedItemContentWithVariations({
           <span className="text-muted-foreground text-xs">
             {action.type === "quote" ? "And said" : "And replied with"}
           </span>
-
-          {/* Agent's response with variations */}
           <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
             {agentData.credentials && (
               <a
@@ -779,6 +881,7 @@ export default function FeedItemContentWithVariations({
                 </span>
               </a>
             )}
+
             <EditableText
               value={displayContent}
               onSave={async (newValue) => {

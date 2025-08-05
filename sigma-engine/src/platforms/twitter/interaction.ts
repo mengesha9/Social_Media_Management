@@ -104,6 +104,24 @@ const combinedActionSchema = z.object({
   engagementAnalysis: z.string(),
 })
 
+// Batch processing schema for multiple tweets
+const batchActionSchema = z.object({
+  tweetAnalyses: z.array(
+    z.object({
+      tweetIndex: z.number(),
+      bestAction: z.object({
+        type: z.enum(["like", "reply", "repost", "quote", "none"]),
+        score: z.number().min(0).max(10),
+        reasoning: z.string(),
+        content: z.string().optional(), // Content for reply/quote if chosen
+      }),
+      shouldEngage: z.boolean(),
+      qualityAssessment: z.string(),
+    })
+  ),
+  overallBatchAssessment: z.string(),
+})
+
 const replyGenerationSchema = z.object({
   reply: z.string(),
   reasoning: z.string(),
@@ -177,6 +195,9 @@ export class TwitterInteractionClient {
     repost: { count: 0, limit: 0, resetAt: new Date() },
     quote: { count: 0, limit: 0, resetAt: new Date() },
   }
+
+  // Development environment protection
+  private lastDevProcessingTime = 0
 
   // Quota bucket system for more flexible limits
   private quotaBuckets: Record<ActionType, QuotaBucket> = {
@@ -427,6 +448,48 @@ export class TwitterInteractionClient {
   private async processUnprocessedTweets(): Promise<void> {
     if (!this.memoryAdapter) return
 
+    // Development environment protection
+    if (CONFIG.development.skipLLMProcessing) {
+      logger.info("🔧 Development mode: Skipping LLM processing to save tokens")
+      
+      // Still show what batch processing would look like for visibility
+      const unprocessedTweets = await this.memoryAdapter.searchMemories({
+        agentId: this.agentData.id,
+        action: "fetch",
+        platform: "twitter",
+        status: "pending",
+        limit: 50,
+      })
+      
+      if (unprocessedTweets.memories.length > 0) {
+        const batchSize = 6
+        const batches = Math.ceil(unprocessedTweets.memories.length / batchSize)
+        logger.info(`📊 [DEV-PREVIEW] Would process ${unprocessedTweets.memories.length} tweets in ${batches} batches of max ${batchSize} (saving ~${Math.round(unprocessedTweets.memories.length * 300)} tokens)`)
+        
+        // Update tweet processing status to prevent accumulation (mark as processed)
+        for (const memory of unprocessedTweets.memories) {
+          if (memory.id) {
+            await this.memoryAdapter.updateMemory(memory.id, this.agentData.id, {
+              status: "executed"
+            })
+          }
+        }
+      }
+      
+      return
+    }
+
+    // Add development cooldown check
+    if (process.env.NODE_ENV === "development") {
+      const timeSinceLastProcessing = Date.now() - this.lastDevProcessingTime
+      if (timeSinceLastProcessing < CONFIG.development.devProcessingCooldown) {
+        const remainingSeconds = Math.ceil((CONFIG.development.devProcessingCooldown - timeSinceLastProcessing) / 1000)
+        logger.info(`🔧 Development cooldown: ${remainingSeconds}s remaining until next processing`)
+        return
+      }
+      this.lastDevProcessingTime = Date.now()
+    }
+
     try {
       logger.debug("Triggering fetch client to get fresh tweets")
       await this.fetchClient.triggerFetch()
@@ -532,19 +595,139 @@ export class TwitterInteractionClient {
         return
       }
 
-      logger.info(`Processing ${tweetsToProcess.length} unprocessed tweets`)
+      logger.info(`Processing ${tweetsToProcess.length} unprocessed tweets using batch processing`)
 
-      // Process each tweet
+      // Convert memories to tweet data for batch processing
+      const tweetsData = []
       for (const memory of tweetsToProcess) {
+        const tweetData = this.convertMemoryToTweet(memory)
+        if (tweetData) {
+          tweetsData.push({ tweet: tweetData, memory })
+        }
+      }
+
+      if (tweetsData.length === 0) {
+        logger.info("No valid tweet data after conversion")
+        return
+      }
+
+      // Apply smart pre-filtering
+      const filteredTweets = this.smartPreFilter(tweetsData)
+      const filteredCount = tweetsData.length - filteredTweets.length
+      if (filteredCount > 0) {
+        logger.info(`🔍 Pre-filtered ${filteredCount} tweets, processing ${filteredTweets.length} tweets`)
+        
+        // Store decisions for pre-filtered tweets
+        for (const tweetData of tweetsData) {
+          if (!filteredTweets.includes(tweetData)) {
+            await this.storeDecision(
+              tweetData.memory.platformId!, 
+              "none", 
+              0, 
+              "Pre-filtered: low quality/spam"
+            )
+          }
+        }
+      }
+
+      if (filteredTweets.length === 0) {
+        logger.info("All tweets were pre-filtered")
+        return
+      }
+
+      // Get character data for batch processing
+      const character = this.agentData.character
+      if (!character) {
+        logger.error("No character data available for batch processing")
+        return
+      }
+
+      // Process tweets in batches of 5-8 to stay within token limits
+      const batchSize = 6
+      const batches = []
+      for (let i = 0; i < filteredTweets.length; i += batchSize) {
+        batches.push(filteredTweets.slice(i, i + batchSize))
+      }
+
+      logger.info(`🔄 BATCH PROCESSING: Processing ${filteredTweets.length} tweets in ${batches.length} batches of max ${batchSize} (saving ~${Math.round(filteredTweets.length * 300)} tokens vs individual processing)`)
+
+      // Process each batch
+      for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
+        const batch = batches[batchIndex]
         try {
-          await this.processTweetForActions(memory)
+          // Determine model size based on engagement levels
+          const hasHighEngagement = batch.some(({tweet}) => 
+            (tweet.likes || 0) > 50 || (tweet.retweets || 0) > 20
+          )
+          const modelSize = hasHighEngagement ? "large" : "small"
+          
+          logger.info(`📦 BATCH ${batchIndex + 1}/${batches.length}: Processing ${batch.length} tweets together (${modelSize} model)`)
+          
+          // Process batch
+          const batchResults = await this.batchScoreActionsForTweets(batch, character, modelSize)
+          
+          // Store results and queue actions
+          for (const result of batchResults) {
+            const { actions, memory } = result
+            
+            if (actions && actions.length > 0) {
+              const bestAction = actions[0]
+              
+              // Store decision
+              await this.storeDecision(
+                memory.platformId!,
+                bestAction.type,
+                bestAction.score,
+                bestAction.reasoning
+              )
+              
+              // Queue action if score meets threshold
+              const threshold = CONFIG.twitter.actionThresholds[bestAction.type as ActionType] || 5
+              if (bestAction.score >= threshold && bestAction.type !== "none") {
+                const tweetData = batch.find(b => b.memory === memory)?.tweet
+                if (tweetData && tweetData.id) {
+                  await this.queueAction({
+                    id: `${tweetData.id}_${bestAction.type}_${Date.now()}`,
+                    type: bestAction.type as ActionType,
+                    tweetId: tweetData.id,
+                    content: bestAction.content,
+                    score: bestAction.score,
+                    reasoning: bestAction.reasoning,
+                    priority: this.calculatePriority(bestAction.score, tweetData),
+                    queuedAt: new Date(),
+                    tweet: tweetData
+                  })
+                }
+              }
+            }
+          }
+          
+          logger.info(`✅ Completed batch ${batchIndex + 1}/${batches.length}`)
+          
+          // Add small delay between batches to avoid rate limiting
+          if (batchIndex < batches.length - 1) {
+            await new Promise(resolve => setTimeout(resolve, 1000))
+          }
+          
         } catch (error) {
-          logger.error(`Failed to process tweet ${memory.platformId}:`, error)
+          logger.error(`Failed to process batch ${batchIndex + 1}:`, error)
+          
+          // Fallback: mark all tweets in this batch as failed
+          for (const { memory } of batch) {
+            await this.storeDecision(
+              memory.platformId!,
+              "none", 
+              0, 
+              "Batch processing failed"
+            )
+          }
         }
       }
 
       // Save updated queue
       await this.saveActionQueue()
+      
+      logger.info(`🎯 BATCH PROCESSING COMPLETE: Processed ${filteredTweets.length} tweets in ${batches.length} batches (saved ~${Math.round(filteredTweets.length * 300)} tokens)`)
     } catch (error) {
       logger.error("Failed to process unprocessed tweets:", error)
     }
@@ -563,7 +746,7 @@ export class TwitterInteractionClient {
 
     // Extract username and text
     const contentMatch = memory.content.match(
-      /^@(\w+): (.+?)\n\[(\d+) likes, (\d+) retweets, (\d+) replies\]$/s,
+      /^@(\w+): ([\s\S]+?)\n\[(\d+) likes, (\d+) retweets, (\d+) replies\]$/,
     )
     if (contentMatch) {
       username = contentMatch[1]
@@ -1691,7 +1874,7 @@ Return your response in this exact JSON format:
           characterName: this.agentData.character?.name,
         },
         platformId: action.tweetId,
-        targetUserId: action.tweet.userId,
+        targetUserId: action.tweet.userId || action.tweet.username || "unknown",
         status: "pending",
         tags: [
           action.type,
@@ -2705,6 +2888,242 @@ Return your response in this exact JSON format:
       logger.debug(`Saved ${timestampCount} action timestamps to cache`)
     } catch (error) {
       logger.warn("Failed to save action timestamps to cache:", error)
+    }
+  }
+
+  // Smart pre-filtering to reduce LLM calls
+  private smartPreFilter(tweetsData: Array<{tweet: Tweet, memory: Memory}>): Array<{tweet: Tweet, memory: Memory}> {
+    return tweetsData.filter(({tweet, memory}) => {
+      // Skip tweets with very low engagement
+      
+      if ((tweet.likes || 0) < 2 && (tweet.retweets || 0) < 1) {
+        logger.debug(`Pre-filtered: Low engagement - @${tweet.username}: ${tweet.text?.substring(0, 50)}...`)
+        return false
+      }
+      
+      // Skip retweets without added commentary
+      if (tweet.text && tweet.text.startsWith('RT @') && tweet.text.indexOf(':') === -1) {
+        logger.debug(`Pre-filtered: Simple retweet - ${tweet.text?.substring(0, 50)}...`)
+        return false
+      }
+      
+      // Skip promotional/spam patterns
+      if (this.isSpamPattern(tweet.text || '')) {
+        logger.debug(`Pre-filtered: Spam pattern - @${tweet.username}: ${tweet.text?.substring(0, 50)}...`)
+        return false
+      }
+      
+      // Skip tweets from muted users (could be enhanced with user preferences)
+      if (this.isMutedUser(tweet.username || '')) {
+        logger.debug(`Pre-filtered: Muted user - @${tweet.username}`)
+        return false
+      }
+      
+      return true
+    })
+  }
+
+  private isSpamPattern(text: string): boolean {
+    const spamPatterns = [
+      /follow.*back/i,
+      /dm.*me/i,
+      /check.*bio/i,
+      /link.*in.*bio/i,
+      /crypto.*trading/i,
+      /forex.*signals/i,
+      /make.*money/i,
+      /\$\d+.*day/i,
+      /click.*here/i,
+      /free.*trial/i,
+      /ca/i,
+      /comment.*below/i,
+      /like.*and.*share/i,
+      /subscribe.*now/i,
+      /to*get*this/i
+    ]
+    
+    return spamPatterns.some(pattern => pattern.test(text))
+  }
+
+  private isMutedUser(username: string): boolean {
+    // Basic implementation - could be enhanced with user preferences from database
+    const mutedUsers = [
+      'spam_account',
+      'promotional_bot',
+      // Add more as needed
+    ]
+    
+    return mutedUsers.includes(username.toLowerCase())
+  }
+
+  // Convert memory object to Tweet format for batch processing
+  private convertMemoryToTweet(memory: Memory): Tweet | null {
+    if (!memory.platformId || !memory.content) {
+      return null
+    }
+
+    // Parse enriched content format: @username: text\n[X likes, Y retweets, Z replies]
+    let tweetText = memory.content
+    let username = "unknown"
+    let likes = 0
+    let retweets = 0
+    let replies = 0
+
+    // Extract username and text
+    const contentMatch = memory.content.match(
+      /^@(\w+): ([\s\S]+?)\n\[(\d+) likes, (\d+) retweets, (\d+) replies\]$/,
+    )
+    if (contentMatch) {
+      username = contentMatch[1]
+      tweetText = contentMatch[2]
+      likes = parseInt(contentMatch[3])
+      retweets = parseInt(contentMatch[4])
+      replies = parseInt(contentMatch[5])
+    } else {
+      // Fallback for old format - just extract username if present
+      const usernameMatch = memory.content.match(/^@(\w+):/)
+      if (usernameMatch) {
+        username = usernameMatch[1]
+        tweetText = memory.content.substring(usernameMatch[0].length).trim()
+      }
+    }
+
+    // Create Tweet object
+    const tweet: Tweet = {
+      id: memory.platformId,
+      text: tweetText,
+      userId: memory.targetUserId || "",
+      username: username,
+      likes: likes,
+      retweets: retweets,
+      replies: replies,
+      hashtags: [],
+      mentions: [],
+      urls: [],
+      photos: [],
+      videos: [],
+      thread: [],
+      userAvatar: undefined,
+      userFollowers: undefined,
+      views: undefined,
+      conversationId: memory.platformId,
+      inReplyToStatusId: undefined,
+      isReply: false,
+      isRetweet: tweetText.startsWith('RT @'),
+      isQuoted: false,
+      quotedStatusId: undefined,
+      permanentUrl: `https://twitter.com/${username}/status/${memory.platformId}`,
+      timestamp: memory.createdAt?.getTime() || Date.now(),
+      timeParsed: memory.createdAt || new Date(),
+      poll: null,
+    }
+
+    return tweet
+  }
+
+  // Batch processing for multiple tweets
+  private async batchScoreActionsForTweets(
+    tweetsData: Array<{tweet: Tweet, memory: Memory}>,
+    character: any,
+    modelSize: "small" | "large" = "small"
+  ): Promise<Array<{tweetIndex: number, actions: any[], memory: Memory}>> {
+    
+    if (tweetsData.length === 0) {
+      return []
+    }
+
+    // Build character context
+    const bioText = character.bio || "No bio available"
+    const styleText = character.style ? 
+      `All: ${character.style.all?.join(", ") || ""}\nPost: ${character.style.post?.join(", ") || ""}` :
+      "No style defined"
+
+    const batchPrompt = `You are ${character.name}, analyzing multiple tweets to decide engagement actions.
+
+<character>
+<bio>${bioText}</bio>
+<style>${styleText}</style>
+<topics>${character.topics?.join(", ") || ""}</topics>
+<adjectives>${character.adjectives?.join(", ") || ""}</adjectives>
+</character>
+
+<tweets>
+${tweetsData.map((tweetData, i) => `
+Tweet ${i + 1}:
+Author: @${tweetData.tweet.username || 'unknown'}
+Text: "${tweetData.tweet.text || ''}"
+Engagement: ${tweetData.tweet.likes || 0} likes, ${tweetData.tweet.retweets || 0} retweets, ${tweetData.tweet.replies || 0} replies
+`).join('\n')}
+</tweets>
+
+<task>
+For each tweet, provide action scores (1-10) and reasoning:
+- Like: Simple appreciation/agreement
+- Reply: Thoughtful response that adds value  
+- Repost: Amplify message to your audience
+- Quote: Add your perspective/commentary
+- None: No engagement needed
+
+Return analysis for all ${tweetsData.length} tweets in order. Focus on quality engagement that matches your character.
+</task>`
+
+    try {
+      const response = await callLLM<z.infer<typeof batchActionSchema>>(batchPrompt, {
+        apiKey: ANTHROPIC_KEY,
+        provider: "anthropic",
+        modelSize: modelSize,
+        maxTokens: Math.min(3000 + (tweetsData.length * 200), 8000), // Scale with number of tweets
+        temperature: 0.7,
+        zodSchema: batchActionSchema,
+      })
+
+      if (!response?.tweetAnalyses) {
+        logger.warn("Invalid response from batch LLM processing")
+        // Fallback to "none" actions for all tweets
+        return tweetsData.map((tweetData, index) => ({
+          tweetIndex: index,
+          actions: [{ type: "none", score: 0, reasoning: "Failed to analyze batch" }],
+          memory: tweetData.memory
+        }))
+      }
+
+      // Convert LLM response to expected format
+      return response.tweetAnalyses.map((analysis, index) => ({
+        tweetIndex: analysis.tweetIndex,
+        actions: [analysis.bestAction], // Convert single best action to array format
+        memory: tweetsData[index]?.memory || tweetsData[0]?.memory // Fallback safety
+      }))
+
+    } catch (error) {
+      logger.error("Failed to batch process tweets:", error)
+      
+      // Fallback to individual processing for critical errors
+      logger.info("Falling back to individual tweet processing")
+      const results = []
+      for (let i = 0; i < tweetsData.length; i++) {
+        try {
+          const actions = await this.scoreActionsForTweet(
+            tweetsData[i].tweet,
+            character,
+            [], // Empty context for fallback
+            undefined,
+            modelSize
+          )
+          results.push({
+            tweetIndex: i,
+            actions: actions,
+            memory: tweetsData[i].memory
+          })
+        } catch (individualError) {
+          logger.error(`Failed to process individual tweet ${i}:`, individualError)
+          results.push({
+            tweetIndex: i,
+            actions: [{ type: "none", score: 0, reasoning: "Processing failed" }],
+            memory: tweetsData[i].memory
+          })
+        }
+      }
+      return results
     }
   }
 

@@ -216,7 +216,7 @@ export class TwitterPostClient {
   /**
    * Generate post content using AI
    */
-  async handleCreatePost(userContent?: UserContentInput): Promise<{
+  async handleCreatePost(userContent?: UserContentInput, generateVariations: boolean = false): Promise<{
     post: string
     memoryId: string
     variations: any[]
@@ -436,37 +436,42 @@ export class TwitterPostClient {
         throw new Error("Failed to generate a valid post within retry limits")
       }
 
-      // Now generate variations
-      try {
-        const variationsPrompt = this.buildVariationsPrompt(
-          character,
-          generatedPost,
-          thought,
-          selectedTopic,
-          selectedAdjective,
-          minLength,
-          maxLength,
-        )
+      // Only generate variations if explicitly requested
+      if (generateVariations) {
+        try {
+          logger.info("🎨 Generating post variations (user-requested)")
+          const variationsPrompt = this.buildVariationsPrompt(
+            character,
+            generatedPost,
+            thought,
+            selectedTopic,
+            selectedAdjective,
+            minLength,
+            maxLength,
+          )
 
-        const variationsResponse = await callLLM<z.infer<typeof variationsSchema>>(
-          variationsPrompt,
-          {
-            apiKey: ANTHROPIC_KEY,
-            provider: "anthropic",
-            modelSize: "large",
-            maxTokens: 8000,
-            maxTimeout: 30000,
-            temperature: 0.9,
-            zodSchema: variationsSchema,
-          },
-        )
+          const variationsResponse = await callLLM<z.infer<typeof variationsSchema>>(
+            variationsPrompt,
+            {
+              apiKey: ANTHROPIC_KEY,
+              provider: "anthropic",
+              modelSize: "large",
+              maxTokens: 8000,
+              maxTimeout: 30000,
+              temperature: 0.9,
+              zodSchema: variationsSchema,
+            },
+          )
 
-        if (variationsResponse && variationsResponse.variations) {
-          variations = variationsResponse.variations
-          logger.debug(`Generated ${variations.length} variations for Twitter post`)
+          if (variationsResponse && variationsResponse.variations) {
+            variations = variationsResponse.variations
+            logger.info(`✅ Generated ${variations.length} variations for Twitter post (+8k tokens)`)
+          }
+        } catch (error) {
+          logger.warn("Failed to generate variations, continuing with original post only:", error)
         }
-      } catch (error) {
-        logger.warn("Failed to generate variations, continuing with original post only:", error)
+      } else {
+        logger.debug("📝 Skipping variation generation (not requested) - saving 8k tokens")
       }
 
       let memoryId = ""
@@ -1097,7 +1102,7 @@ Create variations that give the user meaningful options to choose from.`
     logger.info("Twitter post client stopped")
   }
 
-  async manualCreatePost(context: string, imageIds: string[]): Promise<void> {
+  async manualCreatePost(context: string, imageIds: string[], generateVariations: boolean = false): Promise<{ actionId: string; variations?: any[]; post: string } | null> {
     this.ensureAuthenticated()
 
     try {
@@ -1121,7 +1126,7 @@ Create variations that give the user meaningful options to choose from.`
 
       logger.debug("sending to handleCreatePost with context: ", userContent)
       const { post, memoryId, variations, thought, imageData } =
-        await this.handleCreatePost(userContent)
+        await this.handleCreatePost(userContent, generateVariations)
 
       if (imageData && imageData.length > 0) {
         console.log("📸 Manual post generated with media:", {
@@ -1174,9 +1179,13 @@ Create variations that give the user meaningful options to choose from.`
         if (memoryId) {
           await this.updatePostMemoryAsExecuted(memoryId, actionResult[0].id, true, posted)
         }
-        return
+        return {
+          actionId: actionResult[0].id,
+          variations: variations,
+          post: post,
+        }
       } else {
-        await db
+        const actionResult = await db
           .insert(actionsTable)
           .values({
             agentId: this.agentData.id,
@@ -1198,7 +1207,11 @@ Create variations that give the user meaningful options to choose from.`
             },
           })
           .returning({ id: actionsTable.id })
-        return
+        return {
+          actionId: actionResult[0].id,
+          variations: variations,
+          post: post,
+        }
       }
     } catch (error) {
       logger.error("Failed to create manual post:", error)

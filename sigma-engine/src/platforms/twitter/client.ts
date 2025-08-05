@@ -477,9 +477,9 @@ export class TwitterClient extends PlatformClient {
       .where(eq(actionsTable.id, action.id))
   }
 
-  async createPost(context: string, imageIds: string[]): Promise<void> {
+  async createPost(context: string, imageIds: string[], generateVariations: boolean = false): Promise<{ actionId: string; variations?: any[]; post: string } | null> {
     // Use the AI-powered post client for manual post creation
-    await this.postClient.manualCreatePost(context, imageIds)
+    return await this.postClient.manualCreatePost(context, imageIds, generateVariations)
   }
 
   // Public methods for monitoring fetch and interaction clients

@@ -35,6 +35,8 @@ import { trackFeatureUsed } from "@/lib/posthog-events"
 import { trackFeatureDiscovery } from "@/lib/posthog-product-events"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Label } from "@/components/ui/label"
 import GetFromKnowledgeDialog from "./get-from-knowledge-dialog"
 import {
   Accordion,
@@ -88,6 +90,7 @@ export default function CreateOneOffPost() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [openValue, setOpenValue] = useState<string[]>([])
+  const [generateVariations, setGenerateVariations] = useState(false)
   const { agentData } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
   
@@ -284,7 +287,7 @@ export default function CreateOneOffPost() {
     }
 
     // now start the job to create the post
-    const { data: createData, error: createError } = await createPost(formValues, agentData.id)
+    const { data: createData, error: createError } = await createPost(formValues, agentData.id, generateVariations)
     if (createError || !createData) {
       console.error("Error creating post: ", createError)
       toast({
@@ -428,6 +431,30 @@ export default function CreateOneOffPost() {
                     </FormItem>
                   )}
                 />
+                
+                {/* Variation Generation Option */}
+                <div className="flex items-center space-x-2">
+                  <Checkbox
+                    id="generateVariations"
+                    checked={generateVariations}
+                    onCheckedChange={(checked) => setGenerateVariations(checked === true)}
+                  />
+                  <Label 
+                    htmlFor="generateVariations" 
+                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                  >
+                    Generate variations (+8k tokens)
+                  </Label>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Generate 4 alternative versions of your post using additional AI processing</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </div>
+                
                 <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
                   <Button
                     variant="ghost"

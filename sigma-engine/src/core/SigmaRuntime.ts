@@ -72,16 +72,16 @@ export class SigmaRuntime {
     }
   }
 
-  async createPost(context: string, imageIds: string[]) {
+  async createPost(context: string, imageIds: string[], generateVariations: boolean = false) {
     try {
       const client = this.platformClient as TwitterClient | LinkedInClient
 
       let post
       if (client instanceof TwitterClient) {
         logger.info(
-          `Creating Twitter post for agent ${this.agentData.id} with context: ${context} and imageIds: ${imageIds}`,
+          `Creating Twitter post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}`,
         )
-        post = await client.createPost(context, imageIds)
+        post = await client.createPost(context, imageIds, generateVariations)
       } else if (client instanceof LinkedInClient) {
         post = await client.manualCreatePost(context, imageIds)
       } else {

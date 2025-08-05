@@ -6,7 +6,7 @@ import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { createOneOffPostSchema, uploadedFileSchema } from "@/schemas/create/upload-schema"
 import z from "zod"
 
-export async function createPost(data: z.infer<typeof createOneOffPostSchema>, agentId: string) {
+export async function createPost(data: z.infer<typeof createOneOffPostSchema>, agentId: string, generateVariations: boolean = false) {
   const validatedData = await createOneOffPostSchema.safeParseAsync(data)
   if (!validatedData.success) {
     console.error("Validation error:", validatedData.error)
@@ -58,6 +58,7 @@ export async function createPost(data: z.infer<typeof createOneOffPostSchema>, a
     userData.id,
     validatedData.data.text,
     images.map((image) => image.id),
+    generateVariations,
   )
 
   return {
@@ -71,6 +72,7 @@ const startPostCreationJob = async (
   userId: string,
   text: string,
   uploadedImageIds: string[],
+  generateVariations: boolean = false,
 ) => {
   if (uploadedImageIds.length !== 0) {
     const res = await fetchWithAuthServer(AGENT_GENERATE_IMAGE_SUMMARY_URL, {
@@ -93,6 +95,7 @@ const startPostCreationJob = async (
       agentId: agentId,
       text: text,
       imageIds: uploadedImageIds,
+      generateVariations: generateVariations,
     }),
   })
 

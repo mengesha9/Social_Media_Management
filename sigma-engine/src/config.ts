@@ -171,4 +171,11 @@ export const CONFIG = {
       minRollbackConfidence: 0.8,
     },
   },
+
+  // Development environment protection
+  development: {
+    skipLLMProcessing: process.env.NODE_ENV === "development" && process.env.FORCE_BATCH_PROCESSING !== "true",
+    mockLLMResponses: process.env.NODE_ENV === "development",
+    devProcessingCooldown: 30 * 60 * 1000, // 30 minutes between processing in dev
+  },
 }

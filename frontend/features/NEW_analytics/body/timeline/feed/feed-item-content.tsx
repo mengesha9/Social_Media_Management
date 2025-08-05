@@ -289,10 +289,22 @@ export default function FeedItemContent({
     console.log("[FeedItemContent] Rendering repost/like - no upload button here")
     const tweetData =
       action.data.type === "repost" ? action.data.repostedTweet : action.data.likedTweet
+    
+    // If tweetData is undefined, render a fallback message
+    if (!tweetData) {
+      return (
+        <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+          <p className="text-muted-foreground text-sm">
+            {action.data.type === "repost" ? "Reposted tweet" : "Liked tweet"} data unavailable
+          </p>
+        </div>
+      )
+    }
+    
     return (
       <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
         <a
-          href={`https://x.com/${tweetData.username}`}
+          href={`https://x.com/${tweetData.username || 'unknown'}`}
           target="_blank"
           className="group/arrow flex w-fit items-center gap-2 text-sm"
         >
@@ -305,7 +317,7 @@ export default function FeedItemContent({
           )}
           <div className="flex flex-col">
             <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-              {`@${tweetData.username}`}
+              {`@${tweetData.username || 'unknown'}`}
               <HoverArrow overrideGroupName />
             </span>
 
@@ -358,7 +370,7 @@ export default function FeedItemContent({
             </span>
           ) : undefined}
           <a
-            href={`https://x.com/${tweetData.username}/status/${tweetData.id}`}
+            href={`https://x.com/${tweetData.username || 'unknown'}/status/${tweetData.id}`}
             target="_blank"
             className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
           >
@@ -414,11 +426,25 @@ export default function FeedItemContent({
     }
     const tweetData =
       action.data.type === "quote" ? action.data.quotedTweet : action.data.replyingTo
+    
+    // If tweetData is undefined, render a fallback message
+    if (!tweetData) {
+      return (
+        <div className="flex flex-col gap-2">
+          <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+            <p className="text-muted-foreground text-sm">
+              {action.data.type === "quote" ? "Quoted tweet" : "Original tweet"} data unavailable
+            </p>
+          </div>
+        </div>
+      )
+    }
+    
     return (
       <div className="flex flex-col gap-2">
         <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
           <a
-            href={`https://x.com/${tweetData.username}`}
+            href={`https://x.com/${tweetData.username || 'unknown'}`}
             target="_blank"
             className="group/arrow flex w-fit items-center gap-2 text-sm"
           >
@@ -431,7 +457,7 @@ export default function FeedItemContent({
             )}
             <div className="flex flex-col">
               <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-                {`@${tweetData.username}`}
+                {`@${tweetData.username || 'unknown'}`}
                 <HoverArrow overrideGroupName />
               </span>
 
@@ -484,7 +510,7 @@ export default function FeedItemContent({
               </span>
             ) : undefined}
             <a
-              href={`https://x.com/${tweetData.username}/status/${tweetData.id}`}
+              href={`https://x.com/${tweetData.username || 'unknown'}/status/${tweetData.id}`}
               target="_blank"
               className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
             >
