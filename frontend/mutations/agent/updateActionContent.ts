@@ -14,13 +14,16 @@ export const updateActionContent = async (
       return { data: null, error: "Invalid action ID" }
     }
     
-    if (!content || typeof content !== "string") {
-      return { data: null, error: "Invalid content" }
-    }
-    
-    const maxContentLength = 5000
-    if (content.length > maxContentLength) {
-      return { data: null, error: `Content exceeds maximum length of ${maxContentLength} characters` }
+    // Only validate content if we're actually updating it
+    if (!onlyUpdateSelection) {
+      if (!content || typeof content !== "string") {
+        return { data: null, error: "Invalid content" }
+      }
+      
+      const maxContentLength = 5000
+      if (content.length > maxContentLength) {
+        return { data: null, error: `Content exceeds maximum length of ${maxContentLength} characters` }
+      }
     }
     
     const { data, error } = await getUserInfo({ withAgents: true })
@@ -56,10 +59,7 @@ export const updateActionContent = async (
     // If only updating selection, just set the selectedVariationIndex
     if (onlyUpdateSelection) {
       if (variationIndex !== undefined && variationIndex >= 0) {
-        // Validate variation exists
-        if (!updatedData.variations || variationIndex >= updatedData.variations.length) {
-          return { data: null, error: "Invalid variation index" }
-        }
+        // Just set the index without strict validation since variations might be in local state
         updatedData.selectedVariationIndex = variationIndex
       } else {
         // Clear selection (use original)
