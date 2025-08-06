@@ -57,7 +57,12 @@ export default function FeedItemContentWithVariationsLinkedIn({
   const { agentData, setActions } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
   const [createdAt, setCreatedAt] = useState(action.createdAt)
-  const [selectedVariation, setSelectedVariation] = useState<number>(-1) // -1 means original
+  // Initialize selected variation from action data if it exists (for approved actions)
+  const [selectedVariation, setSelectedVariation] = useState<number>(
+    (action.data as any).selectedVariationIndex !== undefined 
+      ? (action.data as any).selectedVariationIndex 
+      : -1
+  )
   const [localVariations, setLocalVariations] = useState(variations || [])
   const [isGenerating, setIsGenerating] = useState(false)
   const [uploadedImages, setUploadedImages] = useState<File[]>([])
