@@ -6,7 +6,7 @@ import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { createOneOffPostSchema, uploadedFileSchema } from "@/schemas/create/upload-schema"
 import z from "zod"
 
-export async function createPost(data: z.infer<typeof createOneOffPostSchema>, agentId: string, generateVariations: boolean = false) {
+export async function createPost(data: z.infer<typeof createOneOffPostSchema>, agentId: string, generateVariations: boolean = false, analyzeImages: boolean = false) {
   const validatedData = await createOneOffPostSchema.safeParseAsync(data)
   if (!validatedData.success) {
     console.error("Validation error:", validatedData.error)
@@ -59,6 +59,7 @@ export async function createPost(data: z.infer<typeof createOneOffPostSchema>, a
     validatedData.data.text,
     images.map((image) => image.id),
     generateVariations,
+    analyzeImages,
   )
 
   return {
@@ -73,8 +74,9 @@ const startPostCreationJob = async (
   text: string,
   uploadedImageIds: string[],
   generateVariations: boolean = false,
+  analyzeImages: boolean = false,
 ) => {
-  if (uploadedImageIds.length !== 0) {
+  if (uploadedImageIds.length !== 0 && analyzeImages) {
     const res = await fetchWithAuthServer(AGENT_GENERATE_IMAGE_SUMMARY_URL, {
       method: "POST",
       body: JSON.stringify({
@@ -88,7 +90,7 @@ const startPostCreationJob = async (
     }
   }
 
-  // now that summaries are generated, we tell sigma to start creating the post
+  // now that summaries are generated (if requested), we tell sigma to start creating the post
   const res = await fetchWithAuthServer(CREATE_POST_URL, {
     method: "POST",
     body: JSON.stringify({
@@ -96,6 +98,7 @@ const startPostCreationJob = async (
       text: text,
       imageIds: uploadedImageIds,
       generateVariations: generateVariations,
+      analyzeImages: analyzeImages,
     }),
   })
 

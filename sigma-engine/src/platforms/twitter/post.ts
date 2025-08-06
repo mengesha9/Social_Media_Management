@@ -108,17 +108,10 @@ export class TwitterPostClient {
       }
 
       if (this.agentSettings.postBehavior === "auto") {
-        const postContent: TwitterPostContent =
-          imageData && imageData.length > 0
-            ? {
-                type: "image",
-                url: imageData.map((img) => img.url),
-                text: post,
-              }
-            : {
-                type: "text",
-                text: post,
-              }
+        const postContent: TwitterPostContent = {
+          type: "text",
+          text: post,
+        }
 
         const posted = await this.sendPostToTwitter(postContent, imageData)
         const autoActionResult = await db
@@ -154,17 +147,10 @@ export class TwitterPostClient {
 
         return posted
       } else if (this.agentSettings.postBehavior === "approval") {
-        const postContent: TwitterPostContent =
-          imageData && imageData.length > 0
-            ? {
-                type: "image",
-                url: imageData.map((img) => img.url),
-                text: post,
-              }
-            : {
-                type: "text",
-                text: post,
-              }
+        const postContent: TwitterPostContent = {
+          type: "text",
+          text: post,
+        }
 
         const pendingActionResult = await db
           .insert(actionsTable)
@@ -216,7 +202,7 @@ export class TwitterPostClient {
   /**
    * Generate post content using AI
    */
-  async handleCreatePost(userContent?: UserContentInput, generateVariations: boolean = false): Promise<{
+  async handleCreatePost(userContent?: UserContentInput, generateVariations: boolean = false, analyzeImages: boolean = false): Promise<{
     post: string
     memoryId: string
     variations: any[]
@@ -256,8 +242,16 @@ export class TwitterPostClient {
               where: eq(imageUploadsTable.id, imageId),
             })
 
-            if (!image || !image.ai_summary) {
-              logger.warn(`Image ${imageId} not found or has no summary`)
+            if (!image) {
+              logger.warn(`Image ${imageId} not found`)
+              continue
+            }
+
+            // If analyzeImages is false and image has no summary, that's fine
+            if (!analyzeImages && !image.ai_summary) {
+              logger.info(`Image ${imageId} will be attached without analysis`)
+            } else if (analyzeImages && !image.ai_summary) {
+              logger.warn(`Image ${imageId} was requested to be analyzed but has no summary`)
               continue
             }
 
@@ -280,23 +274,24 @@ export class TwitterPostClient {
             imageData.push({
               id: image.id,
               url: imageUrl,
-              summary: image.ai_summary,
+              summary: image.ai_summary || {} as ImageSummary, // Empty object if no summary
               imageId: image.id,
             })
             selectedImageIds.push(image.id)
           }
 
-          if (imageData.length > 0) {
-            // Build image context from AI summaries
+          if (imageData.length > 0 && analyzeImages) {
+            // Only build image context if analyzeImages is true
             imageContext = imageData
+              .filter(img => img.summary && Object.keys(img.summary).length > 0) // Only use images with summaries
               .map((img, index) => {
                 const summary = img.summary
-                return `Image ${index + 1}: ${summary.subjects.join(", ")} in ${summary.setting.location} (${summary.setting.environment}). ${summary.activity}. Mood: ${summary.mood}. Visual style: ${summary.style}, ${summary.quality} quality. Colors: ${summary.colors.dominant_colors.join(", ")} with ${summary.colors.color_mood} mood. ${summary.lighting.type} lighting that is ${summary.lighting.quality}.`
+                return `Image ${index + 1}: ${summary.subjects?.join(", ")} in ${summary.setting?.location} (${summary.setting?.environment}). ${summary.activity}. Mood: ${summary.mood}. Visual style: ${summary.style}, ${summary.quality} quality. Colors: ${summary.colors?.dominant_colors?.join(", ")} with ${summary.colors?.color_mood} mood. ${summary.lighting?.type} lighting that is ${summary.lighting?.quality}.`
               })
               .join("\n")
           }
 
-          logger.info(`Loaded ${imageData.length} images for post generation with context`)
+          logger.info(`Loaded ${imageData.length} images for post generation${analyzeImages ? ' with context' : ' without context analysis'}`)
         } catch (error) {
           logger.error("Failed to fetch image data:", error)
           // Continue without image data rather than failing completely
@@ -465,7 +460,7 @@ export class TwitterPostClient {
 
           if (variationsResponse && variationsResponse.variations) {
             variations = variationsResponse.variations
-            logger.info(`✅ Generated ${variations.length} variations for Twitter post (+8k tokens)`)
+            logger.info(`✅ Generated ${variations.length} variations for Twitter post`)
           }
         } catch (error) {
           logger.warn("Failed to generate variations, continuing with original post only:", error)
@@ -1102,7 +1097,7 @@ Create variations that give the user meaningful options to choose from.`
     logger.info("Twitter post client stopped")
   }
 
-  async manualCreatePost(context: string, imageIds: string[], generateVariations: boolean = false): Promise<{ actionId: string; variations?: any[]; post: string } | null> {
+  async manualCreatePost(context: string, imageIds: string[], generateVariations: boolean = false, analyzeImages: boolean = false): Promise<{ actionId: string; variations?: any[]; post: string } | null> {
     this.ensureAuthenticated()
 
     try {
@@ -1122,11 +1117,12 @@ Create variations that give the user meaningful options to choose from.`
         hasContext: !!context,
         imageCount: imageIds.length,
         imageIds: imageIds,
+        analyzeImages: analyzeImages,
       })
 
       logger.debug("sending to handleCreatePost with context: ", userContent)
       const { post, memoryId, variations, thought, imageData } =
-        await this.handleCreatePost(userContent, generateVariations)
+        await this.handleCreatePost(userContent, generateVariations, analyzeImages)
 
       if (imageData && imageData.length > 0) {
         console.log("📸 Manual post generated with media:", {
@@ -1136,17 +1132,10 @@ Create variations that give the user meaningful options to choose from.`
       }
 
       // Create the appropriate content type
-      const postContent: TwitterPostContent =
-        imageData && imageData.length > 0
-          ? {
-              type: "image",
-              url: imageData.map((img) => img.url),
-              text: post,
-            }
-          : {
-              type: "text",
-              text: post,
-            }
+      const postContent: TwitterPostContent = {
+        type: "text",
+        text: post,
+      }
 
       // check behavior setting
       if (this.agentSettings.postBehavior === "auto") {

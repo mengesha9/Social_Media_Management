@@ -148,7 +148,7 @@ app.post("/create-agent", async (req, res) => {
 
 app.post("/create-post", async (req, res) => {
   try {
-    const { agentId, context, imageIds, generateVariations = false } = req.body
+    const { agentId, context, imageIds, generateVariations = false, analyzeImages = false } = req.body
 
     if (!agentId) {
       return res.status(400).json({ error: "Missing required fields" })
@@ -162,7 +162,7 @@ app.post("/create-post", async (req, res) => {
       return res.status(404).json({ error: "Agent not found" })
     }
 
-    const result = await agent.createPost(context, imageIds, generateVariations)
+    const result = await agent.createPost(context, imageIds, generateVariations, analyzeImages)
 
     // If variations were requested and generated, include them in the response
     if (generateVariations && result && result.variations) {
