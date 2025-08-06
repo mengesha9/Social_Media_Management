@@ -37,6 +37,7 @@ import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import GetFromKnowledgeDialog from "./get-from-knowledge-dialog"
 import {
   Accordion,
@@ -91,18 +92,18 @@ export default function CreateOneOffPost() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [openValue, setOpenValue] = useState<string[]>([])
   const [generateVariations, setGenerateVariations] = useState(false)
+  const [mediaUsage, setMediaUsage] = useState<"attach" | "analyze" | "both">("both")
   const { agentData } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
-  
+
   // Get the appropriate accepted image types based on client
-  const acceptedImageTypes = agentData?.client === "linkedin" 
-    ? ACCEPTED_IMAGE_TYPES_LINKEDIN 
-    : ACCEPTED_IMAGE_TYPES_TWITTER
+  const acceptedImageTypes =
+    agentData?.client === "linkedin" ? ACCEPTED_IMAGE_TYPES_LINKEDIN : ACCEPTED_IMAGE_TYPES_TWITTER
 
   // Track feature discovery when component mounts
   React.useEffect(() => {
     if (agentData?.id) {
-      trackFeatureDiscovery('custom_personality', 'discovered', agentData.id)
+      trackFeatureDiscovery("custom_personality", "discovered", agentData.id)
     }
   }, [agentData?.id])
 
@@ -184,7 +185,7 @@ export default function CreateOneOffPost() {
     }
 
     const errorCountSum = Object.values(errorCounts).reduce((acc, curr) => acc + curr, 0)
-    
+
     // Handle duplicates separately with a warning toast
     if (errorCounts["duplicates"] > 0) {
       toast({
@@ -192,12 +193,13 @@ export default function CreateOneOffPost() {
         variant: "warning",
         description: (
           <span className="text-xs">
-            {errorCounts["duplicates"]} image{errorCounts["duplicates"] === 1 ? " was" : "s were"} already uploaded and {errorCounts["duplicates"] === 1 ? "has" : "have"} been skipped.
+            {errorCounts["duplicates"]} image{errorCounts["duplicates"] === 1 ? " was" : "s were"}{" "}
+            already uploaded and {errorCounts["duplicates"] === 1 ? "has" : "have"} been skipped.
           </span>
         ),
       })
     }
-    
+
     // Handle other errors with destructive toast (excluding duplicates)
     const otherErrorCount = errorCountSum - errorCounts["duplicates"]
     if (otherErrorCount > 0) {
@@ -271,6 +273,8 @@ export default function CreateOneOffPost() {
     setIsSubmitting(true)
     // add images to our supabase
     let formValues = form.getValues()
+    let uploadedImages: any[] = []
+
     if (formValues.images.length !== 0) {
       const { data, error } = await uploadImagesToSupabase(formValues.images, agentData.id)
       if (!data || error) {
@@ -282,12 +286,21 @@ export default function CreateOneOffPost() {
         })
         return
       }
-      formValues.images = data
+      uploadedImages = data
       form.setValue("images", data)
     }
 
+    // Determine which images to pass based on media usage
+    const imagesToPass = mediaUsage === "analyze" ? [] : uploadedImages
+    const shouldAnalyze = mediaUsage === "analyze" || mediaUsage === "both"
+
     // now start the job to create the post
-    const { data: createData, error: createError } = await createPost(formValues, agentData.id, generateVariations)
+    const { data: createData, error: createError } = await createPost(
+      { ...formValues, images: imagesToPass },
+      agentData.id,
+      generateVariations,
+      shouldAnalyze,
+    )
     if (createError || !createData) {
       console.error("Error creating post: ", createError)
       toast({
@@ -297,7 +310,7 @@ export default function CreateOneOffPost() {
       })
     } else {
       // Track successful manual content creation
-      trackFeatureUsed('manual_content_creation', {
+      trackFeatureUsed("manual_content_creation", {
         agent_id: agentData.id,
         has_images: formValues.images.length > 0,
         text_length: formValues.text.length,
@@ -312,7 +325,7 @@ export default function CreateOneOffPost() {
     <div className="flex flex-col gap-4 px-2 md:px-4">
       <Accordion type="multiple" value={openValue} onValueChange={setOpenValue}>
         <AccordionItem value="create-post" className="rounded-lg border">
-          <AccordionTrigger className="group hover:bg-muted/50 rounded-t-lg px-2 md:px-4 hover:no-underline">
+          <AccordionTrigger className="group hover:bg-muted/50 rounded-t-lg px-2 hover:no-underline md:px-4">
             <div className="flex w-full items-center justify-between">
               <div className="flex flex-col items-start">
                 <h2 className="text-lg font-semibold">Create a post</h2>
@@ -333,7 +346,10 @@ export default function CreateOneOffPost() {
               </AlertDescription>
             </Alert>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(handleSubmit)} className="flex flex-col gap-4 md:gap-6">
+              <form
+                onSubmit={form.handleSubmit(handleSubmit)}
+                className="flex flex-col gap-4 md:gap-6"
+              >
                 <FormField
                   control={form.control}
                   name="text"
@@ -359,34 +375,39 @@ export default function CreateOneOffPost() {
                   control={form.control}
                   name="images"
                   render={({ field }) => (
-                    <FormItem className="flex flex-col gap-4 md:grid md:grid-cols-3 md:gap-2">
-                      <div className="flex flex-col gap-2">
-                        <FormLabel className="mb-2 text-sm font-medium">
-                          Attachments (Optional)
-                        </FormLabel>
-                        {/* <FormControl className="flex-grow">
-                          <div
-                            {...getRootProps()}
-                            className={`flex flex-grow cursor-pointer items-center rounded-lg border-2 border-dashed p-4 text-center transition-colors min-h-[120px] ${
-                              isDragActive
-                                ? "border-primary bg-primary/5"
-                                : "border-muted-foreground/25 hover:border-primary/50"
-                            }`}
-                          >
-                            <input {...getInputProps()} />
-                            <div className="flex flex-col items-center gap-2 w-full">
-                              <ImagePlusIcon className="text-muted-foreground size-6" />
-                              <p className="text-muted-foreground text-sm text-center">
-                                {isDragActive ? "Drop the images here" : "Add images to your post"}
-                              </p>
-                              <p className="text-muted-foreground text-xs text-center">
-                                Accepted formats: {agentData?.client === "linkedin" ? "PNG, JPEG" : "PNG, JPEG, GIF, WebP"} (max{" "}
-                                {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB)
-                              </p>
+                    <FormItem>
+                      <FormLabel className="mb-2 text-sm font-medium">
+                        Attachments (Optional)
+                      </FormLabel>
+                      <div className="flex flex-col gap-4 md:grid md:grid-cols-3 md:gap-2">
+                        <div className="flex flex-col gap-2">
+                          <FormControl className="flex-grow">
+                            <div
+                              {...getRootProps()}
+                              className={`flex min-h-[120px] flex-grow cursor-pointer items-center rounded-lg border-2 border-dashed p-4 text-center transition-colors ${
+                                isDragActive
+                                  ? "border-primary bg-primary/5"
+                                  : "border-muted-foreground/25 hover:border-primary/50"
+                              }`}
+                            >
+                              <input {...getInputProps()} />
+                              <div className="flex w-full flex-col items-center gap-2">
+                                <ImagePlusIcon className="text-muted-foreground size-6" />
+                                <p className="text-muted-foreground text-center text-sm">
+                                  {isDragActive
+                                    ? "Drop the images here"
+                                    : "Add images to your post"}
+                                </p>
+                                <p className="text-muted-foreground text-center text-xs">
+                                  Accepted formats:{" "}
+                                  {agentData?.client === "linkedin"
+                                    ? "PNG, JPEG"
+                                    : "PNG, JPEG, GIF, WebP"}{" "}
+                                  (max {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB)
+                                </p>
+                              </div>
                             </div>
-                          </div>
-                        </FormControl> */}
-                        <div className="w-full">
+                          </FormControl>
                           <GetFromKnowledgeDialog
                             selectedImages={field.value.map((image) => image.name)}
                             addImage={(image) => {
@@ -394,44 +415,124 @@ export default function CreateOneOffPost() {
                             }}
                           />
                         </div>
-                      </div>
-                      <div className="flex flex-col gap-2 md:contents">
-                        {[0, 1].map((slotIdx) => {
-                          if (field.value[slotIdx]) {
-                            const image = field.value[slotIdx]
-                            const fileName = image.name
-                            const fileSize = image.size
-                            const url =
-                              image instanceof File ? URL.createObjectURL(image) : image.signedUrl!
-                            return (
-                              <FilePreview
-                                key={`${fileName}_${slotIdx}`}
-                                name={fileName}
-                                filePath={url}
-                                fileSize={formatFileSize(fileSize)}
-                                onRemove={async () => {
-                                  const updatedImages = field.value.filter((_, i) => i !== slotIdx)
-                                  field.onChange(updatedImages)
-                                }}
-                              />
-                            )
-                          } else {
-                            // Render dashed outline placeholder
-                            return (
-                              <div
-                                key={`placeholder_${slotIdx}`}
-                                className="border-muted-foreground/25 flex min-h-[100px] w-full flex-col items-center justify-center rounded-lg border border-dashed p-4 text-center opacity-60 md:min-w-[80px]"
-                                aria-disabled="true"
-                              ></div>
-                            )
-                                                    }
-                        })}
+                        <div className="flex flex-col gap-2 md:contents">
+                          {[0, 1].map((slotIdx) => {
+                            if (field.value[slotIdx]) {
+                              const image = field.value[slotIdx]
+                              const fileName = image.name
+                              const fileSize = image.size
+                              const url =
+                                image instanceof File
+                                  ? URL.createObjectURL(image)
+                                  : image.signedUrl!
+                              return (
+                                <FilePreview
+                                  key={`${fileName}_${slotIdx}`}
+                                  name={fileName}
+                                  filePath={url}
+                                  fileSize={formatFileSize(fileSize)}
+                                  onRemove={async () => {
+                                    const updatedImages = field.value.filter(
+                                      (_, i) => i !== slotIdx,
+                                    )
+                                    field.onChange(updatedImages)
+                                  }}
+                                />
+                              )
+                            } else {
+                              // Render dashed outline placeholder
+                              return (
+                                <div
+                                  key={`placeholder_${slotIdx}`}
+                                  className="border-muted-foreground/25 flex min-h-[100px] w-full flex-col items-center justify-center rounded-lg border border-dashed p-4 text-center opacity-60 md:min-w-[80px]"
+                                  aria-disabled="true"
+                                ></div>
+                              )
+                            }
+                          })}
+                        </div>
                       </div>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
-                
+
+                {/* Media Usage Options - Only show when images are present */}
+                {form.watch("images").length > 0 && (
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <ImagePlusIcon className="size-4" />
+                      <Label className="text-sm font-medium">How should we use your media?</Label>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="text-muted-foreground h-4 w-4" />
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>
+                            Your agent can 1&#41; analyze your images and use it as context for the
+                            post generation, 2&#41; simply attach your images to the post, or 3&#41;
+                            do both
+                          </p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </div>
+                    <RadioGroup
+                      value={mediaUsage}
+                      onValueChange={(value) =>
+                        setMediaUsage(value as "attach" | "analyze" | "both")
+                      }
+                      className="grid grid-cols-1 gap-3 sm:grid-cols-3"
+                    >
+                      <label
+                        htmlFor="attach"
+                        className={`hover:bg-muted/50 flex min-h-[2.5rem] cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
+                          mediaUsage === "attach" ? "border-primary bg-primary/5" : ""
+                        }`}
+                      >
+                        <RadioGroupItem
+                          value="attach"
+                          id="attach"
+                          checked={mediaUsage === "attach"}
+                        />
+                        <div className="flex-1">
+                          <div className="text-sm font-medium">Attach to post</div>
+                          <p className="text-muted-foreground mt-0.5 text-xs">Include with post</p>
+                        </div>
+                      </label>
+
+                      <label
+                        htmlFor="analyze"
+                        className={`hover:bg-muted/50 flex min-h-[2.5rem] cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
+                          mediaUsage === "analyze" ? "border-primary bg-primary/5" : ""
+                        }`}
+                      >
+                        <RadioGroupItem
+                          value="analyze"
+                          id="analyze"
+                          checked={mediaUsage === "analyze"}
+                        />
+                        <div className="flex-1">
+                          <div className="text-sm font-medium">Analyze for context</div>
+                          <p className="text-muted-foreground mt-0.5 text-xs">Use as context</p>
+                        </div>
+                      </label>
+
+                      <label
+                        htmlFor="both"
+                        className={`hover:bg-muted/50 flex min-h-[2.5rem] cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
+                          mediaUsage === "both" ? "border-primary bg-primary/5" : ""
+                        }`}
+                      >
+                        <RadioGroupItem value="both" id="both" checked={mediaUsage === "both"} />
+                        <div className="flex-1">
+                          <div className="text-sm font-medium">Both</div>
+                          <p className="text-muted-foreground mt-0.5 text-xs">Analyze & attach</p>
+                        </div>
+                      </label>
+                    </RadioGroup>
+                  </div>
+                )}
+
                 {/* Variation Generation Option */}
                 <div className="flex items-center space-x-2">
                   <Checkbox
@@ -439,22 +540,24 @@ export default function CreateOneOffPost() {
                     checked={generateVariations}
                     onCheckedChange={(checked) => setGenerateVariations(checked === true)}
                   />
-                  <Label 
-                    htmlFor="generateVariations" 
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                  <Label
+                    htmlFor="generateVariations"
+                    className="text-sm leading-none font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
                   >
-                    Generate variations (+8k tokens)
+                    Generate variations
                   </Label>
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Info className="h-4 w-4 text-muted-foreground cursor-help" />
+                      <Info className="text-muted-foreground h-4 w-4 cursor-help" />
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>Generate 4 alternative versions of your post using additional AI processing</p>
+                      <p>
+                        Generate 4 alternative versions of your post using additional AI processing
+                      </p>
                     </TooltipContent>
                   </Tooltip>
                 </div>
-                
+
                 <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
                   <Button
                     variant="ghost"
@@ -471,9 +574,9 @@ export default function CreateOneOffPost() {
                     isLoading={isSubmitting}
                   />
                   {isRunning ? (
-                    <Button 
-                      loading={isSubmitting} 
-                      type="submit" 
+                    <Button
+                      loading={isSubmitting}
+                      type="submit"
                       className="gap-2"
                       disabled={!form.watch("text").trim()}
                     >

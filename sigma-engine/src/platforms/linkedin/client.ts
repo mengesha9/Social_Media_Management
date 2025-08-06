@@ -154,9 +154,9 @@ export class LinkedInClient extends PlatformClient {
     }
   }
 
-  async manualCreatePost(context: string, imageIds: string[]) {
+  async manualCreatePost(context: string, imageIds: string[], analyzeImages: boolean = false) {
     this.ensureAuthenticated()
-    await this.postClient.manualCreatePost(context, imageIds)
+    await this.postClient.manualCreatePost(context, imageIds, analyzeImages)
   }
 
   async approveAction(action: InferSelectModel<typeof actionsTable>): Promise<void> {

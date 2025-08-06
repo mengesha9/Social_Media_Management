@@ -269,7 +269,7 @@ export class LinkedInPostClient {
       })
   }
 
-  async manualCreatePost(context: string, imageIds: string[]): Promise<void> {
+  async manualCreatePost(context: string, imageIds: string[], analyzeImages: boolean = false): Promise<void> {
     this.ensureAuthenticated()
 
     try {
@@ -287,7 +287,7 @@ export class LinkedInPostClient {
 
       logger.debug("Sending to handleCreatePost with context: ", userContent)
       const { post, memoryId, variations, thought, imageData } =
-        await this.handleCreatePost(userContent)
+        await this.handleCreatePost(userContent, analyzeImages)
 
       // Create the appropriate content type
       const postContent: LinkedInPostContent =
@@ -416,7 +416,7 @@ export class LinkedInPostClient {
   /**
    * Generate post content using AI
    */
-  async handleCreatePost(userContent?: UserContentInput): Promise<{
+  async handleCreatePost(userContent?: UserContentInput, analyzeImages: boolean = false): Promise<{
     post: string
     memoryId: string
     variations: any[]
@@ -456,8 +456,16 @@ export class LinkedInPostClient {
               where: eq(imageUploadsTable.id, imageId),
             })
 
-            if (!image || !image.ai_summary) {
-              logger.warn(`Image ${imageId} not found or has no summary`)
+            if (!image) {
+              logger.warn(`Image ${imageId} not found`)
+              continue
+            }
+
+            // If analyzeImages is false and image has no summary, that's fine
+            if (!analyzeImages && !image.ai_summary) {
+              logger.info(`Image ${imageId} will be attached without analysis`)
+            } else if (analyzeImages && !image.ai_summary) {
+              logger.warn(`Image ${imageId} was requested to be analyzed but has no summary`)
               continue
             }
 
@@ -480,23 +488,24 @@ export class LinkedInPostClient {
             imageData.push({
               id: image.id,
               url: imageUrl,
-              summary: image.ai_summary,
+              summary: image.ai_summary || {} as ImageSummary, // Empty object if no summary
               imageId: image.id,
             })
             selectedImageIds.push(image.id)
           }
 
-          if (imageData.length > 0) {
-            // Build image context from AI summaries
+          if (imageData.length > 0 && analyzeImages) {
+            // Only build image context if analyzeImages is true
             imageContext = imageData
+              .filter(img => img.summary && Object.keys(img.summary).length > 0) // Only use images with summaries
               .map((img, index) => {
                 const summary = img.summary
-                return `Image ${index + 1}: ${summary.subjects.join(", ")} in ${summary.setting.location} (${summary.setting.environment}). ${summary.activity}. Mood: ${summary.mood}. Visual style: ${summary.style}, ${summary.quality} quality. Colors: ${summary.colors.dominant_colors.join(", ")} with ${summary.colors.color_mood} mood. ${summary.lighting.type} lighting that is ${summary.lighting.quality}.`
+                return `Image ${index + 1}: ${summary.subjects?.join(", ")} in ${summary.setting?.location} (${summary.setting?.environment}). ${summary.activity}. Mood: ${summary.mood}. Visual style: ${summary.style}, ${summary.quality} quality. Colors: ${summary.colors?.dominant_colors?.join(", ")} with ${summary.colors?.color_mood} mood. ${summary.lighting?.type} lighting that is ${summary.lighting?.quality}.`
               })
               .join("\n")
           }
 
-          logger.info(`Loaded ${imageData.length} images for LinkedIn post generation with context`)
+          logger.info(`Loaded ${imageData.length} images for LinkedIn post generation${analyzeImages ? ' with context' : ' without context analysis'}`)
         } catch (error) {
           logger.error("Failed to fetch image data:", error)
           // Continue without image data rather than failing completely

@@ -72,18 +72,18 @@ export class SigmaRuntime {
     }
   }
 
-  async createPost(context: string, imageIds: string[], generateVariations: boolean = false) {
+  async createPost(context: string, imageIds: string[], generateVariations: boolean = false, analyzeImages: boolean = false) {
     try {
       const client = this.platformClient as TwitterClient | LinkedInClient
 
       let post
       if (client instanceof TwitterClient) {
         logger.info(
-          `Creating Twitter post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}`,
+          `Creating Twitter post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}`,
         )
-        post = await client.createPost(context, imageIds, generateVariations)
+        post = await client.createPost(context, imageIds, generateVariations, analyzeImages)
       } else if (client instanceof LinkedInClient) {
-        post = await client.manualCreatePost(context, imageIds)
+        post = await client.manualCreatePost(context, imageIds, analyzeImages)
       } else {
         throw new Error(`Unsupported platform client: ${client}`)
       }

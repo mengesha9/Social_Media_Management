@@ -202,7 +202,7 @@ export function EditableTextWithVariations({
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
-                <p>Generate 4 alternative versions (+8k tokens)</p>
+                <p>Generate 4 alternative versions</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
