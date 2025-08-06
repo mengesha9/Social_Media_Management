@@ -18,9 +18,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid mediaIds array" }, { status: 400 })
     }
 
-    console.log(`[Cleanup] Starting cleanup for media IDs:`, mediaIds)
-    console.log(`[Cleanup] User ID:`, user.id)
-
     // First, let's get all actions for this user to debug
     const allUserActions = await db
       .select({
@@ -31,32 +28,17 @@ export async function POST(request: NextRequest) {
       .innerJoin(agentsTable, eq(actionsTable.agentId, agentsTable.id))
       .where(eq(agentsTable.userId, user.id))
 
-    console.log(`[Cleanup] Total actions for user:`, allUserActions.length)
-
     // Find actions with imageData
     const actionsWithMedia = allUserActions.filter(action => {
       const actionData = action.data as any
       return actionData.imageData && Array.isArray(actionData.imageData) && actionData.imageData.length > 0
     })
 
-    console.log(`[Cleanup] Actions with media:`, actionsWithMedia.length)
-
     // Find actions with orphaned references
     const actionsWithOrphanedRefs = actionsWithMedia.filter(action => {
       const actionData = action.data as any
       return actionData.imageData.some((media: any) => mediaIds.includes(media.id))
     })
-
-    console.log(`[Cleanup] Actions with orphaned references:`, actionsWithOrphanedRefs.length)
-
-    if (actionsWithOrphanedRefs.length > 0) {
-      console.log(`[Cleanup] Orphaned references found in actions:`, 
-        actionsWithOrphanedRefs.map(a => ({ 
-          actionId: a.actionId, 
-          mediaIds: (a.data as any).imageData.map((m: any) => m.id) 
-        }))
-      )
-    }
 
     // Update each action to remove the orphaned media references
     const updatePromises = actionsWithOrphanedRefs.map(async (actionRecord) => {
@@ -68,8 +50,6 @@ export async function POST(request: NextRequest) {
         const cleanedImageData = actionData.imageData.filter(
           (media: any) => !mediaIds.includes(media.id)
         )
-        
-        console.log(`[Cleanup] Action ${actionRecord.actionId}: ${originalCount} -> ${cleanedImageData.length} media items`)
         
         // Update the action with cleaned data
         const updatedData = {
@@ -84,14 +64,10 @@ export async function POST(request: NextRequest) {
             updatedAt: new Date()
           })
           .where(eq(actionsTable.id, actionRecord.actionId))
-        
-        console.log(`[Cleanup] Successfully cleaned ${originalCount - cleanedImageData.length} orphaned references from action ${actionRecord.actionId}`)
       }
     })
 
     await Promise.all(updatePromises)
-
-    console.log(`[Cleanup] Completed cleanup for ${actionsWithOrphanedRefs.length} actions`)
 
     return NextResponse.json({ 
       success: true, 

@@ -25,7 +25,6 @@ export async function deleteUserMedia(mediaIds: string[]): Promise<{
     await Promise.all(deletePromises)
 
     // Clean up orphaned media references in actions
-    console.log('[DeleteUserMedia] Starting orphaned references cleanup for:', mediaIds)
     try {
       const cleanupResponse = await fetch('/api/user-media/cleanup-orphaned-refs', {
         method: 'POST',
@@ -35,15 +34,12 @@ export async function deleteUserMedia(mediaIds: string[]): Promise<{
         body: JSON.stringify({ mediaIds }),
       })
 
-      if (cleanupResponse.ok) {
-        const cleanupResult = await cleanupResponse.json()
-        console.log('[DeleteUserMedia] Orphaned references cleanup result:', cleanupResult)
-      } else {
+      if (!cleanupResponse.ok) {
         const errorText = await cleanupResponse.text()
-        console.warn('[DeleteUserMedia] Failed to cleanup orphaned references:', errorText)
+        Sentry.captureException(errorText)
       }
     } catch (cleanupError) {
-      console.warn('[DeleteUserMedia] Error during orphaned references cleanup:', cleanupError)
+      Sentry.captureException(cleanupError)
       // Don't fail the entire operation if cleanup fails
     }
 
