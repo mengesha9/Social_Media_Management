@@ -121,15 +121,28 @@ export class LinkedInPostClient {
                 text: content,
               }
 
-        const posted =
-          linkedinContent.type === "image"
-            ? await sendLinkedInPostWithImages(
-                linkedinContent.text,
-                this.personSub,
-                decryptedToken,
-                linkedinContent.url as string[],
-              )
-            : await sendLinkedInTextPost(linkedinContent.text, this.personSub, decryptedToken)
+        let posted: PlatformPost
+        try {
+          posted =
+            linkedinContent.type === "image"
+              ? await sendLinkedInPostWithImages(
+                  linkedinContent.text,
+                  this.personSub,
+                  decryptedToken,
+                  linkedinContent.url as string[],
+                )
+              : await sendLinkedInTextPost(linkedinContent.text, this.personSub, decryptedToken)
+        } catch (error: any) {
+          if (error?.message?.includes("Failed to upload media to LinkedIn")) {
+            logger.error("Media upload failed, not posting to LinkedIn", error)
+            // Check if it's a video-specific error
+            if (error?.message?.includes("video") || error?.message?.includes("Video")) {
+              throw new Error("Failed to upload video to LinkedIn. Videos must be between 3 seconds and 30 minutes, under 5GB, and in MP4 format. Please check your video and try again.")
+            }
+            throw new Error("Failed to upload media to LinkedIn. Our team has been automatically notified and are investigating the issue")
+          }
+          throw error
+        }
         const autoActionResult = await db
           .insert(actionsTable)
           .values({
@@ -302,15 +315,28 @@ export class LinkedInPostClient {
         }
 
         // Use the new LinkedIn posting function for images or text
-        const posted =
-          postContent.type === "image"
-            ? await sendLinkedInPostWithImages(
-                postContent.text,
-                this.personSub,
-                decryptedToken,
-                postContent.url as string[],
-              )
-            : await sendLinkedInTextPost(postContent.text, this.personSub, decryptedToken)
+        let posted: PlatformPost
+        try {
+          posted =
+            postContent.type === "image"
+              ? await sendLinkedInPostWithImages(
+                  postContent.text,
+                  this.personSub,
+                  decryptedToken,
+                  postContent.url as string[],
+                )
+              : await sendLinkedInTextPost(postContent.text, this.personSub, decryptedToken)
+        } catch (error: any) {
+          if (error?.message?.includes("Failed to upload media to LinkedIn")) {
+            logger.error("Media upload failed, not posting to LinkedIn", error)
+            // Check if it's a video-specific error
+            if (error?.message?.includes("video") || error?.message?.includes("Video")) {
+              throw new Error("Failed to upload video to LinkedIn. Videos must be between 3 seconds and 30 minutes, under 5GB, and in MP4 format. Please check your video and try again.")
+            }
+            throw new Error("Failed to upload media to LinkedIn. Our team has been automatically notified and are investigating the issue")
+          }
+          throw error
+        }
 
         const actionResult = await db
           .insert(actionsTable)
@@ -955,21 +981,29 @@ Respond with your post, thought process, and metadata about rules applied and pa
 
     let postData: PlatformPost
 
-    if (typeof content === "string") {
-      // Simple text post
-      postData = await sendLinkedInTextPost(content, this.personSub, decryptedToken)
-    } else {
-      // Handle LinkedInPostContent object
-      if (content.type === "image" && content.url && content.url.length > 0) {
-        postData = await sendLinkedInPostWithImages(
-          content.text,
-          this.personSub,
-          decryptedToken,
-          content.url as string[],
-        )
+    try {
+      if (typeof content === "string") {
+        // Simple text post
+        postData = await sendLinkedInTextPost(content, this.personSub, decryptedToken)
       } else {
-        postData = await sendLinkedInTextPost(content.text, this.personSub, decryptedToken)
+        // Handle LinkedInPostContent object
+        if (content.type === "image" && content.url && content.url.length > 0) {
+          postData = await sendLinkedInPostWithImages(
+            content.text,
+            this.personSub,
+            decryptedToken,
+            content.url as string[],
+          )
+        } else {
+          postData = await sendLinkedInTextPost(content.text, this.personSub, decryptedToken)
+        }
       }
+    } catch (error: any) {
+      if (error?.message?.includes("Failed to upload media to LinkedIn")) {
+        logger.error("Media upload failed", error)
+        throw new Error("Failed to upload media to LinkedIn. Our team has been automatically notified and are investigating the issue")
+      }
+      throw error
     }
 
     // Update memory if provided (for approved actions)
