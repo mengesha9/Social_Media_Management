@@ -148,7 +148,31 @@ export default function MediaLibraryPopover({
         })
         setUploadFiles([])
         setShowUploadDialog(false)
-        fetchUserMedia() // Refresh media library
+        
+        // Automatically select and attach the newly uploaded media
+        if (data && data.length > 0) {
+          // The upload response already contains the complete media objects with IDs
+          // Transform them to match the UserMedia interface expected by onMediaSelect
+          const newlyUploadedMedia = data.map((item: any) => ({
+            id: item.id,
+            userId: item.userId,
+            name: item.name,
+            path: item.path,
+            size: item.size,
+            mimeType: item.mimeType,
+            bucketId: item.bucketId,
+            signedUrl: item.signedUrl,
+            createdAt: item.createdAt,
+            updatedAt: item.updatedAt
+          }))
+          
+          // Automatically attach the newly uploaded media
+          onMediaSelect(newlyUploadedMedia)
+          setIsOpen(false) // Close the popover after successful attachment
+          
+          // Also refresh the media library for next time
+          fetchUserMedia()
+        }
       }
     } catch (error) {
       console.error("Error uploading files:", error)
