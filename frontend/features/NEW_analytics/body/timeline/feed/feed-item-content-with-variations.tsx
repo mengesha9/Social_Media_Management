@@ -338,7 +338,7 @@ export default function FeedItemContentWithVariations({
     try {
       toast({
         title: "Generating variations...",
-        description: "This will use ~8k tokens to create 4 alternative versions.",
+        description: "You agent is generating 4 alternative versions.",
       })
       
       const result = await generateVariations(
