@@ -2353,7 +2353,15 @@ Return your response in this exact JSON format:
         if (!action.content || !action.replyingTo.id) {
           throw new Error("Reply content missing")
         }
-        const replyResponse = await this.executeReply(action.replyingTo.id, action.content, client)
+        
+        // Handle media uploads for replies
+        let replyMediaIds: string[] = []
+        if (action.imageData && action.imageData.length > 0) {
+          logger.info(`📸 Uploading ${action.imageData.length} images for reply to ${action.replyingTo.id}`)
+          replyMediaIds = await this.uploadMediaForAction(action.imageData, client)
+        }
+        
+        const replyResponse = await this.executeReply(action.replyingTo.id, action.content, client, replyMediaIds)
         await this.updateMetrics("reply")
         return {
           tweetId:
@@ -2375,7 +2383,15 @@ Return your response in this exact JSON format:
         if (!action.content || !action.quotedTweet.id) {
           throw new Error("Quote content missing")
         }
-        const quoteResponse = await this.executeQuote(action.quotedTweet.id, action.content, client)
+        
+        // Handle media uploads for quotes
+        let quoteMediaIds: string[] = []
+        if (action.imageData && action.imageData.length > 0) {
+          logger.info(`📸 Uploading ${action.imageData.length} images for quote of ${action.quotedTweet.id}`)
+          quoteMediaIds = await this.uploadMediaForAction(action.imageData, client)
+        }
+        
+        const quoteResponse = await this.executeQuote(action.quotedTweet.id, action.content, client, quoteMediaIds)
         await this.updateMetrics("quote")
         return {
           tweetId:
@@ -2386,8 +2402,8 @@ Return your response in this exact JSON format:
     }
   }
 
-  private async executeReply(tweetId: string, content: string, client: TwitterClient) {
-    const response = await sendReplyToTwitter(tweetId, content, client)
+  private async executeReply(tweetId: string, content: string, client: TwitterClient, mediaIds?: string[]) {
+    const response = await sendReplyToTwitter(tweetId, content, client, mediaIds)
     if (response.errors && response.errors.length > 0) {
       for (const error of response.errors) {
         logger.error(`Reply action ${tweetId} failed with error (${error.code}) - ${error.message}`)
@@ -2404,8 +2420,8 @@ Return your response in this exact JSON format:
     return response
   }
 
-  private async executeQuote(tweetId: string, content: string, client: TwitterClient) {
-    const response = await sendQuoteToTwitter(tweetId, content, client)
+  private async executeQuote(tweetId: string, content: string, client: TwitterClient, mediaIds?: string[]) {
+    const response = await sendQuoteToTwitter(tweetId, content, client, mediaIds)
     if (response.errors && response.errors.length > 0) {
       for (const error of response.errors) {
         logger.error(`Quote action ${tweetId} failed with error (${error.code}) - ${error.message}`)
@@ -2420,6 +2436,52 @@ Return your response in this exact JSON format:
       }
     }
     return response
+  }
+
+  /**
+   * Upload media for replies and quotes
+   */
+  private async uploadMediaForAction(imageData: Array<{ url: string; imageId?: string; id?: string }>, client: TwitterClient): Promise<string[]> {
+    const mediaIds: string[] = []
+    
+    // Validate image count (Twitter max is 4)
+    const imagesToUpload = imageData.slice(0, 4)
+    if (imageData.length > 4) {
+      logger.warn(`Too many images (${imageData.length}), using first 4 only`)
+    }
+    
+    // Upload each image
+    for (const image of imagesToUpload) {
+      try {
+        logger.debug(`Uploading image ${image.imageId || image.id || 'unknown'} for action`)
+        
+        // Determine media category
+        let mediaCategory: "tweet_image" | "tweet_video" | "tweet_gif" = "tweet_image"
+        const urlLower = image.url.toLowerCase()
+        if (urlLower.includes(".gif")) {
+          mediaCategory = "tweet_gif"
+        } else if (urlLower.includes(".mp4") || urlLower.includes(".mov") || urlLower.includes(".mpeg")) {
+          mediaCategory = "tweet_video"
+        }
+        
+        // Upload using TwitterClient's public method
+        const mediaId = await client.uploadMediaFromUrl(image.url, mediaCategory)
+        mediaIds.push(mediaId)
+        logger.info(`Successfully uploaded media ${mediaId} for action`)
+      } catch (error) {
+        logger.error(`Failed to upload image for action:`, {
+          error: error instanceof Error ? error.message : error,
+          imageId: image.imageId || image.id || 'unknown',
+        })
+        // Continue with other images even if one fails
+      }
+    }
+    
+    if (mediaIds.length === 0 && imageData.length > 0) {
+      logger.error("All media uploads failed for action")
+    }
+    
+    return mediaIds
   }
 
   // Helper methods

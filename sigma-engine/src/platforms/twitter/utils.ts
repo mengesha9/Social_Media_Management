@@ -27,10 +27,10 @@ export async function sendLikeToTwitter(tweetId: string, client: TwitterClient) 
   return result
 }
 
-export async function sendReplyToTwitter(tweetId: string, content: string, client: TwitterClient) {
-  // Use TwitterClient's createTweet method with reply parameter
-  const result = await client.createTweet(content, undefined, tweetId)
-  logger.info(`Replied to tweet ${tweetId}`)
+export async function sendReplyToTwitter(tweetId: string, content: string, client: TwitterClient, mediaIds?: string[]) {
+  // Use TwitterClient's createTweet method with reply parameter and media
+  const result = await client.createTweet(content, mediaIds, tweetId)
+  logger.info(`Replied to tweet ${tweetId}${mediaIds && mediaIds.length > 0 ? ` with ${mediaIds.length} media items` : ''}`)
   return result
 }
 
@@ -41,10 +41,10 @@ export async function sendRepostToTwitter(tweetId: string, client: TwitterClient
   return result
 }
 
-export async function sendQuoteToTwitter(tweetId: string, content: string, client: TwitterClient) {
-  // Use TwitterClient's createTweet method with quote parameter
-  const result = await client.createTweet(content, undefined, undefined, tweetId)
-  logger.info(`Quoted tweet ${tweetId}`)
+export async function sendQuoteToTwitter(tweetId: string, content: string, client: TwitterClient, mediaIds?: string[]) {
+  // Use TwitterClient's createTweet method with quote parameter and media
+  const result = await client.createTweet(content, mediaIds, undefined, tweetId)
+  logger.info(`Quoted tweet ${tweetId}${mediaIds && mediaIds.length > 0 ? ` with ${mediaIds.length} media items` : ''}`)
   return result
 }
 
