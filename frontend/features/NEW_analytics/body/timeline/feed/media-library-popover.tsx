@@ -368,7 +368,7 @@ export default function MediaLibraryPopover({
               <Popover open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
                 <PopoverTrigger asChild>
                   <Button
-                    variant="outline"
+                    variant="destructive"
                     size="sm"
                     className="gap-1"
                     disabled={disabled || selectedMedia.size === 0}
