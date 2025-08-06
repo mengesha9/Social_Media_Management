@@ -2354,6 +2354,17 @@ Return your response in this exact JSON format:
           throw new Error("Reply content missing")
         }
         
+        // Check if a variation is selected and use that content instead
+        let replyContent = action.content
+        const selectedVariationIndex = (action as any).selectedVariationIndex as number | undefined
+        
+        if (selectedVariationIndex !== undefined && selectedVariationIndex >= 0 && action.variations) {
+          const variation = action.variations[selectedVariationIndex]
+          if (variation && variation.reply) {
+            replyContent = variation.reply
+          }
+        }
+        
         // Handle media uploads for replies
         let replyMediaIds: string[] = []
         if (action.imageData && action.imageData.length > 0) {
@@ -2361,7 +2372,7 @@ Return your response in this exact JSON format:
           replyMediaIds = await this.uploadMediaForAction(action.imageData, client)
         }
         
-        const replyResponse = await this.executeReply(action.replyingTo.id, action.content, client, replyMediaIds)
+        const replyResponse = await this.executeReply(action.replyingTo.id, replyContent, client, replyMediaIds)
         await this.updateMetrics("reply")
         return {
           tweetId:
@@ -2384,6 +2395,17 @@ Return your response in this exact JSON format:
           throw new Error("Quote content missing")
         }
         
+        // Check if a variation is selected and use that content instead
+        let quoteContent = action.content
+        const quoteSelectedVariationIndex = (action as any).selectedVariationIndex as number | undefined
+        
+        if (quoteSelectedVariationIndex !== undefined && quoteSelectedVariationIndex >= 0 && action.variations) {
+          const variation = action.variations[quoteSelectedVariationIndex]
+          if (variation && variation.quote) {
+            quoteContent = variation.quote
+          }
+        }
+        
         // Handle media uploads for quotes
         let quoteMediaIds: string[] = []
         if (action.imageData && action.imageData.length > 0) {
@@ -2391,7 +2413,7 @@ Return your response in this exact JSON format:
           quoteMediaIds = await this.uploadMediaForAction(action.imageData, client)
         }
         
-        const quoteResponse = await this.executeQuote(action.quotedTweet.id, action.content, client, quoteMediaIds)
+        const quoteResponse = await this.executeQuote(action.quotedTweet.id, quoteContent, client, quoteMediaIds)
         await this.updateMetrics("quote")
         return {
           tweetId:

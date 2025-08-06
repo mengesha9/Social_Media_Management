@@ -134,6 +134,7 @@ export class TwitterPostClient {
                 objectives: ["Primary version following character voice and guidelines"],
               },
               imageData: imageData,
+              selectedVariationIndex: undefined,
             },
           })
           .returning({ id: actionsTable.id })
@@ -171,6 +172,7 @@ export class TwitterPostClient {
                 objectives: ["Primary version following character voice and guidelines"],
               },
               imageData: imageData,
+              selectedVariationIndex: undefined,
             },
           })
           .returning({ id: actionsTable.id })
@@ -1160,6 +1162,7 @@ Create variations that give the user meaningful options to choose from.`
                 objectives: ["Manual post created by user"],
               },
               imageData: imageData,
+              selectedVariationIndex: undefined,
             },
           })
           .returning({ id: actionsTable.id })
@@ -1193,6 +1196,7 @@ Create variations that give the user meaningful options to choose from.`
                 objectives: ["Manual post created by user"],
               },
               imageData: imageData,
+              selectedVariationIndex: undefined,
             },
           })
           .returning({ id: actionsTable.id })

@@ -58,6 +58,7 @@ export async function POST(request: NextRequest) {
           type: "text",
           text: validated.content,
         },
+        selectedVariationIndex: undefined,
       },
       client: agent.client || "twitter",
     }).returning()

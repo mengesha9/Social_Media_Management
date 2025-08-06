@@ -451,7 +451,18 @@ export class TwitterClient extends PlatformClient {
     if (actionData.data.type === "post") {
       // Use post client for approved post actions
       const postData = actionData.data as TwitterPostData
-      const content = postData.content as TwitterPostContent
+      
+      // Check if a variation is selected and use that content instead
+      let content = postData.content as TwitterPostContent
+      const selectedVariationIndex = postData.selectedVariationIndex as number | undefined
+      
+      if (selectedVariationIndex !== undefined && selectedVariationIndex >= 0 && postData.variations) {
+        const variation = postData.variations[selectedVariationIndex]
+        if (variation && variation.post) {
+          content = { type: "text", text: variation.post }
+        }
+      }
+      
       const imageData = postData.imageData // Extract imageData from the action
 
       // Get memory ID if it was stored during action creation
