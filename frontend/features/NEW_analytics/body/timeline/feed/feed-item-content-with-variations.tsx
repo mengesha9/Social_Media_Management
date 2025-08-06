@@ -15,6 +15,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { InferSelectModel, actionsTable, TwitterCredentials, TwitterAction, Tweet } from "@squib/db"
 import HoverArrow from "@/components/custom/hover-arrow"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { EditableText } from "@/components/custom/editable-text"
 import { generateVariations } from "@/mutations/agent/generateVariations"
 import { toast } from "@/utils/toast"
@@ -78,10 +79,15 @@ export default function FeedItemContentWithVariations({
   originalVersion?: any
 }) {
   const { agentData, setActions } = useAgentAnalytics()
+  const { agentStatus } = useAgentStatus()
   const [createdAt, setCreatedAt] = useState(action.createdAt)
   const [selectedVariation, setSelectedVariation] = useState<number>(-1) // -1 means original
   const [localVariations, setLocalVariations] = useState(variations || [])
   const [isGenerating, setIsGenerating] = useState(false)
+  
+  // Check if agent is running
+  const currentAgentStatus = agentStatus?.find((status) => status.id === action.agentId)
+  const isAgentRunning = currentAgentStatus?.status === "running"
 
   const displayContent =
     selectedVariation === -1 
@@ -91,6 +97,10 @@ export default function FeedItemContentWithVariations({
          localVariations?.[selectedVariation]?.quote || 
          content)
   const hasVariations = localVariations && localVariations.length > 0
+  
+  // Only show variations button for posts, replies, and quotes
+  const canHaveVariations = action.type === "post" || action.type === "reply" || action.type === "quote"
+  const shouldShowVariations = canHaveVariations && action.status !== "approved"
 
 
   const [uploadedImages, setUploadedImages] = useState<File[]>([])
@@ -420,7 +430,7 @@ export default function FeedItemContentWithVariations({
           </div>
         </div>
 
-{hasVariations ? (
+{hasVariations && shouldShowVariations ? (
           <DropdownMenu>
             <TooltipProvider>
               <Tooltip delayDuration={0}>
@@ -528,7 +538,7 @@ export default function FeedItemContentWithVariations({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        ) : (
+        ) : shouldShowVariations ? (
           // Show Generate Variations button when no variations exist
           <TooltipProvider>
             <Tooltip>
@@ -537,7 +547,7 @@ export default function FeedItemContentWithVariations({
                   variant="outline"
                   size="sm"
                   onClick={handleGenerateVariations}
-                  disabled={action.status === "approved" || isGenerating}
+                  disabled={!isAgentRunning || isGenerating}
                   className="gap-2 text-xs"
                 >
                   {isGenerating ? (
@@ -548,12 +558,14 @@ export default function FeedItemContentWithVariations({
                   {isGenerating ? "Generating..." : "Generate Variations"}
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>
-                <p>Generate 4 alternative versions</p>
-              </TooltipContent>
+              {!isAgentRunning && (
+                <TooltipContent>
+                  <p>You must start your agent to generate variations</p>
+                </TooltipContent>
+              )}
             </Tooltip>
           </TooltipProvider>
-        )}
+        ) : null}
       </div>
 
       {action.type === "post" ? (
@@ -627,6 +639,8 @@ export default function FeedItemContentWithVariations({
                         ...updatedData.variations[selectedVariation],
                         [contentKey]: newValue,
                       }
+                      // Update local variations state to keep them in sync
+                      setLocalVariations(updatedData.variations)
                     }
                   } else {
                     if (
@@ -648,6 +662,9 @@ export default function FeedItemContentWithVariations({
                       updatedData.originalVersion[contentKey] = newValue
                     }
                   }
+
+                  // Store the selected variation index for approval
+                  updatedData.selectedVariationIndex = selectedVariation
 
                   newActions[index] = {
                     ...currentAction,
@@ -910,6 +927,8 @@ export default function FeedItemContentWithVariations({
                           ...updatedData.variations[selectedVariation],
                           [contentKey]: newValue,
                         }
+                        // Update local variations state to keep them in sync
+                        setLocalVariations(updatedData.variations)
                       }
                     } else {
                       if (
@@ -931,6 +950,9 @@ export default function FeedItemContentWithVariations({
                         updatedData.originalVersion[contentKey] = newValue
                       }
                     }
+
+                    // Store the selected variation index for approval
+                    updatedData.selectedVariationIndex = selectedVariation
 
                     newActions[index] = {
                       ...currentAction,

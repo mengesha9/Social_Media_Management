@@ -17,6 +17,9 @@ import HoverArrow from "@/components/custom/hover-arrow"
 import { EditableText } from "@/components/custom/editable-text"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
+import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { Sparkles, Loader2 } from "lucide-react"
+import { generateVariations } from "@/mutations/agent/generateVariations"
 import EnhancedMediaUploadButton from "./enhanced-media-upload-button"
 import ImagePreviewGrid from "./image-preview-grid"
 import { updateActionMedia } from "@/mutations/agent/updateActionMedia"
@@ -52,17 +55,28 @@ export default function FeedItemContentWithVariationsLinkedIn({
   originalVersion?: any
 }) {
   const { agentData, setActions } = useAgentAnalytics()
+  const { agentStatus } = useAgentStatus()
   const [createdAt, setCreatedAt] = useState(action.createdAt)
   const [selectedVariation, setSelectedVariation] = useState<number>(-1) // -1 means original
+  const [localVariations, setLocalVariations] = useState(variations || [])
+  const [isGenerating, setIsGenerating] = useState(false)
   const [uploadedImages, setUploadedImages] = useState<File[]>([])
   const [uploadedImageUrls, setUploadedImageUrls] = useState<
     Array<{ id: string; signedUrl: string }>
   >([])
+  
+  // Check if agent is running
+  const currentAgentStatus = agentStatus?.find((status) => status.id === action.agentId)
+  const isAgentRunning = currentAgentStatus?.status === "running"
 
   const displayContent =
-    selectedVariation === -1 ? content : variations?.[selectedVariation]?.post || content
+    selectedVariation === -1 ? content : (localVariations?.[selectedVariation]?.post || content)
 
-  const hasVariations = variations && variations.length > 0
+  const hasVariations = localVariations && localVariations.length > 0
+  
+  // Only show variations button for posts (LinkedIn doesn't support other types yet)
+  const canHaveVariations = action.type === "post"
+  const shouldShowVariations = canHaveVariations && action.status !== "approved"
 
   // Initialize uploaded images from action data on component mount
   React.useEffect(() => {
@@ -77,12 +91,75 @@ export default function FeedItemContentWithVariationsLinkedIn({
     }
   }, [action.data])
 
+  // Update local variations when props change
+  React.useEffect(() => {
+    setLocalVariations(variations || [])
+  }, [variations])
+
   React.useEffect(() => {
     const interval = setInterval(() => {
       setCreatedAt(action.createdAt)
     }, 30000)
     return () => clearInterval(interval)
   }, [action.createdAt])
+
+  const handleGenerateVariations = async () => {
+    if (isGenerating) return
+    
+    setIsGenerating(true)
+    try {
+      toast({
+        title: "Generating variations...",
+        description: "Your agent is generating 4 alternative versions.",
+      })
+      
+      const result = await generateVariations(
+        agentData.id,
+        content,
+        "post" // LinkedIn only supports posts for now
+      )
+      
+      if (result.error) {
+        throw new Error(result.error)
+      }
+      
+      if (result.data && result.data.length > 0) {
+        setLocalVariations(result.data)
+        
+        setActions((prev) => {
+          const newActions = [...prev]
+          const index = newActions.findIndex((a) => a.id === action.id)
+          if (index !== -1) {
+            const currentAction = newActions[index]
+            const updatedData = { ...currentAction.data } as any
+            updatedData.variations = result.data
+            
+            newActions[index] = {
+              ...currentAction,
+              data: updatedData,
+            }
+          }
+          return newActions
+        })
+        
+        toast({
+          title: "✨ Variations generated!",
+          description: `Created ${result.data.length} alternative versions. Use the dropdown to select one.`,
+        })
+      } else {
+        throw new Error("No variations returned from server")
+      }
+    } catch (error) {
+      console.error("Failed to generate variations:", error)
+      toast({
+        title: "Error generating variations",
+        description: error instanceof Error ? error.message : "Please try again later.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsGenerating(false)
+    }
+  }
 
   const handleMediaLibrarySelect = async (selectedMedia: UserMedia[]) => {
     if (selectedMedia.length === 0) return
@@ -318,7 +395,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
           </div>
         </div>
 
-        {hasVariations && (
+        {hasVariations && shouldShowVariations ? (
           <DropdownMenu>
             <TooltipProvider>
               <Tooltip delayDuration={0}>
@@ -376,7 +453,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
                 )}
               </DropdownMenuItem>
 
-              {variations.map((variation, index) => (
+              {localVariations.map((variation, index) => (
                 <DropdownMenuItem
                   key={index}
                   onClick={() => setSelectedVariation(index)}
@@ -407,9 +484,50 @@ export default function FeedItemContentWithVariationsLinkedIn({
                   </span>
                 </DropdownMenuItem>
               ))}
+              
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onClick={handleGenerateVariations}
+                disabled={!isAgentRunning || action.status === "approved" || isGenerating}
+                className="flex cursor-pointer items-center gap-2 px-3 py-2"
+              >
+                {isGenerating ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Sparkles className="h-3 w-3" />
+                )}
+                <span className="text-sm">
+                  {isGenerating ? "Generating..." : "Generate New Variations"}
+                </span>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        )}
+        ) : shouldShowVariations ? (
+          // Show Generate Variations button when no variations exist
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleGenerateVariations}
+                  disabled={!isAgentRunning || isGenerating}
+                  className="gap-2 text-xs"
+                >
+                  {isGenerating ? (
+                    <Loader2 className="h-3 w-3 animate-spin" />
+                  ) : (
+                    <Sparkles className="h-3 w-3" />
+                  )}
+                  {isGenerating ? "Generating..." : "Generate Variations"}
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>{!isAgentRunning ? "You must start your agent to generate variations" : "Generate 4 alternative versions"}</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        ) : null}
       </div>
 
       <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
@@ -464,6 +582,8 @@ export default function FeedItemContentWithVariationsLinkedIn({
                      ...updatedData.variations[selectedVariation],
                      post: newValue,
                    }
+                   // Update local variations state to keep them in sync
+                   setLocalVariations(updatedData.variations)
                  }
                } else {
                  // Update the original content (LinkedIn format)
@@ -474,6 +594,9 @@ export default function FeedItemContentWithVariationsLinkedIn({
                    updatedData.originalVersion.post = newValue
                  }
                }
+               
+               // Store the selected variation index for approval
+               updatedData.selectedVariationIndex = selectedVariation
                
                newActions[index] = {
                  ...currentAction,

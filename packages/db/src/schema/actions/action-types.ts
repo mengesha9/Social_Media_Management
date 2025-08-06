@@ -86,6 +86,7 @@ export type PostVariation = {
 }
 
 export type TwitterPostData = {
+  selectedVariationIndex: number | undefined
   type: "post"
   content: TwitterPostContent
   posted?: TwitterSuccessData
