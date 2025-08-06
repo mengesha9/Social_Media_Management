@@ -7,6 +7,7 @@ export const updateActionContent = async (
   content: string,
   actionType: "post" | "reply" | "quote",
   variationIndex?: number, // -1 or undefined means original, 0+ means variation index
+  onlyUpdateSelection?: boolean, // If true, only update selectedVariationIndex without changing content
 ) => {
   try {
     if (!actionId || typeof actionId !== "string") {
@@ -52,53 +53,72 @@ export const updateActionContent = async (
     const updatedData = { ...currentAction.data } as any
     const client = currentAction.data.client || "twitter"
 
-    // Check if we're editing a variation
-    const isEditingVariation = variationIndex !== undefined && variationIndex >= 0
-
-    if (isEditingVariation) {
-      // Editing a variation
-      if (!updatedData.variations || !Array.isArray(updatedData.variations)) {
-        return { data: null, error: "No variations found to edit" }
-      }
-      
-      if (variationIndex >= updatedData.variations.length) {
-        return { data: null, error: "Invalid variation index" }
-      }
-      
-      // Update the specific variation
-      const contentKey = updatedData.type === "post" ? "post" : updatedData.type === "reply" ? "reply" : "quote"
-      updatedData.variations[variationIndex] = {
-        ...updatedData.variations[variationIndex],
-        [contentKey]: content,
+    // If only updating selection, just set the selectedVariationIndex
+    if (onlyUpdateSelection) {
+      if (variationIndex !== undefined && variationIndex >= 0) {
+        // Validate variation exists
+        if (!updatedData.variations || variationIndex >= updatedData.variations.length) {
+          return { data: null, error: "Invalid variation index" }
+        }
+        updatedData.selectedVariationIndex = variationIndex
+      } else {
+        // Clear selection (use original)
+        updatedData.selectedVariationIndex = undefined
       }
     } else {
-      // Editing the original content (existing logic)
-      if (client === "linkedin") {
-        // LinkedIn posts have content directly as a string
-        updatedData.content = content
-      } else {
-        // Twitter posts have different structures based on type
-        switch (updatedData.type) {
-          case "post":
-            if (typeof updatedData.content === "object" && updatedData.content.text !== undefined) {
-              updatedData.content.text = content
-            } else {
-              updatedData.content = { text: content }
-            }
-            break
-          case "reply":
-          case "quote":
-            updatedData.content = content
-            break
-          default:
-            return { data: null, error: "Invalid action type" }
+      // Check if we're editing a variation
+      const isEditingVariation = variationIndex !== undefined && variationIndex >= 0
+
+      if (isEditingVariation) {
+        // Editing a variation
+        if (!updatedData.variations || !Array.isArray(updatedData.variations)) {
+          return { data: null, error: "No variations found to edit" }
         }
-      }
-      
-      // Also update the originalVersion if it exists
-      if (updatedData.originalVersion) {
+        
+        if (variationIndex >= updatedData.variations.length) {
+          return { data: null, error: "Invalid variation index" }
+        }
+        
+        // Update the specific variation
         const contentKey = updatedData.type === "post" ? "post" : updatedData.type === "reply" ? "reply" : "quote"
-        updatedData.originalVersion[contentKey] = content
+        updatedData.variations[variationIndex] = {
+          ...updatedData.variations[variationIndex],
+          [contentKey]: content,
+        }
+        
+        // Store which variation is selected so it gets used when approved
+        updatedData.selectedVariationIndex = variationIndex
+      } else {
+        // When editing the original, clear the selected variation index
+        updatedData.selectedVariationIndex = undefined
+        // Editing the original content (existing logic)
+        if (client === "linkedin") {
+          // LinkedIn posts have content directly as a string
+          updatedData.content = content
+        } else {
+          // Twitter posts have different structures based on type
+          switch (updatedData.type) {
+            case "post":
+              if (typeof updatedData.content === "object" && updatedData.content.text !== undefined) {
+                updatedData.content.text = content
+              } else {
+                updatedData.content = { text: content }
+              }
+              break
+            case "reply":
+            case "quote":
+              updatedData.content = content
+              break
+            default:
+              return { data: null, error: "Invalid action type" }
+          }
+        }
+        
+        // Also update the originalVersion if it exists
+        if (updatedData.originalVersion) {
+          const contentKey = updatedData.type === "post" ? "post" : updatedData.type === "reply" ? "reply" : "quote"
+          updatedData.originalVersion[contentKey] = content
+        }
       }
     }
 
