@@ -209,20 +209,8 @@ export default function FeedItemContentWithVariations({
         return
       }
 
-      // Delete the actual file from storage and database
-      try {
-        const deleteResponse = await fetch(`/api/user-media/${imageId}`, {
-          method: "DELETE",
-        })
-
-        if (!deleteResponse.ok) {
-          console.error("Failed to delete file from storage")
-          // Continue anyway - the reference is already removed from the action
-        }
-      } catch (deleteError) {
-        console.error("Error deleting file:", deleteError)
-        // Continue anyway - the reference is already removed from the action
-      }
+      // Note: We only unlink from the post, we don't delete from the bucket
+      // The media stays in the user's media library for reuse
 
       // Update local state
       setUploadedImageUrls((prev) => prev.filter((img) => img.id !== imageId))

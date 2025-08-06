@@ -1,12 +1,18 @@
 "use client"
-import React from "react"
-import { XIcon, ExternalLinkIcon } from "lucide-react"
+import React, { useState } from "react"
+import { XIcon, ExternalLinkIcon, Trash2Icon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/utils/ui/utils"
+import VideoPlayer from "./video-player"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 
 interface ImagePreviewGridProps {
   images?: File[]
-  imageUrls?: Array<{ url: string; imageId?: string; id?: string }>
+  imageUrls?: Array<{ url: string; imageId?: string; id?: string; mimeType?: string }>
   onRemoveImage?: (index: number) => void
   editable?: boolean
   className?: string
@@ -19,6 +25,8 @@ export default function ImagePreviewGrid({
   editable = true,
   className 
 }: ImagePreviewGridProps) {
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState<number | null>(null)
+  
   // Use images if provided (for pending posts), otherwise use imageUrls (for approved posts)
   const displayImages = images.length > 0 ? images : imageUrls
   
@@ -51,50 +59,98 @@ export default function ImagePreviewGrid({
       {displayImages.map((item, index) => {
         // Handle both File objects and URL objects
         const isFile = item instanceof File
-        const imageUrl = isFile ? URL.createObjectURL(item) : (item as any).url
-        const imageName = isFile ? item.name : `Image ${index + 1}`
+        const mediaUrl = isFile ? URL.createObjectURL(item) : (item as any).url
+        const mediaName = isFile ? item.name : `Media ${index + 1}`
+        const mimeType = isFile ? item.type : (item as any).mimeType
+        const isVideo = mimeType?.startsWith('video/') || mediaUrl?.includes('.mp4')
         
         return (
           <div
             key={isFile ? `${item.name}_${index}` : `${(item as any).imageId || (item as any).id || index}`}
             className="group relative overflow-hidden rounded-lg border bg-muted"
           >
-            <img
-              src={imageUrl}
-              alt={imageName}
-              className={cn(
-                "w-full object-cover",
-                getAspectRatio(displayImages.length, index)
-              )}
-            />
+            {isVideo ? (
+              <VideoPlayer
+                src={mediaUrl}
+                className={getAspectRatio(displayImages.length, index)}
+              />
+            ) : (
+              <img
+                src={mediaUrl}
+                alt={mediaName}
+                className={cn(
+                  "w-full object-cover",
+                  getAspectRatio(displayImages.length, index)
+                )}
+              />
+            )}
             {editable && (
-              <div className="absolute inset-0 bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
-                <div className="flex h-full items-center justify-center gap-2">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-white hover:bg-white/20"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      window.open(imageUrl, '_blank')
-                    }}
+              <div className="absolute top-2 right-2 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  className="h-7 w-7 bg-black/60 text-white hover:bg-black/80 backdrop-blur-sm"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    window.open(mediaUrl, '_blank')
+                  }}
+                >
+                  <ExternalLinkIcon className="size-3" />
+                </Button>
+                {onRemoveImage && (
+                  <Popover 
+                    open={deleteConfirmOpen === index} 
+                    onOpenChange={(open) => setDeleteConfirmOpen(open ? index : null)}
                   >
-                    <ExternalLinkIcon className="size-4" />
-                  </Button>
-                  {onRemoveImage && (
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-8 w-8 text-white hover:bg-white/20"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        onRemoveImage(index)
-                      }}
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="secondary"
+                        size="icon"
+                        className="h-7 w-7 bg-black/60 text-white hover:bg-black/80 backdrop-blur-sm"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                        }}
+                      >
+                        <XIcon className="size-3" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent 
+                      className="w-auto p-3" 
+                      side="bottom" 
+                      align="end"
+                      onClick={(e) => e.stopPropagation()}
                     >
-                      <XIcon className="size-4" />
-                    </Button>
-                  )}
-                </div>
+                      <div className="flex flex-col gap-2">
+                        <p className="text-sm font-medium">Remove media?</p>
+                        <p className="text-xs text-muted-foreground">This action cannot be undone.</p>
+                        <div className="flex gap-2 mt-1">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              setDeleteConfirmOpen(null)
+                            }}
+                          >
+                            Cancel
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={(e) => {
+                              e.stopPropagation()
+                              onRemoveImage(index)
+                              setDeleteConfirmOpen(null)
+                            }}
+                          >
+                            <Trash2Icon className="size-3 mr-1" />
+                            Remove
+                          </Button>
+                        </div>
+                      </div>
+                    </PopoverContent>
+                  </Popover>
+                )}
               </div>
             )}
           </div>

@@ -1,14 +1,16 @@
 "use client"
-import React, { useState, useEffect, useRef } from "react"
+import React, { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Slider } from "@/components/ui/slider"
-import { ImagePlusIcon, UploadIcon, CheckIcon, XIcon } from "lucide-react"
+import { ImagePlusIcon, UploadIcon, CheckIcon, XIcon, Trash2Icon, Loader2Icon } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { getUserMedia, UserMedia } from "@/fetches/user/getUserMedia"
 import { toast } from "@/utils/toast"
 import { uploadUserMediaFiles } from "@/lib/upload-user-media"
+import { deleteUserMedia } from "@/mutations/user/deleteUserMedia"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { FileRejection, useDropzone } from "react-dropzone"
+import VideoPlayer from "./video-player"
 
 interface MediaLibraryPopoverProps {
   onMediaSelect: (selectedMedia: UserMedia[]) => void
@@ -29,6 +31,8 @@ export default function MediaLibraryPopover({
   const [showUploadDialog, setShowUploadDialog] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [gridSize, setGridSize] = useState([3]) // Slider value: 1 = 1 column, 3 = 3 columns
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
+  const [isDeleting, setIsDeleting] = useState(false)
 
   // Media upload constants
   const MAX_MEDIA_SIZE = 10 * 1024 * 1024 // 10MB
@@ -90,6 +94,43 @@ export default function MediaLibraryPopover({
     setIsOpen(false)
   }
 
+  const handleDeleteMedia = async () => {
+    if (selectedMedia.size === 0) return
+
+    setIsDeleting(true)
+    try {
+      const mediaIds = Array.from(selectedMedia)
+      const { data, error } = await deleteUserMedia(mediaIds)
+
+      if (error || !data) {
+        toast({
+          title: "Error",
+          description: error || "Failed to delete media",
+          variant: "destructive",
+        })
+      } else {
+        toast({
+          title: "Success",
+          description: `${selectedMedia.size} media file${selectedMedia.size === 1 ? "" : "s"} deleted successfully`,
+        })
+
+        // Clear selection and refresh media list
+        setSelectedMedia(new Set())
+        setDeleteConfirmOpen(false)
+        fetchUserMedia()
+      }
+    } catch (error) {
+      console.error("Error deleting media:", error)
+      toast({
+        title: "Error",
+        description: "Failed to delete media",
+        variant: "destructive",
+      })
+    } finally {
+      setIsDeleting(false)
+    }
+  }
+
   const onDrop = async (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
     if (acceptedFiles.length > 0) {
       if (uploadFiles.length + acceptedFiles.length > MAX_MEDIA_COUNT) {
@@ -148,7 +189,7 @@ export default function MediaLibraryPopover({
         })
         setUploadFiles([])
         setShowUploadDialog(false)
-        
+
         // Automatically select and attach the newly uploaded media
         if (data && data.length > 0) {
           // The upload response already contains the complete media objects with IDs
@@ -163,13 +204,13 @@ export default function MediaLibraryPopover({
             bucketId: item.bucketId,
             signedUrl: item.signedUrl,
             createdAt: item.createdAt,
-            updatedAt: item.updatedAt
+            updatedAt: item.updatedAt,
           }))
-          
+
           // Automatically attach the newly uploaded media
           onMediaSelect(newlyUploadedMedia)
           setIsOpen(false) // Close the popover after successful attachment
-          
+
           // Also refresh the media library for next time
           fetchUserMedia()
         }
@@ -205,16 +246,18 @@ export default function MediaLibraryPopover({
           <div className="flex flex-col gap-3 border-b p-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold">Media Library</h3>
-              <Button
-                variant="outline"
-                size="sm"
-                className="gap-1"
-                onClick={() => setShowUploadDialog(true)}
-                disabled={disabled}
-              >
-                <UploadIcon className="size-3" />
-                Upload
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1"
+                  onClick={() => setShowUploadDialog(true)}
+                  disabled={disabled}
+                >
+                  <UploadIcon className="size-3" />
+                  Upload
+                </Button>
+              </div>
             </div>
 
             {/* Size control slider */}
@@ -238,7 +281,7 @@ export default function MediaLibraryPopover({
           <div className="flex-1 overflow-y-auto p-3">
             {isLoading ? (
               <div className="flex h-full items-center justify-center">
-                <p className="text-muted-foreground text-sm">Loading media...</p>
+                <Loader2Icon className="text-muted-foreground/50 size-8 animate-spin" />
               </div>
             ) : userMedia.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center gap-2">
@@ -261,29 +304,46 @@ export default function MediaLibraryPopover({
                 {userMedia.map((media) => (
                   <div
                     key={media.id}
-                    className={`relative ${
+                    className={`group relative ${
                       gridSize[0] === 1 ? "aspect-video" : "aspect-square"
-                    } cursor-pointer overflow-hidden rounded-lg border transition-all ${
+                    } overflow-hidden rounded-lg border transition-all ${
                       selectedMedia.has(media.id)
                         ? "border-primary shadow-md"
                         : "border-border hover:border-border-hover"
                     } bg-muted/20`}
-                    onClick={() => toggleMediaSelection(media.id)}
                   >
                     {media.mimeType.startsWith("image/") ? (
                       <img
                         src={media.signedUrl}
                         alt={media.name}
-                        className="h-full w-full object-contain"
+                        className="h-full w-full cursor-pointer object-contain"
+                        onClick={() => toggleMediaSelection(media.id)}
                       />
-                    ) : (
-                      <video src={media.signedUrl} className="h-full w-full object-contain" muted />
-                    )}
-                    {selectedMedia.has(media.id) && (
-                      <div className="bg-primary text-primary-foreground absolute top-1 right-1 rounded-full p-1">
-                        <CheckIcon className="size-3" />
+                    ) : media.signedUrl ? (
+                      <VideoPlayer src={media.signedUrl} className="h-full w-full object-contain" />
+                    ) : null}
+                    {/* Selection checkbox overlay - positioned to not interfere with video controls */}
+                    <div
+                      className="absolute top-2 left-2 z-10"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        toggleMediaSelection(media.id)
+                      }}
+                    >
+                      <div
+                        className={`cursor-pointer rounded border-2 p-0.5 transition-all ${
+                          selectedMedia.has(media.id)
+                            ? "bg-primary border-primary"
+                            : "border-white/60 bg-black/40 backdrop-blur-sm hover:bg-black/60"
+                        }`}
+                      >
+                        {selectedMedia.has(media.id) ? (
+                          <CheckIcon className="size-3 text-white" />
+                        ) : (
+                          <div className="size-3" />
+                        )}
                       </div>
-                    )}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -291,13 +351,63 @@ export default function MediaLibraryPopover({
           </div>
 
           {/* Footer with confirm button */}
-          {selectedMedia.size > 0 && (
-            <div className="border-t p-3">
-              <Button onClick={handleConfirm} size="sm" className="w-full">
-                Confirm ({selectedMedia.size} selected)
+          <div className="border-t p-3">
+            <div className="flex items-center justify-between gap-2">
+              <Button 
+                onClick={handleConfirm} 
+                size="sm" 
+                className="w-full"
+                disabled={selectedMedia.size === 0}
+              >
+                {selectedMedia.size > 0 
+                  ? `Confirm (${selectedMedia.size} selected)` 
+                  : "Confirm"
+                }
               </Button>
+              <div className="w-full" />
+              <Popover open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1"
+                    disabled={disabled || selectedMedia.size === 0}
+                  >
+                    <Trash2Icon className="size-3" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-3" side="bottom" align="end">
+                  <div className="flex flex-col gap-2">
+                    <p className="text-sm font-medium">Delete selected media?</p>
+                    <p className="text-muted-foreground text-xs">
+                      This will permanently delete {selectedMedia.size} media file
+                      {selectedMedia.size === 1 ? "" : "s"}. This action cannot be
+                      undone.
+                    </p>
+                    <div className="mt-1 flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setDeleteConfirmOpen(false)}
+                        disabled={isDeleting}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        onClick={handleDeleteMedia}
+                        disabled={isDeleting}
+                      >
+                        <Trash2Icon className="mr-1 size-3" />
+                        {isDeleting ? "Deleting..." : "Delete"}
+                      </Button>
+                    </div>
+                  </div>
+                </PopoverContent>
+              </Popover>
             </div>
-          )}
+          </div>
         </div>
       </PopoverContent>
 
@@ -348,7 +458,9 @@ export default function MediaLibraryPopover({
                       <video
                         src={URL.createObjectURL(file)}
                         className="aspect-video w-full object-contain"
-                        muted
+                        controls
+                        playsInline
+                        preload="metadata"
                       />
                     )}
                     <div className="absolute inset-0 bg-black/50 opacity-0 transition-opacity group-hover:opacity-100">
