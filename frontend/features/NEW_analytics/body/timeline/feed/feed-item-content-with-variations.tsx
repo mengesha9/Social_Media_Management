@@ -469,7 +469,37 @@ export default function FeedItemContentWithVariations({
               <DropdownMenuSeparator />
 
               <DropdownMenuItem
-                onClick={() => setSelectedVariation(-1)}
+                onClick={async () => {
+                  setSelectedVariation(-1)
+                  // Persist the selection to database
+                  const { error } = await updateActionContent(
+                    action.id,
+                    content, // Pass current content (won't be changed due to onlyUpdateSelection flag)
+                    action.type as "post" | "reply" | "quote",
+                    undefined, // undefined means original
+                    true // onlyUpdateSelection flag
+                  )
+                  if (error) {
+                    console.error("Failed to update variation selection:", error)
+                    toast({
+                      title: "Failed to update selection",
+                      description: error,
+                      variant: "destructive",
+                    })
+                  } else {
+                    // Update the action in the local state
+                    setActions((prev) => {
+                      return prev.map((a) => {
+                        if (a.id === action.id) {
+                          const updatedData = { ...a.data } as any
+                          updatedData.selectedVariationIndex = undefined
+                          return { ...a, data: updatedData }
+                        }
+                        return a
+                      })
+                    })
+                  }
+                }}
                 className="flex cursor-pointer flex-col items-start gap-1.5 px-3 py-3"
               >
                 <div className="flex w-full items-center justify-between gap-4">
@@ -492,7 +522,41 @@ export default function FeedItemContentWithVariations({
               {localVariations.map((variation, index) => (
                 <DropdownMenuItem
                   key={index}
-                  onClick={() => setSelectedVariation(index)}
+                  onClick={async () => {
+                    setSelectedVariation(index)
+                    // Persist the selection to database
+                    const variationContent = localVariations[index]?.post || 
+                                           localVariations[index]?.reply || 
+                                           localVariations[index]?.quote || 
+                                           content
+                    const { error } = await updateActionContent(
+                      action.id,
+                      variationContent, // Pass the variation content (won't be changed due to onlyUpdateSelection flag)
+                      action.type as "post" | "reply" | "quote",
+                      index, // variation index
+                      true // onlyUpdateSelection flag
+                    )
+                    if (error) {
+                      console.error("Failed to update variation selection:", error)
+                      toast({
+                        title: "Failed to update selection",
+                        description: error,
+                        variant: "destructive",
+                      })
+                    } else {
+                      // Update the action in the local state
+                      setActions((prev) => {
+                        return prev.map((a) => {
+                          if (a.id === action.id) {
+                            const updatedData = { ...a.data } as any
+                            updatedData.selectedVariationIndex = index
+                            return { ...a, data: updatedData }
+                          }
+                          return a
+                        })
+                      })
+                    }
+                  }}
                   className="flex cursor-pointer flex-col items-start gap-1.5 px-3 py-3"
                 >
                   <div className="flex w-full items-center justify-between gap-4">
