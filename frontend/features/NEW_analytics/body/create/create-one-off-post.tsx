@@ -534,7 +534,7 @@ export default function CreateOneOffPost() {
                 )}
 
                 {/* Variation Generation Option */}
-                <div className="flex items-center space-x-2">
+                {/* <div className="flex items-center space-x-2">
                   <Checkbox
                     id="generateVariations"
                     checked={generateVariations}
@@ -556,7 +556,7 @@ export default function CreateOneOffPost() {
                       </p>
                     </TooltipContent>
                   </Tooltip>
-                </div>
+                </div> */}
 
                 <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
                   <Button
