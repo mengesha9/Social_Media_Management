@@ -1682,7 +1682,6 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
       // Generate variations
       let variations: PostVariation[] = []
       try {
-        logger.info(`🔄 Attempting to generate quote variations...`)
         const variationsPrompt = this.buildQuoteVariationsPrompt(
           character,
           finalQuote,
@@ -1706,13 +1705,6 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
           },
         )
 
-        logger.info(`🔄 LLM response received for quote variations: ${!!variationsResponse}`)
-        if (variationsResponse) {
-          logger.info(
-            `🔄 Quote variations response has variations: ${!!variationsResponse.variations}, count: ${variationsResponse.variations?.length || 0}`,
-          )
-        }
-
         if (variationsResponse && variationsResponse.variations) {
           variations = variationsResponse.variations.map((v) => ({
             content: v.quote,
@@ -1721,9 +1713,8 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
             objectives: v.objectives || ["Insightful quote variation"],
             lengthType: v.lengthType || "standard",
           }))
-          logger.info(`✅ Generated ${variations.length} variations for quote`)
         } else {
-          logger.warn(`❌ No variations in LLM response for quote`)
+          logger.warn(`No variations in LLM response for quote`)
         }
       } catch (error) {
         logger.error("Failed to generate quote variations, continuing with original only:", error)
@@ -1742,10 +1733,6 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
         },
         ...variations
       ]
-      
-      logger.info(
-        `🔧 Quote generation returning: quote="${finalQuote}", variations=${allVariations.length}, originalVersion=YES`,
-      )
 
       return {
         quote: finalQuote,
@@ -3585,5 +3572,171 @@ Return analysis for all ${tweetsData.length} tweets in order. Focus on quality e
     }, 0)
 
     return totalWeight > 0 ? weightedSum / totalWeight : 0
+  }
+
+  /**
+   * Generate variations for an existing reply action
+   */
+  async generateReplyVariations(
+    actionId: string,
+    existingContent: string
+  ): Promise<{ variations: any[] } | null> {
+    try {
+      // Get the existing action to extract tweet data
+      const existingAction = await db.query.actionsTable.findFirst({
+        where: eq(actionsTable.id, actionId),
+      })
+
+      if (!existingAction) {
+        throw new Error(`Action not found: ${actionId}`)
+      }
+
+      if (existingAction.type !== "reply") {
+        throw new Error(`Action ${actionId} is not a reply`)
+      }
+
+      const actionData = existingAction.data as any
+      const tweetData = actionData.replyingTo
+
+      // Get character data
+      const character = this.agentData.character
+      if (!character) {
+        throw new Error("No character data available")
+      }
+
+      // Get context memories if available
+      let contextMemories: Memory[] = []
+      if (this.memoryAdapter) {
+        try {
+          const contextResult = await this.memoryAdapter.searchMemories({
+            agentId: this.agentData.id,
+            action: "knowledge",
+            limit: 5,
+            orderBy: "relevance",
+            query: `Reply context for tweet: ${tweetData.text?.substring(0, 100)}`,
+          })
+          contextMemories = contextResult.memories
+        } catch (error) {
+          logger.warn("Failed to get context memories for reply variations:", error)
+        }
+      }
+
+      // Generate reply with variations
+      const replyResult = await this.generateReply(tweetData, character, contextMemories)
+      
+      // Prepare the new variations array with original as first element
+      const newVariations = [
+        {
+          content: existingContent,
+          thought: "Original version",
+          style: "original",
+          objectives: ["Primary reply following character voice and guidelines"],
+          isOriginal: true,
+        },
+        ...replyResult.variations.slice(1) // Skip the original from generated variations
+      ]
+
+      // Update the existing action with new variations
+      await db
+        .update(actionsTable)
+        .set({
+          data: {
+            ...actionData,
+            variations: newVariations,
+            selectedIndex: 0, // Reset to original
+          },
+        })
+        .where(eq(actionsTable.id, actionId))
+
+      return {
+        variations: newVariations,
+      }
+    } catch (error) {
+      logger.error("Failed to generate reply variations:", error)
+      throw error
+    }
+  }
+
+  /**
+   * Generate variations for an existing quote action
+   */
+  async generateQuoteVariations(
+    actionId: string,
+    existingContent: string
+  ): Promise<{ variations: any[] } | null> {
+    try {
+      // Get the existing action to extract tweet data
+      const existingAction = await db.query.actionsTable.findFirst({
+        where: eq(actionsTable.id, actionId),
+      })
+
+      if (!existingAction) {
+        throw new Error(`Action not found: ${actionId}`)
+      }
+
+      if (existingAction.type !== "quote") {
+        throw new Error(`Action ${actionId} is not a quote`)
+      }
+
+      const actionData = existingAction.data as any
+      const tweetData = actionData.quotedTweet
+
+      // Get character data
+      const character = this.agentData.character
+      if (!character) {
+        throw new Error("No character data available")
+      }
+
+      // Get context memories if available
+      let contextMemories: Memory[] = []
+      if (this.memoryAdapter) {
+        try {
+          const contextResult = await this.memoryAdapter.searchMemories({
+            agentId: this.agentData.id,
+            action: "knowledge",
+            limit: 5,
+            orderBy: "relevance",
+            query: `Quote context for tweet: ${tweetData.text?.substring(0, 100)}`,
+          })
+          contextMemories = contextResult.memories
+        } catch (error) {
+          logger.warn("Failed to get context memories for quote variations:", error)
+        }
+      }
+
+      // Generate quote with variations
+      const quoteResult = await this.generateQuote(tweetData, character, contextMemories)
+      
+      // Prepare the new variations array with original as first element
+      const newVariations = [
+        {
+          content: existingContent,
+          thought: "Original version",
+          style: "original",
+          objectives: ["Primary quote following character voice and guidelines"],
+          isOriginal: true,
+        },
+        ...quoteResult.variations.slice(1) // Skip the original from generated variations
+      ]
+
+      // Update the existing action with new variations
+      await db
+        .update(actionsTable)
+        .set({
+          data: {
+            ...actionData,
+            variations: newVariations,
+            selectedIndex: 0, // Reset to original
+          },
+        })
+        .where(eq(actionsTable.id, actionId))
+
+      return {
+        variations: newVariations,
+      }
+    } catch (error) {
+      logger.error("Failed to generate quote variations:", error)
+      throw error
+    }
   }
 }

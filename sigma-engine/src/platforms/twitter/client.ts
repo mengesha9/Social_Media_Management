@@ -530,4 +530,12 @@ export class TwitterClient extends PlatformClient {
   async triggerInteractionExecution(): Promise<void> {
     await this.interactionClient.triggerExecution()
   }
+
+  async generateReplyVariations(actionId: string, existingContent: string): Promise<{ variations: any[] } | null> {
+    return await this.interactionClient.generateReplyVariations(actionId, existingContent)
+  }
+
+  async generateQuoteVariations(actionId: string, existingContent: string): Promise<{ variations: any[] } | null> {
+    return await this.interactionClient.generateQuoteVariations(actionId, existingContent)
+  }
 }
