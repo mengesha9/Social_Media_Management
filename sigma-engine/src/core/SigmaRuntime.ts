@@ -118,9 +118,6 @@ export class SigmaRuntime {
       if (!(client instanceof TwitterClient)) {
         throw new Error("Quote variations are only supported for Twitter clients")
       }
-      logger.info(
-        `Generating Twitter quote variations for agent ${this.agentData.id}, action ${actionId}`,
-      )
       const result = await client.generateQuoteVariations(actionId, existingContent)
       return result
     } catch (error) {

@@ -1682,7 +1682,6 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
       // Generate variations
       let variations: PostVariation[] = []
       try {
-        logger.info(`🔄 Attempting to generate quote variations...`)
         const variationsPrompt = this.buildQuoteVariationsPrompt(
           character,
           finalQuote,
@@ -1706,13 +1705,6 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
           },
         )
 
-        logger.info(`🔄 LLM response received for quote variations: ${!!variationsResponse}`)
-        if (variationsResponse) {
-          logger.info(
-            `🔄 Quote variations response has variations: ${!!variationsResponse.variations}, count: ${variationsResponse.variations?.length || 0}`,
-          )
-        }
-
         if (variationsResponse && variationsResponse.variations) {
           variations = variationsResponse.variations.map((v) => ({
             content: v.quote,
@@ -1721,9 +1713,8 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
             objectives: v.objectives || ["Insightful quote variation"],
             lengthType: v.lengthType || "standard",
           }))
-          logger.info(`✅ Generated ${variations.length} variations for quote`)
         } else {
-          logger.warn(`❌ No variations in LLM response for quote`)
+          logger.warn(`No variations in LLM response for quote`)
         }
       } catch (error) {
         logger.error("Failed to generate quote variations, continuing with original only:", error)
@@ -1742,10 +1733,6 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
         },
         ...variations
       ]
-      
-      logger.info(
-        `🔧 Quote generation returning: quote="${finalQuote}", variations=${allVariations.length}, originalVersion=YES`,
-      )
 
       return {
         quote: finalQuote,
