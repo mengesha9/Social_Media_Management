@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { InferSelectModel, actionsTable, TwitterCredentials, TwitterAction, Tweet } from "@squib/db"
+import { InferSelectModel, actionsTable, TwitterCredentials, TwitterAction, Tweet, PostVariation } from "@squib/db"
 import HoverArrow from "@/components/custom/hover-arrow"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
@@ -69,44 +69,36 @@ export default function FeedItemContentWithVariations({
   agentName,
   action,
   content,
-  variations,
-  originalVersion,
 }: {
   agentName: string
   action: InferSelectModel<typeof actionsTable>
   content: string
-  variations?: any[]
-  originalVersion?: any
 }) {
   const { agentData, setActions } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
   const [createdAt, setCreatedAt] = useState(action.createdAt)
-  // Initialize selected variation from action data if it exists (for approved actions)
-  const [selectedVariation, setSelectedVariation] = useState<number>(
-    (action.data as any).selectedVariationIndex !== undefined 
-      ? (action.data as any).selectedVariationIndex 
-      : -1
-  )
-  const [localVariations, setLocalVariations] = useState(variations || [])
+  
+  // Get the current variations from action data
+  const actionData = action.data as any
+  const currentVariations = actionData.variations || []
+  const currentSelectedIndex = actionData.selectedIndex ?? 0
+  
+  // Initialize local state
+  const [selectedIndex, setSelectedIndex] = useState<number>(currentSelectedIndex)
+  const [localVariations, setLocalVariations] = useState<PostVariation[]>(currentVariations)
   const [isGenerating, setIsGenerating] = useState(false)
   
   // Check if agent is running
   const currentAgentStatus = agentStatus?.find((status) => status.id === action.agentId)
   const isAgentRunning = currentAgentStatus?.status === "running"
 
-  const displayContent =
-    selectedVariation === -1 
-      ? content 
-      : (localVariations?.[selectedVariation]?.post || 
-         localVariations?.[selectedVariation]?.reply || 
-         localVariations?.[selectedVariation]?.quote || 
-         content)
-  const hasVariations = localVariations && localVariations.length > 0
+  // Get the display content based on selected index
+  const displayContent = localVariations[selectedIndex]?.content || content
+  const hasVariations = localVariations.length > 1 // More than just the original
   
-  // Only show variations button for posts (temporarily disabled for replies and quotes)
+  // Enable variations only for posts (replies and quotes disabled for now)
   const canHaveVariations = action.type === "post" // || action.type === "reply" || action.type === "quote"
   const shouldShowVariations = canHaveVariations && action.status !== "approved"
-
 
   const [uploadedImages, setUploadedImages] = useState<File[]>([])
   const [uploadedImageUrls, setUploadedImageUrls] = useState<
@@ -115,7 +107,6 @@ export default function FeedItemContentWithVariations({
 
   // Initialize uploaded images from action data on component mount
   React.useEffect(() => {
-    const actionData = action.data as any
     if (actionData.imageData && Array.isArray(actionData.imageData)) {
       setUploadedImageUrls(
         actionData.imageData.map((media: any) => ({
@@ -124,14 +115,13 @@ export default function FeedItemContentWithVariations({
         })),
       )
     }
-  }, [action.data])
+  }, [actionData.imageData])
 
   const handleMediaLibrarySelect = async (selectedMedia: UserMedia[]) => {
     if (selectedMedia.length === 0) return
 
     try {
       // Get current image data from action
-      const actionData = action.data as any
       const currentImages = actionData.imageData || []
 
       // Create media references from selected media
@@ -207,7 +197,6 @@ export default function FeedItemContentWithVariations({
   const handleDeleteImage = async (imageId: string) => {
     try {
       // Get current image data from action
-      const actionData = action.data as any
       const currentImages = actionData.imageData || []
 
       // Filter out the deleted image
@@ -223,9 +212,6 @@ export default function FeedItemContentWithVariations({
         })
         return
       }
-
-      // Note: We only unlink from the post, we don't delete from the bucket
-      // The media stays in the user's media library for reuse
 
       // Update local state
       setUploadedImageUrls((prev) => prev.filter((img) => img.id !== imageId))
@@ -336,8 +322,8 @@ export default function FeedItemContentWithVariations({
 
   // Update local variations when props change
   React.useEffect(() => {
-    setLocalVariations(variations || [])
-  }, [variations])
+    setLocalVariations(actionData.variations || [])
+  }, [actionData.variations])
 
   React.useEffect(() => {
     const interval = setInterval(() => {
@@ -353,7 +339,7 @@ export default function FeedItemContentWithVariations({
     try {
       toast({
         title: "Generating variations...",
-        description: "You agent is generating 4 alternative versions.",
+        description: "Your agent is generating 4 alternative versions.",
       })
       
       const result = await generateVariations(
@@ -373,8 +359,25 @@ export default function FeedItemContentWithVariations({
       if (result.data && result.data.length > 0) {
         console.log("Variations returned successfully:", result.data)
         
+        // Create the new variations array with original at index 0
+        const newVariations: PostVariation[] = [
+          {
+            content: content,
+            thought: "Original version",
+            isOriginal: true
+          },
+          ...result.data.map((v: any) => ({
+            content: v.post || v.reply || v.quote || v.content,
+            thought: v.thought || "",
+            style: v.style,
+            objectives: v.objectives,
+            lengthType: v.lengthType
+          }))
+        ]
+        
         // Update local state immediately
-        setLocalVariations(result.data)
+        setLocalVariations(newVariations)
+        setSelectedIndex(0) // Reset to original
         
         // Update the action data with new variations
         setActions((prev) => {
@@ -383,7 +386,8 @@ export default function FeedItemContentWithVariations({
           if (index !== -1) {
             const currentAction = newActions[index]
             const updatedData = { ...currentAction.data } as any
-            updatedData.variations = result.data
+            updatedData.variations = newVariations
+            updatedData.selectedIndex = 0
             
             newActions[index] = {
               ...currentAction,
@@ -435,7 +439,7 @@ export default function FeedItemContentWithVariations({
           </div>
         </div>
 
-{hasVariations && shouldShowVariations ? (
+        {hasVariations && shouldShowVariations ? (
           <DropdownMenu>
             <TooltipProvider>
               <Tooltip delayDuration={0}>
@@ -448,7 +452,7 @@ export default function FeedItemContentWithVariations({
                     >
                       <span className="text-muted-foreground hidden sm:inline">Variation:</span>
                       <span className="font-medium">
-                        {selectedVariation === -1 ? "Original" : `Option ${selectedVariation + 2}`}
+                        {selectedIndex === 0 ? "Original" : `Option ${selectedIndex + 1}`}
                       </span>
                       <ChevronDownIcon className="ml-1.5 h-3 w-3" />
                     </Button>
@@ -473,72 +477,17 @@ export default function FeedItemContentWithVariations({
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
 
-              <DropdownMenuItem
-                onClick={async () => {
-                  setSelectedVariation(-1)
-                  // Persist the selection to database
-                  const { error } = await updateActionContent(
-                    action.id,
-                    content, // Pass current content (won't be changed due to onlyUpdateSelection flag)
-                    action.type as "post" | "reply" | "quote",
-                    undefined, // undefined means original
-                    true // onlyUpdateSelection flag
-                  )
-                  if (error) {
-                    console.error("Failed to update variation selection:", error)
-                    toast({
-                      title: "Failed to update selection",
-                      description: error,
-                      variant: "destructive",
-                    })
-                  } else {
-                    // Update the action in the local state
-                    setActions((prev) => {
-                      return prev.map((a) => {
-                        if (a.id === action.id) {
-                          const updatedData = { ...a.data } as any
-                          updatedData.selectedVariationIndex = undefined
-                          return { ...a, data: updatedData }
-                        }
-                        return a
-                      })
-                    })
-                  }
-                }}
-                className="flex cursor-pointer flex-col items-start gap-1.5 px-3 py-3"
-              >
-                <div className="flex w-full items-center justify-between gap-4">
-                  <span className="min-w-[80px] text-sm font-medium">Original</span>
-                  <div className="flex flex-wrap items-center justify-end gap-1.5">
-                    {originalVersion?.style && (
-                      <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
-                        {originalVersion.style}
-                      </span>
-                    )}
-                  </div>
-                </div>
-                {(originalVersion?.objectives?.[0] || originalVersion?.reasoning) && (
-                  <span className="text-muted-foreground line-clamp-1 text-xs">
-                    {originalVersion.objectives?.[0] || originalVersion.reasoning}
-                  </span>
-                )}
-              </DropdownMenuItem>
-
               {localVariations.map((variation, index) => (
                 <DropdownMenuItem
                   key={index}
                   onClick={async () => {
-                    setSelectedVariation(index)
+                    setSelectedIndex(index)
                     // Persist the selection to database
-                    const variationContent = localVariations[index]?.post || 
-                                           localVariations[index]?.reply || 
-                                           localVariations[index]?.quote || 
-                                           content
                     const { error } = await updateActionContent(
                       action.id,
-                      variationContent, // Pass the variation content (won't be changed due to onlyUpdateSelection flag)
+                      variation.content,
                       action.type as "post" | "reply" | "quote",
-                      index, // variation index
+                      index,
                       true // onlyUpdateSelection flag
                     )
                     if (error) {
@@ -554,7 +503,7 @@ export default function FeedItemContentWithVariations({
                         return prev.map((a) => {
                           if (a.id === action.id) {
                             const updatedData = { ...a.data } as any
-                            updatedData.selectedVariationIndex = index
+                            updatedData.selectedIndex = index
                             return { ...a, data: updatedData }
                           }
                           return a
@@ -565,7 +514,9 @@ export default function FeedItemContentWithVariations({
                   className="flex cursor-pointer flex-col items-start gap-1.5 px-3 py-3"
                 >
                   <div className="flex w-full items-center justify-between gap-4">
-                    <span className="min-w-[80px] text-sm font-medium">Option {index + 2}</span>
+                    <span className="min-w-[80px] text-sm font-medium">
+                      {variation.isOriginal ? "Original" : `Option ${index + 1}`}
+                    </span>
                     <div className="flex flex-wrap items-center justify-end gap-1.5">
                       {variation.lengthType && (
                         <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
@@ -579,13 +530,13 @@ export default function FeedItemContentWithVariations({
                       )}
                     </div>
                   </div>
-                  {(variation.objectives?.[0] || variation.reasoning) && (
+                  {(variation.objectives?.[0] || variation.thought) && (
                     <span className="text-muted-foreground line-clamp-1 text-xs">
-                      {variation.objectives?.[0] || variation.reasoning}
+                      {variation.objectives?.[0] || variation.thought}
                     </span>
                   )}
                   <span className="text-muted-foreground/70 text-xs">
-                    {(variation.post || variation.reply || variation.quote || "").length} characters
+                    {variation.content?.length || 0} characters
                   </span>
                 </DropdownMenuItem>
               ))}
@@ -675,7 +626,7 @@ export default function FeedItemContentWithVariations({
                 action.id,
                 newValue,
                 action.type as "post" | "reply" | "quote",
-                selectedVariation === -1 ? undefined : selectedVariation,
+                selectedIndex
               )
               if (error || !data) {
                 toast({
@@ -694,46 +645,20 @@ export default function FeedItemContentWithVariations({
                   const currentAction = newActions[index]
                   const updatedData = { ...currentAction.data } as any
 
-                  const isEditingVariation = selectedVariation !== -1
+                  // Update the variation content
+                  if (updatedData.variations && updatedData.variations[selectedIndex]) {
+                    updatedData.variations[selectedIndex].content = newValue
+                    setLocalVariations(updatedData.variations)
+                  }
 
-                  if (isEditingVariation) {
-                    if (updatedData.variations && Array.isArray(updatedData.variations)) {
-                      const contentKey =
-                        action.type === "post"
-                          ? "post"
-                          : action.type === "reply"
-                            ? "reply"
-                            : "quote"
-                      updatedData.variations[selectedVariation] = {
-                        ...updatedData.variations[selectedVariation],
-                        [contentKey]: newValue,
-                      }
-                      // Update local variations state to keep them in sync
-                      setLocalVariations(updatedData.variations)
-                    }
-                  } else {
-                    if (
-                      typeof updatedData.content === "object" &&
-                      updatedData.content.text !== undefined
-                    ) {
+                  // Update the main content if it's the original
+                  if (selectedIndex === 0) {
+                    if (typeof updatedData.content === "object" && updatedData.content.text !== undefined) {
                       updatedData.content.text = newValue
                     } else {
                       updatedData.content = { type: "text", text: newValue }
                     }
-
-                    if (updatedData.originalVersion) {
-                      const contentKey =
-                        action.type === "post"
-                          ? "post"
-                          : action.type === "reply"
-                            ? "reply"
-                            : "quote"
-                      updatedData.originalVersion[contentKey] = newValue
-                    }
                   }
-
-                  // Store the selected variation index for approval
-                  updatedData.selectedVariationIndex = selectedVariation
 
                   newActions[index] = {
                     ...currentAction,
@@ -745,9 +670,9 @@ export default function FeedItemContentWithVariations({
 
               toast({
                 title: "Content updated",
-                description: selectedVariation === -1
+                description: selectedIndex === 0
                   ? `The original ${action.type} content has been updated successfully.` 
-                  : `Variation ${selectedVariation + 2} has been updated successfully.`,
+                  : `Variation ${selectedIndex + 1} has been updated successfully.`,
               })
             }}
             className="w-full text-sm break-words whitespace-pre-wrap"
@@ -781,7 +706,7 @@ export default function FeedItemContentWithVariations({
             images={action.status === "approved" ? [] : uploadedImages}
             imageUrls={
               action.status === "approved"
-                ? (action.data as any).imageData || []
+                ? (actionData.imageData || [])
                 : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
             }
             onRemoveImage={(index) => {
@@ -963,7 +888,7 @@ export default function FeedItemContentWithVariations({
                   action.id,
                   newValue,
                   action.type as "post" | "reply" | "quote",
-                  selectedVariation === -1 ? undefined : selectedVariation,
+                  selectedIndex
                 )
                 if (error || !data) {
                   toast({
@@ -982,46 +907,20 @@ export default function FeedItemContentWithVariations({
                     const currentAction = newActions[index]
                     const updatedData = { ...currentAction.data } as any
 
-                    const isEditingVariation = selectedVariation !== -1
+                    // Update the variation content
+                    if (updatedData.variations && updatedData.variations[selectedIndex]) {
+                      updatedData.variations[selectedIndex].content = newValue
+                      setLocalVariations(updatedData.variations)
+                    }
 
-                    if (isEditingVariation) {
-                      if (updatedData.variations && Array.isArray(updatedData.variations)) {
-                        const contentKey =
-                          action.type === "post"
-                            ? "post"
-                            : action.type === "reply"
-                              ? "reply"
-                              : "quote"
-                        updatedData.variations[selectedVariation] = {
-                          ...updatedData.variations[selectedVariation],
-                          [contentKey]: newValue,
-                        }
-                        // Update local variations state to keep them in sync
-                        setLocalVariations(updatedData.variations)
-                      }
-                    } else {
-                      if (
-                        typeof updatedData.content === "object" &&
-                        updatedData.content.text !== undefined
-                      ) {
+                    // Update the main content if it's the original
+                    if (selectedIndex === 0) {
+                      if (typeof updatedData.content === "object" && updatedData.content.text !== undefined) {
                         updatedData.content.text = newValue
                       } else {
                         updatedData.content = { type: "text", text: newValue }
                       }
-
-                      if (updatedData.originalVersion) {
-                        const contentKey =
-                          action.type === "post"
-                            ? "post"
-                            : action.type === "reply"
-                              ? "reply"
-                              : "quote"
-                        updatedData.originalVersion[contentKey] = newValue
-                      }
                     }
-
-                    // Store the selected variation index for approval
-                    updatedData.selectedVariationIndex = selectedVariation
 
                     newActions[index] = {
                       ...currentAction,
@@ -1034,9 +933,9 @@ export default function FeedItemContentWithVariations({
                 toast({
                   title: "Content updated",
                   description:
-                    selectedVariation === -1
+                    selectedIndex === 0
                       ? `The original ${action.type} content has been updated successfully.`
-                      : `Variation ${selectedVariation + 2} has been updated successfully.`,
+                      : `Variation ${selectedIndex + 1} has been updated successfully.`,
                 })
               }}
               className="w-full text-sm break-words whitespace-pre-wrap"
@@ -1047,7 +946,7 @@ export default function FeedItemContentWithVariations({
               images={action.status === "approved" ? [] : uploadedImages}
               imageUrls={
                 action.status === "approved"
-                  ? (action.data as any).imageData || []
+                  ? (actionData.imageData || [])
                   : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
               }
               onRemoveImage={(index) => {

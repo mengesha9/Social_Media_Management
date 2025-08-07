@@ -51,6 +51,12 @@ export async function POST(request: NextRequest) {
           type: "text",
           text: validated.content,
         },
+        selectedIndex: 0,
+        variations: [{
+          content: validated.content,
+          thought: "Manual scheduled post",
+          isOriginal: true
+        }],
       } : {
         client: "twitter",
         type: "post",
@@ -58,7 +64,12 @@ export async function POST(request: NextRequest) {
           type: "text",
           text: validated.content,
         },
-        selectedVariationIndex: undefined,
+        selectedIndex: 0,
+        variations: [{
+          content: validated.content,
+          thought: "Manual scheduled post",
+          isOriginal: true
+        }],
       },
       client: agent.client || "twitter",
     }).returning()

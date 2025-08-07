@@ -126,15 +126,17 @@ export class TwitterPostClient {
               type: "post",
               content: postContent,
               posted: posted,
-              variations: variations,
-              originalVersion: {
-                post: post,
-                thought: thought,
-                style: "original",
-                objectives: ["Primary version following character voice and guidelines"],
-              },
+              variations: [
+                {
+                  content: post,
+                  thought: thought,
+                  style: "original",
+                  objectives: ["Primary version following character voice and guidelines"],
+                  isOriginal: true
+                }
+              ],
+              selectedIndex: 0,
               imageData: imageData,
-              selectedVariationIndex: undefined,
             },
           })
           .returning({ id: actionsTable.id })
@@ -164,15 +166,17 @@ export class TwitterPostClient {
               client: "twitter",
               type: "post",
               content: postContent,
-              variations: variations,
-              originalVersion: {
-                post: post,
-                thought: thought,
-                style: "original",
-                objectives: ["Primary version following character voice and guidelines"],
-              },
+              variations: [
+                {
+                  content: post,
+                  thought: thought,
+                  style: "original",
+                  objectives: ["Primary version following character voice and guidelines"],
+                  isOriginal: true
+                }
+              ],
+              selectedIndex: 0,
               imageData: imageData,
-              selectedVariationIndex: undefined,
             },
           })
           .returning({ id: actionsTable.id })
@@ -1154,15 +1158,32 @@ Create variations that give the user meaningful options to choose from.`
               type: "post",
               content: postContent,
               posted: posted,
-              variations: variations,
-              originalVersion: {
-                post: post,
-                thought: thought,
-                style: "original",
-                objectives: ["Manual post created by user"],
-              },
+              variations: variations && variations.length > 0 ? [
+                {
+                  content: post,
+                  thought: thought,
+                  style: "original",
+                  objectives: ["Manual post created by user"],
+                  isOriginal: true
+                },
+                ...variations.map((v: any) => ({
+                  content: v.post || v.content,
+                  thought: v.thought || "",
+                  style: v.style,
+                  objectives: v.objectives,
+                  lengthType: v.lengthType
+                }))
+              ] : [
+                {
+                  content: post,
+                  thought: thought,
+                  style: "original",
+                  objectives: ["Manual post created by user"],
+                  isOriginal: true
+                }
+              ],
+              selectedIndex: 0,
               imageData: imageData,
-              selectedVariationIndex: undefined,
             },
           })
           .returning({ id: actionsTable.id })
@@ -1188,15 +1209,32 @@ Create variations that give the user meaningful options to choose from.`
               client: "twitter",
               type: "post",
               content: postContent,
-              variations: variations,
-              originalVersion: {
-                post: post,
-                thought: thought,
-                style: "original",
-                objectives: ["Manual post created by user"],
-              },
+              variations: variations && variations.length > 0 ? [
+                {
+                  content: post,
+                  thought: thought,
+                  style: "original",
+                  objectives: ["Manual post created by user"],
+                  isOriginal: true
+                },
+                ...variations.map((v: any) => ({
+                  content: v.post || v.content,
+                  thought: v.thought || "",
+                  style: v.style,
+                  objectives: v.objectives,
+                  lengthType: v.lengthType
+                }))
+              ] : [
+                {
+                  content: post,
+                  thought: thought,
+                  style: "original",
+                  objectives: ["Manual post created by user"],
+                  isOriginal: true
+                }
+              ],
+              selectedIndex: 0,
               imageData: imageData,
-              selectedVariationIndex: undefined,
             },
           })
           .returning({ id: actionsTable.id })

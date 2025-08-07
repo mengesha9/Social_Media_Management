@@ -76,44 +76,42 @@ export type TwitterSuccessData = {
 }
 
 export type PostVariation = {
-  post?: string
-  reply?: string
-  quote?: string
+  content: string
   thought: string
   style?: string
   objectives?: string[]
   lengthType?: "shorter" | "standard" | "longer"
+  isOriginal?: boolean
 }
 
 export type TwitterPostData = {
-  selectedVariationIndex: number | undefined
+  selectedIndex: number
   type: "post"
   content: TwitterPostContent
   posted?: TwitterSuccessData
-  variations?: PostVariation[]
-  originalVersion?: PostVariation
+  variations: PostVariation[]
   imageData?: UserMediaReference[]
   videoData?: UserMediaReference[]
 }
 
 export type TwitterReplyData = {
+  selectedIndex: number
   type: "reply"
   content: string
   replyingTo: Tweet
   posted?: TwitterSuccessData
-  variations?: PostVariation[]
-  originalVersion?: PostVariation
+  variations: PostVariation[]
   imageData?: UserMediaReference[]
   videoData?: UserMediaReference[]
 }
 
 export type TwitterQuoteData = {
+  selectedIndex: number
   type: "quote"
   content: string
   quotedTweet: Tweet
   posted?: TwitterSuccessData
-  variations?: PostVariation[]
-  originalVersion?: PostVariation
+  variations: PostVariation[]
   imageData?: UserMediaReference[]
   videoData?: UserMediaReference[]
 }
@@ -157,11 +155,11 @@ export type LinkedInPostContentImage = {
 export type LinkedInPostContent = LinkedInPostContentText | LinkedInPostContentImage
 
 export type LinkedInPostData = {
+  selectedIndex: number
   type: "post"
   content: LinkedInPostContent
   url?: string
-  variations?: PostVariation[]
-  originalVersion?: PostVariation
+  variations: PostVariation[]
   imageData?: UserMediaReference[]
   videoData?: UserMediaReference[]
 }

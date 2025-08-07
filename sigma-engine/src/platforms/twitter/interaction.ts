@@ -117,7 +117,7 @@ const batchActionSchema = z.object({
       }),
       shouldEngage: z.boolean(),
       qualityAssessment: z.string(),
-    })
+    }),
   ),
   overallBatchAssessment: z.string(),
 })
@@ -135,13 +135,6 @@ const quoteGenerationSchema = z.object({
 })
 
 const replyVariationsSchema = z.object({
-  original: z.object({
-    reply: z.string(),
-    reasoning: z.string(),
-    tone: z.string(),
-    style: z.string().optional(),
-    objectives: z.array(z.string()).optional(),
-  }),
   variations: z.array(
     z.object({
       reply: z.string(),
@@ -155,13 +148,6 @@ const replyVariationsSchema = z.object({
 })
 
 const quoteVariationsSchema = z.object({
-  original: z.object({
-    quote: z.string(),
-    reasoning: z.string(),
-    perspective: z.string(),
-    style: z.string().optional(),
-    objectives: z.array(z.string()).optional(),
-  }),
   variations: z.array(
     z.object({
       quote: z.string(),
@@ -281,7 +267,7 @@ export class TwitterInteractionClient {
 
   async start(): Promise<void> {
     logger.info("🚀 TwitterInteractionClient.start() called")
-    
+
     if (this.isRunning) {
       logger.warn("TwitterInteractionClient is already running")
       return
@@ -289,8 +275,12 @@ export class TwitterInteractionClient {
 
     try {
       this.isRunning = true
-      logger.info(`Starting TwitterInteractionClient with ${this.EXECUTION_INTERVAL_MS / 1000}s execution interval and ${this.processingIntervalMs / 1000}s processing interval...`)
-      logger.info(`Max actions per cycle: ${this.MAX_ACTIONS_PER_PROCESSING}, Action thresholds: like=${CONFIG.twitter.actionThresholds.like}, reply=${CONFIG.twitter.actionThresholds.reply}, repost=${CONFIG.twitter.actionThresholds.repost}`)
+      logger.info(
+        `Starting TwitterInteractionClient with ${this.EXECUTION_INTERVAL_MS / 1000}s execution interval and ${this.processingIntervalMs / 1000}s processing interval...`,
+      )
+      logger.info(
+        `Max actions per cycle: ${this.MAX_ACTIONS_PER_PROCESSING}, Action thresholds: like=${CONFIG.twitter.actionThresholds.like}, reply=${CONFIG.twitter.actionThresholds.reply}, repost=${CONFIG.twitter.actionThresholds.repost}`,
+      )
 
       // Set up periodic processing
       logger.info(`Setting up processing interval: ${this.processingIntervalMs}ms`)
@@ -303,7 +293,7 @@ export class TwitterInteractionClient {
         }
       }, this.processingIntervalMs)
 
-      // Set up periodic action execution  
+      // Set up periodic action execution
       logger.info(`Setting up execution interval: ${this.EXECUTION_INTERVAL_MS}ms`)
       this.executionInterval = setInterval(async () => {
         try {
@@ -315,7 +305,7 @@ export class TwitterInteractionClient {
       }, this.EXECUTION_INTERVAL_MS)
 
       logger.info("✅ TwitterInteractionClient started successfully with both intervals active")
-      
+
       // Trigger initial processing after a short delay
       setTimeout(async () => {
         try {
@@ -325,7 +315,6 @@ export class TwitterInteractionClient {
           logger.error("Error during initial tweet processing:", error)
         }
       }, 5000) // 5 second delay to let timeline fetch populate some data
-      
     } catch (error) {
       logger.error("Failed to start TwitterInteractionClient:", error)
       throw error
@@ -451,7 +440,7 @@ export class TwitterInteractionClient {
     // Development environment protection
     if (CONFIG.development.skipLLMProcessing) {
       logger.info("🔧 Development mode: Skipping LLM processing to save tokens")
-      
+
       // Still show what batch processing would look like for visibility
       const unprocessedTweets = await this.memoryAdapter.searchMemories({
         agentId: this.agentData.id,
@@ -460,22 +449,24 @@ export class TwitterInteractionClient {
         status: "pending",
         limit: 50,
       })
-      
+
       if (unprocessedTweets.memories.length > 0) {
         const batchSize = 6
         const batches = Math.ceil(unprocessedTweets.memories.length / batchSize)
-        logger.info(`📊 [DEV-PREVIEW] Would process ${unprocessedTweets.memories.length} tweets in ${batches} batches of max ${batchSize} (saving ~${Math.round(unprocessedTweets.memories.length * 300)} tokens)`)
-        
+        logger.info(
+          `📊 [DEV-PREVIEW] Would process ${unprocessedTweets.memories.length} tweets in ${batches} batches of max ${batchSize} (saving ~${Math.round(unprocessedTweets.memories.length * 300)} tokens)`,
+        )
+
         // Update tweet processing status to prevent accumulation (mark as processed)
         for (const memory of unprocessedTweets.memories) {
           if (memory.id) {
             await this.memoryAdapter.updateMemory(memory.id, this.agentData.id, {
-              status: "executed"
+              status: "executed",
             })
           }
         }
       }
-      
+
       return
     }
 
@@ -483,7 +474,9 @@ export class TwitterInteractionClient {
     if (process.env.NODE_ENV === "development") {
       const timeSinceLastProcessing = Date.now() - this.lastDevProcessingTime
       if (timeSinceLastProcessing < CONFIG.development.devProcessingCooldown) {
-        const remainingSeconds = Math.ceil((CONFIG.development.devProcessingCooldown - timeSinceLastProcessing) / 1000)
+        const remainingSeconds = Math.ceil(
+          (CONFIG.development.devProcessingCooldown - timeSinceLastProcessing) / 1000,
+        )
         logger.info(`🔧 Development cooldown: ${remainingSeconds}s remaining until next processing`)
         return
       }
@@ -515,7 +508,7 @@ export class TwitterInteractionClient {
       logger.info(
         `🔍 Found ${unprocessedTweets.memories.length} unprocessed tweets from timeline fetching`,
       )
-      
+
       // Log details about the tweets found
       if (unprocessedTweets.memories.length > 0) {
         unprocessedTweets.memories.slice(0, 3).forEach((memory, index) => {
@@ -615,16 +608,18 @@ export class TwitterInteractionClient {
       const filteredTweets = this.smartPreFilter(tweetsData)
       const filteredCount = tweetsData.length - filteredTweets.length
       if (filteredCount > 0) {
-        logger.info(`🔍 Pre-filtered ${filteredCount} tweets, processing ${filteredTweets.length} tweets`)
-        
+        logger.info(
+          `🔍 Pre-filtered ${filteredCount} tweets, processing ${filteredTweets.length} tweets`,
+        )
+
         // Store decisions for pre-filtered tweets
         for (const tweetData of tweetsData) {
           if (!filteredTweets.includes(tweetData)) {
             await this.storeDecision(
-              tweetData.memory.platformId!, 
-              "none", 
-              0, 
-              "Pre-filtered: low quality/spam"
+              tweetData.memory.platformId!,
+              "none",
+              0,
+              "Pre-filtered: low quality/spam",
             )
           }
         }
@@ -649,42 +644,46 @@ export class TwitterInteractionClient {
         batches.push(filteredTweets.slice(i, i + batchSize))
       }
 
-      logger.info(`🔄 BATCH PROCESSING: Processing ${filteredTweets.length} tweets in ${batches.length} batches of max ${batchSize} (saving ~${Math.round(filteredTweets.length * 300)} tokens vs individual processing)`)
+      logger.info(
+        `🔄 BATCH PROCESSING: Processing ${filteredTweets.length} tweets in ${batches.length} batches of max ${batchSize} (saving ~${Math.round(filteredTweets.length * 300)} tokens vs individual processing)`,
+      )
 
       // Process each batch
       for (let batchIndex = 0; batchIndex < batches.length; batchIndex++) {
         const batch = batches[batchIndex]
         try {
           // Determine model size based on engagement levels
-          const hasHighEngagement = batch.some(({tweet}) => 
-            (tweet.likes || 0) > 50 || (tweet.retweets || 0) > 20
+          const hasHighEngagement = batch.some(
+            ({ tweet }) => (tweet.likes || 0) > 50 || (tweet.retweets || 0) > 20,
           )
           const modelSize = hasHighEngagement ? "large" : "small"
-          
-          logger.info(`📦 BATCH ${batchIndex + 1}/${batches.length}: Processing ${batch.length} tweets together (${modelSize} model)`)
-          
+
+          logger.info(
+            `📦 BATCH ${batchIndex + 1}/${batches.length}: Processing ${batch.length} tweets together (${modelSize} model)`,
+          )
+
           // Process batch
           const batchResults = await this.batchScoreActionsForTweets(batch, character, modelSize)
-          
+
           // Store results and queue actions
           for (const result of batchResults) {
             const { actions, memory } = result
-            
+
             if (actions && actions.length > 0) {
               const bestAction = actions[0]
-              
+
               // Store decision
               await this.storeDecision(
                 memory.platformId!,
                 bestAction.type,
                 bestAction.score,
-                bestAction.reasoning
+                bestAction.reasoning,
               )
-              
+
               // Queue action if score meets threshold
               const threshold = CONFIG.twitter.actionThresholds[bestAction.type as ActionType] || 5
               if (bestAction.score >= threshold && bestAction.type !== "none") {
-                const tweetData = batch.find(b => b.memory === memory)?.tweet
+                const tweetData = batch.find((b) => b.memory === memory)?.tweet
                 if (tweetData && tweetData.id) {
                   await this.queueAction({
                     id: `${tweetData.id}_${bestAction.type}_${Date.now()}`,
@@ -695,39 +694,35 @@ export class TwitterInteractionClient {
                     reasoning: bestAction.reasoning,
                     priority: this.calculatePriority(bestAction.score, tweetData),
                     queuedAt: new Date(),
-                    tweet: tweetData
+                    tweet: tweetData,
                   })
                 }
               }
             }
           }
-          
+
           logger.info(`✅ Completed batch ${batchIndex + 1}/${batches.length}`)
-          
+
           // Add small delay between batches to avoid rate limiting
           if (batchIndex < batches.length - 1) {
-            await new Promise(resolve => setTimeout(resolve, 1000))
+            await new Promise((resolve) => setTimeout(resolve, 1000))
           }
-          
         } catch (error) {
           logger.error(`Failed to process batch ${batchIndex + 1}:`, error)
-          
+
           // Fallback: mark all tweets in this batch as failed
           for (const { memory } of batch) {
-            await this.storeDecision(
-              memory.platformId!,
-              "none", 
-              0, 
-              "Batch processing failed"
-            )
+            await this.storeDecision(memory.platformId!, "none", 0, "Batch processing failed")
           }
         }
       }
 
       // Save updated queue
       await this.saveActionQueue()
-      
-      logger.info(`🎯 BATCH PROCESSING COMPLETE: Processed ${filteredTweets.length} tweets in ${batches.length} batches (saved ~${Math.round(filteredTweets.length * 300)} tokens)`)
+
+      logger.info(
+        `🎯 BATCH PROCESSING COMPLETE: Processed ${filteredTweets.length} tweets in ${batches.length} batches (saved ~${Math.round(filteredTweets.length * 300)} tokens)`,
+      )
     } catch (error) {
       logger.error("Failed to process unprocessed tweets:", error)
     }
@@ -769,7 +764,7 @@ export class TwitterInteractionClient {
       await this.storeDecision(memory.platformId, "none", 0, "Pre-filtered: low quality signal")
       return
     }
-    
+
     // Parse tweet data from memory content
     const tweetData: Tweet = {
       id: memory.platformId,
@@ -889,38 +884,60 @@ export class TwitterInteractionClient {
         let variations: PostVariation[] = []
         let originalVersion: PostVariation | undefined = undefined
         let thought = ""
-        
+
         if (action.type === "quote" || action.type === "reply") {
-          logger.info(`🔄 Generating content and variations for ${action.type} action on tweet ${tweetData.id}`)
-          
+          logger.info(
+            `🔄 Generating content and variations for ${action.type} action on tweet ${tweetData.id}`,
+          )
+
           if (action.type === "quote") {
-            const quoteResult = await this.generateQuote(tweetData, character, contextResult.memories)
+            const quoteResult = await this.generateQuote(
+              tweetData,
+              character,
+              contextResult.memories,
+            )
             content = quoteResult.quote
             variations = quoteResult.variations
             originalVersion = quoteResult.originalVersion
             thought = quoteResult.thought
-            
-            logger.info(`✅ Quote generation complete - Content: "${content}" | Variations: ${variations.length} | OriginalVersion: ${originalVersion ? 'YES' : 'NO'}`)
+
+            logger.info(
+              `✅ Quote generation complete - Content: "${content}" | Variations: ${variations.length} | OriginalVersion: ${originalVersion ? "YES" : "NO"}`,
+            )
             if (variations.length > 0) {
-              logger.info(`📝 Quote variations: ${variations.map((v, i) => `[${i}] "${v.quote}"`).join(' | ')}`)
+              logger.info(
+                `📝 Quote variations: ${variations.map((v, i) => `[${i}] "${v.content}"`).join(" | ")}`,
+              )
             }
           } else if (action.type === "reply") {
-            const replyResult = await this.generateReply(tweetData, character, contextResult.memories)
+            const replyResult = await this.generateReply(
+              tweetData,
+              character,
+              contextResult.memories,
+            )
             content = replyResult.reply
             variations = replyResult.variations
             originalVersion = replyResult.originalVersion
             thought = replyResult.thought
-            
-            logger.info(`✅ Reply generation complete - Content: "${content}" | Variations: ${variations.length} | OriginalVersion: ${originalVersion ? 'YES' : 'NO'}`)
+
+            logger.info(
+              `✅ Reply generation complete - Content: "${content}" | Variations: ${variations.length} | OriginalVersion: ${originalVersion ? "YES" : "NO"}`,
+            )
             if (variations.length > 0) {
-              logger.info(`📝 Reply variations: ${variations.map((v, i) => `[${i}] "${v.reply}"`).join(' | ')}`)
+              logger.info(
+                `📝 Reply variations: ${variations.map((v, i) => `[${i}] "${v.content}"`).join(" | ")}`,
+              )
             }
           }
         }
 
-        logger.info(`✅ Queuing ${action.type} action for tweet ${tweetData.id} - score ${action.score} vs threshold ${threshold}`)
-        logger.info(`📦 Queueing with variations data: variations=${variations.length}, originalVersion=${originalVersion ? 'YES' : 'NO'}, content="${content}"`)
-        
+        logger.info(
+          `✅ Queuing ${action.type} action for tweet ${tweetData.id} - score ${action.score} vs threshold ${threshold}`,
+        )
+        logger.info(
+          `📦 Queueing with variations data: variations=${variations.length}, originalVersion=${originalVersion ? "YES" : "NO"}, content="${content}"`,
+        )
+
         await this.queueAction({
           id: `${tweetData.id}_${action.type}_${Date.now()}`,
           type: action.type,
@@ -1157,17 +1174,17 @@ Be authentic to your character. Quality over quantity.
       // Enhanced memory integration like post system
       let memorySections: string[] = []
       if (this.memoryAdapter) {
-        // Get recent replies to avoid repetition  
+        // Get recent replies to avoid repetition
         const recentReplies = await this.memoryAdapter.searchMemories({
           agentId: this.agentData.id,
           action: "reply",
           limit: 5,
           orderBy: "recency",
         })
-        
+
         // Get rejected replies to learn from feedback
         const rejectedReplies = await this.memoryAdapter.searchMemories({
-          agentId: this.agentData.id, 
+          agentId: this.agentData.id,
           action: "reply",
           limit: 10,
           orderBy: "recency",
@@ -1177,7 +1194,7 @@ Be authentic to your character. Quality over quantity.
         // Get relevant replies for this type of conversation
         const relevantReplies = await this.memoryAdapter.searchMemories({
           agentId: this.agentData.id,
-          action: "reply", 
+          action: "reply",
           limit: 5,
           orderBy: "relevance",
           query: `Reply to tweet about: ${tweet.text?.substring(0, 100)}`,
@@ -1189,21 +1206,21 @@ Be authentic to your character. Quality over quantity.
           ${recentReplies.memories.map((memory) => `<reply>${memory.content}</reply>`).join("\n")}
           </recent_replies>`)
         }
-        
+
         if (rejectedReplies.memories.length > 0) {
           memorySections.push(`These replies were rejected by the user. Learn from the feedback to avoid more rejections:
           <rejected_replies>
           ${rejectedReplies.memories.map((memory) => `<reply>${memory.content}${memory.feedback?.reason ? ` Feedback: "${memory.feedback.reason}"` : ""}</reply>`).join("\n")}
           </rejected_replies>`)
         }
-        
+
         if (relevantReplies.memories.length > 0) {
           memorySections.push(`These replies are relevant to similar conversations. Use them to understand preferred reply style, but make your response unique:
           <relevant_replies>
           ${relevantReplies.memories.map((memory) => `<reply>${memory.content}</reply>`).join("\n")}
           </relevant_replies>`)
         }
-        
+
         // Get relevant document knowledge for reply context
         const relevantDocumentKnowledge = await this.memoryAdapter.searchMemories({
           agentId: this.agentData.id,
@@ -1211,18 +1228,20 @@ Be authentic to your character. Quality over quantity.
           platform: "document",
           limit: 2, // Keep it light for replies - only 2 most relevant chunks
           orderBy: "relevance",
-          query: `Reply context: ${tweet.text?.substring(0, 150)}`
+          query: `Reply context: ${tweet.text?.substring(0, 150)}`,
         })
-        
+
         if (relevantDocumentKnowledge.memories.length > 0) {
           const docKnowledge = relevantDocumentKnowledge.memories
             .map((memory) => {
-              const importanceTag = memory.tags?.find(tag => tag.startsWith('importance:'))?.split(':')[1] || 'medium'
-              const sourceTag = memory.tags?.find(tag => tag.startsWith('source:'))?.split(':')[1] || 'document'
+              const importanceTag =
+                memory.tags?.find((tag) => tag.startsWith("importance:"))?.split(":")[1] || "medium"
+              const sourceTag =
+                memory.tags?.find((tag) => tag.startsWith("source:"))?.split(":")[1] || "document"
               return `[${importanceTag.toUpperCase()}] ${memory.content} (Source: ${sourceTag})`
             })
             .join("\n")
-          
+
           memorySections.push(`You may reference relevant knowledge from your uploaded documents if it naturally fits the conversation. Keep it conversational and natural:
           <document_knowledge>
           ${docKnowledge}
@@ -1237,12 +1256,12 @@ Be authentic to your character. Quality over quantity.
 
       const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
       const loreText = character.lore?.join(" ") || ""
-      
+
       // Use chat style for replies (more conversational)
       const styleAll = character.style?.all?.join(", ") || ""
       const styleChat = character.style?.chat?.join(", ") || ""
       const styleText = `${styleAll} ${styleChat}`.trim()
-      
+
       // Conservative length constraints - replies should be shorter and more focused
       const maxLength = Math.min(character.replyLengthConstraints?.max || 280, 200) // Cap at 200 chars
       const minLength = 10 // Minimum meaningful reply
@@ -1303,14 +1322,14 @@ Be human - talk however you want - be short tho
 
       const reply = response?.reply || "Thanks for sharing this!"
       const thought = response?.reasoning || "Engaging with this tweet"
-      
+
       // Validate length and warn if too long
       let finalReply = reply
       if (reply.length > maxLength) {
         logger.warn(`Generated reply too long (${reply.length} chars), truncating to ${maxLength}`)
         finalReply = reply.substring(0, maxLength - 3) + "..."
       }
-      
+
       if (reply.length < minLength) {
         logger.warn(`Generated reply too short (${reply.length} chars), using fallback`)
         finalReply = "Interesting perspective!"
@@ -1345,12 +1364,14 @@ Be human - talk however you want - be short tho
 
         logger.info(`🔄 LLM response received for reply variations: ${!!variationsResponse}`)
         if (variationsResponse) {
-          logger.info(`🔄 Variations response has variations: ${!!variationsResponse.variations}, count: ${variationsResponse.variations?.length || 0}`)
+          logger.info(
+            `🔄 Variations response has variations: ${!!variationsResponse.variations}, count: ${variationsResponse.variations?.length || 0}`,
+          )
         }
 
         if (variationsResponse && variationsResponse.variations) {
-          variations = variationsResponse.variations.map(v => ({
-            reply: v.reply,
+          variations = variationsResponse.variations.map((v) => ({
+            content: v.reply,
             thought: v.reasoning,
             style: v.style || "standard",
             objectives: v.objectives || ["Engaging reply variation"],
@@ -1363,29 +1384,47 @@ Be human - talk however you want - be short tho
       } catch (error) {
         logger.error("Failed to generate reply variations, continuing with original only:", error)
       }
-      
+
       logger.debug(`Generated reply: ${finalReply.length} chars - "${finalReply}"`)
-      logger.info(`🔧 Reply generation returning: reply="${finalReply}", variations=${variations.length}, originalVersion=YES`)
-      
+      logger.info(
+        `🔧 Reply generation returning: reply="${finalReply}", variations=${variations.length}, originalVersion=YES`,
+      )
+
+      // Create the combined variations array with original as first element
+      const allVariations: PostVariation[] = [
+        {
+          content: finalReply,
+          thought: thought,
+          style: "original",
+          objectives: ["Primary reply following character voice and guidelines"],
+          isOriginal: true,
+        },
+        ...variations
+      ]
+
       return {
         reply: finalReply,
-        variations,
+        variations: allVariations,
         originalVersion: {
-          reply: finalReply,
+          content: finalReply,
           thought: thought,
           style: "original",
           objectives: ["Primary reply following character voice and guidelines"],
         },
         thought,
       }
-      
     } catch (error) {
       logger.error("Failed to generate reply:", error)
       return {
         reply: "Thanks for sharing this!",
-        variations: [],
+        variations: [{
+          content: "Thanks for sharing this!",
+          thought: "Error fallback reply",
+          style: "original",
+          isOriginal: true,
+        }],
         originalVersion: {
-          reply: "Thanks for sharing this!",
+          content: "Thanks for sharing this!",
           thought: "Error fallback reply",
           style: "original",
           objectives: ["Fallback reply due to generation error"],
@@ -1420,18 +1459,11 @@ ${originalReply}
 ${originalThought}
 </original_thought>
 
-Now create 4 variations of this reply that maintain the same core message but offer different approaches.
+Now create 4 different variations of this reply that maintain the same core message but offer different approaches.
 
 Return your response in this exact JSON format:
 
 {
-  "original": {
-    "reply": "${originalReply}",
-    "reasoning": "${originalThought}",
-    "tone": "describe the tone of the original reply",
-    "style": "describe the style",
-    "objectives": ["list of objectives"]
-  },
   "variations": [
     {
       "reply": "shorter version (${Math.floor(minLength * 0.8)}-${Math.floor(maxLength * 0.6)} chars)",
@@ -1493,17 +1525,17 @@ Return your response in this exact JSON format:
       // Enhanced memory integration like post system
       let memorySections: string[] = []
       if (this.memoryAdapter) {
-        // Get recent quotes to avoid repetition  
+        // Get recent quotes to avoid repetition
         const recentQuotes = await this.memoryAdapter.searchMemories({
           agentId: this.agentData.id,
           action: "quote",
           limit: 5,
           orderBy: "recency",
         })
-        
+
         // Get rejected quotes to learn from feedback
         const rejectedQuotes = await this.memoryAdapter.searchMemories({
-          agentId: this.agentData.id, 
+          agentId: this.agentData.id,
           action: "quote",
           limit: 10,
           orderBy: "recency",
@@ -1513,7 +1545,7 @@ Return your response in this exact JSON format:
         // Get relevant quotes for this type of content
         const relevantQuotes = await this.memoryAdapter.searchMemories({
           agentId: this.agentData.id,
-          action: "quote", 
+          action: "quote",
           limit: 5,
           orderBy: "relevance",
           query: `Quote tweet about: ${tweet.text?.substring(0, 100)}`,
@@ -1525,21 +1557,21 @@ Return your response in this exact JSON format:
           ${recentQuotes.memories.map((memory) => `<quote>${memory.content}</quote>`).join("\n")}
           </recent_quotes>`)
         }
-        
+
         if (rejectedQuotes.memories.length > 0) {
           memorySections.push(`These quotes were rejected by the user. Learn from the feedback to avoid more rejections:
           <rejected_quotes>
           ${rejectedQuotes.memories.map((memory) => `<quote>${memory.content}${memory.feedback?.reason ? ` Feedback: "${memory.feedback.reason}"` : ""}</quote>`).join("\n")}
           </rejected_quotes>`)
         }
-        
+
         if (relevantQuotes.memories.length > 0) {
           memorySections.push(`These quotes are relevant to similar content. Use them to understand preferred quote style, but make your response unique:
           <relevant_quotes>
           ${relevantQuotes.memories.map((memory) => `<quote>${memory.content}</quote>`).join("\n")}
           </relevant_quotes>`)
         }
-        
+
         // Get relevant document knowledge for quote context
         const relevantDocumentKnowledge = await this.memoryAdapter.searchMemories({
           agentId: this.agentData.id,
@@ -1547,18 +1579,20 @@ Return your response in this exact JSON format:
           platform: "document",
           limit: 3, // Slightly more for quotes - 3 most relevant chunks
           orderBy: "relevance",
-          query: `Quote perspective on: ${tweet.text?.substring(0, 150)}`
+          query: `Quote perspective on: ${tweet.text?.substring(0, 150)}`,
         })
-        
+
         if (relevantDocumentKnowledge.memories.length > 0) {
           const docKnowledge = relevantDocumentKnowledge.memories
             .map((memory) => {
-              const importanceTag = memory.tags?.find(tag => tag.startsWith('importance:'))?.split(':')[1] || 'medium'
-              const sourceTag = memory.tags?.find(tag => tag.startsWith('source:'))?.split(':')[1] || 'document'
+              const importanceTag =
+                memory.tags?.find((tag) => tag.startsWith("importance:"))?.split(":")[1] || "medium"
+              const sourceTag =
+                memory.tags?.find((tag) => tag.startsWith("source:"))?.split(":")[1] || "document"
               return `[${importanceTag.toUpperCase()}] ${memory.content} (Source: ${sourceTag})`
             })
             .join("\n")
-          
+
           memorySections.push(`You may reference relevant knowledge from your uploaded documents if it adds valuable perspective to your quote. Keep it insightful but concise:
           <document_knowledge>
           ${docKnowledge}
@@ -1573,12 +1607,12 @@ Return your response in this exact JSON format:
 
       const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
       const loreText = character.lore?.join(" ") || ""
-      
+
       // Use post style for quotes (more like original posts)
       const styleAll = character.style?.all?.join(", ") || ""
       const stylePost = character.style?.post?.join(", ") || ""
       const styleText = `${styleAll} ${stylePost}`.trim()
-      
+
       // Quotes can be longer than replies but shorter than full posts
       const maxLength = Math.min(character.postLengthConstraints?.max || 280, 240) // Cap at 240 chars
       const minLength = 30 // Minimum meaningful quote
@@ -1632,14 +1666,14 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
 
       const quote = response?.quote || "Great point!"
       const thought = response?.reasoning || "Quoting this tweet with commentary"
-      
+
       // Validate length and warn if too long
       let finalQuote = quote
       if (quote.length > maxLength) {
         logger.warn(`Generated quote too long (${quote.length} chars), truncating to ${maxLength}`)
         finalQuote = quote.substring(0, maxLength - 3) + "..."
       }
-      
+
       if (quote.length < minLength) {
         logger.warn(`Generated quote too short (${quote.length} chars), using fallback`)
         finalQuote = "Insightful perspective!"
@@ -1674,12 +1708,14 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
 
         logger.info(`🔄 LLM response received for quote variations: ${!!variationsResponse}`)
         if (variationsResponse) {
-          logger.info(`🔄 Quote variations response has variations: ${!!variationsResponse.variations}, count: ${variationsResponse.variations?.length || 0}`)
+          logger.info(
+            `🔄 Quote variations response has variations: ${!!variationsResponse.variations}, count: ${variationsResponse.variations?.length || 0}`,
+          )
         }
 
         if (variationsResponse && variationsResponse.variations) {
-          variations = variationsResponse.variations.map(v => ({
-            quote: v.quote,
+          variations = variationsResponse.variations.map((v) => ({
+            content: v.quote,
             thought: v.reasoning,
             style: v.style || "standard",
             objectives: v.objectives || ["Insightful quote variation"],
@@ -1692,29 +1728,48 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
       } catch (error) {
         logger.error("Failed to generate quote variations, continuing with original only:", error)
       }
-      
+
       logger.debug(`Generated quote: ${finalQuote.length} chars - "${finalQuote}"`)
-      logger.info(`🔧 Quote generation returning: quote="${finalQuote}", variations=${variations.length}, originalVersion=YES`)
       
+      // Create the combined variations array with original as first element
+      const allVariations: PostVariation[] = [
+        {
+          content: finalQuote,
+          thought: thought,
+          style: "original",
+          objectives: ["Primary quote following character voice and guidelines"],
+          isOriginal: true,
+        },
+        ...variations
+      ]
+      
+      logger.info(
+        `🔧 Quote generation returning: quote="${finalQuote}", variations=${allVariations.length}, originalVersion=YES`,
+      )
+
       return {
         quote: finalQuote,
-        variations,
+        variations: allVariations,
         originalVersion: {
-          quote: finalQuote,
+          content: finalQuote,
           thought: thought,
           style: "original",
           objectives: ["Primary quote following character voice and guidelines"],
         },
         thought,
       }
-      
     } catch (error) {
       logger.error("Failed to generate quote:", error)
       return {
         quote: "Great point!",
-        variations: [],
+        variations: [{
+          content: "Great point!",
+          thought: "Error fallback quote",
+          style: "original",
+          isOriginal: true,
+        }],
         originalVersion: {
-          quote: "Great point!",
+          content: "Great point!",
           thought: "Error fallback quote",
           style: "original",
           objectives: ["Fallback quote due to generation error"],
@@ -1749,18 +1804,11 @@ ${originalQuote}
 ${originalThought}
 </original_thought>
 
-Now create 4 variations of this quote tweet that maintain the same core message but offer different approaches.
+Now create 4 different variations of this quote tweet that maintain the same core message but offer different approaches.
 
 Return your response in this exact JSON format:
 
 {
-  "original": {
-    "quote": "${originalQuote}",
-    "reasoning": "${originalThought}",
-    "perspective": "describe the perspective of the original quote",
-    "style": "describe the style",
-    "objectives": ["list of objectives"]
-  },
   "variations": [
     {
       "quote": "shorter version (${Math.floor(minLength * 0.8)}-${Math.floor(maxLength * 0.6)} chars)",
@@ -1951,7 +1999,7 @@ Return your response in this exact JSON format:
   private calculateTimePenalty(actionType: ActionType): number {
     // TESTING: Disable time penalties for more frequent interactions
     if (process.env.NODE_ENV === "development") return 0
-    
+
     const lastAction = this.lastActionTimestamps[actionType]
 
     // No penalty if this action type has never been taken
@@ -2252,33 +2300,66 @@ Return your response in this exact JSON format:
     action: ScoredAction,
     result?: TwitterSuccessData,
   ): TwitterAction {
-    logger.info(`💾 Converting ${action.type} ScoredAction to TwitterAction - variations=${action.variations?.length || 0}, originalVersion=${action.originalVersion ? 'YES' : 'NO'}`)
-    
+    logger.info(
+      `💾 Converting ${action.type} ScoredAction to TwitterAction - variations=${action.variations?.length || 0}, originalVersion=${action.originalVersion ? "YES" : "NO"}`,
+    )
+
+    // For replies and quotes, ensure we have a proper variations array
+    let variations: PostVariation[] = []
+    if (action.type === "reply" || action.type === "quote") {
+      // Always include the original as the first variation
+      if (action.originalVersion) {
+        variations.push({
+          ...action.originalVersion,
+          isOriginal: true
+        })
+      } else if (action.content) {
+        // Fallback if no originalVersion provided
+        variations.push({
+          content: action.content,
+          thought: action.thought || "Original version",
+          isOriginal: true
+        })
+      }
+      
+      // Add the other variations
+      if (action.variations && action.variations.length > 0) {
+        variations.push(...action.variations)
+      }
+    }
+
     const twitterAction = {
       client: "twitter",
       type: action.type,
 
-      ...(action.type === "quote" && { content: action.content }),
-      ...(action.type === "reply" && { content: action.content }),
+      ...(action.type === "quote" && { 
+        content: action.content,
+        quotedTweet: action.tweet as Tweet,
+        selectedIndex: 0,
+        variations: variations
+      }),
+      
+      ...(action.type === "reply" && { 
+        content: action.content,
+        replyingTo: action.tweet as Tweet,
+        selectedIndex: 0,
+        variations: variations
+      }),
 
-      ...(action.type === "quote" && { quotedTweet: action.tweet as Tweet }),
       ...(action.type === "repost" && { repostedTweet: action.tweet as Tweet }),
       ...(action.type === "like" && { likedTweet: action.tweet as Tweet }),
-      ...(action.type === "reply" && { replyingTo: action.tweet as Tweet }),
-
-      // Include variations for replies and quotes
-      ...((action.type === "quote" || action.type === "reply") && action.variations && { variations: action.variations }),
-      ...((action.type === "quote" || action.type === "reply") && action.originalVersion && { originalVersion: action.originalVersion }),
 
       ...(result && { posted: result }),
     } as TwitterAction
-    
+
     if (action.type === "quote" || action.type === "reply") {
       // Type assertion for reply/quote actions which have variations
       const actionWithVariations = twitterAction as TwitterReplyData | TwitterQuoteData
-      logger.info(`💾 Final TwitterAction for storage: hasVariations=${!!actionWithVariations.variations}, variationsCount=${actionWithVariations.variations?.length || 0}, hasOriginalVersion=${!!actionWithVariations.originalVersion}`)
+      logger.info(
+        `💾 Final TwitterAction for storage: hasVariations=${!!actionWithVariations.variations}, variationsCount=${actionWithVariations.variations?.length || 0}, hasOriginalVersion=${!!(actionWithVariations as any).originalVersion}`,
+      )
     }
-    
+
     return twitterAction
   }
 
@@ -2353,26 +2434,33 @@ Return your response in this exact JSON format:
         if (!action.content || !action.replyingTo.id) {
           throw new Error("Reply content missing")
         }
-        
+
         // Check if a variation is selected and use that content instead
         let replyContent = action.content
-        const selectedVariationIndex = (action as any).selectedVariationIndex as number | undefined
-        
-        if (selectedVariationIndex !== undefined && selectedVariationIndex >= 0 && action.variations) {
-          const variation = action.variations[selectedVariationIndex]
-          if (variation && variation.reply) {
-            replyContent = variation.reply
+        const selectedIndex = (action as any).selectedIndex ?? 0
+
+        if (action.variations && action.variations[selectedIndex]) {
+          const variation = action.variations[selectedIndex]
+          if (variation && variation.content) {
+            replyContent = variation.content
           }
         }
-        
+
         // Handle media uploads for replies
         let replyMediaIds: string[] = []
         if (action.imageData && action.imageData.length > 0) {
-          logger.info(`📸 Uploading ${action.imageData.length} images for reply to ${action.replyingTo.id}`)
+          logger.info(
+            `📸 Uploading ${action.imageData.length} images for reply to ${action.replyingTo.id}`,
+          )
           replyMediaIds = await this.uploadMediaForAction(action.imageData, client)
         }
-        
-        const replyResponse = await this.executeReply(action.replyingTo.id, replyContent, client, replyMediaIds)
+
+        const replyResponse = await this.executeReply(
+          action.replyingTo.id,
+          replyContent,
+          client,
+          replyMediaIds,
+        )
         await this.updateMetrics("reply")
         return {
           tweetId:
@@ -2394,26 +2482,33 @@ Return your response in this exact JSON format:
         if (!action.content || !action.quotedTweet.id) {
           throw new Error("Quote content missing")
         }
-        
+
         // Check if a variation is selected and use that content instead
         let quoteContent = action.content
-        const quoteSelectedVariationIndex = (action as any).selectedVariationIndex as number | undefined
-        
-        if (quoteSelectedVariationIndex !== undefined && quoteSelectedVariationIndex >= 0 && action.variations) {
-          const variation = action.variations[quoteSelectedVariationIndex]
-          if (variation && variation.quote) {
-            quoteContent = variation.quote
+        const quoteSelectedIndex = (action as any).selectedIndex ?? 0
+
+        if (action.variations && action.variations[quoteSelectedIndex]) {
+          const variation = action.variations[quoteSelectedIndex]
+          if (variation && variation.content) {
+            quoteContent = variation.content
           }
         }
-        
+
         // Handle media uploads for quotes
         let quoteMediaIds: string[] = []
         if (action.imageData && action.imageData.length > 0) {
-          logger.info(`📸 Uploading ${action.imageData.length} images for quote of ${action.quotedTweet.id}`)
+          logger.info(
+            `📸 Uploading ${action.imageData.length} images for quote of ${action.quotedTweet.id}`,
+          )
           quoteMediaIds = await this.uploadMediaForAction(action.imageData, client)
         }
-        
-        const quoteResponse = await this.executeQuote(action.quotedTweet.id, quoteContent, client, quoteMediaIds)
+
+        const quoteResponse = await this.executeQuote(
+          action.quotedTweet.id,
+          quoteContent,
+          client,
+          quoteMediaIds,
+        )
         await this.updateMetrics("quote")
         return {
           tweetId:
@@ -2424,7 +2519,12 @@ Return your response in this exact JSON format:
     }
   }
 
-  private async executeReply(tweetId: string, content: string, client: TwitterClient, mediaIds?: string[]) {
+  private async executeReply(
+    tweetId: string,
+    content: string,
+    client: TwitterClient,
+    mediaIds?: string[],
+  ) {
     const response = await sendReplyToTwitter(tweetId, content, client, mediaIds)
     if (response.errors && response.errors.length > 0) {
       for (const error of response.errors) {
@@ -2442,7 +2542,12 @@ Return your response in this exact JSON format:
     return response
   }
 
-  private async executeQuote(tweetId: string, content: string, client: TwitterClient, mediaIds?: string[]) {
+  private async executeQuote(
+    tweetId: string,
+    content: string,
+    client: TwitterClient,
+    mediaIds?: string[],
+  ) {
     const response = await sendQuoteToTwitter(tweetId, content, client, mediaIds)
     if (response.errors && response.errors.length > 0) {
       for (const error of response.errors) {
@@ -2463,29 +2568,36 @@ Return your response in this exact JSON format:
   /**
    * Upload media for replies and quotes
    */
-  private async uploadMediaForAction(imageData: Array<{ url: string; imageId?: string; id?: string }>, client: TwitterClient): Promise<string[]> {
+  private async uploadMediaForAction(
+    imageData: Array<{ url: string; imageId?: string; id?: string }>,
+    client: TwitterClient,
+  ): Promise<string[]> {
     const mediaIds: string[] = []
-    
+
     // Validate image count (Twitter max is 4)
     const imagesToUpload = imageData.slice(0, 4)
     if (imageData.length > 4) {
       logger.warn(`Too many images (${imageData.length}), using first 4 only`)
     }
-    
+
     // Upload each image
     for (const image of imagesToUpload) {
       try {
-        logger.debug(`Uploading image ${image.imageId || image.id || 'unknown'} for action`)
-        
+        logger.debug(`Uploading image ${image.imageId || image.id || "unknown"} for action`)
+
         // Determine media category
         let mediaCategory: "tweet_image" | "tweet_video" | "tweet_gif" = "tweet_image"
         const urlLower = image.url.toLowerCase()
         if (urlLower.includes(".gif")) {
           mediaCategory = "tweet_gif"
-        } else if (urlLower.includes(".mp4") || urlLower.includes(".mov") || urlLower.includes(".mpeg")) {
+        } else if (
+          urlLower.includes(".mp4") ||
+          urlLower.includes(".mov") ||
+          urlLower.includes(".mpeg")
+        ) {
           mediaCategory = "tweet_video"
         }
-        
+
         // Upload using TwitterClient's public method
         const mediaId = await client.uploadMediaFromUrl(image.url, mediaCategory)
         mediaIds.push(mediaId)
@@ -2493,16 +2605,16 @@ Return your response in this exact JSON format:
       } catch (error) {
         logger.error(`Failed to upload image for action:`, {
           error: error instanceof Error ? error.message : error,
-          imageId: image.imageId || image.id || 'unknown',
+          imageId: image.imageId || image.id || "unknown",
         })
         // Continue with other images even if one fails
       }
     }
-    
+
     if (mediaIds.length === 0 && imageData.length > 0) {
       logger.error("All media uploads failed for action")
     }
-    
+
     return mediaIds
   }
 
@@ -2546,12 +2658,18 @@ Return your response in this exact JSON format:
     }
 
     // Always process tweets that mention us (override all other filters)
-    if (this.BRAND_FILTER_CONFIG.ALLOW_MENTIONS_OVERRIDE && text.includes(`@${this.credentials.username}`)) {
+    if (
+      this.BRAND_FILTER_CONFIG.ALLOW_MENTIONS_OVERRIDE &&
+      text.includes(`@${this.credentials.username}`)
+    ) {
       return true
     }
 
     // Filter out companies and brands - we only want to interact with individuals
-    if (this.BRAND_FILTER_CONFIG.ENABLED && this.isCompanyOrBrandAccount(username, text, likes, retweets, replies)) {
+    if (
+      this.BRAND_FILTER_CONFIG.ENABLED &&
+      this.isCompanyOrBrandAccount(username, text, likes, retweets, replies)
+    ) {
       logger.debug(`Skipping tweet - company/brand account: @${username}`)
       return false
     }
@@ -2572,7 +2690,6 @@ Return your response in this exact JSON format:
       /urgent/i,
       /don't\s+miss\s+out/i,
       /get\s+rich\s+quick/i,
-      
     ]
 
     if (totalEngagement > 10 || text.length > 100) return true
@@ -2597,41 +2714,44 @@ Return your response in this exact JSON format:
   ): boolean {
     const usernameUpper = username.toUpperCase()
     const textLower = text.toLowerCase()
-    
+
     // Common company/brand username patterns
     const companyUsernamePatterns = [
       // News and media outlets
       /^(CNN|BBC|NBC|ABC|CBS|FOX|MSNBC|ESPN|REUTERS|AP|NYT|WSJONLINE)$/i,
       /(NEWS|TIMES|POST|HERALD|TRIBUNE|JOURNAL|MAGAZINE|MEDIA|TV|RADIO)$/i,
       /(FINANCE|FINANCIAL|MONEY|BUSINESS|MARKET|TECH|INSIDER|DAILY)$/i,
-      
+
       // Specific companies from user's examples
       /^(YAHOOFINANCE|ANTHROPICAI|MARKETWATCH|TECHINSIDER)$/i,
-      
-      // Tech companies and brands  
+
+      // Tech companies and brands
       /^(APPLE|GOOGLE|MICROSOFT|AMAZON|META|FACEBOOK|TWITTER|TESLA|NETFLIX|UBER|AIRBNB)$/i,
       /^(ANTHROPIC|OPENAI|NVIDIA|AMD|INTEL|IBM|ORACLE|SALESFORCE|ADOBE|SHOPIFY)$/i,
-      
+
       // Finance and crypto
       /^(JPMORGAN|GOLDMAN|MORGAN|CHASE|WELLS|CITIBANK|AMEX|VISA|MASTERCARD)$/i,
       /^(COINBASE|BINANCE|CRYPTO|BITCOIN|ETHEREUM|BLOCKCHAIN)$/i,
-      
+
       // General business suffixes
       /(CORP|COMPANY|INC|LLC|LTD|GROUP|BRANDS|OFFICIAL|HQ|TEAM)$/i,
     ]
 
     // Check username patterns
-    if (companyUsernamePatterns.some(pattern => pattern.test(username))) {
+    if (companyUsernamePatterns.some((pattern) => pattern.test(username))) {
       return true
     }
 
     // High follower threshold - companies typically have many followers
     // We'll use engagement as a proxy since we don't have direct follower count
     const totalEngagement = likes + retweets + replies
-    
+
     // Very high engagement typically indicates large institutional accounts
-    if (totalEngagement > this.BRAND_FILTER_CONFIG.HIGH_ENGAGEMENT_THRESHOLD && 
-        (likes > this.BRAND_FILTER_CONFIG.LIKES_THRESHOLD || retweets > this.BRAND_FILTER_CONFIG.RETWEETS_THRESHOLD)) {
+    if (
+      totalEngagement > this.BRAND_FILTER_CONFIG.HIGH_ENGAGEMENT_THRESHOLD &&
+      (likes > this.BRAND_FILTER_CONFIG.LIKES_THRESHOLD ||
+        retweets > this.BRAND_FILTER_CONFIG.RETWEETS_THRESHOLD)
+    ) {
       // Additional checks for institutional language patterns
       const institutionalPatterns = [
         /\b(announces?|launches?|partnership|acquisition|investment|funding|rounds?)\b/i,
@@ -2639,18 +2759,27 @@ Return your response in this exact JSON format:
         /\b(breaking|exclusive|report|analysis|market|industry)\b/i,
         /\b(customers?|clients?|users?|subscribers?|followers?)\b/i,
       ]
-      
-      if (institutionalPatterns.some(pattern => pattern.test(textLower))) {
+
+      if (institutionalPatterns.some((pattern) => pattern.test(textLower))) {
         return true
       }
     }
 
     // Known individual exceptions - high-profile people who should be treated as individuals
     const knownIndividuals = [
-      'ELONMUSK', 'BILLGATES', 'SUNDARPICHAI', 'SATYANADELLA', 'JEFFBEZOS',
-      'SUNDARPICHAI', 'TSTIVERS', 'SAMA', 'GARYMARC', 'NAVAL', 'PAULG',
+      "ELONMUSK",
+      "BILLGATES",
+      "SUNDARPICHAI",
+      "SATYANADELLA",
+      "JEFFBEZOS",
+      "SUNDARPICHAI",
+      "TSTIVERS",
+      "SAMA",
+      "GARYMARC",
+      "NAVAL",
+      "PAULG",
     ]
-    
+
     if (knownIndividuals.includes(usernameUpper)) {
       return false // These are individuals, not companies
     }
@@ -2663,18 +2792,19 @@ Return your response in this exact JSON format:
       /\b(our (team|company|product|service|customers|clients))\b/i,
     ]
 
-    if (brandLanguagePatterns.some(pattern => pattern.test(textLower))) {
+    if (brandLanguagePatterns.some((pattern) => pattern.test(textLower))) {
       return true
     }
 
     // URL patterns that suggest corporate accounts
-    if (textLower.includes('http') && (
-      textLower.includes('.com/press') ||
-      textLower.includes('/news') ||
-      textLower.includes('/blog') ||
-      textLower.includes('investor') ||
-      textLower.includes('corporate')
-    )) {
+    if (
+      textLower.includes("http") &&
+      (textLower.includes(".com/press") ||
+        textLower.includes("/news") ||
+        textLower.includes("/blog") ||
+        textLower.includes("investor") ||
+        textLower.includes("corporate"))
+    ) {
       return true
     }
 
@@ -2976,33 +3106,39 @@ Return your response in this exact JSON format:
   }
 
   // Smart pre-filtering to reduce LLM calls
-  private smartPreFilter(tweetsData: Array<{tweet: Tweet, memory: Memory}>): Array<{tweet: Tweet, memory: Memory}> {
-    return tweetsData.filter(({tweet, memory}) => {
+  private smartPreFilter(
+    tweetsData: Array<{ tweet: Tweet; memory: Memory }>,
+  ): Array<{ tweet: Tweet; memory: Memory }> {
+    return tweetsData.filter(({ tweet, memory }) => {
       // Skip tweets with very low engagement
-      
+
       if ((tweet.likes || 0) < 2 && (tweet.retweets || 0) < 1) {
-        logger.debug(`Pre-filtered: Low engagement - @${tweet.username}: ${tweet.text?.substring(0, 50)}...`)
+        logger.debug(
+          `Pre-filtered: Low engagement - @${tweet.username}: ${tweet.text?.substring(0, 50)}...`,
+        )
         return false
       }
-      
+
       // Skip retweets without added commentary
-      if (tweet.text && tweet.text.startsWith('RT @') && tweet.text.indexOf(':') === -1) {
+      if (tweet.text && tweet.text.startsWith("RT @") && tweet.text.indexOf(":") === -1) {
         logger.debug(`Pre-filtered: Simple retweet - ${tweet.text?.substring(0, 50)}...`)
         return false
       }
-      
+
       // Skip promotional/spam patterns
-      if (this.isSpamPattern(tweet.text || '')) {
-        logger.debug(`Pre-filtered: Spam pattern - @${tweet.username}: ${tweet.text?.substring(0, 50)}...`)
+      if (this.isSpamPattern(tweet.text || "")) {
+        logger.debug(
+          `Pre-filtered: Spam pattern - @${tweet.username}: ${tweet.text?.substring(0, 50)}...`,
+        )
         return false
       }
-      
+
       // Skip tweets from muted users (could be enhanced with user preferences)
-      if (this.isMutedUser(tweet.username || '')) {
+      if (this.isMutedUser(tweet.username || "")) {
         logger.debug(`Pre-filtered: Muted user - @${tweet.username}`)
         return false
       }
-      
+
       return true
     })
   }
@@ -3023,20 +3159,20 @@ Return your response in this exact JSON format:
       /comment.*below/i,
       /like.*and.*share/i,
       /subscribe.*now/i,
-      /to*get*this/i
+      /to*get*this/i,
     ]
-    
-    return spamPatterns.some(pattern => pattern.test(text))
+
+    return spamPatterns.some((pattern) => pattern.test(text))
   }
 
   private isMutedUser(username: string): boolean {
     // Basic implementation - could be enhanced with user preferences from database
     const mutedUsers = [
-      'spam_account',
-      'promotional_bot',
+      "spam_account",
+      "promotional_bot",
       // Add more as needed
     ]
-    
+
     return mutedUsers.includes(username.toLowerCase())
   }
 
@@ -3093,7 +3229,7 @@ Return your response in this exact JSON format:
       conversationId: memory.platformId,
       inReplyToStatusId: undefined,
       isReply: false,
-      isRetweet: tweetText.startsWith('RT @'),
+      isRetweet: tweetText.startsWith("RT @"),
       isQuoted: false,
       quotedStatusId: undefined,
       permanentUrl: `https://twitter.com/${username}/status/${memory.platformId}`,
@@ -3107,20 +3243,19 @@ Return your response in this exact JSON format:
 
   // Batch processing for multiple tweets
   private async batchScoreActionsForTweets(
-    tweetsData: Array<{tweet: Tweet, memory: Memory}>,
+    tweetsData: Array<{ tweet: Tweet; memory: Memory }>,
     character: any,
-    modelSize: "small" | "large" = "small"
-  ): Promise<Array<{tweetIndex: number, actions: any[], memory: Memory}>> {
-    
+    modelSize: "small" | "large" = "small",
+  ): Promise<Array<{ tweetIndex: number; actions: any[]; memory: Memory }>> {
     if (tweetsData.length === 0) {
       return []
     }
 
     // Build character context
     const bioText = character.bio || "No bio available"
-    const styleText = character.style ? 
-      `All: ${character.style.all?.join(", ") || ""}\nPost: ${character.style.post?.join(", ") || ""}` :
-      "No style defined"
+    const styleText = character.style
+      ? `All: ${character.style.all?.join(", ") || ""}\nPost: ${character.style.post?.join(", ") || ""}`
+      : "No style defined"
 
     const batchPrompt = `You are ${character.name}, analyzing multiple tweets to decide engagement actions.
 
@@ -3132,12 +3267,16 @@ Return your response in this exact JSON format:
 </character>
 
 <tweets>
-${tweetsData.map((tweetData, i) => `
+${tweetsData
+  .map(
+    (tweetData, i) => `
 Tweet ${i + 1}:
-Author: @${tweetData.tweet.username || 'unknown'}
-Text: "${tweetData.tweet.text || ''}"
+Author: @${tweetData.tweet.username || "unknown"}
+Text: "${tweetData.tweet.text || ""}"
 Engagement: ${tweetData.tweet.likes || 0} likes, ${tweetData.tweet.retweets || 0} retweets, ${tweetData.tweet.replies || 0} replies
-`).join('\n')}
+`,
+  )
+  .join("\n")}
 </tweets>
 
 <task>
@@ -3156,7 +3295,7 @@ Return analysis for all ${tweetsData.length} tweets in order. Focus on quality e
         apiKey: ANTHROPIC_KEY,
         provider: "anthropic",
         modelSize: modelSize,
-        maxTokens: Math.min(3000 + (tweetsData.length * 200), 8000), // Scale with number of tweets
+        maxTokens: Math.min(3000 + tweetsData.length * 200, 8000), // Scale with number of tweets
         temperature: 0.7,
         zodSchema: batchActionSchema,
       })
@@ -3167,7 +3306,7 @@ Return analysis for all ${tweetsData.length} tweets in order. Focus on quality e
         return tweetsData.map((tweetData, index) => ({
           tweetIndex: index,
           actions: [{ type: "none", score: 0, reasoning: "Failed to analyze batch" }],
-          memory: tweetData.memory
+          memory: tweetData.memory,
         }))
       }
 
@@ -3175,12 +3314,11 @@ Return analysis for all ${tweetsData.length} tweets in order. Focus on quality e
       return response.tweetAnalyses.map((analysis, index) => ({
         tweetIndex: analysis.tweetIndex,
         actions: [analysis.bestAction], // Convert single best action to array format
-        memory: tweetsData[index]?.memory || tweetsData[0]?.memory // Fallback safety
+        memory: tweetsData[index]?.memory || tweetsData[0]?.memory, // Fallback safety
       }))
-
     } catch (error) {
       logger.error("Failed to batch process tweets:", error)
-      
+
       // Fallback to individual processing for critical errors
       logger.info("Falling back to individual tweet processing")
       const results = []
@@ -3191,19 +3329,19 @@ Return analysis for all ${tweetsData.length} tweets in order. Focus on quality e
             character,
             [], // Empty context for fallback
             undefined,
-            modelSize
+            modelSize,
           )
           results.push({
             tweetIndex: i,
             actions: actions,
-            memory: tweetsData[i].memory
+            memory: tweetsData[i].memory,
           })
         } catch (individualError) {
           logger.error(`Failed to process individual tweet ${i}:`, individualError)
           results.push({
             tweetIndex: i,
             actions: [{ type: "none", score: 0, reasoning: "Processing failed" }],
-            memory: tweetsData[i].memory
+            memory: tweetsData[i].memory,
           })
         }
       }

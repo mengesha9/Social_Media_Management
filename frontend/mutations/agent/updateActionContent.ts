@@ -6,8 +6,8 @@ export const updateActionContent = async (
   actionId: string,
   content: string,
   actionType: "post" | "reply" | "quote",
-  variationIndex?: number, // -1 or undefined means original, 0+ means variation index
-  onlyUpdateSelection?: boolean, // If true, only update selectedVariationIndex without changing content
+  selectedIndex: number = 0,
+  onlyUpdateSelection?: boolean, // If true, only update selectedIndex without changing content
 ) => {
   try {
     if (!actionId || typeof actionId !== "string") {
@@ -56,42 +56,38 @@ export const updateActionContent = async (
     const updatedData = { ...currentAction.data } as any
     const client = currentAction.data.client || "twitter"
 
-    // If only updating selection, just set the selectedVariationIndex
+    // If only updating selection, just set the selectedIndex
     if (onlyUpdateSelection) {
-      if (variationIndex !== undefined && variationIndex >= 0) {
-        // Just set the index without strict validation since variations might be in local state
-        updatedData.selectedVariationIndex = variationIndex
-      } else {
-        // Clear selection (use original)
-        updatedData.selectedVariationIndex = undefined
-      }
+      updatedData.selectedIndex = selectedIndex
     } else {
-      // Check if we're editing a variation
-      const isEditingVariation = variationIndex !== undefined && variationIndex >= 0
-
-      if (isEditingVariation) {
-        // Editing a variation
-        if (!updatedData.variations || !Array.isArray(updatedData.variations)) {
-          return { data: null, error: "No variations found to edit" }
-        }
+      // Ensure variations array exists
+      if (!updatedData.variations || !Array.isArray(updatedData.variations)) {
+        // Initialize variations with just the original if missing
+        const originalContent = 
+          client === "linkedin" ? updatedData.content :
+          updatedData.type === "post" && typeof updatedData.content === "object" ? updatedData.content.text :
+          updatedData.content
         
-        if (variationIndex >= updatedData.variations.length) {
-          return { data: null, error: "Invalid variation index" }
-        }
-        
-        // Update the specific variation
-        const contentKey = updatedData.type === "post" ? "post" : updatedData.type === "reply" ? "reply" : "quote"
-        updatedData.variations[variationIndex] = {
-          ...updatedData.variations[variationIndex],
-          [contentKey]: content,
-        }
-        
-        // Store which variation is selected so it gets used when approved
-        updatedData.selectedVariationIndex = variationIndex
-      } else {
-        // When editing the original, clear the selected variation index
-        updatedData.selectedVariationIndex = undefined
-        // Editing the original content (existing logic)
+        updatedData.variations = [{
+          content: originalContent || content,
+          thought: "Original version",
+          isOriginal: true
+        }]
+      }
+      
+      // Check if we're editing within bounds
+      if (selectedIndex >= updatedData.variations.length) {
+        return { data: null, error: "Invalid variation index" }
+      }
+      
+      // Update the specific variation's content
+      updatedData.variations[selectedIndex] = {
+        ...updatedData.variations[selectedIndex],
+        content: content,
+      }
+      
+      // Update the main content if it's the original (index 0)
+      if (selectedIndex === 0) {
         if (client === "linkedin") {
           // LinkedIn posts have content directly as a string
           updatedData.content = content
@@ -102,7 +98,7 @@ export const updateActionContent = async (
               if (typeof updatedData.content === "object" && updatedData.content.text !== undefined) {
                 updatedData.content.text = content
               } else {
-                updatedData.content = { text: content }
+                updatedData.content = { type: "text", text: content }
               }
               break
             case "reply":
@@ -113,13 +109,10 @@ export const updateActionContent = async (
               return { data: null, error: "Invalid action type" }
           }
         }
-        
-        // Also update the originalVersion if it exists
-        if (updatedData.originalVersion) {
-          const contentKey = updatedData.type === "post" ? "post" : updatedData.type === "reply" ? "reply" : "quote"
-          updatedData.originalVersion[contentKey] = content
-        }
       }
+      
+      // Store which variation is selected
+      updatedData.selectedIndex = selectedIndex
     }
 
     // Update the action with new content
