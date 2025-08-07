@@ -21,10 +21,10 @@ import { generateVariations } from "@/mutations/agent/generateVariations"
 import { toast } from "@/utils/toast"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { updateActionMedia } from "@/mutations/agent/updateActionMedia"
-import { uploadUserMediaFiles } from "@/lib/upload-user-media"
-import EnhancedMediaUploadButton from "./enhanced-media-upload-button"
-import ImagePreviewGrid from "./image-preview-grid"
-import MediaLibraryPopover from "./media-library-popover"
+// import { uploadUserMediaFiles } from "@/lib/upload-user-media"
+// import EnhancedMediaUploadButton from "./enhanced-media-upload-button"
+// import ImagePreviewGrid from "./image-preview-grid"
+// import MediaLibraryPopover from "./media-library-popover"
 import { UserMedia } from "@/fetches/user/getUserMedia"
 
 const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
@@ -94,11 +94,13 @@ export default function FeedItemContentWithVariationsLinkedIn({
 
   // Get the display content based on selected index
   const displayContent = localVariations[selectedIndex]?.content || content
-  const hasVariations = localVariations.length > 1 // More than just the original
+  // const hasVariations = localVariations.length > 1 // More than just the original
+  const hasVariations = false // hot fix - fuck me again
   
   // Only show variations button for posts (temporarily disabled for replies and quotes)
   const canHaveVariations = action.type === "post" // || action.type === "reply" || action.type === "quote"
-  const shouldShowVariations = canHaveVariations && action.status !== "approved"
+  // const shouldShowVariations = canHaveVariations && action.status !== "approved"
+  const shouldShowVariations = false // hot fix - fuck me again
 
   const [uploadedImages, setUploadedImages] = useState<File[]>([])
   const [uploadedImageUrls, setUploadedImageUrls] = useState<
@@ -624,7 +626,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
               </div>
             )}
           {/* Display images - both uploaded and stored */}
-          <ImagePreviewGrid
+          {/* <ImagePreviewGrid
             images={action.status === "approved" ? [] : uploadedImages}
             imageUrls={
               action.status === "approved"
@@ -647,9 +649,9 @@ export default function FeedItemContentWithVariationsLinkedIn({
               }
             }}
             editable={action.status !== "approved"}
-          />
+          /> */}
           <div className="flex items-center justify-between">
-            <MediaLibraryPopover
+            {/* <MediaLibraryPopover
               onMediaSelect={handleMediaLibrarySelect}
               disabled={action.status === "approved"}
               trigger={
@@ -658,7 +660,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
                   {uploadedImageUrls.length > 0 && <span className="text-xs">({uploadedImageUrls.length})</span>}
                 </Button>
               }
-            />
+            /> */}
             {action.data.client === "twitter" &&
             "posted" in action.data &&
             (action.data as TwitterAction).posted?.tweetId ? (
@@ -864,7 +866,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
               disabled={action.status === "approved"}
             />
             {/* Display images - both uploaded and stored */}
-            <ImagePreviewGrid
+            {/* <ImagePreviewGrid
               images={action.status === "approved" ? [] : uploadedImages}
               imageUrls={
                 action.status === "approved"
@@ -886,9 +888,9 @@ export default function FeedItemContentWithVariationsLinkedIn({
                 }
               }}
               editable={action.status !== "approved"}
-            />
+            /> */}
             <div className="flex items-center justify-between">
-              <MediaLibraryPopover
+              {/* <MediaLibraryPopover
                 onMediaSelect={handleMediaLibrarySelect}
                 disabled={action.status === "approved"}
                 trigger={
@@ -897,7 +899,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
                     {uploadedImageUrls.length > 0 && <span className="text-xs">({uploadedImageUrls.length})</span>}
                   </Button>
                 }
-              />
+              /> */}
               {action.data.client === "twitter" && action.data.posted?.tweetId ? (
                 <a
                   href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted.tweetId}`}

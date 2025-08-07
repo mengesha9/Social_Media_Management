@@ -20,8 +20,8 @@ import { EditableText } from "@/components/custom/editable-text"
 import { toast } from "@/utils/toast"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { uploadUserMediaFiles } from "@/lib/upload-user-media"
-import EnhancedMediaUploadButton from "./enhanced-media-upload-button"
-import ImagePreviewGrid from "./image-preview-grid"
+// import EnhancedMediaUploadButton from "./enhanced-media-upload-button"
+// import ImagePreviewGrid from "./image-preview-grid"
 
 const formatNumber = (number: number) => {
   if (number >= 1000000) {
@@ -127,7 +127,7 @@ export default function FeedItemContent({
           className="w-full text-sm break-words whitespace-pre-wrap"
           disabled={action.status === "approved"}
         />
-        <ImagePreviewGrid
+        {/* <ImagePreviewGrid
           images={action.status === "approved" ? [] : uploadedImages}
           imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : []}
           onRemoveImage={(index) => {
@@ -135,9 +135,9 @@ export default function FeedItemContent({
             setUploadedImageUrls((prev) => prev.filter((_, i) => i !== index))
           }}
           editable={action.status !== "approved"}
-        />
+        /> */}
         <div className="flex items-center justify-between">
-          <EnhancedMediaUploadButton
+          {/* <EnhancedMediaUploadButton
             media={uploadedImages}
             onMediaChange={(newImages: File[]) => {
               setUploadedImages(newImages)
@@ -147,7 +147,7 @@ export default function FeedItemContent({
             }}
             onUpload={handleUpload}
             disabled={action.status === "approved"}
-          />
+          /> */}
           {action.data.url ? (
             <a
               href={action.data.url}
@@ -240,7 +240,7 @@ export default function FeedItemContent({
           className="w-full text-sm break-words whitespace-pre-wrap"
           disabled={action.status === "approved"}
         />
-        <ImagePreviewGrid
+        {/* <ImagePreviewGrid
           images={action.status === "approved" ? [] : uploadedImages}
           imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : []}
           onRemoveImage={(index) => {
@@ -248,9 +248,9 @@ export default function FeedItemContent({
             setUploadedImageUrls((prev) => prev.filter((_, i) => i !== index))
           }}
           editable={action.status !== "approved"}
-        />
+        /> */}
         <div className="flex items-center justify-between">
-          <EnhancedMediaUploadButton
+          {/* <EnhancedMediaUploadButton
             media={uploadedImages}
             onMediaChange={(newImages: File[]) => {
               setUploadedImages(newImages)
@@ -260,7 +260,7 @@ export default function FeedItemContent({
             }}
             onUpload={handleUpload}
             disabled={action.status === "approved"}
-          />
+          /> */}
           {action.data.client === "twitter" && action.data.posted?.tweetId ? (
             <a
               href={
@@ -554,16 +554,16 @@ export default function FeedItemContent({
             className="w-full text-sm break-words whitespace-pre-wrap"
             disabled={action.status === "approved"}
           />
-          <ImagePreviewGrid
+          {/* <ImagePreviewGrid
             images={action.status === "approved" ? [] : uploadedImages}
             imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : []}
             onRemoveImage={(index) => {
               setUploadedImages((prev) => prev.filter((_, i) => i !== index))
             }}
             editable={action.status !== "approved"}
-          />
+          /> */}
           <div className="flex items-center justify-between">
-            <EnhancedMediaUploadButton
+            {/* <EnhancedMediaUploadButton
               media={uploadedImages}
               onMediaChange={(newImages: File[]) => {
                 setUploadedImages(newImages)
@@ -573,7 +573,7 @@ export default function FeedItemContent({
               }}
               onUpload={handleUpload}
               disabled={action.status === "approved"}
-            />
+            /> */}
             {action.data.client === "twitter" && action.data.posted?.tweetId ? (
               <a
                 href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted.tweetId}`}
