@@ -135,13 +135,6 @@ const quoteGenerationSchema = z.object({
 })
 
 const replyVariationsSchema = z.object({
-  original: z.object({
-    reply: z.string(),
-    reasoning: z.string(),
-    tone: z.string(),
-    style: z.string().optional(),
-    objectives: z.array(z.string()).optional(),
-  }),
   variations: z.array(
     z.object({
       reply: z.string(),
@@ -155,13 +148,6 @@ const replyVariationsSchema = z.object({
 })
 
 const quoteVariationsSchema = z.object({
-  original: z.object({
-    quote: z.string(),
-    reasoning: z.string(),
-    perspective: z.string(),
-    style: z.string().optional(),
-    objectives: z.array(z.string()).optional(),
-  }),
   variations: z.array(
     z.object({
       quote: z.string(),
@@ -1404,9 +1390,21 @@ Be human - talk however you want - be short tho
         `🔧 Reply generation returning: reply="${finalReply}", variations=${variations.length}, originalVersion=YES`,
       )
 
+      // Create the combined variations array with original as first element
+      const allVariations: PostVariation[] = [
+        {
+          content: finalReply,
+          thought: thought,
+          style: "original",
+          objectives: ["Primary reply following character voice and guidelines"],
+          isOriginal: true,
+        },
+        ...variations
+      ]
+
       return {
         reply: finalReply,
-        variations,
+        variations: allVariations,
         originalVersion: {
           content: finalReply,
           thought: thought,
@@ -1419,7 +1417,12 @@ Be human - talk however you want - be short tho
       logger.error("Failed to generate reply:", error)
       return {
         reply: "Thanks for sharing this!",
-        variations: [],
+        variations: [{
+          content: "Thanks for sharing this!",
+          thought: "Error fallback reply",
+          style: "original",
+          isOriginal: true,
+        }],
         originalVersion: {
           content: "Thanks for sharing this!",
           thought: "Error fallback reply",
@@ -1456,18 +1459,11 @@ ${originalReply}
 ${originalThought}
 </original_thought>
 
-Now create 4 variations of this reply that maintain the same core message but offer different approaches.
+Now create 4 different variations of this reply that maintain the same core message but offer different approaches.
 
 Return your response in this exact JSON format:
 
 {
-  "original": {
-    "reply": "${originalReply}",
-    "reasoning": "${originalThought}",
-    "tone": "describe the tone of the original reply",
-    "style": "describe the style",
-    "objectives": ["list of objectives"]
-  },
   "variations": [
     {
       "reply": "shorter version (${Math.floor(minLength * 0.8)}-${Math.floor(maxLength * 0.6)} chars)",
@@ -1734,13 +1730,26 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
       }
 
       logger.debug(`Generated quote: ${finalQuote.length} chars - "${finalQuote}"`)
+      
+      // Create the combined variations array with original as first element
+      const allVariations: PostVariation[] = [
+        {
+          content: finalQuote,
+          thought: thought,
+          style: "original",
+          objectives: ["Primary quote following character voice and guidelines"],
+          isOriginal: true,
+        },
+        ...variations
+      ]
+      
       logger.info(
-        `🔧 Quote generation returning: quote="${finalQuote}", variations=${variations.length}, originalVersion=YES`,
+        `🔧 Quote generation returning: quote="${finalQuote}", variations=${allVariations.length}, originalVersion=YES`,
       )
 
       return {
         quote: finalQuote,
-        variations,
+        variations: allVariations,
         originalVersion: {
           content: finalQuote,
           thought: thought,
@@ -1753,7 +1762,12 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
       logger.error("Failed to generate quote:", error)
       return {
         quote: "Great point!",
-        variations: [],
+        variations: [{
+          content: "Great point!",
+          thought: "Error fallback quote",
+          style: "original",
+          isOriginal: true,
+        }],
         originalVersion: {
           content: "Great point!",
           thought: "Error fallback quote",
@@ -1790,18 +1804,11 @@ ${originalQuote}
 ${originalThought}
 </original_thought>
 
-Now create 4 variations of this quote tweet that maintain the same core message but offer different approaches.
+Now create 4 different variations of this quote tweet that maintain the same core message but offer different approaches.
 
 Return your response in this exact JSON format:
 
 {
-  "original": {
-    "quote": "${originalQuote}",
-    "reasoning": "${originalThought}",
-    "perspective": "describe the perspective of the original quote",
-    "style": "describe the style",
-    "objectives": ["list of objectives"]
-  },
   "variations": [
     {
       "quote": "shorter version (${Math.floor(minLength * 0.8)}-${Math.floor(maxLength * 0.6)} chars)",
@@ -2297,23 +2304,50 @@ Return your response in this exact JSON format:
       `💾 Converting ${action.type} ScoredAction to TwitterAction - variations=${action.variations?.length || 0}, originalVersion=${action.originalVersion ? "YES" : "NO"}`,
     )
 
+    // For replies and quotes, ensure we have a proper variations array
+    let variations: PostVariation[] = []
+    if (action.type === "reply" || action.type === "quote") {
+      // Always include the original as the first variation
+      if (action.originalVersion) {
+        variations.push({
+          ...action.originalVersion,
+          isOriginal: true
+        })
+      } else if (action.content) {
+        // Fallback if no originalVersion provided
+        variations.push({
+          content: action.content,
+          thought: action.thought || "Original version",
+          isOriginal: true
+        })
+      }
+      
+      // Add the other variations
+      if (action.variations && action.variations.length > 0) {
+        variations.push(...action.variations)
+      }
+    }
+
     const twitterAction = {
       client: "twitter",
       type: action.type,
 
-      ...(action.type === "quote" && { content: action.content }),
-      ...(action.type === "reply" && { content: action.content }),
+      ...(action.type === "quote" && { 
+        content: action.content,
+        quotedTweet: action.tweet as Tweet,
+        selectedIndex: 0,
+        variations: variations
+      }),
+      
+      ...(action.type === "reply" && { 
+        content: action.content,
+        replyingTo: action.tweet as Tweet,
+        selectedIndex: 0,
+        variations: variations
+      }),
 
-      ...(action.type === "quote" && { quotedTweet: action.tweet as Tweet }),
       ...(action.type === "repost" && { repostedTweet: action.tweet as Tweet }),
       ...(action.type === "like" && { likedTweet: action.tweet as Tweet }),
-      ...(action.type === "reply" && { replyingTo: action.tweet as Tweet }),
-
-      // Include variations for replies and quotes
-      ...((action.type === "quote" || action.type === "reply") &&
-        action.variations && { variations: action.variations }),
-      ...((action.type === "quote" || action.type === "reply") &&
-        action.originalVersion && { originalVersion: action.originalVersion }),
 
       ...(result && { posted: result }),
     } as TwitterAction
@@ -2453,8 +2487,8 @@ Return your response in this exact JSON format:
         let quoteContent = action.content
         const quoteSelectedIndex = (action as any).selectedIndex ?? 0
 
-        if (action.variations && action.variations[selectedIndex]) {
-          const variation = action.variations[selectedIndex]
+        if (action.variations && action.variations[quoteSelectedIndex]) {
+          const variation = action.variations[quoteSelectedIndex]
           if (variation && variation.content) {
             quoteContent = variation.content
           }

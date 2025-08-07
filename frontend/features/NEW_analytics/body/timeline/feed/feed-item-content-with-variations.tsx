@@ -96,8 +96,8 @@ export default function FeedItemContentWithVariations({
   const displayContent = localVariations[selectedIndex]?.content || content
   const hasVariations = localVariations.length > 1 // More than just the original
   
-  // Enable variations for posts, replies, and quotes
-  const canHaveVariations = action.type === "post" || action.type === "reply" || action.type === "quote"
+  // Enable variations only for posts (replies and quotes disabled for now)
+  const canHaveVariations = action.type === "post" // || action.type === "reply" || action.type === "quote"
   const shouldShowVariations = canHaveVariations && action.status !== "approved"
 
   const [uploadedImages, setUploadedImages] = useState<File[]>([])
