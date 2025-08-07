@@ -795,7 +795,7 @@ func (s *ElizaService) StartLinkedInScraping(linkedinUrl string, agentId string)
 
 func (s *ElizaService) StartDirectChat(agentID string, userID string, body []byte) ([]byte, error) {
 	url := fmt.Sprintf("%s/direct/start/%s", s.elizaApiUrl, agentID)
-	
+
 	// Log comprehensive request details
 	fmt.Printf("[ElizaService] StartDirectChat called:\n")
 	fmt.Printf("  - agentID: %s\n", agentID)
@@ -803,7 +803,7 @@ func (s *ElizaService) StartDirectChat(agentID string, userID string, body []byt
 	fmt.Printf("  - url: %s\n", url)
 	fmt.Printf("  - body length: %d bytes\n", len(body))
 	fmt.Printf("  - body content: %s\n", string(body))
-	
+
 	request, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
 	if err != nil {
 		fmt.Printf("[ElizaService] Failed to create HTTP request: %v\n", err)
@@ -813,7 +813,7 @@ func (s *ElizaService) StartDirectChat(agentID string, userID string, body []byt
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
 	request.Header.Set("X-USER-ID", userID)
-	
+
 	fmt.Printf("[ElizaService] Request headers set:\n")
 	fmt.Printf("  - Content-Type: application/json\n")
 	fmt.Printf("  - X-USER-ID: %s\n", userID)
@@ -826,7 +826,7 @@ func (s *ElizaService) StartDirectChat(agentID string, userID string, body []byt
 		return nil, err
 	}
 	defer response.Body.Close()
-	
+
 	fmt.Printf("[ElizaService] Response status: %d\n", response.StatusCode)
 
 	responseBody, err := io.ReadAll(response.Body)
@@ -834,14 +834,14 @@ func (s *ElizaService) StartDirectChat(agentID string, userID string, body []byt
 		fmt.Printf("[ElizaService] Failed to read response body: %v\n", err)
 		return nil, err
 	}
-	
+
 	fmt.Printf("[ElizaService] Response body: %s\n", string(responseBody))
 
 	if response.StatusCode != 200 {
 		fmt.Printf("[ElizaService] Non-200 status code received: %d\n", response.StatusCode)
 		return nil, fmt.Errorf("failed to start direct chat: %s", string(responseBody))
 	}
-	
+
 	fmt.Printf("[ElizaService] StartDirectChat completed successfully\n")
 	return responseBody, nil
 }
@@ -1102,7 +1102,6 @@ func (s *ElizaService) ExtractLeads(agentID string, userID string) ([]byte, erro
 
 	return responseBody, nil
 }
-
 
 func (s *ElizaService) GenerateReplyVariations(agentID string, actionID string, existingContent string) ([]byte, error) {
 	url := fmt.Sprintf("%s/generate-reply-variations", s.elizaApiUrl)
