@@ -661,9 +661,10 @@ func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var requestData struct {
-		AgentId  string   `json:"agentId"`
-		Context  string   `json:"text"`
-		ImageIds []string `json:"imageIds"`
+		AgentId            string   `json:"agentId"`
+		Context            string   `json:"text"`
+		ImageIds           []string `json:"imageIds"`
+		GenerateVariations bool     `json:"generateVariations"`
 	}
 
 	if len(body) > 0 {
@@ -675,13 +676,73 @@ func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	response, err := h.elizaService.CreatePost(requestData.AgentId, requestData.Context, requestData.ImageIds)
+	response, err := h.elizaService.CreatePost(requestData.AgentId, requestData.Context, requestData.ImageIds, requestData.GenerateVariations)
 	if err != nil {
 		fmt.Println("Failed to create post: ", err)
 		http.Error(w, "Failed to create post", http.StatusInternalServerError)
 		return
 	}
 
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+func (h *ElizaHandler) GenerateReplyVariations(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+	var requestData struct {
+		AgentId         string `json:"agentId"`
+		ActionId        string `json:"actionId"`
+		ExistingContent string `json:"existingContent"`
+	}
+	if len(body) > 0 {
+		err = json.Unmarshal(body, &requestData)
+		if err != nil {
+			fmt.Println("Failed to unmarshal request body", err)
+			http.Error(w, "Failed to unmarshal request body", http.StatusBadRequest)
+			return
+		}
+	}
+	response, err := h.elizaService.GenerateReplyVariations(requestData.AgentId, requestData.ActionId, requestData.ExistingContent)
+	if err != nil {
+		fmt.Println("Failed to generate reply variations: ", err)
+		http.Error(w, "Failed to generate reply variations", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+func (h *ElizaHandler) GenerateQuoteVariations(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+	var requestData struct {
+		AgentId         string `json:"agentId"`
+		ActionId        string `json:"actionId"`
+		ExistingContent string `json:"existingContent"`
+	}
+	if len(body) > 0 {
+		err = json.Unmarshal(body, &requestData)
+		if err != nil {
+			fmt.Println("Failed to unmarshal request body", err)
+			http.Error(w, "Failed to unmarshal request body", http.StatusBadRequest)
+			return
+		}
+	}
+	response, err := h.elizaService.GenerateQuoteVariations(requestData.AgentId, requestData.ActionId, requestData.ExistingContent)
+	if err != nil {
+		fmt.Println("Failed to generate quote variations: ", err)
+		http.Error(w, "Failed to generate quote variations", http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Write(response)
 }

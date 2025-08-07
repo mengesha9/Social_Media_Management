@@ -11,6 +11,7 @@ import {
   TwitterCredentialsOAuth,
   TwitterPostContent,
   imageUploadsTable,
+  TwitterPostData,
 } from "@squib/db"
 import { FullTwitterAgent } from "../../types/agent"
 import { TwitterFetchClient } from "./fetch"
@@ -410,6 +411,13 @@ export class TwitterClient extends PlatformClient {
     // Create tweet with uploaded media
     return await this.oauthClient.createTweet(text, mediaIds, replyToTweetId, quoteTweetId)
   }
+  
+  /**
+   * Upload media from URL
+   */
+  async uploadMediaFromUrl(url: string, mediaCategory: "tweet_image" | "tweet_video" | "tweet_gif" = "tweet_image"): Promise<string> {
+    return await this.oauthClient.uploadMediaFromUrl(url, mediaCategory)
+  }
 
   /**
    * Like a tweet using OAuth
@@ -442,12 +450,32 @@ export class TwitterClient extends PlatformClient {
     let actionData = { ...action, data: action.data as TwitterActionData }
     if (actionData.data.type === "post") {
       // Use post client for approved post actions
-      const content = actionData.data.content as TwitterPostContent
+      const postData = actionData.data as TwitterPostData
+      
+      // Check if a variation is selected and use that content instead
+      let content = postData.content as TwitterPostContent
+      const selectedIndex = (postData as any).selectedIndex ?? 0
+      
+      if (postData.variations && postData.variations[selectedIndex]) {
+        const variation = postData.variations[selectedIndex]
+        if (variation && variation.content) {
+          content = { type: "text", text: variation.content }
+        }
+      }
+      
+      const imageData = postData.imageData // Extract imageData from the action
 
       // Get memory ID if it was stored during action creation
       const memoryId = await this.runtime?.getCache(`action_memory_${action.id}`)
       
-      const result = await this.postClient.sendPost(content, memoryId, action.id)
+      console.log("🔄 Processing approved post action:", {
+        actionId: action.id,
+        hasImageData: !!imageData,
+        imageCount: imageData?.length || 0,
+        imageIds: imageData?.map(img => img.id) || []
+      })
+      
+      const result = await this.postClient.sendPost(content, memoryId, action.id, imageData)
       
       // Update action data with result
       actionData.data.posted = result
@@ -467,9 +495,9 @@ export class TwitterClient extends PlatformClient {
       .where(eq(actionsTable.id, action.id))
   }
 
-  async createPost(context: string, imageIds: string[]): Promise<void> {
+  async createPost(context: string, imageIds: string[], generateVariations: boolean = false, analyzeImages: boolean = false): Promise<{ actionId: string; variations?: any[]; post: string } | null> {
     // Use the AI-powered post client for manual post creation
-    await this.postClient.manualCreatePost(context, imageIds)
+    return await this.postClient.manualCreatePost(context, imageIds, generateVariations, analyzeImages)
   }
 
   // Public methods for monitoring fetch and interaction clients
@@ -501,5 +529,13 @@ export class TwitterClient extends PlatformClient {
 
   async triggerInteractionExecution(): Promise<void> {
     await this.interactionClient.triggerExecution()
+  }
+
+  async generateReplyVariations(actionId: string, existingContent: string): Promise<{ variations: any[] } | null> {
+    return await this.interactionClient.generateReplyVariations(actionId, existingContent)
+  }
+
+  async generateQuoteVariations(actionId: string, existingContent: string): Promise<{ variations: any[] } | null> {
+    return await this.interactionClient.generateQuoteVariations(actionId, existingContent)
   }
 }

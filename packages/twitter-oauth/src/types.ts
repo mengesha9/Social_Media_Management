@@ -31,6 +31,7 @@ export const REQUIRED_SCOPES = [
   'follows.read',    // Read following/followers
   'like.read',       // Read likes
   'like.write',      // Like/unlike tweets
+  'media.write',     // Upload media files
   'offline.access'   // Refresh token support
 ].join(' ')
 
@@ -87,17 +88,23 @@ export const likeResponseSchema = z.object({
   })
 })
 
-export const mediaUploadResponseSchema = z.object({
-  media_id_string: z.string(),
-  media_id: z.number(),
-  size: z.number().optional(),
-  expires_after_secs: z.number().optional(),
-  image: z.object({
-    image_type: z.string(),
-    w: z.number(),
-    h: z.number()
-  }).optional()
+// v2 media upload response schema
+export const mediaUploadResponseSchemaV2 = z.object({
+  data: z.object({
+    id: z.string(),
+    media_key: z.string(),
+    size: z.number().optional(),
+    expires_after_secs: z.number().optional(),
+    image: z.object({
+      image_type: z.string(),
+      w: z.number(),
+      h: z.number()
+    }).optional()
+  })
 })
+
+// Export the v2 schema as the default
+export const mediaUploadResponseSchema = mediaUploadResponseSchemaV2
 
 export type TweetData = z.infer<typeof tweetDataSchema>
 export type CreateTweetResponse = z.infer<typeof createTweetResponseSchema>

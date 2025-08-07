@@ -106,6 +106,8 @@ func main() {
 	adminAuth.HandleFunc("/admin/stop-agent/{id}", adminHandler.StopAgent).Methods("POST")
 
 	userAuth.HandleFunc("/sigma/create-post", elizaHandler.CreatePost).Methods("POST")
+	userAuth.HandleFunc("/sigma/generate-reply-variations", elizaHandler.GenerateReplyVariations).Methods("POST")
+	userAuth.HandleFunc("/sigma/generate-quote-variations", elizaHandler.GenerateQuoteVariations).Methods("POST")
 
 	userAuth.HandleFunc("/delta/generate-image-summary", characterHandler.GenerateImageSummary).Methods("POST")
 	userAuth.HandleFunc("/delta/generate-document-summary", characterHandler.GenerateDocumentSummary).Methods("POST")

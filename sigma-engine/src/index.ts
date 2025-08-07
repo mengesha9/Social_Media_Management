@@ -148,7 +148,7 @@ app.post("/create-agent", async (req, res) => {
 
 app.post("/create-post", async (req, res) => {
   try {
-    const { agentId, context, imageIds } = req.body
+    const { agentId, context, imageIds, generateVariations = false, analyzeImages = false } = req.body
 
     if (!agentId) {
       return res.status(400).json({ error: "Missing required fields" })
@@ -162,14 +162,96 @@ app.post("/create-post", async (req, res) => {
       return res.status(404).json({ error: "Agent not found" })
     }
 
-    const post = await agent.createPost(context, imageIds)
+    const result = await agent.createPost(context, imageIds, generateVariations, analyzeImages)
 
-    return res.status(200).json({ success: true, post })
+    // If variations were requested and generated, include them in the response
+    if (generateVariations && result && result.variations) {
+      return res.status(200).json({ 
+        success: true, 
+        post: {
+          actionId: result.actionId,
+          content: result.post,
+          variations: result.variations
+        }
+      })
+    }
+
+    return res.status(200).json({ success: true, post: result })
   } catch (error) {
     logger.error("Failed to create post:", error)
     return res.status(500).json({
       success: false,
       error: "Failed to create post",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+app.post("/generate-reply-variations", async (req, res) => {
+  try {
+    const { agentId, actionId, existingContent } = req.body
+    
+    if (!agentId || !actionId || !existingContent) {
+      return res.status(400).json({ error: "Missing required fields: agentId, actionId, existingContent" })
+    }
+
+    const agent = agentManager.getAgent(agentId)
+    if (!agent) {
+      return res.status(404).json({ error: "Agent not found" })
+    }
+
+    const result = await agent.generateReplyVariations(actionId, existingContent)
+    
+    if (result && result.variations) {
+      return res.status(200).json({ 
+        success: true, 
+        reply: {
+          variations: result.variations
+        }
+      })
+    }
+
+    return res.status(200).json({ success: true, reply: result })
+  } catch (error) {
+    logger.error("Failed to generate reply variations:", error)
+    return res.status(500).json({
+      success: false,
+      error: "Failed to generate reply variations",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+app.post("/generate-quote-variations", async (req, res) => {
+  try {
+    const { agentId, actionId, existingContent } = req.body
+    
+    if (!agentId || !actionId || !existingContent) {
+      return res.status(400).json({ error: "Missing required fields: agentId, actionId, existingContent" })
+    }
+
+    const agent = agentManager.getAgent(agentId)
+    if (!agent) {
+      return res.status(404).json({ error: "Agent not found" })
+    }
+
+    const result = await agent.generateQuoteVariations(actionId, existingContent)
+    
+    if (result && result.variations) {
+      return res.status(200).json({ 
+        success: true, 
+        quote: {
+          variations: result.variations
+        }
+      })
+    }
+
+    return res.status(200).json({ success: true, quote: result })
+  } catch (error) {
+    logger.error("Failed to generate quote variations:", error)
+    return res.status(500).json({
+      success: false,
+      error: "Failed to generate quote variations",
       message: error instanceof Error ? error.message : "Unknown error",
     })
   }
@@ -196,20 +278,24 @@ app.get("/status/:id", async (req, res) => {
 })
 
 app.post("/actions/approve/:id", async (req, res) => {
+  let id: string | undefined
+  let action: any | undefined
+  let agent: any | undefined
+  
   try {
-    const { id } = req.params
+    id = req.params.id
     if (!id) {
       logger.error(`Action ID is required`)
       throw new Error("id_required")
     }
-    const action = await db.query.actionsTable.findFirst({
+    action = await db.query.actionsTable.findFirst({
       where: eq(actionsTable.id, id),
     })
     if (!action) {
       logger.error(`Action not found for id ${id}`)
       throw new Error("not_found")
     }
-    const agent = agentManager.getAgent(action.agentId)
+    agent = agentManager.getAgent(action.agentId)
     if (!agent) {
       logger.error(`Agent not found for action ${id}, agentId: ${action.agentId}`)
       await db.insert(agentUserLogsTable).values({
@@ -234,20 +320,20 @@ app.post("/actions/approve/:id", async (req, res) => {
     const temporalService = agentManager.getTemporalLearningService()
     try {
       // Try to get memory ID from cache (stored during action queueing)
-      const cacheKey = `action_memory_${id}`
-      const memoryId = await agent.getCache<string>(cacheKey)
-      if (memoryId) {
-        const agentData = agent.getAgentData()
-        await temporalService.processFeedback(memoryId, action.agentId, {
-          type: "approval",
-          userId: agentData.userId || "system",
-        })
-        logger.info(`Processed approval feedback for action ${id}, memory ${memoryId}`, {
-          characterId: agentData.characterId,
-          feedbackType: "approval",
-        })
-      } else {
-        logger.warn(`No memory ID found for approved action ${id}`)
+        const cacheKey = `action_memory_${id}`
+        const memoryId = await agent.getCache(cacheKey)
+        if (memoryId) {
+          const agentData = agent.getAgentData()
+          await temporalService.processFeedback(memoryId, action.agentId, {
+            type: "approval",
+            userId: agentData.userId || "system",
+          })
+          logger.info(`Processed approval feedback for action ${id}, memory ${memoryId}`, {
+            characterId: agentData.characterId,
+            feedbackType: "approval",
+          })
+        } else {
+          logger.warn(`No memory ID found for approved action ${id}`)
       }
     } catch (feedbackError) {
       logger.error(`Failed to process approval feedback for action ${id}:`, feedbackError)
@@ -259,7 +345,16 @@ app.post("/actions/approve/:id", async (req, res) => {
       message: "Action approved",
     })
   } catch (error) {
-    logger.error("Failed to approve action:", error)
+    logger.error("Failed to approve action:", {
+      error: error instanceof Error ? error.message : error,
+      errorStack: error instanceof Error ? error.stack : undefined,
+      actionId: id,
+      actionFound: !!action,
+      actionStatus: action?.status,
+      actionType: action?.type,
+      hasAgent: !!agent,
+      agentId: action?.agentId
+    })
 
     return res.status(500).json({
       success: false,

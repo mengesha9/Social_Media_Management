@@ -61,7 +61,7 @@ export default function DeleteCredentialDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>Delete Credential</AlertDialogTitle>
           <AlertDialogDescription className="space-y-3">
-            <p>This action cannot be undone.</p>
+            <p>This will delete the credentials, not the agent. This action cannot be undone.</p>
             
             {affectedAgents.length > 0 && (
               <div className="rounded-lg bg-destructive/10 p-3 space-y-2">

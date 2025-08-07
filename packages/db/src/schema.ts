@@ -40,6 +40,7 @@ export * from "./schema/tracking/inbound-contact-schema"
 
 export * from "./schema/user/user-relations"
 export * from "./schema/user/user-schema"
+export * from "./schema/user/user-media-schema"
 
 export * from "./schema/dumps/tweet-dump-schema"
 

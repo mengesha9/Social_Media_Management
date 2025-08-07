@@ -1006,13 +1006,94 @@ func (s *ElizaService) ValidateAgentOwnership(userID, agentID string) (bool, err
 	}
 }
 
-func (s *ElizaService) CreatePost(agentID string, context string, imageIds []string) ([]byte, error) {
+func (s *ElizaService) CreatePost(agentID string, context string, imageIds []string, generateVariations bool) ([]byte, error) {
 	url := fmt.Sprintf("%s/create-post", s.elizaApiUrl)
 
 	requestBody := map[string]interface{}{
-		"agentId":  agentID,
-		"context":  context,
-		"imageIds": imageIds,
+		"agentId":            agentID,
+		"context":            context,
+		"imageIds":           imageIds,
+		"generateVariations": generateVariations,
+	}
+
+	jsonBody, err := json.Marshal(requestBody)
+	if err != nil {
+		return nil, err
+	}
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonBody))
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+func (s *ElizaService) GenerateReplyVariations(agentID string, actionID string, existingContent string) ([]byte, error) {
+	url := fmt.Sprintf("%s/generate-reply-variations", s.elizaApiUrl)
+
+	requestBody := map[string]interface{}{
+		"agentId":         agentID,
+		"actionId":        actionID,
+		"existingContent": existingContent,
+	}
+
+	jsonBody, err := json.Marshal(requestBody)
+	if err != nil {
+		return nil, err
+	}
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonBody))
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+func (s *ElizaService) GenerateQuoteVariations(agentID string, actionID string, existingContent string) ([]byte, error) {
+	url := fmt.Sprintf("%s/generate-quote-variations", s.elizaApiUrl)
+
+	requestBody := map[string]interface{}{
+		"agentId":         agentID,
+		"actionId":        actionID,
+		"existingContent": existingContent,
 	}
 
 	jsonBody, err := json.Marshal(requestBody)

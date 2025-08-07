@@ -45,6 +45,7 @@ const SCHEMA_ROUTES = [
   "./src/schema/tracking/twitter-user-schema.ts",
   "./src/schema/scheduling/scheduling-schema.ts",
   "./src/schema/timeline/timeline-pool-schema.ts",
+  "./src/schema/user/user-media-schema.ts",
 ]
 
 export default defineConfig({

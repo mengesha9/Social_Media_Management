@@ -33,23 +33,23 @@ export default function StartStopButton({
   const handleOAuthReauth = async () => {
     try {
       // Call the OAuth initiation endpoint with credentials ID and return URL
-      const response = await fetch('/api/auth/twitter/oauth', {
-        method: 'POST',
+      const response = await fetch("/api/auth/twitter/oauth", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
           credentialsId: agent.credentials?.id,
-          returnUrl: window.location.pathname + window.location.search
-        })
+          returnUrl: window.location.pathname + window.location.search,
+        }),
       })
 
       if (!response.ok) {
-        throw new Error('Failed to initiate OAuth flow')
+        throw new Error("Failed to initiate OAuth flow")
       }
 
       const { authUrl } = await response.json()
-      
+
       // Redirect to Twitter OAuth
       window.location.href = authUrl
     } catch (error) {
@@ -62,9 +62,10 @@ export default function StartStopButton({
   }
 
   // Check if credentials are missing or invalid
-  const hasValidTwitterCredentials = agent.credentials?.data?.client === "twitter" && 
-    (('oauthData' in agent.credentials.data) || agent.credentials.data.username?.trim() !== "")
-  
+  const hasValidTwitterCredentials =
+    agent.credentials?.data?.client === "twitter" &&
+    ("oauthData" in agent.credentials.data || agent.credentials.data.username?.trim() !== "")
+
   const hasValidLinkedinCredentials =
     agent.credentials?.data?.client === "linkedin" &&
     new Date(agent.credentials.data.expiresAt) >= new Date()
@@ -140,19 +141,19 @@ export default function StartStopButton({
       if (eligibility.needsCheckout) {
         if (eligibility.checkoutType === "additional-agent") {
           // Pro user needs to buy additional agent slot
-          trackTrialBehavior('upgrade_prompt_shown', {
+          trackTrialBehavior("upgrade_prompt_shown", {
             agent_id: agent.id,
             agent_name: agent.name,
-            checkout_type: 'additional-agent',
-            reason: 'agent_limit'
+            checkout_type: "additional-agent",
+            reason: "agent_limit",
           })
           router.push("/dashboard/agents/checkout/additional")
         } else {
           // Free user or expired trial
-          trackTrialBehavior('trial_limit_reached', {
+          trackTrialBehavior("trial_limit_reached", {
             agent_id: agent.id,
             agent_name: agent.name,
-            checkout_type: 'trial'
+            checkout_type: "trial",
           })
           router.push("/dashboard/agents/checkout")
         }
@@ -172,18 +173,14 @@ export default function StartStopButton({
   }
 
   const handleStop = () => {
-    trackAgentStopped(agent.id, agent.name, 'user_stopped')
+    trackAgentStopped(agent.id, agent.name, "user_stopped")
     handleStopAgent(agent.id)
   }
 
   return (
     <Button
       onClick={() =>
-        status === "starting"
-          ? undefined
-          : status === "running"
-            ? handleStop()
-            : handleStart()
+        status === "starting" ? undefined : status === "running" ? handleStop() : handleStart()
       }
       className={className}
       loading={status === "starting"}

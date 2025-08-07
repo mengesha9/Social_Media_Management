@@ -15,8 +15,6 @@ export async function checkAndSendFirstActionNotifications() {
       }
     })
 
-    logger.info(`[checkFirstActions] Found ${activePreferences.length} active notification preferences`)
-
     let emailsSent = 0
     let errors = 0
 
@@ -81,7 +79,6 @@ export async function checkAndSendFirstActionNotifications() {
       errors,
     }
 
-    logger.info(`[checkFirstActions] Completed: ${JSON.stringify(summary)}`)
     return summary
   } catch (error) {
     logger.error("[checkFirstActions] Fatal error:", error)

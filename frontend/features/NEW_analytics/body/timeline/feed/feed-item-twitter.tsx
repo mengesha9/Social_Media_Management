@@ -1,5 +1,13 @@
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { actionsTable, InferSelectModel, TwitterActionData } from "@squib/db"
+import {
+  actionsTable,
+  InferSelectModel,
+  TwitterActionData,
+  TwitterPostData,
+  TwitterReplyData,
+  TwitterQuoteData,
+  PostVariation,
+} from "@squib/db"
 import {
   HeartIcon,
   MessageSquarePlusIcon,
@@ -15,6 +23,33 @@ import { motion } from "framer-motion"
 
 const getContentText = (content: any): string =>
   typeof content === "string" ? content : content?.text || ""
+
+const getApprovedContent = (
+  action: InferSelectModel<typeof actionsTable> & { data: TwitterActionData },
+): string => {
+  // Only posts, replies, and quotes have content that can have variations
+  if (action.data.type !== "post" && action.data.type !== "reply" && action.data.type !== "quote") {
+    return ""
+  }
+
+  const actionData = action.data as TwitterPostData | TwitterReplyData | TwitterQuoteData
+  const originalContent = getContentText(actionData.content)
+
+  // If action is approved and has a selected variation, use that variation's content
+  const selectedIndex = (actionData as any).selectedIndex ?? 0
+  if (
+    action.status === "approved" &&
+    actionData.variations &&
+    actionData.variations[selectedIndex]
+  ) {
+    const variation = actionData.variations[selectedIndex] as PostVariation
+    if (variation && variation.content) {
+      return variation.content
+    }
+  }
+
+  return originalContent
+}
 
 export default function FeedItem({
   action,
@@ -51,16 +86,14 @@ export default function FeedItem({
         <div className="bg-muted-foreground/30 h-3/4 w-0.5 flex-grow rounded-full" />
       </div>
       <div className="flex flex-grow flex-col gap-2">
-        {(action.data.type === "post" || action.data.type === "reply" || action.data.type === "quote") && 
-         (('variations' in action.data && action.data.variations) || ('originalVersion' in action.data && action.data.originalVersion)) &&
-         action.status !== "approved" ? (
+        {action.data.type === "post" ||
+        action.data.type === "reply" ||
+        action.data.type === "quote" ? (
           <>
             <FeedItemContentWithVariations
               agentName={agentData.name}
               action={action}
-              content={getContentText(action.data.content)}
-              variations={action.data.variations}
-              originalVersion={action.data.originalVersion}
+              content={getApprovedContent(action)}
             />
             {action.status === "pending" && <FeedItemFooter action={action} />}
             {action.status === "rejected" && (

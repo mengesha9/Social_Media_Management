@@ -43,7 +43,6 @@ export default function CredentialsSettings({
   useEffect(() => {
     setCredentials(initialUser.credentials)
   }, [initialUser.credentials])
-
   const [searchQuery, setSearchQuery] = useState("")
   const router = useRouter()
   const { agentStatus } = useAgentStatus()
