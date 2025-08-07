@@ -187,6 +187,76 @@ app.post("/create-post", async (req, res) => {
   }
 })
 
+app.post("/generate-reply-variations", async (req, res) => {
+  try {
+    const { agentId, actionId, existingContent } = req.body
+    
+    if (!agentId || !actionId || !existingContent) {
+      return res.status(400).json({ error: "Missing required fields: agentId, actionId, existingContent" })
+    }
+
+    const agent = agentManager.getAgent(agentId)
+    if (!agent) {
+      return res.status(404).json({ error: "Agent not found" })
+    }
+
+    const result = await agent.generateReplyVariations(actionId, existingContent)
+    
+    if (result && result.variations) {
+      return res.status(200).json({ 
+        success: true, 
+        reply: {
+          variations: result.variations
+        }
+      })
+    }
+
+    return res.status(200).json({ success: true, reply: result })
+  } catch (error) {
+    logger.error("Failed to generate reply variations:", error)
+    return res.status(500).json({
+      success: false,
+      error: "Failed to generate reply variations",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+app.post("/generate-quote-variations", async (req, res) => {
+  try {
+    const { agentId, actionId, existingContent } = req.body
+    
+    if (!agentId || !actionId || !existingContent) {
+      return res.status(400).json({ error: "Missing required fields: agentId, actionId, existingContent" })
+    }
+
+    const agent = agentManager.getAgent(agentId)
+    if (!agent) {
+      return res.status(404).json({ error: "Agent not found" })
+    }
+
+    const result = await agent.generateQuoteVariations(actionId, existingContent)
+    
+    if (result && result.variations) {
+      return res.status(200).json({ 
+        success: true, 
+        quote: {
+          variations: result.variations
+        }
+      })
+    }
+
+    return res.status(200).json({ success: true, quote: result })
+  } catch (error) {
+    logger.error("Failed to generate quote variations:", error)
+    return res.status(500).json({
+      success: false,
+      error: "Failed to generate quote variations",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
 // Get a specific agent status
 app.get("/status/:id", async (req, res) => {
   try {

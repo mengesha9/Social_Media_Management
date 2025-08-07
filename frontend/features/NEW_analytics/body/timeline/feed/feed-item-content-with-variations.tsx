@@ -268,10 +268,17 @@ export default function FeedItemContentWithVariations({
         description: "Your agent is generating 4 alternative versions.",
       })
       
+      // For replies and quotes, pass the action ID to update the existing action
+      let actionIdForVariations: string | undefined = undefined
+      if (action.type === "reply" || action.type === "quote") {
+        actionIdForVariations = action.id
+      }
+
       const result = await generateVariations(
         agentData.id,
         content,
-        action.type as "post" | "reply" | "quote"
+        action.type as "post" | "reply" | "quote",
+        actionIdForVariations
       )
       
       if (result.error) {
