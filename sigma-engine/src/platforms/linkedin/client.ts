@@ -171,15 +171,15 @@ export class LinkedInClient extends PlatformClient {
     if (actionData.type === "post") {
       // Check if a variation is selected and use that content instead
       let content = actionData.content
-      const selectedVariationIndex = actionData.selectedVariationIndex as number | undefined
-      
-      if (selectedVariationIndex !== undefined && selectedVariationIndex >= 0 && actionData.variations) {
-        const variation = actionData.variations[selectedVariationIndex]
-        if (variation && variation.post) {
-          content = variation.post
+      const selectedIndex = (actionData as any).selectedIndex ?? 0
+
+      if (actionData.variations && actionData.variations[selectedIndex]) {
+        const variation = actionData.variations[selectedIndex]
+        if (variation && variation.content) {
+          content = variation.content
         }
       }
-      
+
       // Get memory ID if it exists for this action
       const memoryId = await this.runtime.getCache(`action_memory_${action.id}`)
 
@@ -198,7 +198,7 @@ export class LinkedInClient extends PlatformClient {
 
         // Extract URLs from imageData
         const imageUrls = actionData.imageData.map((img: any) => img.url)
-        
+
         postResult = await sendLinkedInPostWithImages(
           content.text || content,
           this.personSub,
@@ -225,7 +225,7 @@ export class LinkedInClient extends PlatformClient {
       } else {
         // Use text posting method for text content
         postResult = await this.postClient.sendPost(
-          typeof content === 'string' ? { type: 'text', text: content } : content,
+          typeof content === "string" ? { type: "text", text: content } : content,
           memoryId as string,
           action.id,
         )
@@ -242,7 +242,7 @@ export class LinkedInClient extends PlatformClient {
             content: actionData.content,
             url: postResult.url,
             variations: actionData.variations,
-            originalVersion: actionData.originalVersion,
+            selectedIndex: actionData.selectedIndex,
             imageData: actionData.imageData,
           },
         })

@@ -454,12 +454,12 @@ export class TwitterClient extends PlatformClient {
       
       // Check if a variation is selected and use that content instead
       let content = postData.content as TwitterPostContent
-      const selectedVariationIndex = postData.selectedVariationIndex as number | undefined
+      const selectedIndex = (postData as any).selectedIndex ?? 0
       
-      if (selectedVariationIndex !== undefined && selectedVariationIndex >= 0 && postData.variations) {
-        const variation = postData.variations[selectedVariationIndex]
-        if (variation && variation.post) {
-          content = { type: "text", text: variation.post }
+      if (postData.variations && postData.variations[selectedIndex]) {
+        const variation = postData.variations[selectedIndex]
+        if (variation && variation.content) {
+          content = { type: "text", text: variation.content }
         }
       }
       
