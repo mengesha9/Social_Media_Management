@@ -1,7 +1,6 @@
 "use client"
 import React, { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
-import { Slider } from "@/components/ui/slider"
 import { ImagePlusIcon, UploadIcon, CheckIcon, XIcon, Trash2Icon, Loader2Icon } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { getUserMedia, UserMedia } from "@/fetches/user/getUserMedia"
@@ -30,7 +29,6 @@ export default function MediaLibraryPopover({
   const [uploadFiles, setUploadFiles] = useState<File[]>([])
   const [showUploadDialog, setShowUploadDialog] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
-  const [gridSize, setGridSize] = useState([3]) // Slider value: 1 = 1 column, 3 = 3 columns
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
@@ -237,7 +235,7 @@ export default function MediaLibraryPopover({
         )}
       </PopoverTrigger>
       <PopoverContent
-        className={`p-0 ${gridSize[0] === 1 ? "w-96" : "w-80"}`}
+        className={`p-0 w-96`}
         side="top"
         align="start"
       >
@@ -259,22 +257,6 @@ export default function MediaLibraryPopover({
                 </Button>
               </div>
             </div>
-
-            {/* Size control slider */}
-            <div className="flex items-center gap-2">
-              <span className="text-muted-foreground min-w-fit text-xs">Size:</span>
-              <Slider
-                value={gridSize}
-                onValueChange={setGridSize}
-                max={3}
-                min={1}
-                step={1}
-                className="flex-1"
-              />
-              <span className="text-muted-foreground min-w-fit text-xs">
-                {gridSize[0]} col{gridSize[0] === 1 ? "" : "s"}
-              </span>
-            </div>
           </div>
 
           {/* Media grid */}
@@ -293,19 +275,13 @@ export default function MediaLibraryPopover({
               </div>
             ) : (
               <div
-                className={`grid gap-2 ${
-                  gridSize[0] === 1
-                    ? "grid-cols-1"
-                    : gridSize[0] === 2
-                      ? "grid-cols-2"
-                      : "grid-cols-3"
-                }`}
+                className={`grid gap-2 grid-cols-2`}
               >
                 {userMedia.map((media) => (
                   <div
                     key={media.id}
                     className={`group relative ${
-                      gridSize[0] === 1 ? "aspect-video" : "aspect-square"
+                      "aspect-video"
                     } overflow-hidden rounded-lg border transition-all ${
                       selectedMedia.has(media.id)
                         ? "border-primary shadow-md"

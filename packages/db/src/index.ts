@@ -170,6 +170,12 @@ export const {
   // Linkedin
   linkedinProfilesTable,
 
+  // Leads
+  leadsTable,
+  leadEnrichmentJobsTable,
+  leadEnrichmentStatusEnum,
+  leadSourceEnum,
+
   // Twitter
   twitterUserTable,
 

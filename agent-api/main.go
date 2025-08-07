@@ -143,6 +143,15 @@ func main() {
 	userAuth.HandleFunc("/direct/stop/{id}", elizaHandler.StopDirectChat).Methods("POST")
 	userAuth.HandleFunc("/direct/status/{id}", elizaHandler.GetDirectChatStatus).Methods("GET")
 
+	// Sigma Engine leads endpoints
+	userAuth.HandleFunc("/sigma-engine/leads/extract/{agentId}", elizaHandler.ExtractLeads).Methods("GET")
+	userAuth.HandleFunc("/sigma-engine/leads/enrich", elizaHandler.EnrichLead).Methods("POST")
+	userAuth.HandleFunc("/sigma-engine/leads/status/{leadId}", elizaHandler.GetLeadStatus).Methods("GET")
+
+	// Digital Twin Sales Intelligence endpoints
+	userAuth.HandleFunc("/sigma-engine/leads/{leadId}/sales-profile", elizaHandler.GetLeadSalesProfile).Methods("GET")
+	userAuth.HandleFunc("/sigma-engine/leads/{leadId}/search-memories", elizaHandler.SearchLeadMemories).Methods("POST")
+
 	userAuth.HandleFunc("/users/verify", authHandler.VerifyUser).Methods("POST")
 
 	// Reports endpoints

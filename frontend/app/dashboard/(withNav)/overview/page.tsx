@@ -63,8 +63,8 @@ async function OverviewContent() {
 
             {data.plan === "pro" && shouldShowSlackCard && <SlackConnectCard userId={data.id} />}
 
-            <OverviewDataView user={data as UserInfo<{ withAgents: true; withCredentials: true }>} />
-            <OverviewAgentList user={data as UserInfo<{ withAgents: true; withCredentials: true }>} />
+            <OverviewDataView user={data as unknown as UserInfo<{ withAgents: true; withCredentials: true }>} />
+            <OverviewAgentList user={data as unknown as UserInfo<{ withAgents: true; withCredentials: true }>} />
           </div>
         </div>
       </div>

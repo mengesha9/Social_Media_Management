@@ -1,0 +1,853 @@
+"use client"
+import React, { useState, useEffect, useMemo } from "react"
+import { useAgentAnalytics } from "../../analytics-provider"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { ExternalLinkIcon, Sparkles, RefreshCcw, Users, MessageCircle, UserIcon, ChevronDown, ChevronRight, FilterIcon, CheckCircle, Clock, TrendingUp, TrendingDown, LoaderIcon } from "lucide-react"
+import { toast } from "@/utils/toast"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+
+type Lead = {
+  id: string
+  agentId: string
+  twitterUserId: string
+  twitterUsername: string
+  source: "like" | "reply" | "quote" | "mention" | "timeline"
+  enrichmentStatus: "pending" | "enriching" | "enriched" | "failed"
+  profileData?: {
+    username: string
+    userId: string
+    bio?: string
+    sampleTweet?: {
+      text: string
+      likes: number
+      retweets: number
+      replies: number
+      views?: number
+      timestamp: string
+    }
+  }
+  enrichmentData?: {
+    followerCount?: number
+    engagementRate?: number
+    topTopics?: string[]
+    conversationStarters?: string[]
+    keyInsights?: string[]
+    tweetCount?: number
+  }
+  characterId?: string
+  lastInteractionAt: string
+  enrichedAt?: string
+  createdAt: string
+}
+
+type EnrichmentJob = {
+  id: string
+  leadId: string
+  status: "enriching" | "enriched" | "failed"
+  progressData: Array<{
+    label: string
+    name: string
+    progress: number
+    error?: string
+  }>
+  errorDetails?: {
+    message: string
+    stack?: string
+  }
+  createdAt: string
+  completedAt?: string
+}
+
+type LeadFilters = {
+  enrichmentStatus: ("pending" | "enriching" | "enriched" | "failed")[]
+  engagementSort: "none" | "highest" | "lowest"
+}
+
+export default function AgentLeads() {
+  const { agentData } = useAgentAnalytics()
+  const [leads, setLeads] = useState<Lead[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isExtracting, setIsExtracting] = useState(false)
+  const [enrichmentJobs, setEnrichmentJobs] = useState<Record<string, EnrichmentJob>>({})
+  const [clickedEnrichLeads, setClickedEnrichLeads] = useState<Set<string>>(new Set())
+  const [expandedLeads, setExpandedLeads] = useState<Set<string>>(new Set())
+  const [filters, setFilters] = useState<LeadFilters>({
+    enrichmentStatus: ["pending", "enriching", "enriched", "failed"],
+    engagementSort: "none"
+  })
+
+  const fetchLeads = async () => {
+    try {
+      setIsLoading(true)
+      const response = await fetch(`/api/leads?agentId=${agentData.id}`)
+      if (!response.ok) throw new Error("Failed to fetch leads")
+      const data = await response.json()
+      const leads = data.leads || []
+      
+      console.log(`[AgentLeads] Fetched ${leads.length} leads, checking for ongoing enrichments`)
+      
+      // Check for any leads that might be enriching and start polling
+      leads.forEach((lead: Lead) => {
+        if (lead.enrichmentStatus === "enriching") {
+          console.log(`[AgentLeads] Found lead ${lead.id} (@${lead.twitterUsername}) still enriching, starting polling`)
+          // Start polling for leads that are still enriching
+          pollEnrichmentProgress(lead.id)
+        }
+      })
+      
+      setLeads(leads)
+    } catch (error) {
+      console.error("Error fetching leads:", error)
+      toast({
+        title: "Failed to load leads",
+        description: "Please try refreshing the page",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const extractLeads = async () => {
+    try {
+      setIsExtracting(true)
+      const response = await fetch(`/api/sigma-engine/leads/extract/${agentData.id}`, {
+        method: "GET",
+      })
+      
+      if (!response.ok) throw new Error("Failed to extract leads")
+      
+      const data = await response.json()
+      toast({
+        title: "Leads extracted successfully",
+        description: `Found ${data.leads?.length || 0} potential leads`,
+      })
+      
+      // Refresh the leads list
+      await fetchLeads()
+    } catch (error) {
+      console.error("Error extracting leads:", error)
+      toast({
+        title: "Failed to extract leads",
+        description: "Please try again later",
+        variant: "destructive",
+      })
+    } finally {
+      setIsExtracting(false)
+    }
+  }
+
+  const enrichLead = async (username: string, leadId: string) => {
+    // Immediately show loading state
+    setClickedEnrichLeads(prev => new Set(prev).add(leadId))
+    
+    try {
+      const response = await fetch(`/api/sigma-engine/leads/enrich`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          twitterUsername: username,
+          agentId: agentData.id,
+          leadSource: "timeline",
+        }),
+      })
+      
+      if (!response.ok) throw new Error("Failed to start enrichment")
+      
+      const data = await response.json()
+      toast({
+        title: "Enrichment started",
+        description: `Processing @${username}...`,
+      })
+
+      // Update lead status immediately to show enriching state
+      setLeads(prev => prev.map(lead => 
+        lead.id === leadId 
+          ? { ...lead, enrichmentStatus: "enriching" as const }
+          : lead
+      ))
+
+      // Start polling for progress
+      console.log(`[AgentLeads] Starting polling for enrichment - leadId: ${leadId}, returned leadId: ${data.leadId}`)
+      pollEnrichmentProgress(data.leadId || leadId)
+    } catch (error) {
+      console.error("Error enriching lead:", error)
+      
+      // Check if this is a timeout error - enrichment might still be running
+      const isTimeoutError = error instanceof Error && 
+        (error.message.includes('timeout') || error.message.includes('Headers Timeout'))
+      
+      if (isTimeoutError) {
+        toast({
+          title: "Enrichment started (slow connection)",
+          description: `Processing @${username}... This may take a few minutes.`,
+        })
+        
+        // Update lead status to enriching and start polling anyway
+        setLeads(prev => prev.map(lead => 
+          lead.id === leadId 
+            ? { ...lead, enrichmentStatus: "enriching" as const }
+            : lead
+        ))
+        
+        // Start polling to check if enrichment is actually running
+        console.log(`[AgentLeads] Starting polling after timeout error - leadId: ${leadId}`)
+        pollEnrichmentProgress(leadId)
+      } else {
+        toast({
+          title: "Failed to enrich lead",
+          description: "Please try again later",
+          variant: "destructive",
+        })
+        
+        // Remove from clicked set on non-timeout error
+        setClickedEnrichLeads(prev => {
+          const next = new Set(prev)
+          next.delete(leadId)
+          return next
+        })
+      }
+    }
+  }
+
+  const pollEnrichmentProgress = async (leadId: string) => {
+    console.log(`[AgentLeads] Starting polling for lead ${leadId}`)
+    
+    // First, immediately check the current status
+    try {
+      const initialResponse = await fetch(`/api/sigma-engine/leads/status/${leadId}`)
+      if (initialResponse.ok) {
+        const initialData = await initialResponse.json()
+        const { lead: initialLead } = initialData
+        
+        console.log(`[AgentLeads] Initial status check for lead ${leadId}:`, {
+          leadStatus: initialLead?.enrichmentStatus,
+          hasCharacterId: !!initialLead?.characterId
+        })
+        
+        // If already completed, update immediately and skip polling
+        if (initialLead && (initialLead.enrichmentStatus === "enriched" || initialLead.enrichmentStatus === "failed")) {
+          console.log(`[AgentLeads] Lead ${leadId} already completed with status: ${initialLead.enrichmentStatus}`)
+          
+          setLeads(prev => prev.map(l => 
+            l.id === leadId ? { ...l, ...initialLead } : l
+          ))
+          
+          setClickedEnrichLeads(prev => {
+            const next = new Set(prev)
+            next.delete(leadId)
+            return next
+          })
+
+          if (initialLead.enrichmentStatus === "enriched") {
+            toast({
+              title: "Enrichment complete",
+              description: `@${initialLead.twitterUsername} has been enriched successfully`,
+            })
+          }
+          
+          return // Don't start polling if already complete
+        }
+      }
+    } catch (error) {
+      console.warn(`[AgentLeads] Initial status check failed for lead ${leadId}:`, error)
+    }
+    
+    const pollInterval = setInterval(async () => {
+      try {
+        const response = await fetch(`/api/sigma-engine/leads/status/${leadId}`)
+        if (!response.ok) {
+          console.log(`[AgentLeads] Status check failed for lead ${leadId}:`, response.status)
+          return
+        }
+
+        const data = await response.json()
+        const { lead, job } = data
+        
+        console.log(`[AgentLeads] Polling update for lead ${leadId}:`, {
+          leadStatus: lead?.enrichmentStatus,
+          hasJob: !!job,
+          hasCharacterId: !!lead?.characterId,
+          leadData: lead
+        })
+
+        if (job) {
+          setEnrichmentJobs(prev => ({
+            ...prev,
+            [leadId]: job
+          }))
+        }
+
+        if (lead) {
+          setLeads(prev => {
+            const updated = prev.map(l => 
+              l.id === leadId ? { ...l, ...lead } : l
+            )
+            console.log(`[AgentLeads] Updated leads state for ${leadId}`, updated.find(l => l.id === leadId))
+            return updated
+          })
+
+          // Stop polling if enrichment is complete or failed
+          if (lead.enrichmentStatus === "enriched" || lead.enrichmentStatus === "failed") {
+            console.log(`[AgentLeads] Enrichment completed for lead ${leadId} with status: ${lead.enrichmentStatus}`)
+            clearInterval(pollInterval)
+            setEnrichmentJobs(prev => {
+              const { [leadId]: removed, ...rest } = prev
+              return rest
+            })
+            
+            // Clear clicked state when job completes
+            setClickedEnrichLeads(prev => {
+              const next = new Set(prev)
+              next.delete(leadId)
+              return next
+            })
+
+            if (lead.enrichmentStatus === "enriched") {
+              toast({
+                title: "Enrichment complete",
+                description: `@${lead.twitterUsername} has been enriched successfully`,
+              })
+            }
+          }
+        }
+      } catch (error) {
+        console.error("Error polling enrichment progress:", error)
+      }
+    }, 2000)
+
+    // Clean up after 10 minutes (extended from 5 to handle slow enrichments)
+    setTimeout(() => {
+      console.log(`[AgentLeads] Stopping polling for lead ${leadId} after timeout`)
+      clearInterval(pollInterval)
+      
+      // Clear clicked state on timeout
+      setClickedEnrichLeads(prev => {
+        const next = new Set(prev)
+        next.delete(leadId)
+        return next
+      })
+    }, 600000)
+  }
+
+  const openDirectChat = (lead: Lead) => {
+    if (!lead.characterId) return
+    
+    console.log(`[AgentLeads] Opening direct chat for lead:`, {
+      leadId: lead.id,
+      twitterUsername: lead.twitterUsername,
+      characterId: lead.characterId,
+      agentId: lead.agentId,
+      enrichmentStatus: lead.enrichmentStatus
+    })
+    
+    // Navigate to direct chat with the lead
+    window.open(`/chat/lead/${lead.id}`, '_blank')
+    
+    toast({
+      title: "Opening chat",
+      description: `Starting conversation with @${lead.twitterUsername}`,
+    })
+  }
+
+  const toggleLeadExpansion = (leadId: string) => {
+    setExpandedLeads(prev => {
+      const newSet = new Set(prev)
+      if (newSet.has(leadId)) {
+        newSet.delete(leadId)
+      } else {
+        newSet.add(leadId)
+      }
+      return newSet
+    })
+  }
+
+  // Filter and sort leads based on current filters
+  const filteredAndSortedLeads = useMemo(() => {
+    let filtered = leads.filter(lead => 
+      filters.enrichmentStatus.includes(lead.enrichmentStatus)
+    )
+
+    // Sort by engagement if requested
+    if (filters.engagementSort !== "none") {
+      filtered = filtered.sort((a, b) => {
+        const aEngagement = a.enrichmentData?.engagementRate || 0
+        const bEngagement = b.enrichmentData?.engagementRate || 0
+        
+        if (filters.engagementSort === "highest") {
+          return bEngagement - aEngagement
+        } else {
+          return aEngagement - bEngagement
+        }
+      })
+    }
+
+    return filtered
+  }, [leads, filters])
+
+  useEffect(() => {
+    if (agentData.id) {
+      fetchLeads()
+    }
+  }, [agentData.id])
+
+  const getStatusBadge = (status: Lead["enrichmentStatus"]) => {
+    switch (status) {
+      case "pending":
+        return <Badge variant="secondary">Pending</Badge>
+      case "enriching":
+        return <Badge variant="outline" className="text-blue-600">Enriching...</Badge>
+      case "enriched":
+        return <Badge variant="default" className="bg-green-600">Enriched</Badge>
+      case "failed":
+        return <Badge variant="destructive">Failed</Badge>
+    }
+  }
+
+  const getSourceIcon = (source: Lead["source"]) => {
+    switch (source) {
+      case "like":
+        return "❤️"
+      case "reply":
+        return "💬"
+      case "quote":
+        return "🔄"
+      case "mention":
+        return "📢"
+      default:
+        return "📱"
+    }
+  }
+
+  const FilterToggle = ({
+    icon,
+    label,
+    onClick,
+    isActive,
+  }: {
+    icon: React.ReactNode
+    label: string
+    onClick: () => void
+    isActive: boolean
+  }) => {
+    return (
+      <div
+        className={`flex cursor-pointer items-center gap-2 rounded-sm border px-1.5 py-1 transition-colors duration-100 ${
+          isActive
+            ? "bg-primary/10 border-primary-border/50 text-foreground"
+            : "hover:bg-muted bg-background-secondary"
+        }`}
+        onClick={onClick}
+      >
+        <div className="flex size-4 items-center justify-center rounded border">
+          <div
+            className={`bg-primary size-3 rounded border transition-all duration-100 ${
+              isActive ? "scale-100" : "scale-0"
+            }`}
+          />
+        </div>
+        <span
+          className={`flex items-center gap-1 text-sm transition-colors duration-100 select-none ${
+            isActive ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+          }`}
+        >
+          {icon}
+          {label}
+        </span>
+      </div>
+    )
+  }
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <div className="flex items-center gap-2">
+          <RefreshCcw className="size-4 animate-spin" />
+          <span className="text-muted-foreground">Loading leads...</span>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="p-4 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-2xl font-semibold flex items-center gap-2">
+            <Users className="size-6" />
+            Leads
+          </h2>
+          <p className="text-muted-foreground">
+            People your agent has interacted with
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          {leads.length > 0 && (
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" size="sm" className="flex items-center gap-2">
+                  <FilterIcon className="size-4" />
+                  Filters
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-80" align="end">
+                <div className="space-y-4">
+                  <div>
+                    <h4 className="font-medium mb-2">Enrichment Status</h4>
+                    <div className="flex flex-wrap gap-2">
+                      <FilterToggle
+                        icon={<Clock className="size-3.5" />}
+                        label="Pending"
+                        onClick={() => {
+                          setFilters(prev => ({
+                            ...prev,
+                            enrichmentStatus: prev.enrichmentStatus.includes("pending")
+                              ? prev.enrichmentStatus.filter(status => status !== "pending")
+                              : [...prev.enrichmentStatus, "pending"]
+                          }))
+                        }}
+                        isActive={filters.enrichmentStatus.includes("pending")}
+                      />
+                      <FilterToggle
+                        icon={<RefreshCcw className="size-3.5" />}
+                        label="Enriching"
+                        onClick={() => {
+                          setFilters(prev => ({
+                            ...prev,
+                            enrichmentStatus: prev.enrichmentStatus.includes("enriching")
+                              ? prev.enrichmentStatus.filter(status => status !== "enriching")
+                              : [...prev.enrichmentStatus, "enriching"]
+                          }))
+                        }}
+                        isActive={filters.enrichmentStatus.includes("enriching")}
+                      />
+                      <FilterToggle
+                        icon={<CheckCircle className="size-3.5" />}
+                        label="Enriched"
+                        onClick={() => {
+                          setFilters(prev => ({
+                            ...prev,
+                            enrichmentStatus: prev.enrichmentStatus.includes("enriched")
+                              ? prev.enrichmentStatus.filter(status => status !== "enriched")
+                              : [...prev.enrichmentStatus, "enriched"]
+                          }))
+                        }}
+                        isActive={filters.enrichmentStatus.includes("enriched")}
+                      />
+                    </div>
+                  </div>
+                  
+                  <div>
+                    <h4 className="font-medium mb-2">Sort by Engagement</h4>
+                    <div className="flex flex-wrap gap-2">
+                      <FilterToggle
+                        icon={<TrendingUp className="size-3.5" />}
+                        label="Highest First"
+                        onClick={() => {
+                          setFilters(prev => ({
+                            ...prev,
+                            engagementSort: prev.engagementSort === "highest" ? "none" : "highest"
+                          }))
+                        }}
+                        isActive={filters.engagementSort === "highest"}
+                      />
+                      <FilterToggle
+                        icon={<TrendingDown className="size-3.5" />}
+                        label="Lowest First"
+                        onClick={() => {
+                          setFilters(prev => ({
+                            ...prev,
+                            engagementSort: prev.engagementSort === "lowest" ? "none" : "lowest"
+                          }))
+                        }}
+                        isActive={filters.engagementSort === "lowest"}
+                      />
+                    </div>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+          )}
+          <Button 
+            onClick={extractLeads}
+            disabled={isExtracting}
+            className="flex items-center gap-2"
+          >
+            <RefreshCcw className={`size-4 ${isExtracting ? 'animate-spin' : ''}`} />
+            {isExtracting ? "Extracting..." : "Extract Leads"}
+          </Button>
+        </div>
+      </div>
+
+      {leads.length === 0 ? (
+        <div className="text-center p-8 space-y-4">
+          <Users className="size-12 mx-auto text-muted-foreground" />
+          <div>
+            <h3 className="text-lg font-medium">No leads found</h3>
+            <p className="text-muted-foreground">
+              Extract leads from your agent's interactions to get started
+            </p>
+          </div>
+          <Button onClick={extractLeads} disabled={isExtracting}>
+            <RefreshCcw className={`size-4 mr-2 ${isExtracting ? 'animate-spin' : ''}`} />
+            Extract Leads
+          </Button>
+        </div>
+      ) : (
+        <div className="grid gap-4">
+          {filteredAndSortedLeads.map((lead) => {
+            const job = enrichmentJobs[lead.id]
+            const isExpanded = expandedLeads.has(lead.id)
+            
+            return (
+              <div 
+                key={lead.id} 
+                className="border rounded-lg p-4 space-y-4 hover:shadow-sm transition-shadow"
+              >
+                <div className="flex items-start justify-between">
+                  <div className="flex items-start gap-3">
+                    <div className="size-12 rounded-full bg-muted flex items-center justify-center">
+                      <img 
+                        src={`https://unavatar.io/twitter/${lead.twitterUsername}`}
+                        alt={`@${lead.twitterUsername}`}
+                        className="size-12 rounded-full"
+                        onError={(e) => {
+                          const target = e.currentTarget as HTMLImageElement
+                          const sibling = target.nextElementSibling as HTMLElement
+                          target.style.display = 'none'
+                          sibling.style.display = 'flex'
+                        }}
+                      />
+                      <div className="hidden size-12 rounded-full bg-muted items-center justify-center">
+                        <UserIcon className="size-6 text-muted-foreground" />
+                      </div>
+                    </div>
+                    
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <h3 className="font-medium">@{lead.twitterUsername}</h3>
+                        <a
+                          href={`https://twitter.com/${lead.twitterUsername}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-muted-foreground hover:text-foreground"
+                        >
+                          <ExternalLinkIcon className="size-4" />
+                        </a>
+                      </div>
+                      
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                        <span>{getSourceIcon(lead.source)} {lead.source}</span>
+                        <span>•</span>
+                        <span>{new Date(lead.lastInteractionAt).toLocaleDateString()}</span>
+                      </div>
+                      
+                      {/* Only show bio for non-enriched leads */}
+                      {lead.profileData?.bio && lead.enrichmentStatus !== "enriched" && (
+                        <p className="text-sm text-muted-foreground max-w-md">
+                          {lead.profileData.bio}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Status badge and action buttons - positioned vertically centered between username and timeline */}
+                  <div className="flex items-center gap-3 self-center">
+                    {getStatusBadge(lead.enrichmentStatus)}
+                    
+                    {/* Enrich button for pending leads - or show enriching state */}
+                    {(lead.enrichmentStatus === "pending" || lead.enrichmentStatus === "enriching") && (
+                      <Button
+                        size="sm"
+                        onClick={() => enrichLead(lead.twitterUsername, lead.id)}
+                        disabled={lead.enrichmentStatus === "enriching" || clickedEnrichLeads.has(lead.id)}
+                        className="flex items-center gap-1.5"
+                      >
+                        {(lead.enrichmentStatus === "enriching" || clickedEnrichLeads.has(lead.id)) ? (
+                          <>
+                            <LoaderIcon className="size-3 animate-spin text-muted-foreground" />
+                            <span className="text-xs text-muted-foreground">Enriching...</span>
+                          </>
+                        ) : (
+                          <>
+                            <Sparkles className="size-3" />
+                            <span className="text-xs font-medium">Enrich</span>
+                          </>
+                        )}
+                      </Button>
+                    )}
+                    
+                    {/* Chat button for enriched leads */}
+                    {lead.enrichmentStatus === "enriched" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openDirectChat(lead)}
+                        className="flex items-center gap-1.5"
+                        disabled={!lead.characterId}
+                      >
+                        <MessageCircle className="size-3" />
+                        <span className="text-xs font-medium">
+                          {lead.characterId ? "Chat" : "Loading..."}
+                        </span>
+                      </Button>
+                    )}
+                    
+                    {/* Retry button for failed leads */}
+                    {lead.enrichmentStatus === "failed" && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => enrichLead(lead.twitterUsername, lead.id)}
+                        disabled={clickedEnrichLeads.has(lead.id)}
+                        className="flex items-center gap-1.5"
+                      >
+                        {clickedEnrichLeads.has(lead.id) ? (
+                          <>
+                            <LoaderIcon className="size-3 animate-spin text-muted-foreground" />
+                            <span className="text-xs text-muted-foreground">Retrying...</span>
+                          </>
+                        ) : (
+                          <>
+                            <RefreshCcw className="size-3" />
+                            <span className="text-xs font-medium">Retry</span>
+                          </>
+                        )}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+
+                {/* Sample tweet only for non-enriched leads */}
+                {lead.profileData?.sampleTweet && lead.enrichmentStatus !== "enriched" && (
+                  <div className="bg-muted/30 rounded-md p-3 border-l-2 border-muted">
+                    <p className="text-sm mb-2">{lead.profileData.sampleTweet.text}</p>
+                    <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                      <span>❤️ {lead.profileData.sampleTweet.likes}</span>
+                      <span>🔄 {lead.profileData.sampleTweet.retweets}</span>
+                      <span>💬 {lead.profileData.sampleTweet.replies}</span>
+                      {lead.profileData.sampleTweet.views && (
+                        <span>👁️ {lead.profileData.sampleTweet.views}</span>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* Enrichment progress */}
+                {job && lead.enrichmentStatus === "enriching" && (
+                  <div className="space-y-2">
+                    <h4 className="text-sm font-medium">Enrichment Progress</h4>
+                    {job.progressData.map((step) => (
+                      <div key={step.name} className="space-y-1">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">{step.label}</span>
+                          <span>{Math.round(step.progress * 100)}%</span>
+                        </div>
+                        <div className="w-full bg-muted rounded-full h-2">
+                          <div 
+                            className="bg-primary h-2 rounded-full transition-all duration-300"
+                            style={{ width: `${step.progress * 100}%` }}
+                          />
+                        </div>
+                        {step.error && (
+                          <p className="text-xs text-destructive">{step.error}</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Enriched leads - clickable to expand/collapse */}
+                {lead.enrichmentStatus === "enriched" && (
+                  <div className="space-y-1">
+                    <div 
+                      className="flex items-center justify-between cursor-pointer hover:bg-muted/30 rounded-lg p-2 -mx-1 transition-all duration-200 ease-in-out"
+                      onClick={() => toggleLeadExpansion(lead.id)}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={`transform transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}>
+                          <ChevronRight className="size-4 text-muted-foreground" />
+                        </div>
+                        <h4 className="text-sm font-medium">Enrichment Results</h4>
+                      </div>
+                      
+                      <div className="flex items-center gap-4">
+                        {/* Basic stats always visible */}
+                        {lead.enrichmentData?.tweetCount && lead.enrichmentData?.engagementRate && (
+                          <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                            <span>{lead.enrichmentData.tweetCount} tweets</span>
+                            <span>avg engagement: {Math.round(lead.enrichmentData.engagementRate)}</span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Expandable content with animation */}
+                    <div className={`overflow-hidden transition-all duration-300 ease-in-out ${
+                      isExpanded ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
+                    }`}>
+                      {lead.enrichmentData && (
+                        <div className="space-y-3 pl-7 pr-2">
+                          {/* Bio in dropdown for enriched leads */}
+                          {lead.profileData?.bio && (
+                            <div>
+                              <p className="text-sm text-muted-foreground leading-relaxed">
+                                {lead.profileData.bio}
+                              </p>
+                            </div>
+                          )}
+
+                          {/* Sample tweet in dropdown for enriched leads */}
+                          {lead.profileData?.sampleTweet && (
+                            <div className="bg-muted/20 rounded-lg p-3 border border-muted/50">
+                              <p className="text-sm mb-2 leading-relaxed">{lead.profileData.sampleTweet.text}</p>
+                              <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                                <span>{lead.profileData.sampleTweet.likes} likes</span>
+                                <span>{lead.profileData.sampleTweet.retweets} retweets</span>
+                                <span>{lead.profileData.sampleTweet.replies} replies</span>
+                                {lead.profileData.sampleTweet.views && (
+                                  <span>{lead.profileData.sampleTweet.views} views</span>
+                                )}
+                              </div>
+                            </div>
+                          )}
+
+                          {lead.enrichmentData.topTopics && lead.enrichmentData.topTopics.length > 0 && (
+                            <div className="flex items-center gap-3">
+                              <span className="text-sm font-medium text-muted-foreground whitespace-nowrap">Topics:</span>
+                              <div className="flex flex-wrap gap-1.5">
+                                {lead.enrichmentData.topTopics.slice(0, 5).map((topic) => (
+                                  <Badge key={topic} variant="outline" className="text-xs">
+                                    {topic}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+
+                          {lead.enrichmentData.conversationStarters && lead.enrichmentData.conversationStarters.length > 0 && (
+                            <div>
+                              <span className="text-sm font-medium text-muted-foreground mb-2 block">Conversation Starters</span>
+                              <div className="space-y-2">
+                                {lead.enrichmentData.conversationStarters.slice(0, 2).map((starter, index) => (
+                                  <div key={index} className="text-sm bg-muted/20 p-2.5 rounded-lg border border-muted/50 text-muted-foreground leading-relaxed">
+                                    {starter}
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}

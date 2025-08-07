@@ -79,6 +79,15 @@ export const timelineResponseSchema = z.object({
     newest_id: z.string().optional(),
     result_count: z.number().optional(),
     next_token: z.string().optional()
+  }).optional(),
+  errors: z.array(z.object({
+    code: z.number(),
+    message: z.string()
+  })).optional(),
+  rateLimit: z.object({
+    remaining: z.number(),
+    limit: z.number(),
+    reset: z.number()
   }).optional()
 })
 

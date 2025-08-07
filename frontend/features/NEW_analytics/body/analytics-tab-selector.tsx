@@ -13,6 +13,7 @@ import {
   MoreVerticalIcon,
   CalendarIcon,
   ChartBarIcon,
+  UsersIcon,
 } from "lucide-react"
 import AgentSettings from "./settings/agent-settings"
 import AgentTimeline from "./timeline/agent-timeline"
@@ -35,6 +36,7 @@ import MobileStatusBadge from "@/features/agent/agent-card/mobile-status-badge"
 import StatusBadge from "@/features/agent/agent-card/status-badge"
 import { Separator } from "@/components/ui/separator"
 import AgentAnalytics from "./analytics/agent-analytics"
+import AgentLeads from "./leads/agent-leads"
 
 export default function AnalyticsTabSelector() {
   const { activeTab, setActiveTab, errorData, agentData } = useAgentAnalytics()
@@ -82,7 +84,7 @@ export default function AnalyticsTabSelector() {
         }
 
         setActiveTab(
-          value as "actions" | "settings" | "errors" | "training" | "calendar",
+          value as "actions" | "settings" | "errors" | "training" | "calendar" | "leads",
         )
         setStartTime(Date.now())
       }}
@@ -123,6 +125,12 @@ export default function AnalyticsTabSelector() {
             Analytics
           </span>
         </Tabs.Trigger>
+        <Tabs.Trigger value="leads" asChild>
+          <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
+            <UsersIcon className="size-5" />
+            Leads
+          </span>
+        </Tabs.Trigger>
         <Tabs.Trigger value="settings" asChild>
           <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
             <SettingsIcon className="size-5" />
@@ -161,6 +169,9 @@ export default function AnalyticsTabSelector() {
       <Tabs.Content value="calendar">
         <AgentCalendar />
       </Tabs.Content>
+      <Tabs.Content value="leads">
+        <AgentLeads />
+      </Tabs.Content>
     </Tabs.Root>
   )
 }
@@ -172,6 +183,7 @@ const tabMap = {
   training: "Evolution",
   calendar: "Calendar",
   analytics: "Analytics",
+  leads: "Leads",
 }
 
 const MobileTabSelector = () => {
@@ -346,6 +358,23 @@ const MobileTabSelector = () => {
           </button>
           <button
             onClick={() => {
+              setActiveTab("leads")
+              setIsDrawerOpen(false)
+            }}
+            className={`animate-pop-up-in flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
+              activeTab === "leads"
+                ? "bg-muted text-foreground"
+                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            }`}
+            style={{
+              animationDelay: "0.24s",
+            }}
+          >
+            <UsersIcon className="size-5" />
+            <span className="font-medium">Leads</span>
+          </button>
+          <button
+            onClick={() => {
               setActiveTab("settings")
               setIsDrawerOpen(false)
             }}
@@ -355,7 +384,7 @@ const MobileTabSelector = () => {
                 : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             }`}
             style={{
-              animationDelay: "0.24s",
+              animationDelay: "0.27s",
             }}
           >
             <SettingsIcon className="size-5" />
@@ -372,7 +401,7 @@ const MobileTabSelector = () => {
                 : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             }`}
             style={{
-              animationDelay: "0.27s",
+              animationDelay: "0.30s",
             }}
           >
             <LogsIcon className="size-5" />

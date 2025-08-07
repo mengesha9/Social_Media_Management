@@ -49,7 +49,14 @@ export class MemoryAdapter {
           })
           embedding = embeddingResponse.embedding
         } catch (error) {
-          logger.warn("Failed to generate embedding for memory, storing without embedding:", error)
+          logger.warn("Failed to generate embedding for memory, storing without embedding:", {
+            error: error instanceof Error ? error.message : error,
+            contentPreview: options.content.substring(0, 200),
+            contentLength: options.content.length,
+            platform: options.platform,
+            action: options.action,
+            tags: options.tags
+          })
         }
       }
 

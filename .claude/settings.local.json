@@ -34,7 +34,15 @@
       "WebFetch(domain:docs.x.com)",
       "Bash(docker build:*)",
       "Bash(gh pr:*)",
-      "Bash(psql:*)"
+      "Bash(psql:*)",
+      "Bash(node:*)",
+      "Bash(printenv)",
+      "Bash(kill:*)",
+      "WebFetch(domain:mnemonic.ai)",
+      "WebFetch(domain:www.mindbank.ai)",
+      "WebFetch(domain:docs.together.ai)",
+      "WebFetch(domain:huggingface.co)",
+      "Bash(go build:*)"
     ],
     "deny": []
   }

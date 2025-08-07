@@ -230,7 +230,15 @@ export class TwitterFetchClient {
         const response = await oauthClient.getHomeTimeline(this.MAX_TWEETS_PER_FETCH, this.homeCursor || undefined)
         
         if (!response.data || !Array.isArray(response.data)) {
-          logger.warn("No tweets found in home timeline response")
+          logger.warn("No tweets found in home timeline response", {
+            hasData: !!response.data,
+            dataType: typeof response.data,
+            responseKeys: Object.keys(response),
+            errors: response.errors,
+            meta: response.meta,
+            rateLimitRemaining: response.rateLimit?.remaining,
+            rateLimitReset: response.rateLimit?.reset
+          })
           return
         }
 

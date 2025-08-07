@@ -47,7 +47,7 @@ export default async function AgentsPage() {
           ) : (
             <>
               <AgentsPageWrapper 
-                user={data as UserInfo<{ withAgents: true; withCredentials: true }>} 
+                user={data as unknown as UserInfo<{ withAgents: true; withCredentials: true }>} 
                 searchComponent={<BuildAgentDropdown />}
               />
               <EmailVerifyAlert />

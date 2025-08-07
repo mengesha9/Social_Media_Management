@@ -73,7 +73,7 @@ export async function sendPostApprovalReminderEmail(userId: string) {
           where: eq(actionsTable.status, "pending"),
         }
       }
-    })
+    }) as any[]
 
     // Filter to agents that have pending posts but no approved posts
     const eligibleAgents = []

@@ -105,7 +105,7 @@ export async function processDocumentMemories(
     const agent = await db.query.agentsTable.findFirst({
       where: eq(agentsTable.id, agentId),
       with: { character: true }
-    })
+    }) as any
 
     if (!agent) {
       logger.error(`[MEMORY] Agent not found: ${agentId}`)

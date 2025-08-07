@@ -44,9 +44,13 @@ export type UserInfo<T extends UserInfoParams = {}> = BaseUserInfo &
     ? { preferences: InferSelectModel<typeof userPreferences> }
     : {}) &
   (T extends { withAgents: true }
-    ? {
-        agents: AgentInfo<{ withCredentials: true }>[]
-      }
+    ? T extends { withCredentials: true }
+      ? {
+          agents: AgentInfo<{ withCredentials: true }>[]
+        }
+      : {
+          agents: AgentInfo<{}>[]
+        }
     : {})
 
 // Legacy type aliases for backward compatibility - but now onboarding is an array
