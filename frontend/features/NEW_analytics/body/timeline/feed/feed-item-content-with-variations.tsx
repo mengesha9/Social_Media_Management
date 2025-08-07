@@ -246,80 +246,6 @@ export default function FeedItemContentWithVariations({
     }
   }
 
-  const handleUpload = async () => {
-    console.log("[Client] handleUpload called with", uploadedImages.length, "images")
-    if (uploadedImages.length > 0) {
-      try {
-        console.log("[Client] Calling uploadUserMediaFiles with", uploadedImages.length, "files")
-        const { data, error } = await uploadUserMediaFiles(uploadedImages)
-
-        if (error || !data) {
-          console.error("[Client] Upload error:", error)
-          toast({
-            title: "Error",
-            description: error || "Failed to upload images",
-            variant: "destructive",
-          })
-          throw new Error(error || "Failed to upload images")
-        } else {
-          console.log("[Client] Upload success:", data)
-          const newMediaReferences = data.map((file: any) => ({
-            id: file.id,
-            url: file.signedUrl || "",
-            mimeType: file.mimeType,
-            path: file.path,
-          }))
-          setUploadedImageUrls(
-            data.map((file: any) => ({ id: file.id, signedUrl: file.signedUrl || "" })),
-          )
-
-          // Update the action with the new media references
-          const { error: updateError } = await updateActionMedia(
-            action.id,
-            newMediaReferences,
-            "image",
-          )
-          if (updateError) {
-            toast({
-              title: "Error",
-              description: updateError,
-              variant: "destructive",
-            })
-          } else {
-            // Update local state to reflect the changes
-            setActions((prev) => {
-              const newActions = [...prev]
-              const index = newActions.findIndex((a) => a.id === action.id)
-              if (index !== -1) {
-                const currentAction = newActions[index]
-                const updatedData = { ...currentAction.data } as any
-                updatedData.imageData = newMediaReferences
-                newActions[index] = {
-                  ...currentAction,
-                  data: updatedData,
-                }
-              }
-              return newActions
-            })
-
-            toast({
-              title: "Success",
-              description: "Images uploaded successfully",
-            })
-          }
-        }
-      } catch (err: any) {
-        console.error("[Client] Upload error:", err)
-        toast({
-          title: "Error",
-          description: err.message || "Failed to upload images",
-          variant: "destructive",
-        })
-        throw err
-      }
-    }
-  }
-
   // Update local variations when props change
   React.useEffect(() => {
     setLocalVariations(actionData.variations || [])
@@ -348,8 +274,6 @@ export default function FeedItemContentWithVariations({
         action.type as "post" | "reply" | "quote"
       )
       
-      console.log("Generate variations result:", result)
-      
       if (result.error) {
         console.error("API returned error:", result.error)
         throw new Error(result.error)
@@ -357,8 +281,6 @@ export default function FeedItemContentWithVariations({
       
       // The API successfully returned variations
       if (result.data && result.data.length > 0) {
-        console.log("Variations returned successfully:", result.data)
-        
         // Create the new variations array with original at index 0
         const newVariations: PostVariation[] = [
           {

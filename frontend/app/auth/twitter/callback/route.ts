@@ -132,7 +132,6 @@ export async function GET(request: NextRequest) {
           })
           .where(eq(agentsTable.credentialsId, credentialsId))
         
-        console.log('Cleared agent status reason after successful OAuth re-authentication')
       } catch (error) {
         console.error('Failed to clear agent status reason:', error)
         // Don't fail the whole flow if this fails, just log it
@@ -191,7 +190,6 @@ export async function GET(request: NextRequest) {
                       inArray(agentsTable.id, agentsToMigrate.map(agent => agent.id))
                     )
 
-                  console.log(`Successfully migrated ${agentsToMigrate.length} agents to OAuth credentials`)
                 }
               }
             }

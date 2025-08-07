@@ -15,7 +15,6 @@ interface UploadUserMediaParams {
 }
 
 export async function uploadUserMedia({ files }: UploadUserMediaParams) {
-  console.log("uploadUserMedia called with files:", files.length)
   try {
     // Get user info
     const { data: user, error: userError } = await getUserInfo()
@@ -23,7 +22,6 @@ export async function uploadUserMedia({ files }: UploadUserMediaParams) {
       console.error("User error:", userError)
       return { data: null, error: "User not found" }
     }
-    console.log("User found:", user.id)
 
     // Create Supabase admin client
     const { supabase, error: adminError } = await createAdminClient()
@@ -31,7 +29,6 @@ export async function uploadUserMedia({ files }: UploadUserMediaParams) {
       console.error("Admin client error:", adminError)
       return { data: null, error: adminError || "Failed to create admin client" }
     }
-    console.log("Admin client created")
 
     const uploadedFiles = []
 
@@ -45,7 +42,6 @@ export async function uploadUserMedia({ files }: UploadUserMediaParams) {
       const buffer = Buffer.from(base64Data, 'base64')
 
       // Upload to Supabase storage
-      console.log("Uploading file:", uniqueFileName, "size:", buffer.length)
       const { data: uploadData, error: uploadError } = await supabase.storage
         .from("user-media")
         .upload(uniqueFileName, buffer, {
@@ -57,7 +53,6 @@ export async function uploadUserMedia({ files }: UploadUserMediaParams) {
         console.error("Error uploading file:", uploadError)
         continue
       }
-      console.log("File uploaded successfully:", uploadData)
 
       // Save file metadata to database
       const [insertedFile] = await db
@@ -83,7 +78,6 @@ export async function uploadUserMedia({ files }: UploadUserMediaParams) {
       })
     }
 
-    console.log("All files processed, returning:", uploadedFiles.length, "files")
     return { data: uploadedFiles, error: null }
   } catch (error) {
     console.error("Error uploading user media:", error)

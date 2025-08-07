@@ -265,18 +265,10 @@ export default function MediaUploadButton({
             </Button>
             <Button
               onClick={async () => {
-                console.log(
-                  "[MediaUploadButton] Done clicked, onUpload:",
-                  !!onUpload,
-                  "media:",
-                  media.length,
-                )
                 if (onUpload && media.length > 0) {
                   setIsUploading(true)
                   try {
-                    console.log("[MediaUploadButton] Calling onUpload...")
                     await onUpload()
-                    console.log("[MediaUploadButton] Upload completed successfully")
                     setIsOpen(false)
                   } catch (error) {
                     console.error("[MediaUploadButton] Upload failed:", error)
@@ -284,7 +276,6 @@ export default function MediaUploadButton({
                     setIsUploading(false)
                   }
                 } else {
-                  console.log("[MediaUploadButton] No upload function or no media, closing dialog")
                   setIsOpen(false)
                 }
               }}

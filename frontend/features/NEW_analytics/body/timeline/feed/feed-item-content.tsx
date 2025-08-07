@@ -53,10 +53,8 @@ export default function FeedItemContent({
     >([])
 
     const handleUpload = async () => {
-      console.log("[Client] handleUpload called with", uploadedImages.length, "images")
       if (uploadedImages.length > 0) {
         try {
-          console.log("[Client] Calling uploadUserMediaFiles with", uploadedImages.length, "files")
           const { data, error } = await uploadUserMediaFiles(uploadedImages)
 
           if (error || !data) {
@@ -68,7 +66,6 @@ export default function FeedItemContent({
             })
             throw new Error(error || "Failed to upload images")
           } else {
-            console.log("[Client] Upload success:", data)
             setUploadedImageUrls(
               data.map((file: any) => ({ id: file.id, signedUrl: file.signedUrl || "" })),
             )
@@ -173,10 +170,8 @@ export default function FeedItemContent({
     >([])
 
     const handleUpload = async () => {
-      console.log("[Client] handleUpload called with", uploadedImages.length, "images")
       if (uploadedImages.length > 0) {
         try {
-          console.log("[Client] Calling uploadUserMediaFiles with", uploadedImages.length, "files")
           const { data, error } = await uploadUserMediaFiles(uploadedImages)
 
           if (error || !data) {
@@ -188,7 +183,6 @@ export default function FeedItemContent({
             })
             throw new Error(error || "Failed to upload images")
           } else {
-            console.log("[Client] Upload success:", data)
             setUploadedImageUrls(
               data.map((file: any) => ({ id: file.id, signedUrl: file.signedUrl || "" })),
             )
@@ -286,7 +280,6 @@ export default function FeedItemContent({
   }
 
   if (action.data.type === "repost" || action.data.type === "like") {
-    console.log("[FeedItemContent] Rendering repost/like - no upload button here")
     const tweetData =
       action.data.type === "repost" ? action.data.repostedTweet : action.data.likedTweet
     
@@ -389,10 +382,8 @@ export default function FeedItemContent({
     >([])
 
     const handleUpload = async () => {
-      console.log("[Client] handleUpload called with", uploadedImages.length, "images")
       if (uploadedImages.length > 0) {
         try {
-          console.log("[Client] Calling uploadUserMediaFiles with", uploadedImages.length, "files")
           const { data, error } = await uploadUserMediaFiles(uploadedImages)
 
           if (error || !data) {
@@ -404,7 +395,6 @@ export default function FeedItemContent({
             })
             throw new Error(error || "Failed to upload images")
           } else {
-            console.log("[Client] Upload success:", data)
             setUploadedImageUrls(
               data.map((file: any) => ({ id: file.id, signedUrl: file.signedUrl || "" })),
             )
@@ -600,11 +590,5 @@ export default function FeedItemContent({
     )
   }
 
-  console.log(
-    "[FeedItemContent] Unhandled action type:",
-    (action.data as any).type,
-    "client:",
-    (action.data as any).client,
-  )
   return null
 }

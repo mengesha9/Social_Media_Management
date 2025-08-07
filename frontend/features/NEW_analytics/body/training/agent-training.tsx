@@ -127,7 +127,6 @@ export default function AgentTraining() {
     if (!agentData?.id || documentChannelRef.current) return
 
     const supabase = createClient()
-    console.log(`[DEBUG] Setting up document listener for agent ${agentData.id}`)
     
     const channel = supabase
       .channel('document-updates')
@@ -140,7 +139,6 @@ export default function AgentTraining() {
           filter: `agent_id=eq.${agentData.id}`
         },
         (payload) => {
-          console.log('[DEBUG] Document updated via realtime:', payload)
           
           // Update the specific document in agentData
           setAgentData(prev => ({
@@ -158,7 +156,6 @@ export default function AgentTraining() {
       })
 
     documentChannelRef.current = channel
-    console.log(`[DEBUG] Document listener channel created for agent ${agentData.id}`)
   }, [agentData?.id, setAgentData])
 
   // Clean up document listener

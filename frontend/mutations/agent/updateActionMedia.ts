@@ -15,11 +15,6 @@ export const updateActionMedia = async (
   mediaType: "image" | "video" = "image"
 ) => {
   try {
-    console.log("[updateActionMedia] Called with:", {
-      actionId,
-      mediaReferences,
-      mediaType,
-    })
     
     if (!actionId || typeof actionId !== "string") {
       return { data: null, error: "Invalid action ID" }
