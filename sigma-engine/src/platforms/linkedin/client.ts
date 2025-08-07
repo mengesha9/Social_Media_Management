@@ -154,9 +154,9 @@ export class LinkedInClient extends PlatformClient {
     }
   }
 
-  async manualCreatePost(context: string, imageIds: string[]) {
+  async manualCreatePost(context: string, imageIds: string[], analyzeImages: boolean = false) {
     this.ensureAuthenticated()
-    await this.postClient.manualCreatePost(context, imageIds)
+    await this.postClient.manualCreatePost(context, imageIds, analyzeImages)
   }
 
   async approveAction(action: InferSelectModel<typeof actionsTable>): Promise<void> {
@@ -169,12 +169,44 @@ export class LinkedInClient extends PlatformClient {
 
     const actionData = action.data as any
     if (actionData.type === "post") {
+      // Check if a variation is selected and use that content instead
+      let content = actionData.content
+      const selectedIndex = (actionData as any).selectedIndex ?? 0
+
+      if (actionData.variations && actionData.variations[selectedIndex]) {
+        const variation = actionData.variations[selectedIndex]
+        if (variation && variation.content) {
+          content = variation.content
+        }
+      }
+
       // Get memory ID if it exists for this action
       const memoryId = await this.runtime.getCache(`action_memory_${action.id}`)
 
       let postResult
-      if (actionData.content.type === "image") {
-        // Use image posting method for image content
+      // Check if we have imageData (from user-media uploads)
+      if (actionData.imageData && actionData.imageData.length > 0) {
+        // Use image posting method for posts with user-media images
+        if (!this.credentials.accessToken || this.credentials.accessToken.trim() === "") {
+          throw new Error("LinkedIn access token is not configured")
+        }
+
+        const decryptedToken = decryptToken(this.credentials.accessToken)
+        if (!decryptedToken || decryptedToken.trim() === "") {
+          throw new Error("Failed to decrypt LinkedIn access token or token is empty")
+        }
+
+        // Extract URLs from imageData
+        const imageUrls = actionData.imageData.map((img: any) => img.url)
+
+        postResult = await sendLinkedInPostWithImages(
+          content.text || content,
+          this.personSub,
+          decryptedToken,
+          imageUrls,
+        )
+      } else if (actionData.content.type === "image") {
+        // Legacy support for old format
         if (!this.credentials.accessToken || this.credentials.accessToken.trim() === "") {
           throw new Error("LinkedIn access token is not configured")
         }
@@ -185,7 +217,7 @@ export class LinkedInClient extends PlatformClient {
         }
 
         postResult = await sendLinkedInPostWithImages(
-          actionData.content.text,
+          content.text || content,
           this.personSub,
           decryptedToken,
           actionData.content.url as string[],
@@ -193,7 +225,7 @@ export class LinkedInClient extends PlatformClient {
       } else {
         // Use text posting method for text content
         postResult = await this.postClient.sendPost(
-          actionData.content,
+          typeof content === "string" ? { type: "text", text: content } : content,
           memoryId as string,
           action.id,
         )
@@ -210,7 +242,8 @@ export class LinkedInClient extends PlatformClient {
             content: actionData.content,
             url: postResult.url,
             variations: actionData.variations,
-            originalVersion: actionData.originalVersion,
+            selectedIndex: actionData.selectedIndex,
+            imageData: actionData.imageData,
           },
         })
         .where(eq(actionsTable.id, action.id))

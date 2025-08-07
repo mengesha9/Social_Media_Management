@@ -14,6 +14,7 @@ import {
   actionStatusEnum,
 } from "@squib/db"
 import { NextRequest, NextResponse } from "next/server"
+import { createAdminClient } from "@/lib/supabase/admin"
 
 export async function GET(request: NextRequest) {
   try {
@@ -128,9 +129,65 @@ export async function GET(request: NextRequest) {
       .limit(limit ? parseInt(limit) : 100)
       .offset(offset ? parseInt(offset) : 0)
 
+    // Generate signed URLs for any media in the actions
+    const { supabase } = await createAdminClient()
+    let actionsWithSignedUrls = actions
+    
+    if (supabase) {
+      actionsWithSignedUrls = await Promise.all(
+        actions.map(async (action) => {
+          const actionData = action.data as any
+          
+          // Process imageData if present
+          if (actionData.imageData && Array.isArray(actionData.imageData)) {
+            actionData.imageData = await Promise.all(
+              actionData.imageData.map(async (media: any) => {
+                if (media.id && !media.url && media.path) {
+                  // If we have an ID but no URL, fetch from user-media table
+                  const { data: signedUrlData } = await supabase.storage
+                    .from("user-media")
+                    .createSignedUrl(media.path, 3600)
+                  
+                  return {
+                    ...media,
+                    url: signedUrlData?.signedUrl || media.url
+                  }
+                }
+                return media
+              })
+            )
+          }
+          
+          // Process videoData if present
+          if (actionData.videoData && Array.isArray(actionData.videoData)) {
+            actionData.videoData = await Promise.all(
+              actionData.videoData.map(async (media: any) => {
+                if (media.id && !media.url && media.path) {
+                  const { data: signedUrlData } = await supabase.storage
+                    .from("user-media")
+                    .createSignedUrl(media.path, 3600)
+                  
+                  return {
+                    ...media,
+                    url: signedUrlData?.signedUrl || media.url
+                  }
+                }
+                return media
+              })
+            )
+          }
+          
+          return {
+            ...action,
+            data: actionData
+          }
+        })
+      )
+    }
+
     return NextResponse.json({
       data: {
-        actions,
+        actions: actionsWithSignedUrls,
         ...counts,
       },
       error: null,

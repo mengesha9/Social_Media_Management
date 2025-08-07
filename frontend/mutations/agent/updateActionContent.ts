@@ -6,20 +6,24 @@ export const updateActionContent = async (
   actionId: string,
   content: string,
   actionType: "post" | "reply" | "quote",
-  variationIndex?: number, // -1 or undefined means original, 0+ means variation index
+  selectedIndex: number = 0,
+  onlyUpdateSelection?: boolean, // If true, only update selectedIndex without changing content
 ) => {
   try {
     if (!actionId || typeof actionId !== "string") {
       return { data: null, error: "Invalid action ID" }
     }
     
-    if (!content || typeof content !== "string") {
-      return { data: null, error: "Invalid content" }
-    }
-    
-    const maxContentLength = 5000
-    if (content.length > maxContentLength) {
-      return { data: null, error: `Content exceeds maximum length of ${maxContentLength} characters` }
+    // Only validate content if we're actually updating it
+    if (!onlyUpdateSelection) {
+      if (!content || typeof content !== "string") {
+        return { data: null, error: "Invalid content" }
+      }
+      
+      const maxContentLength = 5000
+      if (content.length > maxContentLength) {
+        return { data: null, error: `Content exceeds maximum length of ${maxContentLength} characters` }
+      }
     }
     
     const { data, error } = await getUserInfo({ withAgents: true })
@@ -52,54 +56,63 @@ export const updateActionContent = async (
     const updatedData = { ...currentAction.data } as any
     const client = currentAction.data.client || "twitter"
 
-    // Check if we're editing a variation
-    const isEditingVariation = variationIndex !== undefined && variationIndex >= 0
-
-    if (isEditingVariation) {
-      // Editing a variation
+    // If only updating selection, just set the selectedIndex
+    if (onlyUpdateSelection) {
+      updatedData.selectedIndex = selectedIndex
+    } else {
+      // Ensure variations array exists
       if (!updatedData.variations || !Array.isArray(updatedData.variations)) {
-        return { data: null, error: "No variations found to edit" }
+        // Initialize variations with just the original if missing
+        const originalContent = 
+          client === "linkedin" ? updatedData.content :
+          updatedData.type === "post" && typeof updatedData.content === "object" ? updatedData.content.text :
+          updatedData.content
+        
+        updatedData.variations = [{
+          content: originalContent || content,
+          thought: "Original version",
+          isOriginal: true
+        }]
       }
       
-      if (variationIndex >= updatedData.variations.length) {
+      // Check if we're editing within bounds
+      if (selectedIndex >= updatedData.variations.length) {
         return { data: null, error: "Invalid variation index" }
       }
       
-      // Update the specific variation
-      const contentKey = updatedData.type === "post" ? "post" : updatedData.type === "reply" ? "reply" : "quote"
-      updatedData.variations[variationIndex] = {
-        ...updatedData.variations[variationIndex],
-        [contentKey]: content,
+      // Update the specific variation's content
+      updatedData.variations[selectedIndex] = {
+        ...updatedData.variations[selectedIndex],
+        content: content,
       }
-    } else {
-      // Editing the original content (existing logic)
-      if (client === "linkedin") {
-        // LinkedIn posts have content directly as a string
-        updatedData.content = content
-      } else {
-        // Twitter posts have different structures based on type
-        switch (updatedData.type) {
-          case "post":
-            if (typeof updatedData.content === "object" && updatedData.content.text !== undefined) {
-              updatedData.content.text = content
-            } else {
-              updatedData.content = { text: content }
-            }
-            break
-          case "reply":
-          case "quote":
-            updatedData.content = content
-            break
-          default:
-            return { data: null, error: "Invalid action type" }
+      
+      // Update the main content if it's the original (index 0)
+      if (selectedIndex === 0) {
+        if (client === "linkedin") {
+          // LinkedIn posts have content directly as a string
+          updatedData.content = content
+        } else {
+          // Twitter posts have different structures based on type
+          switch (updatedData.type) {
+            case "post":
+              if (typeof updatedData.content === "object" && updatedData.content.text !== undefined) {
+                updatedData.content.text = content
+              } else {
+                updatedData.content = { type: "text", text: content }
+              }
+              break
+            case "reply":
+            case "quote":
+              updatedData.content = content
+              break
+            default:
+              return { data: null, error: "Invalid action type" }
+          }
         }
       }
       
-      // Also update the originalVersion if it exists
-      if (updatedData.originalVersion) {
-        const contentKey = updatedData.type === "post" ? "post" : updatedData.type === "reply" ? "reply" : "quote"
-        updatedData.originalVersion[contentKey] = content
-      }
+      // Store which variation is selected
+      updatedData.selectedIndex = selectedIndex
     }
 
     // Update the action with new content

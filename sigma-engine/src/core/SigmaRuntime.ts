@@ -72,18 +72,18 @@ export class SigmaRuntime {
     }
   }
 
-  async createPost(context: string, imageIds: string[]) {
+  async createPost(context: string, imageIds: string[], generateVariations: boolean = false, analyzeImages: boolean = false) {
     try {
       const client = this.platformClient as TwitterClient | LinkedInClient
 
       let post
       if (client instanceof TwitterClient) {
         logger.info(
-          `Creating Twitter post for agent ${this.agentData.id} with context: ${context} and imageIds: ${imageIds}`,
+          `Creating Twitter post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}`,
         )
-        post = await client.createPost(context, imageIds)
+        post = await client.createPost(context, imageIds, generateVariations, analyzeImages)
       } else if (client instanceof LinkedInClient) {
-        post = await client.manualCreatePost(context, imageIds)
+        post = await client.manualCreatePost(context, imageIds, analyzeImages)
       } else {
         throw new Error(`Unsupported platform client: ${client}`)
       }
@@ -110,7 +110,14 @@ export class SigmaRuntime {
           throw new Error(`Unsupported action type: ${action.type}`)
       }
     } catch (error) {
-      logger.error(`Failed to approve action ${action.id}:`, error)
+      logger.error(`Failed to approve action ${action.id}:`, {
+        error: error instanceof Error ? error.message : error,
+        errorStack: error instanceof Error ? error.stack : undefined,
+        actionId: action.id,
+        actionType: action.type,
+        actionClient: action.data?.client,
+        actionStatus: action.status,
+      })
       throw error
     }
   }

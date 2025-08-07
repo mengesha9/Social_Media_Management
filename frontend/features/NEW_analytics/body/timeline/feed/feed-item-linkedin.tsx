@@ -28,14 +28,12 @@ export default function FeedItemLinkedin({
         <div className="bg-muted-foreground/30 h-3/4 w-0.5 flex-grow rounded-full" />
       </div>
       <div className="flex flex-grow flex-col gap-2">
-        {action.data.type === "post" && (('variations' in action.data && action.data.variations) || ('originalVersion' in action.data && action.data.originalVersion)) ? (
+        {action.data.type === "post" && ('variations' in action.data && action.data.variations) ? (
           <>
             <FeedItemContentWithVariationsLinkedIn
               agentName={agentData.name}
               action={action}
               content={getContentText(action.data.content)}
-              variations={action.data.variations}
-              originalVersion={action.data.originalVersion}
             />
             {action.status === "pending" && <FeedItemFooter action={action} />}
             {action.status === "rejected" && (

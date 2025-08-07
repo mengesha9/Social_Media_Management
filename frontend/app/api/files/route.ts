@@ -2,6 +2,7 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { createClient } from "@/lib/supabase/server"
 import { UserInfo } from "@/types/user"
 import { type BusinessFile } from "@squib/db"
+import * as Sentry from "@sentry/nextjs"
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 
@@ -169,6 +170,12 @@ const deleteFileFromSupabase = async (
         `[${new Date().toISOString()}] [User: ${user.id}] Error deleting files from supabase:`,
         error,
       )
+      Sentry.captureException(error, {
+        tags: {
+          user_id: user.id,
+          files: filesToDelete.map((f) => f.path).join(", "),
+        },
+      })
       return { error: "Failed to delete files from supabase", data: files }
     }
   } else {

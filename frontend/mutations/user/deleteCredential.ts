@@ -69,7 +69,7 @@ export async function deleteCredential(credId: string) {
             agentId: agent.id,
             level: "warn",
             data: {
-              message: "Agent stopped due to credential removal",
+              message: "Agent stopped due to credential removal. Please reconnect your account to continue using the agent.",
               code: 999, // General error code
               hasAction: false,
               data: {

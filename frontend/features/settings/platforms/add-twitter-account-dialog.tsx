@@ -371,14 +371,14 @@ export default function AddTwitterAccountDialog({
         </AlertDialogHeader>
         
         {/* OAuth 2.0 Section */}
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-3">
+        <div className="bg-card border border-border rounded-lg p-4 space-y-3">
           <div className="flex items-center gap-3">
-            <div className="bg-blue-100 text-blue-600 rounded-md p-2">
+            <div className="bg-muted text-muted-foreground rounded-md p-2">
               <ShieldCheckIcon className="size-5" />
             </div>
             <div>
-              <h4 className="font-medium text-blue-900">Official Twitter API (Recommended)</h4>
-              <p className="text-sm text-blue-700">
+              <h4 className="font-medium text-foreground">Official Twitter API (Recommended)</h4>
+              <p className="text-sm text-foreground-secondary">
                 Connect using Twitter's official OAuth 2.0 API for improved reliability and security.
               </p>
             </div>
@@ -387,7 +387,8 @@ export default function AddTwitterAccountDialog({
             onClick={handleConnectOAuth}
             disabled={isConnectingOAuth || isLoading || isImportingCookies}
             loading={isConnectingOAuth}
-            className="w-full bg-blue-500 hover:bg-blue-600 text-white"
+            variant="primary"
+            className="w-full"
           >
             <TwitterIcon className="size-4 mr-2" />
             Connect with Twitter OAuth
@@ -408,7 +409,7 @@ export default function AddTwitterAccountDialog({
                 <LockIcon className="size-8" />
               </div>
               <div className="space-y-2 text-center">
-                <h4 className="text-lg font-medium">Security. Always.</h4>
+                <h4 className="text-lg font-medium text-foreground">Security. Always.</h4>
                 <p className="text-muted-foreground max-w-sm text-sm leading-relaxed">
                   Your credentials are encrypted using industry-standard AES-256 encryption before being
                   stored. We never store your password in plain text, and all data transmission occurs

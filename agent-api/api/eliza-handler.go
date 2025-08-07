@@ -661,9 +661,10 @@ func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var requestData struct {
-		AgentId  string   `json:"agentId"`
-		Context  string   `json:"text"`
-		ImageIds []string `json:"imageIds"`
+		AgentId            string   `json:"agentId"`
+		Context            string   `json:"text"`
+		ImageIds           []string `json:"imageIds"`
+		GenerateVariations bool     `json:"generateVariations"`
 	}
 
 	if len(body) > 0 {
@@ -675,7 +676,7 @@ func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	response, err := h.elizaService.CreatePost(requestData.AgentId, requestData.Context, requestData.ImageIds)
+	response, err := h.elizaService.CreatePost(requestData.AgentId, requestData.Context, requestData.ImageIds, requestData.GenerateVariations)
 	if err != nil {
 		fmt.Println("Failed to create post: ", err)
 		http.Error(w, "Failed to create post", http.StatusInternalServerError)
