@@ -79,7 +79,7 @@ export default function ImagePreviewGrid({
                 src={mediaUrl}
                 alt={mediaName}
                 className={cn(
-                  "w-full object-cover",
+                  "w-full object-contain",
                   getAspectRatio(displayImages.length, index)
                 )}
               />

@@ -93,7 +93,7 @@ export default function FeedItemContent({
             {(agentData.credentials?.data as LinkedInCredentials).picture ? (
               <img
                 src={(agentData.credentials?.data as LinkedInCredentials).picture}
-                className="bg-muted h-8 w-8 rounded-full object-cover object-center"
+                className="bg-muted h-8 w-8 rounded-full object-contain object-center"
               />
             ) : (
               <UserIcon className="size-4" />
@@ -337,7 +337,7 @@ export default function FeedItemContent({
                 </div>
                 <img
                   src={photo.url}
-                  className="z-0 h-24 w-24 rounded-md object-cover object-center"
+                  className="z-0 h-24 w-24 rounded-md object-contain object-center"
                 />
               </a>
             ))}
@@ -474,7 +474,7 @@ export default function FeedItemContent({
                   </div>
                   <img
                     src={photo.url}
-                    className="z-0 h-24 w-24 rounded-md object-cover object-center"
+                    className="z-0 h-24 w-24 rounded-md object-contain object-center"
                   />
                 </a>
               ))}

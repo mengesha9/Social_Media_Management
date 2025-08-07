@@ -51,7 +51,7 @@ export default function VideoPlayer({ src, className, autoplay = false }: VideoP
     <video
       ref={videoRef}
       src={src}
-      className={cn("w-full object-cover", className)}
+      className={cn("w-full object-contain", className)}
       controls
       playsInline
       muted={autoplay && !hasInteracted}

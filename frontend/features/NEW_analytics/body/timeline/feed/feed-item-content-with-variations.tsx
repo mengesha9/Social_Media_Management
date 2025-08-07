@@ -624,7 +624,7 @@ export default function FeedItemContentWithVariations({
                     </div>
                     <img
                       src={url}
-                      className="z-0 h-24 w-24 rounded-md object-cover object-center"
+                      className="z-0 h-24 w-24 rounded-md object-contain object-center"
                     />
                   </a>
                 ))}
@@ -747,7 +747,7 @@ export default function FeedItemContentWithVariations({
                             </div>
                             <img
                               src={photo.url}
-                              className="z-0 h-24 w-24 rounded-md object-cover object-center"
+                              className="z-0 h-24 w-24 rounded-md object-contain object-center"
                             />
                           </a>
                         ))}
