@@ -520,7 +520,14 @@ export class TwitterOAuthClient {
       )
     }
 
-    return timelineResponseSchema.parse(data)
+    return timelineResponseSchema.parse({
+      ...data,
+      rateLimit: rateLimitInfo ? {
+        remaining: rateLimitInfo.remaining,
+        limit: rateLimitInfo.limit,
+        reset: rateLimitInfo.reset.getTime()
+      } : undefined
+    })
   }
 
   async uploadMedia(

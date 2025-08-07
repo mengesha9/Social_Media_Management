@@ -29,9 +29,9 @@ export default async function updateLinkedinAgentBehavior(
       with: {
         settings: true,
       },
-    })
+    }) as typeof agentsTable.$inferSelect & { settings: typeof agentSettingsTable.$inferSelect | null } | undefined
 
-    if (!agentSettings) {
+    if (!agentSettings || !agentSettings.settings) {
       return { error: "Agent settings not found" }
     }
 

@@ -221,7 +221,7 @@ export class TemporalLearningService {
         with: {
           character: true,
         },
-      })
+      }) as any
       if (!agent) {
         logger.warn(`Agent ${agentId} not found for feedback processing`)
         return

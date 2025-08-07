@@ -78,7 +78,7 @@ export async function sendWeeklySchedulingReminder(userId: string, forceResend: 
           limit: 1,
         }
       }
-    })
+    }) as any[]
 
     const emailData: WeeklyReminderData = {
       email: user.email,

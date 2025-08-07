@@ -15,6 +15,9 @@ export * from "./schema/documents/documents-schema"
 
 export * from "./schema/images/images-schema"
 
+export * from "./schema/leads/leads-schema"
+export * from "./schema/leads/leads-relations"
+
 export * from "./schema/metrics/metrics-schema"
 
 export * from "./schema/notifications/notification-schema"

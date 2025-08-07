@@ -1301,7 +1301,7 @@ Write a thoughtful reply that:
 - Adds value to the conversation
 - Reflects your expertise and perspective  
 - Matches your communication style from the guidelines above
-- Is CONCISE and engaging (${minLength}-${maxLength} characters - Twitter replies should be short!)
+- Is CONCISE and engaging must be between (${minLength} and 25% below the max length of: ${maxLength} characters - Twitter replies should be short!)
 - Feels natural and authentic to your character
 - CRITICAL: Follow style guidelines and avoid patterns from rejected replies
 - CRITICAL: Do not repeat or closely paraphrase recent replies listed above
@@ -1482,7 +1482,7 @@ Return your response in this exact JSON format:
       "lengthType": "standard"
     },
     {
-      "reply": "longer detailed version (up to ${maxLength} chars)",
+      "reply": "longer detailed version (up to 25% below the max ${maxLength} chars)",
       "reasoning": "explain the elaboration",
       "tone": "describe the tone",
       "style": "detailed",
@@ -1814,7 +1814,7 @@ Return your response in this exact JSON format:
       "lengthType": "standard"
     },
     {
-      "quote": "longer detailed version (up to ${maxLength} chars)",
+      "quote": "longer detailed version (up to 25% of the max length - which is:${maxLength} chars)",
       "reasoning": "explain the elaboration",
       "perspective": "describe the perspective",
       "style": "detailed",

@@ -144,13 +144,36 @@ export class EmbeddingService {
       try {
         await this.checkRateLimit()
 
-        // Format requests for Together.AI API
+        // Format requests for Together.AI API with proper token limit handling
         const input = requests.map((req) => {
-          // For instruction-tuned models, prepend instruction
+          let formattedInput: string
+          
+          // For instruction-tuned models (like multilingual-e5-large-instruct), always use instruction format
           if (req.instruction) {
-            return `Instruct: ${req.instruction}\nQuery: ${req.text}`
+            formattedInput = `Instruct: ${req.instruction}\nQuery: ${req.text}`
+          } else {
+            // Default instruction for the multilingual-e5-large-instruct model
+            formattedInput = `Instruct: Represent this social media content for semantic search\nQuery: ${req.text}`
           }
-          return req.text
+          
+          // The multilingual-e5-large-instruct model has a strict 512 token limit
+          // Rough estimate: 1 token ≈ 4 characters for safety
+          const maxChars = 512 * 3 // Conservative estimate to stay under 512 tokens
+          
+          if (formattedInput.length > maxChars) {
+            // Truncate the query part while keeping the instruction
+            const instructPart = formattedInput.split('\nQuery: ')[0] + '\nQuery: '
+            const remainingChars = maxChars - instructPart.length
+            const truncatedQuery = req.text.substring(0, Math.max(0, remainingChars - 50)) + '...' // Leave some buffer
+            formattedInput = instructPart + truncatedQuery
+            
+            logger.debug(`[EmbeddingService] Truncated input from ${req.text.length} to ${formattedInput.length} chars to stay under 512 token limit`)
+          }
+          
+          // Log final input length for debugging
+          logger.debug(`[EmbeddingService] Final input length: ${formattedInput.length} chars (est. ${Math.ceil(formattedInput.length / 3)} tokens)`)
+          
+          return formattedInput
         })
 
         const together = new Together({
@@ -214,13 +237,17 @@ export class EmbeddingService {
 
   private preprocessContent(content: string): string {
     // Clean up content for better embeddings
-    return content
+    const processed = content
       .trim()
       .replace(/\s+/g, " ") // Normalize whitespace
       .replace(/https?:\/\/[^\s]+/g, "[URL]") // Replace URLs
       .replace(/@[\w]+/g, "[MENTION]") // Replace mentions
       .replace(/#[\w]+/g, "[HASHTAG]") // Replace hashtags (but keep the concept)
-      .slice(0, 8000) // Truncate very long content
+    
+    // For multilingual-e5-large-instruct: 512 token limit
+    // Conservative estimate: ~400 characters max for content (leaving room for instruction)
+    // This ensures we never exceed the 512 token limit when instruction is added
+    return processed.slice(0, 400)
   }
 
   private sleep(ms: number): Promise<void> {
