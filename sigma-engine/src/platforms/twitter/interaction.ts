@@ -3623,7 +3623,7 @@ Return analysis for all ${tweetsData.length} tweets in order. Focus on quality e
         try {
           const contextResult = await this.memoryAdapter.searchMemories({
             agentId: this.agentData.id,
-            action: "context",
+            action: "knowledge",
             limit: 5,
             orderBy: "relevance",
             query: `Reply context for tweet: ${tweetData.text?.substring(0, 100)}`,
@@ -3706,7 +3706,7 @@ Return analysis for all ${tweetsData.length} tweets in order. Focus on quality e
         try {
           const contextResult = await this.memoryAdapter.searchMemories({
             agentId: this.agentData.id,
-            action: "context",
+            action: "knowledge",
             limit: 5,
             orderBy: "relevance",
             query: `Quote context for tweet: ${tweetData.text?.substring(0, 100)}`,
