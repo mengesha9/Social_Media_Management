@@ -543,11 +543,12 @@ export class TwitterOAuthClient {
       // Determine if we need chunked upload based on size and type
       const mediaSizeInMB = mediaData.length / (1024 * 1024)
       const isVideo = mediaType.startsWith("video/")
-      const isGif = mediaType === "image/gif"
-      const requiresChunkedUpload = isVideo || (isGif && mediaSizeInMB > 5)
+      const isGif = mediaType === "image/gif" || mediaCategory === "tweet_gif"
+      // All GIFs and videos require chunked upload for proper processing
+      const requiresChunkedUpload = isVideo || isGif
 
       if (requiresChunkedUpload) {
-        // Use amplify_video for videos in v2 API
+        // Use amplify_video for videos, tweet_gif for GIFs in v2 API
         const chunkedCategory = isVideo ? "amplify_video" : "tweet_gif"
         return await this.uploadMediaChunked(mediaData, mediaType, chunkedCategory as any)
       }
@@ -971,7 +972,8 @@ export class TwitterOAuthClient {
         if (mediaType.startsWith("video/")) {
           // Videos need special handling - we'll let uploadMedia decide
           mediaCategory = "tweet_video"
-        } else if (mediaType === "image/gif" && sizeInMB > 5) {
+        } else if (mediaType === "image/gif") {
+          // All GIFs should use tweet_gif category (will trigger chunked upload)
           mediaCategory = "tweet_gif"
         } else {
           mediaCategory = "tweet_image"
