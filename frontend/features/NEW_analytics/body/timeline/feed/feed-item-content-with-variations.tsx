@@ -103,8 +103,8 @@ export default function FeedItemContentWithVariations({
          content)
   const hasVariations = localVariations && localVariations.length > 0
   
-  // Only show variations button for posts, replies, and quotes
-  const canHaveVariations = action.type === "post" || action.type === "reply" || action.type === "quote"
+  // Only show variations button for posts (temporarily disabled for replies and quotes)
+  const canHaveVariations = action.type === "post" // || action.type === "reply" || action.type === "quote"
   const shouldShowVariations = canHaveVariations && action.status !== "approved"
 
 
