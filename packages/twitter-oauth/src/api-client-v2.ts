@@ -568,9 +568,7 @@ export class TwitterOAuthClient {
 
       const formData = new FormData()
       formData.append("media", new Blob([mediaData], { type: mediaType }))
-      // Only append media_category for simple uploads if it's a valid simple upload category
-      // tweet_gif is not valid for simple uploads, only for chunked uploads
-      if (mediaCategory && mediaCategory !== "tweet_gif") {
+      if (mediaCategory) {
         formData.append("media_category", mediaCategory)
       }
 
