@@ -560,6 +560,9 @@ export class TwitterOAuthClient {
         attempt: retryCount + 1,
         tokenLength: this.accessToken?.length || 0,
         tokenPreview: this.accessToken ? `${this.accessToken.substring(0, 10)}...` : "no token",
+        endpoint: "https://api.x.com/2/media/upload",
+        isExpired: this.expiresAt <= new Date(),
+        expiresAt: this.expiresAt.toISOString(),
       })
 
       const formData = new FormData()
@@ -620,10 +623,23 @@ export class TwitterOAuthClient {
         ok: response.ok,
         hasMediaId: !!data.data?.id,
         error: data.error || data.errors,
+        fullResponse: data,
       })
 
       if (!response.ok) {
-        const errorDetail = data.errors?.[0]?.message || data.error || "Unknown error"
+        // Log the full error response for debugging
+        console.error("❌ Media upload error response:", {
+          status: response.status,
+          headers: Object.fromEntries(response.headers.entries()),
+          data: data,
+          errors: data.errors,
+          error: data.error,
+          detail: data.detail,
+          title: data.title,
+          type: data.type,
+        })
+        
+        const errorDetail = data.errors?.[0]?.message || data.error || data.detail || data.title || JSON.stringify(data)
         throw new Error(`Media upload failed (${response.status}): ${errorDetail}`)
       }
 
