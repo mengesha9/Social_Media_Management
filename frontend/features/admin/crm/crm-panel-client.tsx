@@ -68,7 +68,6 @@ export default function CRMPanelClient({
   const [loading, setLoading] = useState(false)
   const [analyticsLoading, setAnalyticsLoading] = useState(false)
   const [viewMode, setViewMode] = useState<ViewMode>("individual")
-  const [selectedUser, setSelectedUser] = useState<string>("")
   const [selectedContact, setSelectedContact] = useState<CRMContact | null>(null)
   const [meetingTypes, setMeetingTypes] = useState<MeetingType[]>([])
   const [contactModalOpen, setContactModalOpen] = useState(false)
@@ -185,7 +184,7 @@ export default function CRMPanelClient({
       <div className="flex items-center justify-between gap-4">
         <div className="flex items-center space-x-4">
           <Tabs value={viewMode} onValueChange={(value) => handleViewModeChange(value as ViewMode)}>
-            <TabsList className="grid w-full grid-cols-6">
+            <TabsList className="grid w-full grid-cols-3">
               {/* <TabsTrigger value="crm" className="flex items-center gap-2">
                 <Users className="h-4 w-4" />
                 CRM Data

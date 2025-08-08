@@ -29,7 +29,7 @@ import { getUserAgentsByEmailClient } from "@/fetches/admin/getUserAgentsByEmail
 import { getLinkedContactGroup } from "@/fetches/crm/contactLinking"
 import LinkedinIcon from "@/components/interface/brand-icons/linkedin-icon"
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
-import { ContactMeetings } from "./components/contact-meetings"
+// import { ContactMeetings } from "./components/contact-meetings"
 
 type UserAgentData = {
   id: string
@@ -634,7 +634,7 @@ export function IndividualPersonPage() {
           </div>
 
           {/* Contact Meetings */}
-          <div className="bg-background border-border overflow-hidden rounded-lg border">
+          {/* <div className="bg-background border-border overflow-hidden rounded-lg border">
             <div className="border-border border-b p-4">
               <div className="flex items-center gap-2">
                 <Calendar className="h-5 w-5" />
@@ -647,7 +647,7 @@ export function IndividualPersonPage() {
                 contactName={`${selectedContact.firstName || ""} ${selectedContact.lastName || ""}`.trim() || selectedContact.email}
               />
             </div>
-          </div>
+          </div> */}
 
           {/* Stage Progression */}
           {loading ? (

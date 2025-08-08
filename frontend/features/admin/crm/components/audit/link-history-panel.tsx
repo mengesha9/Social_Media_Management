@@ -253,7 +253,7 @@ export default function LinkHistoryPanel({ adminUserId, onUnlinkSuccess }: LinkH
         </div>
 
         {/* Statistics */}
-        <div className="grid grid-cols-4 gap-4 p-4 bg-muted rounded-lg">
+        <div className="grid grid-cols-2 gap-4 p-4 bg-muted rounded-lg">
           <div className="text-center">
             <div className="text-2xl font-bold">{linkHistory.length}</div>
             <div className="text-sm text-muted-foreground">Total Links</div>
@@ -261,18 +261,6 @@ export default function LinkHistoryPanel({ adminUserId, onUnlinkSuccess }: LinkH
           <div className="text-center">
             <div className="text-2xl font-bold">{filteredHistory.length}</div>
             <div className="text-sm text-muted-foreground">Filtered Results</div>
-          </div>
-          <div className="text-center">
-            <div className="text-2xl font-bold">
-              {new Set(linkHistory.map(l => l.createdBy)).size}
-            </div>
-            <div className="text-sm text-muted-foreground">Unique Admins</div>
-          </div>
-          <div className="text-center">
-            <div className="text-2xl font-bold">
-              {linkHistory.filter(l => new Date(l.createdAt) >= new Date(Date.now() - 24 * 60 * 60 * 1000)).length}
-            </div>
-            <div className="text-sm text-muted-foreground">Links Today</div>
           </div>
         </div>
 
@@ -290,18 +278,7 @@ export default function LinkHistoryPanel({ adminUserId, onUnlinkSuccess }: LinkH
             {filteredHistory.map((link) => (
               <div key={link.id} className="border rounded-lg p-4 space-y-3">
                 {/* Link Summary */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2">
-                      <Badge className={getContactTypeColor(link.primaryContactType)}>
-                        {getContactTypeLabel(link.primaryContactType)}
-                      </Badge>
-                      <span className="text-sm text-muted-foreground">linked to</span>
-                      <Badge className={getContactTypeColor(link.linkedContactType)}>
-                        {getContactTypeLabel(link.linkedContactType)}
-                      </Badge>
-                    </div>
-                  </div>
+                <div className="flex items-center justify-end">
                   <Button
                     size="sm"
                     variant="outline"

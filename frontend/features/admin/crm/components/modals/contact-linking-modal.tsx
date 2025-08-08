@@ -164,7 +164,7 @@ export default function ContactLinkingModal({
         }
       } else {
         // Show detailed error message
-        const errorMessage = response.data?.errors?.length > 0 
+        const errorMessage = response.data?.errors && response.data.errors.length > 0 
           ? response.data.errors.join(', ')
           : response.message || response.error || "Failed to create links"
         setError(errorMessage)
