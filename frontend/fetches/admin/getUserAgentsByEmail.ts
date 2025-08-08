@@ -1,6 +1,6 @@
 import "server-only"
 
-import { db, usersTable, eq } from "@squib/db"
+import { db, usersTable, eq, postFeedbackDisplayTable, inArray } from "@squib/db"
 
 export async function getUserAgentsByEmail(email: string) {
   try {
@@ -28,6 +28,30 @@ export async function getUserAgentsByEmail(email: string) {
       }
     }
 
+    // Check for feedback data for each agent
+    let agentsWithFeedbackStatus = user.agents
+    if (user.agents.length > 0) {
+      const agentIds = user.agents.map(agent => agent.id)
+      
+      const feedbackRecords = await db
+        .select({
+          agentId: postFeedbackDisplayTable.agentId,
+        })
+        .from(postFeedbackDisplayTable)
+        .where(inArray(postFeedbackDisplayTable.agentId, agentIds))
+        .groupBy(postFeedbackDisplayTable.agentId)
+      
+      const feedbackStatusMap = feedbackRecords.reduce((acc, record) => {
+        acc[record.agentId] = true
+        return acc
+      }, {} as Record<string, boolean>)
+      
+      agentsWithFeedbackStatus = user.agents.map(agent => ({
+        ...agent,
+        hasFeedbackData: feedbackStatusMap[agent.id] || false,
+      }))
+    }
+
     return {
       data: {
         id: user.id,
@@ -36,7 +60,7 @@ export async function getUserAgentsByEmail(email: string) {
         stripeCustomerId: user.stripeCustomerId,
         createdAt: user.createdAt,
         plan: user.plan,
-        agents: user.agents,
+        agents: agentsWithFeedbackStatus,
       },
       error: null,
       accountExists: true,

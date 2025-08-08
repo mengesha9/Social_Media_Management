@@ -67,7 +67,7 @@ func main() {
 
 	stripeHandler := api.NewStripeHandler(expressSecret, expressApiUrl)
 
-	crmHandler := api.NewCRMHandler()
+	crmHandler := api.NewCRMHandler(expressApiUrl, expressSecret)
 
 	calHandler := api.NewCalHandler()
 
@@ -162,6 +162,9 @@ func main() {
 
 	// Slack endpoints
 	userAuth.HandleFunc("/slack-connect/invite", slackHandler.InviteToWorkspace).Methods("POST")
+
+	// Admin CRM endpoints
+	userAuth.PathPrefix("/crm/").HandlerFunc(crmHandler.HandleDynamicRequest)
 
 	m.HandleFunc("/linkedin/webhook/profile/{id}", elizaHandler.HandleLinkedInWebhook).Methods("POST")
 	m.HandleFunc("/linkedin/webhook/timeline/{id}", elizaHandler.HandleLinkedInWebhook).Methods("POST")

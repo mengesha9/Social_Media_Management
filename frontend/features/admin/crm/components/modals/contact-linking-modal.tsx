@@ -136,17 +136,38 @@ export default function ContactLinkingModal({
       const response = await linkContacts(request)
 
       if (response.success) {
-        setSuccess(`Successfully created ${response.data?.linksCreated || 0} link(s)`)
-        setSelectedContacts([])
-        setNotes("")
-        onLinkCreated?.()
+        // Check if any links were actually created
+        const linksCreated = response.data?.linksCreated || 0
+        const errors = response.data?.errors || []
         
-        // Auto-close modal after success
-        setTimeout(() => {
-          onOpenChange(false)
-        }, 2000)
+        if (linksCreated > 0) {
+          setSuccess(`Successfully created ${linksCreated} link(s)`)
+          
+          // Show any partial errors
+          if (errors.length > 0) {
+            setError(`Some links failed: ${errors.join(', ')}`)
+          }
+          
+          setSelectedContacts([])
+          setNotes("")
+          onLinkCreated?.()
+          
+          // Auto-close modal after success
+          setTimeout(() => {
+            onOpenChange(false)
+          }, 2000)
+        } else if (errors.length > 0) {
+          // No links created, show errors
+          setError(`Failed to create links: ${errors.join(', ')}`)
+        } else {
+          setError("No links were created. The contacts may already be linked.")
+        }
       } else {
-        setError(response.message || response.error || "Failed to create links")
+        // Show detailed error message
+        const errorMessage = response.data?.errors?.length > 0 
+          ? response.data.errors.join(', ')
+          : response.message || response.error || "Failed to create links"
+        setError(errorMessage)
       }
     } catch (error) {
       setError(error instanceof Error ? error.message : "Failed to create links")

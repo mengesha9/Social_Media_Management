@@ -11,6 +11,7 @@ import {
   sql
 } from "@squib/db";
 import checkIsAdmin from "@/fetches/checkIsAdmin";
+import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
   try {
@@ -27,6 +28,22 @@ export async function GET(request: NextRequest) {
         { status: 403 }
       );
     }
+
+    // Get session for agent-api authentication
+    const supabase = await createClient();
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    if (!session) {
+      return NextResponse.json(
+        { 
+          success: false, 
+          error: "Unauthorized",
+          data: null,
+          total: 0,
+        },
+        { status: 401 }
+      );
+    }
     const { searchParams } = new URL(request.url);
     
     // Check if this is a unified search request
@@ -34,30 +51,62 @@ export async function GET(request: NextRequest) {
     if (unifiedQuery) {
       const limit = searchParams.get("limit") || "20";
       
-      // Forward to express-api for unified search across all contact types
-      const expressApiUrl = process.env.EXPRESS_API_URL || 'http://localhost:8081';
+      // Forward to agent-api which will proxy to express-api
+      const agentApiUrl = process.env.NEXT_PUBLIC_GO_API_URL;
+      if (!agentApiUrl) {
+        return NextResponse.json(
+          { 
+            success: false, 
+            error: "Server configuration error" 
+          },
+          { status: 500 }
+        );
+      }
+      
       const apiResponse = await fetch(
-        `${expressApiUrl}/crm/contacts/search?q=${encodeURIComponent(unifiedQuery)}&limit=${limit}`,
+        `${agentApiUrl}/crm/contacts/search?q=${encodeURIComponent(unifiedQuery)}&limit=${limit}`,
         {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session.access_token}`,
           },
         }
       );
 
+      // Try to parse response, handling both JSON and non-JSON responses
+      let data;
+      const contentType = apiResponse.headers.get('content-type');
+      
+      if (contentType && contentType.includes('application/json')) {
+        data = await apiResponse.json();
+      } else {
+        // If not JSON, read as text
+        const text = await apiResponse.text();
+        console.error(`Non-JSON response from agent-api for contacts search (status ${apiResponse.status}):`, text);
+        
+        // For 404, the agent-api might not have the route configured
+        if (apiResponse.status === 404) {
+          console.error('Agent-API returned 404 - route might not be configured for /crm/contacts/search');
+        }
+        
+        data = { 
+          success: false, 
+          error: apiResponse.status === 404 
+            ? 'Search endpoint not found - agent-api routing may need configuration' 
+            : 'Invalid response from server',
+          details: text,
+          status: apiResponse.status
+        };
+      }
+
       if (!apiResponse.ok) {
-        const errorData = await apiResponse.json().catch(() => ({}));
         return NextResponse.json(
-          { 
-            success: false, 
-            message: errorData.message || `API error: ${apiResponse.status}` 
-          },
+          data,
           { status: apiResponse.status }
         );
       }
 
-      const data = await apiResponse.json();
       return NextResponse.json(data);
     }
     

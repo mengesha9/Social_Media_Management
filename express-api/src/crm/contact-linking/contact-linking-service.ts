@@ -2,6 +2,7 @@ import {
   db,
   contactLinksTable,
   crmContactsTable,
+  crmActivitiesTable,
   usersTable,
   inboundContactTable,
   ContactLink,
@@ -429,15 +430,17 @@ export class ContactLinkingService {
 
   private async getActivityCountForContacts(contactIds: string[]): Promise<number> {
     try {
-      // This is a simplified count - in a real implementation you might
-      // want to count CRM activities for the linked CRM contacts
-      const result = await db.execute(sql`
-        SELECT COUNT(*) as count
-        FROM crm_activities 
-        WHERE contact_id = ANY(${contactIds})
-      `);
+      if (contactIds.length === 0) {
+        return 0;
+      }
       
-      return Number((result as any)[0]?.count || 0);
+      // Count CRM activities for the linked CRM contacts
+      const result = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(crmActivitiesTable)
+        .where(inArray(crmActivitiesTable.contactId, contactIds));
+      
+      return Number(result[0]?.count || 0);
     } catch (error) {
       logger.error("Error getting activity count:", error);
       return 0;

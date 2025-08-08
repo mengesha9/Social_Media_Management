@@ -2,6 +2,7 @@ import React, { Suspense } from "react";
 import { getCRMDashboardDataClient } from "@/fetches/crm/getCRMDashboardData";
 import CRMPanelClient from "./crm-panel-client";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { UserInfo } from "@/types/user";
 
 // Skeleton components for loading states
 function CRMDataSkeleton() {
@@ -36,7 +37,7 @@ function CRMDataSkeleton() {
 }
 
 // Remove server-side data fetching and let client handle it
-function CRMCoreData() {
+function CRMCoreData({ user }: { user: UserInfo }) {
   return (
     <CRMPanelClient 
       initialContacts={null}
@@ -44,15 +45,16 @@ function CRMCoreData() {
       initialAnalyticsData={null}
       analyticsError={null}
       error={null}
+      user={user}
     />
   );
 }
 
-export default async function CRMPanel() {
+export default async function CRMPanel({ user }: { user: UserInfo }) {
   return (
     <div className="p-6">
       <Suspense fallback={<CRMDataSkeleton />}>
-        <CRMCoreData />
+        <CRMCoreData user={user} />
       </Suspense>
     </div>
   );

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
+import { createClient } from "@/lib/supabase/server"
 import { z } from "zod"
 
 const testEmailSchema = z.object({
@@ -20,6 +20,25 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Get session for agent-api authentication
+    const supabase = await createClient()
+    const { data: { session } } = await supabase.auth.getSession()
+    
+    if (!session) {
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401 }
+      )
+    }
+
+    const agentApiUrl = process.env.NEXT_PUBLIC_GO_API_URL
+    if (!agentApiUrl) {
+      return NextResponse.json(
+        { error: "Server configuration error" },
+        { status: 500 }
+      )
+    }
+
     // Check if this is a simple trigger all retention emails request
     const contentType = request.headers.get("content-type")
     let body = {}
@@ -35,13 +54,13 @@ export async function POST(request: NextRequest) {
     // If no body provided, trigger all retention emails
     if (!body || Object.keys(body).length === 0) {
       // Trigger the retention email check with force=true for testing
-      const response = await fetchWithAuthServer(
-        `${process.env.EXPRESS_API_URL}/retention/check-and-send`,
+      const response = await fetch(
+        `${agentApiUrl}/express/retention/check-and-send`,
         {
           method: "POST",
           headers: {
-            "Content-Type": "application/json",
-            "X-Express-Secret": process.env.EXPRESS_SECRET || "",
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session.access_token}`,
           },
           body: JSON.stringify({ force: true }),
         }
@@ -101,13 +120,13 @@ export async function POST(request: NextRequest) {
 
       for (const type of emailTypes) {
         try {
-          const response = await fetchWithAuthServer(
-            `${process.env.EXPRESS_API_URL}/retention/test/${type}/${userId}`,
+          const response = await fetch(
+            `${agentApiUrl}/express/retention/test/${type}/${userId}`,
             {
               method: "POST",
               headers: {
-                "Content-Type": "application/json",
-                "X-Express-Secret": process.env.EXPRESS_SECRET || "",
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${session.access_token}`,
               },
               body: JSON.stringify({ force }), // Use force parameter from request
             }
@@ -138,13 +157,13 @@ export async function POST(request: NextRequest) {
       })
     } else {
       // Send specific email type
-      const response = await fetchWithAuthServer(
-        `${process.env.EXPRESS_API_URL}/retention/test/${emailTypeMap[emailType]}/${userId}`,
+      const response = await fetch(
+        `${agentApiUrl}/express/retention/test/${emailTypeMap[emailType]}/${userId}`,
         {
           method: "POST",
           headers: {
-            "Content-Type": "application/json",
-            "X-Express-Secret": process.env.EXPRESS_SECRET || "",
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session.access_token}`,
           },
           body: JSON.stringify({ force }), // Use force parameter from request
         }

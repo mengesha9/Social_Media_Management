@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import checkIsAdmin from "@/fetches/checkIsAdmin";
+import { createClient } from "@/lib/supabase/server";
 
 export async function POST(request: NextRequest) {
   try {
@@ -17,17 +18,54 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
 
-    // Forward the request to the express-api
-    const expressApiUrl = process.env.EXPRESS_API_URL || 'http://localhost:8081';
-    const apiResponse = await fetch(`${expressApiUrl}/crm/contacts/link`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(body),
-    });
+    // Get session for agent-api authentication
+    const supabase = await createClient();
+    const { data: { session } } = await supabase.auth.getSession();
+    
+    if (!session) {
+      return NextResponse.json(
+        { success: false, message: "Unauthorized" },
+        { status: 401 }
+      );
+    }
 
-    const data = await apiResponse.json();
+    // Forward to agent-api which will proxy to express-api
+    const agentApiUrl = process.env.NEXT_PUBLIC_GO_API_URL;
+    if (!agentApiUrl) {
+      return NextResponse.json(
+        { success: false, message: "Server configuration error" },
+        { status: 500 }
+      );
+    }
+
+    // Forward the request to express-api with authentication
+    const apiResponse = await fetch(
+      `${agentApiUrl}/crm/contacts/link`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify(body),
+      }
+    );
+
+    // Try to parse as JSON, but handle non-JSON responses
+    let data
+    const contentType = apiResponse.headers.get('content-type')
+    if (contentType && contentType.includes('application/json')) {
+      data = await apiResponse.json()
+    } else {
+      // If not JSON, read as text and wrap in an error object
+      const text = await apiResponse.text()
+      console.error('Non-JSON response from agent-api:', text)
+      data = { 
+        success: false, 
+        error: 'Invalid response from server', 
+        details: text 
+      }
+    }
 
     if (!apiResponse.ok) {
       return NextResponse.json(data, { status: apiResponse.status });

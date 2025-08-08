@@ -1,13 +1,9 @@
-import {
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { UserInfo } from "@/types/user"
 import React, { Suspense } from "react"
 import CRMPanel from "./crm/crm-panel"
-import AgentManagement from "./agent-management/agent-management"
+// import AgentManagement from "./agent-management/agent-management"
 
 export default function AdminPanel({ user }: { user: UserInfo }) {
   return (
@@ -20,20 +16,20 @@ export default function AdminPanel({ user }: { user: UserInfo }) {
       </DialogHeader>
       <Tabs defaultValue="overview">
         <TabsList>
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="agent_management">Agents</TabsTrigger>
+          {/* <TabsTrigger value="agent_management">Agents</TabsTrigger> */}
           <TabsTrigger value="crm_analytics">CRM</TabsTrigger>
+          <TabsTrigger value="overview">Coming soon</TabsTrigger>
         </TabsList>
         <div className="max-h-[70vh] overflow-y-scroll">
-          <TabsContent value="overview">Overview</TabsContent>
-          <TabsContent value="agent_management">
+          <TabsContent value="overview">Coming soon...</TabsContent>
+          {/* <TabsContent value="agent_management">
             <Suspense fallback={<div>Loading Agent Management...</div>}>
               <AgentManagement />
             </Suspense>
-          </TabsContent>
+          </TabsContent> */}
           <TabsContent value="crm_analytics">
             <Suspense fallback={<div>Loading CRM...</div>}>
-              <CRMPanel />
+              <CRMPanel user={user} />
             </Suspense>
           </TabsContent>
         </div>
