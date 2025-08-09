@@ -4,20 +4,17 @@ import { useAgentAnalytics } from "../analytics-provider"
 import { trackAnalyticsViewed } from "@/lib/posthog-product-events"
 import * as Tabs from "@radix-ui/react-tabs"
 import {
-  AlertTriangleIcon,
-  BrainIcon,
+  // BrainIcon, // Moved to Knowledge tab
   ChevronRightIcon,
   ListIcon,
-  LogsIcon,
   SettingsIcon,
   MoreVerticalIcon,
   CalendarIcon,
-  ChartBarIcon,
-  UsersIcon,
+  // ChartBarIcon, // Temporarily disabled - Analytics tab
+  // UsersIcon, // Moved to main navigation
 } from "lucide-react"
 import AgentSettings from "./settings/agent-settings"
 import AgentTimeline from "./timeline/agent-timeline"
-import AnalyticsErrors from "./errors/analytics-errors"
 import AgentTraining from "./training/agent-training"
 import AgentCalendar from "./calendar/agent-calendar"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
@@ -37,9 +34,10 @@ import StatusBadge from "@/features/agent/agent-card/status-badge"
 import { Separator } from "@/components/ui/separator"
 import AgentAnalytics from "./analytics/agent-analytics"
 import AgentLeads from "./leads/agent-leads"
+import ActionTypeFilterDropdown from "./timeline/filters/action-type-filter-dropdown"
 
 export default function AnalyticsTabSelector() {
-  const { activeTab, setActiveTab, errorData, agentData } = useAgentAnalytics()
+  const { activeTab, setActiveTab, agentData } = useAgentAnalytics()
   const tabContainerRef = useRef<HTMLDivElement>(null)
   const tabIndicatorRef = useRef<HTMLDivElement>(null)
   const [startTime, setStartTime] = useState<number>(Date.now())
@@ -73,9 +71,7 @@ export default function AnalyticsTabSelector() {
               ? "timeline"
               : activeTab === "settings"
                 ? "metrics"
-                : activeTab === "errors"
-                  ? "errors"
-                  : activeTab === "training"
+                : activeTab === "training"
                     ? "training"
                       : "timeline",
             agentData.id,
@@ -84,7 +80,7 @@ export default function AnalyticsTabSelector() {
         }
 
         setActiveTab(
-          value as "actions" | "settings" | "errors" | "training" | "calendar" | "leads",
+          value as "actions" | "settings" | "training" | "calendar" | "leads",
         )
         setStartTime(Date.now())
       }}
@@ -113,42 +109,40 @@ export default function AnalyticsTabSelector() {
             Calendar
           </span>
         </Tabs.Trigger>
-        <Tabs.Trigger value="training" asChild>
+        {/* Moved to Knowledge tab under Agents */}
+        {/* <Tabs.Trigger value="training" asChild>
           <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
             <BrainIcon className="size-5" />
             Evolution
           </span>
-        </Tabs.Trigger>
-        <Tabs.Trigger value="analytics" asChild>
+        </Tabs.Trigger> */}
+        {/* Temporarily disabled - Analytics tab */}
+        {/* <Tabs.Trigger value="analytics" asChild>
           <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
             <ChartBarIcon className="size-5" />
             Analytics
           </span>
-        </Tabs.Trigger>
-        <Tabs.Trigger value="leads" asChild>
+        </Tabs.Trigger> */}
+        {/* Moved to main dashboard navigation */}
+        {/* <Tabs.Trigger value="leads" asChild>
           <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
             <UsersIcon className="size-5" />
             Leads
           </span>
-        </Tabs.Trigger>
+        </Tabs.Trigger> */}
         <Tabs.Trigger value="settings" asChild>
           <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
             <SettingsIcon className="size-5" />
             Settings
           </span>
         </Tabs.Trigger>
-        <Tabs.Trigger value="errors" asChild>
-          <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
-            <LogsIcon className="size-5" />
-            Logs
-            {errorData && errorData.errorCount && errorData.errorCount > 0 ? (
-              <span className="bg-destructive-background text-destructive-foreground border-destructive-border ml-1 flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-medium">
-                <AlertTriangleIcon className="size-2.5" />
-                {errorData.errorCount}
-              </span>
-            ) : null}
-          </span>
-        </Tabs.Trigger>
+        
+        {/* Filter button aligned to the right */}
+        {activeTab === "actions" && (
+          <div className="ml-auto">
+            <ActionTypeFilterDropdown />
+          </div>
+        )}
       </Tabs.List>
       <MobileTabSelector />
       <Tabs.Content value="actions">
@@ -163,9 +157,6 @@ export default function AnalyticsTabSelector() {
       <Tabs.Content value="settings" className="p-4">
         <AgentSettings />
       </Tabs.Content>
-      <Tabs.Content value="errors">
-        <AnalyticsErrors />
-      </Tabs.Content>
       <Tabs.Content value="calendar">
         <AgentCalendar />
       </Tabs.Content>
@@ -179,7 +170,6 @@ export default function AnalyticsTabSelector() {
 const tabMap = {
   actions: "Actions",
   settings: "Settings",
-  errors: "Logs",
   training: "Evolution",
   calendar: "Calendar",
   analytics: "Analytics",
@@ -187,7 +177,7 @@ const tabMap = {
 }
 
 const MobileTabSelector = () => {
-  const { agentData, activeTab, setActiveTab, errorData } = useAgentAnalytics()
+  const { agentData, activeTab, setActiveTab } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
   const barRef = useRef<HTMLDivElement>(null)
   const lastTop = useRef(0)
@@ -224,45 +214,25 @@ const MobileTabSelector = () => {
         ref={barRef}
         className={`sticky top-0 left-0 z-50 flex items-center justify-between border-b py-2 transition-all duration-150 md:hidden ${
           isExpanded
-            ? "bg-background -ml-2 w-[calc(100%+1rem)] px-4 shadow-sm"
+            ? "bg-background w-full px-3 shadow-sm"
             : "bg-background-elevated w-full rounded-t-lg px-2 shadow-none"
         }`}
       >
-        <div className="flex items-center gap-1">
-          <div
-            className={`mr-1 transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100 delay-25"}`}
-          >
-            <MobileStatusBadge status={status} />
-          </div>
-          <span
-            className={`text-muted-foreground text-sm transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100 delay-50"}`}
-          >
-            {agentData?.name || "Agent"}
-          </span>
-          <ChevronRightIcon
-            className={`size-3 transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100 delay-75"}`}
-          />
-          <span
-            className={`text-foreground text-sm font-medium transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100 delay-100"}`}
-          >
-            {tabMap[activeTab as keyof typeof tabMap]}
-          </span>
-        </div>
-        <div className="flex items-center gap-2">
-          <div
-            className={`transition-all duration-150 ${!isExpanded || isDrawerOpen ? "translate-y-1.25 opacity-0" : "opacity-100"}`}
-          >
-            <StartStopButton agent={agentData} />
-          </div>
-
-          <DrawerTrigger asChild>
-            <Button variant="outline" size="icon" className="transition-all duration-200">
-              <MoreVerticalIcon
-                className={`size-4 transition-transform duration-200 ${isDrawerOpen ? "rotate-90" : ""}`}
-              />
-            </Button>
-          </DrawerTrigger>
-        </div>
+        {/* Filter button on the left for actions tab */}
+        {activeTab === "actions" && (
+          <ActionTypeFilterDropdown />
+        )}
+        
+        <div className="flex-1" /> {/* Spacer to push menu to the right */}
+        
+        {/* Menu button on the right */}
+        <DrawerTrigger asChild>
+          <Button variant="outline" size="icon" className="h-8 w-8 transition-all duration-200">
+            <MoreVerticalIcon
+              className={`size-3.5 transition-transform duration-200 ${isDrawerOpen ? "rotate-90" : ""}`}
+            />
+          </Button>
+        </DrawerTrigger>
       </div>
       <DrawerContent>
         <DrawerHeader>
@@ -321,7 +291,8 @@ const MobileTabSelector = () => {
             <CalendarIcon className="size-5" />
             <span className="font-medium">Calendar</span>
           </button>
-          <button
+          {/* Temporarily disabled - Analytics tab */}
+          {/* <button
             onClick={() => {
               setActiveTab("analytics")
               setIsDrawerOpen(false)
@@ -337,9 +308,10 @@ const MobileTabSelector = () => {
           >
             <ChartBarIcon className="size-5" />
             <span className="font-medium">Analytics</span>
-          </button>
+          </button> */}
 
-          <button
+          {/* Moved to Knowledge tab under Agents */}
+          {/* <button
             onClick={() => {
               setActiveTab("training")
               setIsDrawerOpen(false)
@@ -355,8 +327,9 @@ const MobileTabSelector = () => {
           >
             <BrainIcon className="size-5" />
             <span className="font-medium">Evolution</span>
-          </button>
-          <button
+          </button> */}
+          {/* Moved to main dashboard navigation */}
+          {/* <button
             onClick={() => {
               setActiveTab("leads")
               setIsDrawerOpen(false)
@@ -372,7 +345,7 @@ const MobileTabSelector = () => {
           >
             <UsersIcon className="size-5" />
             <span className="font-medium">Leads</span>
-          </button>
+          </button> */}
           <button
             onClick={() => {
               setActiveTab("settings")
@@ -389,29 +362,6 @@ const MobileTabSelector = () => {
           >
             <SettingsIcon className="size-5" />
             <span className="font-medium">Settings</span>
-          </button>
-          <button
-            onClick={() => {
-              setActiveTab("errors")
-              setIsDrawerOpen(false)
-            }}
-            className={`animate-pop-up-in flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
-              activeTab === "errors"
-                ? "bg-muted text-foreground"
-                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
-            }`}
-            style={{
-              animationDelay: "0.30s",
-            }}
-          >
-            <LogsIcon className="size-5" />
-            <span className="font-medium">Logs</span>
-            {errorData && errorData.errorCount && errorData.errorCount > 0 ? (
-              <span className="bg-destructive-background text-destructive-foreground border-destructive-border ml-auto flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-xs font-medium">
-                <AlertTriangleIcon className="size-2.5" />
-                {errorData.errorCount}
-              </span>
-            ) : null}
           </button>
         </div>
         <div className="animate-pop-up-in mt-12 px-4" style={{ animationDelay: "0.3s" }}>

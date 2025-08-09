@@ -4,7 +4,7 @@ import { CREATE_NEW_CHARACTER_URL } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { researchFullSchema } from "@/schemas/onboarding/research-schemas"
-import { agentsTable, BusinessFile, db, eq, onboardingTable, ProgressData } from "@squib/db"
+import { agentsTable, BusinessFile, db, eq, onboardingTable, ProgressData, InferSelectModel } from "@squib/db"
 import { z } from "zod"
 
 export async function startTrainingNewCharacter(
@@ -25,7 +25,7 @@ export async function startTrainingNewCharacter(
     if (
       user.onboarding.length > 0 &&
       user.onboarding.some(
-        (onboarding) => onboarding.agentId === agentId && onboarding.generationStatus === "running",
+        (onboarding: InferSelectModel<typeof onboardingTable>) => onboarding.agentId === agentId && onboarding.generationStatus === "running"
       )
     ) {
       return { data: null, error: "You already have a character being trained" }

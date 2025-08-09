@@ -9,6 +9,7 @@ import { AgentInfo } from "@/types/agent"
 import Link from "next/link"
 import React from "react"
 import { OAuthMigrationProvider } from "@/components/oauth-migration-provider"
+import { InferSelectModel, charactersTable } from "@squib/db"
 
 export default async function page({ params }: { params: Promise<{ agent_id: string }> }) {
   const agentId = (await params).agent_id
@@ -34,7 +35,7 @@ export default async function page({ params }: { params: Promise<{ agent_id: str
     return <div>Opps! No character found. If you believe this is an error, please contact support.</div>
   }
 
-  const characters = user.data.characters.filter((char) => char.agentId === agentId)
+  const characters = user.data.characters.filter((char: InferSelectModel<typeof charactersTable>) => char.agentId === agentId)
 
   return (
     <OAuthMigrationProvider agents={user.data.agents as AgentInfo<{ withCredentials: true }>[] | undefined}>

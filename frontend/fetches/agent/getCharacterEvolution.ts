@@ -1,6 +1,6 @@
 "use server"
 
-import { db, charactersTable, eq, desc } from "@squib/db"
+import { db, charactersTable, eq, desc, agentsTable, type InferSelectModel } from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
 
 export interface CharacterEvolution {
@@ -24,7 +24,7 @@ export async function getCharacterEvolution(agentId: string): Promise<{
     }
 
     // Verify user owns this agent
-    const userAgent = user.agents.find((agent) => agent.id === agentId)
+    const userAgent = user.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
     if (!userAgent) {
       return { data: null, error: "Agent not found" }
     }
@@ -43,7 +43,7 @@ export async function getCharacterEvolution(agentId: string): Promise<{
     const currentCharacterId = userAgent.characterId
 
     // Transform to the expected format
-    const evolutionData: CharacterEvolution[] = characters.map((character) => ({
+    const evolutionData: CharacterEvolution[] = characters.map((character: InferSelectModel<typeof charactersTable>) => ({
       id: character.id,
       name: character.name,
       createdAt: character.createdAt,

@@ -5,6 +5,7 @@ import FeedItem from "./feed-item-twitter"
 import { Loader2Icon } from "lucide-react"
 import ActionOverview from "./timeline-overview"
 import FeedItemLinkedin from "./feed-item-linkedin"
+import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 import { actionsTable, InferSelectModel, LinkedInActionData, TwitterActionData } from "@squib/db"
 import ActionsEmptyState from "./empty-state"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
@@ -35,8 +36,8 @@ export default function AgentTimelineFeed() {
       </div>
       <CreateOneOffPost />
       {isLoading ? (
-        <div className="flex w-full items-center justify-center py-12">
-          <Loader2Icon className="text-muted-foreground size-10 animate-spin" />
+        <div className="flex w-full flex-col items-center justify-center gap-4 py-12">
+          <AnimatedLogoOutline className="h-20 w-20" strokeWidth="8px" />
         </div>
       ) : actions.length > 0 ? (
         <ActionList />
@@ -79,8 +80,22 @@ const ActionList = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      {actions.map((action) =>
-        action.client === "twitter" ? (
+      {actions.map((action) => {
+        // Ensure action.data exists and has proper structure
+        if (!action.data || typeof action.data !== 'object') {
+          console.error('[AgentTimelineFeed] Invalid action data structure:', {
+            actionId: action.id,
+            client: action.client,
+            type: action.type,
+            status: action.status,
+            dataPresent: !!action.data,
+            dataType: typeof action.data,
+            dataKeys: action.data ? Object.keys(action.data) : [],
+          })
+          return null
+        }
+        
+        return action.client === "twitter" ? (
           <FeedItem
             key={action.id}
             action={
@@ -100,8 +115,8 @@ const ActionList = () => {
               }
             }
           />
-        ),
-      )}
+        )
+      })}
       <ActionListPagination />
     </div>
   )

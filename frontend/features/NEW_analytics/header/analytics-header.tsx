@@ -19,17 +19,19 @@ export default function AnalyticsHeader() {
   return (
     <div className="flex justify-between">
       <div className="flex flex-col gap-2">
-        <span className="flex items-center gap-2">
-          <div className="bg-muted rounded-md border p-1.5">
-            {agentData.client === "twitter" && (
-              <TwitterIcon className="text-muted-foreground h-5 w-5" />
-            )}
-            {agentData.client === "linkedin" && (
-              <LinkedInIcon className="text-muted-foreground h-5 w-5" />
-            )}
+        <div className="flex items-start gap-4">
+          <div className="flex items-center gap-2">
+            <div className="bg-muted rounded-md border p-1.5">
+              {agentData.client === "twitter" && (
+                <TwitterIcon className="text-muted-foreground h-5 w-5" />
+              )}
+              {agentData.client === "linkedin" && (
+                <LinkedInIcon className="text-muted-foreground h-5 w-5" />
+              )}
+            </div>
+            <h1 className="font-display text-4xl font-medium">{agentData.name}</h1>
           </div>
-          <h1 className="font-display text-4xl font-medium">{agentData.name}</h1>
-        </span>
+        </div>
         <span className="flex items-center gap-2">
           <StatusBadge status={status} />
           {agentData.client === "twitter" && agentData.credentials && (

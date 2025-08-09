@@ -1,4 +1,4 @@
-import { db, agentTopTweetsTable, eq } from "@squib/db"
+import { db, agentTopTweetsTable, eq, agentsTable, type InferSelectModel } from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
 
 export async function getAgentTopTweets(agentId: string) {
@@ -7,7 +7,7 @@ export async function getAgentTopTweets(agentId: string) {
     if (error || !data) {
       return { data: null, error: "User not found" }
     }
-    const userAgentIds = data.agents.map((agent) => agent.id)
+    const userAgentIds = data.agents.map((agent: InferSelectModel<typeof agentsTable>) => agent.id)
     if (!userAgentIds.includes(agentId)) {
       return { data: null, error: "Agent not found" }
     }

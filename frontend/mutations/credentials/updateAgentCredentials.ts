@@ -1,7 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { agentsTable, db, eq } from "@squib/db"
+import { agentsTable, db, eq, InferSelectModel } from "@squib/db"
 
 export async function updateAgentCredentials(agentId: string, credentialsId: string) {
   try {
@@ -10,8 +10,8 @@ export async function updateAgentCredentials(agentId: string, credentialsId: str
       console.error("[updateAgentCredentials] User not found", error)
       return { foundCredentials: null, error: "User not found" }
     }
-    const foundAgent = data.agents.find((agent) => agent.id === agentId)
-    const foundCredentials = data.credentials.find((credential) => credential.id === credentialsId)
+    const foundAgent = data.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
+    const foundCredentials = data.credentials.find((credential: any) => credential.id === credentialsId)
     if (!foundAgent || !foundCredentials) {
       console.error("[updateAgentCredentials] Agent or credentials not found", {
         agentId,

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react"
 import { cn } from "@/utils/ui/utils"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { processTextContent } from "@/utils/text"
 
 interface EditableTextProps {
   value: string
@@ -138,7 +139,7 @@ export function EditableText({
               }
             }}
           >
-            {displayValue || <span className="text-muted-foreground">{placeholder}</span>}
+            {displayValue ? processTextContent(displayValue) : <span className="text-muted-foreground">{placeholder}</span>}
           </div>
         </TooltipTrigger>
         {!disabled && (

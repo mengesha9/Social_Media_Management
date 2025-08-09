@@ -40,6 +40,13 @@ export default function FeedItemFooter({
 
   const status = agentStatus?.find((status) => status.id === action.agentId)?.status || "starting"
   const actionData = action.data as TwitterPostData | TwitterReplyData | TwitterQuoteData
+  
+  // Check if original post data is missing for reply/quote actions
+  const isOriginalPostMissing = 
+    (action.type === "reply" && !(actionData as TwitterReplyData).replyingTo) ||
+    (action.type === "quote" && !(actionData as TwitterQuoteData).quotedTweet) ||
+    (action.type === "repost" && !(actionData as any).repostedTweet) ||
+    (action.type === "like" && !(actionData as any).likedTweet)
 
   // Reset rejecting state when action status changes to rejected
   useEffect(() => {
@@ -136,6 +143,13 @@ export default function FeedItemFooter({
   if (action.status === "pending") {
     return (
       <>
+        {isOriginalPostMissing && (
+          <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800/50 rounded-md p-2 mb-2">
+            <p className="text-yellow-800 dark:text-yellow-200 text-xs">
+              ⚠️ Warning: The original post may no longer be available. This action might fail when approved.
+            </p>
+          </div>
+        )}
         {isRejecting && (
           <Input
             ref={rejectionRef}
@@ -278,7 +292,17 @@ const ApproveDialog = ({
         }),
       })
       if (!res.ok) {
-        throw new Error("Failed to approve action")
+        // Try to get error details from response
+        let errorMessage = "Failed to approve action"
+        try {
+          const errorData = await res.text()
+          if (errorData) {
+            errorMessage = errorData
+          }
+        } catch (e) {
+          // If we can't parse the error, use the default message
+        }
+        throw new Error(errorMessage)
       }
       
       // For scheduled actions, try to get the scheduled time from response
@@ -308,13 +332,38 @@ const ApproveDialog = ({
             : a
         )
       )
+      
+      // Check if this is a deleted/unavailable post error
+      let errorMessage = "Check the agent's logs for more information"
+      let errorTitle = "Failed to approve action"
+      
+      if (error instanceof Error || (error && typeof error === 'object' && 'message' in error)) {
+        const errorMsg = error instanceof Error ? error.message : String(error.message || error)
+        
+        if (errorMsg.includes('deleted or not visible') || 
+            errorMsg.includes('You attempted to reply to a Tweet that is deleted') ||
+            errorMsg.includes('Create tweet failed: 403') ||
+            errorMsg.toLowerCase().includes('tweet that is deleted')) {
+          errorTitle = "Post no longer available"
+          errorMessage = action.type === 'reply' 
+            ? "The original post has been deleted or is no longer visible. Your reply cannot be posted."
+            : action.type === 'quote'
+            ? "The original post has been deleted or is no longer visible. Your quote cannot be posted."
+            : action.type === 'repost'
+            ? "The original post has been deleted or is no longer visible. It cannot be reposted."
+            : action.type === 'like'
+            ? "The original post has been deleted or is no longer visible. It cannot be liked."
+            : "The original post has been deleted or is no longer visible. This action cannot be completed."
+        }
+      }
+      
       trackError('content_approval_failed', 'Failed to approve content', {
         agent_id: action.agentId,
         action_id: action.id,
       })
       toast({
-        title: "Failed to approve action",
-        description: "Check the agent's logs for more information",
+        title: errorTitle,
+        description: errorMessage,
         variant: "destructive",
       })
     } finally {

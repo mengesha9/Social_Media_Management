@@ -15,6 +15,7 @@ COPY packages/encryption ./packages/encryption/
 COPY packages/llm ./packages/llm/
 COPY packages/logger ./packages/logger/
 COPY packages/twitter-oauth ./packages/twitter-oauth/
+COPY packages/twilio ./packages/twilio/
 
 # Copy sigma-engine package files
 COPY sigma-engine/package.json sigma-engine/tsconfig.json ./sigma-engine/

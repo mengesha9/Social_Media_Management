@@ -11,6 +11,7 @@ import slackConnectRouter from "./slack-connect/slack-connect-router"
 import welcomeRouter from "./routes/welcome"
 import retentionRouter from "./retention/retention-router-improved"
 import notificationsRouter from "./notifications/notifications-router"
+import twilioRouter from "./twilio/twilio-router"
 // import dailyReportsRouter from "./reports/daily-reports-router" - DISABLED
 import os from "os"
 import logger from "@squib/logger"
@@ -46,9 +47,16 @@ app.get("/health", (req, res) => {
   })
 })
 
+// Twilio webhooks (no auth required - they have their own signature validation)
+app.use("/twilio", twilioRouter)
+
 app.use((req, res, next) => {
   const apiKey = req.get("X-Express-Secret")
 
+  // Skip auth for Twilio webhooks (already handled above)
+  if (req.path.startsWith("/twilio")) {
+    return next()
+  }
 
   if (!apiKey || apiKey !== process.env.EXPRESS_SECRET) {
     // Log detailed information about unauthorized access attempts

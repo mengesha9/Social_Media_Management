@@ -3,6 +3,7 @@
 import { CREATE_POST_URL, GENERATE_REPLY_VARIATIONS_URL, GENERATE_QUOTE_VARIATIONS_URL } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
+import { agentsTable, InferSelectModel } from "@squib/db"
 
 interface Variation {
   post?: string
@@ -30,7 +31,7 @@ export async function generateVariations(
       }
     }
 
-    const foundAgent = userData.agents.find((agent) => agent.id === agentId)
+    const foundAgent = userData.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
     if (!foundAgent) {
       return {
         data: null,

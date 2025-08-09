@@ -139,7 +139,7 @@ export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border pt-4 pr-2 pb-2 pl-4">
+    <div className="flex flex-col gap-2 rounded-lg border p-3 sm:pt-4 sm:pr-2 sm:pb-2 sm:pl-4">
       <div className="flex items-center gap-2">
         {error.level === "error" && (
           <div className="bg-destructive-background border-destructive-border size-5 rounded-full border" />
@@ -150,16 +150,16 @@ export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
         {error.level === "info" && (
           <div className="bg-muted-background border-muted-border size-5 rounded-full border" />
         )}
-        <span className="font-medium">{getTitle(logData.code, logData.data)}</span>
+        <span className="font-medium text-sm sm:text-base">{getTitle(logData.code, logData.data)}</span>
       </div>
-      <p className="text-muted-foreground text-sm">
+      <p className="text-muted-foreground text-xs sm:text-sm">
         {getDescription(logData.message, logData.code, logData.data)}
       </p>
 
       {/* Display additional content based on error type */}
       {errorType === "like" || errorType === "repost" ? (
         <div className="bg-muted/50 border-border/75 rounded-md border p-2">
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-xs sm:text-sm break-words">
             {logData.data?.originalContent || "No content available"}
           </p>
         </div>
@@ -167,7 +167,7 @@ export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
 
       {errorType === "post" && logData.data?.content ? (
         <div className="bg-muted/50 border-border/75 rounded-md border p-2">
-          <p className="text-muted-foreground text-sm">{logData.data.content}</p>
+          <p className="text-muted-foreground text-xs sm:text-sm break-words">{logData.data.content}</p>
         </div>
       ) : null}
 
@@ -175,17 +175,17 @@ export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
         <div className="flex flex-col gap-2">
           {logData.data?.originalContent && (
             <>
-              <span className="text-muted-foreground text-medium text-sm">Replying to..</span>
+              <span className="text-muted-foreground text-medium text-xs sm:text-sm">Replying to..</span>
               <div className="bg-muted/50 border-border/75 rounded-md border p-2">
-                <p className="text-muted-foreground text-sm">{logData.data.originalContent}</p>
+                <p className="text-muted-foreground text-xs sm:text-sm break-words">{logData.data.originalContent}</p>
               </div>
             </>
           )}
           {logData.data?.replyContent && (
             <>
-              <span className="text-muted-foreground text-medium text-sm">With...</span>
+              <span className="text-muted-foreground text-medium text-xs sm:text-sm">With...</span>
               <div className="bg-muted/50 border-border/75 rounded-md border p-2">
-                <p className="text-muted-foreground text-sm">{logData.data.replyContent}</p>
+                <p className="text-muted-foreground text-xs sm:text-sm break-words">{logData.data.replyContent}</p>
               </div>
             </>
           )}
@@ -196,17 +196,17 @@ export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
         <div className="flex flex-col gap-2">
           {logData.data?.originalContent && (
             <>
-              <span className="text-muted-foreground text-medium text-sm">Quoting..</span>
+              <span className="text-muted-foreground text-medium text-xs sm:text-sm">Quoting..</span>
               <div className="bg-muted/50 border-border/75 rounded-md border p-2">
-                <p className="text-muted-foreground text-sm">{logData.data.originalContent}</p>
+                <p className="text-muted-foreground text-xs sm:text-sm break-words">{logData.data.originalContent}</p>
               </div>
             </>
           )}
           {logData.data?.quoteContent && (
             <>
-              <span className="text-muted-foreground text-medium text-sm">Saying...</span>
+              <span className="text-muted-foreground text-medium text-xs sm:text-sm">Saying...</span>
               <div className="bg-muted/50 border-border/75 rounded-md border p-2">
-                <p className="text-muted-foreground text-sm">{logData.data.quoteContent}</p>
+                <p className="text-muted-foreground text-xs sm:text-sm break-words">{logData.data.quoteContent}</p>
               </div>
             </>
           )}
@@ -218,16 +218,16 @@ export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
         !["post", "reply", "quote", "like", "repost"].includes(errorType) &&
         Object.keys(logData.data).length > 0 && (
           <div className="bg-muted/50 border-border/75 rounded-md border p-2">
-            <pre className="text-muted-foreground text-sm whitespace-pre-wrap">
+            <pre className="text-muted-foreground text-xs sm:text-sm whitespace-pre-wrap overflow-x-auto">
               {JSON.stringify(logData.data, null, 2)}
             </pre>
           </div>
         )}
-      <div className="flex items-center justify-end gap-2">
-        <a href="https://cal.com/team/squib/support" target="_blank">
-          <Button variant={"ghost"}>
-            <LifeBuoy />
-            Contact support
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2">
+        <a href="https://cal.com/team/squib/support" target="_blank" className="w-full sm:w-auto">
+          <Button variant={"ghost"} className="w-full sm:w-auto">
+            <LifeBuoy className="h-4 w-4" />
+            <span className="ml-2">Support</span>
           </Button>
         </a>
         <Button
@@ -236,6 +236,7 @@ export default function ErrorItem({ error }: { error: AgentErrorInfo }) {
             handleMarkAsSeen(error.id)
           }}
           loading={isDeleting}
+          className="w-full sm:w-auto"
         >
           Clear {error.level === "info" ? "message" : error.level}
         </Button>

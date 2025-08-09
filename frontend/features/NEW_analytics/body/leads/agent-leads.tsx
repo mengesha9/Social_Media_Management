@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { ExternalLinkIcon, Sparkles, RefreshCcw, Users, MessageCircle, UserIcon, ChevronDown, ChevronRight, FilterIcon, CheckCircle, Clock, TrendingUp, TrendingDown, LoaderIcon } from "lucide-react"
 import { toast } from "@/utils/toast"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
+import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 
 type Lead = {
   id: string
@@ -64,7 +65,11 @@ type LeadFilters = {
   engagementSort: "none" | "highest" | "lowest"
 }
 
-export default function AgentLeads() {
+interface AgentLeadsProps {
+  searchQuery?: string
+}
+
+export default function AgentLeads({ searchQuery = "" }: AgentLeadsProps) {
   const { agentData } = useAgentAnalytics()
   const [leads, setLeads] = useState<Lead[]>([])
   const [isLoading, setIsLoading] = useState(true)
@@ -363,11 +368,43 @@ export default function AgentLeads() {
     })
   }
 
-  // Filter and sort leads based on current filters
+  // Filter and sort leads based on current filters and search query
   const filteredAndSortedLeads = useMemo(() => {
     let filtered = leads.filter(lead => 
       filters.enrichmentStatus.includes(lead.enrichmentStatus)
     )
+
+    // Apply search filter
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase()
+      filtered = filtered.filter(lead => {
+        // Search in username
+        if (lead.twitterUsername.toLowerCase().includes(query)) return true
+        
+        // Search in bio
+        if (lead.profileData?.bio?.toLowerCase().includes(query)) return true
+        
+        // Search in sample tweet
+        if (lead.profileData?.sampleTweet?.text?.toLowerCase().includes(query)) return true
+        
+        // Search in enrichment topics
+        if (lead.enrichmentData?.topTopics?.some(topic => 
+          topic.toLowerCase().includes(query)
+        )) return true
+        
+        // Search in conversation starters
+        if (lead.enrichmentData?.conversationStarters?.some(starter => 
+          starter.toLowerCase().includes(query)
+        )) return true
+        
+        // Search in key insights
+        if (lead.enrichmentData?.keyInsights?.some(insight => 
+          insight.toLowerCase().includes(query)
+        )) return true
+        
+        return false
+      })
+    }
 
     // Sort by engagement if requested
     if (filters.engagementSort !== "none") {
@@ -384,7 +421,7 @@ export default function AgentLeads() {
     }
 
     return filtered
-  }, [leads, filters])
+  }, [leads, filters, searchQuery])
 
   useEffect(() => {
     if (agentData.id) {
@@ -461,34 +498,23 @@ export default function AgentLeads() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center p-8">
-        <div className="flex items-center gap-2">
-          <RefreshCcw className="size-4 animate-spin" />
-          <span className="text-muted-foreground">Loading leads...</span>
-        </div>
+      <div className="flex flex-col items-center justify-center gap-4 p-8">
+        <AnimatedLogoOutline className="h-16 w-16" strokeWidth="8px" />
+        <span className="text-muted-foreground">Loading leads...</span>
       </div>
     )
   }
 
   return (
-    <div className="p-4 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-semibold flex items-center gap-2">
-            <Users className="size-6" />
-            Leads
-          </h2>
-          <p className="text-muted-foreground">
-            People your agent has interacted with
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
+    <div className="space-y-3 sm:space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-3">
+        <div className="flex items-center gap-2 justify-end">
           {leads.length > 0 && (
             <Popover>
               <PopoverTrigger asChild>
                 <Button variant="outline" size="sm" className="flex items-center gap-2">
                   <FilterIcon className="size-4" />
-                  Filters
+                  <span className="hidden sm:inline">Filters</span>
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-80" align="end">
@@ -573,9 +599,11 @@ export default function AgentLeads() {
             onClick={extractLeads}
             disabled={isExtracting}
             className="flex items-center gap-2"
+            size="sm"
           >
             <RefreshCcw className={`size-4 ${isExtracting ? 'animate-spin' : ''}`} />
-            {isExtracting ? "Extracting..." : "Extract Leads"}
+            <span className="hidden sm:inline">{isExtracting ? "Extracting..." : "Extract Leads"}</span>
+            <span className="sm:hidden">{isExtracting ? "..." : "Extract"}</span>
           </Button>
         </div>
       </div>
@@ -595,7 +623,7 @@ export default function AgentLeads() {
           </Button>
         </div>
       ) : (
-        <div className="grid gap-4">
+        <div className="grid gap-3 sm:gap-4">
           {filteredAndSortedLeads.map((lead) => {
             const job = enrichmentJobs[lead.id]
             const isExpanded = expandedLeads.has(lead.id)
@@ -603,15 +631,15 @@ export default function AgentLeads() {
             return (
               <div 
                 key={lead.id} 
-                className="border rounded-lg p-4 space-y-4 hover:shadow-sm transition-shadow"
+                className="border rounded-lg p-3 sm:p-4 space-y-3 sm:space-y-4 hover:shadow-sm transition-shadow"
               >
-                <div className="flex items-start justify-between">
-                  <div className="flex items-start gap-3">
-                    <div className="size-12 rounded-full bg-muted flex items-center justify-center">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                  <div className="flex items-start gap-2 sm:gap-3">
+                    <div className="size-10 sm:size-12 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
                       <img 
                         src={`https://unavatar.io/twitter/${lead.twitterUsername}`}
                         alt={`@${lead.twitterUsername}`}
-                        className="size-12 rounded-full"
+                        className="size-10 sm:size-12 rounded-full"
                         onError={(e) => {
                           const target = e.currentTarget as HTMLImageElement
                           const sibling = target.nextElementSibling as HTMLElement
@@ -619,14 +647,14 @@ export default function AgentLeads() {
                           sibling.style.display = 'flex'
                         }}
                       />
-                      <div className="hidden size-12 rounded-full bg-muted items-center justify-center">
-                        <UserIcon className="size-6 text-muted-foreground" />
+                      <div className="hidden size-10 sm:size-12 rounded-full bg-muted items-center justify-center">
+                        <UserIcon className="size-5 sm:size-6 text-muted-foreground" />
                       </div>
                     </div>
                     
-                    <div className="space-y-1">
+                    <div className="space-y-1 flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <h3 className="font-medium">@{lead.twitterUsername}</h3>
+                        <h3 className="font-medium text-sm sm:text-base truncate">@{lead.twitterUsername}</h3>
                         <a
                           href={`https://twitter.com/${lead.twitterUsername}`}
                           target="_blank"
@@ -637,7 +665,7 @@ export default function AgentLeads() {
                         </a>
                       </div>
                       
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-muted-foreground">
                         <span>{getSourceIcon(lead.source)} {lead.source}</span>
                         <span>•</span>
                         <span>{new Date(lead.lastInteractionAt).toLocaleDateString()}</span>
@@ -645,15 +673,15 @@ export default function AgentLeads() {
                       
                       {/* Only show bio for non-enriched leads */}
                       {lead.profileData?.bio && lead.enrichmentStatus !== "enriched" && (
-                        <p className="text-sm text-muted-foreground max-w-md">
+                        <p className="text-xs sm:text-sm text-muted-foreground line-clamp-2">
                           {lead.profileData.bio}
                         </p>
                       )}
                     </div>
                   </div>
 
-                  {/* Status badge and action buttons - positioned vertically centered between username and timeline */}
-                  <div className="flex items-center gap-3 self-center">
+                  {/* Status badge and action buttons */}
+                  <div className="flex items-center gap-2 sm:gap-3 self-start sm:self-center">
                     {getStatusBadge(lead.enrichmentStatus)}
                     
                     {/* Enrich button for pending leads - or show enriching state */}
@@ -721,9 +749,9 @@ export default function AgentLeads() {
 
                 {/* Sample tweet only for non-enriched leads */}
                 {lead.profileData?.sampleTweet && lead.enrichmentStatus !== "enriched" && (
-                  <div className="bg-muted/30 rounded-md p-3 border-l-2 border-muted">
-                    <p className="text-sm mb-2">{lead.profileData.sampleTweet.text}</p>
-                    <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                  <div className="bg-muted/30 rounded-md p-2 sm:p-3 border-l-2 border-muted">
+                    <p className="text-xs sm:text-sm mb-2 line-clamp-3">{lead.profileData.sampleTweet.text}</p>
+                    <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-xs text-muted-foreground">
                       <span>❤️ {lead.profileData.sampleTweet.likes}</span>
                       <span>🔄 {lead.profileData.sampleTweet.retweets}</span>
                       <span>💬 {lead.profileData.sampleTweet.replies}</span>
@@ -737,10 +765,10 @@ export default function AgentLeads() {
                 {/* Enrichment progress */}
                 {job && lead.enrichmentStatus === "enriching" && (
                   <div className="space-y-2">
-                    <h4 className="text-sm font-medium">Enrichment Progress</h4>
+                    <h4 className="text-xs sm:text-sm font-medium">Enrichment Progress</h4>
                     {job.progressData.map((step) => (
                       <div key={step.name} className="space-y-1">
-                        <div className="flex justify-between text-sm">
+                        <div className="flex justify-between text-xs sm:text-sm">
                           <span className="text-muted-foreground">{step.label}</span>
                           <span>{Math.round(step.progress * 100)}%</span>
                         </div>
@@ -762,22 +790,22 @@ export default function AgentLeads() {
                 {lead.enrichmentStatus === "enriched" && (
                   <div className="space-y-1">
                     <div 
-                      className="flex items-center justify-between cursor-pointer hover:bg-muted/30 rounded-lg p-2 -mx-1 transition-all duration-200 ease-in-out"
+                      className="flex flex-col sm:flex-row sm:items-center sm:justify-between cursor-pointer hover:bg-muted/30 rounded-lg p-2 -mx-1 transition-all duration-200 ease-in-out gap-2"
                       onClick={() => toggleLeadExpansion(lead.id)}
                     >
                       <div className="flex items-center gap-3">
                         <div className={`transform transition-transform duration-200 ${isExpanded ? 'rotate-90' : ''}`}>
                           <ChevronRight className="size-4 text-muted-foreground" />
                         </div>
-                        <h4 className="text-sm font-medium">Enrichment Results</h4>
+                        <h4 className="text-xs sm:text-sm font-medium">Enrichment Results</h4>
                       </div>
                       
-                      <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-2 sm:gap-4">
                         {/* Basic stats always visible */}
                         {lead.enrichmentData?.tweetCount && lead.enrichmentData?.engagementRate && (
-                          <div className="flex items-center gap-4 text-xs text-muted-foreground">
-                            <span>{lead.enrichmentData.tweetCount} tweets</span>
-                            <span>avg engagement: {Math.round(lead.enrichmentData.engagementRate)}</span>
+                          <div className="flex items-center gap-2 sm:gap-4 text-xs text-muted-foreground">
+                            <span className="whitespace-nowrap">{lead.enrichmentData.tweetCount} tweets</span>
+                            <span className="whitespace-nowrap">avg: {Math.round(lead.enrichmentData.engagementRate)}</span>
                           </div>
                         )}
                       </div>
@@ -788,11 +816,11 @@ export default function AgentLeads() {
                       isExpanded ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
                     }`}>
                       {lead.enrichmentData && (
-                        <div className="space-y-3 pl-7 pr-2">
+                        <div className="space-y-3 pl-4 sm:pl-7 pr-2">
                           {/* Bio in dropdown for enriched leads */}
                           {lead.profileData?.bio && (
                             <div>
-                              <p className="text-sm text-muted-foreground leading-relaxed">
+                              <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
                                 {lead.profileData.bio}
                               </p>
                             </div>
@@ -800,9 +828,9 @@ export default function AgentLeads() {
 
                           {/* Sample tweet in dropdown for enriched leads */}
                           {lead.profileData?.sampleTweet && (
-                            <div className="bg-muted/20 rounded-lg p-3 border border-muted/50">
-                              <p className="text-sm mb-2 leading-relaxed">{lead.profileData.sampleTweet.text}</p>
-                              <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                            <div className="bg-muted/20 rounded-lg p-2 sm:p-3 border border-muted/50">
+                              <p className="text-xs sm:text-sm mb-2 leading-relaxed">{lead.profileData.sampleTweet.text}</p>
+                              <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-xs text-muted-foreground">
                                 <span>{lead.profileData.sampleTweet.likes} likes</span>
                                 <span>{lead.profileData.sampleTweet.retweets} retweets</span>
                                 <span>{lead.profileData.sampleTweet.replies} replies</span>
@@ -814,11 +842,11 @@ export default function AgentLeads() {
                           )}
 
                           {lead.enrichmentData.topTopics && lead.enrichmentData.topTopics.length > 0 && (
-                            <div className="flex items-center gap-3">
-                              <span className="text-sm font-medium text-muted-foreground whitespace-nowrap">Topics:</span>
-                              <div className="flex flex-wrap gap-1.5">
+                            <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+                              <span className="text-xs sm:text-sm font-medium text-muted-foreground whitespace-nowrap">Topics:</span>
+                              <div className="flex flex-wrap gap-1 sm:gap-1.5">
                                 {lead.enrichmentData.topTopics.slice(0, 5).map((topic) => (
-                                  <Badge key={topic} variant="outline" className="text-xs">
+                                  <Badge key={topic} variant="outline" className="text-xs px-2 py-0.5">
                                     {topic}
                                   </Badge>
                                 ))}
@@ -828,10 +856,10 @@ export default function AgentLeads() {
 
                           {lead.enrichmentData.conversationStarters && lead.enrichmentData.conversationStarters.length > 0 && (
                             <div>
-                              <span className="text-sm font-medium text-muted-foreground mb-2 block">Conversation Starters</span>
+                              <span className="text-xs sm:text-sm font-medium text-muted-foreground mb-2 block">Conversation Starters</span>
                               <div className="space-y-2">
                                 {lead.enrichmentData.conversationStarters.slice(0, 2).map((starter, index) => (
-                                  <div key={index} className="text-sm bg-muted/20 p-2.5 rounded-lg border border-muted/50 text-muted-foreground leading-relaxed">
+                                  <div key={index} className="text-xs sm:text-sm bg-muted/20 p-2 sm:p-2.5 rounded-lg border border-muted/50 text-muted-foreground leading-relaxed">
                                     {starter}
                                   </div>
                                 ))}

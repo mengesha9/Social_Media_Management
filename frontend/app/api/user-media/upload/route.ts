@@ -35,6 +35,17 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    // Validate file types - reject GIFs
+    const allowedTypes = ["image/png", "image/jpeg", "image/webp", "video/mp4"]
+    const invalidFiles = files.filter(file => !allowedTypes.includes(file.type))
+    
+    if (invalidFiles.length > 0) {
+      return NextResponse.json(
+        { error: "Invalid file type. GIF files are no longer supported. Please use PNG, JPEG, WebP or MP4." },
+        { status: 400 }
+      )
+    }
+
     const uploadedFiles = []
 
     for (const file of files) {

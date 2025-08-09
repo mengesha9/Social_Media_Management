@@ -1,6 +1,6 @@
 "use server"
 
-import { db, agentsTable, eq } from "@squib/db"
+import { db, agentsTable, eq, InferSelectModel } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { revalidatePath } from "next/cache"
 
@@ -16,7 +16,7 @@ export async function setActiveCharacter(agentId: string, characterId: string): 
     }
 
     // Verify user owns this agent
-    const userAgent = user.agents.find((agent) => agent.id === agentId)
+    const userAgent = user.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
     if (!userAgent) {
       return { success: false, error: "Agent not found" }
     }

@@ -14,9 +14,9 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.54.0",
     "@anush008/tokenizers": "^0.0.0",
+    "@slack/web-api": "^7.9.3",
     "@squib/db": "workspace:*",
     "@squib/encryption": "workspace:*",
-    "@slack/web-api": "^7.9.3",
     "@squib/llm": "workspace:*",
     "@squib/logger": "workspace:*",
     "@supabase/supabase-js": "^2.50.0",
@@ -39,6 +39,7 @@
     "stripe": "^17.7.0",
     "together-ai": "^0.16.0",
     "tsx": "^4.19.3",
+    "twilio": "^5.8.0",
     "zod": "^3.24.2"
   },
   "optionalDependencies": {

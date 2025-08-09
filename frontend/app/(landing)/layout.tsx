@@ -11,6 +11,7 @@ const LandingPageLayout = ({ children }: { children: React.ReactNode }) => {
         backgroundPosition: "center",
         backgroundRepeat: "repeat",
         backgroundBlendMode: "overlay",
+        backgroundAttachment: "fixed",
       }}
       className="bg-background min-h-screen"
     >

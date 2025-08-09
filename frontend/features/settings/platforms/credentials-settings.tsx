@@ -13,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import EditTwitterDialog from "./edit-twitter-dialog"
-import { credentialsTable, InferSelectModel, TwitterCredentials } from "@squib/db"
+import { credentialsTable, InferSelectModel, TwitterCredentials, agentsTable } from "@squib/db"
 import DeleteCredentialDialog from "./delete-credential-dialog"
 import { useRouter } from "next/navigation"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -267,7 +267,7 @@ export default function CredentialsSettings({
         <div className="space-y-4">
           {filteredCredentials.map((credential) => {
             const connectedAgents = hasAgents
-              ? user.agents.filter((agent) => agent.credentialsId === credential.id)
+              ? user.agents.filter((agent: InferSelectModel<typeof agentsTable>) => agent.credentialsId === credential.id)
               : []
             const activeAgent = connectedAgents.find(
               (agent) => agentStatus?.find((s) => s.id === agent.id)?.status === "running",
@@ -345,7 +345,7 @@ export default function CredentialsSettings({
                       <div className="min-w-0 sm:min-w-[140px]">
                         <AgentCredentialSelector
                           credential={credential}
-                          agents={user.agents.filter((agent) => agent.client === credential.client)}
+                          agents={user.agents.filter((agent: InferSelectModel<typeof agentsTable>) => agent.client === credential.client)}
                           connectedAgents={connectedAgents}
                           onAgentUpdate={async () => {
                             router.refresh()

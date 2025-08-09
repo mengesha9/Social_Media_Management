@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
+import { InferSelectModel, onboardingTable } from "@squib/db"
 
 export const runtime = "nodejs"
 
@@ -12,7 +13,7 @@ const fileMetaSchema = z.object({
 
 export async function POST(req: NextRequest) {
   try {
-    const { data: user, error: authError } = await getUserInfo()
+    const { data: user, error: authError } = await getUserInfo({ withOnboarding: true })
 
     const json = await req.json()
     const { agentId, files } = json
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Agent ID is required" }, { status: 400 })
     }
 
-    const onboarding = user?.onboarding?.find((o) => o.agentId === agentId)
+    const onboarding = user?.onboarding?.find((o: InferSelectModel<typeof onboardingTable>) => o.agentId === agentId)
     if (authError || !user || !onboarding?.id) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
