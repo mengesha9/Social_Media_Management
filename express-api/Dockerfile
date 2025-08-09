@@ -64,7 +64,6 @@ COPY packages/db/package.json ./packages/db/
 COPY packages/encryption/package.json ./packages/encryption/
 COPY packages/llm/package.json ./packages/llm/
 COPY packages/logger/package.json ./packages/logger/
-COPY packages/twilio/package.json ./packages/twilio/
 
 # Install all dependencies first (including dev)
 # Add platform config to handle native modules
@@ -89,9 +88,6 @@ COPY packages/llm/src ./packages/llm/src
 COPY packages/llm/tsconfig.json ./packages/llm/tsconfig.json
 COPY packages/logger/src ./packages/logger/src
 COPY packages/logger/tsconfig.json ./packages/logger/tsconfig.json
-COPY packages/twilio/src ./packages/twilio/src
-COPY packages/twilio/tsconfig.json ./packages/twilio/tsconfig.json
-COPY packages/twilio/tsup.config.ts ./packages/twilio/tsup.config.ts
 
 # # Copy tokenizer vocabulary file to both potential locations
 # COPY express-api/bert-base-uncased-tokenizer.json ./express-api/bert-base-uncased-tokenizer.json
@@ -110,9 +106,6 @@ RUN tsc
 
 WORKDIR /app/packages/llm
 RUN tsc && npx tsc-alias
-
-WORKDIR /app/packages/twilio
-RUN pnpm run build
 
 WORKDIR /app/express-api  
 RUN pnpm run build

@@ -44,7 +44,9 @@
       "WebFetch(domain:huggingface.co)",
       "Bash(go build:*)",
       "WebFetch(domain:api.together.ai)",
-      "Bash(npm test)"
+      "Bash(npm test)",
+      "Bash(git branch:*)",
+      "Bash(gh run list:*)"
     ],
     "deny": []
   }
