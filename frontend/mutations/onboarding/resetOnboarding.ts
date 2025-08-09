@@ -1,9 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { onboardingTable } from "@squib/db"
-import { eq } from "@squib/db"
-import { db } from "@squib/db"
+import { onboardingTable, eq, db, InferSelectModel } from "@squib/db"
 
 export async function resetOnboarding(agentId: string) {
   try {
@@ -13,7 +11,7 @@ export async function resetOnboarding(agentId: string) {
     }
 
     // Find the specific onboarding record tied to this agent
-    const onboardingRecord = data.onboarding.find((onboarding) => onboarding.agentId === agentId)
+    const onboardingRecord = data.onboarding.find((onboarding: InferSelectModel<typeof onboardingTable>) => onboarding.agentId === agentId)
     if (!onboardingRecord) {
       throw new Error("Onboarding record not found for this agent")
     }

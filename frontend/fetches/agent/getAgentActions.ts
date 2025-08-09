@@ -15,6 +15,7 @@ import {
   inArray,
   lte,
   or,
+  type InferSelectModel,
 } from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
 
@@ -40,7 +41,7 @@ export async function getAgentActions({
       return { data: null, error: "User not found" }
     }
 
-    const userAgentIds = data.agents.map((agent) => agent.id)
+    const userAgentIds = data.agents.map((agent: InferSelectModel<typeof agentsTable>) => agent.id)
     if (agentId) {
       if (!userAgentIds.includes(agentId)) {
         return { data: null, error: "Agent not found" }

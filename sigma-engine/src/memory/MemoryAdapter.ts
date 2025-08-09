@@ -116,7 +116,10 @@ export class MemoryAdapter {
           })
           queryEmbedding = embeddingResponse.embedding
         } catch (error) {
-          logger.warn("Failed to generate query embedding, falling back to text search:", error)
+          logger.warn("Failed to generate query embedding, falling back to text search:", {
+            error: error instanceof Error ? error.message : String(error),
+            query: options.query?.substring(0, 100)
+          })
         }
       } else if (options.embedding) {
         queryEmbedding = options.embedding

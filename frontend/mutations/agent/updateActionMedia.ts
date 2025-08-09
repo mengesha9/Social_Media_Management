@@ -1,5 +1,5 @@
 "use server"
-import { db, actionsTable, eq } from "@squib/db"
+import { db, actionsTable, eq, InferSelectModel, agentsTable } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 
 type UserMediaReference = {
@@ -36,7 +36,7 @@ export const updateActionMedia = async (
       return { data: null, error: "Action not found" }
     }
     
-    const userOwnsAction = data.agents.some(agent => agent.id === currentAction.agentId)
+    const userOwnsAction = data.agents.some((agent: InferSelectModel<typeof agentsTable>) => agent.id === currentAction.agentId)
     if (!userOwnsAction) {
       return { data: null, error: "Unauthorized: You don't have access to this action" }
     }

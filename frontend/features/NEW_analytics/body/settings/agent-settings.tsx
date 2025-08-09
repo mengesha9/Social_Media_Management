@@ -18,7 +18,7 @@ import AgentDangerZoneForm from "./danger-zone"
 import { Button } from "@/components/ui/button"
 import updateAgentName from "@/mutations/agent/settings/updateAgentName"
 import { toast } from "@/utils/toast"
-import { TwitterAgentBehaviorForm } from "./twitter-behavior-form"
+// import { TwitterAgentBehaviorForm } from "./twitter-behavior-form" // Moved to Actions tab
 
 export default function AgentSettings() {
   const { agentData } = useAgentAnalytics()
@@ -26,7 +26,7 @@ export default function AgentSettings() {
     <div className="flex flex-col gap-4">
       <AgentNameForm />
       <Separator />
-      {agentData.client === "twitter" && <TwitterAgentBehaviorForm />}
+      {/* Twitter behavior form moved to Actions tab */}
       {agentData.client === "linkedin" && <LinkedInAgentBehaviorForm />}
       <Separator />
       <AgentDangerZoneForm />

@@ -34,11 +34,10 @@ export default function MediaLibraryPopover({
 
   // Media upload constants
   const MAX_MEDIA_SIZE = 10 * 1024 * 1024 // 10MB
-  const MAX_MEDIA_COUNT = 4
+  const MAX_MEDIA_COUNT = 2
   const ACCEPTED_MEDIA_TYPES = {
     "image/png": [".png"],
     "image/jpeg": [".jpg", ".jpeg"],
-    "image/gif": [".gif"],
     "image/webp": [".webp"],
     "video/mp4": [".mp4"],
   }
@@ -131,10 +130,15 @@ export default function MediaLibraryPopover({
 
   const onDrop = async (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
     if (acceptedFiles.length > 0) {
-      if (uploadFiles.length + acceptedFiles.length > MAX_MEDIA_COUNT) {
+      // Check for duplicate files
+      const duplicates = acceptedFiles.filter((file) =>
+        uploadFiles.some((f: File) => f.name === file.name && f.size === file.size)
+      )
+
+      if (duplicates.length > 0) {
         toast({
-          title: "Too many files",
-          description: `You can only add up to ${MAX_MEDIA_COUNT} files`,
+          title: "Duplicate files",
+          description: `${duplicates.length} file${duplicates.length === 1 ? " is" : "s are"} already selected`,
           variant: "destructive",
         })
         return
@@ -144,7 +148,30 @@ export default function MediaLibraryPopover({
         (file) => !uploadFiles.some((f: File) => f.name === file.name && f.size === file.size),
       )
 
-      setUploadFiles([...uploadFiles, ...newFiles])
+      const combinedFiles = [...uploadFiles, ...newFiles]
+
+      // Check video limit
+      const videoCount = combinedFiles.filter((file) => file.type.startsWith("video/")).length
+      if (videoCount > 1) {
+        toast({
+          title: "Too many videos",
+          description: "You can only upload 1 video per post",
+          variant: "destructive",
+        })
+        return
+      }
+
+      // Check overall file limit
+      if (combinedFiles.length > MAX_MEDIA_COUNT) {
+        toast({
+          title: "Too many files",
+          description: `You can only add up to ${MAX_MEDIA_COUNT} images or 1 video`,
+          variant: "destructive",
+        })
+        return
+      }
+
+      setUploadFiles(combinedFiles)
     }
 
     if (rejectedFiles.length > 0) {
@@ -411,7 +438,7 @@ export default function MediaLibraryPopover({
                     : "Drag & drop files here, or click to select"}
                 </p>
                 <p className="text-muted-foreground text-xs">
-                  Up to {MAX_MEDIA_COUNT} files • PNG, JPEG, GIF, WebP, MP4 (max{" "}
+                  Up to {MAX_MEDIA_COUNT} files • PNG, JPEG, WebP, MP4 (max{" "}
                   {(MAX_MEDIA_SIZE / 1024 / 1024).toFixed(0)}MB)
                 </p>
               </div>

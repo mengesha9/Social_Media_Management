@@ -3,7 +3,7 @@ import { db, eq, imageUploadsTable, agentsTable, inArray, usersTable, onboarding
 
 import generateImageSummary from "./NEW_generation/posts/generateImageSummary"
 import generateDocumentSummary from "./NEW_generation/documents/generateDocumentSummary"
-import { processMultipleDocumentMemories } from "./NEW_generation/documents/processDocumentMemories"
+import { processMultipleDocumentMemories, processDocumentMemoriesWithSummary } from "./NEW_generation/documents/processDocumentMemories"
 import logger from "@squib/logger"
 import sendEmailOnCompletion from "./utils/sendEmailOnCompletion"
 
@@ -116,36 +116,64 @@ router.post("/generate-document-summary", async (req, res) => {
     await db.transaction(async (tx) => {
       // Generate and save summaries
       const summary = await Promise.all(summaryPromises)
+      let successfulSummaries = 0
       for (const res of summary) {
-        await tx
-          .update(documentUploadsTable)
-          .set({ ai_summary: res.documentSummary as any })
-          .where(eq(documentUploadsTable.id, res.id))
+        if (res.documentSummary) {
+          await tx
+            .update(documentUploadsTable)
+            .set({ ai_summary: res.documentSummary as any })
+            .where(eq(documentUploadsTable.id, res.id))
+          successfulSummaries++
+          logger.info(`[EXPRESS] Saved summary for document ${res.id}`)
+        } else {
+          logger.error(`[EXPRESS] Failed to generate summary for document ${res.id}: ${res.error}`)
+        }
       }
 
-      logger.info(`[EXPRESS] ${summary.length} document summaries generated successfully for ${userId}`)
+      logger.info(`[EXPRESS] ${successfulSummaries} document summaries generated and saved successfully for ${userId}`)
 
       // Generate memory chunks from the processed documents
       const firstDocument = documentRows[0]
-      if (firstDocument && firstDocument.agentId) {
+      if (firstDocument?.agentId) {
         logger.info(`Generating memory chunks for ${summary.length} documents`)
         
-        const processedDocumentIds = summary
+        const processedDocuments = summary
           .filter(res => res.documentSummary !== null)
-          .map(res => res.id)
+          .map(res => ({
+            id: res.id,
+            summary: res.documentSummary
+          }))
 
-        if (processedDocumentIds.length > 0) {
-          const memoryResults = await processMultipleDocumentMemories(
-            processedDocumentIds,
-            firstDocument.agentId
-          )
+        if (processedDocuments.length > 0) {
+          // Create an array to store memory results
+          const memoryResults = []
+          
+          // Process each document with its summary
+          for (const processedDoc of processedDocuments) {
+            // Find the original document row
+            const originalDoc = documentRows.find(d => d.id === processedDoc.id)
+            if (originalDoc) {
+              // Create a modified document with the new summary for memory processing
+              const docWithSummary = {
+                ...originalDoc,
+                ai_summary: processedDoc.summary as any
+              }
+              
+              // Process memories with the updated document
+              const result = await processDocumentMemoriesWithSummary(
+                docWithSummary,
+                firstDocument.agentId!
+              )
+              memoryResults.push(result)
+            }
+          }
 
           const totalMemories = memoryResults.reduce((sum, result) => sum + result.memoriesCreated, 0)
-          logger.info(`[EXPRESS] Generated ${totalMemories} memory chunks from ${processedDocumentIds.length} documents`)
+          logger.info(`[EXPRESS] Generated ${totalMemories} memory chunks from ${processedDocuments.length} documents`)
           
           // Update document status to "AI Analyzed" for successfully processed documents
-          for (let i = 0; i < processedDocumentIds.length; i++) {
-            const documentId = processedDocumentIds[i]
+          for (let i = 0; i < processedDocuments.length; i++) {
+            const documentId = processedDocuments[i].id
             const memoryResult = memoryResults[i]
             
             if (memoryResult && memoryResult.success) {
@@ -156,7 +184,9 @@ router.post("/generate-document-summary", async (req, res) => {
                 })
                 .where(eq(documentUploadsTable.id, documentId))
               
-              logger.debug(`[EXPRESS] Updated document ${documentId} status to "AI Analyzed"`)
+              logger.debug(`[EXPRESS] Updated document ${documentId} status to "AI Analyzed" with ${memoryResult.memoriesCreated} memories`)
+            } else if (memoryResult) {
+              logger.error(`[EXPRESS] Failed to generate memories for document ${documentId}: ${memoryResult.error}`)
             }
           }
           

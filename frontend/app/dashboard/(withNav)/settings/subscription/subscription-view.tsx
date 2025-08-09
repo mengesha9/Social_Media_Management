@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 import {
   Card,
   CardContent,
@@ -510,13 +511,11 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
   // Show loading skeleton while fetching subscription info
   if (isLoadingSubscription) {
     return (
-      <div className="flex min-h-[400px] items-center justify-center">
-        <div className="flex flex-col items-center space-y-4">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-          <div className="text-center">
-            <h3 className="text-lg font-medium">Loading subscription details</h3>
-            <p className="text-muted-foreground text-sm">Please wait while we fetch your subscription information...</p>
-          </div>
+      <div className="flex min-h-[400px] flex-col items-center justify-center gap-4">
+        <AnimatedLogoOutline className="h-20 w-20" strokeWidth="8px" />
+        <div className="text-center">
+          <h3 className="text-lg font-medium text-foreground">Loading subscription details</h3>
+          <p className="text-muted-foreground text-sm">Please wait while we fetch your subscription information...</p>
         </div>
       </div>
     )

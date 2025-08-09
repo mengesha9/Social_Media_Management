@@ -1,5 +1,5 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { agentUserLogsTable, eq, db, gte, inArray, lte, and, desc, count } from "@squib/db"
+import { agentUserLogsTable, eq, db, gte, inArray, lte, and, desc, count, InferSelectModel, agentsTable } from "@squib/db"
 import { NextRequest, NextResponse } from "next/server"
 
 export async function GET(request: NextRequest) {
@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
       console.error("[api/errors/GET] User not found")
       return NextResponse.json({ data: null, error: "User not found" }, { status: 401 })
     }
-    if (!user.agents.some((agent) => agent.id === agentId)) {
+    if (!user.agents.some((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)) {
       console.error(
         "[api/errors/GET] User does not have access to this agent"
       )

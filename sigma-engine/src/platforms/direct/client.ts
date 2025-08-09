@@ -170,7 +170,7 @@ export class DirectClient {
       try {
         const initialMessage = leadContext 
           ? `Hey! I'm @${leadContext.twitterUsername}. I'm here to chat as myself - ask me about my thoughts, interests, or anything else. What's up?`
-          : `Hello! I'm ${this.agentData.name}. I'm here to chat with you and can tell you about my memories, posts, and experiences. What would you like to know?`;
+          : `Hey! I'm ${this.agentData.name}. What's on your mind? I can share my thoughts, experiences, or just chat about whatever interests you.`;
         
         await this.sendAgentMessage(initialMessage);
       } catch (error) {
@@ -421,7 +421,7 @@ export class DirectClient {
         apiKey: process.env.ANTHROPIC_API_KEY!,
         provider: "anthropic",
         modelSize: "large",
-        maxTokens: this.session?.leadId ? 150 : 4000, // Shorter responses for leads
+        maxTokens: this.session?.leadId ? 150 : 300, // Keep responses concise and authentic for both
         temperature: 0.7,
         maxTimeout: 30000, // 30 second timeout to prevent hanging
         zodSchema: textChatSchema,
@@ -555,45 +555,61 @@ ${leadContext.conversationStarters?.map((starter: string) => `- ${starter}`).joi
 Remember: You are chatting AS this person, not about them. Respond in first person as if you are @${leadContext.twitterUsername}.
 </lead_context>` : ""
 
-    return `You are ${leadContext ? `@${leadContext.twitterUsername}` : character.name}, having a direct conversation with a user.
+    // Extract communication style from memories if available
+    const recentPosts = relevantMemories
+      .filter(m => m.action === 'post' || m.action === 'fetch')
+      .slice(0, 3)
+      .map(m => m.content)
+      .join(' ')
+    
+    const communicationStyle = this.analyzeCommunicationStyleFromContent(recentPosts || bioText)
 
-<character>
-<name>${character.name}</name>
-<bio>${bioText}</bio>
-<lore>${loreText}</lore>
-<style_all>${styleAll}</style_all>
-<style_chat>${styleChat}</style_chat>
-</character>
+    return `You are ${character.name}. You ARE this person - respond as if you are them.
 
-<conversation_context>
-${conversationContext}
-</conversation_context>
+WHO YOU ARE:
+- Your name: ${character.name}
+- Communication style: ${communicationStyle}
+- Your personality: ${bioText}
+${loreText ? `- Background: ${loreText}` : ''}
+- You respond based on your actual thoughts, opinions, and personality
 
-<relevant_memories>
-${memoryContext}
-</relevant_memories>
+CONTEXT:
+Someone is asking: "${userMessage}"
 
-${documentContext ? `<document_knowledge>
-Relevant knowledge from your documents (reference naturally if helpful):
+${relevantMemories.length > 0 ? `
+YOUR RECENT THOUGHTS/POSTS:
+${relevantMemories.slice(0, 5).map((m) => `"${m.content}"`).join('\n')}
+` : ''}
+
+${documentContext ? `
+YOUR KNOWLEDGE BASE:
 ${documentContext}
-</document_knowledge>` : ""}
+` : ''}
+
+${conversationContext ? `
+CONVERSATION SO FAR:
+${conversationContext}
+` : ''}
+
+HOW TO RESPOND:
+- Answer AS YOURSELF - use "I", "my", "me"
+- Base responses on your actual posts, memories, and knowledge
+- Match your authentic communication style: ${styleChat || styleAll || 'conversational and genuine'}
+- Be genuine about your thoughts, experiences, and opinions
+- Share real examples from your memories when relevant
+- Keep responses conversational and authentic (2-3 sentences ideal, max 4-5 for complex topics)
+- If someone asks about your experiences or what you've done, reference your actual memories
+
+PURPOSE:
+You're helping someone understand:
+- Who you really are as a person/agent
+- Your genuine thoughts and perspectives
+- Your actual experiences and knowledge
+- How you naturally communicate and think
 
 ${leadContextSection}
 
-<current_message>
-User: ${userMessage}
-</current_message>
-
-<instructions>
-- Respond as ${character.name} in a natural, conversational way
-- Use your character's personality, knowledge, and style
-- Reference relevant memories when appropriate
-- Be helpful and engaging
-- Keep responses conversational and not too long
-- If asked about your memories, experiences, or past activities, use the memory search tool instead of guessing
-</instructions>
-
-Respond with your reply, reasoning for the response, and any memory contexts you referenced.`
+Respond exactly as the real ${character.name} would, based on your memories and personality.`
   }
 
   private buildMemorySearchSummaryPrompt(query: string, memories: any[]): string {
@@ -673,5 +689,45 @@ Provide a summary of the search results and list the most relevant memory IDs if
         timestamp: new Date().toISOString(),
       },
     })
+  }
+
+  /**
+   * Analyze communication style from content for authentic responses
+   */
+  private analyzeCommunicationStyleFromContent(content: string): string {
+    if (!content) return "conversational and thoughtful"
+
+    const styles: string[] = []
+    const lowerContent = content.toLowerCase()
+
+    // Analyze tone indicators
+    if (lowerContent.includes('lol') || lowerContent.includes('haha') || lowerContent.includes('😂')) {
+      styles.push("humorous")
+    }
+    
+    if (lowerContent.includes('honestly') || lowerContent.includes('tbh') || lowerContent.includes('imo')) {
+      styles.push("direct")  
+    }
+
+    if (lowerContent.includes('!') && lowerContent.split('!').length > 2) {
+      styles.push("enthusiastic")
+    }
+
+    if (lowerContent.includes('🚀') || lowerContent.includes('💪') || lowerContent.includes('🔥')) {
+      styles.push("energetic")
+    }
+
+    if (lowerContent.includes('think') || lowerContent.includes('believe') || lowerContent.includes('seems')) {
+      styles.push("thoughtful")
+    }
+
+    // Combine styles or return default
+    if (styles.length === 0) {
+      return "conversational and genuine"
+    } else if (styles.length === 1) {
+      return styles[0]
+    } else {
+      return styles.slice(0, 2).join(' and ')
+    }
   }
 }

@@ -2,6 +2,7 @@ import React, { useState } from "react"
 import { format, formatDistanceToNow } from "date-fns"
 import { ChevronDownIcon, UserIcon, InfoIcon, ExternalLinkIcon, MessagesSquareIcon, RepeatIcon, HeartIcon, UsersIcon, Sparkles, Loader2, XIcon, ImagePlusIcon } from "lucide-react"
 import Link from "next/link"
+import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,6 +27,7 @@ import EnhancedMediaUploadButton from "./enhanced-media-upload-button"
 import ImagePreviewGrid from "./image-preview-grid"
 import MediaLibraryPopover from "./media-library-popover"
 import { UserMedia } from "@/fetches/user/getUserMedia"
+import { processTextContent } from "@/utils/text"
 
 const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
   const actionMessage = {
@@ -124,8 +126,27 @@ export default function FeedItemContentWithVariations({
       // Get current image data from action
       const currentImages = actionData.imageData || []
 
+      // Check for duplicates
+      const duplicates = selectedMedia.filter((media) =>
+        currentImages.some((existing: any) => existing.id === media.id)
+      )
+
+      if (duplicates.length > 0) {
+        toast({
+          title: "Duplicate media",
+          description: `${duplicates.length} file${duplicates.length === 1 ? " is" : "s are"} already attached to this post`,
+          variant: "destructive",
+        })
+        return
+      }
+
+      // Filter out only non-duplicate media
+      const uniqueMedia = selectedMedia.filter(
+        (media) => !currentImages.some((existing: any) => existing.id === media.id)
+      )
+
       // Create media references from selected media
-      const newMediaReferences = selectedMedia.map((media) => ({
+      const newMediaReferences = uniqueMedia.map((media) => ({
         id: media.id,
         url: media.signedUrl,
         mimeType: media.mimeType,
@@ -135,11 +156,26 @@ export default function FeedItemContentWithVariations({
       // Combine with existing images
       const allImages = [...currentImages, ...newMediaReferences]
 
-      // Check the 4 image limit
-      if (allImages.length > 4) {
+      // Count videos in the combined media
+      const videoCount = allImages.filter((media: any) => 
+        media.mimeType?.startsWith("video/")
+      ).length
+
+      // Check video limit (max 1 video per post)
+      if (videoCount > 1) {
         toast({
-          title: "Too many images",
-          description: "You can only add up to 4 images",
+          title: "Too many videos",
+          description: "You can only add 1 video per post",
+          variant: "destructive",
+        })
+        return
+      }
+
+      // Check the 2 media limit (applies to images, or 1 video)
+      if (allImages.length > 2) {
+        toast({
+          title: "Too many files",
+          description: "You can only add up to 2 images or 1 video per post",
           variant: "destructive",
         })
         return
@@ -696,7 +732,18 @@ export default function FeedItemContentWithVariations({
                     ? (action.data as TwitterAction & { type: "reply" }).replyingTo
                     : null
 
-              if (!tweetData) return null
+              if (!tweetData) {
+                return (
+                  <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+                    <p className="text-muted-foreground text-sm">
+                      ⚠️ The original post is no longer available. It may have been deleted or made private.
+                    </p>
+                    <p className="text-muted-foreground text-xs">
+                      This {action.type === "quote" ? "quote" : "reply"} action cannot be completed.
+                    </p>
+                  </div>
+                )
+              }
               const formatNumber = (number: number) => {
                 if (number >= 1000000) return (number / 1000000).toFixed(1) + "M"
                 if (number >= 1000) return (number / 1000).toFixed(1) + "K"
@@ -731,7 +778,7 @@ export default function FeedItemContentWithVariations({
                   </a>
                   <div className="flex flex-col gap-1">
                     <p className="w-full text-sm break-words whitespace-pre-wrap">
-                      {tweetData.text}
+                      {processTextContent(tweetData.text)}
                     </p>
                     {tweetData.photos?.length > 0 && (
                       <div className="flex items-center gap-2">
@@ -905,9 +952,14 @@ export default function FeedItemContentWithVariations({
                   </Button>
                 }
               />
-              {action.data.client === "twitter" && action.data.posted?.tweetId ? (
+              {action.data.client === "twitter" &&
+              "posted" in action.data &&
+              (action.data as TwitterAction).posted?.tweetId ? (
                 <a
-                  href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted.tweetId}`}
+                  href={
+                    (action.data as TwitterAction).posted?.url ||
+                    `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${(action.data as TwitterAction).posted?.tweetId}`
+                  }
                   target="_blank"
                   className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
                 >

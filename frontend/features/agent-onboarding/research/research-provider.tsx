@@ -21,6 +21,7 @@ import {
 } from "@/utils/local-storage"
 import { AgentInfo } from "@/types/agent"
 import { trackOnboardingStep } from "@/lib/posthog-product-events"
+import { InferSelectModel, onboardingTable } from "@squib/db"
 
 // i hate to DJ-esque this is
 const stepMap = {
@@ -109,7 +110,7 @@ const formObjectFromOnboardingData = (
   if (Array.isArray(onboarding)) {
     // Find the onboarding record for this specific agent
     onboardingData = agentId
-      ? onboarding.find((o) => o.agentId === agentId) || null
+      ? onboarding.find((o: InferSelectModel<typeof onboardingTable>) => o.agentId === agentId) || null
       : onboarding[0] || null // Fallback to first record if no agentId provided
   } else {
     onboardingData = onboarding

@@ -22,6 +22,7 @@ import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { uploadUserMediaFiles } from "@/lib/upload-user-media"
 import EnhancedMediaUploadButton from "./enhanced-media-upload-button"
 import ImagePreviewGrid from "./image-preview-grid"
+import { processTextContent } from "@/utils/text"
 
 const formatNumber = (number: number) => {
   if (number >= 1000000) {
@@ -261,7 +262,9 @@ export default function FeedItemContent({
             onUpload={handleUpload}
             disabled={action.status === "approved"}
           />
-          {action.data.client === "twitter" && action.data.posted?.tweetId ? (
+          {action.data.client === "twitter" &&
+          "posted" in action.data &&
+          action.data.posted?.tweetId ? (
             <a
               href={
                 action.data.posted.url ||
@@ -288,7 +291,13 @@ export default function FeedItemContent({
       return (
         <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
           <p className="text-muted-foreground text-sm">
-            {action.data.type === "repost" ? "Reposted tweet" : "Liked tweet"} data unavailable
+            {action.data.type === "repost" 
+              ? "⚠️ The original post is no longer available. It may have been deleted or made private."
+              : "⚠️ The original post is no longer available. It may have been deleted or made private."
+            }
+          </p>
+          <p className="text-muted-foreground text-xs">
+            This {action.data.type === "repost" ? "repost" : "like"} action cannot be completed.
           </p>
         </div>
       )
@@ -323,7 +332,7 @@ export default function FeedItemContent({
           </div>
         </a>
         <div className="flex flex-col gap-1">
-          <p className="w-full text-sm break-words whitespace-pre-wrap">{tweetData.text}</p>
+          <p className="w-full text-sm break-words whitespace-pre-wrap">{processTextContent(tweetData.text)}</p>
           <div className="flex items-center gap-2">
             {tweetData.photos.slice(0, 4).map((photo: Tweet["photos"][0]) => (
               <a
@@ -423,7 +432,10 @@ export default function FeedItemContent({
         <div className="flex flex-col gap-2">
           <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
             <p className="text-muted-foreground text-sm">
-              {action.data.type === "quote" ? "Quoted tweet" : "Original tweet"} data unavailable
+              ⚠️ The original post is no longer available. It may have been deleted or made private.
+            </p>
+            <p className="text-muted-foreground text-xs">
+              This {action.data.type === "quote" ? "quote" : "reply"} action cannot be completed.
             </p>
           </div>
         </div>
@@ -460,7 +472,7 @@ export default function FeedItemContent({
             </div>
           </a>
           <div className="flex flex-col gap-1">
-            <p className="w-full text-sm break-words whitespace-pre-wrap">{tweetData.text}</p>
+            <p className="w-full text-sm break-words whitespace-pre-wrap">{processTextContent(tweetData.text)}</p>
             <div className="flex items-center gap-2">
               {tweetData.photos.slice(0, 4).map((photo: Tweet["photos"][0]) => (
                 <a
@@ -574,9 +586,14 @@ export default function FeedItemContent({
               onUpload={handleUpload}
               disabled={action.status === "approved"}
             />
-            {action.data.client === "twitter" && action.data.posted?.tweetId ? (
+            {action.data.client === "twitter" &&
+            "posted" in action.data &&
+            action.data.posted?.tweetId ? (
               <a
-                href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted.tweetId}`}
+                href={
+                  action.data.posted.url ||
+                  `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted.tweetId}`
+                }
                 target="_blank"
                 className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
               >

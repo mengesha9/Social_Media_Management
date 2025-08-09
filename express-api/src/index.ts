@@ -49,7 +49,6 @@ app.get("/health", (req, res) => {
 app.use((req, res, next) => {
   const apiKey = req.get("X-Express-Secret")
 
-
   if (!apiKey || apiKey !== process.env.EXPRESS_SECRET) {
     // Log detailed information about unauthorized access attempts
     logger.warn("UNAUTHORIZED ACCESS ATTEMPT", {

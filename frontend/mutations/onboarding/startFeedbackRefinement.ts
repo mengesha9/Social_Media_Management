@@ -4,7 +4,7 @@ import { AGENT_START_FEEDBACK_REFINEMENT_URL } from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { fullFeedbackSchema } from "@/schemas/onboarding/feedback-schemas"
-import { db, eq, onboardingTable } from "@squib/db"
+import { db, eq, onboardingTable, InferSelectModel } from "@squib/db"
 import z from "zod"
 
 export default async function startFeedbackRefinement(
@@ -89,8 +89,8 @@ export default async function startFeedbackRefinement(
     // Find the onboarding record for this specific agent
     const currentOnboarding = Array.isArray(user.onboarding)
       ? agentId
-        ? user.onboarding.find((o) => o.agentId === agentId)
-        : user.onboarding.find((o) => o.characterId && o.generationStatus !== "completed") ||
+        ? user.onboarding.find((o: InferSelectModel<typeof onboardingTable>) => o.agentId === agentId)
+        : user.onboarding.find((o: InferSelectModel<typeof onboardingTable>) => o.characterId && o.generationStatus !== "completed") ||
           user.onboarding[0]
       : user.onboarding
 

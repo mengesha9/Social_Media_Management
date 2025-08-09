@@ -2,7 +2,7 @@ import { LucideIcon } from "lucide-react"
 import { cn } from "@/utils/ui/utils"
 
 interface StatDisplayProps {
-  icon: LucideIcon
+  icon?: LucideIcon
   label: string
   value: number | string
   size?: "small" | "large"
@@ -34,15 +34,14 @@ export function StatDisplay({
           isLarge ? "items-center" : "items-start",
           "flex-shrink-0"
         )}>
-          <Icon className="h-4 sm:h-5 w-4 sm:w-5 text-muted-foreground" />
           <span className={cn(
-            "text-muted-foreground mt-0.5 sm:mt-1 whitespace-nowrap",
+            "text-muted-foreground whitespace-nowrap",
             isLarge ? "text-xs" : "text-xs sm:text-sm"
           )}>{label}</span>
         </div>
         <span className={cn(
-          "font-light leading-none tabular-nums",
-          isLarge ? "text-3xl sm:text-4xl" : "text-2xl sm:text-4xl",
+          "font-medium leading-none tabular-nums",
+          isLarge ? "text-2xl sm:text-3xl" : "text-xl sm:text-2xl",
           "min-w-0"
         )}>
           {value}

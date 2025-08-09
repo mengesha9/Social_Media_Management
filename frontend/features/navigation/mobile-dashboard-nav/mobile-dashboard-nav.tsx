@@ -11,15 +11,18 @@ import {
 } from "@/components/ui/drawer"
 import { Separator } from "@/components/ui/separator"
 import {
-  BotIcon,
   ChevronDown,
-  CreditCardIcon,
-  LayoutGridIcon,
-  SettingsIcon,
-  UserIcon,
-  BookIcon,
-  LifeBuoy,
+  Omega,
+  Library,
   AppWindowMac,
+  LogsIcon,
+  Sigma,
+  Bolt,
+  SquaresExclude,
+  BringToFront,
+  Layers,
+  Blend,
+  Ellipsis,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -113,7 +116,11 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
     tab = pathname?.split("/")[3] || "account"
   }
 
+  const [isAgentsOpen, setIsAgentsOpen] = useState(
+    splitPath === "agents" || splitPath === "knowledge" || splitPath === "logs"
+  )
   const [isSettingsOpen, setIsSettingsOpen] = useState(splitPath === "settings")
+  const agentsRef = useRef<HTMLDivElement>(null)
   const settingsRef = useRef<HTMLDivElement>(null)
 
   return (
@@ -126,28 +133,75 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
           animationDelay: "0.18s",
         }}
       >
-        <LayoutGridIcon className="h-5 w-5 flex-shrink-0" />
+        <Omega className="h-5 w-5 flex-shrink-0" />
         Overview
       </Link>
-      <Link
-        href="/dashboard/agents"
-        onClick={() => setIsOpen(false)}
-        className={`animate-pop-up-in ${splitPath === "agents" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
+      <div
+        onClick={() => setIsAgentsOpen(!isAgentsOpen)}
+        className={`animate-pop-up-in ${isAgentsOpen || splitPath === "agents" || splitPath === "knowledge" || splitPath === "logs" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
         style={{
           animationDelay: "0.21s",
         }}
       >
-        <BotIcon className="h-5 w-5 flex-shrink-0" />
+        <Sigma className="h-5 w-5 flex-shrink-0" />
         Agents
+        <ChevronDown
+          className={`ml-auto h-4 w-4 transition-transform duration-200 ${isAgentsOpen ? "rotate-180" : ""}`}
+        />
+      </div>
+      <div
+        ref={agentsRef}
+        className="animate-pop-up-in overflow-y-hidden transition-all duration-300"
+        style={{
+          animationDelay: "0.24s",
+          height: isAgentsOpen ? agentsRef.current?.scrollHeight : "0px",
+        }}
+      >
+        <Link
+          href="/dashboard/agents"
+          onClick={() => setIsOpen(false)}
+          className={`${isAgentsOpen ? "translate-y-0 opacity-100 delay-75 duration-300" : "translate-y-4 opacity-5 duration-100"} ${splitPath === "agents" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
+        >
+          <Sigma className="h-4 w-4 flex-shrink-0" />
+          All Agents
+        </Link>
+        <Link
+          href="/dashboard/knowledge"
+          onClick={() => setIsOpen(false)}
+          className={`${isAgentsOpen ? "translate-y-0 opacity-100 delay-100 duration-300" : "translate-y-4 opacity-5 duration-100"} ${splitPath === "knowledge" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
+        >
+          <Layers className="h-4 w-4 flex-shrink-0" />
+          Knowledge
+        </Link>
+        <Link
+          href="/dashboard/logs"
+          onClick={() => setIsOpen(false)}
+          className={`${isAgentsOpen ? "translate-y-0 opacity-100 delay-125 duration-300" : "translate-y-4 opacity-5 duration-100"} ${splitPath === "logs" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
+        >
+          <LogsIcon className="h-4 w-4 flex-shrink-0" />
+          Logs
+        </Link>
+        <Separator className="mt-2" />
+      </div>
+      <Link
+        href="/dashboard/leads"
+        onClick={() => setIsOpen(false)}
+        className={`animate-pop-up-in ${splitPath === "leads" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
+        style={{
+          animationDelay: "0.27s",
+        }}
+      >
+        <Blend className="h-5 w-5 flex-shrink-0" />
+        Warehouse
       </Link>
       <div
         onClick={() => setIsSettingsOpen(!isSettingsOpen)}
         className={`animate-pop-up-in ${isSettingsOpen || splitPath === "settings" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
         style={{
-          animationDelay: "0.24s",
+          animationDelay: "0.30s",
         }}
       >
-        <SettingsIcon className="h-5 w-5 flex-shrink-0" />
+        <Bolt className="h-5 w-5 flex-shrink-0" />
         Settings
         <ChevronDown
           className={`ml-auto h-4 w-4 transition-transform duration-200 ${isSettingsOpen ? "rotate-180" : ""}`}
@@ -157,7 +211,7 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
         ref={settingsRef}
         className="animate-pop-up-in overflow-y-hidden transition-all duration-300"
         style={{
-          animationDelay: "0.27s",
+          animationDelay: "0.33s",
           height: isSettingsOpen ? settingsRef.current?.scrollHeight : "0px",
         }}
       >
@@ -166,7 +220,7 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
           onClick={() => setIsOpen(false)}
           className={`${isSettingsOpen ? "translate-y-0 opacity-100 delay-75 duration-300" : "translate-y-4 opacity-5 duration-100"} ${tab! === "account" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
         >
-          <UserIcon className="h-5 w-5 flex-shrink-0" />
+          <SquaresExclude className="h-5 w-5 flex-shrink-0" />
           Account
         </Link>
         <Link
@@ -174,7 +228,7 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
           onClick={() => setIsOpen(false)}
           className={`${isSettingsOpen ? "translate-y-0 opacity-100 delay-100 duration-300" : "translate-y-4 opacity-5 duration-100"} ${tab! === "subscription" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
         >
-          <CreditCardIcon className="h-5 w-5 flex-shrink-0" />
+          <BringToFront className="h-5 w-5 flex-shrink-0" />
           Subscription
         </Link>
         <Link
@@ -200,10 +254,10 @@ const MobileDrawerBottomLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) =
         onClick={() => setIsOpen(false)}
         className={`animate-pop-up-in flex items-center gap-2 rounded-md border border-transparent px-3 py-2 transition-all`}
         style={{
-          animationDelay: "0.36s",
+          animationDelay: "0.42s",
         }}
       >
-        <BookIcon className="h-5 w-5 flex-shrink-0" />
+        <Library className="h-5 w-5 flex-shrink-0" />
         Docs
       </Link>
       <HelpSupportPopup open={helpDrawerOpen} onOpenChange={setHelpDrawerOpen}>
@@ -211,11 +265,11 @@ const MobileDrawerBottomLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) =
           type="button"
           className={`animate-pop-up-in flex w-full items-center gap-2 rounded-md border border-transparent px-3 py-2 text-left transition-all`}
           style={{
-            animationDelay: "0.39s",
+            animationDelay: "0.45s",
           }}
           onClick={() => setHelpDrawerOpen(true)}
         >
-          <LifeBuoy className="h-5 w-5 flex-shrink-0" />
+          <Ellipsis className="h-5 w-5 flex-shrink-0" />
           Help & Support
         </button>
       </HelpSupportPopup>

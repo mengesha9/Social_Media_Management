@@ -5,7 +5,7 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServerResilient } from "@/lib/fetches/fetchWithAuthServerResilient"
 import { withUpdateLock } from "@/lib/utils/updateLocks"
 import { linkedinAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
-import { db, eq, agentSettingsTable, agentsTable, LinkedinAgentSettings } from "@squib/db"
+import { db, eq, agentSettingsTable, agentsTable, LinkedinAgentSettings, InferSelectModel } from "@squib/db"
 import z from "zod"
 
 export default async function updateLinkedinAgentBehavior(
@@ -19,7 +19,7 @@ export default async function updateLinkedinAgentBehavior(
       return { error: "Could not get user info" }
     }
 
-    const agent = user.agents.find((agent) => agent.id === agentId)
+    const agent = user.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
     if (!agent) {
       return { error: "Agent not found" }
     }

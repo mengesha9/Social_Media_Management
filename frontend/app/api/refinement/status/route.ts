@@ -1,5 +1,6 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { NextRequest, NextResponse } from "next/server"
+import { InferSelectModel, onboardingTable } from "@squib/db"
 
 export async function GET(request: NextRequest) {
   try {
@@ -13,7 +14,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 })
     }
 
-    const targetOnboarding = data.onboarding.find((onboarding) => onboarding.agentId === agentId)
+    const targetOnboarding = data.onboarding.find((onboarding: InferSelectModel<typeof onboardingTable>) => onboarding.agentId === agentId)
     if (!targetOnboarding) {
       return NextResponse.json({ error: "Onboarding not found" }, { status: 404 })
     }

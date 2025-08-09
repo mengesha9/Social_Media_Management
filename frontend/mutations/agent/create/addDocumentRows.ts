@@ -1,7 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db, documentUploadsTable } from "@squib/db"
+import { db, documentUploadsTable, agentsTable, InferSelectModel } from "@squib/db"
 
 export async function addDocumentRows(
   documentRows: { name: string; path: string; size: number; mimeType: string }[],
@@ -13,7 +13,7 @@ export async function addDocumentRows(
       return { data: null, error: "User not found" }
     }
 
-    const foundAgent = user.agents.find((agent) => agent.id === agentId)
+    const foundAgent = user.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
     if (!foundAgent) {
       return { data: null, error: "Agent not found" }
     }

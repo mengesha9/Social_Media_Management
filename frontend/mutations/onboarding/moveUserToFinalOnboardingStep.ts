@@ -10,6 +10,7 @@ import {
   ne,
   onboardingTable,
   postFeedbackDisplayTable,
+  InferSelectModel,
 } from "@squib/db"
 
 export const moveUserToFinalOnboardingStep = async (agentId: string) => {
@@ -21,7 +22,7 @@ export const moveUserToFinalOnboardingStep = async (agentId: string) => {
   if (!user.onboarding) {
     return { error: "User has not completed the refinement process" }
   }
-  const foundOnboarding = user.onboarding.find((onboarding) => onboarding.agentId === agentId)
+  const foundOnboarding = user.onboarding.find((onboarding: InferSelectModel<typeof onboardingTable>) => onboarding.agentId === agentId)
   if (!foundOnboarding) {
     return { error: "Onboarding not found" }
   }

@@ -35,6 +35,7 @@ import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { ANTHROPIC_KEY } from "../../index"
 import { CONFIG } from "../../config"
 import { TwitterFetchClient } from "./fetch"
+import { NotificationService } from "../../services/notification-service"
 
 type ActionType = "like" | "reply" | "repost" | "quote"
 
@@ -170,6 +171,7 @@ export class TwitterInteractionClient {
   private processingInterval: NodeJS.Timeout | null = null
   private executionInterval: NodeJS.Timeout | null = null
   private fetchClient: TwitterFetchClient
+  private notificationService: NotificationService
 
   // Priority queue for actions
   private actionQueue: ScoredAction[] = []
@@ -231,6 +233,7 @@ export class TwitterInteractionClient {
     this.credentials = agentData.credentials.data
     this.runtime = runtime
     this.fetchClient = fetchClient
+    this.notificationService = new NotificationService()
   }
 
   async initialize(): Promise<void> {
@@ -2135,7 +2138,7 @@ Return your response in this exact JSON format:
                     status: "pending",
                     data: this.scoredActionToTwitterAction(action),
                   })
-                  .returning({ id: actionsTable.id })
+                  .returning()
 
                 // Store memory ID mapping for later use in approval/rejection
                 if (action.memoryId) {
@@ -2143,6 +2146,14 @@ Return your response in this exact JSON format:
                     `action_memory_${pendingActionResult[0].id}`,
                     action.memoryId,
                     new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+                  )
+                }
+                
+                // Send SMS notification if enabled
+                if (this.notificationService.isEnabled()) {
+                  await this.notificationService.notifyActionCreated(
+                    pendingActionResult[0],
+                    this.agentData.id
                   )
                 }
 
@@ -2250,13 +2261,21 @@ Return your response in this exact JSON format:
                   status: "pending",
                   data: this.scoredActionToTwitterAction(bestAction),
                 })
-                .returning({ id: actionsTable.id })
+                .returning()
 
               if (bestAction.memoryId) {
                 await this.runtime.setCache(
                   `action_memory_${pendingActionResult[0].id}`,
                   bestAction.memoryId,
                   new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+                )
+              }
+              
+              // Send SMS notification if enabled
+              if (this.notificationService.isEnabled()) {
+                await this.notificationService.notifyActionCreated(
+                  pendingActionResult[0],
+                  this.agentData.id
                 )
               }
               break
@@ -2561,10 +2580,10 @@ Return your response in this exact JSON format:
   ): Promise<string[]> {
     const mediaIds: string[] = []
 
-    // Validate image count (Twitter max is 4)
-    const imagesToUpload = imageData.slice(0, 4)
-    if (imageData.length > 4) {
-      logger.warn(`Too many images (${imageData.length}), using first 4 only`)
+    // Validate image count (max 2 images per post)
+    const imagesToUpload = imageData.slice(0, 2)
+    if (imageData.length > 2) {
+      logger.warn(`Too many images (${imageData.length}), using first 2 only`)
     }
 
     // Upload each image
@@ -2573,10 +2592,11 @@ Return your response in this exact JSON format:
         logger.debug(`Uploading image ${image.imageId || image.id || "unknown"} for action`)
 
         // Determine media category
-        let mediaCategory: "tweet_image" | "tweet_video" | "tweet_gif" = "tweet_image"
+        let mediaCategory: "tweet_image" | "tweet_video" = "tweet_image"
         const urlLower = image.url.toLowerCase()
         if (urlLower.includes(".gif")) {
-          mediaCategory = "tweet_gif"
+          // GIFs are handled as videos in Twitter's API
+          mediaCategory = "tweet_video"
         } else if (
           urlLower.includes(".mp4") ||
           urlLower.includes(".mov") ||

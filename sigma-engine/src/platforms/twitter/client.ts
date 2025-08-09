@@ -415,7 +415,7 @@ export class TwitterClient extends PlatformClient {
   /**
    * Upload media from URL
    */
-  async uploadMediaFromUrl(url: string, mediaCategory: "tweet_image" | "tweet_video" | "tweet_gif" = "tweet_image"): Promise<string> {
+  async uploadMediaFromUrl(url: string, mediaCategory: "tweet_image" | "tweet_video" = "tweet_image"): Promise<string> {
     return await this.oauthClient.uploadMediaFromUrl(url, mediaCategory)
   }
 

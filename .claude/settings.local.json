@@ -42,7 +42,11 @@
       "WebFetch(domain:www.mindbank.ai)",
       "WebFetch(domain:docs.together.ai)",
       "WebFetch(domain:huggingface.co)",
-      "Bash(go build:*)"
+      "Bash(go build:*)",
+      "WebFetch(domain:api.together.ai)",
+      "Bash(npm test)",
+      "Bash(git branch:*)",
+      "Bash(gh run list:*)"
     ],
     "deny": []
   }

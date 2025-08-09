@@ -100,14 +100,14 @@ export default function AgentAnalytics() {
   }
 
   return (
-    <div className="space-y-4 p-4">
-      <div className="flex items-center justify-between">
+    <div className="space-y-4 p-2 sm:p-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex flex-col">
-          <h2 className="text-xl font-medium">Agent Analytics</h2>
-          <p className="text-muted-foreground text-sm">Analytics are updated every 6 hours.</p>
+          <h2 className="text-lg sm:text-xl font-medium">Agent Analytics</h2>
+          <p className="text-muted-foreground text-xs sm:text-sm">Analytics are updated every 6 hours.</p>
         </div>
         <Select value={timeRange} onValueChange={(value) => setTimeRange(value as TimeRange)}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger className="w-full sm:w-[180px]">
             <SelectValue placeholder="Select time range" />
           </SelectTrigger>
           <SelectContent>
@@ -118,7 +118,7 @@ export default function AgentAnalytics() {
         </Select>
       </div>
 
-      <div className="grid gap-4">
+      <div className="grid gap-3 sm:gap-4">
         {/* Follower count - spans full width */}
         <AnalyticsChart
           title="Followers"
@@ -128,8 +128,8 @@ export default function AgentAnalytics() {
           className="col-span-full"
         />
 
-        {/* Other metrics in grid */}
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        {/* Other metrics in grid - single column on mobile */}
+        <div className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <AnalyticsChart
             title="Posts Sent"
             description="Number of posts created"

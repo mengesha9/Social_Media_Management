@@ -24,7 +24,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Switch } from "@/components/ui/switch"
 import { PasswordCheckItem } from "@/components/custom/password-check-item"
 import { PasswordInput } from "@/components/custom/password-input"
-import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
+import { useAgentStatus, AgentStatus } from "@/context/agent-status/agent-status-provider"
 import { toast } from "@/utils/toast"
 import { deleteUser } from "@/mutations/user/deleteUser"
 import { updateUser } from "@/mutations/user/updateUser"
@@ -100,7 +100,7 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
   
   const [isDeleteAccountLoading, setIsDeleteAccountLoading] = useState(false)
 
-  const agentsRunning = agentStatus?.filter((agent) => agent.status === "running") || []
+  const agentsRunning = agentStatus?.filter((agent: AgentStatus) => agent.status === "running") || []
   
   const newPassword = passwordForm.watch("password")
   const checks = {
@@ -228,7 +228,7 @@ export default function AccountSettings({ user }: { user: UserInfo }) {
   const onDelete = async () => {
     try {
       setIsDeleteAccountLoading(true)
-      const runningAgents = agentStatus?.filter((agent) => agent.status === "running") || []
+      const runningAgents = agentStatus?.filter((agent: AgentStatus) => agent.status === "running") || []
       if (runningAgents.length > 0) {
         toast({
           title: "Error",
