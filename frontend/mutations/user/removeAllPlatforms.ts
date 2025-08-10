@@ -22,7 +22,7 @@ export async function removeAllPlatforms() {
       with: {
         agents: true
       }
-    })
+    }) as any
 
     if (!user) {
       return { error: "User not found" }
@@ -31,7 +31,7 @@ export async function removeAllPlatforms() {
     // Use transaction to ensure atomicity
     await db.transaction(async (tx) => {
       // Find all agents that have credentials
-      const agentsWithCredentials = user.agents.filter(agent => agent.credentialsId !== null)
+      const agentsWithCredentials = user.agents?.filter((agent: any) => agent.credentialsId !== null) || []
       
       // Stop all running agents and update their status
       for (const agent of agentsWithCredentials) {

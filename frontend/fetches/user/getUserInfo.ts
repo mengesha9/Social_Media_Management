@@ -90,7 +90,7 @@ export async function getUserInfo(
     return { data: null, error: "User not found" }
   }
 
-  let returnedUser = {
+  let returnedUser: any = {
     ...user,
     supabaseMetadata: data.user.user_metadata as SupabaseUserMetadata,
   }

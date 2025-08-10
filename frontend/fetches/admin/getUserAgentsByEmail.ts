@@ -1,6 +1,7 @@
 import "server-only"
 
 import { db, usersTable, eq, postFeedbackDisplayTable, inArray } from "@squib/db"
+import { AgentInfo } from "@/types/agent"
 
 export async function getUserAgentsByEmail(email: string) {
   try {
@@ -18,7 +19,7 @@ export async function getUserAgentsByEmail(email: string) {
           },
         },
       },
-    })
+    }) as any
 
     if (!user) {
       return {
@@ -29,9 +30,9 @@ export async function getUserAgentsByEmail(email: string) {
     }
 
     // Check for feedback data for each agent
-    let agentsWithFeedbackStatus = user.agents
-    if (user.agents.length > 0) {
-      const agentIds = user.agents.map(agent => agent.id)
+    let agentsWithFeedbackStatus = user.agents || []
+    if (agentsWithFeedbackStatus.length > 0) {
+      const agentIds = agentsWithFeedbackStatus.map((agent: any) => agent.id)
       
       const feedbackRecords = await db
         .select({
@@ -46,7 +47,7 @@ export async function getUserAgentsByEmail(email: string) {
         return acc
       }, {} as Record<string, boolean>)
       
-      agentsWithFeedbackStatus = user.agents.map(agent => ({
+      agentsWithFeedbackStatus = user.agents.map((agent: any) => ({
         ...agent,
         hasFeedbackData: feedbackStatusMap[agent.id] || false,
       }))
