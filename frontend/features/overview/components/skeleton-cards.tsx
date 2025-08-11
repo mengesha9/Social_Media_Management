@@ -1,5 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton"
-import { InfoIcon, ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon, MoreVerticalIcon } from "lucide-react"
+import { InfoIcon, ChevronLeftIcon, ChevronRightIcon, MoreVerticalIcon } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
 
@@ -51,56 +51,7 @@ export function AgentProfileCardSkeleton() {
   )
 }
 
-export function TimeTrackerCardSkeleton() {
-  return (
-    <div className="bg-card rounded-lg border p-3 sm:p-4 h-full flex flex-col relative">
-      <div className="flex items-start justify-between mb-auto">
-        <Skeleton className="h-4 sm:h-5 w-20" />
-        <InfoIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground" />
-      </div>
-      
-      <div className="flex-1 flex items-center justify-center">
-        <div className="relative">
-          <Skeleton className="w-36 h-36 sm:w-48 sm:h-48 rounded-full" />
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <Skeleton className="h-7 sm:h-8 w-20 sm:w-24 mb-1" />
-            <Skeleton className="h-4 w-14 sm:w-16" />
-          </div>
-        </div>
-      </div>
-      
-      <div className="flex items-center gap-1 -mt-3 sm:-mt-4">
-        <Skeleton className="h-8 w-24" />
-        <Skeleton className="h-8 w-20 ml-auto" />
-      </div>
-    </div>
-  )
-}
 
-export function EvolutionCardSkeleton() {
-  return (
-    <div className="bg-card rounded-lg border p-3 sm:p-4 h-full flex flex-col">
-      <div className="flex items-center justify-between mb-3 sm:mb-4">
-        <h3 className="font-semibold text-sm sm:text-base">Evolution</h3>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <button className="text-muted-foreground hover:text-foreground transition-colors">
-              <InfoIcon className="h-4 w-4" />
-            </button>
-          </TooltipTrigger>
-          <TooltipContent variant="outline" side="bottom" sideOffset={8}>
-            Track your agent's evolution over time.<br />
-            Run your agent for 3-7 days to see optimal finetuning results.
-          </TooltipContent>
-        </Tooltip>
-      </div>
-      
-      <div className="flex-1 flex items-center justify-center">
-        <Skeleton className="h-full w-full" />
-      </div>
-    </div>
-  )
-}
 
 export function RecentActionsCardSkeleton() {
   return (
@@ -203,31 +154,3 @@ export function CalendarViewCardSkeleton() {
   )
 }
 
-export function DailyReportCardSkeleton() {
-  return (
-    <div className="bg-card rounded-lg border p-3 sm:p-4 h-full flex flex-col">
-      <div className="flex items-start justify-between mb-3 sm:mb-4">
-        <Skeleton className="h-4 sm:h-5 w-24" />
-        <InfoIcon className="h-4 w-4 text-muted-foreground" />
-      </div>
-      
-      <div className="flex items-baseline gap-1.5 sm:gap-2 mb-3 sm:mb-4">
-        <Skeleton className="h-7 sm:h-8 w-16" />
-        <Skeleton className="h-4 w-28 sm:w-32" />
-      </div>
-      
-      <div className="flex-1 overflow-hidden">
-        <div className="space-y-1.5 sm:space-y-2">
-          {[...Array(3)].map((_, i) => (
-            <div key={i} className="border-t pt-1.5 sm:pt-2">
-              <div className="w-full flex items-center justify-between px-1.5 sm:px-2 py-1">
-                <Skeleton className="h-4 w-24" />
-                <ChevronDownIcon className="h-4 w-4 text-muted-foreground" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  )
-}

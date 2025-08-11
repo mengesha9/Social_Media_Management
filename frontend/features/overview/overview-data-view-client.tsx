@@ -1,16 +1,11 @@
 "use client"
 
-import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import { useTimeTracking } from "@/context/time-tracking/time-tracking-provider"
-import { CharacterEvolution } from "@/fetches/agent/getCharacterEvolution"
+import { useAgentStatus, AgentStatus } from "@/context/agent-status/agent-status-provider"
 import { ActionInfo } from "@/types/agent"
 import { UserInfo } from "@/types/user"
 import { CheckCircleIcon, ZapIcon, UsersIcon } from "lucide-react"
 import { StatDisplay } from "@/components/ui/stat-display"
 import { AgentProfileCard } from "./components/agent-profile-card"
-import { DailyReportCardClient } from "./components/daily-report-card-client"
-import { TimeTrackerCard } from "./components/time-tracker-card"
-import { EvolutionCardWrapper } from "./components/evolution-card-wrapper"
 import { RecentActionsCard } from "./components/recent-actions-card"
 import { CalendarViewCard } from "./components/calendar-view-card"
 import { ActiveAgentsCard } from "./components/active-agents-card"
@@ -18,11 +13,8 @@ import { OnboardingStepsCard } from "./components/onboarding-steps-card"
 import { useState, useCallback, useMemo, useEffect } from "react"
 import { 
   AgentProfileCardSkeleton, 
-  TimeTrackerCardSkeleton, 
-  EvolutionCardSkeleton, 
   RecentActionsCardSkeleton, 
-  CalendarViewCardSkeleton,
-  DailyReportCardSkeleton 
+  CalendarViewCardSkeleton
 } from "./components/skeleton-cards"
 
 interface OverviewDataViewInnerProps {
@@ -38,7 +30,6 @@ interface OverviewDataViewInnerProps {
     agentId?: string
     platform?: "twitter" | "instagram" | "linkedin"
   }>
-  agentEvolutionData?: Record<string, CharacterEvolution[]>
   children?: React.ReactNode
 }
 
@@ -52,11 +43,9 @@ export const OverviewDataViewClient = ({
   user,
   recentActions,
   calendarEvents = [],
-  agentEvolutionData = {},
   children,
 }: OverviewDataViewInnerProps) => {
   const { agentStatus, handleStartAgent, handleStopAgent } = useAgentStatus()
-  const { saveSessionTime } = useTimeTracking()
   
   // FIXED: Combined state to prevent race conditions
   const [agentNavigation, setAgentNavigation] = useState<AgentNavigationState>({
@@ -132,7 +121,7 @@ export const OverviewDataViewClient = ({
     (action) => action.status === "approved",
   ).length
   const totalActions = recentActions.thisPeriod.length
-  const runningAgentsCount = agentStatus?.filter((agent) => agent.status === "running").length || 0
+  const runningAgentsCount = agentStatus?.filter((agent: AgentStatus) => agent.status === "running").length || 0
 
   // Get current agent from all agents (including drafts)
   const currentAgent = allAgents[agentNavigation.currentIndex]
@@ -172,43 +161,6 @@ export const OverviewDataViewClient = ({
     }
   }, [agentNavigation.currentIndex, allAgents])
 
-  const handleTimeTrackerStart = useCallback(async () => {
-    if (currentAgent && !currentAgent.isDraft) {
-      
-      // The AgentStatusProvider will handle the actual API call and state management
-      try {
-        await handleStartAgent(currentAgent.id)
-      } catch (error) {
-        console.error('[TimeTracking] Error starting agent:', error)
-      }
-    }
-  }, [currentAgent, handleStartAgent, agentNavigation.currentAgentId, agentNavigation.currentIndex])
-
-  const handleTimeTrackerStop = useCallback(async () => {
-    if (currentAgent && !currentAgent.isDraft) {
-      
-      // Calculate session time if running
-      const agent = agentStatus?.find((a) => a.id === currentAgent.id)
-      if (agent && agent.lastActivity) {
-        const startTime = new Date(agent.lastActivity)
-        const now = new Date()
-        const sessionSeconds = Math.floor((now.getTime() - startTime.getTime()) / 1000)
-        
-        
-        // Save session time through context
-        if (sessionSeconds > 0) {
-          saveSessionTime(currentAgent.id, sessionSeconds)
-        }
-      }
-      
-      // Stop the agent
-      try {
-        await handleStopAgent(currentAgent.id)
-      } catch (error) {
-        console.error('[TimeTracking] Error stopping agent:', error)
-      }
-    }
-  }, [currentAgent, handleStopAgent, agentStatus, saveSessionTime, agentNavigation.currentAgentId, agentNavigation.currentIndex])
 
 
 
@@ -230,12 +182,17 @@ export const OverviewDataViewClient = ({
               ) : (
                 // Has agent but not deployed - show compact version with build button
                 <div className="relative">
-                  {/* Agent Limit Button - Positioned absolutely on medium+ screens */}
-                  <div className="mb-3 flex justify-end sm:absolute sm:right-0 sm:top-0 sm:mb-0">
-                    {children && children}
+                  {/* Complete onboarding message and Agent Limit Button */}
+                  <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <span className="text-xs text-muted-foreground">
+                      Complete onboarding to deploy your agent
+                    </span>
+                    <div className="flex justify-end">
+                      {children && children}
+                    </div>
                   </div>
-                  {/* Onboarding Steps - Full width with padding on medium+ screens to avoid overlap */}
-                  <div className="w-full sm:pt-12">
+                  {/* Onboarding Steps */}
+                  <div className="w-full">
                     <OnboardingStepsCard 
                       agent={currentAgent} 
                       onStartAgent={() => handleStartAgent(currentAgent.id)}
@@ -281,21 +238,16 @@ export const OverviewDataViewClient = ({
           {/* Grid Layout Section */}
           {currentAgent && isInitialLoading ? (
             // Show skeleton grid while agent status is loading
-            <div className="grid auto-rows-[260px] grid-cols-1 gap-3 md:grid-cols-2 md:gap-3 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="grid auto-rows-[280px] grid-cols-1 gap-3 md:grid-cols-4">
               <AgentProfileCardSkeleton />
-              <DailyReportCardSkeleton />
-              <TimeTrackerCardSkeleton />
-              <div className="md:row-span-2">
-                <EvolutionCardSkeleton />
-              </div>
-              <RecentActionsCardSkeleton />
-              <div className="md:col-span-2 xl:col-span-2">
+              <div className="md:col-span-2">
                 <CalendarViewCardSkeleton />
               </div>
+              <RecentActionsCardSkeleton />
             </div>
           ) : currentAgent && agentStatus ? (
-            <div className="grid auto-rows-[260px] grid-cols-1 gap-3 md:grid-cols-2 md:gap-3 lg:grid-cols-3 xl:grid-cols-4">
-              {/* Row 1 */}
+            <div className="grid auto-rows-[280px] grid-cols-1 gap-3 md:grid-cols-4">
+              {/* Row 1 - Profile (shorter), Calendar, and Recent Actions */}
               <AgentProfileCard
                 agent={currentAgent}
                 status={currentAgentStatus}
@@ -305,41 +257,18 @@ export const OverviewDataViewClient = ({
                 hasNext={agentNavigation.currentIndex < totalAgents - 1}
               />
 
-              <DailyReportCardClient
-                agentId={currentAgent.id}
-                agentName={currentAgent.name}
-                isDraft={currentAgent.isDraft}
-              />
-
-              <TimeTrackerCard
-                isRunning={currentAgentStatus === "running"}
-                onStart={handleTimeTrackerStart}
-                onStop={handleTimeTrackerStop}
-                loading={currentAgentStatus === "starting"}
-                agent={currentAgent}
-                isDraft={currentAgent.isDraft}
-              />
-
-              <div className="md:row-span-2">
-                <EvolutionCardWrapper 
-                  agent={currentAgent} 
-                  evolutionData={agentEvolutionData[currentAgent.id] || []}
+              <div className="md:col-span-2">
+                <CalendarViewCard
+                  events={calendarEvents.filter((event) => event.agentId === currentAgent.id)}
                 />
               </div>
 
-              {/* Row 2 */}
               <RecentActionsCard
                 actions={currentAgentActions}
                 agentId={currentAgent.id}
                 agentStatus={currentAgentStatus}
                 isDraft={currentAgent.isDraft}
               />
-
-              <div className="md:col-span-2 xl:col-span-2">
-                <CalendarViewCard
-                  events={calendarEvents.filter((event) => event.agentId === currentAgent.id)}
-                />
-              </div>
             </div>
           ) : (
             <div className="text-center text-muted-foreground">

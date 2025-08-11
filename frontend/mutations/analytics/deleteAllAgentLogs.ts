@@ -1,6 +1,6 @@
 "use server"
 
-import { agentUserLogsTable, eq, and, inArray } from "@squib/db"
+import { agentUserLogsTable, eq, and, inArray, InferSelectModel, agentsTable } from "@squib/db"
 import { db } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 
@@ -15,7 +15,7 @@ export async function deleteAllAgentLogs(
     throw new Error("User not found")
   }
   
-  if (!user.agents.some((agent) => agent.id === agentId)) {
+  if (!user.agents.some((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)) {
     throw new Error("Unauthorized: You don't have access to this agent")
   }
   

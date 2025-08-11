@@ -35,6 +35,7 @@ import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { ANTHROPIC_KEY } from "../../index"
 import { CONFIG } from "../../config"
 import { TwitterFetchClient } from "./fetch"
+import { NotificationService } from "../../services/notification-service"
 
 type ActionType = "like" | "reply" | "repost" | "quote"
 
@@ -170,6 +171,7 @@ export class TwitterInteractionClient {
   private processingInterval: NodeJS.Timeout | null = null
   private executionInterval: NodeJS.Timeout | null = null
   private fetchClient: TwitterFetchClient
+  private notificationService: NotificationService
 
   // Priority queue for actions
   private actionQueue: ScoredAction[] = []
@@ -231,6 +233,7 @@ export class TwitterInteractionClient {
     this.credentials = agentData.credentials.data
     this.runtime = runtime
     this.fetchClient = fetchClient
+    this.notificationService = new NotificationService()
   }
 
   async initialize(): Promise<void> {
@@ -1301,7 +1304,7 @@ Write a thoughtful reply that:
 - Adds value to the conversation
 - Reflects your expertise and perspective  
 - Matches your communication style from the guidelines above
-- Is CONCISE and engaging (${minLength}-${maxLength} characters - Twitter replies should be short!)
+- Is CONCISE and engaging must be between (${minLength} and 25% below the max length of: ${maxLength} characters - Twitter replies should be short!)
 - Feels natural and authentic to your character
 - CRITICAL: Follow style guidelines and avoid patterns from rejected replies
 - CRITICAL: Do not repeat or closely paraphrase recent replies listed above
@@ -1309,6 +1312,29 @@ Write a thoughtful reply that:
 
 IMPORTANT: Keep replies SHORT and impactful. Long replies get ignored on Twitter.
 Be human - talk however you want - be short tho
+
+STYLE REQUIREMENTS:
+• SHOULD use clear, simple language.
+• SHOULD be spartan and informative.
+• SHOULD use short, impactful sentences.
+• SHOULD use active voice; avoid passive voice.
+• SHOULD use bullet point lists in social media posts.
+• SHOULD use data and examples to support claims when possible.
+• SHOULD use "you" and "your" to directly address the reader.
+• AVOID using em dashes (—) anywhere in your response. Use only commas, periods, or other standard punctuation. If you need to connect ideas, use a period or a semicolon, but never an em dash.
+• AVOID constructions like "...not just this, but also this".
+• AVOID metaphors and clichés.
+• AVOID generalizations.
+• AVOID common setup language in any sentence, including: in conclusion, in closing, etc.
+• AVOID output warnings or notes, just the output requested.
+• AVOID unnecessary adjectives and adverbs.
+• AVOID hashtags.
+• AVOID semicolons.
+• AVOID markdown.
+• AVOID asterisks.
+• AVOID these words: "can, may, just, that, very, really, literally, actually, certainly, probably, basically, could, maybe, delve, embark, enlightening, esteemed, shed light, craft, crafting, imagine, realm, game-changer, unlock, discover, skyrocket, abyss, not alone, in a world where, revolutionize, disruptive, utilize, utilizing, dive deep, tapestry, illuminate, unveil, pivotal, intricate, elucidate, hence, furthermore, realm, however, harness, exciting, groundbreaking, cutting-edge, remarkable, it, remains to be seen, glimpse into, navigating, landscape, stark, testament, in summary, in conclusion, moreover, boost, skyrocketing, opened up, powerful, inquiries, ever-evolving
+
+Most responses should be 1-2 sentences max. Sound human and don't use dashes or you will fail the game. Have a personality and talk like people do on Twitter.
 </task>`
 
       const response = await callLLM<z.infer<typeof replyGenerationSchema>>(prompt, {
@@ -1482,7 +1508,7 @@ Return your response in this exact JSON format:
       "lengthType": "standard"
     },
     {
-      "reply": "longer detailed version (up to ${maxLength} chars)",
+      "reply": "longer detailed version (up to 25% below the max ${maxLength} chars)",
       "reasoning": "explain the elaboration",
       "tone": "describe the tone",
       "style": "detailed",
@@ -1653,6 +1679,27 @@ Write a quote tweet that:
 - Provides additional value through analysis, context, or a different angle
 - Be human - talk however you want - be short tho
 IMPORTANT: Quote tweets compete for attention - make your addition meaningful and brief.
+
+STYLE REQUIREMENTS:
+• SHOULD use clear, simple language.
+• SHOULD be spartan and informative.
+• SHOULD use short, impactful sentences.
+• SHOULD use active voice; avoid passive voice.
+• SHOULD use bullet point lists in social media posts.
+• SHOULD use data and examples to support claims when possible.
+• SHOULD use "you" and "your" to directly address the reader.
+• AVOID using em dashes (—) anywhere in your response. Use only commas, periods, or other standard punctuation. If you need to connect ideas, use a period or a semicolon, but never an em dash.
+• AVOID constructions like "...not just this, but also this".
+• AVOID metaphors and clichés.
+• AVOID generalizations.
+• AVOID common setup language in any sentence, including: in conclusion, in closing, etc.
+• AVOID output warnings or notes, just the output requested.
+• AVOID unnecessary adjectives and adverbs.
+• AVOID hashtags.
+• AVOID semicolons.
+• AVOID markdown.
+• AVOID asterisks.
+• AVOID these words: "can, may, just, that, very, really, literally, actually, certainly, probably, basically, could, maybe, delve, embark, enlightening, esteemed, shed light, craft, crafting, imagine, realm, game-changer, unlock, discover, skyrocket, abyss, not alone, in a world where, revolutionize, disruptive, utilize, utilizing, dive deep, tapestry, illuminate, unveil, pivotal, intricate, elucidate, hence, furthermore, realm, however, harness, exciting, groundbreaking, cutting-edge, remarkable, it, remains to be seen, glimpse into, navigating, landscape, stark, testament, in summary, in conclusion, moreover, boost, skyrocketing, opened up, powerful, inquiries, ever-evolving
 </task>`
 
       const response = await callLLM<z.infer<typeof quoteGenerationSchema>>(prompt, {
@@ -1682,7 +1729,6 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
       // Generate variations
       let variations: PostVariation[] = []
       try {
-        logger.info(`🔄 Attempting to generate quote variations...`)
         const variationsPrompt = this.buildQuoteVariationsPrompt(
           character,
           finalQuote,
@@ -1706,13 +1752,6 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
           },
         )
 
-        logger.info(`🔄 LLM response received for quote variations: ${!!variationsResponse}`)
-        if (variationsResponse) {
-          logger.info(
-            `🔄 Quote variations response has variations: ${!!variationsResponse.variations}, count: ${variationsResponse.variations?.length || 0}`,
-          )
-        }
-
         if (variationsResponse && variationsResponse.variations) {
           variations = variationsResponse.variations.map((v) => ({
             content: v.quote,
@@ -1721,9 +1760,8 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
             objectives: v.objectives || ["Insightful quote variation"],
             lengthType: v.lengthType || "standard",
           }))
-          logger.info(`✅ Generated ${variations.length} variations for quote`)
         } else {
-          logger.warn(`❌ No variations in LLM response for quote`)
+          logger.warn(`No variations in LLM response for quote`)
         }
       } catch (error) {
         logger.error("Failed to generate quote variations, continuing with original only:", error)
@@ -1742,10 +1780,6 @@ IMPORTANT: Quote tweets compete for attention - make your addition meaningful an
         },
         ...variations
       ]
-      
-      logger.info(
-        `🔧 Quote generation returning: quote="${finalQuote}", variations=${allVariations.length}, originalVersion=YES`,
-      )
 
       return {
         quote: finalQuote,
@@ -1827,7 +1861,7 @@ Return your response in this exact JSON format:
       "lengthType": "standard"
     },
     {
-      "quote": "longer detailed version (up to ${maxLength} chars)",
+      "quote": "longer detailed version (up to 25% of the max length - which is:${maxLength} chars)",
       "reasoning": "explain the elaboration",
       "perspective": "describe the perspective",
       "style": "detailed",
@@ -2148,7 +2182,7 @@ Return your response in this exact JSON format:
                     status: "pending",
                     data: this.scoredActionToTwitterAction(action),
                   })
-                  .returning({ id: actionsTable.id })
+                  .returning()
 
                 // Store memory ID mapping for later use in approval/rejection
                 if (action.memoryId) {
@@ -2156,6 +2190,14 @@ Return your response in this exact JSON format:
                     `action_memory_${pendingActionResult[0].id}`,
                     action.memoryId,
                     new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+                  )
+                }
+                
+                // Send SMS notification if enabled
+                if (this.notificationService.isEnabled()) {
+                  await this.notificationService.notifyActionCreated(
+                    pendingActionResult[0],
+                    this.agentData.id
                   )
                 }
 
@@ -2263,13 +2305,21 @@ Return your response in this exact JSON format:
                   status: "pending",
                   data: this.scoredActionToTwitterAction(bestAction),
                 })
-                .returning({ id: actionsTable.id })
+                .returning()
 
               if (bestAction.memoryId) {
                 await this.runtime.setCache(
                   `action_memory_${pendingActionResult[0].id}`,
                   bestAction.memoryId,
                   new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+                )
+              }
+              
+              // Send SMS notification if enabled
+              if (this.notificationService.isEnabled()) {
+                await this.notificationService.notifyActionCreated(
+                  pendingActionResult[0],
+                  this.agentData.id
                 )
               }
               break
@@ -2574,10 +2624,10 @@ Return your response in this exact JSON format:
   ): Promise<string[]> {
     const mediaIds: string[] = []
 
-    // Validate image count (Twitter max is 4)
-    const imagesToUpload = imageData.slice(0, 4)
-    if (imageData.length > 4) {
-      logger.warn(`Too many images (${imageData.length}), using first 4 only`)
+    // Validate image count (max 2 images per post)
+    const imagesToUpload = imageData.slice(0, 2)
+    if (imageData.length > 2) {
+      logger.warn(`Too many images (${imageData.length}), using first 2 only`)
     }
 
     // Upload each image
@@ -2586,10 +2636,11 @@ Return your response in this exact JSON format:
         logger.debug(`Uploading image ${image.imageId || image.id || "unknown"} for action`)
 
         // Determine media category
-        let mediaCategory: "tweet_image" | "tweet_video" | "tweet_gif" = "tweet_image"
+        let mediaCategory: "tweet_image" | "tweet_video" = "tweet_image"
         const urlLower = image.url.toLowerCase()
         if (urlLower.includes(".gif")) {
-          mediaCategory = "tweet_gif"
+          // GIFs are handled as videos in Twitter's API
+          mediaCategory = "tweet_video"
         } else if (
           urlLower.includes(".mp4") ||
           urlLower.includes(".mov") ||
@@ -3585,5 +3636,171 @@ Return analysis for all ${tweetsData.length} tweets in order. Focus on quality e
     }, 0)
 
     return totalWeight > 0 ? weightedSum / totalWeight : 0
+  }
+
+  /**
+   * Generate variations for an existing reply action
+   */
+  async generateReplyVariations(
+    actionId: string,
+    existingContent: string
+  ): Promise<{ variations: any[] } | null> {
+    try {
+      // Get the existing action to extract tweet data
+      const existingAction = await db.query.actionsTable.findFirst({
+        where: eq(actionsTable.id, actionId),
+      })
+
+      if (!existingAction) {
+        throw new Error(`Action not found: ${actionId}`)
+      }
+
+      if (existingAction.type !== "reply") {
+        throw new Error(`Action ${actionId} is not a reply`)
+      }
+
+      const actionData = existingAction.data as any
+      const tweetData = actionData.replyingTo
+
+      // Get character data
+      const character = this.agentData.character
+      if (!character) {
+        throw new Error("No character data available")
+      }
+
+      // Get context memories if available
+      let contextMemories: Memory[] = []
+      if (this.memoryAdapter) {
+        try {
+          const contextResult = await this.memoryAdapter.searchMemories({
+            agentId: this.agentData.id,
+            action: "knowledge",
+            limit: 5,
+            orderBy: "relevance",
+            query: `Reply context for tweet: ${tweetData.text?.substring(0, 100)}`,
+          })
+          contextMemories = contextResult.memories
+        } catch (error) {
+          logger.warn("Failed to get context memories for reply variations:", error)
+        }
+      }
+
+      // Generate reply with variations
+      const replyResult = await this.generateReply(tweetData, character, contextMemories)
+      
+      // Prepare the new variations array with original as first element
+      const newVariations = [
+        {
+          content: existingContent,
+          thought: "Original version",
+          style: "original",
+          objectives: ["Primary reply following character voice and guidelines"],
+          isOriginal: true,
+        },
+        ...replyResult.variations.slice(1) // Skip the original from generated variations
+      ]
+
+      // Update the existing action with new variations
+      await db
+        .update(actionsTable)
+        .set({
+          data: {
+            ...actionData,
+            variations: newVariations,
+            selectedIndex: 0, // Reset to original
+          },
+        })
+        .where(eq(actionsTable.id, actionId))
+
+      return {
+        variations: newVariations,
+      }
+    } catch (error) {
+      logger.error("Failed to generate reply variations:", error)
+      throw error
+    }
+  }
+
+  /**
+   * Generate variations for an existing quote action
+   */
+  async generateQuoteVariations(
+    actionId: string,
+    existingContent: string
+  ): Promise<{ variations: any[] } | null> {
+    try {
+      // Get the existing action to extract tweet data
+      const existingAction = await db.query.actionsTable.findFirst({
+        where: eq(actionsTable.id, actionId),
+      })
+
+      if (!existingAction) {
+        throw new Error(`Action not found: ${actionId}`)
+      }
+
+      if (existingAction.type !== "quote") {
+        throw new Error(`Action ${actionId} is not a quote`)
+      }
+
+      const actionData = existingAction.data as any
+      const tweetData = actionData.quotedTweet
+
+      // Get character data
+      const character = this.agentData.character
+      if (!character) {
+        throw new Error("No character data available")
+      }
+
+      // Get context memories if available
+      let contextMemories: Memory[] = []
+      if (this.memoryAdapter) {
+        try {
+          const contextResult = await this.memoryAdapter.searchMemories({
+            agentId: this.agentData.id,
+            action: "knowledge",
+            limit: 5,
+            orderBy: "relevance",
+            query: `Quote context for tweet: ${tweetData.text?.substring(0, 100)}`,
+          })
+          contextMemories = contextResult.memories
+        } catch (error) {
+          logger.warn("Failed to get context memories for quote variations:", error)
+        }
+      }
+
+      // Generate quote with variations
+      const quoteResult = await this.generateQuote(tweetData, character, contextMemories)
+      
+      // Prepare the new variations array with original as first element
+      const newVariations = [
+        {
+          content: existingContent,
+          thought: "Original version",
+          style: "original",
+          objectives: ["Primary quote following character voice and guidelines"],
+          isOriginal: true,
+        },
+        ...quoteResult.variations.slice(1) // Skip the original from generated variations
+      ]
+
+      // Update the existing action with new variations
+      await db
+        .update(actionsTable)
+        .set({
+          data: {
+            ...actionData,
+            variations: newVariations,
+            selectedIndex: 0, // Reset to original
+          },
+        })
+        .where(eq(actionsTable.id, actionId))
+
+      return {
+        variations: newVariations,
+      }
+    } catch (error) {
+      logger.error("Failed to generate quote variations:", error)
+      throw error
+    }
   }
 }

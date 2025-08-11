@@ -27,26 +27,52 @@ import React, { useRef, useState, useEffect } from "react"
 
 export default function FeedItemFooter({
   action,
+  isApproveModalOpen = false,
+  setIsApproveModalOpen,
+  isRejecting = false,
+  setIsRejecting,
 }: {
   action: InferSelectModel<typeof actionsTable>
+  isApproveModalOpen?: boolean
+  setIsApproveModalOpen?: (id: string | null) => void
+  isRejecting?: boolean
+  setIsRejecting?: (id: string | null) => void
 }) {
   const { setActions } = useAgentAnalytics()
   const [isLoading, setIsLoading] = useState(false)
-  const [isOpen, setIsOpen] = useState(false)
-
-  const [isRejecting, setIsRejecting] = useState(false)
   const rejectionRef = useRef<HTMLInputElement>(null)
   const { agentStatus } = useAgentStatus()
+  
+  // Use provided state or fallback to local state
+  const [localIsOpen, setLocalIsOpen] = useState(false)
+  const [localIsRejecting, setLocalIsRejecting] = useState(false)
+  
+  const isOpen = isApproveModalOpen ?? localIsOpen
+  const setIsOpen = setIsApproveModalOpen 
+    ? (open: boolean) => setIsApproveModalOpen(open ? action.id : null)
+    : setLocalIsOpen
+    
+  const isRejectingState = isRejecting ?? localIsRejecting
+  const setIsRejectingState = setIsRejecting 
+    ? (rejecting: boolean) => setIsRejecting(rejecting ? action.id : null)
+    : setLocalIsRejecting
 
   const status = agentStatus?.find((status) => status.id === action.agentId)?.status || "starting"
   const actionData = action.data as TwitterPostData | TwitterReplyData | TwitterQuoteData
+  
+  // Check if original post data is missing for reply/quote actions
+  const isOriginalPostMissing = 
+    (action.type === "reply" && !(actionData as TwitterReplyData).replyingTo) ||
+    (action.type === "quote" && !(actionData as TwitterQuoteData).quotedTweet) ||
+    (action.type === "repost" && !(actionData as any).repostedTweet) ||
+    (action.type === "like" && !(actionData as any).likedTweet)
 
   // Reset rejecting state when action status changes to rejected
   useEffect(() => {
-    if (action.status === "rejected" && isRejecting) {
-      setIsRejecting(false)
+    if (action.status === "rejected" && isRejectingState) {
+      setIsRejectingState(false)
     }
-  }, [action.status])
+  }, [action.status, isRejectingState, setIsRejectingState])
 
   const handleReject = async () => {
     const rejectionReason = rejectionRef.current?.value || undefined
@@ -136,7 +162,14 @@ export default function FeedItemFooter({
   if (action.status === "pending") {
     return (
       <>
-        {isRejecting && (
+        {isOriginalPostMissing && (
+          <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800/50 rounded-md p-2 mb-2">
+            <p className="text-yellow-800 dark:text-yellow-200 text-xs">
+              ⚠️ Warning: The original post may no longer be available. This action might fail when approved.
+            </p>
+          </div>
+        )}
+        {isRejectingState && (
           <Input
             ref={rejectionRef}
             autoFocus
@@ -147,7 +180,7 @@ export default function FeedItemFooter({
         )}
         <div className="flex justify-between items-center w-full">
           <div className="flex gap-2">
-            {isRejecting ? (
+            {isRejectingState ? (
               <Button variant="destructive" loading={isLoading} onClick={handleReject} size="sm">
                 Reject
               </Button>
@@ -171,12 +204,12 @@ export default function FeedItemFooter({
             )}
 
             <Button
-              onClick={() => setIsRejecting(!isRejecting)}
+              onClick={() => setIsRejectingState(!isRejectingState)}
               loading={isLoading}
               variant="ghost"
               size="sm"
             >
-              {isRejecting ? "Cancel" : "Reject"}
+              {isRejectingState ? "Cancel" : "Reject"}
             </Button>
 
           </div>
@@ -278,7 +311,17 @@ const ApproveDialog = ({
         }),
       })
       if (!res.ok) {
-        throw new Error("Failed to approve action")
+        // Try to get error details from response
+        let errorMessage = "Failed to approve action"
+        try {
+          const errorData = await res.text()
+          if (errorData) {
+            errorMessage = errorData
+          }
+        } catch (e) {
+          // If we can't parse the error, use the default message
+        }
+        throw new Error(errorMessage)
       }
       
       // For scheduled actions, try to get the scheduled time from response
@@ -308,13 +351,38 @@ const ApproveDialog = ({
             : a
         )
       )
+      
+      // Check if this is a deleted/unavailable post error
+      let errorMessage = "Check the agent's logs for more information"
+      let errorTitle = "Failed to approve action"
+      
+      if (error instanceof Error || (error && typeof error === 'object' && 'message' in error)) {
+        const errorMsg = error instanceof Error ? error.message : String(error.message || error)
+        
+        if (errorMsg.includes('deleted or not visible') || 
+            errorMsg.includes('You attempted to reply to a Tweet that is deleted') ||
+            errorMsg.includes('Create tweet failed: 403') ||
+            errorMsg.toLowerCase().includes('tweet that is deleted')) {
+          errorTitle = "Post no longer available"
+          errorMessage = action.type === 'reply' 
+            ? "The original post has been deleted or is no longer visible. Your reply cannot be posted."
+            : action.type === 'quote'
+            ? "The original post has been deleted or is no longer visible. Your quote cannot be posted."
+            : action.type === 'repost'
+            ? "The original post has been deleted or is no longer visible. It cannot be reposted."
+            : action.type === 'like'
+            ? "The original post has been deleted or is no longer visible. It cannot be liked."
+            : "The original post has been deleted or is no longer visible. This action cannot be completed."
+        }
+      }
+      
       trackError('content_approval_failed', 'Failed to approve content', {
         agent_id: action.agentId,
         action_id: action.id,
       })
       toast({
-        title: "Failed to approve action",
-        description: "Check the agent's logs for more information",
+        title: errorTitle,
+        description: errorMessage,
         variant: "destructive",
       })
     } finally {

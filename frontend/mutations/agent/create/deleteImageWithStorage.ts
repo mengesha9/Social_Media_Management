@@ -1,6 +1,6 @@
 "use server"
 
-import { eq } from "@squib/db"
+import { eq, InferSelectModel, agentsTable } from "@squib/db"
 import { db, imageUploadsTable } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { deleteFileFromSupabase } from "@/lib/supabase/storage"
@@ -23,7 +23,7 @@ export async function deleteImageWithStorage(fileId: string) {
     }
 
     // Verify the image belongs to one of the user's agents
-    const userAgentIds = user.agents.map((agent) => agent.id)
+    const userAgentIds = user.agents.map((agent: InferSelectModel<typeof agentsTable>) => agent.id)
     if (imageToDelete.agentId && !userAgentIds.includes(imageToDelete.agentId)) {
       return { data: null, error: "Unauthorized" }
     }

@@ -520,7 +520,14 @@ export class TwitterOAuthClient {
       )
     }
 
-    return timelineResponseSchema.parse(data)
+    return timelineResponseSchema.parse({
+      ...data,
+      rateLimit: rateLimitInfo ? {
+        remaining: rateLimitInfo.remaining,
+        limit: rateLimitInfo.limit,
+        reset: rateLimitInfo.reset.getTime()
+      } : undefined
+    })
   }
 
   async uploadMedia(
@@ -529,7 +536,6 @@ export class TwitterOAuthClient {
     mediaCategory?:
       | "tweet_image"
       | "tweet_video"
-      | "tweet_gif"
       | "dm_image"
       | "dm_video"
       | "dm_gif",
@@ -543,12 +549,12 @@ export class TwitterOAuthClient {
       // Determine if we need chunked upload based on size and type
       const mediaSizeInMB = mediaData.length / (1024 * 1024)
       const isVideo = mediaType.startsWith("video/")
-      const isGif = mediaType === "image/gif"
-      const requiresChunkedUpload = isVideo || (isGif && mediaSizeInMB > 5)
+      // Only videos require chunked upload
+      const requiresChunkedUpload = isVideo
 
       if (requiresChunkedUpload) {
         // Use amplify_video for videos in v2 API
-        const chunkedCategory = isVideo ? "amplify_video" : "tweet_gif"
+        const chunkedCategory = "amplify_video"
         return await this.uploadMediaChunked(mediaData, mediaType, chunkedCategory as any)
       }
 
@@ -682,7 +688,7 @@ export class TwitterOAuthClient {
   private async uploadMediaChunked(
     mediaData: Buffer,
     mediaType: string,
-    mediaCategory: "amplify_video" | "tweet_video" | "tweet_gif" | "dm_video" | "dm_gif",
+    mediaCategory: "amplify_video" | "tweet_video" | "dm_video" | "dm_gif",
   ): Promise<string> {
     const chunkSize = 5 * 1024 * 1024 // 5MB chunks
     const totalBytes = mediaData.length
@@ -879,7 +885,7 @@ export class TwitterOAuthClient {
 
   async uploadMediaFromUrl(
     imageUrl: string,
-    mediaCategory?: "tweet_image" | "tweet_video" | "tweet_gif",
+    mediaCategory?: "tweet_image" | "tweet_video",
   ): Promise<string> {
     await this.ensureValidToken()
 
@@ -971,9 +977,8 @@ export class TwitterOAuthClient {
         if (mediaType.startsWith("video/")) {
           // Videos need special handling - we'll let uploadMedia decide
           mediaCategory = "tweet_video"
-        } else if (mediaType === "image/gif" && sizeInMB > 5) {
-          mediaCategory = "tweet_gif"
         } else {
+          // All images (including GIFs) use tweet_image category
           mediaCategory = "tweet_image"
         }
       }

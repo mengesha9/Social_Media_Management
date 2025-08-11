@@ -1,4 +1,4 @@
-import { db, eq, desc, actionsTable, agentsTable } from "@squib/db"
+import { db, eq, desc, actionsTable, agentsTable, type InferSelectModel } from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
 
 export const getAgentInfo = async (
@@ -25,7 +25,7 @@ export const getAgentInfo = async (
   if (error || !data) {
     return { data: null, error: "Error fetching user info" }
   }
-  if (!data.agents.find((agent) => agent.id === agentId)) {
+  if (!data.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)) {
     return { data: null, error: "Agent not found" }
   }
 

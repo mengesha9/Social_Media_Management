@@ -4,6 +4,7 @@ import { AGENT_GENERATE_IMAGE_SUMMARY_URL, CREATE_POST_URL } from "@/constants/a
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { createOneOffPostSchema, uploadedFileSchema } from "@/schemas/create/upload-schema"
+import { agentsTable, InferSelectModel } from "@squib/db"
 import z from "zod"
 
 export async function createPost(data: z.infer<typeof createOneOffPostSchema>, agentId: string, generateVariations: boolean = false, analyzeImages: boolean = false) {
@@ -44,7 +45,7 @@ export async function createPost(data: z.infer<typeof createOneOffPostSchema>, a
     }
   }
 
-  const foundAgent = userData.agents.find((agent) => agent.id === agentId)
+  const foundAgent = userData.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
   if (!foundAgent) {
     console.error("[createPost] Agent not found:", agentId)
     return {

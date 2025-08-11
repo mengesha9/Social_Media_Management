@@ -1,7 +1,6 @@
 "use client"
 import React, { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
-import { Slider } from "@/components/ui/slider"
 import { ImagePlusIcon, UploadIcon, CheckIcon, XIcon, Trash2Icon, Loader2Icon } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { getUserMedia, UserMedia } from "@/fetches/user/getUserMedia"
@@ -30,17 +29,15 @@ export default function MediaLibraryPopover({
   const [uploadFiles, setUploadFiles] = useState<File[]>([])
   const [showUploadDialog, setShowUploadDialog] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
-  const [gridSize, setGridSize] = useState([3]) // Slider value: 1 = 1 column, 3 = 3 columns
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
 
   // Media upload constants
   const MAX_MEDIA_SIZE = 10 * 1024 * 1024 // 10MB
-  const MAX_MEDIA_COUNT = 4
+  const MAX_MEDIA_COUNT = 2
   const ACCEPTED_MEDIA_TYPES = {
     "image/png": [".png"],
     "image/jpeg": [".jpg", ".jpeg"],
-    "image/gif": [".gif"],
     "image/webp": [".webp"],
     "video/mp4": [".mp4"],
   }
@@ -133,10 +130,15 @@ export default function MediaLibraryPopover({
 
   const onDrop = async (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
     if (acceptedFiles.length > 0) {
-      if (uploadFiles.length + acceptedFiles.length > MAX_MEDIA_COUNT) {
+      // Check for duplicate files
+      const duplicates = acceptedFiles.filter((file) =>
+        uploadFiles.some((f: File) => f.name === file.name && f.size === file.size)
+      )
+
+      if (duplicates.length > 0) {
         toast({
-          title: "Too many files",
-          description: `You can only add up to ${MAX_MEDIA_COUNT} files`,
+          title: "Duplicate files",
+          description: `${duplicates.length} file${duplicates.length === 1 ? " is" : "s are"} already selected`,
           variant: "destructive",
         })
         return
@@ -146,7 +148,30 @@ export default function MediaLibraryPopover({
         (file) => !uploadFiles.some((f: File) => f.name === file.name && f.size === file.size),
       )
 
-      setUploadFiles([...uploadFiles, ...newFiles])
+      const combinedFiles = [...uploadFiles, ...newFiles]
+
+      // Check video limit
+      const videoCount = combinedFiles.filter((file) => file.type.startsWith("video/")).length
+      if (videoCount > 1) {
+        toast({
+          title: "Too many videos",
+          description: "You can only upload 1 video per post",
+          variant: "destructive",
+        })
+        return
+      }
+
+      // Check overall file limit
+      if (combinedFiles.length > MAX_MEDIA_COUNT) {
+        toast({
+          title: "Too many files",
+          description: `You can only add up to ${MAX_MEDIA_COUNT} images or 1 video`,
+          variant: "destructive",
+        })
+        return
+      }
+
+      setUploadFiles(combinedFiles)
     }
 
     if (rejectedFiles.length > 0) {
@@ -237,7 +262,7 @@ export default function MediaLibraryPopover({
         )}
       </PopoverTrigger>
       <PopoverContent
-        className={`p-0 ${gridSize[0] === 1 ? "w-96" : "w-80"}`}
+        className={`p-0 w-96`}
         side="top"
         align="start"
       >
@@ -259,22 +284,6 @@ export default function MediaLibraryPopover({
                 </Button>
               </div>
             </div>
-
-            {/* Size control slider */}
-            <div className="flex items-center gap-2">
-              <span className="text-muted-foreground min-w-fit text-xs">Size:</span>
-              <Slider
-                value={gridSize}
-                onValueChange={setGridSize}
-                max={3}
-                min={1}
-                step={1}
-                className="flex-1"
-              />
-              <span className="text-muted-foreground min-w-fit text-xs">
-                {gridSize[0]} col{gridSize[0] === 1 ? "" : "s"}
-              </span>
-            </div>
           </div>
 
           {/* Media grid */}
@@ -293,19 +302,13 @@ export default function MediaLibraryPopover({
               </div>
             ) : (
               <div
-                className={`grid gap-2 ${
-                  gridSize[0] === 1
-                    ? "grid-cols-1"
-                    : gridSize[0] === 2
-                      ? "grid-cols-2"
-                      : "grid-cols-3"
-                }`}
+                className={`grid gap-2 grid-cols-2`}
               >
                 {userMedia.map((media) => (
                   <div
                     key={media.id}
                     className={`group relative ${
-                      gridSize[0] === 1 ? "aspect-video" : "aspect-square"
+                      "aspect-video"
                     } overflow-hidden rounded-lg border transition-all ${
                       selectedMedia.has(media.id)
                         ? "border-primary shadow-md"
@@ -435,7 +438,7 @@ export default function MediaLibraryPopover({
                     : "Drag & drop files here, or click to select"}
                 </p>
                 <p className="text-muted-foreground text-xs">
-                  Up to {MAX_MEDIA_COUNT} files • PNG, JPEG, GIF, WebP, MP4 (max{" "}
+                  Up to {MAX_MEDIA_COUNT} files • PNG, JPEG, WebP, MP4 (max{" "}
                   {(MAX_MEDIA_SIZE / 1024 / 1024).toFixed(0)}MB)
                 </p>
               </div>

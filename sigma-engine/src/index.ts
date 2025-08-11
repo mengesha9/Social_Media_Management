@@ -14,6 +14,7 @@ import {
   usersTable,
   userMetadataTable,
   linkedinProfilesTable,
+  leadsTable,
 } from "@squib/db"
 import { DirectClient } from "./platforms/direct/client"
 import getAgentById from "./utils/getAgentById"
@@ -21,6 +22,8 @@ import { config } from "dotenv"
 import fs from "fs"
 import { ScrapedLinkedInProfile, ScrapedLinkedInTimeline } from "./platforms/linkedin/types"
 import { CreationClient } from "./creation/client"
+import { LeadEnrichmentService } from "./creation/LeadEnrichmentService"
+import { LeadMemoryService } from "./memory/LeadMemoryService"
 import processOnboardingFeedback, { FeedbackRow } from "./onboarding/process-feedback"
 import { getAgentProxyConfig } from "./utils/getAgentProxy"
 // import reportsRouter from "./reports/reports-router" - DISABLED
@@ -187,6 +190,76 @@ app.post("/create-post", async (req, res) => {
   }
 })
 
+app.post("/generate-reply-variations", async (req, res) => {
+  try {
+    const { agentId, actionId, existingContent } = req.body
+    
+    if (!agentId || !actionId || !existingContent) {
+      return res.status(400).json({ error: "Missing required fields: agentId, actionId, existingContent" })
+    }
+
+    const agent = agentManager.getAgent(agentId)
+    if (!agent) {
+      return res.status(404).json({ error: "Agent not found" })
+    }
+
+    const result = await agent.generateReplyVariations(actionId, existingContent)
+    
+    if (result && result.variations) {
+      return res.status(200).json({ 
+        success: true, 
+        reply: {
+          variations: result.variations
+        }
+      })
+    }
+
+    return res.status(200).json({ success: true, reply: result })
+  } catch (error) {
+    logger.error("Failed to generate reply variations:", error)
+    return res.status(500).json({
+      success: false,
+      error: "Failed to generate reply variations",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+app.post("/generate-quote-variations", async (req, res) => {
+  try {
+    const { agentId, actionId, existingContent } = req.body
+    
+    if (!agentId || !actionId || !existingContent) {
+      return res.status(400).json({ error: "Missing required fields: agentId, actionId, existingContent" })
+    }
+
+    const agent = agentManager.getAgent(agentId)
+    if (!agent) {
+      return res.status(404).json({ error: "Agent not found" })
+    }
+
+    const result = await agent.generateQuoteVariations(actionId, existingContent)
+    
+    if (result && result.variations) {
+      return res.status(200).json({ 
+        success: true, 
+        quote: {
+          variations: result.variations
+        }
+      })
+    }
+
+    return res.status(200).json({ success: true, quote: result })
+  } catch (error) {
+    logger.error("Failed to generate quote variations:", error)
+    return res.status(500).json({
+      success: false,
+      error: "Failed to generate quote variations",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
 // Get a specific agent status
 app.get("/status/:id", async (req, res) => {
   try {
@@ -227,20 +300,48 @@ app.post("/actions/approve/:id", async (req, res) => {
     }
     agent = agentManager.getAgent(action.agentId)
     if (!agent) {
-      logger.error(`Agent not found for action ${id}, agentId: ${action.agentId}`)
-      await db.insert(agentUserLogsTable).values({
-        agentId: action.agentId,
-        level: "error",
-        data: {
-          code: 409,
-          message: "Failed to approve action",
-          hasAction: true,
+      logger.info(`Agent not running for action ${id}, attempting to start agent ${action.agentId}`)
+      
+      // Try to start the agent
+      const startResult = await agentManager.startAgent(action.agentId)
+      if (!startResult.success) {
+        logger.error(`Failed to start agent ${action.agentId} for action approval: ${startResult.error}`)
+        await db.insert(agentUserLogsTable).values({
+          agentId: action.agentId,
+          level: "error",
           data: {
-            actionId: id,
+            code: 409,
+            message: "Failed to approve action - agent could not be started",
+            hasAction: true,
+            data: {
+              actionId: id,
+              startError: startResult.error,
+            },
           },
-        },
-      })
-      throw new Error("agent_not_found")
+        })
+        throw new Error("agent_start_failed")
+      }
+      
+      // Get the agent again after starting
+      agent = agentManager.getAgent(action.agentId)
+      if (!agent) {
+        logger.error(`Agent still not found after starting for action ${id}, agentId: ${action.agentId}`)
+        await db.insert(agentUserLogsTable).values({
+          agentId: action.agentId,
+          level: "error",
+          data: {
+            code: 409,
+            message: "Failed to approve action - agent not available after start",
+            hasAction: true,
+            data: {
+              actionId: id,
+            },
+          },
+        })
+        throw new Error("agent_not_found")
+      }
+      
+      logger.info(`Successfully started agent ${action.agentId} for action approval`)
     }
 
     // Execute the approved action
@@ -827,8 +928,19 @@ app.post("/linkedin/webhook/timeline/:jobId", async (req, res) => {
 app.post("/direct/start/:agentId", async (req, res) => {
   const agentId = req.params.agentId
   const userId = req.get("X-USER-ID")
+  const { isLead, leadId } = req.body
+
+  // Comprehensive logging for debugging lead context
+  logger.info(`[SigmaEngine] /direct/start/${agentId} called:`)
+  logger.info(`  - agentId: ${agentId}`)
+  logger.info(`  - userId: ${userId}`)
+  logger.info(`  - req.body:`, req.body)
+  logger.info(`  - isLead: ${isLead}`)
+  logger.info(`  - leadId: ${leadId}`)
+  logger.info(`  - request headers:`, Object.keys(req.headers).map(k => `${k}: ${k.includes('secret') ? '[REDACTED]' : req.headers[k]}`))
 
   if (!userId) {
+    logger.error(`[SigmaEngine] No X-USER-ID header provided`)
     return res.status(400).json({
       success: false,
       error: "User ID is required",
@@ -840,12 +952,41 @@ app.post("/direct/start/:agentId", async (req, res) => {
     // Check if direct client is already running for this agent
     if (directClients.has(agentId)) {
       const existingClient = directClients.get(agentId)
+      const existingSession = existingClient?.getSession()
+      
+      logger.info(`[SigmaEngine] Existing DirectClient found for agent ${agentId}:`)
+      logger.info(`  - isRunning: ${existingClient?.isClientRunning()}`)
+      logger.info(`  - existing session leadId: ${existingSession?.leadId}`)
+      logger.info(`  - new request leadId: ${leadId}`)
+      logger.info(`  - same lead session: ${existingSession?.leadId === leadId}`)
+      
       if (existingClient?.isClientRunning()) {
-        return res.status(400).json({
-          success: false,
-          error: "Direct client already running",
-          message: "A direct chat session is already active for this agent",
-        })
+        // Check if it's the same lead session - if so, allow reconnection
+        if (existingSession?.leadId === leadId && isLead) {
+          logger.info(`[SigmaEngine] Same lead session detected - allowing reconnection`)
+          return res.json({
+            success: true,
+            message: `Reconnected to existing digital twin session for agent ${agentId}`,
+            data: {
+              agentId,
+              sessionId: existingSession?.sessionId,
+              channelName: `${agentId}-realtime-chat`,
+              isLeadChat: !!existingSession?.leadContext,
+              leadUsername: existingSession?.leadContext?.twitterUsername || null,
+            },
+          })
+        } else {
+          // Different session - force cleanup and start new one
+          logger.warn(`[SigmaEngine] Different session detected - forcing cleanup and restart`)
+          try {
+            await existingClient.stop()
+            directClients.delete(agentId)
+            await new Promise((resolve) => setTimeout(resolve, 500))
+          } catch (error) {
+            logger.error("Error stopping existing client:", error)
+            directClients.delete(agentId) // Force removal even on error
+          }
+        }
       } else {
         // Clean up stale client
         logger.warn(`Cleaning up stale DirectClient for agent ${agentId}`)
@@ -877,11 +1018,76 @@ app.post("/direct/start/:agentId", async (req, res) => {
     // Create DirectClient
     const directClient = new DirectClient(agentData, runtime)
 
+    // Fetch lead context if this is a lead chat
+    let leadContext = null
+    
+    logger.info(`[SigmaEngine] Checking for lead context:`)
+    logger.info(`  - isLead: ${isLead} (type: ${typeof isLead})`)
+    logger.info(`  - leadId: ${leadId} (type: ${typeof leadId})`)
+    logger.info(`  - condition isLead && leadId: ${isLead && leadId}`)
+    
+    if (isLead && leadId) {
+      logger.info(`[SigmaEngine] Lead context detected, querying database for leadId: ${leadId}`)
+      try {
+        const lead = await db.query.leadsTable.findFirst({
+          where: eq(leadsTable.id, leadId),
+          with: {
+            character: true,
+          },
+        })
+        
+        logger.info(`[SigmaEngine] Database query result:`)
+        logger.info(`  - lead found: ${!!lead}`)
+        if (lead) {
+          logger.info(`  - lead.id: ${lead.id}`)
+          logger.info(`  - lead.twitterUsername: ${lead.twitterUsername}`)
+          logger.info(`  - lead.enrichmentData exists: ${!!lead.enrichmentData}`)
+          logger.info(`  - lead.characterId: ${lead.characterId}`)
+        }
+        
+        if (lead && lead.enrichmentData) {
+          const enrichmentData = lead.enrichmentData as any
+          leadContext = {
+            twitterUsername: lead.twitterUsername,
+            conversationStarters: enrichmentData.conversationStarters || [],
+            keyInsights: enrichmentData.keyInsights || [],
+            topTopics: enrichmentData.topTopics || [],
+            profileData: lead.profileData,
+          }
+          logger.info(`[SigmaEngine] ✅ DIGITAL TWIN ACTIVATED for @${leadContext.twitterUsername}`)
+          logger.info(`[SigmaEngine] Lead context created:`, {
+            username: leadContext.twitterUsername,
+            conversationStarters: leadContext.conversationStarters?.length || 0,
+            keyInsights: leadContext.keyInsights?.length || 0,
+            topTopics: leadContext.topTopics?.length || 0,
+            hasProfileData: !!leadContext.profileData
+          })
+        } else {
+          logger.warn(`[SigmaEngine] Lead found but missing enrichmentData for ${leadId}`)
+        }
+      } catch (error) {
+        logger.error(`[SigmaEngine] Failed to fetch lead context for ${leadId}:`, error)
+      }
+    } else {
+      logger.info(`[SigmaEngine] No lead context - this is a regular agent chat`)
+    }
+
     // Start the direct client
-    await directClient.start(userId)
+    logger.info(`[SigmaEngine] Calling DirectClient.start() with:`)
+    logger.info(`  - userId: ${userId}`)
+    logger.info(`  - leadId: ${leadId}`)
+    logger.info(`  - leadContext: ${leadContext ? `@${leadContext.twitterUsername}` : 'null'}`)
+    
+    await directClient.start(userId, leadId, leadContext)
 
     // Store in map
     directClients.set(agentId, directClient)
+    
+    const session = directClient.getSession()
+    logger.info(`[SigmaEngine] DirectClient started successfully:`)
+    logger.info(`  - sessionId: ${session?.sessionId}`)
+    logger.info(`  - leadId in session: ${session?.leadId}`)
+    logger.info(`  - leadContext in session: ${session?.leadContext ? `@${session.leadContext.twitterUsername}` : 'null'}`)
 
     logger.info(`Direct chat session started for agent ${agentId}`)
 
@@ -890,8 +1096,10 @@ app.post("/direct/start/:agentId", async (req, res) => {
       message: `Direct chat session started for agent ${agentId}`,
       data: {
         agentId,
-        sessionId: directClient.getSession()?.sessionId,
+        sessionId: session?.sessionId,
         channelName: `${agentId}-realtime-chat`,
+        isLeadChat: !!leadContext,
+        leadUsername: leadContext?.twitterUsername || null,
       },
     })
   } catch (error) {
@@ -924,19 +1132,20 @@ app.post("/direct/stop/:agentId", async (req, res) => {
 
     if (!directClient) {
       if (force) {
-        logger.warn(
-          `Force stopping: No DirectClient found for agent ${agentId}, cleaning up anyway`,
+        logger.info(
+          `[DirectChat] Force cleanup: No DirectClient found for agent ${agentId} - session already cleaned up`,
         )
         directClients.delete(agentId)
         return res.json({
           success: true,
-          message: `Direct chat session force stopped for agent ${agentId}`,
+          message: `Direct chat session already stopped for agent ${agentId}`,
         })
       }
-      return res.status(404).json({
-        success: false,
-        error: "Direct client not found",
-        message: "No direct chat session found for this agent",
+      logger.info(`[DirectChat] Stop requested for agent ${agentId} but no active session found`)
+      return res.json({
+        success: true,
+        message: "No active session to stop",
+        data: { alreadyStopped: true }
       })
     }
 
@@ -1013,11 +1222,308 @@ app.get("/direct/status/:agentId", async (req, res) => {
 })
 
 
+
+// Extract leads from agent actions
+app.get("/leads/extract/:agentId", async (req, res) => {
+  try {
+    const { agentId } = req.params
+
+    const enrichmentService = new LeadEnrichmentService()
+    const extractedLeads = await enrichmentService.extractLeadsFromActions(agentId)
+
+    // Save extracted leads to database if they don't exist
+    const savedLeads = []
+    for (const lead of extractedLeads) {
+      // Check if lead already exists
+      const existingLead = await db.query.leadsTable.findFirst({
+        where: and(
+          eq(leadsTable.agentId, agentId),
+          eq(leadsTable.twitterUsername, lead.username)
+        ),
+      })
+
+      if (!existingLead) {
+        // Create new lead
+        const [newLead] = await db
+          .insert(leadsTable)
+          .values({
+            agentId,
+            twitterUserId: lead.userId,
+            twitterUsername: lead.username,
+            source: lead.source,
+            enrichmentStatus: "pending",
+            profileData: lead.profileData,
+            lastInteractionAt: lead.lastInteraction,
+            lastInteractionType: lead.source,
+          })
+          .returning()
+        
+        savedLeads.push(newLead)
+        logger.info(`[LEADS] Created new lead: @${lead.username} (${lead.source}) for agent ${agentId}`)
+      } else {
+        savedLeads.push(existingLead)
+      }
+    }
+
+    res.json({
+      success: true,
+      data: {
+        leads: savedLeads,
+        count: savedLeads.length,
+        extracted: extractedLeads.length,
+      },
+    })
+  } catch (error) {
+    logger.error(`[API] Failed to extract leads for agent ${req.params.agentId}:`, error)
+    res.status(500).json({
+      success: false,
+      error: "Internal server error", 
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Batch lead enrichment
+app.post("/leads/enrich-batch", async (req, res) => {
+  try {
+    const { usernames, agentId, source = "timeline" } = req.body
+
+    if (!usernames || !Array.isArray(usernames) || !agentId) {
+      return res.status(400).json({
+        success: false,
+        error: "Missing required fields: usernames (array) and agentId",
+      })
+    }
+
+    logger.info(`[API] Starting batch enrichment for ${usernames.length} leads (agent: ${agentId})`)
+
+    const enrichmentService = new LeadEnrichmentService()
+    const results = []
+
+    // Process leads sequentially to avoid overwhelming the system
+    for (const username of usernames) {
+      try {
+        const result = await enrichmentService.enrichLead(username, agentId, source)
+        results.push({
+          username,
+          success: result.success,
+          leadId: result.leadId,
+          characterId: result.characterId,
+          error: result.error,
+        })
+      } catch (error) {
+        results.push({
+          username,
+          success: false,
+          error: error instanceof Error ? error.message : "Unknown error",
+        })
+      }
+    }
+
+    const successCount = results.filter(r => r.success).length
+    const failureCount = results.length - successCount
+
+    res.json({
+      success: true,
+      message: `Batch enrichment completed: ${successCount} successful, ${failureCount} failed`,
+      data: {
+        results,
+        summary: {
+          total: results.length,
+          successful: successCount,
+          failed: failureCount,
+        },
+      },
+    })
+  } catch (error) {
+    logger.error("[API] Batch lead enrichment error:", error)
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Single lead enrichment endpoint
+app.post("/leads/enrich", async (req, res) => {
+  try {
+    const { twitterUsername, agentId, leadSource = "timeline" } = req.body
+
+    if (!twitterUsername || !agentId) {
+      return res.status(400).json({
+        success: false,
+        error: "Missing required fields: twitterUsername and agentId",
+      })
+    }
+
+    logger.info(`[API] Starting enrichment for lead @${twitterUsername} (agent: ${agentId})`)
+
+    const enrichmentService = new LeadEnrichmentService()
+    const result = await enrichmentService.enrichLead(twitterUsername, agentId, leadSource)
+
+    res.json({
+      success: result.success,
+      leadId: result.leadId,
+      characterId: result.characterId,
+      error: result.error,
+      enrichmentData: result.enrichmentData,
+    })
+  } catch (error) {
+    logger.error(`[API] Lead enrichment error for @${req.body.twitterUsername}:`, error)
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Get lead status endpoint
+app.get("/leads/status/:leadId", async (req, res) => {
+  try {
+    const { leadId } = req.params
+
+    if (!leadId) {
+      return res.status(400).json({
+        success: false,
+        error: "Lead ID is required",
+      })
+    }
+
+    const enrichmentService = new LeadEnrichmentService()
+    const status = await enrichmentService.getEnrichmentStatus(leadId)
+
+    res.json({
+      success: true,
+      ...status,
+    })
+  } catch (error) {
+    logger.error(`[API] Failed to get lead status for ${req.params.leadId}:`, error)
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Digital Twin Sales Intelligence Endpoints
+
+// Get sales profile for a lead
+app.get("/leads/:leadId/sales-profile", async (req, res) => {
+  try {
+    const { leadId } = req.params
+    if (!leadId) {
+      return res.status(400).json({
+        success: false,
+        error: "Lead ID is required",
+      })
+    }
+
+    // Get lead data to build context
+    const lead = await db.query.leadsTable.findFirst({
+      where: eq(leadsTable.id, leadId),
+      with: { 
+        character: true,
+        agent: true 
+      }
+    })
+
+    if (!lead || !lead.characterId) {
+      return res.status(404).json({
+        success: false,
+        error: "Lead not found or not enriched",
+      })
+    }
+
+    const leadMemoryService = new LeadMemoryService()
+    const salesProfile = await leadMemoryService.generateSalesProfile({
+      leadId: lead.id,
+      leadUsername: lead.twitterUsername,
+      agentId: lead.agentId,
+      characterId: lead.characterId,
+    })
+
+    res.json({
+      success: true,
+      leadId,
+      username: lead.twitterUsername,
+      salesProfile,
+    })
+  } catch (error) {
+    logger.error(`[API] Failed to get sales profile for lead ${req.params.leadId}:`, error)
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Search lead memories for specific intelligence
+app.post("/leads/:leadId/search-memories", async (req, res) => {
+  try {
+    const { leadId } = req.params
+    const { query, limit = 5 } = req.body
+
+    if (!leadId || !query) {
+      return res.status(400).json({
+        success: false,
+        error: "Lead ID and search query are required",
+      })
+    }
+
+    // Get lead data to build context
+    const lead = await db.query.leadsTable.findFirst({
+      where: eq(leadsTable.id, leadId),
+      with: { 
+        character: true,
+        agent: true 
+      }
+    })
+
+    if (!lead || !lead.characterId) {
+      return res.status(404).json({
+        success: false,
+        error: "Lead not found or not enriched",
+      })
+    }
+
+    const leadMemoryService = new LeadMemoryService()
+    const memoryResults = await leadMemoryService.searchLeadMemories(
+      {
+        leadId: lead.id,
+        leadUsername: lead.twitterUsername,
+        agentId: lead.agentId,
+        characterId: lead.characterId,
+      },
+      query,
+      limit
+    )
+
+    res.json({
+      success: true,
+      leadId,
+      username: lead.twitterUsername,
+      query,
+      results: memoryResults,
+    })
+  } catch (error) {
+    logger.error(`[API] Failed to search memories for lead ${req.params.leadId}:`, error)
+    res.status(500).json({
+      success: false,
+      error: "Internal server error", 
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
 // Reports routes - DISABLED
 // app.use("/reports", reportsRouter)
 
 // Error handling middleware
-app.use((error: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {
+app.use((error: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   logger.error("Unhandled error:", error)
   res.status(500).json({
     error: "Internal server error",

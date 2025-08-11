@@ -4,8 +4,21 @@ import { BUILD_NEW_AGENT_DROPDOWN_LINKS } from "@/constants/ui/dashboard-ui-cons
 import { ChevronDownIcon } from "@heroicons/react/24/outline"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import CreateButton from "./create-button"
+import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { Suspense } from "react"
 
 export default function MobileAgentDropdown() {
+  return (
+    <Suspense fallback={<MobileAgentDropdownLoading />}>
+      <MobileAgentDropdownInner />
+    </Suspense>
+  )
+}
+
+async function MobileAgentDropdownInner() {
+  const { data } = await getUserInfo()
+  const userPlan = data?.plan || "free"
+  
   const activeLinks = BUILD_NEW_AGENT_DROPDOWN_LINKS.filter((link) => !link.isDisabled)
   const comingSoonLinks = BUILD_NEW_AGENT_DROPDOWN_LINKS.filter((link) => link.isDisabled)
 
@@ -20,8 +33,8 @@ export default function MobileAgentDropdown() {
       <PopoverContent className="w-80 p-4">
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
-            <CreateButton client="twitter" />
-            <CreateButton client="linkedin" />
+            <CreateButton client="twitter" userPlan={userPlan} />
+            <CreateButton client="linkedin" userPlan={userPlan} />
           </div>
 
           {/* Coming soon platforms in stacked list */}
@@ -51,5 +64,14 @@ export default function MobileAgentDropdown() {
         </div>
       </PopoverContent>
     </Popover>
+  )
+}
+
+function MobileAgentDropdownLoading() {
+  return (
+    <Button disabled>
+      Build new Agent
+      <ChevronDownIcon className="h-4 w-4" />
+    </Button>
   )
 }

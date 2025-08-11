@@ -1,11 +1,8 @@
 import { getAgentActions } from "@/fetches/agent/getAgentActions"
-import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { getScheduledActions, transformActionToCalendarEvent } from "@/fetches/agent/getScheduledActions"
-import { getCharacterEvolution, CharacterEvolution } from "@/fetches/agent/getCharacterEvolution"
 import { UserInfo } from "@/types/user"
 import React from "react"
 import { OverviewDataViewClient } from "./overview-data-view-client"
-import { Skeleton } from "@/components/ui/skeleton"
 import BuildAgentDropdown from "@/features/navigation/right-side-menu/build-agent-dropdown"
 import { startOfWeek, endOfWeek, addWeeks } from "date-fns"
 
@@ -36,17 +33,6 @@ export default async function OverviewDataView({
     ?.map(transformActionToCalendarEvent)
     .filter((event): event is NonNullable<typeof event> => event !== null) || []
 
-  // Fetch character evolution data for all agents
-  const agentEvolutionData: Record<string, CharacterEvolution[]> = {}
-  
-  if (user.agents && user.agents.length > 0) {
-    await Promise.all(
-      user.agents.map(async (agent) => {
-        const { data: evolution } = await getCharacterEvolution(agent.id)
-        agentEvolutionData[agent.id] = evolution || []
-      })
-    )
-  }
   
   return (
     <OverviewDataViewClient 
@@ -54,7 +40,6 @@ export default async function OverviewDataView({
       recentActions={recentActions} 
       userWithAgents={user}
       calendarEvents={calendarEvents}
-      agentEvolutionData={agentEvolutionData}
     >
       <BuildAgentDropdown />
     </OverviewDataViewClient>

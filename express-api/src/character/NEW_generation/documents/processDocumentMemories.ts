@@ -105,7 +105,7 @@ export async function processDocumentMemories(
     const agent = await db.query.agentsTable.findFirst({
       where: eq(agentsTable.id, agentId),
       with: { character: true }
-    })
+    }) as any
 
     if (!agent) {
       logger.error(`[MEMORY] Agent not found: ${agentId}`)
@@ -163,6 +163,137 @@ export async function processDocumentMemories(
       success: false,
       memoriesCreated: 0,
       documentName: "Unknown",
+      error: `Failed to process document memories: ${error instanceof Error ? error.message : "Unknown error"}`
+    }
+  }
+}
+
+/**
+ * Process a document with pre-fetched summary for memory generation
+ * This version is used within database transactions where the summary hasn't been committed yet
+ */
+export async function processDocumentMemoriesWithSummary(
+  document: InferSelectModel<typeof documentUploadsTable> & { ai_summary: any },
+  agentId: string,
+  maxChunksPerDocument: number = 15
+): Promise<ProcessDocumentMemoriesResult> {
+  try {
+    logger.info(`[MEMORY] Processing document memories with summary for document ${document.id}`)
+    logger.info(`[MEMORY] Document "${document.name}" has summary: ${!!document.ai_summary}`)
+
+    // Verify document is parsed
+    if (!document.isParsed || !document.parsedPath) {
+      logger.error(`[MEMORY] Document validation failed - isParsed: ${document.isParsed}, parsedPath: ${document.parsedPath}`)
+      return {
+        success: false,
+        memoriesCreated: 0,
+        documentName: document.name,
+        error: "Document must be parsed before generating memories"
+      }
+    }
+
+    if (!document.ai_summary) {
+      logger.error(`[MEMORY] Document validation failed - missing AI summary`)
+      return {
+        success: false,
+        memoriesCreated: 0,
+        documentName: document.name,
+        error: "Document must have AI summary before generating memories"
+      }
+    }
+
+    // Get parsed content from Supabase
+    logger.info(`[MEMORY] Downloading parsed content from path: ${document.parsedPath}`)
+    const supabase = createClient()
+    const { data: parsedTextData, error: textError } = await supabase.storage
+      .from("agent-create-files")
+      .download(document.parsedPath)
+
+    if (!parsedTextData || textError) {
+      logger.error(`[MEMORY] Error downloading parsed text from ${document.parsedPath}:`, textError)
+      return {
+        success: false,
+        memoriesCreated: 0,
+        documentName: document.name,
+        error: "Could not access parsed document content"
+      }
+    }
+
+    const parsedContent = await parsedTextData.text()
+    
+    logger.info(`[MEMORY] Parsed content length: ${parsedContent?.length || 0} characters`)
+    
+    if (!parsedContent || parsedContent.trim().length === 0) {
+      logger.error(`[MEMORY] Parsed content is empty for document ${document.name}`)
+      return {
+        success: false,
+        memoriesCreated: 0,
+        documentName: document.name,
+        error: "No content found in parsed document"
+      }
+    }
+
+    // Get agent's character for topic matching
+    logger.info(`[MEMORY] Fetching agent and character data for agent ${agentId}`)
+    const agent = await db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, agentId),
+      with: { character: true }
+    }) as any
+
+    if (!agent) {
+      logger.error(`[MEMORY] Agent not found: ${agentId}`)
+      return {
+        success: false,
+        memoriesCreated: 0,
+        documentName: document.name,
+        error: "Agent not found"
+      }
+    }
+    
+    const characterTopics = agent.character?.topics || []
+    logger.info(`[MEMORY] Agent found: ${agent.id}, has character: ${!!agent.character}, topics: ${characterTopics.length}`)
+
+    // Create semantic chunks using DocumentMemoryGenerator
+    logger.info(`[MEMORY] Starting semantic chunking process with provided summary`)
+    const { createDocumentMemories } = await import('./createDocumentMemories')
+    
+    const chunkingResult = await createDocumentMemories({
+      documentContent: parsedContent,
+      documentSummary: document.ai_summary,
+      documentName: document.name,
+      agentId,
+      characterTopics: characterTopics,
+      maxChunks: maxChunksPerDocument
+    })
+    
+    logger.info(`[MEMORY] Chunking result: success=${chunkingResult.success}, memoriesCreated=${chunkingResult.memoriesCreated}`)
+
+    if (!chunkingResult.success) {
+      return {
+        success: false,
+        memoriesCreated: 0,
+        documentName: document.name,
+        error: chunkingResult.error || "Failed to create document memories"
+      }
+    }
+
+    logger.info(
+      `[MEMORY] Document memory processing complete for "${document.name}": ` +
+      `created ${chunkingResult.memoriesCreated} knowledge memories`
+    )
+
+    return {
+      success: true,
+      memoriesCreated: chunkingResult.memoriesCreated,
+      documentName: document.name,
+    }
+
+  } catch (error) {
+    logger.error("Error processing document memories with summary:", error)
+    return {
+      success: false,
+      memoriesCreated: 0,
+      documentName: document.name || "Unknown",
       error: `Failed to process document memories: ${error instanceof Error ? error.message : "Unknown error"}`
     }
   }

@@ -415,7 +415,7 @@ export class TwitterClient extends PlatformClient {
   /**
    * Upload media from URL
    */
-  async uploadMediaFromUrl(url: string, mediaCategory: "tweet_image" | "tweet_video" | "tweet_gif" = "tweet_image"): Promise<string> {
+  async uploadMediaFromUrl(url: string, mediaCategory: "tweet_image" | "tweet_video" = "tweet_image"): Promise<string> {
     return await this.oauthClient.uploadMediaFromUrl(url, mediaCategory)
   }
 
@@ -529,5 +529,13 @@ export class TwitterClient extends PlatformClient {
 
   async triggerInteractionExecution(): Promise<void> {
     await this.interactionClient.triggerExecution()
+  }
+
+  async generateReplyVariations(actionId: string, existingContent: string): Promise<{ variations: any[] } | null> {
+    return await this.interactionClient.generateReplyVariations(actionId, existingContent)
+  }
+
+  async generateQuoteVariations(actionId: string, existingContent: string): Promise<{ variations: any[] } | null> {
+    return await this.interactionClient.generateQuoteVariations(actionId, existingContent)
   }
 }

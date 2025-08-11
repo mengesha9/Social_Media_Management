@@ -361,7 +361,7 @@ export class DatabaseScheduler {
         with: {
           settings: true,
         },
-      })
+      }) as any
 
       if (!agentData || !agentData.settings) {
         logger.warn(`No settings found for agent ${agentId}`)

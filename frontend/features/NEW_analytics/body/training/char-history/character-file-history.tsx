@@ -8,12 +8,12 @@ import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/comp
 export default function CharacterFileHistory() {
   // const [currentView, setCurrentView] = useState<"graph" | "list">("graph")
   return (
-    <div className="rounded-lg border h-[700px] flex flex-col">
-      <div className="border-b p-4">
+    <div className="rounded-lg border h-[400px] sm:h-[500px] lg:h-[600px] xl:h-[700px] flex flex-col">
+      <div className="border-b p-3 sm:p-4">
         <div className="flex items-center justify-between">
           <div className="flex flex-col">
             <div className="flex items-center gap-2">
-              <h3 className="text-lg leading-tight font-semibold">Persona Evolution</h3>
+              <h3 className="text-base sm:text-lg leading-tight font-semibold">Persona Evolution</h3>
               <TooltipProvider>
                 <Tooltip delayDuration={0}>
                   <TooltipTrigger asChild>
@@ -34,7 +34,7 @@ export default function CharacterFileHistory() {
                 </Tooltip>
               </TooltipProvider>
             </div>
-            <p className="text-muted-foreground mt-1 text-sm leading-tight">
+            <p className="text-muted-foreground mt-1 text-xs sm:text-sm leading-tight">
               Track the evolution of your Persona.
             </p>
           </div>

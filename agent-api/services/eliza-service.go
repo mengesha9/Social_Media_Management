@@ -793,10 +793,20 @@ func (s *ElizaService) StartLinkedInScraping(linkedinUrl string, agentId string)
 	return responseBody, nil
 }
 
-func (s *ElizaService) StartDirectChat(agentID string, userID string) ([]byte, error) {
+func (s *ElizaService) StartDirectChat(agentID string, userID string, body []byte) ([]byte, error) {
 	url := fmt.Sprintf("%s/direct/start/%s", s.elizaApiUrl, agentID)
-	request, err := http.NewRequest("POST", url, nil)
+
+	// Log comprehensive request details
+	fmt.Printf("[ElizaService] StartDirectChat called:\n")
+	fmt.Printf("  - agentID: %s\n", agentID)
+	fmt.Printf("  - userID: %s\n", userID)
+	fmt.Printf("  - url: %s\n", url)
+	fmt.Printf("  - body length: %d bytes\n", len(body))
+	fmt.Printf("  - body content: %s\n", string(body))
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(body))
 	if err != nil {
+		fmt.Printf("[ElizaService] Failed to create HTTP request: %v\n", err)
 		return nil, err
 	}
 
@@ -804,22 +814,35 @@ func (s *ElizaService) StartDirectChat(agentID string, userID string) ([]byte, e
 	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
 	request.Header.Set("X-USER-ID", userID)
 
+	fmt.Printf("[ElizaService] Request headers set:\n")
+	fmt.Printf("  - Content-Type: application/json\n")
+	fmt.Printf("  - X-USER-ID: %s\n", userID)
+	fmt.Printf("  - X-Sigma-Secret: [REDACTED]\n")
+
 	client := &http.Client{}
 	response, err := client.Do(request)
 	if err != nil {
+		fmt.Printf("[ElizaService] HTTP request failed: %v\n", err)
 		return nil, err
 	}
 	defer response.Body.Close()
 
+	fmt.Printf("[ElizaService] Response status: %d\n", response.StatusCode)
+
 	responseBody, err := io.ReadAll(response.Body)
 	if err != nil {
+		fmt.Printf("[ElizaService] Failed to read response body: %v\n", err)
 		return nil, err
 	}
 
+	fmt.Printf("[ElizaService] Response body: %s\n", string(responseBody))
+
 	if response.StatusCode != 200 {
+		fmt.Printf("[ElizaService] Non-200 status code received: %d\n", response.StatusCode)
 		return nil, fmt.Errorf("failed to start direct chat: %s", string(responseBody))
 	}
 
+	fmt.Printf("[ElizaService] StartDirectChat completed successfully\n")
 	return responseBody, nil
 }
 
@@ -1034,6 +1057,256 @@ func (s *ElizaService) CreatePost(agentID string, context string, imageIds []str
 	if err != nil {
 		return nil, err
 	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+// ExtractLeads extracts leads from agent actions via Sigma Engine
+func (s *ElizaService) ExtractLeads(agentID string, userID string) ([]byte, error) {
+	url := fmt.Sprintf("%s/leads/extract/%s", s.elizaApiUrl, agentID)
+
+	request, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+	request.Header.Set("X-USER-ID", userID)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+func (s *ElizaService) GenerateReplyVariations(agentID string, actionID string, existingContent string) ([]byte, error) {
+	url := fmt.Sprintf("%s/generate-reply-variations", s.elizaApiUrl)
+
+	requestBody := map[string]interface{}{
+		"agentId":         agentID,
+		"actionId":        actionID,
+		"existingContent": existingContent,
+	}
+
+	jsonBody, err := json.Marshal(requestBody)
+	if err != nil {
+		return nil, err
+	}
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonBody))
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+// GenerateQuoteVariations generates quote variations for a post
+func (s *ElizaService) GenerateQuoteVariations(agentID string, actionID string, existingContent string) ([]byte, error) {
+	url := fmt.Sprintf("%s/generate-quote-variations", s.elizaApiUrl)
+
+	requestBody := map[string]interface{}{
+		"agentId":         agentID,
+		"actionId":        actionID,
+		"existingContent": existingContent,
+	}
+
+	jsonBody, err := json.Marshal(requestBody)
+	if err != nil {
+		return nil, err
+	}
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonBody))
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+// EnrichLead enriches a lead via Sigma Engine
+func (s *ElizaService) EnrichLead(requestBody []byte, userID string) ([]byte, error) {
+	url := fmt.Sprintf("%s/leads/enrich", s.elizaApiUrl)
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(requestBody))
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+	request.Header.Set("X-USER-ID", userID)
+
+	// Use a client with a 10 minute timeout to handle long-running enrichment processes
+	client := &http.Client{
+		Timeout: 10 * time.Minute,
+	}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+// GetLeadStatus gets lead enrichment status via Sigma Engine
+func (s *ElizaService) GetLeadStatus(leadID string, userID string) ([]byte, error) {
+	url := fmt.Sprintf("%s/leads/status/%s", s.elizaApiUrl, leadID)
+
+	request, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+	request.Header.Set("X-USER-ID", userID)
+
+	// Use a client with a 10 second timeout for status checks (should be quick)
+	client := &http.Client{
+		Timeout: 10 * time.Second,
+	}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+// GetLeadSalesProfile gets sales intelligence profile for a lead via Sigma Engine
+func (s *ElizaService) GetLeadSalesProfile(leadID string, userID string) ([]byte, error) {
+	url := fmt.Sprintf("%s/leads/%s/sales-profile", s.elizaApiUrl, leadID)
+
+	request, err := http.NewRequest("GET", url, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+	request.Header.Set("X-USER-ID", userID)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+// SearchLeadMemories searches lead memories for sales intelligence via Sigma Engine
+func (s *ElizaService) SearchLeadMemories(leadID string, requestBody []byte, userID string) ([]byte, error) {
+	url := fmt.Sprintf("%s/leads/%s/search-memories", s.elizaApiUrl, leadID)
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(requestBody))
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+	request.Header.Set("X-USER-ID", userID)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
 
 	responseBody, err := io.ReadAll(response.Body)
 	if err != nil {

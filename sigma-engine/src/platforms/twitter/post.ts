@@ -28,6 +28,7 @@ import { CONFIG } from "../../config"
 import { getSupabase } from "../../utils/getSupabase"
 import { TwitterOAuthClient } from "@squib/twitter-oauth"
 import { DatabaseScheduler } from "../../scheduling/DatabaseScheduler"
+import { NotificationService } from "../../services/notification-service"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
@@ -54,6 +55,7 @@ export class TwitterPostClient {
   private isAuthenticated: boolean = false
   private memoryAdapter: MemoryAdapter | null = null
   private oauthClient: TwitterOAuthClient
+  private notificationService: NotificationService
 
   constructor(
     agentData: FullTwitterAgent,
@@ -66,6 +68,7 @@ export class TwitterPostClient {
     this.runtime = runtime
     this.oauthClient = oauthClient
     this.databaseScheduler = databaseScheduler
+    this.notificationService = new NotificationService()
   }
 
   /**
@@ -179,7 +182,7 @@ export class TwitterPostClient {
               imageData: imageData,
             },
           })
-          .returning({ id: actionsTable.id })
+          .returning()
 
         // Store memory ID mapping for later use in approval/rejection
         if (memoryId) {
@@ -187,6 +190,14 @@ export class TwitterPostClient {
             `action_memory_${pendingActionResult[0].id}`,
             memoryId,
             new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+          )
+        }
+
+        // Send SMS notification if enabled
+        if (this.notificationService.isEnabled()) {
+          await this.notificationService.notifyActionCreated(
+            pendingActionResult[0],
+            this.agentData.id
           )
         }
 
@@ -731,7 +742,29 @@ ${focusInstruction}
 - Apply the rules listed above and avoid the patterns mentioned
 - Track which rules you applied and which patterns you avoided
 - YOUR POST CONTENT MUST BE LESS THAN 280 CHARACTERS !! IMPORTANT
-</requirements>
+
+STYLE REQUIREMENTS:
+• SHOULD use clear, simple language.
+• SHOULD be spartan and informative.
+• SHOULD use short, impactful sentences.
+• SHOULD use active voice; avoid passive voice.
+• SHOULD use bullet point lists in social media posts.
+• SHOULD use data and examples to support claims when possible.
+• SHOULD use "you" and "your" to directly address the reader.
+• AVOID using em dashes (—) anywhere in your response. Use only commas, periods, or other standard punctuation. If you need to connect ideas, use a period or a semicolon, but never an em dash.
+• AVOID constructions like "...not just this, but also this".
+• AVOID metaphors and clichés.
+• AVOID generalizations.
+• AVOID common setup language in any sentence, including: in conclusion, in closing, etc.
+• AVOID output warnings or notes, just the output requested.
+• AVOID unnecessary adjectives and adverbs.
+• AVOID hashtags.
+• AVOID semicolons.
+• AVOID markdown.
+• AVOID asterisks.
+• AVOID these words: "can, may, just, that, very, really, literally, actually, certainly, probably, basically, could, maybe, delve, embark, enlightening, esteemed, shed light, craft, crafting, imagine, realm, game-changer, unlock, discover, skyrocket, abyss, not alone, in a world where, revolutionize, disruptive, utilize, utilizing, dive deep, tapestry, illuminate, unveil, pivotal, intricate, elucidate, hence, furthermore, realm, however, harness, exciting, groundbreaking, cutting-edge, remarkable, it, remains to be seen, glimpse into, navigating, landscape, stark, testament, in summary, in conclusion, moreover, boost, skyrocketing, opened up, powerful, inquiries, ever-evolving
+
+Most responses should be 1-2 sentences max. Sound human and don't use dashes or you will fail the game. Have a personality and talk like people do on Twitter.</requirements>
 
 Respond with your post, thought process, and metadata about rules applied and patterns avoided. When responding about rules applied and patterns avoided, respond with a single dimensional list.`
   }
@@ -825,11 +858,11 @@ Create variations that give the user meaningful options to choose from.`
         })
         logger.info(`Uploading ${imageData.length} images to Twitter...`)
 
-        // Validate image count (Twitter max is 4)
-        if (imageData.length > 4) {
-          console.log("⚠️ Too many images, limiting to 4")
-          logger.warn(`Too many images (${imageData.length}), using first 4 only`)
-          imageData = imageData.slice(0, 4)
+        // Validate image count (max 2 images per post)
+        if (imageData.length > 2) {
+          console.log("⚠️ Too many images, limiting to 2")
+          logger.warn(`Too many images (${imageData.length}), using first 2 only`)
+          imageData = imageData.slice(0, 2)
         }
 
         const uploadPromises: Promise<string | null>[] = []
@@ -945,12 +978,10 @@ Create variations that give the user meaningful options to choose from.`
       })
 
       // Determine media category based on URL extension
-      let mediaCategory: "tweet_image" | "tweet_video" | "tweet_gif" = "tweet_image"
+      let mediaCategory: "tweet_image" | "tweet_video" = "tweet_image"
 
       const urlLower = image.url.toLowerCase()
-      if (urlLower.includes(".gif")) {
-        mediaCategory = "tweet_gif"
-      } else if (
+      if (
         urlLower.includes(".mp4") ||
         urlLower.includes(".mov") ||
         urlLower.includes(".mpeg")

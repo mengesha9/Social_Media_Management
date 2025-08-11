@@ -55,15 +55,23 @@ export default function AgentStatusFilter({ selectedStatuses, onStatusChange }: 
         {statusOptions.map((option) => (
           <div
             key={option.value}
-            className="relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-accent hover:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+            className="flex cursor-pointer select-none items-center rounded-md px-2 py-2 text-sm outline-none transition-all hover:bg-accent/80 active:scale-[0.98]"
             onClick={() => handleStatusToggle(option.value)}
           >
-            <div className="absolute left-2 flex h-4 w-4 items-center justify-center">
-              {selectedStatuses.includes(option.value) && (
-                <CheckIcon className="h-3 w-3" />
-              )}
+            <div className={`mr-2 h-4 w-4 rounded border-2 flex items-center justify-center transition-colors ${
+              selectedStatuses.includes(option.value)
+                ? 'border-primary bg-primary'
+                : 'border-muted-foreground/50'
+            }`}>
+              <CheckIcon 
+                className={`h-3 w-3 text-primary-foreground ${
+                  selectedStatuses.includes(option.value) 
+                    ? 'opacity-100' 
+                    : 'opacity-0'
+                }`} 
+              />
             </div>
-            <span className="ml-6">{option.label}</span>
+            <span>{option.label}</span>
           </div>
         ))}
       </DropdownMenuContent>

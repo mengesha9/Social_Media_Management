@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Loader2, Rocket, CheckCircle, X, Sparkles, Zap, Image, Calendar, Users, Brain, Building, Shield, Palette, HeadphonesIcon, InfoIcon } from "lucide-react"
 import { toast } from "@/utils/toast"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { createTrialCheckout } from "@/mutations/stripe/createTrialCheckout"
 import { UserInfo } from "@/types/user"
 import { cn } from "@/utils/ui/utils"
@@ -19,11 +19,20 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
   const [isLoading, setIsLoading] = useState<"standard" | "pro" | "agency" | null>(null)
   const [selectedPlan, setSelectedPlan] = useState<"standard" | "pro" | "agency">("pro")
   const [billingInterval, setBillingInterval] = useState<"monthly" | "yearly">("monthly")
+  const [pendingAgentType, setPendingAgentType] = useState<"twitter" | "linkedin" | undefined>()
+
+  useEffect(() => {
+    // Check if there's a pending agent type in sessionStorage
+    const storedAgentType = sessionStorage.getItem("pendingAgentType")
+    if (storedAgentType === "twitter" || storedAgentType === "linkedin") {
+      setPendingAgentType(storedAgentType)
+    }
+  }, [])
 
   const handleTrialCheckout = async (planType: "standard" | "pro") => {
     try {
       setIsLoading(planType)
-      const { data, error } = await createTrialCheckout(planType, billingInterval)
+      const { data, error } = await createTrialCheckout(planType, billingInterval, pendingAgentType)
 
       if (error) {
         toast({
@@ -32,6 +41,11 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
           variant: "destructive",
         })
         return
+      }
+
+      // Clear the pending agent type from sessionStorage after successful checkout
+      if (pendingAgentType) {
+        sessionStorage.removeItem("pendingAgentType")
       }
 
       // Redirect to Stripe checkout
@@ -251,7 +265,7 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
                       Processing...
                     </>
                   ) : (
-                    "Start 7-Day Free Trial"
+                    "Start 5-Day Free Trial"
                   )}
                 </Button>
               )}

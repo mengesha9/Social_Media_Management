@@ -20,8 +20,9 @@ import { EditableText } from "@/components/custom/editable-text"
 import { toast } from "@/utils/toast"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { uploadUserMediaFiles } from "@/lib/upload-user-media"
-// import EnhancedMediaUploadButton from "./enhanced-media-upload-button"
-// import ImagePreviewGrid from "./image-preview-grid"
+import EnhancedMediaUploadButton from "./enhanced-media-upload-button"
+import ImagePreviewGrid from "./image-preview-grid"
+import { processTextContent } from "@/utils/text"
 
 const formatNumber = (number: number) => {
   if (number >= 1000000) {
@@ -93,7 +94,7 @@ export default function FeedItemContent({
             {(agentData.credentials?.data as LinkedInCredentials).picture ? (
               <img
                 src={(agentData.credentials?.data as LinkedInCredentials).picture}
-                className="bg-muted h-8 w-8 rounded-full object-cover object-center"
+                className="bg-muted h-8 w-8 rounded-full object-contain object-center"
               />
             ) : (
               <UserIcon className="size-4" />
@@ -127,7 +128,7 @@ export default function FeedItemContent({
           className="w-full text-sm break-words whitespace-pre-wrap"
           disabled={action.status === "approved"}
         />
-        {/* <ImagePreviewGrid
+        <ImagePreviewGrid
           images={action.status === "approved" ? [] : uploadedImages}
           imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : []}
           onRemoveImage={(index) => {
@@ -135,9 +136,9 @@ export default function FeedItemContent({
             setUploadedImageUrls((prev) => prev.filter((_, i) => i !== index))
           }}
           editable={action.status !== "approved"}
-        /> */}
+        />
         <div className="flex items-center justify-between">
-          {/* <EnhancedMediaUploadButton
+          <EnhancedMediaUploadButton
             media={uploadedImages}
             onMediaChange={(newImages: File[]) => {
               setUploadedImages(newImages)
@@ -147,7 +148,7 @@ export default function FeedItemContent({
             }}
             onUpload={handleUpload}
             disabled={action.status === "approved"}
-          /> */}
+          />
           {action.data.url ? (
             <a
               href={action.data.url}
@@ -240,7 +241,7 @@ export default function FeedItemContent({
           className="w-full text-sm break-words whitespace-pre-wrap"
           disabled={action.status === "approved"}
         />
-        {/* <ImagePreviewGrid
+        <ImagePreviewGrid
           images={action.status === "approved" ? [] : uploadedImages}
           imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : []}
           onRemoveImage={(index) => {
@@ -248,9 +249,9 @@ export default function FeedItemContent({
             setUploadedImageUrls((prev) => prev.filter((_, i) => i !== index))
           }}
           editable={action.status !== "approved"}
-        /> */}
+        />
         <div className="flex items-center justify-between">
-          {/* <EnhancedMediaUploadButton
+          <EnhancedMediaUploadButton
             media={uploadedImages}
             onMediaChange={(newImages: File[]) => {
               setUploadedImages(newImages)
@@ -260,8 +261,10 @@ export default function FeedItemContent({
             }}
             onUpload={handleUpload}
             disabled={action.status === "approved"}
-          /> */}
-          {action.data.client === "twitter" && action.data.posted?.tweetId ? (
+          />
+          {action.data.client === "twitter" &&
+          "posted" in action.data &&
+          action.data.posted?.tweetId ? (
             <a
               href={
                 action.data.posted.url ||
@@ -288,7 +291,13 @@ export default function FeedItemContent({
       return (
         <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
           <p className="text-muted-foreground text-sm">
-            {action.data.type === "repost" ? "Reposted tweet" : "Liked tweet"} data unavailable
+            {action.data.type === "repost" 
+              ? "⚠️ The original post is no longer available. It may have been deleted or made private."
+              : "⚠️ The original post is no longer available. It may have been deleted or made private."
+            }
+          </p>
+          <p className="text-muted-foreground text-xs">
+            This {action.data.type === "repost" ? "repost" : "like"} action cannot be completed.
           </p>
         </div>
       )
@@ -323,7 +332,7 @@ export default function FeedItemContent({
           </div>
         </a>
         <div className="flex flex-col gap-1">
-          <p className="w-full text-sm break-words whitespace-pre-wrap">{tweetData.text}</p>
+          <p className="w-full text-sm break-words whitespace-pre-wrap">{processTextContent(tweetData.text)}</p>
           <div className="flex items-center gap-2">
             {tweetData.photos.slice(0, 4).map((photo: Tweet["photos"][0]) => (
               <a
@@ -337,7 +346,7 @@ export default function FeedItemContent({
                 </div>
                 <img
                   src={photo.url}
-                  className="z-0 h-24 w-24 rounded-md object-cover object-center"
+                  className="z-0 h-24 w-24 rounded-md object-contain object-center"
                 />
               </a>
             ))}
@@ -423,7 +432,10 @@ export default function FeedItemContent({
         <div className="flex flex-col gap-2">
           <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
             <p className="text-muted-foreground text-sm">
-              {action.data.type === "quote" ? "Quoted tweet" : "Original tweet"} data unavailable
+              ⚠️ The original post is no longer available. It may have been deleted or made private.
+            </p>
+            <p className="text-muted-foreground text-xs">
+              This {action.data.type === "quote" ? "quote" : "reply"} action cannot be completed.
             </p>
           </div>
         </div>
@@ -460,7 +472,7 @@ export default function FeedItemContent({
             </div>
           </a>
           <div className="flex flex-col gap-1">
-            <p className="w-full text-sm break-words whitespace-pre-wrap">{tweetData.text}</p>
+            <p className="w-full text-sm break-words whitespace-pre-wrap">{processTextContent(tweetData.text)}</p>
             <div className="flex items-center gap-2">
               {tweetData.photos.slice(0, 4).map((photo: Tweet["photos"][0]) => (
                 <a
@@ -474,7 +486,7 @@ export default function FeedItemContent({
                   </div>
                   <img
                     src={photo.url}
-                    className="z-0 h-24 w-24 rounded-md object-cover object-center"
+                    className="z-0 h-24 w-24 rounded-md object-contain object-center"
                   />
                 </a>
               ))}
@@ -554,16 +566,16 @@ export default function FeedItemContent({
             className="w-full text-sm break-words whitespace-pre-wrap"
             disabled={action.status === "approved"}
           />
-          {/* <ImagePreviewGrid
+          <ImagePreviewGrid
             images={action.status === "approved" ? [] : uploadedImages}
             imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : []}
             onRemoveImage={(index) => {
               setUploadedImages((prev) => prev.filter((_, i) => i !== index))
             }}
             editable={action.status !== "approved"}
-          /> */}
+          />
           <div className="flex items-center justify-between">
-            {/* <EnhancedMediaUploadButton
+            <EnhancedMediaUploadButton
               media={uploadedImages}
               onMediaChange={(newImages: File[]) => {
                 setUploadedImages(newImages)
@@ -573,10 +585,15 @@ export default function FeedItemContent({
               }}
               onUpload={handleUpload}
               disabled={action.status === "approved"}
-            /> */}
-            {action.data.client === "twitter" && action.data.posted?.tweetId ? (
+            />
+            {action.data.client === "twitter" &&
+            "posted" in action.data &&
+            action.data.posted?.tweetId ? (
               <a
-                href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted.tweetId}`}
+                href={
+                  action.data.posted.url ||
+                  `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted.tweetId}`
+                }
                 target="_blank"
                 className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
               >

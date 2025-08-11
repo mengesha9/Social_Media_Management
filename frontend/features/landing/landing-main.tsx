@@ -1,79 +1,46 @@
-"use client"
+import React, { lazy, Suspense } from "react"
+import SectionHeader from "@/features/landing/header/landing-header-server"
+import SectionCarousel from "./section-carousel-progressive"
+import SectionStats from "./section-stats-optimized"
 
-import dynamic from "next/dynamic"
-import React, { Suspense } from "react"
-import SectionHeader from "@/features/landing/header/landing-header"
-import SectionCarousel from "./section-carousel"
-import SectionStats from "./section-stats"
-
-// Invisible placeholder - no visual loading state
-const Placeholder = ({ height = "h-96" }: { height?: string }) => (
-  <div className={`${height} bg-transparent`} />
-)
-
-// Fast lazy loading with prefetch
-const SectionFeatures = dynamic(() => import("./section-features"), {
-  loading: () => <Placeholder />,
-  ssr: true
-})
-
-const SectionWorkflow = dynamic(() => import("./section-workflow"), {
-  loading: () => <Placeholder />,
-  ssr: true
-})
-
-const SectionAudience = dynamic(() => import("./section-audience"), {
-  loading: () => <Placeholder />,
-  ssr: true
-})
-
-const SectionCollaboration = dynamic(() => import("./section-collaboration"), {
-  loading: () => <Placeholder />,
-  ssr: true
-})
-
-const SectionTimeline = dynamic(() => import("./section-timeline"), {
-  loading: () => <Placeholder />,
-  ssr: true
-})
-
-const SectionSecurity = dynamic(() => import("./section-security"), {
-  loading: () => <Placeholder />,
-  ssr: true
-})
-
-const SectionCTA = dynamic(() => import("./section-cta"), {
-  loading: () => <Placeholder height="h-64" />,
-  ssr: true
-})
+// Lazy load only below-the-fold sections
+const SectionFeatures = lazy(() => import("./section-features-optimized"))
+const SectionWorkflow = lazy(() => import("./section-workflow"))
+const SectionAudience = lazy(() => import("./section-audience"))
+const SectionCollaboration = lazy(() => import("./section-collaboration"))
+const SectionTimeline = lazy(() => import("./section-timeline"))
+const SectionSecurity = lazy(() => import("./section-security"))
+const SectionCTA = lazy(() => import("./section-cta"))
 
 const LandingMain = () => {
   return (
     <main className="bg-background-secondary relative flex h-fit flex-col">
       <div className="relative flex flex-col justify-between gap-0 pt-0 pb-0 sm:gap-0 sm:pt-12 sm:pb-24">
-        {/* Load all sections immediately - no lazy loading delays */}
+        {/* Critical above-the-fold content - no lazy loading */}
         <SectionHeader />
         <SectionCarousel />
         <SectionStats />
-        <Suspense fallback={<Placeholder />}>
+        
+        {/* Below-the-fold content - lazy loaded */}
+        <Suspense fallback={<div className="h-96" />}>
           <SectionWorkflow />
         </Suspense>
-        <Suspense fallback={<Placeholder />}>
+        <Suspense fallback={<div className="h-96" />}>
           <SectionFeatures />
         </Suspense>
-        <Suspense fallback={<Placeholder />}>
+        <Suspense fallback={<div className="h-96" />}>
           <SectionCollaboration />
         </Suspense>
-        <Suspense fallback={<Placeholder />}>
+        <Suspense fallback={<div className="h-96" />}>
           <SectionSecurity />
         </Suspense>
-        <Suspense fallback={<Placeholder />}>
+        <Suspense fallback={<div className="h-96" />}>
           <SectionAudience />
         </Suspense>
-        <Suspense fallback={<Placeholder />}>
+        <Suspense fallback={<div className="h-96" />}>
           <SectionTimeline />
         </Suspense>
-        <Suspense fallback={<Placeholder height="h-64" />}>
+        <Suspense fallback={<div className="h-64" />}>
           <SectionCTA />
         </Suspense>
       </div>

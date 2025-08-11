@@ -59,8 +59,8 @@ async function BuildAgentDropdownInner() {
       <PopoverContent className="w-80 p-4">
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
-            <CreateButton client="twitter" />
-            <CreateButton client="linkedin" />
+            <CreateButton client="twitter" userPlan={data.plan} />
+            <CreateButton client="linkedin" userPlan={data.plan} />
           </div>
 
           {/* Coming soon platforms in stacked list */}

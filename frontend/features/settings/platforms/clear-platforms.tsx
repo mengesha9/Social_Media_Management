@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button"
 import { removeAllPlatforms } from "@/mutations/user/removeAllPlatforms"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
+import { InferSelectModel, credentialsTable } from "@squib/db"
 import { format } from "date-fns"
 import { AlertTriangleIcon, MailIcon } from "lucide-react"
 import { useState } from "react"
@@ -60,7 +61,7 @@ export default function ClearPlatforms({ user }: { user: UserInfo<{ withCredenti
           </AlertDialogDescription>
         </AlertDialogHeader>
         <div className="flex flex-col gap-2">
-          {user.credentials.map((credential) => (
+          {user.credentials.map((credential: InferSelectModel<typeof credentialsTable>) => (
             <div
               className="bg-background-secondary flex items-center gap-2 rounded-md border px-1.75 py-1"
               key={credential.id}

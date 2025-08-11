@@ -12,15 +12,15 @@ router.post("/twitter-analytics", async (_, res) => {
     with: {
       credentials: true,
     },
-  })
+  }) as any[]
 
   const filteredAgents = agents.filter(
     (agent) => agent.credentials?.data.client === "twitter" && agent.credentials?.data.username,
   )
 
   const followerCountParams = filteredAgents.map((agent) => ({
-    credentialsId: agent.credentials?.id!,
-    username: (agent.credentials?.data as TwitterCredentials).username,
+    credentialsId: agent.credentials!.id,
+    username: (agent.credentials!.data as TwitterCredentials).username,
   }))
 
   updateFollowerCounts(followerCountParams)

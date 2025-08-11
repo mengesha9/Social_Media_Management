@@ -95,6 +95,37 @@ export class SigmaRuntime {
     }
   }
 
+  async generateReplyVariations(actionId: string, existingContent: string) {
+    try {
+      const client = this.platformClient as TwitterClient
+      if (!(client instanceof TwitterClient)) {
+        throw new Error("Reply variations are only supported for Twitter clients")
+      }
+      logger.info(
+        `Generating Twitter reply variations for agent ${this.agentData.id}, action ${actionId}`,
+      )
+      const result = await client.generateReplyVariations(actionId, existingContent)
+      return result
+    } catch (error) {
+      logger.error(`Failed to generate reply variations for agent ${this.agentData.id}:`, error)
+      throw error
+    }
+  }
+
+  async generateQuoteVariations(actionId: string, existingContent: string) {
+    try {
+      const client = this.platformClient as TwitterClient
+      if (!(client instanceof TwitterClient)) {
+        throw new Error("Quote variations are only supported for Twitter clients")
+      }
+      const result = await client.generateQuoteVariations(actionId, existingContent)
+      return result
+    } catch (error) {
+      logger.error(`Failed to generate quote variations for agent ${this.agentData.id}:`, error)
+      throw error
+    }
+  }
+
   async approveAction(action: InferSelectModel<typeof actionsTable>) {
     try {
       switch (action.data.client) {

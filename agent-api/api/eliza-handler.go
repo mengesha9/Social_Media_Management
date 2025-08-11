@@ -472,7 +472,15 @@ func (h *ElizaHandler) StartDirectChat(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	response, err := h.elizaService.StartDirectChat(agentID, user.ID)
+	// Read request body for lead context
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	response, err := h.elizaService.StartDirectChat(agentID, user.ID, body)
 	if err != nil {
 		fmt.Println("Failed to start direct chat: ", err)
 		// Check if the error is about an already running client
@@ -683,6 +691,203 @@ func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+// ExtractLeads extracts leads from agent actions via Sigma Engine
+func (h *ElizaHandler) ExtractLeads(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	agentId := vars["agentId"]
+
+	if agentId == "" {
+		http.Error(w, "Agent ID is required", http.StatusBadRequest)
+		return
+	}
+
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	response, err := h.elizaService.ExtractLeads(agentId, user.ID)
+	if err != nil {
+		log.Printf("Failed to extract leads: %v", err)
+		http.Error(w, "Failed to extract leads", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+// EnrichLead enriches a lead via Sigma Engine
+func (h *ElizaHandler) EnrichLead(w http.ResponseWriter, r *http.Request) {
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		log.Printf("Failed to read request body: %v", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	response, err := h.elizaService.EnrichLead(body, user.ID)
+	if err != nil {
+		log.Printf("Failed to enrich lead: %v", err)
+		http.Error(w, "Failed to enrich lead", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+func (h *ElizaHandler) GenerateReplyVariations(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+	var requestData struct {
+		AgentId         string `json:"agentId"`
+		ActionId        string `json:"actionId"`
+		ExistingContent string `json:"existingContent"`
+	}
+	if len(body) > 0 {
+		err = json.Unmarshal(body, &requestData)
+		if err != nil {
+			fmt.Println("Failed to unmarshal request body", err)
+			http.Error(w, "Failed to unmarshal request body", http.StatusBadRequest)
+			return
+		}
+	}
+	response, err := h.elizaService.GenerateReplyVariations(requestData.AgentId, requestData.ActionId, requestData.ExistingContent)
+	if err != nil {
+		fmt.Println("Failed to generate reply variations: ", err)
+		http.Error(w, "Failed to generate reply variations", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+// GetLeadStatus gets lead enrichment status via Sigma Engine
+func (h *ElizaHandler) GetLeadStatus(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	leadId := vars["leadId"]
+
+	if leadId == "" {
+		http.Error(w, "Lead ID is required", http.StatusBadRequest)
+		return
+	}
+
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	response, err := h.elizaService.GetLeadStatus(leadId, user.ID)
+	if err != nil {
+		log.Printf("Failed to get lead status: %v", err)
+		http.Error(w, "Failed to get lead status", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+// GetLeadSalesProfile gets sales intelligence profile for a lead
+func (h *ElizaHandler) GetLeadSalesProfile(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	leadId := vars["leadId"]
+	if leadId == "" {
+		http.Error(w, "Lead ID is required", http.StatusBadRequest)
+		return
+	}
+
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	response, err := h.elizaService.GetLeadSalesProfile(leadId, user.ID)
+	if err != nil {
+		log.Printf("Failed to get lead sales profile: %v", err)
+		http.Error(w, "Failed to get lead sales profile", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+// SearchLeadMemories searches lead memories for sales intelligence
+func (h *ElizaHandler) SearchLeadMemories(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	leadId := vars["leadId"]
+	if leadId == "" {
+		http.Error(w, "Lead ID is required", http.StatusBadRequest)
+		return
+	}
+
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		log.Printf("Failed to read request body: %v", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	response, err := h.elizaService.SearchLeadMemories(leadId, body, user.ID)
+	if err != nil {
+		log.Printf("Failed to search lead memories: %v", err)
+		http.Error(w, "Failed to search lead memories", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+func (h *ElizaHandler) GenerateQuoteVariations(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+	var requestData struct {
+		AgentId         string `json:"agentId"`
+		ActionId        string `json:"actionId"`
+		ExistingContent string `json:"existingContent"`
+	}
+	if len(body) > 0 {
+		err = json.Unmarshal(body, &requestData)
+		if err != nil {
+			fmt.Println("Failed to unmarshal request body", err)
+			http.Error(w, "Failed to unmarshal request body", http.StatusBadRequest)
+			return
+		}
+	}
+	response, err := h.elizaService.GenerateQuoteVariations(requestData.AgentId, requestData.ActionId, requestData.ExistingContent)
+	if err != nil {
+		fmt.Println("Failed to generate quote variations: ", err)
+		http.Error(w, "Failed to generate quote variations", http.StatusInternalServerError)
+		return
+	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Write(response)
 }

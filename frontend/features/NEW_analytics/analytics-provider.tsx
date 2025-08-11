@@ -36,6 +36,7 @@ export type AgentTab =
   | "knowledge"
   | "calendar"
   | "analytics"
+  | "leads"
 
 export type AgentActionFilters = {
   actionType: ("post" | "reply" | "like" | "repost" | "quote")[]
@@ -66,6 +67,8 @@ type AnalyticsAgentInfo = AgentInfo<{
   withCredentials: true
   withLogs: true
   withCharacter: true
+  withImages: true
+  withDocuments: true
 }> & {
   images: ImageUpload[]
   documents: DocumentUpload[]
@@ -230,8 +233,8 @@ export default function AnalyticsProvider({
   useEffect(() => {
     const fetchImages = async () => {
       // add signedUrls to images if not present
-      const needsSignedUrls = agentData.images.filter((img) => !img.signedUrl)
-      const hasSignedUrls = agentData.images.filter((img) => img.signedUrl)
+      const needsSignedUrls = agentData.images.filter((img) => !(img as ImageUpload).signedUrl)
+      const hasSignedUrls = agentData.images.filter((img) => (img as ImageUpload).signedUrl)
       if (needsSignedUrls.length > 0) {
         const { data, error } = await supabase.storage.from("agent-create-files").createSignedUrls(
           needsSignedUrls.map((img) => img.path),
@@ -247,7 +250,7 @@ export default function AnalyticsProvider({
           return
         }
         needsSignedUrls.forEach((img, index) => {
-          img.signedUrl = data[index].signedUrl
+          (img as ImageUpload).signedUrl = data[index].signedUrl
         })
         setAgentData((prev) => ({
           ...prev,

@@ -220,7 +220,7 @@ function ActionItem({
   const getActionContent = (action: InferSelectModel<typeof actionsTable>): string => {
     if (!action.data) return "No content"
 
-    const data = action.data as TwitterPostData | TwitterReplyData | TwitterQuoteData
+    const data = action.data as any
 
     if (action.type === "post" && data.content) {
       if (typeof data.content === "string") {
@@ -233,6 +233,12 @@ function ActionItem({
       typeof data.content === "string"
     ) {
       return data.content
+    } else if (action.type === "like" && data.likedTweet) {
+      const tweet = data.likedTweet
+      return tweet.text || tweet.permanentUrl || "Liked a tweet"
+    } else if (action.type === "repost" && data.repostedTweet) {
+      const tweet = data.repostedTweet
+      return tweet.text || tweet.permanentUrl || "Reposted a tweet"
     }
 
     return "No content"
