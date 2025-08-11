@@ -48,7 +48,6 @@ export async function deleteUserMedia(mediaIds: string[]): Promise<{
       error: null,
     }
   } catch (error) {
-    console.error("Error deleting user media:", error)
     Sentry.captureException(error)
     return {
       data: null,

@@ -53,7 +53,6 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
         window.location.href = data.url
       }
     } catch (error) {
-      console.error(error)
       toast({
         title: "Failed to start trial",
         description: "Please try again later",

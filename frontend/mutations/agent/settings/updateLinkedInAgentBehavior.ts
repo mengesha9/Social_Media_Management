@@ -37,7 +37,6 @@ export default async function updateLinkedinAgentBehavior(
 
     const validatedBehavior = linkedinAgentBehaviorSchema.safeParse(behavior)
     if (!validatedBehavior.success) {
-      console.error(validatedBehavior.error)
       return { error: "Invalid behavior" }
     }
 
@@ -63,7 +62,6 @@ export default async function updateLinkedinAgentBehavior(
     })
     return { error: null }
     } catch (error) {
-      console.error(error)
       return { error: "Could not update agent behavior" }
     }
   }, {

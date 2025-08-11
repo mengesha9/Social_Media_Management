@@ -271,7 +271,6 @@ export default function MediaUploadButton({
                     await onUpload()
                     setIsOpen(false)
                   } catch (error) {
-                    console.error("[MediaUploadButton] Upload failed:", error)
                   } finally {
                     setIsUploading(false)
                   }

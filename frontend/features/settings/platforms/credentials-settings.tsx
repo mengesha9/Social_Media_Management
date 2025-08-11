@@ -103,7 +103,6 @@ export default function CredentialsSettings({
       // Redirect to Twitter OAuth
       window.location.href = authUrl
     } catch (err) {
-      console.error("OAuth initiation error:", err)
       toast.error(err instanceof Error ? err.message : "Failed to start OAuth flow")
     }
   }

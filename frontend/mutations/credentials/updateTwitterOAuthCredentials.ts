@@ -10,7 +10,6 @@ export async function updateTwitterOAuthCredentials(
   try {
     const { data, error } = await getUserInfo()
     if (!data || error) {
-      console.error("[updateTwitterOAuthCredentials] User not found", error)
       return { data: null, error: "User not found" }
     }
 
@@ -98,7 +97,6 @@ export async function updateTwitterOAuthCredentials(
     })
     return { data: updatedCredentials, error: null }
   } catch (error) {
-    console.error("[updateTwitterOAuthCredentials] Error updating Twitter OAuth credentials", error)
     return { data: null, error: "Failed to update Twitter OAuth credentials" }
   }
 }

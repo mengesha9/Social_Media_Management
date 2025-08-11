@@ -67,7 +67,6 @@ export async function updateBlogPost(input: UpdateBlogPostInput) {
 
     return { data: updatedPost, error: null }
   } catch (error) {
-    console.error("Error updating blog post:", error)
     return { data: null, error: "Failed to update blog post" }
   }
 }

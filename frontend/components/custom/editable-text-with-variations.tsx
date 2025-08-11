@@ -74,7 +74,6 @@ export function EditableTextWithVariations({
         description: `Created ${newVariations.length} alternative versions. Use the dropdown to select one.`,
       })
     } catch (error) {
-      console.error("Failed to generate variations:", error)
       toast({
         title: "Error generating variations",
         description: "Please try again later.",

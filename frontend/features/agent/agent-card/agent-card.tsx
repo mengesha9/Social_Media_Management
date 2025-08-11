@@ -57,7 +57,7 @@ const getResumeStep = async (agent: AgentInfo<{ withCredentials: true; withIsDra
       }
     }
   } catch (error) {
-    console.log("No onboarding status found, defaulting to setup")
+    // No onboarding status found, defaulting to setup
   }
 
   // Default: start from setup

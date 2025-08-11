@@ -26,7 +26,6 @@ export default async function register(
 ) {
   const stripeSk = getPrivateEnv("STRIPE_SK")
   if (!stripeSk) {
-    console.error("STRIPE_SK is not set")
     return { data: null, error: "STRIPE_SK is not set" }
   }
 
@@ -35,13 +34,11 @@ export default async function register(
   })
 
   if (!stripe) {
-    console.error("Failed to create stripe")
     return { data: null, error: "Failed to create stripe" }
   }
 
   const validationResult = signUpSchema.safeParse(values)
   if (!validationResult.success) {
-    console.error("Invalid input data:", validationResult.error)
     return { data: null, error: "Invalid input data" }
   }
 
@@ -56,7 +53,6 @@ export default async function register(
       name: userData.fullName,
     })
     if (!customer) {
-      console.error("Failed to create stripe customer")
       return { data: null, error: "Failed to create stripe customer" }
     }
 
@@ -76,12 +72,10 @@ export default async function register(
     })
 
     if (response.error) {
-      console.error("Supabase create user error:", response.error)
       throw new Error(response.error.code)
     }
 
     if (!response.data.user) {
-      console.error("User not created")
       throw new Error("User not created")
     }
 
@@ -108,14 +102,12 @@ export default async function register(
     }
 
     if (!verificationEmailResult.success) {
-      console.error("Failed to send verification email:", verificationEmailResult.error)
       // Don't fail the registration if verification email fails
     }
 
     // Send welcome email
     const welcomeEmailResult = await sendWelcomeEmail(response.data.user.id)
     if (!welcomeEmailResult.success) {
-      console.error("Failed to send welcome email:", welcomeEmailResult.error)
       // Don't fail the registration if welcome email fails
     }
 
@@ -125,7 +117,6 @@ export default async function register(
       // cleanup
       await stripe.customers.del(customer.id)
     }
-    console.error("Failed to create user account", error)
     if (error instanceof Error) {
       return { data: null, error: error.message }
     }

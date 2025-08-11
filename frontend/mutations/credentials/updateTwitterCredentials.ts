@@ -15,7 +15,6 @@ export async function updateTwitterCredentials(
   try {
     const { data, error } = await getUserInfo()
     if (!data || error) {
-      console.error("[updateTwitterCredentials] User not found", error)
       return { data: null, error: "User not found" }
     }
 
@@ -24,7 +23,6 @@ export async function updateTwitterCredentials(
     // Validate credentials (with either password or cookies)
     const encryptedPassword = await encryptPassword(values.password)
     if (!encryptedPassword) {
-      console.error("[updateTwitterCredentials] Failed to encrypt password")
       return { data: null, error: "Failed to encrypt password" }
     }
 
@@ -45,7 +43,6 @@ export async function updateTwitterCredentials(
     )
     if (!validationResponse.ok) {
       const resText = await validationResponse.text()
-      console.error("[updateTwitterCredentials] Failed to validate credentials", resText)
       return { data: null, error: resText }
     }
 
@@ -85,7 +82,6 @@ export async function updateTwitterCredentials(
     }
     return { data: updatedCredentials, error: null }
   } catch (error) {
-    console.error("[updateTwitterCredentials] Error updating Twitter credentials", error)
     return { data: null, error: "Failed to update Twitter credentials" }
   }
 }

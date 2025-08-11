@@ -33,7 +33,6 @@ export async function getScheduledActions(userId: string, startDate: Date, endDa
     
     return { data: scheduledActions, error: null }
   } catch (error) {
-    console.error("Error fetching scheduled actions:", error)
     return { data: null, error: "Failed to fetch scheduled actions" }
   }
 }

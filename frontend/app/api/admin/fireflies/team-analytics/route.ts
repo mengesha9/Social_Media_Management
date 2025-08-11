@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getTeamAnalyticsDaily } from "@/fetches/admin/getFirefliesAnalytics"
 import checkIsAdmin from "@/fetches/checkIsAdmin"
+import logger from "@squib/logger"
 
 export async function GET(request: NextRequest) {
   try {
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ data: result.data })
   } catch (error) {
-    console.error("API Error - Team analytics:", error)
+    logger.error('[GET /api/admin/fireflies/team-analytics] API error', { error })
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

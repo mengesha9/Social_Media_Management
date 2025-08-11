@@ -1,5 +1,4 @@
 import logger from "@squib/logger"
-import { FullTwitterAgent } from "../../types/agent"
 import {
   actionsTable,
   charactersTable,
@@ -104,7 +103,7 @@ export class TwitterPostClient {
       const { post, memoryId, variations, thought, imageData } = await this.handleCreatePost()
 
       if (imageData && imageData.length > 0) {
-        console.log("📸 Post includes media:", {
+        logger.info("📸 Post includes media:", {
           imageCount: imageData.length,
           imageIds: imageData.map((img) => img.imageId),
         })
@@ -851,7 +850,7 @@ Create variations that give the user meaningful options to choose from.`
 
       // Handle image uploads if imageData is provided, regardless of content type
       if (imageData && imageData.length > 0) {
-        console.log("🎨 Starting Twitter media upload process:", {
+        logger.info("🎨 Starting Twitter media upload process:", {
           imageCount: imageData.length,
           imageIds: imageData.map((img) => img.imageId || img.id),
           urls: imageData.map((img) => img.url.substring(0, 100) + "..."),
@@ -860,7 +859,7 @@ Create variations that give the user meaningful options to choose from.`
 
         // Validate image count (max 2 images per post)
         if (imageData.length > 2) {
-          console.log("⚠️ Too many images, limiting to 2")
+          logger.info("⚠️ Too many images, limiting to 2")
           logger.warn(`Too many images (${imageData.length}), using first 2 only`)
           imageData = imageData.slice(0, 2)
         }
@@ -890,7 +889,7 @@ Create variations that give the user meaningful options to choose from.`
         // Filter out failed uploads
         mediaIds = uploadResults.filter((id): id is string => id !== null)
 
-        console.log("📊 Media upload results:", {
+        logger.info("📊 Media upload results:", {
           attempted: imageData.length,
           successful: mediaIds.length,
           failed: imageData.length - mediaIds.length,
@@ -899,21 +898,21 @@ Create variations that give the user meaningful options to choose from.`
 
         if (mediaIds.length === 0 && imageData.length > 0) {
           // All uploads failed - decide whether to fail or continue with text only
-          console.error("❌ All media uploads failed!")
+          logger.error("❌ All media uploads failed!")
           logger.error("All media uploads failed")
           throw new Error("Failed to upload any images to Twitter")
         } else if (mediaIds.length < imageData.length) {
           // Partial failure
-          console.warn(`⚠️ Partial upload success: ${mediaIds.length}/${imageData.length} images`)
+          logger.warn(`⚠️ Partial upload success: ${mediaIds.length}/${imageData.length} images`)
           logger.warn(`Uploaded ${mediaIds.length}/${imageData.length} images successfully`)
         } else {
-          console.log("✅ All images uploaded successfully!")
+          logger.info("✅ All images uploaded successfully!")
           logger.info(`Successfully uploaded ${mediaIds.length} images to Twitter`)
         }
       }
 
       // Use OAuth client to create the tweet with media IDs
-      console.log("🐦 Creating tweet:", {
+      logger.info("🐦 Creating tweet:", {
         textLength: content.text.length,
         hasMedia: mediaIds.length > 0,
         mediaCount: mediaIds.length,
@@ -924,7 +923,7 @@ Create variations that give the user meaningful options to choose from.`
       // OAuth API v2 response format (properly typed)
       const tweetId = response.data.id
 
-      console.log("🎉 Tweet created successfully!", {
+      logger.info("🎉 Tweet created successfully!", {
         tweetId: tweetId,
         url: `https://twitter.com/user/status/${tweetId}`,
         withMedia: mediaIds.length > 0,
@@ -965,7 +964,7 @@ Create variations that give the user meaningful options to choose from.`
     const imageId = image.imageId || image.id || "unknown"
 
     try {
-      console.log(`📤 Uploading image ${imageId}:`, {
+      logger.info(`📤 Uploading image ${imageId}:`, {
         url: image.url.substring(0, 100) + "...",
         hasGif: image.url.toLowerCase().includes(".gif"),
         summary: image.summary
@@ -992,11 +991,11 @@ Create variations that give the user meaningful options to choose from.`
       // Upload using the OAuth client (will automatically use chunked upload for videos)
       const mediaId = await this.oauthClient.uploadMediaFromUrl(image.url, mediaCategory)
 
-      console.log(`✅ Image ${imageId} uploaded successfully! Twitter media ID: ${mediaId}`)
+      logger.info(`✅ Image ${imageId} uploaded successfully! Twitter media ID: ${mediaId}`)
       logger.debug(`Uploaded image ${imageId} to Twitter with media ID: ${mediaId}`)
       return mediaId
     } catch (error) {
-      console.error(
+      logger.error(
         `❌ Failed to upload image ${imageId}:`,
         error instanceof Error ? error.message : error,
       )
@@ -1150,7 +1149,7 @@ Create variations that give the user meaningful options to choose from.`
               content: context,
             }
 
-      console.log("🎨 Manual post creation:", {
+      logger.info("🎨 Manual post creation:", {
         hasContext: !!context,
         imageCount: imageIds.length,
         imageIds: imageIds,
@@ -1162,7 +1161,7 @@ Create variations that give the user meaningful options to choose from.`
         await this.handleCreatePost(userContent, generateVariations, analyzeImages)
 
       if (imageData && imageData.length > 0) {
-        console.log("📸 Manual post generated with media:", {
+        logger.info("📸 Manual post generated with media:", {
           imageCount: imageData.length,
           urls: imageData.map((img) => img.url.substring(0, 100) + "..."),
         })

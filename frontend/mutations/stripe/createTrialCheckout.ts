@@ -6,6 +6,7 @@ import { getPrivateEnv } from "@/utils/getPrivateEnv"
 import { headers } from "next/headers"
 import Stripe from "stripe"
 import { db, eq, usersTable } from "@squib/db"
+import logger from "@squib/logger"
 
 export const createTrialCheckout = async (
   planType: "standard" | "pro" = "pro",
@@ -84,7 +85,18 @@ export const createTrialCheckout = async (
     // Only return the URL, not the full session object
     return { data: { url: session.url }, error: null }
   } catch (error) {
-    console.error("Failed to create trial checkout session: ", error)
+    logger.error("Failed to create trial checkout session", {
+      context: "createTrialCheckout",
+      userId: user.id,
+      userEmail: user.email,
+      planType,
+      billingInterval,
+      pendingAgentType,
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    })
+    
     return { error: "Failed to create checkout session" }
   }
 }

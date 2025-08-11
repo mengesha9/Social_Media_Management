@@ -207,7 +207,6 @@ export const TimeTrackerCard = memo(function TimeTrackerCard({
       </div>
     )
   } catch (error) {
-    console.error('[TimeTrackerCard] Error getting agent time:', error)
     
     // Set error state if not already set
     if (!hasError) {

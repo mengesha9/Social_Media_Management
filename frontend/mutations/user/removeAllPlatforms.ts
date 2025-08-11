@@ -12,7 +12,6 @@ export async function removeAllPlatforms() {
     const { data: authData, error: authError } = await supabase.auth.getUser()
     
     if (authError || !authData.user) {
-      console.error("Error getting auth user", authError)
       return { error: "Not authenticated" }
     }
 
@@ -41,7 +40,6 @@ export async function removeAllPlatforms() {
           })
 
           if (res.status !== 200) {
-            console.error(`[removeAllPlatforms] Failed to stop agent ${agent.id}:`, res.statusText)
             continue
           }
 
@@ -76,7 +74,6 @@ export async function removeAllPlatforms() {
     
     return { error: null }
   } catch (error) {
-    console.error("Error removing all platforms", error)
     return { error: "Failed to remove all platforms" }
   }
 }

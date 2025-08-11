@@ -72,7 +72,6 @@ const SignInPage = () => {
         password: values.password,
       })
       if (error) {
-        console.error(error)
         setError(error.code ?? "An unexpected error occurred")
         trackError('sign_in_failed', error.message || 'Sign in failed', {
           error_code: error.code,
@@ -100,7 +99,6 @@ const SignInPage = () => {
 
       router.push("/dashboard/overview")
     } catch (error) {
-      console.error(error)
       setError("An unexpected error occurred")
     }
   }

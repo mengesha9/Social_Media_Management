@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import Stripe from "stripe"
 import { db, usersTable, eq } from "@squib/db"
+import logger from "@squib/logger"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 
 const stripe = new Stripe(process.env.STRIPE_SK!)
@@ -89,7 +90,17 @@ export async function POST(request: Request) {
     })
 
   } catch (error) {
-    console.error("Stripe subscription creation failed:", error)
+    const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
+    
+    logger.error("Stripe subscription creation failed", {
+      endpoint: "/api/stripe/create-subscription",
+      method: "POST",
+      userId: userData?.id || "unknown",
+      userEmail: userData?.email || "unknown",
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    })
     
     if (error instanceof Stripe.errors.StripeError) {
       return NextResponse.json(

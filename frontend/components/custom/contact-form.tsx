@@ -61,7 +61,6 @@ export default function ContactForm({ onSuccess }: ContactFormProps) {
         }
       }
     } catch (error) {
-      console.error("Error submitting form:", error)
       toast({
         title: "Error",
         description: "Something went wrong. Please try again.",

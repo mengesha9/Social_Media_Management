@@ -32,7 +32,6 @@ export async function setActiveCharacter(agentId: string, characterId: string): 
 
     return { success: true }
   } catch (error) {
-    console.error("Error setting active character:", error)
     return { success: false, error: "Failed to set active character" }
   }
 } 

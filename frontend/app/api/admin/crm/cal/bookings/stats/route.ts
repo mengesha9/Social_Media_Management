@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import logger from "@squib/logger"
 
 export async function GET() {
   try {
@@ -15,7 +16,7 @@ export async function GET() {
 
     return NextResponse.json(data)
   } catch (error) {
-    console.error("Error fetching booking stats:", error)
+    logger.error("GET /api/admin/crm/cal/bookings/stats - Error fetching booking stats:", error)
     return NextResponse.json(
       { success: false, error: "Failed to fetch booking statistics" },
       { status: 500 }

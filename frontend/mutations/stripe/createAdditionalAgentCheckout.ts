@@ -81,7 +81,6 @@ export async function createAdditionalAgentCheckout() {
       error: null,
     }
   } catch (error) {
-    console.error("Create additional agent checkout error:", error)
     return {
       data: null,
       error: "Failed to create checkout session",

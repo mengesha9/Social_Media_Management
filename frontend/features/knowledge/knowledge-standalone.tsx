@@ -34,7 +34,6 @@ export default function KnowledgeStandalone({ agentId, userId, userCharacters }:
         setAgentData(knowledgeResponse.agentData)
         setChartData(chartResponse.data || [])
       } catch (error) {
-        console.error("Error fetching agent data:", error)
         toast({
           title: "Error loading agent",
           description: "Failed to load agent knowledge data",

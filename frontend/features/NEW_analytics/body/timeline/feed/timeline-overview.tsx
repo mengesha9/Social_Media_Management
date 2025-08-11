@@ -37,7 +37,6 @@ const ActionOverview = () => {
           throw new Error(error)
         }
       } catch (error) {
-        console.error(error)
         toast({
           title: "Error",
           description: "Failed to update card view",

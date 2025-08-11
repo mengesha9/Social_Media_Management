@@ -103,7 +103,6 @@ export default function CRMPanelClient({
         setAnalyticsData(result.data)
       }
     } catch (error) {
-      console.error("Error loading analytics data:", error)
     } finally {
       setAnalyticsLoading(false)
     }
@@ -127,7 +126,6 @@ export default function CRMPanelClient({
         setMeetingTypes(result.data)
       }
     } catch (error) {
-      console.error("Error loading meeting types:", error)
     }
   }, [])
 
@@ -162,7 +160,6 @@ export default function CRMPanelClient({
         setAnalyticsData(analyticsResult.data)
       }
     } catch (error) {
-      console.error("Error refreshing data:", error)
     } finally {
       setLoading(false)
     }
@@ -179,7 +176,6 @@ export default function CRMPanelClient({
           setAnalyticsData(result.data)
         }
       } catch (error) {
-        console.error("Error updating date range:", error)
       } finally {
         setAnalyticsLoading(false)
       }

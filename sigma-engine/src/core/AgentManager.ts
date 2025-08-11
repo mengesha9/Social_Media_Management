@@ -131,7 +131,11 @@ export class AgentManager {
 
       const agentData = await getAgentById(agentId)
       if (!agentData) {
-        logger.error(`Agent ${agentId} is not found in db`)
+        logger.error("Agent not found in database", {
+          context: "AgentManager.startAgent",
+          agentId,
+          timestamp: new Date().toISOString()
+        })
         return {
           success: false,
           error: "Agent is not found",
@@ -139,7 +143,13 @@ export class AgentManager {
       }
 
       if (agentData.status === "running" && !force) {
-        logger.info(`Agent ${agentId} is already running`)
+        logger.info("Agent is already running", {
+          context: "AgentManager.startAgent",
+          agentId,
+          userId: agentData.userId,
+          status: agentData.status,
+          timestamp: new Date().toISOString()
+        })
         return {
           success: false,
           error: "Agent is already running",
@@ -147,7 +157,13 @@ export class AgentManager {
       }
 
       if (agentData.status === "starting" && !force) {
-        logger.info(`Agent ${agentId} is already starting`)
+        logger.info("Agent is already starting", {
+          context: "AgentManager.startAgent",
+          agentId,
+          userId: agentData.userId,
+          status: agentData.status,
+          timestamp: new Date().toISOString()
+        })
         return {
           success: false,
           error: "Agent is already starting",
@@ -188,7 +204,14 @@ export class AgentManager {
 
       return result
     } catch (error) {
-      logger.error(`Error starting agent ${agentId}:`, error)
+      logger.error("Error starting agent", {
+        context: "AgentManager.startAgent",
+        agentId,
+        userId: agentData?.userId || "unknown",
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString()
+      })
       // Make sure to release lock on error
 
       await db
@@ -235,7 +258,15 @@ export class AgentManager {
         lastError = errorMessage
         errors.push(`Attempt ${attempt}: ${errorMessage}`)
 
-        logger.error(`Failed to start agent ${agentId} on attempt ${attempt}:`, errorMessage)
+        logger.error("Failed to start agent on attempt", {
+          context: "AgentManager.attemptStartAgentWithRetries",
+          agentId,
+          userId: agentData.userId,
+          attempt,
+          maxAttempts: CONFIG.manager.maxStartRetries + 1,
+          errorMessage,
+          timestamp: new Date().toISOString()
+        })
 
         // Don't retry for authentication failures or cancellation
         if (this.nonRetryableErrors.includes(errorMessage)) {
@@ -307,7 +338,13 @@ export class AgentManager {
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error"
-      logger.error(`Failed to start agent ${agentId}:`, errorMessage)
+      logger.error("Failed to start agent", {
+        context: "AgentManager.attemptStartAgent",
+        agentId,
+        userId: agentData.userId,
+        errorMessage,
+        timestamp: new Date().toISOString()
+      })
 
       // Handle specific error types
       if (this.nonRetryableErrors.includes(errorMessage)) {

@@ -6,6 +6,7 @@ import {
   generateAuthorizationUrl,
   validateTwitterOAuthConfig
 } from '@squib/twitter-oauth'
+import logger from '@squib/logger'
 
 // Constants for cookie expiration times
 const OAUTH_COOKIE_MAX_AGE = 10 * 60 // 10 minutes in seconds
@@ -85,7 +86,7 @@ export async function POST(request: NextRequest) {
     return response
 
   } catch (error) {
-    console.error('OAuth initiation error:', error)
+    logger.error('[POST /api/auth/twitter/oauth] OAuth initiation error', { error })
     return NextResponse.json(
       { error: 'Failed to initiate OAuth flow' },
       { status: 500 }

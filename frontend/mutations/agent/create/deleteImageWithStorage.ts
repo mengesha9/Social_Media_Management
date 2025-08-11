@@ -9,7 +9,6 @@ export async function deleteImageWithStorage(fileId: string) {
   try {
     const { data: user, error: userError } = await getUserInfo({ withAgents: true })
     if (userError || !user) {
-      console.error("Error getting user:", userError)
       return { data: null, error: "User not found" }
     }
 
@@ -35,7 +34,6 @@ export async function deleteImageWithStorage(fileId: string) {
     )
 
     if (!storageDeleteSuccess) {
-      console.error("Error deleting from storage:", storageError)
       // Continue to delete from database even if storage deletion fails
     }
 
@@ -44,7 +42,6 @@ export async function deleteImageWithStorage(fileId: string) {
 
     return { data: result, error: null }
   } catch (error) {
-    console.error("Error deleting image:", error)
     return { data: null, error: "Failed to delete image" }
   }
 }

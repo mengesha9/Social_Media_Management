@@ -47,7 +47,6 @@ export default function ActionsEmptyState({
         variant: "success",
       })
     } catch (error) {
-      console.error("Error setting notification:", error)
       toast({
         title: "Failed to set notification",
         description: "Please try again later.",

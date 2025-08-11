@@ -3,6 +3,7 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 import { InferSelectModel, onboardingTable } from "@squib/db"
+import logger from "@squib/logger"
 
 export const runtime = "nodejs"
 
@@ -12,10 +13,14 @@ const fileMetaSchema = z.object({
 })
 
 export async function POST(req: NextRequest) {
+  let user: any = null
+  let json: any = null
+  
   try {
-    const { data: user, error: authError } = await getUserInfo({ withOnboarding: true })
+    const { data: userData, error: authError } = await getUserInfo({ withOnboarding: true })
+    user = userData
 
-    const json = await req.json()
+    json = await req.json()
     const { agentId, files } = json
 
     if (!agentId) {
@@ -29,7 +34,13 @@ export async function POST(req: NextRequest) {
 
     const filesInput = z.array(fileMetaSchema).safeParse(files)
     if (!filesInput.success) {
-      console.error("Invalid files input:", filesInput.error)
+      logger.error("Invalid files input for signed upload", { 
+        endpoint: "/api/files/signed-upload", 
+        method: "POST", 
+        agentId, 
+        userId: user?.id, 
+        validationError: filesInput.error.message 
+      })
       return NextResponse.json({ error: "Invalid input" }, { status: 400 })
     }
 
@@ -73,7 +84,13 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ signedUrls, duplicates, error: null })
   } catch (err) {
-    console.error(err)
+    logger.error("Server error in signed upload endpoint", { 
+      endpoint: "/api/files/signed-upload", 
+      method: "POST", 
+      error: err instanceof Error ? err.message : String(err),
+      agentId: json?.agentId,
+      userId: user?.id 
+    })
     return NextResponse.json({ error: "Server error" }, { status: 500 })
   }
 }

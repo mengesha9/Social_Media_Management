@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import logger from "@squib/logger"
 
 export async function POST(request: NextRequest) {
   try {
@@ -56,7 +57,21 @@ export async function POST(request: NextRequest) {
     const data = await response.json()
     return NextResponse.json(data)
   } catch (error) {
-    console.error("Error in leads enrich proxy:", error)
+    const supabase = await createClient()
+    const { data: { session } } = await supabase.auth.getSession()
+    const body = await request.json().catch(() => ({ agentId: "unknown", twitterUsername: "unknown" }))
+    
+    logger.error("Failed to proxy leads enrich request", { 
+      endpoint: "/api/sigma-engine/leads/enrich", 
+      method: "POST",
+      userId: session?.user?.id || "unknown",
+      userEmail: session?.user?.email || "unknown",
+      agentId: body?.agentId,
+      twitterUsername: body?.twitterUsername,
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    })
     return NextResponse.json(
       { error: "Failed to enrich lead" },
       { status: 500 }

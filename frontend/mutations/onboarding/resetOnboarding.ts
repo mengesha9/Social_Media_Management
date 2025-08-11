@@ -29,7 +29,6 @@ export async function resetOnboarding(agentId: string) {
 
     return { error: null }
   } catch (error) {
-    console.error(`[resetOnboarding.ts] Error:`, error)
     return { error: "Failed to reset onboarding" }
   }
 }

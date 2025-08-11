@@ -54,7 +54,6 @@ export default function CredentialSelector() {
         router.push('/dashboard/settings/platforms')
       }
     } catch (err) {
-      console.error('OAuth initiation error:', err)
       toast({
         title: "Error",
         description: "Failed to start authentication flow",

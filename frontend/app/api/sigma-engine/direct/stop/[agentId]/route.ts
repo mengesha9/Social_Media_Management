@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import logger from "@squib/logger"
 
 export async function POST(
   request: NextRequest,
@@ -49,7 +50,12 @@ export async function POST(
     const data = await response.json()
     return NextResponse.json(data)
   } catch (error) {
-    console.error("Error in direct chat stop proxy:", error)
+    logger.error("Failed to proxy direct chat stop request", { 
+      endpoint: "/api/sigma-engine/direct/stop/[agentId]", 
+      method: "POST", 
+      error: error instanceof Error ? error.message : String(error),
+      agentId: (await params)?.agentId 
+    })
     return NextResponse.json(
       { error: "Failed to stop direct chat" },
       { status: 500 }

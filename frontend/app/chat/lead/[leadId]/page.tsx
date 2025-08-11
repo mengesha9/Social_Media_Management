@@ -123,7 +123,6 @@ export default async function LeadChatPage({ params }: PageProps) {
       />
     )
   } catch (error) {
-    console.error("Error loading lead chat page:", error)
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-center">

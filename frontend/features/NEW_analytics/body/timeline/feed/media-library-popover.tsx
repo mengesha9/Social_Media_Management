@@ -63,7 +63,6 @@ export default function MediaLibraryPopover({
         setUserMedia(data)
       }
     } catch (error) {
-      console.error("Error fetching user media:", error)
       toast({
         title: "Error",
         description: "Failed to load media library",
@@ -117,7 +116,6 @@ export default function MediaLibraryPopover({
         fetchUserMedia()
       }
     } catch (error) {
-      console.error("Error deleting media:", error)
       toast({
         title: "Error",
         description: "Failed to delete media",
@@ -241,7 +239,6 @@ export default function MediaLibraryPopover({
         }
       }
     } catch (error) {
-      console.error("Error uploading files:", error)
       toast({
         title: "Error",
         description: "Failed to upload images",

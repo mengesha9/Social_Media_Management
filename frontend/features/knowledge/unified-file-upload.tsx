@@ -311,7 +311,6 @@ export default function UnifiedFileUpload({
         }
       }
     } catch (error) {
-      console.error("Upload error:", error)
       toast({
         title: "Upload failed",
         description: "An error occurred during upload",

@@ -20,7 +20,6 @@ export async function fetchContactLifecycleHistory(contactId: string): Promise<C
     const result = await response.json();
     return result.success ? result.data : null;
   } catch (error) {
-    console.error("Error fetching contact lifecycle history:", error);
     return null;
   }
 }
@@ -52,7 +51,6 @@ export async function fetchContactsLifecycleHistory(options: {
       hasMore: result.pagination.hasMore
     } : null;
   } catch (error) {
-    console.error("Error fetching contacts lifecycle history:", error);
     return null;
   }
 }
@@ -71,7 +69,6 @@ export async function fetchLifecycleFunnelData(): Promise<LifecycleFunnelData | 
     const result = await response.json();
     return result.success ? result.data : null;
   } catch (error) {
-    console.error("Error fetching lifecycle funnel data:", error);
     return null;
   }
 } 

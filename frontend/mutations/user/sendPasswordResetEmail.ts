@@ -32,7 +32,6 @@ export async function sendPasswordResetEmail(email: string) {
 
       // For security, never reveal if a user exists or not
       if (resetError) {
-        console.error("Password reset fallback error:", resetError)
         
         // If it's because the user doesn't exist, don't reveal that
         if (resetError.message?.includes("User not found")) {
@@ -46,11 +45,9 @@ export async function sendPasswordResetEmail(email: string) {
       // Return success - Supabase has sent the email
       return { data: true, error: null }
     } catch (error) {
-      console.error("Password reset error:", error)
       return { data: null, error: "Failed to send password reset email" }
     }
   } catch (error) {
-    console.error("Password reset email error:", error)
     return { data: null, error: "Failed to send password reset email" }
   }
 } 

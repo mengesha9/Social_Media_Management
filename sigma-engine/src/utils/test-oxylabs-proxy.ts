@@ -1,6 +1,7 @@
 import { fetch as undiciFetch, ProxyAgent } from "undici"
 import * as dotenv from "dotenv"
 import * as path from "path"
+import logger from "@squib/logger"
 
 // Load environment variables
 dotenv.config({ path: path.resolve(__dirname, "../../../.env") })
@@ -9,18 +10,25 @@ async function testOxylabsProxy() {
   const username = process.env.OXYLABS_CUSTOMER_USERNAME
   const password = process.env.OXYLABS_PASSWORD
   
-  console.log("Testing Oxylabs proxy connection...")
-  console.log("Username:", username || "NOT SET")
-  console.log("Password:", password ? "SET" : "NOT SET")
+  logger.info("Testing Oxylabs proxy connection", {
+    context: "test-oxylabs-proxy",
+    username: username || "NOT SET",
+    passwordSet: !!password
+  })
   
   if (!username || !password) {
-    console.error("❌ Oxylabs credentials not found in environment variables")
+    logger.error("Oxylabs credentials not found in environment variables", {
+      context: "test-oxylabs-proxy"
+    })
     return
   }
   
   // Test with Brooklyn, NY location
   const proxyUrl = `http://${username}-cc-US-st-us_new_york-city-brooklyn-postalcode-11226:${password}@pr.oxylabs.io:7777`
-  console.log("\nProxy URL (password hidden):", proxyUrl.replace(/:([^:@]+)@/, ":***@"))
+  logger.info("Proxy URL configured", {
+    context: "test-oxylabs-proxy",
+    proxyUrl: proxyUrl.replace(/:([^:@]+)@/, ":***@")
+  })
   
   const dispatcher = new ProxyAgent({
     uri: proxyUrl,
@@ -33,31 +41,41 @@ async function testOxylabsProxy() {
   })
   
   try {
-    console.log("\nTesting connection to https://ip.oxylabs.io/location...")
+    logger.info("Testing connection to Oxylabs location endpoint", {
+      context: "test-oxylabs-proxy",
+      url: "https://ip.oxylabs.io/location"
+    })
     const response = await undiciFetch("https://ip.oxylabs.io/location", {
       dispatcher
     })
     
     if (response.ok) {
       const data = await response.json()
-      console.log("✅ Proxy connection successful!")
-      console.log("Location data:", JSON.stringify(data, null, 2))
+      logger.info("Proxy connection successful", {
+        context: "test-oxylabs-proxy",
+        locationData: data
+      })
     } else {
-      console.error("❌ HTTP Error:", response.status, response.statusText)
+      logger.error("HTTP Error from proxy", {
+        context: "test-oxylabs-proxy",
+        status: response.status,
+        statusText: response.statusText
+      })
     }
   } catch (error) {
-    console.error("❌ Connection failed:", error)
-    if (error instanceof Error) {
-      console.error("Error details:", error.message)
-      if ('cause' in error) {
-        console.error("Cause:", (error as any).cause)
-      }
-    }
+    logger.error("Connection failed", {
+      context: "test-oxylabs-proxy",
+      error: error instanceof Error ? error.message : String(error),
+      cause: error instanceof Error && 'cause' in error ? (error as any).cause : undefined,
+      stack: error instanceof Error ? error.stack : undefined
+    })
   }
   
   // Test Twitter API endpoint
   try {
-    console.log("\nTesting Twitter API endpoint...")
+    logger.info("Testing Twitter API endpoint", {
+      context: "test-oxylabs-proxy"
+    })
     const twitterResponse = await undiciFetch("https://api.twitter.com/1.1/guest/activate.json", {
       method: "POST",
       headers: {
@@ -68,10 +86,24 @@ async function testOxylabsProxy() {
       dispatcher
     })
     
-    console.log("Twitter API response:", twitterResponse.status, twitterResponse.statusText)
+    logger.info("Twitter API response", {
+      context: "test-oxylabs-proxy",
+      status: twitterResponse.status,
+      statusText: twitterResponse.statusText
+    })
   } catch (error) {
-    console.error("❌ Twitter API test failed:", error)
+    logger.error("Twitter API test failed", {
+      context: "test-oxylabs-proxy",
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined
+    })
   }
 }
 
-testOxylabsProxy().catch(console.error)
+testOxylabsProxy().catch(error => {
+  logger.error("Test script failed", {
+    context: "test-oxylabs-proxy",
+    error: error instanceof Error ? error.message : String(error),
+    stack: error instanceof Error ? error.stack : undefined
+  })
+})

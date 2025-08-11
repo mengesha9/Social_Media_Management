@@ -27,7 +27,6 @@ export async function getMeetingTypes(): Promise<MeetingTypesResponse> {
       }
     }
   } catch (error) {
-    console.error("Error fetching meeting types:", error)
     return {
       data: null,
       error: error instanceof Error ? error.message : "Unknown error"

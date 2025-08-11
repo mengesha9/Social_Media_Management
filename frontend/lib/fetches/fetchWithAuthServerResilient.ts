@@ -49,11 +49,6 @@ export const fetchWithAuthServerResilient = async (
         options.maxDelay
       )
       
-      console.warn(`Request failed (attempt ${attempt}/${options.maxRetries + 1}), retrying in ${delay}ms...`, {
-        url: input.toString(),
-        status: response.status,
-        statusText: response.statusText
-      })
       
       await sleep(delay)
       
@@ -71,11 +66,6 @@ export const fetchWithAuthServerResilient = async (
         options.baseDelay * Math.pow(2, attempt - 1),
         options.maxDelay
       )
-      
-      console.warn(`Request failed with error (attempt ${attempt}/${options.maxRetries + 1}), retrying in ${delay}ms...`, {
-        url: input.toString(),
-        error: (error as Error).message
-      })
       
       await sleep(delay)
     }

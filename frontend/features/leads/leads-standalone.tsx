@@ -35,7 +35,6 @@ export default function LeadsStandalone({ agentId, userId, userCharacters, searc
         setAgentData(knowledgeResponse.agentData)
         setChartData(chartResponse.data || [])
       } catch (error) {
-        console.error("Error fetching agent data:", error)
         toast({
           title: "Error loading agent",
           description: "Failed to load agent leads data",

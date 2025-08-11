@@ -204,7 +204,6 @@ export default function CustomNode({ data }: CustomNodeProps) {
           description: "Please try again later",
           variant: "destructive",
         })
-        console.error("Error setting character as active", error)
       }
     } else {
       setAgentData({ ...agentData, characterId: character.id })
@@ -214,17 +213,14 @@ export default function CustomNode({ data }: CustomNodeProps) {
 
   const handleViewPreviousVersion = () => {
     if (data.prevX === undefined || data.prevY === undefined) {
-      console.error("No previous version found")
       return
     }
     const element = document.getElementById("graph-viewport")
     if (!element) {
-      console.error("Graph viewport not found")
       return
     }
     const activeNode = document.getElementById(`graph-node-${data.previousId}`)
     if (!activeNode) {
-      console.error("Active node not found")
       return
     }
 

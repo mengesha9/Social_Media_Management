@@ -85,7 +85,6 @@ export const updateActionMedia = async (
 
     return { data: true, error: null }
   } catch (error) {
-    console.error("Error updating action media:", error)
     return { data: null, error: "Failed to update action media" }
   }
 }

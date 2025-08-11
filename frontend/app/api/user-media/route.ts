@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import logger from "@squib/logger"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { db, userMediaTable, eq, desc } from "@squib/db"
@@ -44,7 +45,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({ data: mediaWithUrls })
   } catch (error) {
-    console.error("Error fetching user media:", error)
+    logger.error("Error fetching user media:", error)
     Sentry.captureException(error)
     return NextResponse.json({ error: "Failed to fetch media files" }, { status: 500 })
   }

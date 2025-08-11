@@ -94,7 +94,6 @@ export default function LeadChatClient({ lead, user }: LeadChatClientProps) {
           }))
         }
       } catch (error) {
-        console.warn('Failed to load chat history:', error)
       }
     }
     return []
@@ -123,7 +122,6 @@ export default function LeadChatClient({ lead, user }: LeadChatClientProps) {
       try {
         localStorage.setItem(chatHistoryKey, JSON.stringify(messages))
       } catch (error) {
-        console.warn('Failed to save chat history:', error)
       }
     }
   }, [messages, chatHistoryKey])
@@ -188,7 +186,6 @@ export default function LeadChatClient({ lead, user }: LeadChatClientProps) {
 
       channelRef.current = channel
     } catch (error) {
-      console.error("Error setting up realtime channel:", error)
       setConnectionStatus('disconnected')
       toast({
         title: "Connection Error",
@@ -211,11 +208,6 @@ export default function LeadChatClient({ lead, user }: LeadChatClientProps) {
         leadId: lead.id,
       };
       
-      console.log(`[LeadChatClient] Starting chat for @${lead.twitterUsername}:`, {
-        agentId: lead.agentId,
-        leadId: lead.id,
-        requestBody
-      });
       
       const response = await fetch(`/api/sigma-engine/direct/start/${lead.agentId}`, {
         method: "POST",
@@ -246,7 +238,6 @@ export default function LeadChatClient({ lead, user }: LeadChatClientProps) {
       setTimeout(() => inputRef.current?.focus(), 100)
       
     } catch (error) {
-      console.error("Error starting direct chat:", error)
       toast({
         title: "Failed to Start Chat",
         description: error instanceof Error ? error.message : "Please try again",
@@ -259,7 +250,6 @@ export default function LeadChatClient({ lead, user }: LeadChatClientProps) {
 
   const stopDirectChat = async () => {
     try {
-      console.log(`[LeadChatClient] Stopping chat for agent ${lead.agentId}`)
       
       const response = await fetch(`/api/sigma-engine/direct/stop/${lead.agentId}`, {
         method: "POST",
@@ -267,10 +257,8 @@ export default function LeadChatClient({ lead, user }: LeadChatClientProps) {
       
       // Always proceed with cleanup, even if the response indicates session was already stopped
       const result = await response.json()
-      console.log(`[LeadChatClient] Stop response:`, result)
       
       if (channelRef.current) {
-        console.log(`[LeadChatClient] Unsubscribing from realtime channel`)
         await channelRef.current.unsubscribe()
         channelRef.current = null
       }
@@ -279,7 +267,6 @@ export default function LeadChatClient({ lead, user }: LeadChatClientProps) {
       setConnectionStatus('disconnected')
       // Keep chat history preserved in localStorage
       
-      console.log(`[LeadChatClient] Chat stopped successfully`)
       
       toast({
         title: "Chat Paused", 
@@ -288,7 +275,6 @@ export default function LeadChatClient({ lead, user }: LeadChatClientProps) {
           : "Chat history saved, you can resume anytime",
       })
     } catch (error) {
-      console.log(`[LeadChatClient] Note: Session cleanup completed (${error instanceof Error ? error.message : error})`)
       
       // Still clean up the UI state
       if (channelRef.current) {
@@ -334,7 +320,6 @@ export default function LeadChatClient({ lead, user }: LeadChatClientProps) {
         },
       })
     } catch (error) {
-      console.error("Error sending message:", error)
       setIsLoading(false)
       toast({
         title: "Failed to Send Message",
@@ -357,14 +342,12 @@ export default function LeadChatClient({ lead, user }: LeadChatClientProps) {
         description: "Chat history has been cleared",
       })
     } catch (error) {
-      console.warn('Failed to clear chat history:', error)
     }
   }
 
   // Cleanup on unmount and page navigation
   useEffect(() => {
     const handleBeforeUnload = () => {
-      console.log(`[LeadChatClient] Page unload detected - cleaning up chat session`)
       if (isChatActive) {
         // Force stop without waiting for response since page is unloading
         fetch(`/api/sigma-engine/direct/stop/${lead.agentId}?force=true`, {
@@ -378,7 +361,6 @@ export default function LeadChatClient({ lead, user }: LeadChatClientProps) {
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === 'hidden' && isChatActive) {
-        console.log(`[LeadChatClient] Page hidden - stopping chat session`)
         stopDirectChat()
       }
     }
@@ -388,7 +370,6 @@ export default function LeadChatClient({ lead, user }: LeadChatClientProps) {
     document.addEventListener('visibilitychange', handleVisibilityChange)
 
     return () => {
-      console.log(`[LeadChatClient] Component unmounting - cleaning up`)
       
       // Remove event listeners
       window.removeEventListener('beforeunload', handleBeforeUnload)
@@ -396,14 +377,12 @@ export default function LeadChatClient({ lead, user }: LeadChatClientProps) {
       
       // Clean up channel
       if (channelRef.current) {
-        console.log(`[LeadChatClient] Unsubscribing from channel on unmount`)
         channelRef.current.unsubscribe()
         channelRef.current = null
       }
       
       // Stop chat session if active
       if (isChatActive) {
-        console.log(`[LeadChatClient] Stopping active chat session on unmount`)
         fetch(`/api/sigma-engine/direct/stop/${lead.agentId}?force=true`, {
           method: "POST",
         }).catch(() => {

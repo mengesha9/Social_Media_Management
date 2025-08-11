@@ -1,5 +1,6 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { NextResponse } from "next/server"
+import logger from "@squib/logger"
 
 export async function GET() {
   const { data: user, error } = await getUserInfo()
@@ -21,7 +22,7 @@ export async function GET() {
 
     return NextResponse.json({ data: planData, error: null }, { status: 200 })
   } catch (error) {
-    console.error("Error fetching user plan data:", error)
+    logger.error("Error fetching user plan data", { error, endpoint: "/api/user/get-plan-data", method: "GET" })
     return NextResponse.json({ data: null, error: "Failed to fetch user plan data" }, { status: 500 })
   }
 }

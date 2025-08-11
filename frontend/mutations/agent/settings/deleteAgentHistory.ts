@@ -27,7 +27,6 @@ export default async function deleteAgentHistory(agentId: string) {
     })
     return { error: null }
   } catch (error) {
-    console.error(error)
     return { error: "Could not delete agent history" }
   }
 }

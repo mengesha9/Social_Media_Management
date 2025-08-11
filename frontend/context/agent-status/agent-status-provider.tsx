@@ -274,7 +274,6 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
       // Immediately update to stopped for instant feedback
       setStatus(agentId, "stopped")
     } catch (error) {
-      console.error("[handleStopAgent] Error stopping agent", error)
       // Revert to running state on error
       setStatus(agentId, "running")
       toast({
