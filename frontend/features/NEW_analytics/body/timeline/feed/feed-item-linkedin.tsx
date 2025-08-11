@@ -12,10 +12,22 @@ const getContentText = (content: any): string =>
 
 export default function FeedItemLinkedin({
   action,
+  isFocused = false,
+  registerRef,
+  isApproveModalOpen = false,
+  setIsApproveModalOpen,
+  isRejecting = false,
+  setIsRejecting,
 }: {
   action: InferSelectModel<typeof actionsTable> & {
     data: LinkedInActionData
   }
+  isFocused?: boolean
+  registerRef?: (actionId: string, element: HTMLDivElement | null) => void
+  isApproveModalOpen?: boolean
+  setIsApproveModalOpen?: (id: string | null) => void
+  isRejecting?: boolean
+  setIsRejecting?: (id: string | null) => void
 }) {
   const { agentData } = useAgentAnalytics()
 
@@ -64,7 +76,12 @@ export default function FeedItemLinkedin({
     const recoveredData = fallbackData
     
     return (
-      <div className="hover:bg-accent/50 group flex gap-2 p-4">
+      <div 
+        ref={(el) => registerRef?.(action.id, el)}
+        tabIndex={-1}
+        className={`hover:bg-accent/50 group flex gap-2 p-4 outline-none transition-all ${
+          isFocused ? "ring-2 ring-primary/50 bg-accent/30" : ""
+        }`}>
         <div className="flex h-full flex-col items-center gap-2 pb-4">
           <div className="bg-background-secondary text-muted-foreground group-hover:text-foreground rounded border p-1.5">
             {recoveredData.type === "post" && <MessageSquarePlusIcon className="size-5" />}
@@ -79,7 +96,15 @@ export default function FeedItemLinkedin({
           </div>
           <FeedItemHeader agentName={agentData.name} action={action} />
           <FeedItemContent action={{...action, data: recoveredData}} />
-          {action.status === "pending" && <FeedItemFooter action={action} />}
+          {action.status === "pending" && (
+            <FeedItemFooter 
+              action={action}
+              isApproveModalOpen={isApproveModalOpen}
+              setIsApproveModalOpen={setIsApproveModalOpen}
+              isRejecting={isRejecting}
+              setIsRejecting={setIsRejecting}
+            />
+          )}
           {action.status === "rejected" && (
             <FeedItemRejected rejectionReason={action.rejectionReason} />
           )}
@@ -90,7 +115,12 @@ export default function FeedItemLinkedin({
   }
 
   return (
-    <div className="hover:bg-accent/50 group flex gap-2 p-4">
+    <div 
+      ref={(el) => registerRef?.(action.id, el)}
+      tabIndex={-1}
+      className={`hover:bg-accent/50 group flex gap-2 p-4 outline-none transition-all ${
+        isFocused ? "ring-2 ring-primary/50 bg-accent/30" : ""
+      }`}>
       <div className="flex h-full flex-col items-center gap-2 pb-4">
         <div className="bg-background-secondary text-muted-foreground group-hover:text-foreground rounded border p-1.5">
           {actionData.type === "post" && <MessageSquarePlusIcon className="size-5" />}
@@ -105,7 +135,15 @@ export default function FeedItemLinkedin({
               action={action}
               content={getContentText(actionData.content)}
             />
-            {action.status === "pending" && <FeedItemFooter action={action} />}
+            {action.status === "pending" && (
+            <FeedItemFooter 
+              action={action}
+              isApproveModalOpen={isApproveModalOpen}
+              setIsApproveModalOpen={setIsApproveModalOpen}
+              isRejecting={isRejecting}
+              setIsRejecting={setIsRejecting}
+            />
+          )}
             {action.status === "rejected" && (
               <FeedItemRejected rejectionReason={action.rejectionReason} />
             )}
@@ -115,7 +153,15 @@ export default function FeedItemLinkedin({
           <>
             <FeedItemHeader agentName={agentData.name} action={action} />
             <FeedItemContent action={action} />
-            {action.status === "pending" && <FeedItemFooter action={action} />}
+            {action.status === "pending" && (
+            <FeedItemFooter 
+              action={action}
+              isApproveModalOpen={isApproveModalOpen}
+              setIsApproveModalOpen={setIsApproveModalOpen}
+              isRejecting={isRejecting}
+              setIsRejecting={setIsRejecting}
+            />
+          )}
             {action.status === "rejected" && (
               <FeedItemRejected rejectionReason={action.rejectionReason} />
             )}

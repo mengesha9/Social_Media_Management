@@ -53,8 +53,9 @@ export default function DeleteCredentialDialog({
   return (
     <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
       <AlertDialogTrigger asChild>
-        <Button size="sm" variant="destructive" disabled={isLoading}>
-          Remove <TrashIcon />
+        <Button size="sm" variant="destructive" disabled={isLoading} className="h-9 min-w-[100px] gap-1">
+          <TrashIcon className="h-3.5 w-3.5" />
+          Remove
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>

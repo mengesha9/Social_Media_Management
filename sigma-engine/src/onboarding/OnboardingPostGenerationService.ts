@@ -128,20 +128,17 @@ Create a post that:
 3. Matches the character's style and voice
 
 Also provide:
-- A brief thought process explaining why you chose this approach
 - An image prompt that would accompany this post (optional)
 
 Respond in JSON format:
 {
   "post": "the actual post content",
-  "thought": "your thought process",
   "imagePrompt": "description for image (optional)"
 }
     `
 
     const schema = z.object({
       post: z.string(),
-      thought: z.string(),
       imagePrompt: z.string().optional(),
     })
 
@@ -154,7 +151,7 @@ Respond in JSON format:
 
     return {
       post: response.post,
-      thought: response.thought,
+      thought: "", // Keep empty for backward compatibility
       imagePrompt: response.imagePrompt,
       selectedAdjective,
       selectedTopic,

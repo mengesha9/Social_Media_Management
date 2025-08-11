@@ -1199,7 +1199,10 @@ func (s *ElizaService) EnrichLead(requestBody []byte, userID string) ([]byte, er
 	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
 	request.Header.Set("X-USER-ID", userID)
 
-	client := &http.Client{}
+	// Use a client with a 10 minute timeout to handle long-running enrichment processes
+	client := &http.Client{
+		Timeout: 10 * time.Minute,
+	}
 	response, err := client.Do(request)
 	if err != nil {
 		return nil, err
@@ -1231,7 +1234,10 @@ func (s *ElizaService) GetLeadStatus(leadID string, userID string) ([]byte, erro
 	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
 	request.Header.Set("X-USER-ID", userID)
 
-	client := &http.Client{}
+	// Use a client with a 10 second timeout for status checks (should be quick)
+	client := &http.Client{
+		Timeout: 10 * time.Second,
+	}
 	response, err := client.Do(request)
 	if err != nil {
 		return nil, err

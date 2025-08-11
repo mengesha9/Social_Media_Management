@@ -8,12 +8,25 @@ import { useRouter } from "next/navigation"
 import React, { useState } from "react"
 import { Loader2 } from "lucide-react"
 import { trackAgentCreated, trackError } from "@/lib/posthog-events"
+import { trackTrialBehavior } from "@/lib/posthog-product-events"
 
-export default function CreateButton({ client }: { client: "twitter" | "linkedin" }) {
+export default function CreateButton({ client, userPlan }: { client: "twitter" | "linkedin", userPlan?: string }) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
 
   const handleClick = async () => {
+    // Check if user needs to checkout first (free plan or no plan)
+    if (!userPlan || userPlan === "free") {
+      trackTrialBehavior("trial_limit_reached", {
+        client,
+        from: "build_dropdown",
+      })
+      // Store the intended agent type in sessionStorage for redirect after checkout
+      sessionStorage.setItem("pendingAgentType", client)
+      router.push("/dashboard/agents/checkout")
+      return
+    }
+
     setIsLoading(true)
     try {
       const { data, error } = await createNewAgent(client)

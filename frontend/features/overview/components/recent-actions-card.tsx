@@ -62,6 +62,12 @@ export function RecentActionsCard({ actions, agentId, agentStatus, isDraft }: Re
       return data.content
     } else if (action.type === "quote" && data.content) {
       return data.content
+    } else if (action.type === "like" && data.likedTweet) {
+      const tweet = data.likedTweet
+      return tweet.text || tweet.permanentUrl || "Liked a tweet"
+    } else if (action.type === "repost" && data.repostedTweet) {
+      const tweet = data.repostedTweet
+      return tweet.text || tweet.permanentUrl || "Reposted a tweet"
     }
     
     return "No content"

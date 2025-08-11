@@ -10,6 +10,7 @@ import { db, eq, usersTable } from "@squib/db"
 export const createTrialCheckout = async (
   planType: "standard" | "pro" = "pro",
   billingInterval: "monthly" | "yearly" = "monthly",
+  pendingAgentType?: "twitter" | "linkedin",
 ) => {
   const headersList = await headers()
   const APP_URL = headersList.get("X-App-Url")
@@ -42,15 +43,20 @@ export const createTrialCheckout = async (
   const stripe = new Stripe(STRIPE_SK)
 
   try {
-    // Create checkout session with 7-day trial
+    // Create success URL based on whether there's a pending agent type
+    const successUrl = pendingAgentType 
+      ? `${APP_URL}/dashboard/agents?trial=success&createAgent=${pendingAgentType}`
+      : `${APP_URL}/dashboard/agents?trial=success`
+
+    // Create checkout session with 5-day trial
     const session = await stripe.checkout.sessions.create({
-      success_url: `${APP_URL}/dashboard/agents?trial=success`,
+      success_url: successUrl,
       cancel_url: `${APP_URL}/dashboard/agents/checkout?error=cancel`,
       mode: "subscription",
       customer: user.stripeCustomerId,
       allow_promotion_codes: true,
       subscription_data: {
-        trial_period_days: 7,
+        trial_period_days: 5,
       },
       line_items: [
         {

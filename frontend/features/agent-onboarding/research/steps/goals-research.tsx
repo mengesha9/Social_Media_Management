@@ -321,7 +321,7 @@ export default function GoalsResearch({
                   <TextareaWithLimit
                     {...field}
                     className="h-24"
-                    placeholder="I want to get Elon Musk to repost one of my posts..."
+                    placeholder="I want to get Nikita Biers to repost one of my posts..."
                     maxLength={400}
                     onBlur={(e) => {
                       handleInputChange(e.target.value, "additionalGoals")
