@@ -55,7 +55,7 @@ export async function handleExcessAgents(userId: string, newAgentLimit: number) 
       for (const agent of agentsToStop) {
         if (agent.status === "running" || agent.status === "starting") {
           // First, stop the agent in Sigma engine
-          const stoppedInEngine = await stopAgentInSigmaEngine(agent.id)
+          await stopAgentInSigmaEngine(agent.id)
           
           // Always update database status, even if Sigma engine call failed
           // This ensures the agent can't be started again
@@ -84,6 +84,94 @@ export async function handleExcessAgents(userId: string, newAgentLimit: number) 
     }
   } catch (error) {
     logger.error("[handleExcessAgents] Error handling excess agents:", error)
+    throw error
+  }
+}
+
+/**
+ * Stops ALL running agents for a user when their concurrentAgentLimit is 0
+ * This is used when a user's plan expires or is downgraded to free
+ */
+export async function stopAllRunningAgents(userId: string, reason: string = "Plan does not allow running agents") {
+  try {
+    logger.info(`[stopAllRunningAgents] Stopping all running agents for user ${userId}. Reason: ${reason}`)
+    
+    // Get all user's running agents
+    const runningAgents = await db.query.agentsTable.findMany({
+      where: eq(agentsTable.userId, userId),
+    })
+    
+    // Filter to only agents that are actually running or starting
+    // Exclude agents that are already stopped or in the process of stopping
+    const agentsToStop = runningAgents.filter(agent => 
+      agent.status === "running" || agent.status === "starting"
+    )
+    
+    logger.info(`[stopAllRunningAgents] Found ${agentsToStop.length} running agents to stop for user ${userId}`)
+    
+    if (agentsToStop.length === 0) {
+      return {
+        stoppedCount: 0,
+        stoppedAgents: []
+      }
+    }
+    
+    const stoppedAgents = []
+    
+    // Stop each running agent
+    for (const agent of agentsToStop) {
+      // Check current status again to prevent race conditions
+      const currentAgent = await db.query.agentsTable.findFirst({
+        where: eq(agentsTable.id, agent.id),
+      })
+      
+      // Skip if agent was already stopped by another process
+      if (!currentAgent || (currentAgent.status !== "running" && currentAgent.status !== "starting")) {
+        logger.info(`[stopAllRunningAgents] Agent ${agent.id} already stopped, skipping`)
+        continue
+      }
+      
+      logger.info(`[stopAllRunningAgents] Stopping agent ${agent.id} (${agent.name})`)
+      
+      // Immediately mark as stopped to prevent race conditions
+      // We use statusReason to indicate it's being stopped
+      await db
+        .update(agentsTable)
+        .set({ 
+          status: "stopped",
+          statusReason: `[In Progress] ${reason}`,
+          lastActivity: new Date()
+        })
+        .where(eq(agentsTable.id, agent.id))
+      
+      // Then stop the agent in Sigma engine
+      const stoppedInEngine = await stopAgentInSigmaEngine(agent.id)
+      
+      if (!stoppedInEngine) {
+        logger.warn(`[stopAllRunningAgents] Failed to stop agent ${agent.id} in Sigma engine, but agent is marked as stopped`)
+      }
+      
+      // Update the status reason to indicate completion
+      await db
+        .update(agentsTable)
+        .set({ 
+          statusReason: reason,
+          lastActivity: new Date()
+        })
+        .where(eq(agentsTable.id, agent.id))
+      
+      stoppedAgents.push({ id: agent.id, name: agent.name })
+      logger.info(`[stopAllRunningAgents] Agent ${agent.id} marked as stopped in database`)
+    }
+    
+    logger.info(`[stopAllRunningAgents] Successfully stopped ${stoppedAgents.length} agents for user ${userId}`)
+    
+    return {
+      stoppedCount: stoppedAgents.length,
+      stoppedAgents: stoppedAgents
+    }
+  } catch (error) {
+    logger.error(`[stopAllRunningAgents] Error stopping all agents for user ${userId}:`, error)
     throw error
   }
 }
