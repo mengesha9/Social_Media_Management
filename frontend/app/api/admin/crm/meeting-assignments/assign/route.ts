@@ -17,7 +17,6 @@ export async function POST(request: NextRequest) {
     const isMultipleAssignment = body.targets && Array.isArray(body.targets) && body.targets.length > 0
     
     const endpoint = isMultipleAssignment ? "assign-multiple" : "assign"
-    console.log(`Assigning meeting via route.ts in /crm/meeting-assignments/${endpoint}`)
 
     const agentApiUrl = process.env.NEXT_PUBLIC_GO_API_URL
     if (!agentApiUrl) {
