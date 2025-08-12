@@ -33,7 +33,6 @@ export default function AgentManagementClient({
       const agentStates = await res.json()
       setRunningAgents(agentStates)
     } catch (error) {
-      console.error(error)
       toast({
         title: "Failed to get agent states",
         description: "Failed to get agent states",
@@ -56,7 +55,6 @@ export default function AgentManagementClient({
         throw new Error(await res.text())
       }
     } catch (error) {
-      console.error(error)
       toast({
         title: "Failed to start agent",
         description: "Failed to start agent",
@@ -79,7 +77,6 @@ export default function AgentManagementClient({
         throw new Error(await res.text())
       }
     } catch (error) {
-      console.error(error)
       toast({
         title: "Failed to stop agent",
         description: "Failed to stop agent",

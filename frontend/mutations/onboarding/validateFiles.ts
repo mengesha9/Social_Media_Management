@@ -88,7 +88,6 @@ export default async function validateFiles(
     if (bucket === "agent-create-files") {
       validatedFiles = agentFilesSchema.safeParse(fileInfo)
       if (!validatedFiles.success) {
-        console.error("Error validating files:", validatedFiles.error)
         return {
           data: [],
           error: validatedFiles.error.issues.map((issue) => {
@@ -102,7 +101,6 @@ export default async function validateFiles(
     } else if (bucket === "onboarding-research-files") {
       validatedFiles = fileInfoSchema.safeParse(fileInfo)
       if (!validatedFiles.success) {
-        console.error("Error validating files:", validatedFiles.error)
         return {
           data: [],
           error: validatedFiles.error.issues.map((issue) => {
@@ -162,7 +160,6 @@ export default async function validateFiles(
       error: signedUrlsErrors,
     }
   } catch (error) {
-    console.error("Error validating files:", error)
     return {
       data: [],
       error: ["Error validating files. Please try again."],

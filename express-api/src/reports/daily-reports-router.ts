@@ -3,6 +3,7 @@ import { z } from "zod"
 import { db, dailyReportsTable, memoriesTable, agentsTable } from "@squib/db"
 import { and, eq, desc, gte, lte, sql } from "drizzle-orm"
 import axios from "axios"
+import logger from "@squib/logger"
 
 const router = Router()
 
@@ -42,7 +43,10 @@ router.post("/generate", async (req, res) => {
     
     // If force regenerating, delete the existing report first
     if (existingReport.length > 0 && forceRegenerate) {
-      console.log(`Deleting existing report for agent ${agentId} to regenerate`)
+      logger.info("Deleting existing report to regenerate", {
+        context: "daily-reports-router",
+        agentId
+      })
       await db
         .delete(dailyReportsTable)
         .where(eq(dailyReportsTable.id, existingReport[0].id))
@@ -102,7 +106,12 @@ router.post("/generate", async (req, res) => {
       report: newReport[0]
     })
   } catch (error) {
-    console.error("Error generating daily report:", error)
+    logger.error("Error generating daily report", {
+      context: "daily-reports-router",
+      endpoint: "/generate",
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined
+    })
     res.status(500).json({
       error: "Failed to generate daily report",
       details: error instanceof Error ? error.message : "Unknown error"
@@ -133,7 +142,12 @@ router.get("/agent/:agentId", async (req, res) => {
       throw error
     }
   } catch (error) {
-    console.error("Error fetching daily reports:", error)
+    logger.error("Error fetching daily reports", {
+      context: "daily-reports-router",
+      endpoint: "/agent/:agentId",
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined
+    })
     res.status(500).json({
       error: "Failed to fetch daily reports",
       details: error instanceof Error ? error.message : "Unknown error"
@@ -166,7 +180,12 @@ router.get("/agent/:agentId/latest", async (req, res) => {
       throw error
     }
   } catch (error) {
-    console.error("Error fetching latest report:", error)
+    logger.error("Error fetching latest report", {
+      context: "daily-reports-router",
+      endpoint: "/agent/:agentId/latest",
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined
+    })
     res.status(500).json({
       error: "Failed to fetch latest report",
       details: error instanceof Error ? error.message : "Unknown error"
@@ -178,13 +197,19 @@ router.get("/agent/:agentId/latest", async (req, res) => {
 router.post("/generate-all", async (req, res) => {
   try {
     const { forceRegenerate = false } = req.body
-    console.log("Starting daily report generation for all active agents...", { forceRegenerate })
+    logger.info("Starting daily report generation for all active agents", {
+      context: "daily-reports-router",
+      forceRegenerate
+    })
     
     // First check if the daily_reports table exists
     try {
       await db.select().from(dailyReportsTable).limit(1)
     } catch (tableError: any) {
-      console.error("Daily reports table not found. Please run migrations:", tableError.message)
+      logger.error("Daily reports table not found. Please run migrations", {
+        context: "daily-reports-router",
+        error: tableError.message
+      })
       return res.status(503).json({
         error: "Daily reports feature not available",
         details: "Database migration pending. Please run: supabase db push"
@@ -210,7 +235,10 @@ router.post("/generate-all", async (req, res) => {
         )
       )
     
-    console.log(`Found ${activeAgents.length} active agents`)
+    logger.info("Found active agents for report generation", {
+      context: "daily-reports-router",
+      count: activeAgents.length
+    })
     
     const results = {
       successful: [] as string[],
@@ -245,14 +273,22 @@ router.post("/generate-all", async (req, res) => {
               .limit(1)
             
             if (existingReport.length > 0 && !forceRegenerate) {
-              console.log(`Report already exists for agent ${agent.name} (${agent.id})`)
+              logger.info("Report already exists for agent", {
+                context: "daily-reports-router",
+                agentName: agent.name,
+                agentId: agent.id
+              })
               results.skipped.push(agent.id)
               return
             }
             
             // If force regenerating, delete the existing report first
             if (existingReport.length > 0 && forceRegenerate) {
-              console.log(`Deleting existing report for agent ${agent.name} (${agent.id}) to regenerate`)
+              logger.info("Deleting existing report for agent to regenerate", {
+                context: "daily-reports-router",
+                agentName: agent.name,
+                agentId: agent.id
+              })
               await db
                 .delete(dailyReportsTable)
                 .where(eq(dailyReportsTable.id, existingReport[0].id))
@@ -290,10 +326,20 @@ router.post("/generate-all", async (req, res) => {
                 generationDuration
               })
             
-            console.log(`Successfully generated report for agent ${agent.name} (${agent.id})`)
+            logger.info("Successfully generated report for agent", {
+              context: "daily-reports-router",
+              agentName: agent.name,
+              agentId: agent.id,
+              generationDuration
+            })
             results.successful.push(agent.id)
           } catch (error) {
-            console.error(`Failed to generate report for agent ${agent.id}:`, error)
+            logger.error("Failed to generate report for agent", {
+              context: "daily-reports-router",
+              agentId: agent.id,
+              error: error instanceof Error ? error.message : String(error),
+              stack: error instanceof Error ? error.stack : undefined
+            })
             results.failed.push({
               agentId: agent.id,
               error: error instanceof Error ? error.message : "Unknown error"
@@ -315,7 +361,12 @@ router.post("/generate-all", async (req, res) => {
       }
     })
   } catch (error) {
-    console.error("Error in generate-all:", error)
+    logger.error("Error in generate-all endpoint", {
+      context: "daily-reports-router",
+      endpoint: "/generate-all",
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined
+    })
     
     
     res.status(500).json({

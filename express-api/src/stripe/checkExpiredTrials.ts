@@ -1,6 +1,6 @@
 import { db, eq, usersTable, and, lte } from "@squib/db"
 import { Request, Response } from "express"
-import { handleExcessAgents } from "./utils/handleExcessAgents"
+import { handleExcessAgents, stopAllRunningAgents } from "./utils/handleExcessAgents"
 import logger from "@squib/logger"
 
 /**
@@ -30,13 +30,23 @@ export default async function checkExpiredTrials(req: Request, res: Response) {
           .set({
             plan: "free",
             agentLimit: 1, // Free plan gets 1 agent
+            concurrentAgentLimit: 0, // Free users can't run agents
             // Keep trial dates for historical record
           })
           .where(eq(usersTable.id, user.id))
           .returning({ id: usersTable.id, email: usersTable.email })
         
         if (updatedUser) {
-          // Stop excess agents (free plan only allows 1)
+          logger.info(`[checkExpiredTrials] Trial expired for user ${updatedUser.id} (${updatedUser.email}), converting to free plan`)
+          
+          // CRITICAL: Stop ALL running agents since free users (concurrentAgentLimit = 0) can't run any agents
+          const stopResult = await stopAllRunningAgents(updatedUser.id, "Trial expired - free plan does not allow running agents")
+          
+          if (stopResult.stoppedCount > 0) {
+            logger.info(`[checkExpiredTrials] Stopped ${stopResult.stoppedCount} running agents for user ${updatedUser.id}`)
+          }
+          
+          // Also handle excess agents (free plan only allows 1)
           const agentResult = await handleExcessAgents(updatedUser.id, 1)
           
           results.push({

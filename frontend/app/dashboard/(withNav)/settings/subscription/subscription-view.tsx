@@ -116,7 +116,6 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
         return
       }
     } catch (error) {
-      console.error(error)
       toast({
         title: "Failed to checkout",
         description: "Please try again later",

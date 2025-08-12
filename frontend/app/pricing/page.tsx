@@ -22,7 +22,6 @@ export default function PricingPage() {
       // Redirect to signup with plan info
       window.location.href = `/accounts/sign-up?plan=${planType}&billing=${billingInterval}`
     } catch (error) {
-      console.error(error)
       toast({
         title: "Failed to redirect",
         description: "Please try again later",
@@ -101,7 +100,7 @@ export default function PricingPage() {
           <div className="text-center space-y-4">
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight">Choose Your Plan</h1>
             <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto">
-              Start with a 7-day free trial. No credit card required.
+              Start with a 5-day free trial. No credit card required.
             </p>
           </div>
 
@@ -238,7 +237,7 @@ export default function PricingPage() {
                           Processing...
                         </>
                       ) : (
-                        "Start 7-Day Free Trial"
+                        "Start 5-Day Free Trial"
                       )}
                     </Button>
                   )}

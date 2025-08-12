@@ -43,7 +43,6 @@ export default function ReviewResearch() {
           description: "Something went wrong, please try again later.",
           variant: "destructive",
         })
-        console.error(error)
         return
       }
       // Clear research data for this platform/agent when training starts successfully
@@ -58,7 +57,6 @@ export default function ReviewResearch() {
         description: "Something went wrong, please try again later.",
         variant: "destructive",
       })
-      console.error(error)
     } finally {
       setIsTrainingLoading(false)
     }

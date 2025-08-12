@@ -95,7 +95,6 @@ export async function generateVariations(
 
     if (!response.ok) {
       const errorText = await response.text()
-      console.error("Error generating variations:", errorText)
       return {
         data: null,
         error: "Failed to generate variations",
@@ -134,7 +133,6 @@ export async function generateVariations(
       }
     }
   } catch (error) {
-    console.error("Error in generateVariations:", error)
     return {
       data: null,
       error: "Failed to generate variations",

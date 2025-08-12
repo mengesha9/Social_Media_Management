@@ -397,13 +397,13 @@ export default function UnifiedFileUpload({
             <div className="flex items-center gap-2">
               <ImageIcon className="h-4 w-4 text-muted-foreground" />
               <span className="text-sm">
-                {currentImageCount} / {FILE_CONFIGS.images.maxCount} images
+                <span className="font-medium">{currentImageCount}</span> / {FILE_CONFIGS.images.maxCount} images
               </span>
             </div>
             <div className="flex items-center gap-2">
               <FileTextIcon className="h-4 w-4 text-muted-foreground" />
               <span className="text-sm">
-                {currentDocumentCount} / {FILE_CONFIGS.documents.maxCount} documents
+                <span className="font-medium">{currentDocumentCount}</span> / {FILE_CONFIGS.documents.maxCount} documents
               </span>
             </div>
           </div>
@@ -429,10 +429,6 @@ export default function UnifiedFileUpload({
                 </>
               ) : (
                 <>
-                  <div className="flex gap-3">
-                    <ImageIcon className="h-8 sm:h-10 w-8 sm:w-10 text-muted-foreground" />
-                    <FileTextIcon className="h-8 sm:h-10 w-8 sm:w-10 text-muted-foreground" />
-                  </div>
                   <div>
                     <p className="text-base sm:text-lg font-medium">
                       {isDragActive ? "Drop files here" : "Drag & drop files here"}
@@ -529,13 +525,24 @@ export default function UnifiedFileUpload({
         {/* Images Section */}
         <Card className="flex flex-col min-h-0 overflow-hidden">
           <CardHeader className="flex-shrink-0">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <ImageIcon className="h-4 w-4" />
-              Images
-            </CardTitle>
-            <CardDescription className="text-sm">
-              Images your agent can use when creating posts
-            </CardDescription>
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <ImageIcon className="h-4 w-4" />
+                Images
+              </CardTitle>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button className="text-muted-foreground hover:text-foreground transition-colors">
+                      <InfoIcon className="h-4 w-4" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent variant="outline" side="bottom" sideOffset={8}>
+                    Images your agent can use when creating posts
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
           </CardHeader>
           <CardContent className="flex-1 overflow-y-auto min-h-0">
             {images.length === 0 ? (
@@ -563,13 +570,24 @@ export default function UnifiedFileUpload({
         {/* Documents Section */}
         <Card className="flex flex-col min-h-0 overflow-hidden">
           <CardHeader className="flex-shrink-0">
-            <CardTitle className="flex items-center gap-2 text-lg">
-              <FileTextIcon className="h-4 w-4" />
-              Documents
-            </CardTitle>
-            <CardDescription className="text-sm">
-              Documents your agent can reference and learn from
-            </CardDescription>
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-2 text-lg">
+                <FileTextIcon className="h-4 w-4" />
+                Documents
+              </CardTitle>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button className="text-muted-foreground hover:text-foreground transition-colors">
+                      <InfoIcon className="h-4 w-4" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent variant="outline" side="bottom" sideOffset={8}>
+                    Documents your agent can reference and learn from
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
           </CardHeader>
           <CardContent className="flex-1 overflow-y-auto min-h-0">
             {documents.length === 0 ? (

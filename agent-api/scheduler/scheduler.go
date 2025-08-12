@@ -44,7 +44,8 @@ func (s *Scheduler) runScheduler() {
 	retentionEmailTicker := time.NewTicker(1 * time.Hour)            // check hourly for retention emails to catch users at exact thresholds
 	firstActionNotificationTicker := time.NewTicker(5 * time.Minute) // check every 5 minutes for first actions
 	// dailyReportsTicker := time.NewTicker(24 * time.Hour)             // generate daily reports once per day - DISABLED
-	twitterAnalyticsTicker := time.NewTicker(6 * time.Hour) // update twitter analytics every 6 hours
+	twitterAnalyticsTicker := time.NewTicker(6 * time.Hour)        // update twitter analytics every 6 hours
+	agentLimitEnforcementTicker := time.NewTicker(5 * time.Minute) // check every 5 minutes for agent limit enforcement
 	// twitterAnalyticsTicker := time.NewTicker(6 * time.Hour)          // update twitter analytics every 6 hours
 	defer analyticsTicker.Stop()
 	defer firefliesTicker.Stop()
@@ -53,6 +54,7 @@ func (s *Scheduler) runScheduler() {
 	defer trialExpirationTicker.Stop()
 	defer retentionEmailTicker.Stop()
 	defer firstActionNotificationTicker.Stop()
+	defer agentLimitEnforcementTicker.Stop()
 	// defer dailyReportsTicker.Stop() - DISABLED
 
 	for {
@@ -75,6 +77,8 @@ func (s *Scheduler) runScheduler() {
 		// 	s.generateDailyReports() - DISABLED
 		case <-twitterAnalyticsTicker.C:
 			s.updateTwitterAnalytics()
+		case <-agentLimitEnforcementTicker.C:
+			s.enforceAgentLimits()
 		case <-s.stopChan:
 			return
 		}
@@ -296,6 +300,41 @@ func (s *Scheduler) checkFirstActionNotifications() {
 		log.Printf("✅ First action notification check completed: %s", bodyString)
 	} else {
 		log.Printf("❌ First action notification check failed with status %d: %s", resp.StatusCode, bodyString)
+	}
+}
+
+func (s *Scheduler) enforceAgentLimits() {
+	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
+	endpoint := "/stripe/enforce-agent-limits"
+	fullUrl := baseUrl + endpoint
+
+	req, err := http.NewRequest("POST", fullUrl, nil)
+	if err != nil {
+		log.Printf("Error creating agent limit enforcement request: %v", err)
+		return
+	}
+	req.Header.Set("X-Express-Secret", s.expressSecret)
+
+	client := &http.Client{Timeout: 5 * time.Minute}
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Printf("Error enforcing agent limits: %v", err)
+		return
+	}
+	defer resp.Body.Close()
+
+	bodyBytes, _ := io.ReadAll(resp.Body)
+	bodyString := string(bodyBytes)
+
+	if resp.StatusCode == 200 {
+		// Only log if agents were actually stopped
+		if strings.Contains(bodyString, `"totalAgentsStopped":0`) {
+			// Silent when no agents needed to be stopped
+			return
+		}
+		log.Printf("⚠️ Agent limit enforcement completed: %s", bodyString)
+	} else {
+		log.Printf("❌ Agent limit enforcement failed with status %d: %s", resp.StatusCode, bodyString)
 	}
 }
 

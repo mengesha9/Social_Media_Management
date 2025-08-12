@@ -47,7 +47,6 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
           }
         }
       } catch (error) {
-        console.error("Failed to fetch user plan:", error)
       }
     }
 
@@ -85,7 +84,6 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
       } = await supabase.auth.getUser()
 
       if (authError || !user) {
-        console.error("Authentication error:", authError)
         setSlackResponse("error")
         return
       }
@@ -111,7 +109,6 @@ export default function HelpSupportPopup({ children }: { children: React.ReactNo
         setSlackResponse("error")
       }
     } catch (error) {
-      console.error("Failed to send Slack invitation:", error)
       setSlackResponse("error")
     } finally {
       setSlackLoading(false)

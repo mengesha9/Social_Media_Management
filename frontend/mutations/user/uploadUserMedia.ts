@@ -19,14 +19,12 @@ export async function uploadUserMedia({ files }: UploadUserMediaParams) {
     // Get user info
     const { data: user, error: userError } = await getUserInfo()
     if (userError || !user) {
-      console.error("User error:", userError)
       return { data: null, error: "User not found" }
     }
 
     // Create Supabase admin client
     const { supabase, error: adminError } = await createAdminClient()
     if (adminError || !supabase) {
-      console.error("Admin client error:", adminError)
       return { data: null, error: adminError || "Failed to create admin client" }
     }
 
@@ -50,7 +48,6 @@ export async function uploadUserMedia({ files }: UploadUserMediaParams) {
         })
 
       if (uploadError) {
-        console.error("Error uploading file:", uploadError)
         continue
       }
 
@@ -80,7 +77,6 @@ export async function uploadUserMedia({ files }: UploadUserMediaParams) {
 
     return { data: uploadedFiles, error: null }
   } catch (error) {
-    console.error("Error uploading user media:", error)
     return { data: null, error: "Failed to upload media files" }
   }
 }

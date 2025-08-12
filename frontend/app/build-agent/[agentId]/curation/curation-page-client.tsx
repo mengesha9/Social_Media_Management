@@ -238,7 +238,6 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
 
       // Validate required data
       if (!onboarding?.agentId) {
-        console.error("[Curation] Missing agentId")
         setPostFeedbackDisplay([])
         setIsLoadingPosts(false)
         return
@@ -249,7 +248,6 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
         const posts = await fetchOnboardingPostsAndOrReplies("post", onboarding.agentId)
 
         if (posts.error) {
-          console.error("[Curation] Error fetching posts:", posts.error)
           setPostFeedbackDisplay([])
           return
         }
@@ -257,7 +255,6 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
         // For LinkedIn, the posts should already be in the correct format from the database
         setPostFeedbackDisplay(posts.data || [])
       } catch (error) {
-        console.error("Error loading posts and replies:", error)
         setPostFeedbackDisplay([])
       } finally {
         setIsLoadingPosts(false)
@@ -468,7 +465,6 @@ function CurationRefinementLoader() {
         })
 
         if (!response.ok) {
-          console.error("Failed to fetch refinement progress", response.status)
           // Wait longer if it fails
           timeoutRef.current = setTimeout(checkRefinementProgress, 30000)
           return
@@ -493,7 +489,6 @@ function CurationRefinementLoader() {
         // Continue polling every 10 seconds
         timeoutRef.current = setTimeout(checkRefinementProgress, 10000)
       } catch (error) {
-        console.error("Error fetching refinement progress:", error)
         timeoutRef.current = setTimeout(checkRefinementProgress, 30000)
       }
     }
@@ -900,7 +895,7 @@ const CurationFeedbackItem = ({ post }: { post: z.infer<typeof feedbackPostSchem
         post.isRejected === null ? "bg-background-elevated" : "bg-background"
       }`}
     >
-      <div className="mb-4 flex flex-col">
+      <div className="flex flex-col">
         <div className="flex flex-col gap-2">
           <div
             className={`bg-background flex flex-col gap-2 rounded-md border px-2 py-2 text-sm text-[15px] sm:px-3`}
@@ -914,48 +909,72 @@ const CurationFeedbackItem = ({ post }: { post: z.infer<typeof feedbackPostSchem
             <p className="whitespace-pre-wrap">{post.post.replace(/\\n/g, "\n")}</p>
           </div>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-1">
+        <div className="mt-1 mb-0.5 flex flex-wrap items-center gap-1">
           <span className="text-muted-foreground rounded border px-2 py-0.5 text-xs">
             {post.selectedAdjective}
           </span>
         </div>
-        <p className="text-muted-foreground mt-1 text-sm leading-tight whitespace-pre-wrap">
-          {post.thought}
-        </p>
       </div>
       {post.isRejected === null && (
-        <div className="flex flex-col gap-2">
-          <Input
-            value={feedbackValue}
-            onChange={(e) => setFeedbackValue(e.target.value)}
-            maxLength={500}
-            placeholder="Enter feedback"
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault()
-                handleSubmitRejection()
-              }
-            }}
-            className={`w-full ${isRejecting ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-1.5 opacity-0"} transition-all duration-75`}
-          />
-          {error && <p className="text-destructive text-sm">{error}</p>}
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              variant="outline"
-              onClick={() => {
-                setError(null)
-                setIsRejecting(!isRejecting)
-              }}
-            >
-              {isRejecting ? "Cancel" : "Reject"}
-            </Button>
-            <Button
-              variant={isRejecting ? "destructive-outline" : "outline-primary"}
-              onClick={isRejecting ? handleSubmitRejection : handleApprove}
-            >
-              {isRejecting ? "Reject" : "Approve"}
-            </Button>
+        <div className="flex flex-col gap-1">
+          <div className={`flex items-center ${isRejecting ? 'justify-between' : 'justify-end'} gap-2`}>
+            {isRejecting && (
+              <Input
+                value={feedbackValue}
+                onChange={(e) => setFeedbackValue(e.target.value)}
+                maxLength={500}
+                placeholder="Enter feedback"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault()
+                    handleSubmitRejection()
+                  }
+                }}
+                className="flex-1"
+              />
+            )}
+            <div className="flex items-center gap-2">
+              {isRejecting ? (
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setError(null)
+                      setIsRejecting(false)
+                      setFeedbackValue("")
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    variant="destructive-outline"
+                    onClick={handleSubmitRejection}
+                  >
+                    Reject
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setError(null)
+                      setIsRejecting(true)
+                    }}
+                  >
+                    Reject
+                  </Button>
+                  <Button
+                    variant="outline-primary"
+                    onClick={handleApprove}
+                  >
+                    Approve
+                  </Button>
+                </>
+              )}
+            </div>
           </div>
+          {error && <p className="text-destructive text-sm mt-1">{error}</p>}
         </div>
       )}
       {post.isRejected === true && (

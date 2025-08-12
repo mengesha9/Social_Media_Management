@@ -56,6 +56,14 @@ export default function AgentTimeline() {
               <TwitterAgentBehaviorFormCompact />
             </div>
           </div>
+          {/* Keyboard shortcuts tip */}
+          <div className="mt-3 px-1">
+            <p className="text-muted-foreground text-xs">
+              <span className="font-medium">Tip:</span> Use <kbd className="bg-muted px-1 py-0.5 rounded text-[11px]">Tab</kbd> to navigate actions, 
+              <kbd className="bg-muted px-1 py-0.5 rounded text-[11px]">A</kbd> to approve, 
+              <kbd className="bg-muted px-1 py-0.5 rounded text-[11px]">R</kbd> to reject
+            </p>
+          </div>
         </div>
       )}
     </div>

@@ -43,7 +43,6 @@ export default function ContactFilter({ onContactSelect, selectedContact }: Cont
         setShowDropdown(true)
       }
     } catch (error) {
-      console.error("Error fetching contacts:", error)
     } finally {
       setLoading(false)
     }

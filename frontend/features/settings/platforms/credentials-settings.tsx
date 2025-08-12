@@ -4,7 +4,7 @@ import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { Button } from "@/components/ui/button"
 import { UserInfo } from "@/types/user"
 import { format } from "date-fns"
-import { InfoIcon, PlusIcon, SearchIcon, ExternalLinkIcon } from "lucide-react"
+import { InfoIcon, PlusIcon, SearchIcon, ExternalLinkIcon, Eye } from "lucide-react"
 import React, { useState, useMemo, useEffect } from "react"
 import {
   DropdownMenu,
@@ -12,8 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import EditTwitterDialog from "./edit-twitter-dialog"
-import { credentialsTable, InferSelectModel, TwitterCredentials, agentsTable } from "@squib/db"
+import { credentialsTable, InferSelectModel, agentsTable } from "@squib/db"
 import DeleteCredentialDialog from "./delete-credential-dialog"
 import { useRouter } from "next/navigation"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -104,7 +103,6 @@ export default function CredentialsSettings({
       // Redirect to Twitter OAuth
       window.location.href = authUrl
     } catch (err) {
-      console.error("OAuth initiation error:", err)
       toast.error(err instanceof Error ? err.message : "Failed to start OAuth flow")
     }
   }
@@ -339,67 +337,62 @@ export default function CredentialsSettings({
                   </div>
 
                   {/* Actions */}
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:flex-row">
+                  <div className="flex items-center gap-2">
                     {/* Agent Selector */}
                     {hasAgents && (
-                      <div className="min-w-0 sm:min-w-[140px]">
-                        <AgentCredentialSelector
-                          credential={credential}
-                          agents={user.agents.filter((agent: InferSelectModel<typeof agentsTable>) => agent.client === credential.client)}
-                          connectedAgents={connectedAgents}
-                          onAgentUpdate={async () => {
-                            router.refresh()
-                            window.location.reload()
-                          }}
-                        />
-                      </div>
+                      <AgentCredentialSelector
+                        credential={credential}
+                        agents={user.agents.filter((agent: InferSelectModel<typeof agentsTable>) => agent.client === credential.client)}
+                        connectedAgents={connectedAgents}
+                        onAgentUpdate={async () => {
+                          router.refresh()
+                          window.location.reload()
+                        }}
+                      />
                     )}
 
                     {/* Start/Stop Button */}
-                    <div className="min-w-0 sm:min-w-[100px]">
-                      {agentForButton ? (
-                        <StartStopButton agent={agentForButton} className="w-full sm:w-auto" />
-                      ) : (
-                        <div className="text-muted-foreground flex h-9 items-center justify-center rounded-md border border-dashed px-3 text-sm">
-                          No agent
-                        </div>
-                      )}
-                    </div>
+                    {agentForButton && (
+                      <StartStopButton agent={agentForButton} size="sm" />
+                    )}
 
-                    {/* Action Buttons */}
-                    <div className="flex items-center justify-end gap-1 sm:justify-start">
-                      {credential.client === "twitter" && (
-                        <EditTwitterDialog
-                          credential={
-                            credential as InferSelectModel<typeof credentialsTable> & {
-                              data: TwitterCredentials
-                            }
-                          }
-                          updateCredentials={setCredentials}
-                        />
-                      )}
-                      {credential.client === "linkedin" && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() =>
-                            setReauthModalState({ open: true, credentialId: credential.id })
-                          }
-                          className={
-                            differenceInDays(new Date(), credential.updatedAt) >= 60
-                              ? "border-red-600 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
-                              : ""
-                          }
-                        >
-                          Reauthenticate
-                        </Button>
-                      )}
-                      <DeleteCredentialDialog
-                        credId={credential.id}
-                        setCredentials={setCredentials}
-                        agents={user.agents}
-                      />
-                    </div>
+                    {/* View Button */}
+                    {connectedAgents.length > 0 && !connectedAgents[0].isDraft && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => router.push(`/dashboard/agents/${connectedAgents[0].id}/analytics`)}
+                        className="h-9 min-w-[80px]"
+                      >
+                        <Eye className="h-3.5 w-3.5 mr-1" />
+                        View
+                      </Button>
+                    )}
+                    
+                    {/* Reauthenticate Button */}
+                    {credential.client === "linkedin" && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setReauthModalState({ open: true, credentialId: credential.id })
+                        }
+                        className={`h-9 min-w-[130px] ${
+                          differenceInDays(new Date(), credential.updatedAt) >= 60
+                            ? "border-red-600 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                            : ""
+                        }`}
+                      >
+                        Reauthenticate
+                      </Button>
+                    )}
+                    
+                    {/* Delete Button */}
+                    <DeleteCredentialDialog
+                      credId={credential.id}
+                      setCredentials={setCredentials}
+                      agents={user.agents}
+                    />
                   </div>
                 </div>
               </div>

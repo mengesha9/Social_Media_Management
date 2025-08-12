@@ -28,13 +28,11 @@ export async function fetchOnboardingPostsAndOrReplies(
 
     const { data: user, error } = await getUserInfo()
     if (error || !user) {
-      console.error("[getOnboardingPostsAndOrReplies] Authentication failed:", error)
       return { data: null, error: "Not authenticated" }
     }
 
     // Validate agentId is provided
     if (!agentId) {
-      console.error("[getOnboardingPostsAndOrReplies] Missing agentId")
       return { data: null, error: "Agent ID is required" }
     }
 
@@ -67,10 +65,8 @@ export async function fetchOnboardingPostsAndOrReplies(
       return { data: getPostsAndReplies, error: null }
     }
 
-    console.error(`[getOnboardingPostsAndOrReplies] Invalid type: ${type}`)
     return { data: null, error: "Invalid type" }
   } catch (error) {
-    console.error("[getOnboardingPostsAndOrReplies] Database error:", error)
     return { data: null, error: "Failed to fetch display posts" }
   }
 }

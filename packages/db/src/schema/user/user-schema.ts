@@ -43,6 +43,7 @@ export const usersTable = pgTable("users", {
   trialStartedAt: timestamp("trial_started_at"),
   trialEndsAt: timestamp("trial_ends_at"),
   hasUsedTrial: boolean("has_used_trial").notNull().default(false),
+  trialAvailability: boolean("trial_availability").notNull().default(true),
   billingInterval: billingIntervals("billing_interval").notNull().default("monthly"),
   emailPreferences: jsonb("email_preferences").$type<{
     retention?: boolean

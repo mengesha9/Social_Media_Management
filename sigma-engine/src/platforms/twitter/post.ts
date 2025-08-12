@@ -1,5 +1,4 @@
 import logger from "@squib/logger"
-import { FullTwitterAgent } from "../../types/agent"
 import {
   actionsTable,
   charactersTable,
@@ -29,6 +28,7 @@ import { getSupabase } from "../../utils/getSupabase"
 import { TwitterOAuthClient } from "@squib/twitter-oauth"
 import { DatabaseScheduler } from "../../scheduling/DatabaseScheduler"
 import { NotificationService } from "../../services/notification-service"
+import { FullTwitterAgent } from "../../types/agent"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
@@ -104,7 +104,7 @@ export class TwitterPostClient {
       const { post, memoryId, variations, thought, imageData } = await this.handleCreatePost()
 
       if (imageData && imageData.length > 0) {
-        console.log("📸 Post includes media:", {
+        logger.info("📸 Post includes media:", {
           imageCount: imageData.length,
           imageIds: imageData.map((img) => img.imageId),
         })
@@ -742,7 +742,29 @@ ${focusInstruction}
 - Apply the rules listed above and avoid the patterns mentioned
 - Track which rules you applied and which patterns you avoided
 - YOUR POST CONTENT MUST BE LESS THAN 280 CHARACTERS !! IMPORTANT
-</requirements>
+
+STYLE REQUIREMENTS:
+• SHOULD use clear, simple language.
+• SHOULD be spartan and informative.
+• SHOULD use short, impactful sentences.
+• SHOULD use active voice; avoid passive voice.
+• SHOULD use bullet point lists in social media posts.
+• SHOULD use data and examples to support claims when possible.
+• SHOULD use "you" and "your" to directly address the reader.
+• AVOID using em dashes (—) anywhere in your response. Use only commas, periods, or other standard punctuation. If you need to connect ideas, use a period or a semicolon, but never an em dash.
+• AVOID constructions like "...not just this, but also this".
+• AVOID metaphors and clichés.
+• AVOID generalizations.
+• AVOID common setup language in any sentence, including: in conclusion, in closing, etc.
+• AVOID output warnings or notes, just the output requested.
+• AVOID unnecessary adjectives and adverbs.
+• AVOID hashtags.
+• AVOID semicolons.
+• AVOID markdown.
+• AVOID asterisks.
+• AVOID these words: "can, may, just, that, very, really, literally, actually, certainly, probably, basically, could, maybe, delve, embark, enlightening, esteemed, shed light, craft, crafting, imagine, realm, game-changer, unlock, discover, skyrocket, abyss, not alone, in a world where, revolutionize, disruptive, utilize, utilizing, dive deep, tapestry, illuminate, unveil, pivotal, intricate, elucidate, hence, furthermore, realm, however, harness, exciting, groundbreaking, cutting-edge, remarkable, it, remains to be seen, glimpse into, navigating, landscape, stark, testament, in summary, in conclusion, moreover, boost, skyrocketing, opened up, powerful, inquiries, ever-evolving
+
+Most responses should be 1-2 sentences max. Sound human and don't use dashes or you will fail the game. Have a personality and talk like people do on Twitter.</requirements>
 
 Respond with your post, thought process, and metadata about rules applied and patterns avoided. When responding about rules applied and patterns avoided, respond with a single dimensional list.`
   }
@@ -829,7 +851,7 @@ Create variations that give the user meaningful options to choose from.`
 
       // Handle image uploads if imageData is provided, regardless of content type
       if (imageData && imageData.length > 0) {
-        console.log("🎨 Starting Twitter media upload process:", {
+        logger.info("🎨 Starting Twitter media upload process:", {
           imageCount: imageData.length,
           imageIds: imageData.map((img) => img.imageId || img.id),
           urls: imageData.map((img) => img.url.substring(0, 100) + "..."),
@@ -838,7 +860,6 @@ Create variations that give the user meaningful options to choose from.`
 
         // Validate image count (max 2 images per post)
         if (imageData.length > 2) {
-          console.log("⚠️ Too many images, limiting to 2")
           logger.warn(`Too many images (${imageData.length}), using first 2 only`)
           imageData = imageData.slice(0, 2)
         }
@@ -868,7 +889,7 @@ Create variations that give the user meaningful options to choose from.`
         // Filter out failed uploads
         mediaIds = uploadResults.filter((id): id is string => id !== null)
 
-        console.log("📊 Media upload results:", {
+        logger.info("📊 Media upload results:", {
           attempted: imageData.length,
           successful: mediaIds.length,
           failed: imageData.length - mediaIds.length,
@@ -877,21 +898,21 @@ Create variations that give the user meaningful options to choose from.`
 
         if (mediaIds.length === 0 && imageData.length > 0) {
           // All uploads failed - decide whether to fail or continue with text only
-          console.error("❌ All media uploads failed!")
+          logger.error("❌ All media uploads failed!")
           logger.error("All media uploads failed")
           throw new Error("Failed to upload any images to Twitter")
         } else if (mediaIds.length < imageData.length) {
           // Partial failure
-          console.warn(`⚠️ Partial upload success: ${mediaIds.length}/${imageData.length} images`)
+          logger.warn(`⚠️ Partial upload success: ${mediaIds.length}/${imageData.length} images`)
           logger.warn(`Uploaded ${mediaIds.length}/${imageData.length} images successfully`)
         } else {
-          console.log("✅ All images uploaded successfully!")
+          logger.info("✅ All images uploaded successfully!")
           logger.info(`Successfully uploaded ${mediaIds.length} images to Twitter`)
         }
       }
 
       // Use OAuth client to create the tweet with media IDs
-      console.log("🐦 Creating tweet:", {
+      logger.info("🐦 Creating tweet:", {
         textLength: content.text.length,
         hasMedia: mediaIds.length > 0,
         mediaCount: mediaIds.length,
@@ -902,7 +923,7 @@ Create variations that give the user meaningful options to choose from.`
       // OAuth API v2 response format (properly typed)
       const tweetId = response.data.id
 
-      console.log("🎉 Tweet created successfully!", {
+      logger.info("🎉 Tweet created successfully!", {
         tweetId: tweetId,
         url: `https://twitter.com/user/status/${tweetId}`,
         withMedia: mediaIds.length > 0,
@@ -943,7 +964,7 @@ Create variations that give the user meaningful options to choose from.`
     const imageId = image.imageId || image.id || "unknown"
 
     try {
-      console.log(`📤 Uploading image ${imageId}:`, {
+      logger.info(`📤 Uploading image ${imageId}:`, {
         url: image.url.substring(0, 100) + "...",
         hasGif: image.url.toLowerCase().includes(".gif"),
         summary: image.summary
@@ -970,11 +991,11 @@ Create variations that give the user meaningful options to choose from.`
       // Upload using the OAuth client (will automatically use chunked upload for videos)
       const mediaId = await this.oauthClient.uploadMediaFromUrl(image.url, mediaCategory)
 
-      console.log(`✅ Image ${imageId} uploaded successfully! Twitter media ID: ${mediaId}`)
+      logger.info(`✅ Image ${imageId} uploaded successfully! Twitter media ID: ${mediaId}`)
       logger.debug(`Uploaded image ${imageId} to Twitter with media ID: ${mediaId}`)
       return mediaId
     } catch (error) {
-      console.error(
+      logger.error(
         `❌ Failed to upload image ${imageId}:`,
         error instanceof Error ? error.message : error,
       )
@@ -1128,7 +1149,7 @@ Create variations that give the user meaningful options to choose from.`
               content: context,
             }
 
-      console.log("🎨 Manual post creation:", {
+      logger.info("🎨 Manual post creation:", {
         hasContext: !!context,
         imageCount: imageIds.length,
         imageIds: imageIds,
@@ -1140,7 +1161,7 @@ Create variations that give the user meaningful options to choose from.`
         await this.handleCreatePost(userContent, generateVariations, analyzeImages)
 
       if (imageData && imageData.length > 0) {
-        console.log("📸 Manual post generated with media:", {
+        logger.info("📸 Manual post generated with media:", {
           imageCount: imageData.length,
           urls: imageData.map((img) => img.url.substring(0, 100) + "..."),
         })

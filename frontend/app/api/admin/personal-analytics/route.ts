@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { getPersonalFirefliesAnalytics } from "@/fetches/admin/getPersonalFirefliesAnalytics"
 import checkIsAdmin from "@/fetches/checkIsAdmin"
+import logger from "@squib/logger"
 
 export async function GET(request: NextRequest) {
   try {
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(result)
   } catch (error) {
-    console.error("Error in personal analytics API route:", error)
+    logger.error('[GET /api/admin/personal-analytics] API route error', { error })
     return NextResponse.json(
       { data: null, error: "Internal server error" },
       { status: 500 }

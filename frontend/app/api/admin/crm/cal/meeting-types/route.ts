@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import logger from "@squib/logger"
 
 export async function GET() {
   try {
@@ -56,7 +57,7 @@ export async function GET() {
 
     return NextResponse.json(data)
   } catch (error) {
-    console.error("Error fetching meeting types:", error)
+    logger.error("GET /api/admin/crm/cal/meeting-types - Error fetching meeting types:", error)
     return NextResponse.json(
       { success: false, error: "Failed to fetch meeting types" },
       { status: 500 }

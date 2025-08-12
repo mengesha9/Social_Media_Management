@@ -46,7 +46,6 @@ export default function ContactBookings({ contactId }: ContactBookingsProps) {
           setError(data.error || "Failed to fetch bookings")
         }
       } catch (err) {
-        console.error("Error fetching bookings:", err)
         setError("Failed to fetch bookings")
       } finally {
         setLoading(false)

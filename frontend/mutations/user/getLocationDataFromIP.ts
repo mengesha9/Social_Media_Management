@@ -25,7 +25,6 @@ export default async function getLocationDataFromIP(ip: string, timezone: string
       
       if (geoRes.status === 429 && retries > 1) {
         // Rate limited, wait and retry
-        console.warn(`IP geolocation rate limited, retrying in ${delay}ms...`)
         await new Promise(resolve => setTimeout(resolve, delay))
         delay *= 2 // Exponential backoff
         retries--
@@ -69,7 +68,6 @@ export default async function getLocationDataFromIP(ip: string, timezone: string
     
     return locationData
   } catch (error) {
-    console.error("IP geolocation failed", error)
     // Return default US location when geolocation fails
     // This ensures users can still sign up even if IP lookup fails
     return { 
@@ -109,7 +107,6 @@ const getBrightDataCity = async (countryCode: string, targetCity: string) => {
       return targetCityData.name.toLowerCase()
     }
   } catch (error) {
-    console.error("BrightData API failed: ", error)
     return undefined
   }
 }

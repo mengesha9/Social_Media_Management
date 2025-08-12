@@ -77,7 +77,6 @@ async function executeWithLock<T>(
       await existingLock
     } catch (error) {
       // Ignore errors from previous updates
-      console.warn(`Previous update for ${lockKey} failed:`, error)
     }
   }
 

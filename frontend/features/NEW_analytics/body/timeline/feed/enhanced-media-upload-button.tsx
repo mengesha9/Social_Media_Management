@@ -66,7 +66,6 @@ export default function EnhancedMediaUploadButton({
         description: `${selectedMedia.length} media file${selectedMedia.length === 1 ? "" : "s"} added successfully`,
       })
     } catch (error) {
-      console.error("Error adding media from library:", error)
       toast({
         title: "Error",
         description: "Failed to add media from library",

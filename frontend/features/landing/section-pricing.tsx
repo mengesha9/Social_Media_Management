@@ -194,7 +194,7 @@ const SectionPricing = () => {
                       size="lg"
                       variant={plan.id === "pro" ? "primary" : "outline"}
                     >
-                      Start 7-Day Free Trial
+                      Start 5-Day Free Trial
                     </Button>
                   )}
                 </div>

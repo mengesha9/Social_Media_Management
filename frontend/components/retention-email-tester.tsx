@@ -62,7 +62,6 @@ export function RetentionEmailTester({ userId }: RetentionEmailTesterProps) {
         }
       )
     } catch (error) {
-      console.error("Error sending test email:", error)
       toast.error("Failed to send test email", {
         description: error instanceof Error ? error.message : "Please try again later.",
       })

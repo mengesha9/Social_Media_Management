@@ -27,7 +27,6 @@ export async function deleteDocumentWithStorage(documentId: string) {
       .remove(filesToDelete)
 
     if (storageError) {
-      console.error("Error deleting document from storage:", storageError)
       // Continue with database deletion even if storage deletion fails
     }
 
@@ -49,9 +48,7 @@ export async function deleteDocumentWithStorage(documentId: string) {
         )
         .returning({ id: memoriesTable.id })
 
-      console.log(`Deleted ${deletedMemories.length} document memories for "${document.name}"`)
     } catch (memoryError) {
-      console.error("Error deleting document memories:", memoryError)
       // Continue with document deletion even if memory cleanup fails
     }
 
@@ -60,7 +57,6 @@ export async function deleteDocumentWithStorage(documentId: string) {
 
     return { error: null }
   } catch (error) {
-    console.error("Error deleting document:", error)
     return { error: error instanceof Error ? error.message : "Unknown error" }
   }
 }

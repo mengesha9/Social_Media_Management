@@ -11,13 +11,25 @@ import {
   sql
 } from "@squib/db";
 import checkIsAdmin from "@/fetches/checkIsAdmin";
+import { getUserInfo } from "@/fetches/user/getUserInfo";
+import logger from "@squib/logger";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: NextRequest) {
   try {
+    // Get user info for logging
+    const { data: user } = await getUserInfo().catch(() => ({ data: null }));
+    
     // Check if user is admin
     const isAdmin = await checkIsAdmin();
     if (!isAdmin) {
+      logger.warn("Unauthorized CRM contacts access attempt", {
+        endpoint: "/api/admin/crm/contacts",
+        method: "GET",
+        userId: user?.id || "unknown",
+        userEmail: user?.email || "unknown",
+        timestamp: new Date().toISOString()
+      });
       return NextResponse.json(
         { 
           success: false, 
@@ -185,7 +197,18 @@ export async function GET(request: NextRequest) {
     });
 
   } catch (error) {
-    console.error("Error fetching CRM contacts:", error);
+    const { data: userData } = await getUserInfo().catch(() => ({ data: null }));
+    
+    logger.error("Error fetching CRM contacts", {
+      endpoint: "/api/admin/crm/contacts",
+      method: "GET",
+      userId: userData?.id || "unknown",
+      userEmail: userData?.email || "unknown",
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    });
+    
     return NextResponse.json(
       { 
         success: false, 

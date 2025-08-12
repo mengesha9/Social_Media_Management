@@ -30,7 +30,6 @@ export default function BookingStats() {
           setError(data.error || "Failed to fetch booking statistics")
         }
       } catch (err) {
-        console.error("Error fetching booking stats:", err)
         setError("Failed to fetch booking statistics")
       } finally {
         setLoading(false)

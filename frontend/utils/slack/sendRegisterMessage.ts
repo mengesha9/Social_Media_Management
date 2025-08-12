@@ -210,7 +210,6 @@ async function sendMessageWithFallback(
     return
   }
 
-  console.error("Rich message failed:", richResult.error)
 
   // Fallback to simple message
   const fallbackMessage = createFallbackMessage(user, metadata)
@@ -219,7 +218,6 @@ async function sendMessageWithFallback(
 
   if (fallbackResult.success) {
   } else {
-    console.error("Fallback message also failed:", fallbackResult.error)
     throw new Error(
       `Both rich and fallback messages failed: ${fallbackResult.error}`
     )
@@ -264,7 +262,6 @@ export const sendRegisterMessage = async (user: User): Promise<void> => {
     const { webhookUrl, error: configError } = validateSlackConfig()
 
     if (!webhookUrl || configError) {
-      console.error("Slack configuration missing:", configError)
       return
     }
 
@@ -272,14 +269,8 @@ export const sendRegisterMessage = async (user: User): Promise<void> => {
     await sendMessageWithFallback(webhookUrl, user, metadata)
   } catch (error) {
     // Comprehensive error logging
-    console.error("Error sending Slack notification:", error)
 
     if (error instanceof Error) {
-      console.error("Error details:", {
-        name: error.name,
-        message: error.message,
-        stack: error.stack,
-      })
     }
 
   }

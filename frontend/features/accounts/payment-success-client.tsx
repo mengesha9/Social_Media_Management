@@ -59,7 +59,6 @@ export default function PaymentSuccessClient() {
         }, 2000)
 
       } catch (error) {
-        console.log("Error checking payment status:", error)
         setStatus("error")
         setTimeout(() => {
           router.push("/dashboard/settings/subscription?error=network")

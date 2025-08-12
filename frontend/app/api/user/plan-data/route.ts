@@ -1,5 +1,6 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { NextResponse } from "next/server"
+import logger from "@squib/logger"
 
 export async function GET() {
   try {
@@ -19,7 +20,7 @@ export async function GET() {
       stripeCustomerId: user.stripeCustomerId,
     })
   } catch (error) {
-    console.error("Error fetching user plan data:", error)
+    logger.error('[GET /api/user/plan-data] Error fetching user plan data', { error })
     return NextResponse.json({ error: "Failed to fetch user plan data" }, { status: 500 })
   }
 }

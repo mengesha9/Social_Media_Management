@@ -35,7 +35,6 @@ export default function AdditionalAgentCheckout({ user }: AdditionalAgentCheckou
         window.location.href = data.url
       }
     } catch (error) {
-      console.error(error)
       toast({
         title: "Failed to start checkout",
         description: "Please try again later",

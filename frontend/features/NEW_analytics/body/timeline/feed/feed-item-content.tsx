@@ -59,7 +59,6 @@ export default function FeedItemContent({
           const { data, error } = await uploadUserMediaFiles(uploadedImages)
 
           if (error || !data) {
-            console.error("[Client] Upload error:", error)
             toast({
               title: "Error",
               description: error || "Failed to upload images",
@@ -76,7 +75,6 @@ export default function FeedItemContent({
             })
           }
         } catch (err: any) {
-          console.error("[Client] Upload error:", err)
           toast({
             title: "Error",
             description: err.message || "Failed to upload images",
@@ -176,7 +174,6 @@ export default function FeedItemContent({
           const { data, error } = await uploadUserMediaFiles(uploadedImages)
 
           if (error || !data) {
-            console.error("[Client] Upload error:", error)
             toast({
               title: "Error",
               description: error || "Failed to upload images",
@@ -193,7 +190,6 @@ export default function FeedItemContent({
             })
           }
         } catch (err: any) {
-          console.error("[Client] Upload error:", err)
           toast({
             title: "Error",
             description: err.message || "Failed to upload images",
@@ -396,7 +392,6 @@ export default function FeedItemContent({
           const { data, error } = await uploadUserMediaFiles(uploadedImages)
 
           if (error || !data) {
-            console.error("[Client] Upload error:", error)
             toast({
               title: "Error",
               description: error || "Failed to upload images",
@@ -413,7 +408,6 @@ export default function FeedItemContent({
             })
           }
         } catch (err: any) {
-          console.error("[Client] Upload error:", err)
           toast({
             title: "Error",
             description: err.message || "Failed to upload images",

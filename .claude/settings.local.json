@@ -46,7 +46,16 @@
       "WebFetch(domain:api.together.ai)",
       "Bash(npm test)",
       "Bash(git branch:*)",
-      "Bash(gh run list:*)"
+      "Bash(gh run list:*)",
+      "WebFetch(domain:vercel.com)",
+      "Bash(bash:*)",
+      "Bash(sed:*)",
+      "Bash(for file in src/platforms/twitter/client.ts src/platforms/twitter/post.ts)",
+      "Bash(do echo \"Adding logger to $file\")",
+      "Bash(done)",
+      "Bash(do echo \"Fixing $file\")",
+      "Bash(npm install)",
+      "WebFetch(domain:jelaniharris.com)"
     ],
     "deny": []
   }

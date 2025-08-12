@@ -55,15 +55,12 @@ export function usePostHogIdentity() {
           })
         } else if (response.status === 401) {
           // Auth issue - don't log as error, this is expected during auth transitions
-          console.debug('User not yet authenticated for plan data enrichment')
         } else {
           // Other errors should be logged
-          console.error('Failed to fetch user plan data:', response.status, response.statusText)
         }
       } catch (error) {
         // Network or other errors - log but don't break identification
         if (error instanceof Error && !error.message.includes('401')) {
-          console.error('Failed to enrich PostHog user data:', error)
         }
       }
     }

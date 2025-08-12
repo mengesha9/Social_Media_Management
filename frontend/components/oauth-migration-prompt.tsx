@@ -60,7 +60,6 @@ export function OAuthMigrationPrompt({
       // Redirect to Twitter OAuth
       window.location.href = authUrl
     } catch (error) {
-      console.error('Migration error:', error)
       toast({
         title: "Migration Error",
         description: "Failed to start OAuth migration. Please try again.",

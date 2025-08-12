@@ -8,6 +8,7 @@ import AdminBoundary from "@/features/admin/admin-boundary"
 import SentryUserWrapper from "@/components/providers/sentry-user-wrapper"
 import GlobalHeader from "@/features/navigation/global-header/global-header"
 import PostHogProvider from "@/components/providers/posthog-provider"
+import { Analytics } from "@vercel/analytics/next"
 // import FlowgladProvider from "@/providers/flowglad-provider"
 
 export const metadata: Metadata = {
@@ -174,6 +175,7 @@ export default async function RootLayout({
           </PostHogProvider>
         </SentryUserWrapper>
         {/* </FlowgladProvider> */}
+        <Analytics />
       </body>
     </html>
   )

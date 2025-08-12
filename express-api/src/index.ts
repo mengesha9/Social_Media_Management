@@ -11,6 +11,7 @@ import slackConnectRouter from "./slack-connect/slack-connect-router"
 import welcomeRouter from "./routes/welcome"
 import retentionRouter from "./retention/retention-router-improved"
 import notificationsRouter from "./notifications/notifications-router"
+import adminRouter from "./admin/admin-router"
 // import dailyReportsRouter from "./reports/daily-reports-router" - DISABLED
 import os from "os"
 import logger from "@squib/logger"
@@ -81,6 +82,7 @@ app.use("/slack-connect", slackConnectRouter)
 app.use("/welcome", welcomeRouter)
 app.use("/retention", retentionRouter)
 app.use("/notifications", notificationsRouter)
+app.use("/admin", adminRouter)
 // app.use("/reports", dailyReportsRouter) - DISABLED
 
 // Error handling middleware

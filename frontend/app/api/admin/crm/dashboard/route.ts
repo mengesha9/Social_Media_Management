@@ -12,14 +12,26 @@ import {
 } from "@squib/db";
 import { getCRMStats } from "@/fetches/crm/getCRMStats";
 import checkIsAdmin from "@/fetches/checkIsAdmin";
+import { getUserInfo } from "@/fetches/user/getUserInfo";
 import type { CRMContactsResponse, CRMStatsResponse } from "@/types/crm";
 import { transformContactsForClient } from "@/lib/crm-utils";
+import logger from "@squib/logger";
 
 export async function GET(request: NextRequest) {
   try {
+    // Get user info for logging context
+    const { data: user } = await getUserInfo().catch(() => ({ data: null }));
+    
     // Check if user is admin
     const isAdmin = await checkIsAdmin();
     if (!isAdmin) {
+      logger.warn("Unauthorized CRM dashboard access attempt", {
+        endpoint: "/api/admin/crm/dashboard",
+        method: "GET",
+        userId: user?.id || "unknown",
+        userEmail: user?.email || "unknown",
+        timestamp: new Date().toISOString()
+      });
       return NextResponse.json(
         { data: null, error: "Unauthorized - Admin access required" },
         { status: 403 }
@@ -120,7 +132,18 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(response);
   } catch (error) {
-    console.error("Error in CRM dashboard API route:", error);
+    const { data: userData } = await getUserInfo().catch(() => ({ data: null }));
+    
+    logger.error("Error in CRM dashboard API route", {
+      endpoint: "/api/admin/crm/dashboard",
+      method: "GET",
+      userId: userData?.id || "unknown",
+      userEmail: userData?.email || "unknown",
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    });
+    
     return NextResponse.json(
       { data: null, error: "Internal server error" },
       { status: 500 }

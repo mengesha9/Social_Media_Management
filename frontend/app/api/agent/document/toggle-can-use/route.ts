@@ -1,5 +1,6 @@
 import { documentUploadsTable, db, eq } from "@squib/db"
 import { NextRequest, NextResponse } from "next/server"
+import logger from "@squib/logger"
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,7 +21,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("Error updating document canUse status:", error)
+    logger.error("Error updating document canUse status", { error, endpoint: "/api/agent/document/toggle-can-use", method: "POST" })
     return NextResponse.json(
       { error: "Failed to update document status" },
       { status: 500 }

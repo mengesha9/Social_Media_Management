@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getAllUsers } from "@/fetches/admin/getAllUsers";
 import checkIsAdmin from "@/fetches/checkIsAdmin";
+import logger from "@squib/logger";
 
 export async function GET() {
   try {
@@ -22,6 +23,7 @@ export async function GET() {
     });
   } catch (error) {
     console.error("Error in admin users API route:", error);
+    logger.error('[GET /api/admin/crm/stats] API route error', { error });
     return NextResponse.json(
       { success: false, data: null, error: "Internal server error" },
       { status: 500 }

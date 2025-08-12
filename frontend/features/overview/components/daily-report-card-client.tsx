@@ -47,7 +47,6 @@ export function DailyReportCardClient({ agentId, agentName, isDraft = false }: D
   //   const handleReportGenerated = (event: CustomEvent) => {
   //     // Check if the event is for this agent
   //     if (event.detail.agentId === agentId) {
-  //       console.log("Report generated for this agent, refreshing...")
   //       fetchLatestReport()
   //     }
   //   }
@@ -75,7 +74,6 @@ export function DailyReportCardClient({ agentId, agentName, isDraft = false }: D
   //     setReport(data.report || null)
   //   } catch (err: any) {
   //     setError("Failed to load daily report")
-  //     console.error("Error fetching daily report:", err)
   //   } finally {
   //     setLoading(false)
   //   }

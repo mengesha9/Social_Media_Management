@@ -27,16 +27,35 @@ import React, { useRef, useState, useEffect } from "react"
 
 export default function FeedItemFooter({
   action,
+  isApproveModalOpen = false,
+  setIsApproveModalOpen,
+  isRejecting = false,
+  setIsRejecting,
 }: {
   action: InferSelectModel<typeof actionsTable>
+  isApproveModalOpen?: boolean
+  setIsApproveModalOpen?: (id: string | null) => void
+  isRejecting?: boolean
+  setIsRejecting?: (id: string | null) => void
 }) {
   const { setActions } = useAgentAnalytics()
   const [isLoading, setIsLoading] = useState(false)
-  const [isOpen, setIsOpen] = useState(false)
-
-  const [isRejecting, setIsRejecting] = useState(false)
   const rejectionRef = useRef<HTMLInputElement>(null)
   const { agentStatus } = useAgentStatus()
+  
+  // Use provided state or fallback to local state
+  const [localIsOpen, setLocalIsOpen] = useState(false)
+  const [localIsRejecting, setLocalIsRejecting] = useState(false)
+  
+  const isOpen = isApproveModalOpen ?? localIsOpen
+  const setIsOpen = setIsApproveModalOpen 
+    ? (open: boolean) => setIsApproveModalOpen(open ? action.id : null)
+    : setLocalIsOpen
+    
+  const isRejectingState = isRejecting ?? localIsRejecting
+  const setIsRejectingState = setIsRejecting 
+    ? (rejecting: boolean) => setIsRejecting(rejecting ? action.id : null)
+    : setLocalIsRejecting
 
   const status = agentStatus?.find((status) => status.id === action.agentId)?.status || "starting"
   const actionData = action.data as TwitterPostData | TwitterReplyData | TwitterQuoteData
@@ -50,10 +69,10 @@ export default function FeedItemFooter({
 
   // Reset rejecting state when action status changes to rejected
   useEffect(() => {
-    if (action.status === "rejected" && isRejecting) {
-      setIsRejecting(false)
+    if (action.status === "rejected" && isRejectingState) {
+      setIsRejectingState(false)
     }
-  }, [action.status])
+  }, [action.status, isRejectingState, setIsRejectingState])
 
   const handleReject = async () => {
     const rejectionReason = rejectionRef.current?.value || undefined
@@ -150,7 +169,7 @@ export default function FeedItemFooter({
             </p>
           </div>
         )}
-        {isRejecting && (
+        {isRejectingState && (
           <Input
             ref={rejectionRef}
             autoFocus
@@ -161,7 +180,7 @@ export default function FeedItemFooter({
         )}
         <div className="flex justify-between items-center w-full">
           <div className="flex gap-2">
-            {isRejecting ? (
+            {isRejectingState ? (
               <Button variant="destructive" loading={isLoading} onClick={handleReject} size="sm">
                 Reject
               </Button>
@@ -185,12 +204,12 @@ export default function FeedItemFooter({
             )}
 
             <Button
-              onClick={() => setIsRejecting(!isRejecting)}
+              onClick={() => setIsRejectingState(!isRejectingState)}
               loading={isLoading}
               variant="ghost"
               size="sm"
             >
-              {isRejecting ? "Cancel" : "Reject"}
+              {isRejectingState ? "Cancel" : "Reject"}
             </Button>
 
           </div>

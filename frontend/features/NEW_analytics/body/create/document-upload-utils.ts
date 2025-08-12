@@ -21,7 +21,6 @@ export async function uploadDocumentsToSupabase(
   )
   
   if (error.length > 0 || data.length === 0) {
-    console.error("Error validating files:", error)
     toast({
       title: "Error validating files",
       description: "Please try again.",
@@ -35,7 +34,6 @@ export async function uploadDocumentsToSupabase(
   for (const toUpload of data) {
     const fileToUpload = documents.find((file) => file.name === toUpload.name)
     if (!fileToUpload) {
-      console.error("Error uploading documents: file not found", toUpload.name)
       return { data: null, error: "Error uploading documents" }
     }
     
@@ -49,7 +47,6 @@ export async function uploadDocumentsToSupabase(
     })
 
     if (!uploadRes.ok) {
-      console.error("Error uploading documents: uploadRes not ok", toUpload.name)
       return { data: null, error: "Error uploading documents" }
     }
     
@@ -69,7 +66,6 @@ export async function uploadDocumentsToSupabase(
   // Add the document rows to the database
   const { data: addData, error: addError } = await addDocumentRows(returnData, agentId)
   if (addError || !addData) {
-    console.error("Error adding document rows:", addError)
     toast({
       title: "Error adding document rows",
       description: "Please try again.",

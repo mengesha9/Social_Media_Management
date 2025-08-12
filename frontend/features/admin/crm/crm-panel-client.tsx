@@ -89,7 +89,6 @@ export default function CRMPanelClient({
         setAnalyticsData(result.data)
       }
     } catch (error) {
-      console.error("Error loading analytics data:", error)
     } finally {
       setAnalyticsLoading(false)
     }
@@ -116,7 +115,6 @@ export default function CRMPanelClient({
         setMeetingTypes(result.data)
       }
     } catch (error) {
-      console.error("Error loading meeting types:", error)
     }
   }, [])
 
@@ -151,11 +149,23 @@ export default function CRMPanelClient({
         setAnalyticsData(analyticsResult.data)
       }
     } catch (error) {
-      console.error("Error refreshing data:", error)
     } finally {
       setLoading(false)
     }
   }, [viewMode, dateRange])
+
+  // Memoized computations to prevent unnecessary re-renders
+  // const selectedUserData = useMemo(() => {
+  //   return selectedUser && analyticsData?.meetings 
+  //     ? analyticsData.meetings.filter(m => m.userId === selectedUser)
+  //     : analyticsData?.meetings || []
+  // }, [selectedUser, analyticsData])
+
+  // const selectedUserName = useMemo(() => {
+  //   return selectedUser && analyticsData?.users
+  //     ? analyticsData.users.find(u => u.userId === selectedUser)?.name || selectedUser
+  //     : "All Users"
+  // }, [selectedUser, analyticsData])
 
   // Load meeting types on mount
   React.useEffect(() => {

@@ -79,8 +79,8 @@ export default function StartStopButton({
       <Tooltip>
         <TooltipTrigger asChild>
           <div className={className}>
-            <Button className="w-full" disabled size={size}>
-              <PlayIcon className="h-4 w-4" />
+            <Button className={`w-full ${size === "sm" ? "h-9" : ""}`} disabled size={size}>
+              <PlayIcon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
               Start
             </Button>
           </div>
@@ -182,23 +182,24 @@ export default function StartStopButton({
       onClick={() =>
         status === "starting" ? undefined : status === "running" ? handleStop() : handleStart()
       }
-      className={className}
+      className={`${size === "sm" ? "h-9 min-w-[80px]" : ""} ${className || ""}`}
       loading={status === "starting"}
       variant={needsOAuthReauth ? "destructive" : "primary"}
+      size={size}
     >
       {status === "running" ? (
         <>
-          <StopIcon className="h-4 w-4" />
+          <StopIcon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
           Stop
         </>
       ) : needsOAuthReauth ? (
         <>
-          <PlayIcon className="h-4 w-4" />
+          <PlayIcon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
           Re-authenticate
         </>
       ) : (
         <>
-          <PlayIcon className="h-4 w-4" />
+          <PlayIcon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
           Start
         </>
       )}

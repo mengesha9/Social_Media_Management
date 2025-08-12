@@ -19,7 +19,6 @@ export async function updateRegistration(
 
     return { error: null }
   } catch (error) {
-    console.error("Error updating registration", error)
     return { error: "Error updating registration" }
   }
 }

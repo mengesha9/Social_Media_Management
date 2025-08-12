@@ -6,7 +6,6 @@ import z from "zod"
 
 const postSchema = z.object({
   post: z.string(),
-  thought: z.string(),
 })
 
 /**

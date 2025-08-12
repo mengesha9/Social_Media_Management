@@ -24,8 +24,8 @@ interface AgentStatusContextType {
 
 const AgentStatusContext = createContext<AgentStatusContextType>({
   agentStatus: null,
-  handleStartAgent: async (agentId: string) => {},
-  handleStopAgent: async (agentId: string) => {},
+  handleStartAgent: async (_agentId: string) => {},
+  handleStopAgent: async (_agentId: string) => {},
 })
 
 interface AgentStatusProviderProps {
@@ -42,6 +42,8 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
   const channelRef = useRef<RealtimeChannel | null>(null)
   const [twoFactorOpen, setTwoFactorOpen] = useState<boolean>(false)
   const [twoFactorError, setTwoFactorError] = useState<string | null>(null)
+  const enforcementInProgressRef = useRef<boolean>(false)
+  const lastEnforcementRef = useRef<number>(0)
 
   const fetchAgentStatus = async () => {
     if (!userIdRef.current) {
@@ -95,16 +97,80 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
     userIdRef.current = user.id
   }
 
+  // Check and enforce agent limits when dashboard loads
+  const enforceAgentLimits = async () => {
+    // Prevent concurrent enforcement calls (race condition protection)
+    if (enforcementInProgressRef.current) {
+      console.log("Enforcement already in progress, skipping")
+      return
+    }
+    
+    // Debounce enforcement calls - don't run more than once per 10 seconds
+    const now = Date.now()
+    const timeSinceLastEnforcement = now - lastEnforcementRef.current
+    if (timeSinceLastEnforcement < 10000) {
+      console.log(`Skipping enforcement, last run was ${timeSinceLastEnforcement}ms ago`)
+      return
+    }
+    
+    enforcementInProgressRef.current = true
+    lastEnforcementRef.current = now
+    
+    try {
+      const response = await fetch("/api/agents/enforce-limits", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      })
+
+      if (!response.ok) {
+        console.error("Failed to enforce agent limits")
+        return
+      }
+
+      const result = await response.json()
+      
+      if (result.enforced) {
+        // Agents were stopped due to plan restrictions
+        toast({
+          title: "Agents Stopped",
+          description: result.message,
+          variant: "destructive",
+        })
+        
+        // Refresh agent status immediately to reflect the changes
+        await fetchAgentStatus()
+      }
+    } catch (error) {
+      console.error("Error enforcing agent limits:", error)
+    } finally {
+      enforcementInProgressRef.current = false
+    }
+  }
+
   // get agent status every 5 seconds for more responsive updates
   useEffect(() => {
     setUserRef().then(() => {
-      fetchAgentStatus()
+      // First enforce limits, then fetch status
+      enforceAgentLimits().then(() => {
+        fetchAgentStatus()
+      })
     })
+    
+    // Check status every 5 seconds
     timerRef.current = setInterval(() => {
       fetchAgentStatus()
     }, 5000)
+    
+    // Enforce limits periodically (every 30 seconds) to catch any edge cases
+    const enforcementInterval = setInterval(() => {
+      enforceAgentLimits()
+    }, 30000)
+    
     return () => {
       clearInterval(timerRef.current!)
+      clearInterval(enforcementInterval)
       abortControllerRef.current?.abort()
     }
   }, [])
@@ -274,7 +340,6 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
       // Immediately update to stopped for instant feedback
       setStatus(agentId, "stopped")
     } catch (error) {
-      console.error("[handleStopAgent] Error stopping agent", error)
       // Revert to running state on error
       setStatus(agentId, "running")
       toast({

@@ -11,7 +11,6 @@ export async function updateUserPreferences(
   try {
     const { data: user, error } = await getUserInfo({ withPreferences: true })
     if (error || !user) {
-      console.error("[updateUserPreferences.ts] Error fetching user", error)
       return { error: "Failed to fetch user" }
     }
     await db
@@ -20,10 +19,6 @@ export async function updateUserPreferences(
       .where(eq(userPreferences.userId, userId))
     return { error: null }
   } catch (error) {
-    console.error(
-      "[updateUserPreferences.ts] Error updating user preferences",
-      error
-    )
     return { error: "Failed to update user preferences" }
   }
 }

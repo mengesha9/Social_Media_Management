@@ -97,7 +97,6 @@ export function SlackInvitationModal({ isOpen, onClose }: SlackInvitationModalPr
         }
       }
     } catch (error) {
-      console.error("Error sending invitation:", error)
       setSubmissionState("error")
       if (error instanceof TypeError && error.message.includes("fetch")) {
         setErrorMessage("Network error. Please check your connection and try again.")

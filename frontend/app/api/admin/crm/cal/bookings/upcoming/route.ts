@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import logger from "@squib/logger"
 
 export async function GET(request: NextRequest) {
   try {
@@ -59,7 +60,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json(data)
   } catch (error) {
-    console.error("Error fetching upcoming bookings:", error)
+    logger.error("GET /api/admin/crm/cal/bookings/upcoming - Error fetching upcoming bookings:", error)
     return NextResponse.json(
       { success: false, error: "Failed to fetch upcoming bookings" },
       { status: 500 }

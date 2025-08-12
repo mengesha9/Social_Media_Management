@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { documentUploadsTable, db, eq } from "@squib/db";
+import logger from "@squib/logger";
 import { NextRequest, NextResponse } from "next/server";
 import pdfParse from "pdf-parse/lib/pdf-parse.js";
 import officeparser from "officeparser";
@@ -9,32 +10,32 @@ export const maxDuration = 300; // 5 minutes for large files
 
 export async function POST(req: NextRequest) {
   try {
-    console.log("[PARSE API] Document parsing request received");
+    logger.info("Document parsing request received", { endpoint: "/api/tasks/parse-document", method: "POST" });
     
     const { documentId } = await req.json();
-    console.log(`[PARSE API] Document ID: ${documentId}`);
+    logger.info("Document ID received", { endpoint: "/api/tasks/parse-document", documentId });
     
     if (!documentId) {
-      console.error("[PARSE API] Missing document ID");
+      logger.error("Missing document ID", { endpoint: "/api/tasks/parse-document", method: "POST" });
       return NextResponse.json({ error: "Missing document ID" }, { status: 400 });
     }
 
     // Get document from database
-    console.log(`[PARSE API] Fetching document from database: ${documentId}`);
+    logger.info("Fetching document from database", { endpoint: "/api/tasks/parse-document", documentId });
     const document = await db.query.documentUploadsTable.findFirst({
       where: eq(documentUploadsTable.id, documentId),
     });
 
     if (!document) {
-      console.error(`[PARSE API] Document not found: ${documentId}`);
+      logger.error("Document not found", { endpoint: "/api/tasks/parse-document", documentId });
       return NextResponse.json({ error: "Document not found" }, { status: 404 });
     }
 
-    console.log(`[PARSE API] Found document: "${document.name}" (isParsed: ${document.isParsed})`);
+    logger.info("Found document", { endpoint: "/api/tasks/parse-document", documentName: document.name, isParsed: document.isParsed });
 
     // Skip if already parsed
     if (document.isParsed && document.parsedPath) {
-      console.log(`[PARSE API] Document already parsed: ${document.parsedPath}`);
+      logger.info("Document already parsed", { endpoint: "/api/tasks/parse-document", parsedPath: document.parsedPath });
       return NextResponse.json({ 
         success: true, 
         message: "Document already parsed",
@@ -49,7 +50,7 @@ export async function POST(req: NextRequest) {
       .download(document.path);
       
     if (downloadError || !fileData) {
-      console.error(`File not found: ${document.path}`);
+      logger.error("File not found in storage", { endpoint: "/api/tasks/parse-document", path: document.path });
       await db
         .update(documentUploadsTable)
         .set({ 
@@ -63,7 +64,7 @@ export async function POST(req: NextRequest) {
     const fileExtension = document.path.toLowerCase().split('.').pop() || '';
     let parsedContent = "";
     
-    console.log(`Processing document: ${document.path} (${fileData.size} bytes)`);
+    logger.info("Processing document", { endpoint: "/api/tasks/parse-document", path: document.path, size: fileData.size });
     const startTime = Date.now();
     
     try {
@@ -85,7 +86,7 @@ export async function POST(req: NextRequest) {
         parsedContent = await fileData.text();
       }
     } catch (parseError: Error | unknown) {
-      console.error(`Error parsing document ${document.path}:`, parseError);
+      logger.error("Error parsing document", { endpoint: "/api/tasks/parse-document", path: document.path, error: parseError });
       const errorMessage = `ERROR: Could not parse document. ${parseError instanceof Error ? parseError.message : 'Unknown error'}`;
       
       // Update document with parse error
@@ -118,7 +119,7 @@ export async function POST(req: NextRequest) {
       });
       
     if (uploadError) {
-      console.error(`Error uploading parsed document to ${parsedPath}:`, uploadError);
+      logger.error("Error uploading parsed document", { endpoint: "/api/tasks/parse-document", parsedPath, error: uploadError });
       await db
         .update(documentUploadsTable)
         .set({ 
@@ -141,7 +142,7 @@ export async function POST(req: NextRequest) {
       .where(eq(documentUploadsTable.id, documentId));
     
     const duration = Date.now() - startTime;
-    console.log(`Document processed in ${duration}ms: ${document.path} → ${parsedPath} (${parsedContent.length} chars)`);
+    logger.info("Document processed successfully", { endpoint: "/api/tasks/parse-document", duration, sourcePath: document.path, parsedPath, contentLength: parsedContent.length });
     
     return NextResponse.json({ 
       success: true, 
@@ -150,7 +151,11 @@ export async function POST(req: NextRequest) {
       duration
     });
   } catch (error: Error | unknown) {
-    console.error("Error in document processing:", error);
+    logger.error("Error in document processing", { 
+      endpoint: "/api/tasks/parse-document", 
+      method: "POST",
+      error: error instanceof Error ? error.message : String(error)
+    });
     return NextResponse.json({ 
       error: "Failed to process document",
       details: error instanceof Error ? error.message : "Unknown error"

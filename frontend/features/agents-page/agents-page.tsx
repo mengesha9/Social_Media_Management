@@ -11,6 +11,7 @@ import AgentsPageWrapper from "./agents-page-wrapper"
 import PageHeader from "@/components/interface/page-header"
 import EmailVerifyAlert from "@/features/accounts/email-verify-alert/email-verify-alert"
 import { OAuthMigrationProvider } from "@/components/oauth-migration-provider"
+import PostCheckoutHandler from "./post-checkout-handler"
 
 export default async function AgentsPage() {
   const { data, error } = await getUserInfo({ withAgents: true, withCredentials: true })
@@ -20,6 +21,7 @@ export default async function AgentsPage() {
 
   return (
     <OAuthMigrationProvider agents={data.agents as AgentInfo<{ withCredentials: true }>[] | undefined}>
+      <PostCheckoutHandler />
       <div className="flex flex-col min-w-0">
         <PageHeader>Agents</PageHeader>
         <p className="text-muted-foreground text-sm -mt-3 mb-4">Manage and monitor your AI agents</p>

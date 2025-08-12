@@ -3,6 +3,7 @@ import { NextResponse } from "next/server"
 import Stripe from "stripe"
 import { db, usersTable, eq } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import logger from "@squib/logger"
 
 const stripe = new Stripe(process.env.STRIPE_SK!)
 
@@ -77,7 +78,17 @@ export async function POST() {
     })
 
   } catch (error) {
-    console.error("Stripe subscription cancellation failed:", error)
+    const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
+    
+    logger.error("Stripe subscription cancellation failed", {
+      endpoint: "/api/stripe/cancel-subscription",
+      method: "POST",
+      userId: userData?.id || "unknown",
+      userEmail: userData?.email || "unknown",
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    })
     
     if (error instanceof Stripe.errors.StripeError) {
       return NextResponse.json(

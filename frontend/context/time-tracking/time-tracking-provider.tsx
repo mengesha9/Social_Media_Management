@@ -83,7 +83,6 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
         localStorage.setItem('agentAccumulatedTimeLastReset', Date.now().toString())
       }
     } catch (error) {
-      console.error('[TimeTracking] Error loading from localStorage:', error)
       localStorage.removeItem('agentAccumulatedTime')
     }
     
@@ -99,7 +98,9 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
       // Dispatch event for any external listeners
       window.dispatchEvent(new CustomEvent('agentAccumulatedTimeUpdated'))
     } catch (error) {
-      console.error('[TimeTracking] Error saving to localStorage:', error)
+      if (process.env.NODE_ENV === "development") {
+        console.error("Failed to save accumulated time to localStorage:", error)
+      }
     }
   }, [])
 
@@ -149,7 +150,6 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
         // Clean up session data only for stopped agents
         localStorage.removeItem(sessionKey)
       } catch (error) {
-        console.error('[TimeTracking] Error restoring session:', sessionKey, error)
         localStorage.removeItem(sessionKey)
       }
     }
@@ -257,7 +257,9 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
         try {
           localStorage.setItem(`agent-session-${agent.id}`, JSON.stringify(sessionData))
         } catch (error) {
-          console.error('[TimeTracking] Error saving session data:', error)
+          if (process.env.NODE_ENV === "development") {
+            console.error("Failed to save session data to localStorage:", error)
+          }
         }
       }
 
@@ -311,7 +313,9 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
           localStorage.setItem(`agent-session-${agent.id}`, JSON.stringify(updatedData))
         }
       } catch (error) {
-        console.error('[TimeTracking] Error updating session accumulated time:', error)
+        if (process.env.NODE_ENV === "development") {
+          console.error("Failed to update session data in localStorage:", error)
+        }
       }
     }
   }, [accumulatedTime, agentStatus])
@@ -320,19 +324,6 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
   useEffect(() => {
     if (typeof window !== 'undefined' && process.env.NODE_ENV === 'development') {
       // @ts-ignore - Make function available in development
-      window.debugTimeTracking = () => {
-        console.log('[TimeTracking] Debug info:', {
-          accumulatedTime,
-          agentStatus: agentStatus?.map(a => ({ id: a.id, status: a.status, lastActivity: a.lastActivity })),
-          localStorage: {
-            accumulated: localStorage.getItem('agentAccumulatedTime'),
-            sessions: Object.keys(localStorage).filter(k => k.startsWith('agent-session-')).map(k => ({
-              key: k,
-              data: localStorage.getItem(k)
-            }))
-          }
-        })
-      }
       
       // @ts-ignore - Make function available in development
       window.resetTimeTracking = () => {
@@ -344,7 +335,6 @@ export const TimeTrackingProvider = ({ children }: TimeTrackingProviderProps) =>
             localStorage.removeItem(key)
           }
         })
-        console.log('[TimeTracking] All time tracking data has been reset')
       }
     }
   }, [accumulatedTime, agentStatus])
