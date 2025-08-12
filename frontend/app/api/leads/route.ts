@@ -81,6 +81,7 @@ export async function GET(request: NextRequest) {
       stack: error instanceof Error ? error.stack : undefined,
       timestamp: new Date().toISOString()
     })
+
     return NextResponse.json(
       { error: "Failed to fetch leads" },
       { status: 500 }

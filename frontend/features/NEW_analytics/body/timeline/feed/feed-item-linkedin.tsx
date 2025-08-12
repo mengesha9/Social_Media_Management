@@ -33,6 +33,14 @@ export default function FeedItemLinkedin({
 
   // Add comprehensive null/type checks for action.data
   if (!action.data || typeof action.data !== 'object') {
+    console.error('[FeedItemLinkedin] Invalid action data:', {
+      actionId: action.id,
+      client: action.client,
+      type: action.type,
+      status: action.status,
+      data: action.data,
+      dataType: typeof action.data,
+    })
     return null
   }
 
@@ -41,7 +49,12 @@ export default function FeedItemLinkedin({
   
   // Fallback for corrupted data - try to reconstruct minimal required structure
   if (!actionData.type) {
-    
+    console.error('[FeedItemLinkedin] Missing type in action data, attempting recovery:', {
+      actionId: action.id,
+      actionType: action.type,
+      actionData: actionData,
+      dataKeys: Object.keys(actionData || {}),
+    })    
     // Create a minimal fallback structure based on action.type
     const fallbackData: LinkedInActionData & { client: "linkedin" } = {
       ...(actionData || {}),

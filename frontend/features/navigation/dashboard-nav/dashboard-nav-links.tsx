@@ -104,6 +104,7 @@ export default function DashboardNavLinks() {
                 }
               }
             } catch (err) {
+              console.error("Error fetching error count for agent:", agent.id, err)
             }
           }
           

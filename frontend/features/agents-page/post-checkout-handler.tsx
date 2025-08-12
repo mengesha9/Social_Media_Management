@@ -44,6 +44,7 @@ export default function PostCheckoutHandler() {
             // Navigate to the agent setup page immediately
             router.push(`/build-agent/${data.id}/setup`)
           } catch (error) {
+            console.error("Failed to create agent after checkout:", error)
             toast({
               title: "Error",
               description: "Failed to create agent. Please try again from the Build new Agent button.",

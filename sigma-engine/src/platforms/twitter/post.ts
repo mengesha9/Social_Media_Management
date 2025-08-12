@@ -28,6 +28,7 @@ import { getSupabase } from "../../utils/getSupabase"
 import { TwitterOAuthClient } from "@squib/twitter-oauth"
 import { DatabaseScheduler } from "../../scheduling/DatabaseScheduler"
 import { NotificationService } from "../../services/notification-service"
+import { FullTwitterAgent } from "../../types/agent"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
@@ -859,7 +860,6 @@ Create variations that give the user meaningful options to choose from.`
 
         // Validate image count (max 2 images per post)
         if (imageData.length > 2) {
-          logger.info("⚠️ Too many images, limiting to 2")
           logger.warn(`Too many images (${imageData.length}), using first 2 only`)
           imageData = imageData.slice(0, 2)
         }

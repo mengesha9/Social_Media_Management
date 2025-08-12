@@ -89,11 +89,12 @@ export default function AgentLeads({ searchQuery = "" }: AgentLeadsProps) {
       if (!response.ok) throw new Error("Failed to fetch leads")
       const data = await response.json()
       const leads = data.leads || []
-      
+      console.log(`[AgentLeads] Fetched ${leads.length} leads, checking for ongoing enrichments`)
       
       // Check for any leads that might be enriching and start polling
       leads.forEach((lead: Lead) => {
         if (lead.enrichmentStatus === "enriching") {
+          console.log(`[AgentLeads] Found lead ${lead.id} (@${lead.twitterUsername}) still enriching, starting polling`)
           // Start polling for leads that are still enriching
           pollEnrichmentProgress(lead.id)
         }
@@ -101,6 +102,7 @@ export default function AgentLeads({ searchQuery = "" }: AgentLeadsProps) {
       
       setLeads(leads)
     } catch (error) {
+      console.error("Error fetching leads:", error)
       toast({
         title: "Failed to load leads",
         description: "Please try refreshing the page",
@@ -129,6 +131,7 @@ export default function AgentLeads({ searchQuery = "" }: AgentLeadsProps) {
       // Refresh the leads list
       await fetchLeads()
     } catch (error) {
+      console.error("Error extracting leads:", error)
       toast({
         title: "Failed to extract leads",
         description: "Please try again later",
@@ -156,6 +159,7 @@ export default function AgentLeads({ searchQuery = "" }: AgentLeadsProps) {
       
       // Check for 504 Gateway Timeout specifically
       if (response.status === 504) {
+        console.log(`[AgentLeads] Received 504 Gateway Timeout for @${username}, assuming enrichment is running`)
         
         toast({
           title: "Enrichment processing",
@@ -192,6 +196,7 @@ export default function AgentLeads({ searchQuery = "" }: AgentLeadsProps) {
       // Start polling for progress
       pollEnrichmentProgress(data.leadId || leadId)
     } catch (error) {
+
       
       // Check if this is a timeout or network error - enrichment might still be running
       const isTimeoutError = error instanceof Error && 
@@ -214,6 +219,7 @@ export default function AgentLeads({ searchQuery = "" }: AgentLeadsProps) {
         ))
         
         // Start polling to check if enrichment is actually running
+        console.log(`[AgentLeads] Starting polling after timeout/network error - leadId: ${leadId}`)
         pollEnrichmentProgress(leadId)
       } else {
         toast({
@@ -233,6 +239,7 @@ export default function AgentLeads({ searchQuery = "" }: AgentLeadsProps) {
   }
 
   const pollEnrichmentProgress = async (leadId: string) => {
+    console.log(`[AgentLeads] Starting polling for lead ${leadId}`)
     
     let retryCount = 0
     const maxRetries = 3
@@ -246,11 +253,9 @@ export default function AgentLeads({ searchQuery = "" }: AgentLeadsProps) {
             const initialData = await initialResponse.json()
             const { lead: initialLead } = initialData
             
-
             
             // If already completed, update immediately and skip polling
             if (initialLead && (initialLead.enrichmentStatus === "enriched" || initialLead.enrichmentStatus === "failed")) {
-              
               setLeads(prev => prev.map(l => 
                 l.id === leadId ? { ...l, ...initialLead } : l
               ))
@@ -273,6 +278,7 @@ export default function AgentLeads({ searchQuery = "" }: AgentLeadsProps) {
             return false // Need to continue polling
           }
         } catch (error) {
+          console.warn(`[AgentLeads] Initial status check attempt ${i + 1} failed for lead ${leadId}:`, error)
           if (i < maxRetries - 1) {
             await new Promise(resolve => setTimeout(resolve, 1000)) // Wait 1 second before retry
           }
@@ -290,6 +296,7 @@ export default function AgentLeads({ searchQuery = "" }: AgentLeadsProps) {
         
         // Handle 504 errors in status polling - continue polling
         if (response.status === 504) {
+          console.log(`[AgentLeads] Status check received 504 for lead ${leadId}, continuing to poll`)
           retryCount++
           if (retryCount > 10) {
             // After 10 consecutive failures, check less frequently
@@ -300,6 +307,7 @@ export default function AgentLeads({ searchQuery = "" }: AgentLeadsProps) {
         }
         
         if (!response.ok) {
+          console.log(`[AgentLeads] Status check failed for lead ${leadId}:`, response.status)
           return
         }
 
@@ -309,6 +317,12 @@ export default function AgentLeads({ searchQuery = "" }: AgentLeadsProps) {
         const data = await response.json()
         const { lead, job } = data
         
+        console.log(`[AgentLeads] Polling update for lead ${leadId}:`, {
+          leadStatus: lead?.enrichmentStatus,
+          hasJob: !!job,
+          hasCharacterId: !!lead?.characterId,
+          leadData: lead
+        })
 
         if (job) {
           setEnrichmentJobs(prev => ({
@@ -322,11 +336,13 @@ export default function AgentLeads({ searchQuery = "" }: AgentLeadsProps) {
             const updated = prev.map(l => 
               l.id === leadId ? { ...l, ...lead } : l
             )
+            console.log(`[AgentLeads] Updated leads state for ${leadId}`, updated.find(l => l.id === leadId))
             return updated
           })
 
           // Stop polling if enrichment is complete or failed
           if (lead.enrichmentStatus === "enriched" || lead.enrichmentStatus === "failed") {
+            console.log(`[AgentLeads] Enrichment completed for lead ${leadId} with status: ${lead.enrichmentStatus}`)
             clearInterval(pollInterval)
             setEnrichmentJobs(prev => {
               const { [leadId]: removed, ...rest } = prev
@@ -358,12 +374,14 @@ export default function AgentLeads({ searchQuery = "" }: AgentLeadsProps) {
           }
         }
       } catch (error) {
+        console.error("Error polling enrichment progress:", error)
         retryCount++
       }
     }, 2000)
 
     // Clean up after 10 minutes (extended to handle slow enrichments)
     setTimeout(() => {
+      console.log(`[AgentLeads] Stopping polling for lead ${leadId} after timeout`)
       clearInterval(pollInterval)
       
       // Clear clicked state on timeout
@@ -381,6 +399,13 @@ export default function AgentLeads({ searchQuery = "" }: AgentLeadsProps) {
   const openDirectChat = (lead: Lead) => {
     if (!lead.characterId) return
     
+    console.log(`[AgentLeads] Opening direct chat for lead:`, {
+      leadId: lead.id,
+      twitterUsername: lead.twitterUsername,
+      characterId: lead.characterId,
+      agentId: lead.agentId,
+      enrichmentStatus: lead.enrichmentStatus
+    })
     
     // Navigate to direct chat with the lead
     window.open(`/chat/lead/${lead.id}`, '_blank')

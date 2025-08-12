@@ -63,6 +63,7 @@ export default function LogsContent({
       const { data, error } = await res.json()
 
       if (error || !data) {
+        console.error("Error fetching logs:", error || "No data")
         setLogs([])
       } else {
         // The API returns errors in the data.errors array
@@ -86,6 +87,7 @@ export default function LogsContent({
         setErrorCount(errors.length)
       }
     } catch (err) {
+      console.error("Error fetching logs:", err instanceof Error ? err.message : err)
       setLogs([])
     } finally {
       setIsLoading(false)

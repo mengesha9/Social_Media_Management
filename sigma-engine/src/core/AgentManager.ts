@@ -119,6 +119,7 @@ export class AgentManager {
   }
 
   async startAgent(agentId: string, force: boolean = false): Promise<StartAgentResult> {
+    let agentData: Awaited<ReturnType<typeof getAgentById>> = null
     try {
       // Check if agent is already running locally
       if (this.agents.has(agentId) && this.agents.get(agentId)?.isAgentRunning()) {
@@ -129,7 +130,7 @@ export class AgentManager {
         }
       }
 
-      const agentData = await getAgentById(agentId)
+      agentData = await getAgentById(agentId)
       if (!agentData) {
         logger.error("Agent not found in database", {
           context: "AgentManager.startAgent",
