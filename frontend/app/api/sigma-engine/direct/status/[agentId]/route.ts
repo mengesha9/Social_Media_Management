@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import logger from "@squib/logger"
 
 export async function GET(
   request: NextRequest,
@@ -45,7 +46,12 @@ export async function GET(
     const data = await response.json()
     return NextResponse.json(data)
   } catch (error) {
-    console.error("Error in direct chat status proxy:", error)
+    logger.error("Failed to proxy direct chat status request", { 
+      endpoint: "/api/sigma-engine/direct/status/[agentId]", 
+      method: "GET", 
+      error: error instanceof Error ? error.message : String(error),
+      agentId: (await params)?.agentId 
+    })
     return NextResponse.json(
       { error: "Failed to get direct chat status" },
       { status: 500 }

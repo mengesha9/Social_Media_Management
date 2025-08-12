@@ -140,7 +140,6 @@ export const DailyReportCard = memo(function DailyReportCard({ reports = [], age
       </div>
     )
   } catch (error) {
-    console.error('[DailyReportCard] Error getting agent time:', error)
     
     // Set error state if not already set
     if (!hasError) {

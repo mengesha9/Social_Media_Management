@@ -33,7 +33,6 @@ export async function addDocumentRows(
 
     return { data: insertedRows, error: null }
   } catch (error) {
-    console.error("Error adding document rows:", error)
     return { data: null, error: "Error adding document rows" }
   }
 }

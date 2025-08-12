@@ -43,7 +43,6 @@ export async function addImageRows(
 
     return { data: insertedRows, error: null }
   } catch (error) {
-    console.error("Error adding image rows:", error)
     return { data: null, error: "Error adding image rows" }
   }
 }

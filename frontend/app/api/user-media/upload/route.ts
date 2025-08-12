@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { db, userMediaTable } from "@squib/db"
 import { nanoid } from "nanoid"
+import logger from "@squib/logger"
 
 export async function POST(request: NextRequest) {
   try {
@@ -66,7 +67,17 @@ export async function POST(request: NextRequest) {
         })
 
       if (uploadError) {
-        console.error("Error uploading file:", uploadError)
+        logger.error("Failed to upload file to Supabase storage", { 
+          endpoint: "/api/user-media/upload", 
+          method: "POST",
+          userId: user.id,
+          userEmail: user.email,
+          fileName: file.name, 
+          fileSize: file.size,
+          fileType: file.type,
+          error: uploadError.message,
+          timestamp: new Date().toISOString()
+        })
         continue
       }
 
@@ -97,7 +108,20 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ data: uploadedFiles })
   } catch (error) {
-    console.error("Error uploading user media:", error)
+    const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
+    const formData = await request.formData().catch(() => null)
+    const files = formData ? formData.getAll("files") as File[] : []
+    
+    logger.error("Failed to upload user media files", { 
+      endpoint: "/api/user-media/upload", 
+      method: "POST",
+      userId: userData?.id || "unknown",
+      userEmail: userData?.email || "unknown",
+      fileCount: files?.length || 0,
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    })
     return NextResponse.json(
       { error: "Failed to upload media files" },
       { status: 500 }

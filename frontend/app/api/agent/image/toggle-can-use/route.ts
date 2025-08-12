@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { db, eq, imageUploadsTable } from "@squib/db"
+import logger from "@squib/logger"
 
 export async function POST(req: NextRequest) {
   try {
@@ -60,7 +61,7 @@ export async function POST(req: NextRequest) {
     
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("Error toggling image canUse:", error)
+    logger.error("Error toggling image canUse status", { error, endpoint: "/api/agent/image/toggle-can-use", method: "POST" })
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

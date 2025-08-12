@@ -24,7 +24,6 @@ export default async function getAnalyticsChartData(agentId: string) {
 
     return { data: chartData, error: null }
   } catch (error) {
-    console.error(error)
     return { data: [], error: "Error fetching analytics chart data" }
   }
 }

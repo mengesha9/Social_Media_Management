@@ -94,7 +94,6 @@ export default function UpdatePasswordPage() {
       router.push("/onboarding/research")
     } catch (error) {
       setIsLoading(false)
-      console.error("Error during sign up:", error)
       setError("Something went wrong")
     }
   }

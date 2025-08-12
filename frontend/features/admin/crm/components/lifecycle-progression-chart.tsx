@@ -107,7 +107,6 @@ export function LifecycleProgressionChart({
         processFunnelData(funnel)
       }
     } catch (error) {
-      console.error("Error loading lifecycle data:", error)
     } finally {
       setLoading(false)
     }

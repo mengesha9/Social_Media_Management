@@ -21,7 +21,6 @@ async function DesktopNav() {
       return <DesktopNavLoggedIn />
     }
   } catch (error) {
-    console.error('Auth check failed:', error)
     return <DesktopNavLoggedOut />
   }
 }

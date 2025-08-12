@@ -218,7 +218,6 @@ export default function CalendarAICreatePost() {
     if (formValues.images.length !== 0) {
       const { data, error } = await uploadImagesToSupabase(formValues.images, agentData.id)
       if (!data || error) {
-        console.error("Error uploading images:", error)
         toast({
           title: "Error uploading images",
           description: "Please try again.",
@@ -233,7 +232,6 @@ export default function CalendarAICreatePost() {
 
     const { data: createData, error: createError } = await createPost(formValues, agentData.id)
     if (createError || !createData) {
-      console.error("Error creating post: ", createError)
       toast({
         title: "Error creating post",
         description: "Please try again later.",

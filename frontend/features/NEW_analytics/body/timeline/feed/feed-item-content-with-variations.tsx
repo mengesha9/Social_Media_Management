@@ -221,7 +221,6 @@ export default function FeedItemContentWithVariations({
         description: `${selectedMedia.length} image${selectedMedia.length === 1 ? "" : "s"} added successfully`,
       })
     } catch (err: any) {
-      console.error("[Client] Media library select error:", err)
       toast({
         title: "Error",
         description: err.message || "Failed to add images from library",
@@ -273,7 +272,6 @@ export default function FeedItemContentWithVariations({
         description: "Image removed successfully",
       })
     } catch (err: any) {
-      console.error("[Client] Delete image error:", err)
       toast({
         title: "Error",
         description: err.message || "Failed to remove image",
@@ -318,7 +316,6 @@ export default function FeedItemContentWithVariations({
       )
       
       if (result.error) {
-        console.error("API returned error:", result.error)
         throw new Error(result.error)
       }
       
@@ -370,7 +367,6 @@ export default function FeedItemContentWithVariations({
         throw new Error("No variations returned from server")
       }
     } catch (error) {
-      console.error("Failed to generate variations:", error)
       toast({
         title: "Error generating variations",
         description: error instanceof Error ? error.message : "Please try again later.",
@@ -456,7 +452,6 @@ export default function FeedItemContentWithVariations({
                       true // onlyUpdateSelection flag
                     )
                     if (error) {
-                      console.error("Failed to update variation selection:", error)
                       toast({
                         title: "Failed to update selection",
                         description: error,

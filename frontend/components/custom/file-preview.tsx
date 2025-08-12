@@ -50,13 +50,11 @@ export default function FilePreview({
         .createSignedUrl(filePath, 60) // 60 seconds expiry
 
       if (error) {
-        console.error("Error fetching image URL", error)
         setError("Could not load image preview")
       } else if (data) {
         setImageUrl(data.signedUrl)
       }
     } catch (err) {
-      console.error("Error in image preview:", err)
       setError("Failed to load preview")
     } finally {
       setLoading(false)

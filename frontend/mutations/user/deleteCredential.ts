@@ -12,7 +12,6 @@ export async function deleteCredential(credId: string) {
     const { data: authData, error: authError } = await supabase.auth.getUser()
     
     if (authError || !authData.user) {
-      console.error("Error getting auth user", authError)
       return { error: "Not authenticated" }
     }
 
@@ -30,13 +29,11 @@ export async function deleteCredential(credId: string) {
     })
 
     if (!user) {
-      console.error("User not found")
       return { error: "User not found" }
     }
 
     const foundCredential = user.credentials.find((cred) => cred.id === credId)
     if (!foundCredential) {
-      console.error("Credential not found", credId)
       return { error: "Credential not found" }
     }
 
@@ -53,7 +50,6 @@ export async function deleteCredential(credId: string) {
           })
 
           if (res.status !== 200) {
-            console.error(`[deleteCredential] Failed to stop agent ${agent.id}:`, res.statusText)
             continue
           }
 
@@ -88,7 +84,6 @@ export async function deleteCredential(credId: string) {
 
     return { error: null }
   } catch (error) {
-    console.error("Error deleting credential", error)
     return { error: "Failed to delete credential" }
   }
 }

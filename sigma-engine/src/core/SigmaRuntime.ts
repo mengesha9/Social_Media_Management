@@ -1,16 +1,13 @@
-import { v4 as uuidv4 } from "uuid"
-
 import {
   cacheTable,
   agentLogsTable,
   eq,
-  desc,
   and,
   db,
   InferSelectModel,
   actionsTable,
 } from "@squib/db"
-import { PlatformClient, PlatformPost } from "../platforms/PlatformClient"
+import { PlatformClient } from "../platforms/PlatformClient"
 import { TwitterClient } from "../platforms/twitter/client"
 import { LinkedInClient } from "../platforms/linkedin/client"
 import logger from "@squib/logger"
@@ -66,7 +63,16 @@ export class SigmaRuntime {
       await this.logInfo("agent_started", `Agent ${this.agentData.name} started successfully`)
       logger.info(`Agent ${this.agentData.id} started successfully`)
     } catch (error) {
-      logger.error(`Failed to start agent ${this.agentData.id}:`, error)
+      logger.error("Failed to start agent", {
+        context: "SigmaRuntime.start",
+        agentId: this.agentData.id,
+        agentName: this.agentData.name,
+        userId: this.agentData.userId,
+        platform: this.agentData.client,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString()
+      })
       await this.logError("start_failed", error instanceof Error ? error.message : "Unknown error")
       throw error
     }
@@ -90,7 +96,19 @@ export class SigmaRuntime {
 
       return post
     } catch (error) {
-      logger.error(`Failed to create post for agent ${this.agentData.id}:`, error)
+      logger.error("Failed to create post", {
+        context: "SigmaRuntime.createPost",
+        agentId: this.agentData.id,
+        userId: this.agentData.userId,
+        platform: this.agentData.client,
+        hasContext: !!context,
+        imageCount: imageIds.length,
+        generateVariations,
+        analyzeImages,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString()
+      })
       throw error
     }
   }
@@ -107,7 +125,15 @@ export class SigmaRuntime {
       const result = await client.generateReplyVariations(actionId, existingContent)
       return result
     } catch (error) {
-      logger.error(`Failed to generate reply variations for agent ${this.agentData.id}:`, error)
+      logger.error("Failed to generate reply variations", {
+        context: "SigmaRuntime.generateReplyVariations",
+        agentId: this.agentData.id,
+        userId: this.agentData.userId,
+        actionId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString()
+      })
       throw error
     }
   }
@@ -121,7 +147,15 @@ export class SigmaRuntime {
       const result = await client.generateQuoteVariations(actionId, existingContent)
       return result
     } catch (error) {
-      logger.error(`Failed to generate quote variations for agent ${this.agentData.id}:`, error)
+      logger.error("Failed to generate quote variations", {
+        context: "SigmaRuntime.generateQuoteVariations",
+        agentId: this.agentData.id,
+        userId: this.agentData.userId,
+        actionId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString()
+      })
       throw error
     }
   }
@@ -141,13 +175,17 @@ export class SigmaRuntime {
           throw new Error(`Unsupported action type: ${action.type}`)
       }
     } catch (error) {
-      logger.error(`Failed to approve action ${action.id}:`, {
-        error: error instanceof Error ? error.message : error,
-        errorStack: error instanceof Error ? error.stack : undefined,
+      logger.error("Failed to approve action", {
+        context: "SigmaRuntime.approveAction",
+        agentId: this.agentData.id,
+        userId: this.agentData.userId,
         actionId: action.id,
         actionType: action.type,
         actionClient: action.data?.client,
         actionStatus: action.status,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString()
       })
       throw error
     }

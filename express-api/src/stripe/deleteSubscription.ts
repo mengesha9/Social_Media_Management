@@ -1,7 +1,7 @@
 import { db, eq, usersTable, agentsTable } from "@squib/db"
 import { Request, Response } from "express"
 import Stripe from "stripe"
-import { handleExcessAgents } from "./utils/handleExcessAgents"
+import { handleExcessAgents, stopAllRunningAgents } from "./utils/handleExcessAgents"
 import logger from "@squib/logger"
 
 const additionalAgentPriceId = process.env.NEXT_PUBLIC_ADDITIONAL_AGENT_PRICE_ID
@@ -65,15 +65,24 @@ export default async function deleteSubscription(req: Request, res: Response) {
         concurrentAgentLimit: 0 // Free users can't run agents
       })
       .where(eq(usersTable.stripeCustomerId, stripeCustomerId))
-      .returning({ id: usersTable.id, agentLimit: usersTable.agentLimit })
+      .returning({ id: usersTable.id, agentLimit: usersTable.agentLimit, concurrentAgentLimit: usersTable.concurrentAgentLimit })
 
     if (!updatedUser) {
       logger.error("Failed to update user on subscription deletion")
       return res.status(404).send({ data: null, error: "User not found" })
     }
     
-    // Stop excess agents since user is now on free plan (1 agent limit)
-    const result = await handleExcessAgents(updatedUser.id, updatedUser.agentLimit)
+    logger.info(`[deleteSubscription] User ${updatedUser.id} downgraded to free plan. concurrentAgentLimit: ${updatedUser.concurrentAgentLimit}`)
+    
+    // CRITICAL: Stop ALL running agents since free users (concurrentAgentLimit = 0) can't run any agents
+    const stopResult = await stopAllRunningAgents(updatedUser.id, "Subscription cancelled - free plan does not allow running agents")
+    
+    if (stopResult.stoppedCount > 0) {
+      logger.info(`[deleteSubscription] Stopped ${stopResult.stoppedCount} running agents for user ${updatedUser.id} after subscription cancellation`)
+    }
+    
+    // Also handle excess agents (free plan only allows 1 agent to exist)
+    await handleExcessAgents(updatedUser.id, updatedUser.agentLimit)
     // TODO: Send notification to user about stopped agents
     
     return res.status(200).send({ data: true, error: null })

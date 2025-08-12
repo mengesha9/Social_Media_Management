@@ -89,7 +89,6 @@ export default function AgentLeads({ searchQuery = "" }: AgentLeadsProps) {
       if (!response.ok) throw new Error("Failed to fetch leads")
       const data = await response.json()
       const leads = data.leads || []
-      
       console.log(`[AgentLeads] Fetched ${leads.length} leads, checking for ongoing enrichments`)
       
       // Check for any leads that might be enriching and start polling
@@ -195,10 +194,9 @@ export default function AgentLeads({ searchQuery = "" }: AgentLeadsProps) {
       ))
 
       // Start polling for progress
-      console.log(`[AgentLeads] Starting polling for enrichment - leadId: ${leadId}, returned leadId: ${data.leadId}`)
       pollEnrichmentProgress(data.leadId || leadId)
     } catch (error) {
-      console.error("Error enriching lead:", error)
+
       
       // Check if this is a timeout or network error - enrichment might still be running
       const isTimeoutError = error instanceof Error && 
@@ -255,15 +253,9 @@ export default function AgentLeads({ searchQuery = "" }: AgentLeadsProps) {
             const initialData = await initialResponse.json()
             const { lead: initialLead } = initialData
             
-            console.log(`[AgentLeads] Initial status check for lead ${leadId}:`, {
-              leadStatus: initialLead?.enrichmentStatus,
-              hasCharacterId: !!initialLead?.characterId
-            })
             
             // If already completed, update immediately and skip polling
             if (initialLead && (initialLead.enrichmentStatus === "enriched" || initialLead.enrichmentStatus === "failed")) {
-              console.log(`[AgentLeads] Lead ${leadId} already completed with status: ${initialLead.enrichmentStatus}`)
-              
               setLeads(prev => prev.map(l => 
                 l.id === leadId ? { ...l, ...initialLead } : l
               ))

@@ -99,7 +99,6 @@ const getUsersLocationData = async () => {
     const locData = await getLocationDataFromIP(ip, timezone)
     return locData
   } catch (error) {
-    console.error("Failed to get user IP from ipify", error)
     return null
   }
 }
@@ -141,7 +140,6 @@ export default function SignUpPage() {
 
       router.push("/dashboard/overview")
     } catch (error) {
-      console.error(error)
       setError("An unexpected error occurred")
       trackError('sign_up_failed', 'Unexpected error occurred', {
         email: values.email,

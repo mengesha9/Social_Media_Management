@@ -3,13 +3,16 @@ import { createAdminClient } from "@/lib/supabase/admin"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { db, userMediaTable, eq } from "@squib/db"
 import * as Sentry from "@sentry/nextjs"
+import logger from "@squib/logger"
 
 export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  let mediaId = ""
   try {
     const { id } = await params
+    mediaId = id
     
     // Get user info
     const { data: user, error: userError } = await getUserInfo()
@@ -101,7 +104,7 @@ export async function DELETE(
 
     return NextResponse.json({ data: { success: true } })
   } catch (error) {
-    console.error("Error deleting user media:", error)
+    logger.error("Error deleting user media", { error, mediaId, endpoint: "/api/user-media/[id]", method: "DELETE" })
     Sentry.captureException(error)
     return NextResponse.json(
       { error: "Failed to delete media" },

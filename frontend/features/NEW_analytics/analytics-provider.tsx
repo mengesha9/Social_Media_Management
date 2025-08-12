@@ -241,7 +241,6 @@ export default function AnalyticsProvider({
           3600,
         ) // 1 hour
         if (error || !data) {
-          console.error("Error fetching signed URLs:", error)
           toast({
             title: "Error fetching images",
             description: "Please try again later.",
@@ -536,7 +535,6 @@ export default function AnalyticsProvider({
           return
         }
         setIsLoading(false)
-        console.error(error)
         toast({
           title: "Failed to fetch actions",
           description: "Please try again later",
@@ -683,7 +681,6 @@ export default function AnalyticsProvider({
           return
         }
         setIsErrorLoading(false)
-        console.error(error)
         toast({
           title: "Failed to fetch errors",
           description: "Please try again later",
@@ -873,7 +870,6 @@ export default function AnalyticsProvider({
         }))
       }
     } catch (error) {
-      console.error("Error refreshing agent data:", error)
       // Silently fail - don't show toast for background refresh
     }
   }, [agentData.id, user.id])

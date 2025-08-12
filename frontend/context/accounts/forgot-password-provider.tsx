@@ -113,14 +113,17 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
         const supabase = createClient()
         await supabase.auth.signOut()
       } catch (clientError) {
-        console.error("Client-side sign out failed:", clientError)
         // Continue anyway as the server-side sign out should have worked
       }
       
       // Reset all state
       resetAllState()
     } catch (error) {
-      console.error("Failed to sign out:", error)
+      if (process.env.NODE_ENV === "development") {
+        console.error("Error during sign out:", error)
+      }
+      // Continue anyway - we still want to reset the state
+      resetAllState()
     }
   }, [resetAllState])
 
@@ -148,7 +151,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
         message: "If an account exists with that email, a verification code has been sent." 
       }
     } catch (err) {
-      console.error("Failed to send verification code:", err)
       // For security, we still show success message
       setEmail(emailValue)
       setEmailSent(true)
@@ -191,7 +193,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
       })
 
       if (error) {
-        console.error("Token verification error:", error)
         setError(
           "Invalid or expired verification code. Please check the code and try again."
         )
@@ -209,7 +210,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
         }
       }
     } catch (err) {
-      console.error("Error verifying token:", err)
       setError("An error occurred while verifying your code.")
       return { 
         success: false, 
@@ -244,7 +244,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
       const { data: sessionData } = await supabase.auth.getSession()
       
       if (!sessionData.session) {
-        console.error("No valid session found")
         setError("Your session has expired. Please restart the password reset process.")
         return { 
           success: false, 
@@ -258,7 +257,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
       })
 
       if (error) {
-        console.error("Password update error:", error)
         throw error
       }
 
@@ -275,7 +273,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
         message: "Password updated successfully. You can now log in with your new password." 
       }
     } catch (err) {
-      console.error("Failed to reset password:", err)
       const errorMessage = err instanceof Error ? err.message : "Failed to reset password. Please try again."
       setError(errorMessage)
       return { 

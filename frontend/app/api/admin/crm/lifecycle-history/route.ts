@@ -4,6 +4,7 @@ import {
   getContactsLifecycleHistory, 
   getLifecycleFunnelData 
 } from "@/fetches/crm/getContactLifecycleHistory";
+import logger from "@squib/logger";
 
 export async function GET(request: NextRequest) {
   try {
@@ -59,7 +60,7 @@ export async function GET(request: NextRequest) {
     });
     
   } catch (error) {
-    console.error("Lifecycle history API error:", error);
+    logger.error('[GET /api/admin/crm/lifecycle-history] API error', { error });
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

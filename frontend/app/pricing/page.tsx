@@ -22,7 +22,6 @@ export default function PricingPage() {
       // Redirect to signup with plan info
       window.location.href = `/accounts/sign-up?plan=${planType}&billing=${billingInterval}`
     } catch (error) {
-      console.error(error)
       toast({
         title: "Failed to redirect",
         description: "Please try again later",

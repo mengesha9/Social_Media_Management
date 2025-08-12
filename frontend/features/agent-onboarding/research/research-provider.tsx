@@ -378,7 +378,6 @@ export function ResearchProvider({
       const fieldSchema = researchLocalStorageSchema.shape[name]
       const validatedData = fieldSchema.safeParse(data)
       if (!validatedData.success) {
-        console.error(`Invalid ${name}:`, validatedData.error.issues)
         return
       }
 
@@ -405,7 +404,6 @@ export function ResearchProvider({
       setIsReviewAvailable(missingFields.length === 0)
       setFullFormData(newData)
     } catch (error) {
-      console.error(`Error setting ${name}:`, error)
     }
   }
 
@@ -419,7 +417,6 @@ export function ResearchProvider({
       })),
     )
     if (error.length > 0 || data.length === 0) {
-      console.error("Error validating files:", error)
       toast({
         title: "Error validating files",
         description: "Please try again.",
@@ -464,7 +461,6 @@ export function ResearchProvider({
       setUploadingFiles(uploadingFiles.filter((file) => file !== toUpload.name))
     }
     if (errors.length > 0) {
-      console.error("Errors uploading files:", errors)
       toast({
         title: "Error uploading some files",
         description: "Please try again.",

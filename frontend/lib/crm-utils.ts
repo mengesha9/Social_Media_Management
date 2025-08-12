@@ -27,6 +27,5 @@ export function transformContactsForClient(contacts: DatabaseContact[]): CRMCont
  * Standard error handling for CRM fetch operations
  */
 export function handleCRMError(error: unknown, operation: string): string {
-  console.error(`Error ${operation}:`, error);
   return error instanceof Error ? error.message : `Failed to ${operation}`;
 } 

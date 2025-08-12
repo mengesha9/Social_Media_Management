@@ -47,7 +47,6 @@ export async function createBlogPost(input: CreateBlogPostInput) {
 
     return { data: newPost, error: null }
   } catch (error) {
-    console.error("Error creating blog post:", error)
     return { data: null, error: "Failed to create blog post" }
   }
 }

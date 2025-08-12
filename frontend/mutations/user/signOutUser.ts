@@ -12,7 +12,6 @@ export async function signOutUser() {
     
     return { success: true, error: null }
   } catch (error) {
-    console.error("Error signing out:", error)
     return { 
       success: false, 
       error: error instanceof Error ? error.message : "Failed to sign out"

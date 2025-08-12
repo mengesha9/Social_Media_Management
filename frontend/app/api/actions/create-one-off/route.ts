@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { db, actionsTable } from "@squib/db"
 import { z } from "zod"
+import logger from "@squib/logger"
 
 const createOneOffSchema = z.object({
   agentId: z.string().uuid(),
@@ -76,7 +77,7 @@ export async function POST(request: NextRequest) {
     
     return NextResponse.json({ data: action })
   } catch (error) {
-    console.error("Error creating one-off post:", error)
+    logger.error("POST /api/actions/create-one-off - Error creating one-off post:", error)
     
     if (error instanceof z.ZodError) {
       return NextResponse.json(

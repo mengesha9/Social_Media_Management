@@ -39,7 +39,6 @@ export async function getFirefliesAnalyticsClient(
     const result = await response.json()
     return { data: result.data as FirefliesAnalyticsData, error: null }
   } catch (error) {
-    console.error("Error fetching Fireflies analytics:", error)
     return { 
       data: null, 
       error: error instanceof Error ? error.message : "Failed to fetch analytics data" 

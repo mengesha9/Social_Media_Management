@@ -47,7 +47,6 @@ export function ContactLifecycleJourneyComponent({ contactId }: ContactLifecycle
       const data = await fetchContactLifecycleHistory(id);
       setJourney(data);
     } catch (error) {
-      console.error("Error loading contact journey:", error);
     } finally {
       setLoading(false);
     }
@@ -63,7 +62,6 @@ export function ContactLifecycleJourneyComponent({ contactId }: ContactLifecycle
       });
       setJourneys(result?.data || []);
     } catch (error) {
-      console.error("Error loading contacts journeys:", error);
     } finally {
       setLoading(false);
     }
@@ -76,7 +74,6 @@ export function ContactLifecycleJourneyComponent({ contactId }: ContactLifecycle
       const data = await fetchLifecycleFunnelData();
       setFunnelData(data);
     } catch (error) {
-      console.error("Error loading funnel data:", error);
     } finally {
       setLoading(false);
     }

@@ -54,7 +54,6 @@ export function EditableText({
       setDisplayValue(editValue.trim()) // Update display value immediately
       setIsEditing(false)
     } catch (error) {
-      console.error("Failed to save:", error)
       // Reset to original value on error
       setEditValue(value)
       setDisplayValue(value)

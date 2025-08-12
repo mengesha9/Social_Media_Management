@@ -17,7 +17,6 @@ const createCheckout = async (
       await createSubscriptionCheckout(planType, redirectBase, rejectBase),
     )
     if (error || !data) {
-      console.error("Failed to create stripe checkout session: ", error)
       toast({
         title: "Failed to checkout",
         description: "Please try again later",
@@ -28,7 +27,6 @@ const createCheckout = async (
 
     const stripePk = process.env.NEXT_PUBLIC_STRIPE_PK
     if (!stripePk) {
-      console.error("NEXT_PUBLIC_STRIPE_PK is not set")
       toast({
         title: "Failed to checkout",
         description: "Please try again later",
@@ -39,7 +37,6 @@ const createCheckout = async (
 
     const stripe = await loadStripe(stripePk)
     if (!stripe) {
-      console.error("Failed to load stripe")
       toast({
         title: "Failed to checkout",
         description: "Please try again later",
@@ -55,7 +52,6 @@ const createCheckout = async (
     }
     return { data: res, error: null }
   } catch (error) {
-    console.error("Failed to checkout", error)
     toast({
       title: "Failed to checkout",
       description: "Please try again later",

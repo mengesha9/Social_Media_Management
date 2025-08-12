@@ -36,7 +36,6 @@ export default function SlackConnectCard({ userId }: SlackConnectCardProps) {
         router.refresh()
       }
     } catch (error) {
-      console.error("Failed to update dismissal preference:", error)
     }
   }
 

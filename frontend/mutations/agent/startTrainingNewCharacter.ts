@@ -5,6 +5,7 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { researchFullSchema } from "@/schemas/onboarding/research-schemas"
 import { agentsTable, BusinessFile, db, eq, onboardingTable, ProgressData, InferSelectModel } from "@squib/db"
+import logger from "@squib/logger"
 import { z } from "zod"
 
 export async function startTrainingNewCharacter(
@@ -181,7 +182,18 @@ export async function startTrainingNewCharacter(
 
     return { data: true, error: null }
   } catch (error) {
-    console.error(error)
+    const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
+    
+    logger.error("Failed to start training new character", {
+      userId: userData?.id || "unknown",
+      userEmail: userData?.email || "unknown",
+      agentId: agentId,
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString(),
+      context: "startTrainingNewCharacter"
+    })
+    
     return { data: null, error: "Failed to start training new character" }
   }
 }

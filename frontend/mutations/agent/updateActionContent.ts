@@ -126,7 +126,6 @@ export const updateActionContent = async (
 
     return { data: true, error: null }
   } catch (error) {
-    console.error("Error updating action content:", error)
     return { data: null, error: "Failed to update action content" }
   }
 }

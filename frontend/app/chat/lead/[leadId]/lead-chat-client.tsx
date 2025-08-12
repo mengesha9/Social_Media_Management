@@ -388,22 +388,18 @@ export default function LeadChatClient({ lead, user }: LeadChatClientProps) {
     document.addEventListener('visibilitychange', handleVisibilityChange)
 
     return () => {
-      console.log(`[LeadChatClient] Component unmounting - cleaning up`)
-      
       // Remove event listeners
       window.removeEventListener('beforeunload', handleBeforeUnload)
       document.removeEventListener('visibilitychange', handleVisibilityChange)
       
       // Clean up channel
       if (channelRef.current) {
-        console.log(`[LeadChatClient] Unsubscribing from channel on unmount`)
         channelRef.current.unsubscribe()
         channelRef.current = null
       }
       
       // Stop chat session if active
       if (isChatActive) {
-        console.log(`[LeadChatClient] Stopping active chat session on unmount`)
         fetch(`/api/sigma-engine/direct/stop/${lead.agentId}?force=true`, {
           method: "POST",
         }).catch(() => {

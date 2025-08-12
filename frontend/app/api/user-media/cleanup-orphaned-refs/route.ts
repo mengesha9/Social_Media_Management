@@ -4,13 +4,17 @@ import { actionsTable, agentsTable } from "@squib/db"
 import { eq, sql } from "drizzle-orm"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import * as Sentry from "@sentry/nextjs"
+import logger from "@squib/logger"
 
 export async function POST(request: NextRequest) {
+  let userId: string | undefined
   try {
     const { data: user, error: userError } = await getUserInfo()
     if (userError || !user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
+    
+    userId = user.id
 
     const { mediaIds } = await request.json()
     
@@ -78,7 +82,7 @@ export async function POST(request: NextRequest) {
     })
 
   } catch (error) {
-    console.error("Error cleaning up orphaned media references:", error)
+    logger.error("Error cleaning up orphaned media references", { error, endpoint: "/api/user-media/cleanup-orphaned-refs", method: "POST", userId })
     Sentry.captureException(error)
     return NextResponse.json(
       { error: "Failed to cleanup orphaned references" },

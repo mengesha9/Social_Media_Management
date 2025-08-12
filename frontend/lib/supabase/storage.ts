@@ -24,7 +24,6 @@ export async function deleteFileFromSupabase(
 
     return { success: true }
   } catch (error) {
-    console.error("File deletion error:", error)
     return {
       success: false,
       error: error instanceof Error ? error.message : "Unknown error occurred",

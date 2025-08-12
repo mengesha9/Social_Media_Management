@@ -54,8 +54,7 @@ export default function FeedItemLinkedin({
       actionType: action.type,
       actionData: actionData,
       dataKeys: Object.keys(actionData || {}),
-    })
-    
+    })    
     // Create a minimal fallback structure based on action.type
     const fallbackData: LinkedInActionData & { client: "linkedin" } = {
       ...(actionData || {}),

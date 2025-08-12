@@ -75,7 +75,6 @@ export function FeedItemScheduled({ action }: { action: InferSelectModel<typeof 
             : a
         )
       )
-      console.error(error)
       toast({
         title: "Error",
         description: "Failed to cancel pending action",

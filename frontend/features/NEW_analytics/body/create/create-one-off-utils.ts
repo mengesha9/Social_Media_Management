@@ -23,7 +23,6 @@ export async function uploadImagesToSupabase(
     "agent-create-files",
   )
   if (error.length > 0 || data.length === 0) {
-    console.error("Error validating files:", error)
     toast({
       title: "Error validating files",
       description: "Please try again.",
@@ -36,7 +35,6 @@ export async function uploadImagesToSupabase(
   for (const toUpload of data) {
     const fileToUpload = images.find((file) => file.name === toUpload.name)
     if (!fileToUpload) {
-      console.error("Error uploading files: file not found", toUpload.name)
       return { data: null, error: "Error uploading files" }
     }
     const uploadRes = await fetch(toUpload.signedUrl, {
@@ -49,7 +47,6 @@ export async function uploadImagesToSupabase(
     })
 
     if (!uploadRes.ok) {
-      console.error("Error uploading files: uploadRes not ok", toUpload.name)
       return { data: null, error: "Error uploading files" }
     }
     const { Key } = await uploadRes.json()
@@ -67,7 +64,6 @@ export async function uploadImagesToSupabase(
   // now add the image rows
   const { data: addData, error: addError } = await addImageRows(returnData, agentId)
   if (addError || !addData) {
-    console.error("Error adding image rows:", addError)
     toast({
       title: "Error adding image rows",
       description: "Please try again.",

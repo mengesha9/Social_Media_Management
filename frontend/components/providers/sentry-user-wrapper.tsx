@@ -21,7 +21,6 @@ export default async function SentryUserWrapper({ children }: SentryUserWrapperP
     }
   } catch (error) {
     // Silently handle auth errors - user will be null
-    console.warn("Failed to fetch user for Sentry context:", error)
   }
 
   return (

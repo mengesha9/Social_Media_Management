@@ -1,6 +1,7 @@
 import { getAgentInfo } from "@/fetches/agent/getAgentInfo"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { NextResponse } from "next/server"
+import logger from "@squib/logger"
 
 export async function GET(
   request: Request,
@@ -42,7 +43,19 @@ export async function GET(
       userId: user.id,
     })
   } catch (error) {
-    console.error("Error fetching agent knowledge data:", error)
+    const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
+    const { agentId } = await params.catch(() => ({ agentId: "unknown" }))
+    
+    logger.error("Failed to fetch agent knowledge data", { 
+      endpoint: "/api/agent/[agentId]/knowledge-data", 
+      method: "GET",
+      userId: userData?.id || "unknown",
+      userEmail: userData?.email || "unknown",
+      agentId: agentId,
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    })
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

@@ -23,7 +23,6 @@ export function getAllDocSlugs(): string[] {
       .filter((name) => name.endsWith(".md"))
       .map((name) => name.replace(/\.md$/, ""))
   } catch (error) {
-    console.error("Error reading docs directory:", error)
     return []
   }
 }
@@ -68,7 +67,6 @@ export async function getDocBySlug(slug: string): Promise<Doc | null> {
       htmlContent,
     }
   } catch (error) {
-    console.error(`Error reading doc ${slug}:`, error)
     return null
   }
 }

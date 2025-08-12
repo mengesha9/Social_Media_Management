@@ -21,7 +21,6 @@ export async function saveEmailCollectionData(data: EmailCollectionDataInput) {
         status: "subscribed",
       })
     } catch (error: any) {
-      console.error("Error saving email form data:", error)
 
       // Check if it's a duplicate email error
       if (error?.message?.includes("duplicate") || error?.code === "23505") {
@@ -34,7 +33,6 @@ export async function saveEmailCollectionData(data: EmailCollectionDataInput) {
     }
     return { data: { success: true }, error: null }
   } catch (error) {
-    console.error("Error saving email form data:", error)
     return { data: null, error: "Failed to save email form data" }
   }
 }

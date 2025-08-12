@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import logger from "@squib/logger"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { z } from "zod"
@@ -166,7 +167,7 @@ export async function POST(request: NextRequest) {
       })
     }
   } catch (error) {
-    console.error("Error sending test retention email:", error)
+    logger.error("Error sending test retention email:", error)
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

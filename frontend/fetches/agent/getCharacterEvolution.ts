@@ -54,7 +54,6 @@ export async function getCharacterEvolution(agentId: string): Promise<{
 
     return { data: evolutionData, error: null }
   } catch (error) {
-    console.error("Error fetching character evolution:", error)
     return { data: null, error: "Failed to fetch character evolution" }
   }
 } 

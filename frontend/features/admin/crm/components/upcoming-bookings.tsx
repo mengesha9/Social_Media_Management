@@ -51,7 +51,6 @@ export function UpcomingBookings() {
           setError(data.error || "Failed to fetch upcoming bookings")
         }
       } catch (err) {
-        console.error("Error fetching upcoming bookings:", err)
         setError("Failed to fetch upcoming bookings")
       } finally {
         setLoading(false)

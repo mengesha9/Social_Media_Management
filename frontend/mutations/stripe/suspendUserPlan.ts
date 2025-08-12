@@ -62,7 +62,6 @@ export const suspendUserPlan = async () => {
       error: null 
     }
   } catch (error) {
-    console.error("Stripe subscription cancellation failed:", error)
     return {
       error:
         "Failed to cancel subscription. Please try again or contact support.",

@@ -7,7 +7,6 @@ import officeparser from "officeparser"
 
 export async function parseDocumentServer(documentId: string) {
   try {
-    console.log(`[PARSE SERVER] Starting document parsing for: ${documentId}`)
 
     // Get document from database
     const document = await db.query.documentUploadsTable.findFirst({
@@ -15,15 +14,12 @@ export async function parseDocumentServer(documentId: string) {
     })
 
     if (!document) {
-      console.error(`[PARSE SERVER] Document not found: ${documentId}`)
       return { success: false, error: "Document not found" }
     }
 
-    console.log(`[PARSE SERVER] Found document: "${document.name}" (isParsed: ${document.isParsed})`)
 
     // Skip if already parsed
     if (document.isParsed && document.parsedPath) {
-      console.log(`[PARSE SERVER] Document already parsed: ${document.parsedPath}`)
       return { success: true, message: "Document already parsed", parsedPath: document.parsedPath }
     }
 
@@ -34,7 +30,6 @@ export async function parseDocumentServer(documentId: string) {
       .download(document.path)
       
     if (downloadError || !fileData) {
-      console.error(`[PARSE SERVER] File not found: ${document.path}`, downloadError)
       await db
         .update(documentUploadsTable)
         .set({ 
@@ -48,7 +43,6 @@ export async function parseDocumentServer(documentId: string) {
     const fileExtension = document.path.toLowerCase().split('.').pop() || ''
     let parsedContent = ""
     
-    console.log(`[PARSE SERVER] Processing document: ${document.path} (${fileData.size} bytes)`)
     const startTime = Date.now()
     
     try {
@@ -70,7 +64,6 @@ export async function parseDocumentServer(documentId: string) {
         parsedContent = await fileData.text()
       }
     } catch (parseError: Error | unknown) {
-      console.error(`[PARSE SERVER] Error parsing document ${document.path}:`, parseError)
       const errorMessage = `ERROR: Could not parse document. ${parseError instanceof Error ? parseError.message : 'Unknown error'}`
       
       // Update document with parse error
@@ -103,7 +96,6 @@ export async function parseDocumentServer(documentId: string) {
       })
       
     if (uploadError) {
-      console.error(`[PARSE SERVER] Error uploading parsed document to ${parsedPath}:`, uploadError)
       await db
         .update(documentUploadsTable)
         .set({ 
@@ -126,7 +118,6 @@ export async function parseDocumentServer(documentId: string) {
       .where(eq(documentUploadsTable.id, documentId))
     
     const duration = Date.now() - startTime
-    console.log(`[PARSE SERVER] Document processed in ${duration}ms: ${document.path} → ${parsedPath} (${parsedContent.length} chars)`)
     
     return { 
       success: true, 
@@ -135,7 +126,6 @@ export async function parseDocumentServer(documentId: string) {
       duration
     }
   } catch (error: Error | unknown) {
-    console.error("[PARSE SERVER] Error in document processing:", error)
     return { 
       success: false, 
       error: "Failed to process document",

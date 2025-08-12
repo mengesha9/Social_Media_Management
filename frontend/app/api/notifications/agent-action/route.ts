@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { db, eq, notificationPreferencesTable, and } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
+import logger from "@squib/logger"
 
 export async function POST(request: Request) {
   try {
@@ -49,11 +50,11 @@ export async function POST(request: Request) {
         )
     }
 
-    console.log(`User ${userId} requested notification for agent ${agentId} first action`)
+    logger.info("User requested notification for agent first action", { userId, agentId, endpoint: "/api/notifications/agent-action", method: "POST" })
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("Error setting notification preference:", error)
+    logger.error("Error setting notification preference", { error, endpoint: "/api/notifications/agent-action", method: "POST" })
     return NextResponse.json(
       { error: "Failed to set notification preference" },
       { status: 500 }

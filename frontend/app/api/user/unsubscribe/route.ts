@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { db, eq, and, usersTable } from "@squib/db"
+import logger from "@squib/logger"
 
 export async function POST(request: Request) {
   try {
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("Error processing unsubscribe:", error)
+    logger.error("Error processing unsubscribe request", { error, endpoint: "/api/user/unsubscribe", method: "POST" })
     return NextResponse.json(
       { error: "Failed to process unsubscribe request" },
       { status: 500 }

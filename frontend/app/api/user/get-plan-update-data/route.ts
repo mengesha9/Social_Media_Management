@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server"
 import { eq } from "@squib/db"
 import { db, usersTable } from "@squib/db"
 import { NextResponse } from "next/server"
+import logger from "@squib/logger"
 
 export async function GET(request: Request) {
   try {
@@ -10,7 +11,7 @@ export async function GET(request: Request) {
     const target = searchParams.get("target")
 
     if (!target) {
-      console.warn(`[get-plan-update-data] Missing target parameter from ${request.headers.get('referer') || 'unknown'}`)
+      logger.warn(`Missing target parameter`, { endpoint: "/api/user/get-plan-update-data", method: "GET", referer: request.headers.get('referer') || 'unknown' })
       return NextResponse.json({ data: false, error: "Target plan is required" }, { status: 400 })
     }
 
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
 
     const validPlans = ["free", "trial", "standard", "pro"] as const
     if (!validPlans.includes(target as (typeof validPlans)[number])) {
-      console.warn(`[get-plan-update-data] Invalid plan type: ${target}`)
+      logger.warn(`Invalid plan type`, { endpoint: "/api/user/get-plan-update-data", method: "GET", target })
       return NextResponse.json({ data: false, error: "Invalid plan type" }, { status: 400 })
     }
     // Determine agent limits based on target plan
@@ -64,7 +65,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({ data: true, error: null }, { status: 200 })
   } catch (error) {
-    console.error(`[get-plan-update-data] Error updating plan:`, error)
+    logger.error("Error updating user plan", { error, endpoint: "/api/user/get-plan-update-data", method: "GET" })
     return NextResponse.json({ data: false, error: "Failed to update user plan" }, { status: 500 })
   }
 }

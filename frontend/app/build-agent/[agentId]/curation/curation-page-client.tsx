@@ -238,7 +238,6 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
 
       // Validate required data
       if (!onboarding?.agentId) {
-        console.error("[Curation] Missing agentId")
         setPostFeedbackDisplay([])
         setIsLoadingPosts(false)
         return
@@ -249,7 +248,6 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
         const posts = await fetchOnboardingPostsAndOrReplies("post", onboarding.agentId)
 
         if (posts.error) {
-          console.error("[Curation] Error fetching posts:", posts.error)
           setPostFeedbackDisplay([])
           return
         }
@@ -257,7 +255,6 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
         // For LinkedIn, the posts should already be in the correct format from the database
         setPostFeedbackDisplay(posts.data || [])
       } catch (error) {
-        console.error("Error loading posts and replies:", error)
         setPostFeedbackDisplay([])
       } finally {
         setIsLoadingPosts(false)
@@ -468,7 +465,6 @@ function CurationRefinementLoader() {
         })
 
         if (!response.ok) {
-          console.error("Failed to fetch refinement progress", response.status)
           // Wait longer if it fails
           timeoutRef.current = setTimeout(checkRefinementProgress, 30000)
           return
@@ -493,7 +489,6 @@ function CurationRefinementLoader() {
         // Continue polling every 10 seconds
         timeoutRef.current = setTimeout(checkRefinementProgress, 10000)
       } catch (error) {
-        console.error("Error fetching refinement progress:", error)
         timeoutRef.current = setTimeout(checkRefinementProgress, 30000)
       }
     }

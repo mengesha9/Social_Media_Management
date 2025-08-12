@@ -6,7 +6,6 @@ export async function sendWelcomeEmail(userId: string): Promise<{ success: boole
     const expressSecret = getPrivateEnv("EXPRESS_SECRET")
 
     if (!expressApiUrl || !expressSecret) {
-      console.error("[sendWelcomeEmail] Missing environment variables")
       return { success: false, error: "Configuration error" }
     }
 
@@ -21,14 +20,12 @@ export async function sendWelcomeEmail(userId: string): Promise<{ success: boole
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}))
-      console.error("[sendWelcomeEmail] API error:", errorData)
       return { success: false, error: errorData.error || "Failed to send welcome email" }
     }
 
     const data = await response.json()
     return { success: true }
   } catch (error) {
-    console.error("[sendWelcomeEmail] Error:", error)
     return { success: false, error: "Failed to send welcome email" }
   }
 }

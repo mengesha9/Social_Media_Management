@@ -5,6 +5,7 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { fullFeedbackSchema } from "@/schemas/onboarding/feedback-schemas"
 import { db, eq, onboardingTable, InferSelectModel } from "@squib/db"
+import logger from "@squib/logger"
 import z from "zod"
 
 export default async function startFeedbackRefinement(
@@ -71,18 +72,15 @@ export default async function startFeedbackRefinement(
       withOnboarding: true,
     })
     if (error || !user) {
-      console.error("Failed to get user info")
       return { error: "Failed to get user info" }
     }
 
     const validatedData = fullFeedbackSchema.safeParse(data)
     if (!validatedData.success) {
-      console.error(validatedData.error)
       return { error: "Invalid data" }
     }
 
     if (!user.onboarding || user.onboarding.length === 0) {
-      console.error("No onboarding found")
       return { error: "No onboarding found" }
     }
 
@@ -95,12 +93,10 @@ export default async function startFeedbackRefinement(
       : user.onboarding
 
     if (!currentOnboarding) {
-      console.error("No valid onboarding record found")
       return { error: "No valid onboarding record found" }
     }
 
     if (currentOnboarding.generationStatus === "refining") {
-      console.error("Already refining, returning true but skipping")
       return { error: null }
     }
 
@@ -127,13 +123,23 @@ export default async function startFeedbackRefinement(
 
     if (!res.ok) {
       const errorText = await res.text()
-      console.error(`Failed to tell go api to start feedback refinement: ${errorText}`)
       return { error: "Failed to start feedback refinement" }
     }
 
     return { success: true }
   } catch (error) {
-    console.error(error)
+    const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
+    
+    logger.error("Failed to start feedback refinement", {
+      context: "startFeedbackRefinement",
+      userId: userData?.id || "unknown",
+      userEmail: userData?.email || "unknown",
+      agentId: agentId || "not-provided",
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    })
+    
     return { error: "Failed to start feedback refinement" }
   }
 }

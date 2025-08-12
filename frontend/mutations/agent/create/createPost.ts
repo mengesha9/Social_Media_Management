@@ -10,7 +10,6 @@ import z from "zod"
 export async function createPost(data: z.infer<typeof createOneOffPostSchema>, agentId: string, generateVariations: boolean = false, analyzeImages: boolean = false) {
   const validatedData = await createOneOffPostSchema.safeParseAsync(data)
   if (!validatedData.success) {
-    console.error("Validation error:", validatedData.error)
     return {
       data: null,
       error: validatedData.error,
@@ -19,7 +18,6 @@ export async function createPost(data: z.infer<typeof createOneOffPostSchema>, a
   
   // Additional server-side validation to ensure text is not empty
   if (!validatedData.data.text.trim()) {
-    console.error("Attempted to create post with empty text")
     return {
       data: null,
       error: "Post instructions cannot be empty",
@@ -29,7 +27,6 @@ export async function createPost(data: z.infer<typeof createOneOffPostSchema>, a
     typeof uploadedFileSchema
   >[]
   if (images.length !== validatedData.data.images.length) {
-    console.error("Invalid images provided:", validatedData.data.images)
     return {
       data: null,
       error: "Invalid images provided",
@@ -38,7 +35,6 @@ export async function createPost(data: z.infer<typeof createOneOffPostSchema>, a
 
   const { data: userData, error: userError } = await getUserInfo({ withAgents: true })
   if (userError || !userData) {
-    console.error("Error fetching user info:", userError)
     return {
       data: null,
       error: "User not found",
@@ -47,7 +43,6 @@ export async function createPost(data: z.infer<typeof createOneOffPostSchema>, a
 
   const foundAgent = userData.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
   if (!foundAgent) {
-    console.error("[createPost] Agent not found:", agentId)
     return {
       data: null,
       error: "Agent not found",
@@ -86,7 +81,6 @@ const startPostCreationJob = async (
       }),
     })
     if (!res.ok) {
-      console.error("Error generating image summaries: ", await res.text())
       // TODO: add a user log to show this error
     }
   }
@@ -104,7 +98,6 @@ const startPostCreationJob = async (
   })
 
   if (!res.ok) {
-    console.error("Error creating post: ", await res.text())
     // TODO: add a user log to show this error
   }
 }

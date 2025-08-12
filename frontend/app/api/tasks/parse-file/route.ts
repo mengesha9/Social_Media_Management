@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 import pdfParse from "pdf-parse/lib/pdf-parse.js";
 import officeparser from "officeparser";
+import logger from "@squib/logger";
 
 export const runtime = "nodejs";
 export const maxDuration = 300; // 5 minutes for large files
@@ -24,14 +25,14 @@ export async function POST(req: NextRequest) {
       .download(path);
       
     if (downloadError || !fileData) {
-      console.error(`File not found: ${path}`);
+      logger.error(`[POST /api/tasks/parse-file] File not found: ${path}`, { path, downloadError });
       return NextResponse.json({ error: "File not found" }, { status: 404 });
     }
     
     const fileExtension = path.toLowerCase().split('.').pop() || '';
     let parsedContent = "";
     
-    console.log(`Processing file: ${path} (${fileData.size} bytes)`);
+    logger.info(`[POST /api/tasks/parse-file] Processing file: ${path} (${fileData.size} bytes)`, { path, fileSize: fileData.size });
     const startTime = Date.now();
     
     try {
@@ -53,7 +54,7 @@ export async function POST(req: NextRequest) {
         parsedContent = await fileData.text();
       }
     } catch (parseError: Error | unknown) {
-      console.error(`Error parsing file ${path}:`, parseError);
+      logger.error(`[POST /api/tasks/parse-file] Error parsing file ${path}`, { path, parseError });
       parsedContent = `ERROR: Could not parse file. ${parseError instanceof Error ? parseError.message : 'Unknown error'}`;
     }
     
@@ -70,12 +71,17 @@ export async function POST(req: NextRequest) {
       });
       
     if (uploadError) {
-      console.error(`Error uploading parsed file to ${parsedPath}:`, uploadError);
+      logger.error(`[POST /api/tasks/parse-file] Error uploading parsed file to ${parsedPath}`, { parsedPath, uploadError });
       return NextResponse.json({ error: "Failed to upload parsed file" }, { status: 500 });
     }
     
     const duration = Date.now() - startTime;
-    console.log(`File processed in ${duration}ms: ${path} → ${parsedPath} (${parsedContent.length} chars)`);
+    logger.info(`[POST /api/tasks/parse-file] File processed in ${duration}ms: ${path} → ${parsedPath} (${parsedContent.length} chars)`, { 
+      path, 
+      parsedPath, 
+      duration, 
+      contentLength: parsedContent.length 
+    });
     
     return NextResponse.json({ 
       success: true, 
@@ -84,7 +90,7 @@ export async function POST(req: NextRequest) {
       duration
     });
   } catch (error: Error | unknown) {
-    console.error("Error in file processing:", error);
+    logger.error(`[POST /api/tasks/parse-file] Error in file processing`, { error });
     return NextResponse.json({ 
       error: "Failed to process file",
       details: error instanceof Error ? error.message : "Unknown error"

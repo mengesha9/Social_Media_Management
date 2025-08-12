@@ -18,14 +18,12 @@ export default async function deleteAgent(agentId: string) {
     }
     const { error: historyError } = await deleteAgentHistory(agentId)
     if (historyError) {
-      console.error(historyError)
       return { error: historyError }
     }
 
     await db.delete(agentsTable).where(eq(agentsTable.id, agentId))
     return { error: null }
   } catch (error) {
-    console.error(error)
     return { error: "Could not delete agent" }
   } finally {
     revalidatePath("/dashboard/agents")

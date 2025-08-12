@@ -23,7 +23,6 @@ const displayLikeURL = (url: string) => {
       return urlObj.hostname
     }
   } catch (e) {
-    console.error(e)
     if (url.length > 30) {
       return url.slice(0, 30) + "..."
     }

@@ -78,7 +78,6 @@ export default function AgentTraining() {
         }
       )
       .subscribe((status) => {
-        console.log(`[DEBUG] Document listener subscription status: ${status}`)
       })
 
     documentChannelRef.current = channel
@@ -149,7 +148,6 @@ export default function AgentTraining() {
               )
             ]);
           } catch (error) {
-            console.error("Error unsubscribing from channel:", error);
           } finally {
             channelRef.current = null;
           }
@@ -175,10 +173,8 @@ export default function AgentTraining() {
               break; // Success, exit retry loop
               
             } catch (error) {
-              console.error(`Cleanup attempt ${attempt} failed:`, error);
               
               if (attempt === maxRetries) {
-                console.warn("All cleanup attempts failed, but continuing with state reset");
               } else {
                 // Wait before retry
                 await new Promise(resolve => setTimeout(resolve, 1000));
@@ -208,10 +204,8 @@ export default function AgentTraining() {
       );
       
       if (!response.ok) {
-        console.warn("Force cleanup failed:", response.statusText);
       }
     } catch (error) {
-      console.warn("Force cleanup error:", error);
     }
   };
 
@@ -228,7 +222,6 @@ export default function AgentTraining() {
             )
           ]);
         } catch (error) {
-          console.error("Error during cleanup:", error);
           // Reset state if cleanup fails
           isInitializingRef.current = false;
           channelRef.current = null;
@@ -290,7 +283,6 @@ export default function AgentTraining() {
             break; // Success, exit retry loop
             
           } catch (error) {
-            console.error(`Attempt ${attempt} failed:`, error);
             lastError = {
               message: error instanceof Error ? error.message : "Unknown error",
               details: error
@@ -384,7 +376,6 @@ export default function AgentTraining() {
         });
 
       } catch (error) {
-        console.error("Failed to initialize DirectClient:", error);
         
         // Enhanced error reporting with user-friendly messages
         let errorMessage = "Failed to connect to your agent.";
@@ -462,7 +453,6 @@ export default function AgentTraining() {
         },
       })
     } catch (error) {
-      console.error("Failed to search memories:", error)
       toast({
         title: "Error",
         description: "Failed to search memories. Please try again.",
@@ -500,7 +490,6 @@ export default function AgentTraining() {
         },
       })
     } catch (error) {
-      console.error("Failed to send message:", error)
       toast({
         title: "Error",
         description: "Failed to send message. Please try again.",

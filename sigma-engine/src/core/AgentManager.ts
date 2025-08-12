@@ -1,5 +1,5 @@
 import { SigmaRuntime } from "./SigmaRuntime"
-import { agentLogsTable, db, inArray, agentsTable, eq } from "@squib/db"
+import { agentLogsTable, db, inArray, agentsTable, eq, usersTable, and } from "@squib/db"
 import logger from "@squib/logger"
 import getAgentById from "../utils/getAgentById"
 import { FullAgent } from "../types/agent"
@@ -119,6 +119,7 @@ export class AgentManager {
   }
 
   async startAgent(agentId: string, force: boolean = false): Promise<StartAgentResult> {
+    let agentData: Awaited<ReturnType<typeof getAgentById>> = null
     try {
       // Check if agent is already running locally
       if (this.agents.has(agentId) && this.agents.get(agentId)?.isAgentRunning()) {
@@ -129,9 +130,13 @@ export class AgentManager {
         }
       }
 
-      const agentData = await getAgentById(agentId)
+      agentData = await getAgentById(agentId)
       if (!agentData) {
-        logger.error(`Agent ${agentId} is not found in db`)
+        logger.error("Agent not found in database", {
+          context: "AgentManager.startAgent",
+          agentId,
+          timestamp: new Date().toISOString()
+        })
         return {
           success: false,
           error: "Agent is not found",
@@ -139,7 +144,13 @@ export class AgentManager {
       }
 
       if (agentData.status === "running" && !force) {
-        logger.info(`Agent ${agentId} is already running`)
+        logger.info("Agent is already running", {
+          context: "AgentManager.startAgent",
+          agentId,
+          userId: agentData.userId,
+          status: agentData.status,
+          timestamp: new Date().toISOString()
+        })
         return {
           success: false,
           error: "Agent is already running",
@@ -147,10 +158,93 @@ export class AgentManager {
       }
 
       if (agentData.status === "starting" && !force) {
-        logger.info(`Agent ${agentId} is already starting`)
+        logger.info("Agent is already starting", {
+          context: "AgentManager.startAgent",
+          agentId,
+          userId: agentData.userId,
+          status: agentData.status,
+          timestamp: new Date().toISOString()
+        })
         return {
           success: false,
           error: "Agent is already starting",
+        }
+      }
+
+      // CHECK USER PLAN BEFORE STARTING AGENT
+      // This prevents agents from starting if user's plan doesn't allow it
+      if (!agentData.userId) {
+        logger.error("Agent has no userId", {
+          context: "AgentManager.startAgent",
+          agentId,
+        })
+        return {
+          success: false,
+          error: "Agent configuration error: no user ID",
+        }
+      }
+      
+      const user = await db.query.usersTable.findFirst({
+        where: eq(usersTable.id, agentData.userId),
+      })
+
+      if (!user) {
+        logger.error("User not found when trying to start agent", {
+          context: "AgentManager.startAgent",
+          agentId,
+          userId: agentData.userId,
+        })
+        return {
+          success: false,
+          error: "User not found",
+        }
+      }
+
+      // Check if user's plan allows running agents
+      if (user.concurrentAgentLimit === 0) {
+        logger.warn("User's plan does not allow running agents", {
+          context: "AgentManager.startAgent",
+          agentId,
+          userId: agentData.userId,
+          userPlan: user.plan,
+          concurrentAgentLimit: user.concurrentAgentLimit,
+        })
+        
+        // Update agent status to reflect this
+        await db
+          .update(agentsTable)
+          .set({
+            status: "stopped",
+            statusReason: `Cannot start - ${user.plan === "free" ? "Free plan" : "Expired plan"} does not allow running agents`,
+          })
+          .where(eq(agentsTable.id, agentId))
+        
+        return {
+          success: false,
+          error: `Your ${user.plan || "current"} plan does not allow running agents. Please upgrade to start agents.`,
+        }
+      }
+
+      // Check if user has already reached their concurrent agent limit
+      const runningAgents = await db.query.agentsTable.findMany({
+        where: and(
+          eq(agentsTable.userId, agentData.userId!), // We already checked userId is not null above
+          eq(agentsTable.status, "running")
+        ),
+      })
+
+      if (runningAgents.length >= user.concurrentAgentLimit) {
+        logger.warn("User has reached concurrent agent limit", {
+          context: "AgentManager.startAgent",
+          agentId,
+          userId: agentData.userId,
+          runningAgents: runningAgents.length,
+          concurrentAgentLimit: user.concurrentAgentLimit,
+        })
+        
+        return {
+          success: false,
+          error: `You have reached your concurrent agent limit of ${user.concurrentAgentLimit}. Please stop another agent first or upgrade your plan.`,
         }
       }
 
@@ -188,7 +282,14 @@ export class AgentManager {
 
       return result
     } catch (error) {
-      logger.error(`Error starting agent ${agentId}:`, error)
+      logger.error("Error starting agent", {
+        context: "AgentManager.startAgent",
+        agentId,
+        userId: agentData?.userId || "unknown",
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString()
+      })
       // Make sure to release lock on error
 
       await db
@@ -235,7 +336,15 @@ export class AgentManager {
         lastError = errorMessage
         errors.push(`Attempt ${attempt}: ${errorMessage}`)
 
-        logger.error(`Failed to start agent ${agentId} on attempt ${attempt}:`, errorMessage)
+        logger.error("Failed to start agent on attempt", {
+          context: "AgentManager.attemptStartAgentWithRetries",
+          agentId,
+          userId: agentData.userId,
+          attempt,
+          maxAttempts: CONFIG.manager.maxStartRetries + 1,
+          errorMessage,
+          timestamp: new Date().toISOString()
+        })
 
         // Don't retry for authentication failures or cancellation
         if (this.nonRetryableErrors.includes(errorMessage)) {
@@ -307,7 +416,13 @@ export class AgentManager {
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error"
-      logger.error(`Failed to start agent ${agentId}:`, errorMessage)
+      logger.error("Failed to start agent", {
+        context: "AgentManager.attemptStartAgent",
+        agentId,
+        userId: agentData.userId,
+        errorMessage,
+        timestamp: new Date().toISOString()
+      })
 
       // Handle specific error types
       if (this.nonRetryableErrors.includes(errorMessage)) {

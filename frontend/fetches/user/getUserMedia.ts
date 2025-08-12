@@ -31,7 +31,6 @@ export async function getUserMedia(): Promise<{
       error: null,
     }
   } catch (error) {
-    console.error("Error fetching user media:", error)
     Sentry.captureException(error)
     return {
       data: null,

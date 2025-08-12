@@ -1,10 +1,12 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { NextRequest, NextResponse } from "next/server"
 import { InferSelectModel, onboardingTable } from "@squib/db"
+import logger from "@squib/logger"
 
 export async function GET(request: NextRequest) {
+  const agentId = request.nextUrl.searchParams.get("agentId")
+  
   try {
-    const agentId = request.nextUrl.searchParams.get("agentId")
     if (!agentId) {
       return NextResponse.json({ error: "Agent ID is required" }, { status: 400 })
     }
@@ -35,7 +37,12 @@ export async function GET(request: NextRequest) {
       refinementCount: targetOnboarding.refinementCount,
     })
   } catch (error) {
-    console.error(error)
+    logger.error("Failed to fetch refinement status", { 
+      endpoint: "/api/refinement/status", 
+      method: "GET", 
+      error: error instanceof Error ? error.message : String(error),
+      agentId 
+    })
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }

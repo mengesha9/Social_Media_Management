@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCRMStats } from "@/fetches/crm/getCRMStats";
 import checkIsAdmin from "@/fetches/checkIsAdmin";
+import logger from "@squib/logger";
 
 export async function GET() {
   try {
@@ -18,7 +19,7 @@ export async function GET() {
 
     return NextResponse.json(result);
   } catch (error) {
-    console.error("Error in CRM stats API route:", error);
+    logger.error('[GET /api/admin/crm/stats] API route error', { error });
     return NextResponse.json(
       { data: null, error: "Internal server error" },
       { status: 500 }

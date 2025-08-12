@@ -1,5 +1,6 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { ProgressData, InferSelectModel, onboardingTable } from "@squib/db"
+import logger from "@squib/logger"
 import { NextResponse } from "next/server"
 
 export async function GET(request: Request) {
@@ -32,7 +33,7 @@ export async function GET(request: Request) {
       data: onboarding.generationStepData as ProgressData,
     })
   } catch (error) {
-    console.error(error)
+    logger.error("Error in feedback status route", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }

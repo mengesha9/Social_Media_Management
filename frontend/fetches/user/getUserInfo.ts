@@ -37,7 +37,6 @@ const createUserPreferences = async (
       .returning()
     return newPreferences
   } catch (error) {
-    console.error("Error creating user preferences", error)
     return undefined
   }
 }

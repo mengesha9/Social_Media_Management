@@ -172,7 +172,6 @@ export default function GenerationCheckClient({
             description: "This agent has been deleted. Redirecting...",
             variant: "destructive",
           })
-          console.log("Agent not found - likely deleted", response.status)
           // Clear the timeout to stop polling
           if (timeoutRef.current) {
             clearTimeout(timeoutRef.current)
@@ -190,7 +189,6 @@ export default function GenerationCheckClient({
           description: "Failed to fetch generation data",
           variant: "destructive",
         })
-        console.log("Failed to fetch generation data", response.status)
         // wait longer if it fails
         timeoutRef.current = setTimeout(checkIfGenerationExists, 5000)
         return
@@ -250,7 +248,6 @@ export default function GenerationCheckClient({
     setResetIsLoading(true)
     const { error } = await resetOnboarding(onboarding.agentId!)
     if (error) {
-      console.error("Failed to reset onboarding status")
       toast({
         title: "Error",
         description: "Failed to reset onboarding status",

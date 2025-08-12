@@ -4,6 +4,7 @@ import Stripe from "stripe"
 import { db, usersTable, eq } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { PRICE_IDS } from "@/constants/stripe"
+import logger from "@squib/logger"
 
 const stripe = new Stripe(process.env.STRIPE_SK!)
 
@@ -13,7 +14,12 @@ export async function POST(request: NextRequest) {
     const { data: user, error } = await getUserInfo()
 
     if (error || !user) {
-      console.error("User authentication failed:", error)
+      logger.error("User authentication failed for subscription update", {
+        endpoint: "/api/stripe/update-subscription",
+        method: "POST",
+        error: error,
+        timestamp: new Date().toISOString()
+      })
       return NextResponse.json(
         { error: "Authentication required. Please log in to update subscription." },
         { status: 401 }
@@ -87,7 +93,16 @@ export async function POST(request: NextRequest) {
     newPriceId = PRICE_IDS[priceKey]
 
     if (!newPriceId) {
-      console.error("Invalid plan configuration - price ID not found for:", priceKey)
+      logger.error("Invalid plan configuration - price ID not found", {
+        endpoint: "/api/stripe/update-subscription",
+        method: "POST",
+        userId: user.id,
+        userEmail: user.email,
+        priceKey,
+        targetPlan,
+        billingInterval,
+        timestamp: new Date().toISOString()
+      })
       return NextResponse.json(
         { error: "Invalid plan configuration. Price ID not found." },
         { status: 400 }
@@ -141,7 +156,20 @@ export async function POST(request: NextRequest) {
     })
 
   } catch (error) {
-    console.error("Stripe subscription update failed:", error)
+    const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
+    const body = await request.json().catch(() => ({ targetPlan: "unknown", billingInterval: "unknown" }))
+    
+    logger.error("Stripe subscription update failed", {
+      endpoint: "/api/stripe/update-subscription",
+      method: "POST",
+      userId: userData?.id || "unknown",
+      userEmail: userData?.email || "unknown",
+      targetPlan: body.targetPlan,
+      billingInterval: body.billingInterval,
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    })
     
     if (error instanceof Stripe.errors.StripeError) {
       return NextResponse.json(

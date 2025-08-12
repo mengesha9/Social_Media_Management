@@ -3,6 +3,7 @@ import { db } from "@squib/db"
 import { slackConnectInvitationsTable } from "@squib/db"
 import { eq } from "drizzle-orm"
 import { createClient } from "@/lib/supabase/server"
+import logger from "@squib/logger"
 
 export async function POST(request: NextRequest) {
   try {
@@ -49,7 +50,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("Error updating dismissal preference:", error)
+    logger.error("Error updating slack connect dismissal preference", { error, endpoint: "/api/slack-connect/dismiss", method: "POST" })
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }
