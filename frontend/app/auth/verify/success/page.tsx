@@ -63,7 +63,7 @@ function VerifyEmailSuccess({
                 className={`${buttonVariants({ variant: "primary" })} mt-4 w-full`}
                 href="/dashboard/overview"
               >
-                Go to Dashboard Now
+                Go to Dashboard
               </Link>
               <script dangerouslySetInnerHTML={{
                 __html: `

@@ -304,7 +304,7 @@ router.post("/send-completion-email", async (req, res) => {
       return res.status(404).json({ error: "User not found" })
     }
 
-    if (!user.onboarding || user.onboarding.length === 0) {
+    if (!('onboarding' in user) || !user.onboarding || !Array.isArray(user.onboarding) || user.onboarding.length === 0) {
       return res.status(404).json({ error: "Onboarding not found" })
     }
 
