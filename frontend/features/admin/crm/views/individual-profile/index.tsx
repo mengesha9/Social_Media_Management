@@ -29,7 +29,6 @@ import { getUserAgentsByEmailClient } from "@/fetches/admin/getUserAgentsByEmail
 import { getLinkedContactGroup } from "@/fetches/crm/contactLinking"
 import LinkedinIcon from "@/components/interface/brand-icons/linkedin-icon"
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
-// import { ContactMeetings } from "./components/contact-meetings"
 
 type UserAgentData = {
   id: string

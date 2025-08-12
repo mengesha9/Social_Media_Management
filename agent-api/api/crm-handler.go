@@ -201,8 +201,6 @@ func (h *CRMHandler) HandleDynamicRequest(w http.ResponseWriter, r *http.Request
 		path = "/"
 	}
 
-	log.Printf("Handling dynamic CRM request: %s %s", r.Method, path)
-
 	// Build the express API URL
 	targetURL, err := url.Parse(h.expressApiUrl)
 	if err != nil {
