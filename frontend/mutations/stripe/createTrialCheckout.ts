@@ -26,9 +26,14 @@ export const createTrialCheckout = async (
     return { error: "User not found" }
   }
 
-  // Check if user has already used trial
+  // Check if user has already used trial or trial is not available
   if (user.hasUsedTrial) {
     return { error: "You have already used your free trial" }
+  }
+  
+  // Check if trial is available for this user
+  if (!user.trialAvailability) {
+    return { error: "Trial not available. Please proceed with standard checkout." }
   }
 
   // Check if user already has a paid plan

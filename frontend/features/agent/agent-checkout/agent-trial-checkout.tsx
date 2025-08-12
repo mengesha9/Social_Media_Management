@@ -8,6 +8,7 @@ import { toast } from "@/utils/toast"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useState, useEffect } from "react"
 import { createTrialCheckout } from "@/mutations/stripe/createTrialCheckout"
+import { createDirectCheckout } from "@/mutations/stripe/createDirectCheckout"
 import { UserInfo } from "@/types/user"
 import { cn } from "@/utils/ui/utils"
 
@@ -32,11 +33,34 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
   const handleTrialCheckout = async (planType: "standard" | "pro") => {
     try {
       setIsLoading(planType)
-      const { data, error } = await createTrialCheckout(planType, billingInterval, pendingAgentType)
+      
+      // Check if user has trial availability
+      const shouldUseTrial = user.trialAvailability && !user.hasUsedTrial
+      
+      const { data, error } = shouldUseTrial 
+        ? await createTrialCheckout(planType, billingInterval, pendingAgentType)
+        : await createDirectCheckout(planType, billingInterval, pendingAgentType)
 
       if (error) {
+        // If trial is not available, retry with direct checkout
+        if (error.includes("Trial not available") && shouldUseTrial) {
+          const directResult = await createDirectCheckout(planType, billingInterval, pendingAgentType)
+          if (directResult.error) {
+            toast({
+              title: "Failed to start checkout",
+              description: directResult.error,
+              variant: "destructive",
+            })
+            return
+          }
+          if (directResult.data?.url) {
+            window.location.href = directResult.data.url
+            return
+          }
+        }
+        
         toast({
-          title: "Failed to start trial",
+          title: shouldUseTrial ? "Failed to start trial" : "Failed to start checkout",
           description: error,
           variant: "destructive",
         })
@@ -54,7 +78,7 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
       }
     } catch (error) {
       toast({
-        title: "Failed to start trial",
+        title: "Failed to start checkout",
         description: "Please try again later",
         variant: "destructive",
       })
@@ -264,7 +288,9 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
                       Processing...
                     </>
                   ) : (
-                    "Start 5-Day Free Trial"
+                    user.trialAvailability && !user.hasUsedTrial 
+                      ? "Start 5-Day Free Trial"
+                      : "Subscribe Now"
                   )}
                 </Button>
               )}

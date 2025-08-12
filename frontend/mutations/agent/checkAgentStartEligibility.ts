@@ -12,10 +12,15 @@ export async function checkAgentStartEligibility(agentId?: string) {
 
   // Free users can't run any agents
   if (user.plan === "free") {
+    // Check if this user should skip trial and go directly to paid
+    const skipTrial = !user.trialAvailability || user.hasUsedTrial
     return {
       eligible: false,
-      error: "Please subscribe to start your agent",
+      error: skipTrial 
+        ? "Please subscribe to start your agent" 
+        : "Please start your free trial or subscribe to start your agent",
       needsCheckout: true,
+      skipTrial: skipTrial,
     }
   }
 
@@ -27,10 +32,12 @@ export async function checkAgentStartEligibility(agentId?: string) {
       const trialEnd = new Date(user.trialEndsAt)
 
       if (now > trialEnd) {
+        // Trial has expired, they can't use trial again
         return {
           eligible: false,
           error: "Your trial has expired. Please subscribe to continue.",
           needsCheckout: true,
+          skipTrial: true,
         }
       }
     }
