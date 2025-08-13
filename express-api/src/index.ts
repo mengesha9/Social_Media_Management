@@ -13,7 +13,6 @@ import retentionRouter from "./retention/retention-router-improved"
 import notificationsRouter from "./notifications/notifications-router"
 import adminRouter from "./admin/admin-router"
 import communityRouter from "./community/community-router"
-// import dailyReportsRouter from "./reports/daily-reports-router" - DISABLED
 import os from "os"
 import logger from "@squib/logger"
 

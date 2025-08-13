@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react"
 import { refreshSession } from "@/app/actions/refresh-session"
 
 export function useSessionRefresh() {
-  const refreshTimeoutRef = useRef<NodeJS.Timeout>()
+  const refreshTimeoutRef = useRef<NodeJS.Timeout | undefined>(undefined)
   
   useEffect(() => {
     // Check session every 30 minutes
@@ -16,7 +16,6 @@ export function useSessionRefresh() {
       }
     }
     
-    // Initial check after 30 minutes
     refreshTimeoutRef.current = setTimeout(() => {
       checkSession()
       // Then check every 30 minutes
