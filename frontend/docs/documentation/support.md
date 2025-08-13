@@ -10,11 +10,10 @@ Here's how to get fast support at every stage:
 
 ## Onboarding Support
 
-During your **white-glove onboarding process**, you'll get:
+During your **platform onboarding process**, you'll get:
 
-- 1:1 guidance from our founding team
+- Guidance from our founding team
 - Live tuning sessions (optional)
-- Access to our onboarding checklist
 - A dedicated Slack channel for real-time collaboration
 
 ## Post-Onboarding Support
@@ -57,10 +56,10 @@ We share **early access** to new features with our first cohort customers via Sl
 
 Coming soon:
 
-- LinkedIn support
-- Audience intelligence & lead surfacing
+- Instagram & Facebook support
 - AI image & video generation
 - Expanded dashboard functionality
+- Predictive marketing simulation
 
 ## Contact Channels
 

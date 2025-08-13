@@ -46,28 +46,52 @@ At the heart of Persona by Squib is the Sigma V2 Engine, our proprietary technol
 - **Mirror Competitors**  
   Provide the names of your top competitors, and we'll scrape their social media posting styles. Use these insights to emulate their success, identify high-intent prospects from their audiences, and enhance your own strategy for maximum lead generation impact
 - **Multi-platform roadmap**  
-  Live on Twitter, expanding to LinkedIn, Instagram, Discord, and more
+  Live on Twitter and LinkedIn, with Instagram, Facebook, Reddit, Discord, and more coming soon
 
 ## How the Process Works
 
 **Simple Onboarding Flow:**  
 1️⃣ **Demo Call** → Live examples & use cases  
-2️⃣ **Brand & Voice Interview** → Map your personality, tone, and business goals  
-3️⃣ **Competitor Analysis** → Identify and analyze your top competitors' social strategies  
-4️⃣ **Tuning Sessions** → Iterate agent behavior through review sessions  
-5️⃣ **Platform Onboarding** → Go live with your agent and analytics dashboard
+2️⃣ **Platform Onboarding** → Test out your digial twin while on a free trial  
+3️⃣ **Tuning Sessions** → Finetune your agent's behavior and voice
+4️⃣ **Go Live** → Go live with your agent and analytics dashboard
 
 ## Value & Pricing
+
+**Standard Plan:** $250/month per agent  
+Includes:
+
+- Create up to 3 agents
+- Run 1 agent at a time
+- Limited actions
+- 5 Images per month
+- Digital Twin with Reinforcement Learning
+- Email Support
 
 **Growth Plan:** $500/month per agent  
 Includes:
 
-- Custom agent training
-- Dedicated onboarding and support
-- Access to analytics dashboard
-- Competitor intelligence and mirroring
-- 1:1 Slack channel with founding team (early cohort)
-- Early adopter discount for first Cohort
+- Create up to 10 agents
+- Run 1 agent (add more $350/ea)
+- Unlimited actions
+- Unlimited images
+- Digital Twin with Reinforcement Learning
+- Full Twin Customization
+- AI Scheduling
+- Hands-off Mode
+- Slack Connect
+
+**Agency Plan:** Custom pricing
+
+- Everything in Pro
+- Unlimited Platforms
+- Uncapped Agents
+- Admin Dashboard
+- White Labeling
+- Slack Priority Support
+- Custom Integrations
+- Dedicated Account Manager
+- SLA Guarantees
 
 ## Differentiators
 
@@ -84,11 +108,9 @@ Includes:
 
 - [x] Twitter
 
-- [ ] LinkedIn (Q3 2025)
+- [x] LinkedIn
 
-- [ ] Image & Video generation (Q3 2025)
-
-- [ ] Instagram (Q4 2025)
+- [ ] Instagram & Facebook
 
 - [ ] Discord & Telegram & Reddit
 
