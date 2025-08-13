@@ -1,0 +1,434 @@
+import { 
+  db, 
+  eq, 
+  and, 
+  not, 
+  isNull, 
+  lt, 
+  sql, 
+  desc, 
+  inArray,
+  actionsTable,
+  communityPostsTable, 
+  communityEngagementsTable, 
+  agentsTable, 
+  agentSettingsTable,
+  usersTable,
+  TwitterAgentSettings,
+  LinkedinAgentSettings
+} from "@squib/db"
+import logger from "@squib/logger"
+import { agentManager } from "../index"
+
+export class CommunityEngagementService {
+  /**
+   * Discovers new posts from pro users and stores them for community engagement
+   */
+  async discoverCommunityPosts(platform: "twitter" | "linkedin"): Promise<void> {
+    logger.info(`🔍 Discovering ${platform} posts for community engagement...`)
+
+    try {
+      // Get all active agents from pro users with credentials
+      const proAgents = await db
+        .select({
+          agentId: agentsTable.id,
+          userId: agentsTable.userId,
+          client: agentsTable.client,
+          status: agentsTable.status,
+          plan: usersTable.plan,
+          agentLimit: usersTable.agentLimit,
+        })
+        .from(agentsTable)
+        .innerJoin(usersTable, eq(agentsTable.userId, usersTable.id))
+        .where(
+          and(
+            eq(agentsTable.client, platform),
+            eq(agentsTable.status, "running")
+          )
+        )
+        .then((agents) => 
+          // Filter for pro users or trial users with agentLimit === 10
+          agents.filter(agent => 
+            agent.plan === "pro" || 
+            (agent.plan === "trial" && agent.agentLimit === 10)
+          )
+        )
+
+      logger.info(`Found ${proAgents.length} pro agents on ${platform}`)
+
+      // Get recent posts from actions table for these agents
+      const cutoffTime = new Date(Date.now() - 24 * 60 * 60 * 1000) // Last 24 hours
+
+      for (const agent of proAgents) {
+        try {
+          // Find posts created by this agent
+          const recentPosts = await db
+            .select()
+            .from(actionsTable)
+            .where(
+              and(
+                eq(actionsTable.agentId, agent.agentId),
+                eq(actionsTable.type, "post"),
+                eq(actionsTable.status, "approved"),
+                sql`${actionsTable.createdAt} > NOW() - INTERVAL '24 hours'`
+              )
+            )
+            .orderBy(desc(actionsTable.createdAt))
+            .limit(10)
+
+          logger.info(`Found ${recentPosts.length} recent posts for agent ${agent.agentId}`)
+
+          for (const post of recentPosts) {
+            // Extract post ID from action data
+            const actionData = post.data as any
+            
+            // The platform post ID is stored in the 'posted.tweetId' field for Twitter posts
+            const platformPostId = actionData?.posted?.tweetId || 
+                                 actionData?.posted?.id ||
+                                 actionData?.successData?.id || 
+                                 actionData?.tweet?.id || 
+                                 actionData?.id
+            
+            if (!platformPostId) {
+              logger.warn(`No platform ID found in post data:`, {
+                agentId: agent.agentId,
+                actionId: post.id,
+                dataKeys: Object.keys(actionData || {}),
+                postedKeys: actionData?.posted ? Object.keys(actionData.posted) : []
+              })
+              continue
+            }
+
+            // Check if post already exists in community posts
+            const existingPost = await db
+              .select()
+              .from(communityPostsTable)
+              .where(
+                and(
+                  eq(communityPostsTable.platform, platform),
+                  eq(communityPostsTable.platformPostId, platformPostId)
+                )
+              )
+              .limit(1)
+
+            if (existingPost.length === 0) {
+              // Extract post content - it's stored in different places depending on the action state
+              const postContent = actionData?.posted?.text ||
+                                actionData?.content?.text || 
+                                actionData?.tweet?.text || 
+                                actionData?.text || 
+                                ""
+
+              logger.info(`Storing new community post:`, {
+                platformPostId,
+                agentId: agent.agentId,
+                contentLength: postContent.length
+              })
+
+              // Store the post for community engagement
+              await db.insert(communityPostsTable).values({
+                agentId: agent.agentId,
+                userId: agent.userId!,
+                platform,
+                platformPostId,
+                postContent,
+                postCreatedAt: post.createdAt,
+              })
+
+              logger.info(`Stored new ${platform} post ${platformPostId} from agent ${agent.agentId}`)
+            }
+          }
+        } catch (error) {
+          logger.error(`Error fetching posts for agent ${agent.agentId}:`, error)
+        }
+      }
+    } catch (error) {
+      logger.error(`Error discovering ${platform} community posts:`, error)
+    }
+  }
+
+  /**
+   * Schedules community engagement for eligible agents
+   */
+  async scheduleEngagements(platform: "twitter" | "linkedin"): Promise<void> {
+    logger.info(`📅 Scheduling ${platform} community engagements...`)
+
+    try {
+      // Get all pro agents with community engagement enabled
+      const eligibleAgents = await db
+        .select({
+          agentId: agentsTable.id,
+          userId: agentsTable.userId,
+          settings: agentSettingsTable.settings,
+          plan: usersTable.plan,
+          agentLimit: usersTable.agentLimit,
+        })
+        .from(agentsTable)
+        .innerJoin(agentSettingsTable, eq(agentsTable.id, agentSettingsTable.agentId))
+        .innerJoin(usersTable, eq(agentsTable.userId, usersTable.id))
+        .where(
+          and(
+            eq(agentsTable.client, platform),
+            eq(agentsTable.status, "running")
+          )
+        )
+        .then((agents) =>
+          // Filter for pro users or trial users with agentLimit === 10
+          agents.filter(agent =>
+            agent.plan === "pro" ||
+            (agent.plan === "trial" && agent.agentLimit === 10)
+          )
+        )
+
+      // Filter agents with community engagement enabled - optimized
+      const engagingAgents = eligibleAgents.filter((agent) => {
+        const settings = agent.settings as any
+        return settings.communityLikeEnabled === true
+      })
+      
+      // Log details only if we have eligible agents but none are engaged
+      if (eligibleAgents.length > 0 && engagingAgents.length === 0) {
+        logger.info(`No agents have community engagement enabled out of ${eligibleAgents.length} eligible agents`)
+      }
+
+      logger.info(`Found ${engagingAgents.length} agents with community engagement enabled out of ${eligibleAgents.length} eligible agents`)
+
+      for (const agent of engagingAgents) {
+        await this.scheduleAgentEngagements(agent.agentId, agent.userId!, platform, agent.settings)
+      }
+    } catch (error) {
+      logger.error(`Error scheduling ${platform} engagements:`, error)
+    }
+  }
+
+  /**
+   * Schedules engagements for a specific agent
+   */
+  private async scheduleAgentEngagements(
+    agentId: string,
+    userId: string,
+    platform: "twitter" | "linkedin",
+    settings: any
+  ): Promise<void> {
+    const agentSettings = settings as TwitterAgentSettings | LinkedinAgentSettings
+    const engagementRate = agentSettings.communityEngagementRate || 0.3
+    const minDelay = agentSettings.communityDelayMinMinutes || (platform === "twitter" ? 1 : 2)
+    const maxDelay = agentSettings.communityDelayMaxMinutes || (platform === "twitter" ? 10 : 15)
+
+    // Get recent community posts from all agents (except own posts)
+    const recentPosts = await db
+      .select()
+      .from(communityPostsTable)
+      .where(
+        and(
+          eq(communityPostsTable.platform, platform),
+          not(eq(communityPostsTable.agentId, agentId)), // Not own posts - agents can engage with other agents from same company
+          // Posts from last 24 hours
+          sql`${communityPostsTable.postCreatedAt} > NOW() - INTERVAL '24 hours'`
+        )
+      )
+      .orderBy(desc(communityPostsTable.postCreatedAt))
+      .limit(100)
+    
+    logger.info(`Found ${recentPosts.length} recent community posts for agent ${agentId} to potentially engage with`)
+
+    // Check which posts this agent has already engaged with
+    const existingEngagements = recentPosts.length > 0 
+      ? await db
+          .select({ postId: communityEngagementsTable.postId })
+          .from(communityEngagementsTable)
+          .where(
+            and(
+              eq(communityEngagementsTable.engagingAgentId, agentId),
+              inArray(
+                communityEngagementsTable.postId,
+                recentPosts.map((p) => p.id)
+              )
+            )
+          )
+      : []
+
+    const engagedPostIds = new Set(existingEngagements.map((e) => e.postId))
+    const unengagedPosts = recentPosts.filter((p) => !engagedPostIds.has(p.id))
+
+    // Randomly select posts to engage with based on engagement rate
+    const postsToEngage = unengagedPosts.filter(() => Math.random() < engagementRate)
+
+    logger.info(
+      `Agent ${agentId} will engage with ${postsToEngage.length} out of ${unengagedPosts.length} posts`
+    )
+
+    // Schedule engagements with random delays
+    for (const post of postsToEngage) {
+      const delayMinutes = Math.floor(Math.random() * (maxDelay - minDelay + 1)) + minDelay
+      const scheduledFor = new Date(Date.now() + delayMinutes * 60 * 1000)
+
+      try {
+        await db.insert(communityEngagementsTable).values({
+          postId: post.id,
+          engagingAgentId: agentId,
+          engagementType: "like",
+          scheduled: true,
+          scheduledFor,
+          completed: false,
+        })
+
+        logger.info(
+          `Scheduled like for post ${post.id} by agent ${agentId} at ${scheduledFor.toISOString()}`
+        )
+      } catch (error) {
+        // Ignore duplicate key errors (engagement already exists)
+        if (error instanceof Error && error.message.includes("duplicate")) {
+          continue
+        }
+        throw error
+      }
+    }
+  }
+
+  /**
+   * Executes scheduled engagements that are due
+   */
+  async executeScheduledEngagements(platform: "twitter" | "linkedin"): Promise<void> {
+    logger.info(`⚡ Executing scheduled ${platform} engagements...`)
+
+    try {
+      // Get engagements that are scheduled and due
+      const dueEngagements = await db
+        .select({
+          engagement: communityEngagementsTable,
+          post: communityPostsTable,
+          agent: agentsTable,
+        })
+        .from(communityEngagementsTable)
+        .innerJoin(communityPostsTable, eq(communityEngagementsTable.postId, communityPostsTable.id))
+        .innerJoin(agentsTable, eq(communityEngagementsTable.engagingAgentId, agentsTable.id))
+        .where(
+          and(
+            eq(communityEngagementsTable.scheduled, true),
+            eq(communityEngagementsTable.completed, false),
+            eq(communityPostsTable.platform, platform),
+            lt(communityEngagementsTable.scheduledFor, new Date())
+          )
+        )
+        .limit(50) // Process in batches
+
+      logger.info(`Found ${dueEngagements.length} engagements to execute`)
+
+      for (const { engagement, post, agent } of dueEngagements) {
+        try {
+          // For community engagement, we create an auto-approved action
+          // This follows the same pattern as the interaction client but with immediate approval
+          
+          if (platform === "twitter") {
+            // Create the Twitter action data structure
+            const actionData = {
+              client: "twitter" as const,
+              type: "like" as const,
+              likedTweet: {
+                id: post.platformPostId,
+                text: post.postContent || "",
+                author: {
+                  username: `community_post_${post.agentId}`,
+                  id: post.agentId,
+                },
+                hashtags: [],
+                mentions: [],
+                photos: [],
+                videos: [],
+                urls: [],
+                thread: [],
+              },
+              isCommunityEngagement: true, // Mark as community engagement
+            }
+
+            // Check if agent is running, if not try to start it
+            const runtime = await this.ensureAgentRunning(agent.id)
+            if (!runtime) {
+              logger.warn(`Could not start agent ${agent.id} for community engagement`)
+              continue
+            }
+
+            // Create the action as auto-approved
+            const [action] = await db.insert(actionsTable).values({
+              agentId: agent.id,
+              client: platform,
+              type: "like",
+              status: "approved", // Auto-approved for community engagement
+              data: actionData as any,
+            }).returning()
+
+            // Now approve the action which will trigger the actual like
+            await runtime.approveAction(action)
+            
+            logger.info(`🎯 Community engagement: Agent ${agent.id} liked tweet ${post.platformPostId}`)
+          } else {
+            // LinkedIn implementation would go here
+            logger.warn(`LinkedIn community likes not yet implemented`)
+            continue
+          }
+
+          // Mark engagement as completed
+          await db
+            .update(communityEngagementsTable)
+            .set({
+              completed: true,
+              completedAt: new Date(),
+            })
+            .where(eq(communityEngagementsTable.id, engagement.id))
+
+        } catch (error) {
+          logger.error(`Error executing engagement ${engagement.id}:`, error)
+          
+          // Mark error
+          await db
+            .update(communityEngagementsTable)
+            .set({
+              error: error instanceof Error ? error.message : "Unknown error",
+            })
+            .where(eq(communityEngagementsTable.id, engagement.id))
+        }
+      }
+    } catch (error) {
+      logger.error(`Error executing ${platform} engagements:`, error)
+    }
+  }
+
+  /**
+   * Ensure agent is running and return its runtime
+   */
+  private async ensureAgentRunning(agentId: string): Promise<any> {
+    try {
+      // Get the runtime from AgentManager
+      let runtime = agentManager.getAgent(agentId)
+      
+      if (!runtime) {
+        logger.info(`Agent ${agentId} not running, attempting to start for community engagement`)
+        
+        // Try to start the agent
+        const startResult = await agentManager.startAgent(agentId)
+        if (!startResult.success) {
+          logger.error(`Failed to start agent ${agentId} for community engagement: ${startResult.error}`)
+          return null
+        }
+        
+        // Get runtime again after starting
+        runtime = agentManager.getAgent(agentId)
+        if (!runtime) {
+          logger.error(`Still no runtime after starting agent ${agentId}`)
+          return null
+        }
+        
+        logger.info(`Successfully started agent ${agentId} for community engagement`)
+      }
+      
+      return runtime
+    } catch (error) {
+      logger.error(`Error ensuring agent ${agentId} is running:`, error)
+      return null
+    }
+  }
+}
+
+// Singleton instance
+export const communityEngagementService = new CommunityEngagementService()

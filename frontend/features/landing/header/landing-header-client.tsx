@@ -18,19 +18,19 @@ const LandingHeaderClient: React.FC<LandingHeaderClientProps> = memo(({ initialU
   const router = useRouter()
 
   const textContent = {
-    heading1: "Own Your Voice at Scale with",
+    heading1: "AI Agents That Run Your Social Media 24/7",
     heading2: "Always",
     rotatingTexts: [
-      "LinkedIn",
-      "Twitter/X",
-      "Multiple Accounts",
-      "24/7 Automation",
-      "Your Digital Twin",
-      "Brand Growth",
-      "Smart Engagement",
+      "Post Automatically",
+      "Engage Authentically", 
+      "Enrich Leads",
+      "Grow Followers",
+      "Sound Like You",
+      "Build Connections",
+      "Convert to Customers",
     ],
     subtitle:
-      "Deploy AI twins that sound exactly like you. Grow your brand 24/7 on LinkedIn and X while saving $80k/year. One platform, unlimited potential.",
+      "Create digital twins that post, comment, and engage on LinkedIn & X exactly like you would. From 6 to 1,200 followers in weeks, completely hands-free.",
     buttonText: "Create Your Free Twin",
   }
 
@@ -43,13 +43,13 @@ const LandingHeaderClient: React.FC<LandingHeaderClientProps> = memo(({ initialU
           title={
             <LayoutGroup>
               <div className="flex w-full flex-col">
-                <div className="font-regular text-foreground mb-1 sm:mb-2 flex w-full justify-start overflow-hidden text-left text-[clamp(1.125rem,5vw,2.5rem)] leading-tight tracking-tight whitespace-normal sm:whitespace-nowrap sm:justify-center sm:text-center sm:text-[clamp(1.5rem,8vw,4rem)]">
+                <div className="font-medium text-foreground mb-2 sm:mb-3 flex w-full justify-start overflow-hidden text-left text-[clamp(1.5rem,5vw,3rem)] leading-tight tracking-tight sm:justify-center sm:text-center sm:text-[clamp(2rem,6vw,3.5rem)]">
                   {textContent.heading1}
                 </div>
-                <div className="font-white flex w-full flex-wrap justify-start gap-2 sm:gap-4 overflow-hidden text-left text-[clamp(1.25rem,6vw,3.5rem)] leading-tight sm:flex-nowrap sm:justify-center sm:text-center sm:text-[clamp(1.5rem,8vw,4rem)]">
+                <div className="font-white flex w-full flex-wrap items-center justify-start gap-2 sm:gap-3 overflow-hidden text-left text-[clamp(1.25rem,5vw,2.5rem)] leading-tight sm:flex-nowrap sm:justify-center sm:text-center sm:text-[clamp(1.75rem,6vw,3rem)]">
                   <WordListSwap
                     texts={textContent.rotatingTexts}
-                    mainClassName="px-1.5 sm:px-2 md:px-3 bg-primary text-white overflow-hidden py-0.5 sm:py-1 md:py-2 justify-center rounded-md sm:rounded-lg smooth-width-transition z-10"
+                    mainClassName="px-2 sm:px-3 md:px-4 bg-primary text-white overflow-hidden py-1 sm:py-1.5 md:py-2 justify-center rounded-md sm:rounded-lg smooth-width-transition z-10"
                     staggerFrom="last"
                     loop
                     auto
@@ -62,7 +62,7 @@ const LandingHeaderClient: React.FC<LandingHeaderClientProps> = memo(({ initialU
                     splitLevelClassName="overflow-hidden pb-0"
                     elementLevelClassName="overflow-hidden pb-0"
                     transition={{ type: "tween", duration: 0.2 }}
-                    rotationInterval={4000}
+                    rotationInterval={3500}
                   />
                 </div>
               </div>

@@ -17,6 +17,7 @@ export default function PostCheckoutHandler() {
       if (!searchParams) return
       
       const trialSuccess = searchParams.get("trial")
+      const upgradeSuccess = searchParams.get("upgrade_success")
       const createAgentType = searchParams.get("createAgent")
 
       // Check if we're coming from a successful checkout with an agent to create
@@ -62,6 +63,14 @@ export default function PostCheckoutHandler() {
         toast({
           title: "Welcome to Squib!",
           description: "Your trial has been activated. You can now create and run agents.",
+        })
+        // Remove the query params
+        router.replace("/dashboard/agents")
+      } else if (upgradeSuccess === "true") {
+        // Regular upgrade without additional agent
+        toast({
+          title: "Upgrade Complete!",
+          description: "Your plan has been successfully upgraded.",
         })
         // Remove the query params
         router.replace("/dashboard/agents")

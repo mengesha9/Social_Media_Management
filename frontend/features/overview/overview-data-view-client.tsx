@@ -178,6 +178,7 @@ export const OverviewDataViewClient = ({
                   emailVerified={user.emailVerified}
                   compact={false}
                   agentStatus={currentAgentStatus}
+                  userPlan={user.plan}
                 />
               ) : (
                 // Has agent but not deployed - show compact version with build button
@@ -199,6 +200,7 @@ export const OverviewDataViewClient = ({
                       emailVerified={user.emailVerified}
                       compact={true}
                       agentStatus={currentAgentStatus}
+                      userPlan={user.plan}
                     />
                   </div>
                 </div>

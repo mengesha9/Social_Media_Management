@@ -24,6 +24,7 @@ interface OnboardingStepsCardProps {
   emailVerified?: boolean
   compact?: boolean
   agentStatus?: "running" | "stopped" | "starting" | "draft"
+  userPlan?: string
 }
 
 type Step = {
@@ -42,6 +43,7 @@ export function OnboardingStepsCard({
   emailVerified = true,
   compact = false,
   agentStatus = "draft",
+  userPlan,
 }: OnboardingStepsCardProps) {
   const router = useRouter()
   const [buildAgentPopoverOpen, setBuildAgentPopoverOpen] = useState(false)
@@ -224,8 +226,8 @@ export function OnboardingStepsCard({
                             <div className="space-y-3">
                               <h4 className="text-sm font-medium">Choose your platform</h4>
                               <div className="grid grid-cols-2 gap-3">
-                                <CreateButton client="twitter" />
-                                <CreateButton client="linkedin" />
+                                <CreateButton client="twitter" userPlan={userPlan} />
+                                <CreateButton client="linkedin" userPlan={userPlan} />
                               </div>
                             </div>
                           </PopoverContent>
@@ -365,8 +367,8 @@ export function OnboardingStepsCard({
                               <div className="space-y-3">
                                 <h4 className="text-sm font-medium">Choose your platform</h4>
                                 <div className="grid grid-cols-2 gap-3">
-                                  <CreateButton client="twitter" />
-                                  <CreateButton client="linkedin" />
+                                  <CreateButton client="twitter" userPlan={userPlan} />
+                                  <CreateButton client="linkedin" userPlan={userPlan} />
                                 </div>
                               </div>
                             </PopoverContent>

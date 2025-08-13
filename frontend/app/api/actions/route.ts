@@ -149,7 +149,50 @@ export async function GET(request: NextRequest) {
     if (supabase) {
       actionsWithSignedUrls = await Promise.all(
         actions.map(async (action) => {
-          const actionData = action.data as any
+          let actionData = action.data as any
+          
+          // Validate and fix LinkedIn action data structure
+          if (action.client === "linkedin" && actionData) {
+            // Ensure LinkedIn actions have required fields
+            if (!actionData.type && action.type) {
+              logger.warn("LinkedIn action missing data.type, recovering from action.type", {
+                actionId: action.id,
+                actionType: action.type,
+                agentId: action.agentId,
+                dataKeys: Object.keys(actionData || {})
+              })
+              actionData.type = action.type
+            }
+            
+            // Ensure client field is present
+            if (!actionData.client) {
+              actionData.client = "linkedin"
+            }
+            
+            // Ensure content structure is valid
+            if (!actionData.content || typeof actionData.content !== 'object') {
+              const textContent = 
+                typeof actionData === 'string' ? actionData :
+                actionData?.text || 
+                actionData?.content?.text || 
+                "[Content unavailable]"
+                
+              actionData.content = {
+                type: "text",
+                text: textContent
+              }
+            }
+            
+            // Ensure variations array exists
+            if (!Array.isArray(actionData.variations)) {
+              actionData.variations = []
+            }
+            
+            // Ensure selectedIndex exists
+            if (typeof actionData.selectedIndex !== 'number') {
+              actionData.selectedIndex = 0
+            }
+          }
           
           // Process imageData if present
           if (actionData.imageData && Array.isArray(actionData.imageData)) {

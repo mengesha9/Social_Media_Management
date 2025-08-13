@@ -21,15 +21,17 @@ interface KnowledgeContentProps {
   agentId: string
   agentName: string
   userId: string
+  userPlan?: "free" | "trial" | "standard" | "pro"
   userCharacters?: any[]
 }
 
-export default function KnowledgeContent({ agentId, agentName, userId, userCharacters = [] }: KnowledgeContentProps) {
+export default function KnowledgeContent({ agentId, agentName, userId, userPlan = "free", userCharacters = [] }: KnowledgeContentProps) {
   return (
     <div className="rounded-lg border bg-background-elevated">
       <KnowledgeStandalone 
         agentId={agentId} 
         userId={userId}
+        userPlan={userPlan}
         userCharacters={userCharacters}
       />
     </div>

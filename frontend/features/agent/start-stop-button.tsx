@@ -138,16 +138,60 @@ export default function StartStopButton({
     const eligibility = await checkAgentStartEligibility(agent.id)
 
     if (!eligibility.eligible) {
-      if (eligibility.needsCheckout) {
+      if (eligibility.needsUpgrade) {
+        // Standard or trial user needs to upgrade to Pro
+        toast({
+          title: "Upgrade to Pro",
+          description: "Upgrade to Pro to run multiple agents simultaneously",
+        })
+        router.push("/dashboard/settings/subscription")
+        return
+      } else if (eligibility.needsCheckout) {
         if (eligibility.checkoutType === "additional-agent") {
-          // Pro user needs to buy additional agent slot
+          // Pro user needs to buy additional agent slot - redirect directly to Stripe
           trackTrialBehavior("upgrade_prompt_shown", {
             agent_id: agent.id,
             agent_name: agent.name,
             checkout_type: "additional-agent",
             reason: "agent_limit",
           })
-          router.push("/dashboard/agents/checkout/additional")
+          
+          // Show loading toast
+          toast({
+            title: "Redirecting to checkout...",
+            description: "Taking you to purchase an additional agent slot",
+          })
+
+          try {
+            // Call API to create checkout session
+            const response = await fetch("/api/stripe/additional-agents-checkout", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                quantity: 1,
+              }),
+            })
+
+            if (!response.ok) {
+              const error = await response.json()
+              throw new Error(error.error || "Failed to create checkout session")
+            }
+
+            const { checkoutUrl } = await response.json()
+
+            // Redirect directly to Stripe checkout
+            window.location.href = checkoutUrl
+          } catch (error) {
+            toast({
+              title: "Failed to start checkout",
+              description: error instanceof Error ? error.message : "Please try again later",
+              variant: "destructive",
+            })
+            // Fallback to the checkout page if direct checkout fails
+            router.push("/dashboard/agents/checkout/additional")
+          }
         } else {
           // Free user or expired trial
           trackTrialBehavior("trial_limit_reached", {
@@ -158,7 +202,7 @@ export default function StartStopButton({
           router.push("/dashboard/agents/checkout")
         }
       } else {
-        // Standard user with running agent - show alert
+        // Show generic error
         toast({
           title: "Cannot start agent",
           description: eligibility.error,

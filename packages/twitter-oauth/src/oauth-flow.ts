@@ -29,7 +29,8 @@ export function generateAuthorizationUrl(
   clientId: string,
   redirectUri: string,
   codeChallenge: string,
-  state: string
+  state: string,
+  forceLogin?: boolean
 ): string {
   const params = new URLSearchParams({
     response_type: 'code',
@@ -40,6 +41,12 @@ export function generateAuthorizationUrl(
     code_challenge: codeChallenge,
     code_challenge_method: 'S256'
   })
+  
+  // Add prompt=login to force re-authentication
+  // This is a workaround since Twitter OAuth2 doesn't support prompt=select_account
+  if (forceLogin) {
+    params.append('prompt', 'login')
+  }
   
   return `https://twitter.com/i/oauth2/authorize?${params.toString()}`
 }

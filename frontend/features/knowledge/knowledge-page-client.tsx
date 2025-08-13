@@ -85,6 +85,7 @@ export default function KnowledgePageClient({ user }: KnowledgePageClientProps) 
           agentId={selectedAgent.id} 
           agentName={selectedAgent.name}
           userId={user.id}
+          userPlan={user.plan}
           userCharacters={user.characters}
         />
       )}
