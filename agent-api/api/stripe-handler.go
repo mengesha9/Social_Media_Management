@@ -132,7 +132,7 @@ func (h *StripeHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer resp.Body.Close()
-	
+
 	log.Printf("[StripeHandler] Successfully forwarded webhook to %s, got response status: %d", url, resp.StatusCode)
 
 	w.WriteHeader(http.StatusOK)
