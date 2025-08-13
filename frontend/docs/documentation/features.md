@@ -37,7 +37,7 @@ Full control, zero surprises:
 
 - Review and approve posts before they go live
 - Use our proprietary evaluation framework to customize posting styles
-- Switch to "auto mode" for full autonomy once trained
+- Switch to auto mode for full autonomy once trained
 - Provide feedback - your agent learns continuously from your preferences
 
 ## Trend Analysis
@@ -75,23 +75,24 @@ Leverage competitor insights:
 
 Currently live:
 
-- **Twitter** (full feature support)
+- **Twitter**
+- **LinkedIn**
 
 Coming soon:
 
-- **LinkedIn** (Q3 2025)
-- **Instagram** (Q4 2025)
+- **Instagram**
+- **Facebook**
+- **Reddit**
 - **Discord**
 - **Telegram**
-- AI image and video generation for visual-first platforms
 
 ## Why These Features Matter
 
 Persona by Squib is not just about _posting more_. It's about:  
-✅ Building your brand without extra headcount  
-✅ Creating an authentic social presence  
-✅ Driving pipeline, not just vanity metrics  
-✅ Letting you focus on your business while the agent works in the background
+- Building your brand without extra headcount  
+- Creating an authentic social presence  
+- Driving pipeline, not just vanity metrics  
+- Letting you focus on your business while the agent works in the background
 
 ---
 
