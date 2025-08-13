@@ -170,7 +170,13 @@ export default function DashboardNavLinks() {
           pathname={pathname}
         />
         <Accordion
-          defaultValue={pathname?.startsWith("/dashboard/agents") || pathname?.startsWith("/dashboard/knowledge") || pathname?.startsWith("/dashboard/logs") ? "agents" : undefined}
+          defaultValue={
+            pathname?.startsWith("/dashboard/agents") ||
+            pathname?.startsWith("/dashboard/knowledge") ||
+            pathname?.startsWith("/dashboard/logs")
+              ? "agents"
+              : undefined
+          }
           type="single"
           collapsible
           className=""
@@ -178,8 +184,14 @@ export default function DashboardNavLinks() {
           <AccordionItem value="agents" className="group/accordion border-none">
             <AccordionTrigger className="p-0">
               <div
-                id={pathname?.startsWith("/dashboard/agents") || pathname?.startsWith("/dashboard/knowledge") || pathname?.startsWith("/dashboard/logs") ? "active-link" : ""}
-                className={`group z-10 flex w-full cursor-pointer items-center gap-2 rounded-md border p-0.5 transition-colors duration-75 select-none ${(pathname?.startsWith("/dashboard/agents") || pathname?.startsWith("/dashboard/knowledge") || pathname?.startsWith("/dashboard/logs")) ? "border-border/60" : "hover:bg-muted/50 border-transparent"}`}
+                id={
+                  pathname?.startsWith("/dashboard/agents") ||
+                  pathname?.startsWith("/dashboard/knowledge") ||
+                  pathname?.startsWith("/dashboard/logs")
+                    ? "active-link"
+                    : ""
+                }
+                className={`group z-10 flex w-full cursor-pointer items-center gap-2 rounded-md border p-0.5 transition-colors duration-75 select-none ${pathname?.startsWith("/dashboard/agents") || pathname?.startsWith("/dashboard/knowledge") || pathname?.startsWith("/dashboard/logs") ? "border-border/60" : "hover:bg-muted/50 border-transparent"}`}
               >
                 <div
                   className={`group-hover:text-foreground text-muted-foreground flex items-center justify-center rounded-sm border border-transparent p-1.5 transition-colors duration-75`}
@@ -290,6 +302,10 @@ export default function DashboardNavLinks() {
             </AccordionContent>
           </AccordionItem>
         </Accordion>
+        <Separator className="bg-border/50 my-1.5" />
+      </div>
+      <div className="flex flex-col gap-0.5">
+        <Separator className="bg-border/50 my-1.5" />
         {isAdmin && (
           <DashboardNavLink
             href="/dashboard/admin"
@@ -298,11 +314,12 @@ export default function DashboardNavLinks() {
             pathname={pathname}
           />
         )}
-        <Separator className="my-1.5 bg-border/50" />
-      </div>
-      <div className="flex flex-col gap-0.5">
-        <Separator className="my-1.5 bg-border/50" />
-        <DashboardNavLink href="/docs" icon={<Library className="h-5 w-5" />} label="Docs" pathname={pathname} />
+        <DashboardNavLink
+          href="/docs"
+          icon={<Library className="h-5 w-5" />}
+          label="Docs"
+          pathname={pathname}
+        />
         <HelpSupportPopup>
           <div className="group hover:bg-muted/50 z-10 flex cursor-pointer items-center gap-2 rounded-md border border-transparent p-0.5 transition-colors duration-75 select-none">
             <div className="text-muted-foreground group-hover:text-foreground flex items-center justify-center rounded-sm border border-transparent p-1.5 transition-colors duration-75">
