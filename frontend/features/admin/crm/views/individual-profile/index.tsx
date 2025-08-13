@@ -52,7 +52,38 @@ type UserAgentData = {
   }>
 }
 
-export function IndividualPersonPage() {
+interface IndividualPersonPageProps {
+  selectedContactFromTable?: {
+    id: string
+    hubspotId: string | null
+    email: string
+    firstName: string | null
+    lastName: string | null
+    fullName: string
+    phone: string | null
+    jobTitle: string | null
+    lifecycleStage: string | null
+    leadSource: string | null
+    hubspotScore: number | null
+    website: string | null
+    linkedinUrl: string | null
+    twitterUrl: string | null
+    city: string | null
+    state: string | null
+    country: string | null
+    createdAt: string
+    updatedAt: string
+    hasUserAccount: boolean
+    user: {
+      id: string
+      fullName: string | null
+      createdAt: string
+      plan: string | null
+    } | null
+  } | null
+}
+
+export function IndividualPersonPage({ selectedContactFromTable }: IndividualPersonPageProps) {
   const [selectedContact, setSelectedContact] = useState<CRMContact | null>(null)
   const [searchQuery, setSearchQuery] = useState("")
   const [searchResults, setSearchResults] = useState<any[]>([])  // Changed to any[] to support unified search results
@@ -67,6 +98,34 @@ export function IndividualPersonPage() {
   const [searchLoading, setSearchLoading] = useState(false)
   const [showDropdown, setShowDropdown] = useState(false)
   const [showStageDetails, setShowStageDetails] = useState(false)
+
+  // Handle contact selection from table
+  useEffect(() => {
+    if (selectedContactFromTable) {
+      const crmContact: CRMContact = {
+        id: selectedContactFromTable.id,
+        hubspotId: selectedContactFromTable.hubspotId,
+        email: selectedContactFromTable.email,
+        firstName: selectedContactFromTable.firstName,
+        lastName: selectedContactFromTable.lastName,
+        phone: selectedContactFromTable.phone,
+        jobTitle: selectedContactFromTable.jobTitle,
+        lifecycleStage: selectedContactFromTable.lifecycleStage,
+        leadSource: selectedContactFromTable.leadSource,
+        hubspotScore: selectedContactFromTable.hubspotScore,
+        website: selectedContactFromTable.website,
+        linkedinUrl: selectedContactFromTable.linkedinUrl,
+        twitterUrl: selectedContactFromTable.twitterUrl,
+        city: selectedContactFromTable.city,
+        state: selectedContactFromTable.state,
+        country: selectedContactFromTable.country,
+        createdAt: selectedContactFromTable.createdAt,
+        updatedAt: selectedContactFromTable.updatedAt
+      }
+      
+      handleContactSelect(crmContact)
+    }
+  }, [selectedContactFromTable])
 
   // Debounced search for contacts
   useEffect(() => {
@@ -183,7 +242,7 @@ export function IndividualPersonPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="space-y-6">
       {/* Clean Search Header */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">

@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { 
   db, 
-  crmContactsTable, 
+  crmContactsTable,
+  usersTable, 
   eq, 
   ilike, 
   and, 
@@ -127,6 +128,8 @@ export async function GET(request: NextRequest) {
     const lifecycleStage = searchParams.get("lifecycleStage") || undefined;
     const leadSource = searchParams.get("leadSource") || undefined;
     const companyId = searchParams.get("companyId") || undefined;
+    const includeUsers = searchParams.get("includeUsers") === "true";
+    const hasUser = searchParams.get("hasUser") || undefined; // "true", "false", or undefined for all
     
     // Parse pagination
     const page = parseInt(searchParams.get("page") || "1");
@@ -163,6 +166,115 @@ export async function GET(request: NextRequest) {
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
+    // If includeUsers is true, use a different query with user join
+    if (includeUsers) {
+      // Get total count with join
+      const countQuery = db
+        .select({ count: sql`count(DISTINCT ${crmContactsTable.id})` })
+        .from(crmContactsTable)
+        .leftJoin(usersTable, eq(crmContactsTable.email, usersTable.email));
+
+      // Apply filters
+      if (hasUser === "true") {
+        countQuery.where(and(whereClause, sql`${usersTable.id} IS NOT NULL`));
+      } else if (hasUser === "false") {
+        countQuery.where(and(whereClause, sql`${usersTable.id} IS NULL`));
+      } else if (whereClause) {
+        countQuery.where(whereClause);
+      }
+
+      const totalResult = await countQuery;
+      const total = Number(totalResult[0]?.count || 0);
+
+      // Build main query with joins
+      const query = db
+        .select({
+          // CRM Contact fields
+          id: crmContactsTable.id,
+          hubspotId: crmContactsTable.hubspotId,
+          email: crmContactsTable.email,
+          firstName: crmContactsTable.firstName,
+          lastName: crmContactsTable.lastName,
+          phone: crmContactsTable.phone,
+          jobTitle: crmContactsTable.jobTitle,
+          lifecycleStage: crmContactsTable.lifecycleStage,
+          leadSource: crmContactsTable.leadSource,
+          hubspotScore: crmContactsTable.hubspotScore,
+          website: crmContactsTable.website,
+          linkedinUrl: crmContactsTable.linkedinUrl,
+          twitterUrl: crmContactsTable.twitterUrl,
+          address: crmContactsTable.address,
+          city: crmContactsTable.city,
+          state: crmContactsTable.state,
+          country: crmContactsTable.country,
+          postalCode: crmContactsTable.postalCode,
+          customProperties: crmContactsTable.customProperties,
+          hubspotCreatedAt: crmContactsTable.hubspotCreatedAt,
+          hubspotUpdatedAt: crmContactsTable.hubspotUpdatedAt,
+          lastSyncedAt: crmContactsTable.lastSyncedAt,
+          createdAt: crmContactsTable.createdAt,
+          updatedAt: crmContactsTable.updatedAt,
+          companyId: crmContactsTable.companyId,
+          // User fields (will be null if no matching user)
+          userId: usersTable.id,
+          userFullName: usersTable.fullName,
+          userCreatedAt: usersTable.createdAt,
+          userPlan: usersTable.plan,
+        })
+        .from(crmContactsTable)
+        .leftJoin(usersTable, eq(crmContactsTable.email, usersTable.email));
+
+      // Apply filters
+      if (hasUser === "true") {
+        query.where(and(whereClause, sql`${usersTable.id} IS NOT NULL`));
+      } else if (hasUser === "false") {
+        query.where(and(whereClause, sql`${usersTable.id} IS NULL`));
+      } else if (whereClause) {
+        query.where(whereClause);
+      }
+
+      // Apply sorting
+      const sortColumn =
+        sortBy === "firstName" ? crmContactsTable.firstName :
+        sortBy === "lastName" ? crmContactsTable.lastName :
+        sortBy === "email" ? crmContactsTable.email :
+        sortBy === "lifecycleStage" ? crmContactsTable.lifecycleStage :
+        sortBy === "leadSource" ? crmContactsTable.leadSource :
+        sortBy === "updatedAt" ? crmContactsTable.updatedAt :
+        sortBy === "userCreatedAt" ? usersTable.createdAt :
+        crmContactsTable.createdAt;
+
+      const orderByClause = sortOrder === "asc" ? asc(sortColumn) : desc(sortColumn);
+
+      query.orderBy(orderByClause);
+      query.limit(limit);
+      query.offset(offset);
+
+      const contacts = await query;
+
+      // Transform the data to include user info
+      const transformedContacts = contacts.map((contact) => ({
+        ...contact,
+        fullName: `${contact.firstName || ""} ${contact.lastName || ""}`.trim() || contact.email,
+        hasUserAccount: !!contact.userId,
+        user: contact.userId
+          ? {
+              id: contact.userId,
+              fullName: contact.userFullName,
+              createdAt: contact.userCreatedAt,
+              plan: contact.userPlan,
+            }
+          : null,
+      }));
+
+      return NextResponse.json({
+        success: true,
+        data: transformedContacts,
+        total,
+      });
+    }
+
+    // Original query without user join
     // Get total count
     const totalResult = await db
       .select({ count: sql`count(*)` })

@@ -21,6 +21,7 @@ import {
   BringToFront,
   Layers,
   Ellipsis,
+  WrenchIcon,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -33,6 +34,7 @@ export default function DashboardNavLinks() {
   const containerRef = useRef<HTMLDivElement>(null)
   const selectorRef = useRef<HTMLDivElement>(null)
   const [errorCount, setErrorCount] = useState(0)
+  const [isAdmin, setIsAdmin] = useState(false)
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -119,6 +121,35 @@ export default function DashboardNavLinks() {
     const interval = setInterval(fetchErrorCount, 60000) // Refresh every 60 seconds (less frequent to avoid too many API calls)
     
     return () => clearInterval(interval)
+  }, [])
+
+  // Check if user is admin
+  useEffect(() => {
+    const checkUserAdmin = async () => {
+      try {
+        const supabase = createClient()
+        const { data: userData, error: userError } = await supabase.auth.getUser()
+        
+        if (userError || !userData?.user) {
+          setIsAdmin(false)
+          return
+        }
+
+        const userEmail = userData.user.email
+        const emailVerified = userData.user.email_confirmed_at !== null
+        
+        if (userEmail?.endsWith("@heysquib.com") && emailVerified) {
+          setIsAdmin(true)
+          return
+        }
+
+      } catch (error) {
+        console.error('Error checking admin status:', error)
+        setIsAdmin(false)
+      }
+    }
+
+    checkUserAdmin()
   }, [])
 
   return (
@@ -259,6 +290,14 @@ export default function DashboardNavLinks() {
             </AccordionContent>
           </AccordionItem>
         </Accordion>
+        {isAdmin && (
+          <DashboardNavLink
+            href="/dashboard/admin"
+            icon={<WrenchIcon className="h-5 w-5" />}
+            label="Admin"
+            pathname={pathname}
+          />
+        )}
         <Separator className="my-1.5 bg-border/50" />
       </div>
       <div className="flex flex-col gap-0.5">
