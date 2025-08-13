@@ -439,7 +439,9 @@ export class CRMSyncService {
     | "hiring"
     | "quickchat"
     | "discover"
-    | "catchall" {
+    | "catchall"
+    | "churned_customer"
+    | "paused_customer" {
     if (!stage) return "lead";
 
     const stageMap: Record<
@@ -455,6 +457,8 @@ export class CRMSyncService {
       | "quickchat"
       | "discover"
       | "catchall"
+      | "churned_customer"
+      | "paused_customer"
     > = {
       // Standard HubSpot lifecycle stages
       subscriber: "lead",
@@ -475,6 +479,8 @@ export class CRMSyncService {
       "1097746465": "hiring", // hiring
       "1097746466": "quickchat", // quickchat
       "1097722023": "discover", // discover
+      "1124065441": "churned_customer", // churned_customer
+      "1124091417": "paused_customer", // paused_customer
 
       // String versions of custom stages
       demo: "demo",
@@ -485,6 +491,8 @@ export class CRMSyncService {
       quickchat: "quickchat",
       discover: "discover",
       catchall: "catchall",
+      churned_customer: "churned_customer",
+      paused_customer: "paused_customer",
     };
 
     const mappedStage = stageMap[stage.toLowerCase()] || stageMap[stage];
