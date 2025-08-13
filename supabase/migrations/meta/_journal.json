@@ -897,13 +897,6 @@
       "when": 1755049663671,
       "tag": "20250813014743_gigantic_luminals",
       "breakpoints": true
-    },
-    {
-      "idx": 120,
-      "version": "7",
-      "when": 1755109467983,
-      "tag": "20250813182427_old_kat_farrell",
-      "breakpoints": true
     }
   ]
 }
