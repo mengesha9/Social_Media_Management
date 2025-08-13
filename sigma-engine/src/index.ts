@@ -27,7 +27,6 @@ import { LeadMemoryService } from "./memory/LeadMemoryService"
 import processOnboardingFeedback, { FeedbackRow } from "./onboarding/process-feedback"
 import { getAgentProxyConfig } from "./utils/getAgentProxy"
 import communityRouter from "./routes/community-routes"
-// import reportsRouter from "./reports/reports-router" - DISABLED
 
 /**
  * TODO:

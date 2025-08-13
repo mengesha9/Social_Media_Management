@@ -16,7 +16,6 @@ export function useSessionRefresh() {
       }
     }
     
-    // Initial check after 30 minutes
     refreshTimeoutRef.current = setTimeout(() => {
       checkSession()
       // Then check every 30 minutes
