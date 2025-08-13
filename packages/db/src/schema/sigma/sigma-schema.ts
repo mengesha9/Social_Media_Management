@@ -115,6 +115,12 @@ export type TwitterAgentSettings = {
   canPostImages: boolean
 
   timelines: TimelineOption[]
+  
+  // Community engagement settings (Pro feature)
+  communityLikeEnabled?: boolean
+  communityEngagementRate?: number // 0.1 to 0.5 (10% to 50%)
+  communityDelayMinMinutes?: number // Min delay before liking
+  communityDelayMaxMinutes?: number // Max delay before liking
 }
 
 // {
@@ -137,6 +143,12 @@ export type LinkedinAgentSettings = {
   maxRepliesPerWeek: number
   maxReactionsPerWeek: number
   canPostImages: boolean
+  
+  // Community engagement settings (Pro feature)
+  communityLikeEnabled?: boolean
+  communityEngagementRate?: number // 0.1 to 0.5 (10% to 50%)
+  communityDelayMinMinutes?: number // Min delay before liking
+  communityDelayMaxMinutes?: number // Max delay before liking
 }
 
 export type AgentSettings = TwitterAgentSettings | LinkedinAgentSettings

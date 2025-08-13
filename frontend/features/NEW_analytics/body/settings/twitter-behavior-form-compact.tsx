@@ -27,17 +27,24 @@ import {
   MessagesSquareIcon,
   RepeatIcon,
   XSquareIcon,
+  Users,
+  Info,
 } from "lucide-react"
 import { Slider } from "@/components/ui/slider"
 import { Button } from "@/components/ui/button"
 import updateTwitterAgentBehavior from "@/mutations/agent/settings/updateTwitterAgentBehavior"
 import { toast } from "@/utils/toast"
 import { TwitterAgentSettings } from "@squib/db"
+import { Switch } from "@/components/ui/switch"
+import { Badge } from "@/components/ui/badge"
+import { Label } from "@/components/ui/label"
+import { Input } from "@/components/ui/input"
 
 export const TwitterAgentBehaviorFormCompact = () => {
   const { agentData, setAgentData, user } = useAgentAnalytics()
   const settings = agentData.settings?.settings as TwitterAgentSettings
-  const isRestrictedPlan = user.plan === "free" || user.plan === "standard"
+  const isProOrProTrial = user.plan === "pro" || (user.plan === "trial" && user.agentLimit === 10)
+  const isRestrictedPlan = !isProOrProTrial
   const form = useForm<z.infer<typeof twitterAgentBehaviorSchema>>({
     defaultValues: {
       postBehavior: settings.postBehavior,
@@ -50,6 +57,10 @@ export const TwitterAgentBehaviorFormCompact = () => {
       maxLikesPerWeek: settings.maxLikesPerWeek,
       quoteBehavior: settings.quoteBehavior,
       maxQuotesPerWeek: settings.maxQuotesPerWeek,
+      communityLikeEnabled: (settings as any).communityLikeEnabled || false,
+      communityEngagementRate: (settings as any).communityEngagementRate || 0.3,
+      communityDelayMinMinutes: (settings as any).communityDelayMinMinutes || 1,
+      communityDelayMaxMinutes: (settings as any).communityDelayMaxMinutes || 10,
     },
   })
 
@@ -92,6 +103,14 @@ export const TwitterAgentBehaviorFormCompact = () => {
         )}
         
         <Accordion type="multiple" defaultValue={["post"]} className="space-y-2">
+          {/* Community Engagement - Pro Feature (at the top) */}
+          <CompactCommunityEngagementItem
+            form={form}
+            disabled={!isProOrProTrial}
+            isPro={isProOrProTrial}
+            onSubmit={onSubmit}
+          />
+          
           <CompactSettingsItem
             form={form}
             name="postBehavior"
@@ -265,6 +284,178 @@ const CompactSettingsItem = ({
               </FormItem>
             )}
           />
+        </div>
+      </AccordionContent>
+    </AccordionItem>
+  )
+}
+
+interface CompactCommunityEngagementItemProps {
+  form: UseFormReturn<z.infer<typeof twitterAgentBehaviorSchema>>
+  disabled: boolean
+  isPro: boolean
+  onSubmit: (values: z.infer<typeof twitterAgentBehaviorSchema>) => Promise<void>
+}
+
+const CompactCommunityEngagementItem = ({
+  form,
+  disabled,
+  isPro,
+  onSubmit,
+}: CompactCommunityEngagementItemProps) => {
+  const isEnabled = form.watch("communityLikeEnabled")
+  
+  return (
+    <AccordionItem value="community" className="border rounded-lg">
+      <AccordionTrigger 
+        className={`px-3 py-2.5 text-sm ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:bg-muted/50'}`} 
+        disabled={disabled}
+      >
+        <div className="flex items-center gap-2 w-full">
+          <Users className="size-3.5" />
+          <span className="font-medium">Community</span>
+          <Badge variant={isPro ? "default" : "secondary"} className="ml-auto mr-2 text-[10px] px-1.5 h-4">
+            Pro
+          </Badge>
+        </div>
+      </AccordionTrigger>
+      <AccordionContent className="px-3 pb-4">
+        <div className="space-y-3">
+          {!isPro && (
+            <div className="rounded-md bg-muted/50 p-2 text-xs text-muted-foreground">
+              <a href="/dashboard/settings/subscription" className="text-primary hover:underline">
+                Upgrade to Pro
+              </a> to enable community engagement
+            </div>
+          )}
+          
+          {isPro && (
+            <>
+              {/* Enable/Disable Toggle */}
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label htmlFor="community-toggle" className="text-xs font-medium">
+                    Enable Community
+                  </Label>
+                  <p className="text-[10px] text-muted-foreground">
+                    Auto-like posts from other pro agents
+                  </p>
+                </div>
+                <FormField
+                  control={form.control}
+                  name="communityLikeEnabled"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Switch
+                          id="community-toggle"
+                          checked={field.value || false}
+                          onCheckedChange={(checked) => {
+                            field.onChange(checked)
+                            // Auto-submit when toggling community engagement
+                            form.handleSubmit(onSubmit)()
+                          }}
+                          disabled={disabled}
+                          className="scale-90"
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              </div>
+              
+              {isEnabled && (
+                <>
+                  {/* Engagement Rate Slider */}
+                  <FormField
+                    control={form.control}
+                    name="communityEngagementRate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <div className="flex items-center justify-between mb-1">
+                          <FormLabel className="text-xs">Engagement Rate</FormLabel>
+                          <span className="text-xs text-muted-foreground">
+                            {Math.round((field.value || 0.3) * 100)}%
+                          </span>
+                        </div>
+                        <FormControl>
+                          <Slider
+                            min={10}
+                            max={50}
+                            step={5}
+                            value={[(field.value || 0.3) * 100]}
+                            onValueChange={(value) => field.onChange(value[0] / 100)}
+                            disabled={disabled}
+                            className="h-1"
+                          />
+                        </FormControl>
+                        <p className="text-[10px] text-muted-foreground mt-1">
+                          Percentage of community posts to engage
+                        </p>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  
+                  {/* Delay Range */}
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Engagement Delay</Label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <FormField
+                        control={form.control}
+                        name="communityDelayMinMinutes"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-[10px] text-muted-foreground">
+                              Min (minutes)
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                value={field.value || 1}
+                                onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                min={1}
+                                max={30}
+                                disabled={disabled}
+                                className="h-7 text-xs"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="communityDelayMaxMinutes"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-[10px] text-muted-foreground">
+                              Max (minutes)
+                            </FormLabel>
+                            <FormControl>
+                              <Input
+                                type="number"
+                                value={field.value || 10}
+                                onChange={(e) => field.onChange(parseInt(e.target.value))}
+                                min={2}
+                                max={60}
+                                disabled={disabled}
+                                className="h-7 text-xs"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <p className="text-[10px] text-muted-foreground">
+                      Random delay before engaging
+                    </p>
+                  </div>
+                </>
+              )}
+            </>
+          )}
         </div>
       </AccordionContent>
     </AccordionItem>

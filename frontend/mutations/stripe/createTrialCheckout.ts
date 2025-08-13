@@ -51,8 +51,8 @@ export const createTrialCheckout = async (
   try {
     // Create success URL based on whether there's a pending agent type
     const successUrl = pendingAgentType 
-      ? `${APP_URL}/dashboard/agents?trial=success&createAgent=${pendingAgentType}`
-      : `${APP_URL}/dashboard/agents?trial=success`
+      ? `${APP_URL}/dashboard/overview?trial=success&createAgent=${pendingAgentType}`
+      : `${APP_URL}/dashboard/overview?trial=success`
 
     // Create checkout session with 5-day trial
     const session = await stripe.checkout.sessions.create({

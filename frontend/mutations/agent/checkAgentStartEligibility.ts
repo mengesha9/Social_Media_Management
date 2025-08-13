@@ -55,20 +55,26 @@ export async function checkAgentStartEligibility(agentId?: string) {
       )
 
       if (runningAgents.length >= user.concurrentAgentLimit) {
-        if (user.plan === "standard") {
-          return {
-            eligible: false,
-            error: "Shut off your running agent to start this one, or upgrade to the pro plan to run multiple agents at once.",
-            needsCheckout: false,
-            runningAgents: runningAgents.length,
-            limit: user.concurrentAgentLimit,
-          }
-        } else if (user.plan === "pro") {
+        // Check if user is Pro or Pro trial (Pro trial has agentLimit of 10)
+        const isProOrProTrial = user.plan === "pro" || (user.plan === "trial" && user.agentLimit === 10)
+        
+        if (isProOrProTrial) {
+          // Pro and Pro trial users can purchase additional agent slots
           return {
             eligible: false,
             error: "You've reached your concurrent agent limit. Purchase additional agent slots to run more agents simultaneously.",
             needsCheckout: true,
             checkoutType: "additional-agent",
+            runningAgents: runningAgents.length,
+            limit: user.concurrentAgentLimit,
+          }
+        } else if (user.plan === "standard" || (user.plan === "trial" && user.agentLimit === 3)) {
+          // Standard and Standard trial users need to upgrade to Pro
+          return {
+            eligible: false,
+            error: "Upgrade to Pro to run multiple agents simultaneously",
+            needsCheckout: false,
+            needsUpgrade: true,
             runningAgents: runningAgents.length,
             limit: user.concurrentAgentLimit,
           }

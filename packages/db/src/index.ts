@@ -186,6 +186,10 @@ export const {
   // Timeline Pooling
   timelinePoolTable,
   hotRefreshTrackingTable,
+
+  // Community Engagement
+  communityPostsTable,
+  communityEngagementsTable,
 } = schema
 
 export type { BusinessFile, ProgressData } from "./schema/onboarding/onboarding-schema"

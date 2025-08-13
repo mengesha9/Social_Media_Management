@@ -3,6 +3,7 @@ import logger from "@squib/logger"
 import { ANTHROPIC_CHAR_KEY } from "express-api/src"
 import { db, memoriesTable } from "@squib/db"
 import z from "zod"
+import crypto from "crypto"
 
 export interface CreateDocumentMemoriesOptions {
   documentContent: string
@@ -290,7 +291,11 @@ async function storeDocumentMemory(options: {
     logger.error("[CHUNK] Error storing document memory:", error)
     logger.error("[CHUNK] Database error details:", {
       message: error instanceof Error ? error.message : "Unknown error",
-      stack: error instanceof Error ? error.stack : undefined
+      stack: error instanceof Error ? error.stack : undefined,
+      name: error instanceof Error ? error.name : undefined,
+      agentId: options.agentId,
+      contentLength: options.content?.length,
+      documentName: options.documentName
     })
     return false
   }

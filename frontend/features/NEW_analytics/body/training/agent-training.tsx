@@ -510,6 +510,7 @@ export default function AgentTraining() {
           agentId={agentData.id}
           images={agentData.images}
           documents={agentData.documents}
+          userPlan={user.plan}
           onImagesUpdate={(images) => setAgentData(prev => ({ ...prev, images }))}
           onDocumentsUpdate={(documents) => setAgentData(prev => ({ ...prev, documents }))}
         />

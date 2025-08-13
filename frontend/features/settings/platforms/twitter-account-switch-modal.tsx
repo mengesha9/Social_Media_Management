@@ -14,7 +14,7 @@ import { ExternalLinkIcon, CheckCircleIcon } from "lucide-react"
 interface TwitterAccountSwitchModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  onProceedWithOAuth: () => void
+  onProceedWithOAuth: (forceNewAccount?: boolean) => void
 }
 
 export function TwitterAccountSwitchModal({
@@ -31,7 +31,7 @@ export function TwitterAccountSwitchModal({
             Connect Different Twitter/X Account
           </DialogTitle>
           <DialogDescription>
-            To connect a different Twitter/X account, please follow these steps to ensure proper account selection:
+            We've detected you already have a Twitter/X account connected. To add a different account, we'll prompt you to sign in with the new account.
           </DialogDescription>
         </DialogHeader>
 
@@ -39,58 +39,47 @@ export function TwitterAccountSwitchModal({
           <div className="space-y-3">
             <div className="flex items-start gap-3">
               <div className="bg-primary/10 text-primary flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-sm font-medium">
-                1
+                <CheckCircleIcon className="h-3 w-3" />
               </div>
               <div className="space-y-1">
-                <p className="text-sm font-medium">Log out of Twitter/X</p>
-                <p className="text-muted-foreground text-sm">
-                  Visit twitter.com or x.com and sign out of your current account
-                </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="mt-2 gap-2"
-                  onClick={() => window.open("https://twitter.com/logout", "_blank")}
-                >
-                  <ExternalLinkIcon className="h-3 w-3" />
-                  Go to Twitter Logout
-                </Button>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="bg-primary/10 text-primary flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-sm font-medium">
-                2
-              </div>
-              <div className="space-y-1">
-                <p className="text-sm font-medium">Return to Squib</p>
-                <p className="text-muted-foreground text-sm">
-                  Come back to this page after logging out of Twitter/X
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-start gap-3">
-              <div className="bg-primary/10 text-primary flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-sm font-medium">
-                3
-              </div>
-              <div className="space-y-1">
-                <p className="text-sm font-medium">
-                  Click the button below to connect new account
-                </p>
+                <p className="text-sm font-medium">Step 1: Log Out of X (Recommended)</p>
                 <p className="text-muted-foreground text-sm">
                   This will allow you to connect a different Twitter/X account
                 </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-2 gap-2"
+                    onClick={() => window.open("https://twitter.com/logout", "_blank")}
+                  >
+                    <ExternalLinkIcon className="h-3 w-3" />
+                    Open Twitter Logout
+                  </Button>
+              </div>
+            </div>
+
+            <div className="border-t pt-3">
+              <div className="flex items-start gap-3">
+                <div className="bg-muted text-muted-foreground flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-sm">
+                  <ExternalLinkIcon className="h-3 w-3" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-medium">Step 2: Login Via the OAuth Flow</p>
+                  <p className="text-muted-foreground text-sm">
+                    If you did not complete step 1, manually sign out of Twitter first, then return here.
+                  </p>
                 <Button
                   className="mt-2 gap-2"
                   onClick={() => {
                     onOpenChange(false)
-                    onProceedWithOAuth()
+                    // Pass true to force a new login prompt
+                    onProceedWithOAuth(true)
                   }}
                 >
                   <TwitterIcon className="h-4 w-4" />
-                  Connect Twitter Account
+                  Connect to X Account
                 </Button>
+                </div>
               </div>
             </div>
           </div>

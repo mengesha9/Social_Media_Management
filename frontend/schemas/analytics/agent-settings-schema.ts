@@ -23,6 +23,12 @@ export const twitterAgentBehaviorSchema = z.object({
   maxQuotesPerWeek: z.number().min(1).max(126),
 
   canPostImages: z.boolean().default(true),
+  
+  // Community engagement settings (Pro feature)
+  communityLikeEnabled: z.boolean().default(false).optional(),
+  communityEngagementRate: z.number().min(0.1).max(0.5).default(0.3).optional(),
+  communityDelayMinMinutes: z.number().min(1).max(30).default(1).optional(),
+  communityDelayMaxMinutes: z.number().min(2).max(60).default(10).optional(),
 })
 
 const linkedinPostBehaviorEnum = z.enum(["auto", "approval", "disabled", "draft"])
@@ -30,4 +36,10 @@ const linkedinPostBehaviorEnum = z.enum(["auto", "approval", "disabled", "draft"
 export const linkedinAgentBehaviorSchema = z.object({
   postBehavior: linkedinPostBehaviorEnum,
   maxPostsPerWeek: z.number().min(1).max(7),
+  
+  // Community engagement settings (Pro feature)
+  communityLikeEnabled: z.boolean().default(false).optional(),
+  communityEngagementRate: z.number().min(0.1).max(0.5).default(0.3).optional(),
+  communityDelayMinMinutes: z.number().min(2).max(30).default(2).optional(),
+  communityDelayMaxMinutes: z.number().min(5).max(60).default(15).optional(),
 })

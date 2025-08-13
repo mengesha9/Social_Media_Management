@@ -57,8 +57,10 @@ func (h *StripeHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 	switch event.Type {
 	case "customer.subscription.created":
 		url = h.expressUrl + "/stripe/create"
+		log.Printf("[StripeHandler] Forwarding customer.subscription.created to %s", url)
 	case "customer.subscription.updated":
 		url = h.expressUrl + "/stripe/update"
+		log.Printf("[StripeHandler] Forwarding customer.subscription.updated to %s", url)
 	case "customer.subscription.deleted":
 		url = h.expressUrl + "/stripe/delete"
 	case "customer.subscription.trial_will_end":
@@ -123,12 +125,15 @@ func (h *StripeHandler) HandleWebhook(w http.ResponseWriter, r *http.Request) {
 	req.Header.Set("X-Express-Secret", h.expressSecret)
 
 	client := &http.Client{}
-	_, err = client.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
-		log.Printf("Error sending request: %v", err)
+		log.Printf("[StripeHandler] Error sending request to %s: %v", url, err)
 		http.Error(w, "Error sending request", http.StatusInternalServerError)
 		return
 	}
+	defer resp.Body.Close()
+	
+	log.Printf("[StripeHandler] Successfully forwarded webhook to %s, got response status: %d", url, resp.StatusCode)
 
 	w.WriteHeader(http.StatusOK)
 }

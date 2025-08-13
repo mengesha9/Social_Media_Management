@@ -264,6 +264,42 @@ export default function AnalyticsProvider({
     setActions((prev) => {
       const prevCopy = [...prev]
       const parsedPayload = parseSupabasePayload(payload)
+      
+      // Validate LinkedIn action data structure for real-time updates
+      if (parsedPayload.client === "linkedin" && parsedPayload.data) {
+        const actionData = parsedPayload.data as any
+        
+        // Ensure required fields exist
+        if (!actionData.type && parsedPayload.type) {
+          console.warn('[Analytics] LinkedIn real-time update missing data.type, recovering', {
+            actionId: parsedPayload.id,
+            actionType: parsedPayload.type
+          })
+          actionData.type = parsedPayload.type
+        }
+        
+        if (!actionData.client) {
+          actionData.client = "linkedin"
+        }
+        
+        if (!actionData.content || typeof actionData.content !== 'object') {
+          actionData.content = {
+            type: "text",
+            text: actionData?.text || "[Content unavailable]"
+          }
+        }
+        
+        if (!Array.isArray(actionData.variations)) {
+          actionData.variations = []
+        }
+        
+        if (typeof actionData.selectedIndex !== 'number') {
+          actionData.selectedIndex = 0
+        }
+        
+        parsedPayload.data = actionData
+      }
+      
       const index = prevCopy.findIndex((action) => action.id === payload.new.id)
 
       if (index !== -1) {
@@ -302,6 +338,41 @@ export default function AnalyticsProvider({
 
   const handleRealtimeInsert = useCallback((payload: RealtimePayload) => {
     const parsedPayload = parseSupabasePayload(payload)
+
+    // Validate LinkedIn action data structure for real-time inserts
+    if (parsedPayload.client === "linkedin" && parsedPayload.data) {
+      const actionData = parsedPayload.data as any
+      
+      // Ensure required fields exist
+      if (!actionData.type && parsedPayload.type) {
+        console.warn('[Analytics] LinkedIn real-time action missing data.type, recovering', {
+          actionId: parsedPayload.id,
+          actionType: parsedPayload.type
+        })
+        actionData.type = parsedPayload.type
+      }
+      
+      if (!actionData.client) {
+        actionData.client = "linkedin"
+      }
+      
+      if (!actionData.content || typeof actionData.content !== 'object') {
+        actionData.content = {
+          type: "text",
+          text: actionData?.text || "[Content unavailable]"
+        }
+      }
+      
+      if (!Array.isArray(actionData.variations)) {
+        actionData.variations = []
+      }
+      
+      if (typeof actionData.selectedIndex !== 'number') {
+        actionData.selectedIndex = 0
+      }
+      
+      parsedPayload.data = actionData
+    }
 
     // check if it fits our current filters
     if (filters.actionType.length > 0) {
@@ -529,9 +600,13 @@ export default function AnalyticsProvider({
         })
         setActions(fixedData)
         setIsLoading(false)
-      } catch (error) {
+      } catch (error: any) {
         // if abort error, do nothing
-        if (error instanceof DOMException && error.name === "AbortError") {
+        if (typeof window !== 'undefined' && error instanceof DOMException && error.name === "AbortError") {
+          return
+        }
+        // Also check for abort error without DOMException (for SSR)
+        if (error?.name === "AbortError") {
           return
         }
         setIsLoading(false)
@@ -676,8 +751,12 @@ export default function AnalyticsProvider({
           infoCount: data.infoCount === undefined ? errorData.infoCount : data.infoCount,
         })
         setIsErrorLoading(false)
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") {
+      } catch (error: any) {
+        if (typeof window !== 'undefined' && error instanceof DOMException && error.name === "AbortError") {
+          return
+        }
+        // Also check for abort error without DOMException (for SSR)
+        if (error?.name === "AbortError") {
           return
         }
         setIsErrorLoading(false)
@@ -742,8 +821,12 @@ export default function AnalyticsProvider({
         scheduledActions: transformedActions,
         isCalendarLoading: false,
       }))
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") {
+    } catch (error: any) {
+      if (typeof window !== 'undefined' && error instanceof DOMException && error.name === "AbortError") {
+        return
+      }
+      // Also check for abort error without DOMException (for SSR)
+      if (error?.name === "AbortError") {
         return
       }
       setCalendarData((prev) => ({ ...prev, isCalendarLoading: false }))

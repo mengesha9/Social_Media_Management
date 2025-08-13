@@ -10,10 +10,11 @@ import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outli
 interface KnowledgeStandaloneProps {
   agentId: string
   userId: string
+  userPlan?: "free" | "trial" | "standard" | "pro"
   userCharacters: any[]
 }
 
-export default function KnowledgeStandalone({ agentId, userId, userCharacters }: KnowledgeStandaloneProps) {
+export default function KnowledgeStandalone({ agentId, userId, userPlan = "free", userCharacters }: KnowledgeStandaloneProps) {
   const [agentData, setAgentData] = useState<any>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [chartData, setChartData] = useState<any[]>([])
@@ -77,7 +78,7 @@ export default function KnowledgeStandalone({ agentId, userId, userCharacters }:
     credentials: [],
     characters: userCharacters,
     agents: [],
-    plan: "pro", // Default to pro to enable all features
+    plan: userPlan, // Pass the actual user plan
   }
 
   return (

@@ -1,0 +1,3 @@
+-- Placeholder migration for 20250812194543_wild_otto_octavius
+-- This migration was missing and has been recreated to fix the migration chain
+-- No schema changes in this migration

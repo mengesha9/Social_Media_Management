@@ -12,6 +12,7 @@ import welcomeRouter from "./routes/welcome"
 import retentionRouter from "./retention/retention-router-improved"
 import notificationsRouter from "./notifications/notifications-router"
 import adminRouter from "./admin/admin-router"
+import communityRouter from "./community/community-router"
 // import dailyReportsRouter from "./reports/daily-reports-router" - DISABLED
 import os from "os"
 import logger from "@squib/logger"
@@ -50,6 +51,19 @@ app.get("/health", (req, res) => {
 app.use((req, res, next) => {
   const apiKey = req.get("X-Express-Secret")
 
+  // Log all requests to /stripe endpoints for debugging
+  if (req.path.startsWith("/stripe")) {
+    logger.info("STRIPE WEBHOOK REQUEST", {
+      timestamp: new Date().toISOString(),
+      method: req.method,
+      path: req.path,
+      hasSecret: !!apiKey,
+      secretMatch: apiKey === process.env.EXPRESS_SECRET,
+      expectedSecret: process.env.EXPRESS_SECRET ? `${process.env.EXPRESS_SECRET.substring(0, 10)}...` : "NOT SET",
+      providedSecret: apiKey ? `${apiKey.substring(0, 10)}...` : "missing",
+    })
+  }
+
   if (!apiKey || apiKey !== process.env.EXPRESS_SECRET) {
     // Log detailed information about unauthorized access attempts
     logger.warn("UNAUTHORIZED ACCESS ATTEMPT", {
@@ -83,6 +97,7 @@ app.use("/welcome", welcomeRouter)
 app.use("/retention", retentionRouter)
 app.use("/notifications", notificationsRouter)
 app.use("/admin", adminRouter)
+app.use("/community", communityRouter)
 // app.use("/reports", dailyReportsRouter) - DISABLED
 
 // Error handling middleware

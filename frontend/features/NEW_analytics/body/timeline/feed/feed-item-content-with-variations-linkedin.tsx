@@ -698,7 +698,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
                 target="_blank"
                 className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
               >
-                View on X
+                View on LinkedIn
                 <HoverArrow overrideGroupName />
               </a>
             ) : undefined}
@@ -810,7 +810,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
                       target="_blank"
                       className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
                     >
-                      View on X
+                      View on LinkedIn
                       <HoverArrow overrideGroupName />
                     </a>
                   </div>
@@ -948,7 +948,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
                   target="_blank"
                   className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
                 >
-                  View on X
+                  View on LinkedIn
                   <HoverArrow overrideGroupName />
                 </a>
               ) : undefined}

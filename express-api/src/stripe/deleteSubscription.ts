@@ -13,11 +13,39 @@ export default async function deleteSubscription(req: Request, res: Response) {
       ? subscription.customer
       : subscription.customer.id
 
+  logger.info(`[deleteSubscription] Processing subscription deletion for ${subscription.id}`)
+  logger.info(`[deleteSubscription] Subscription items:`, subscription.items.data.map(i => ({ price: i.price.id, quantity: i.quantity })))
+
   try {
     // Check if this is an additional agent subscription being cancelled
-    const priceId = subscription.items.data[0]?.price.id
-    if (priceId === additionalAgentPriceId) {
-      logger.info("Cancelling additional agent subscription")
+    // Check both metadata and price IDs
+    const isAdditionalAgentByMetadata = subscription.metadata?.type === 'additional_agent' || subscription.metadata?.type === 'additional_agents'
+    const hasAdditionalAgentItem = additionalAgentPriceId && subscription.items.data.some(item => item.price.id === additionalAgentPriceId)
+    
+    // Check if there's also a main plan subscription
+    const hasMainPlan = subscription.items.data.some(item => 
+      item.price.id !== additionalAgentPriceId && item.price.id // Has a non-additional-agent price
+    )
+    
+    if ((isAdditionalAgentByMetadata || hasAdditionalAgentItem) && !hasMainPlan) {
+      logger.info(`[deleteSubscription] Cancelling additional agent subscription (metadata: ${isAdditionalAgentByMetadata}, hasItem: ${hasAdditionalAgentItem})`)
+      
+      // Calculate total quantity being cancelled
+      let totalQuantity = 0
+      if (hasAdditionalAgentItem && additionalAgentPriceId) {
+        totalQuantity = subscription.items.data
+          .filter(item => item.price.id === additionalAgentPriceId)
+          .reduce((sum, item) => sum + (item.quantity || 1), 0)
+      } else if (isAdditionalAgentByMetadata) {
+        // If identified by metadata, count all items
+        totalQuantity = subscription.items.data.reduce((sum, item) => sum + (item.quantity || 1), 0)
+      }
+      
+      if (totalQuantity === 0) {
+        totalQuantity = 1 // Default to 1 if we can't determine
+      }
+      
+      logger.info(`[deleteSubscription] Total additional agents being cancelled: ${totalQuantity}`)
       
       // Get current user
       const [user] = await db
@@ -31,8 +59,8 @@ export default async function deleteSubscription(req: Request, res: Response) {
         return res.status(404).send({ data: null, error: "User not found" })
       }
 
-      // Decrease concurrent agent limit but keep it at minimum of 1
-      const newLimit = Math.max(1, user.concurrentAgentLimit - 1)
+      // Decrease concurrent agent limit by the quantity but keep it at minimum of 1
+      const newLimit = Math.max(1, user.concurrentAgentLimit - totalQuantity)
       
       const [updatedUser] = await db
         .update(usersTable)
@@ -40,7 +68,7 @@ export default async function deleteSubscription(req: Request, res: Response) {
         .where(eq(usersTable.id, user.id))
         .returning({ id: usersTable.id, concurrentAgentLimit: usersTable.concurrentAgentLimit })
 
-      logger.info(`Decreased concurrent agent limit for user ${updatedUser.id} to ${updatedUser.concurrentAgentLimit}`)
+      logger.info(`[deleteSubscription] Decreased concurrent agent limit for user ${updatedUser.id} from ${user.concurrentAgentLimit} to ${updatedUser.concurrentAgentLimit} (removed ${totalQuantity} agents)`)
       
       // Stop excess agents if necessary
       const agents = await db.query.agentsTable.findMany({

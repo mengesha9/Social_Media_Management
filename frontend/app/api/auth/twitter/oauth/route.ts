@@ -13,9 +13,9 @@ const OAUTH_COOKIE_MAX_AGE = 10 * 60 // 10 minutes in seconds
 
 export async function POST(request: NextRequest) {
   try {
-    // Parse request body to get optional credentials ID, return URL, and migration flag
+    // Parse request body to get optional credentials ID, return URL, migration flag, and forceLogin
     const body = await request.json().catch(() => ({}))
-    const { credentialsId, returnUrl, migration } = body
+    const { credentialsId, returnUrl, migration, forceLogin } = body
 
     // Generate PKCE parameters
     const codeVerifier = generateCodeVerifier()
@@ -29,7 +29,8 @@ export async function POST(request: NextRequest) {
       config.clientId,
       config.redirectUri,
       codeChallenge,
-      state
+      state,
+      forceLogin
     )
 
     // Create response with temporary cookies to store PKCE parameters

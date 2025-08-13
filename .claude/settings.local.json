@@ -55,7 +55,11 @@
       "Bash(done)",
       "Bash(do echo \"Fixing $file\")",
       "Bash(npm install)",
-      "WebFetch(domain:jelaniharris.com)"
+      "WebFetch(domain:jelaniharris.com)",
+      "WebSearch",
+      "Bash(pkill:*)",
+      "Bash(npm ls:*)",
+      "Bash(cp:*)"
     ],
     "deny": []
   }
