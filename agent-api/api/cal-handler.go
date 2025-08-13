@@ -25,7 +25,7 @@ type CalWebhookPayload struct {
 
 // CalBookingPayload represents the booking data from Cal.com
 type CalBookingPayload struct {
-	ID          int                    `json:"id"`
+	BookingID   int                    `json:"bookingId,omitempty"`
 	UID         string                 `json:"uid"`
 	EventTypeID int                    `json:"eventTypeId"`
 	Title       string                 `json:"title"`
@@ -33,7 +33,7 @@ type CalBookingPayload struct {
 	StartTime   string                 `json:"startTime"`
 	EndTime     string                 `json:"endTime"`
 	Attendees   []CalAttendee          `json:"attendees"`
-	User        CalUser                `json:"user"`
+	Organizer   CalOrganizer           `json:"organizer"`
 	Location    string                 `json:"location,omitempty"`
 	MeetingURL  string                 `json:"meetingUrl,omitempty"`
 	Status      string                 `json:"status"`
@@ -49,12 +49,15 @@ type CalAttendee struct {
 	Locale   string `json:"locale,omitempty"`
 }
 
-// CalUser represents the Cal.com user (host)
-type CalUser struct {
-	ID       int    `json:"id"`
-	Name     string `json:"name"`
-	Email    string `json:"email"`
-	TimeZone string `json:"timeZone"`
+// CalOrganizer represents the Cal.com organizer (host)
+type CalOrganizer struct {
+	ID         int    `json:"id"`
+	Name       string `json:"name"`
+	Email      string `json:"email"`
+	TimeZone   string `json:"timeZone"`
+	Username   string `json:"username,omitempty"`
+	UtcOffset  int    `json:"utcOffset,omitempty"`
+	TimeFormat string `json:"timeFormat,omitempty"`
 }
 
 func NewCalHandler() *CalHandler {
