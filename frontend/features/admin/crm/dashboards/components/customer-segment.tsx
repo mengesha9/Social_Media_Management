@@ -39,6 +39,7 @@ interface Customer {
   displayName: string
   lifecycleStage?: string
   updatedAt?: string
+  status?: string
 }
 
 interface CustomerSegmentProps {
@@ -194,10 +195,18 @@ export function CustomerSegment({
                             </Badge>
                           ) : (
                             <Badge 
-                              variant="outline" 
+                              variant={
+                                customer.status === "paused" ? "secondary" :
+                                customer.status === "churned" ? "destructive" :
+                                customer.plan === "pro" || customer.plan === "agency" || customer.plan === "standard" ? "default" :
+                                customer.plan === "trial" ? "outline" :
+                                "secondary"
+                              }
                               className="text-xs capitalize"
                             >
-                              {customer.customerType === "user" ? (customer.plan || "Free") : "Contact"}
+                              {customer.status === "paused" ? "Paused" :
+                               customer.status === "churned" ? "Churned" :
+                               customer.plan || "Free"}
                             </Badge>
                           )}
                         </TableCell>
