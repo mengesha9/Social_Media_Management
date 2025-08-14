@@ -94,14 +94,6 @@ export function CustomerSegment({
     fetchCustomers()
   }, [fetchCustomers])
 
-  const formatDate = (date: string) => {
-    return new Date(date).toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    })
-  }
-
   const totalPages = Math.ceil(total / limit)
 
   return (
@@ -130,7 +122,7 @@ export function CustomerSegment({
         <div className="flex flex-col h-full space-y-4">
           <div className="flex items-center justify-between flex-shrink-0">
             <p className="text-sm text-muted-foreground">
-              {total} {total === 1 ? 'customer' : 'customers'} total
+              {total} {total === 1 ? 'user' : 'users'} total
             </p>
           </div>
 

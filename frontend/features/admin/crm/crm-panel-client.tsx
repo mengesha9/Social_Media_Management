@@ -3,9 +3,8 @@
 import React, { useState, useCallback } from "react"
 import type { CRMContact } from "@/types/crm"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { RefreshCw, Calendar, User, Link2, Users, LayoutDashboard } from "lucide-react"
+import { Calendar, User, Link2, Users, LayoutDashboard } from "lucide-react"
 import ContactFilter from "./components/filters/contact-filter"
 import { IndividualPersonPage } from "./views/individual-profile/index"
 import UnifiedContactView from "./views/unified-contact-view"
@@ -80,23 +79,10 @@ function ComponentSkeleton({ height = "h-64" }: { height?: string }) {
 }
 
 export default function CRMPanelClient({ user }: CRMPanelClientProps) {
-  const [loading, setLoading] = useState(false)
   const [viewMode, setViewMode] = useState<ViewMode>("dashboards")
   const [filteredContact, setFilteredContact] = useState<CRMContact | null>(null)
   const [unifiedContact, setUnifiedContact] = useState<UnifiedSearchResult | null>(null)
   const [selectedContactFromTable, setSelectedContactFromTable] = useState<Contact | null>(null)
-
-  const handleRefresh = useCallback(async () => {
-    setLoading(true)
-    try {
-      // Add any necessary refresh logic here
-      await new Promise((resolve) => setTimeout(resolve, 500))
-    } catch (error) {
-      console.error("Refresh error:", error)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
 
   const handleContactSelectFromTable = useCallback((contact: Contact) => {
     setSelectedContactFromTable(contact)
@@ -136,17 +122,6 @@ export default function CRMPanelClient({ user }: CRMPanelClientProps) {
               </TabsTrigger>
             </TabsList>
           </Tabs>
-
-          <Button
-            onClick={handleRefresh}
-            disabled={loading}
-            variant="outline"
-            size="sm"
-            className="w-full sm:w-fit shrink-0"
-          >
-            <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-            Refresh
-          </Button>
         </div>
       </div>
 

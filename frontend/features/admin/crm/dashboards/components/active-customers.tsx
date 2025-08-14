@@ -8,7 +8,7 @@ export function ActiveCustomers() {
     <CustomerSegment
       title="Active Customers"
       description="Currently active customers"
-      tooltip="Users on trial, standard, or pro plans, plus CRM contacts with customer lifecycle stage."
+      tooltip="All users with trial, standard, or pro plans"
       segment="active"
       badgeColor="bg-green-100 text-green-800"
       statusLabel="Active"
