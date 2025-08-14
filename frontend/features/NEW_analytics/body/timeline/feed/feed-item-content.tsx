@@ -102,9 +102,10 @@ export default function FeedItemContent({
             {agentData.name}
           </span>
         </div>
-        <EditableText
-          value={getContentText(action.data.content)}
-          onSave={async (newValue) => {
+        {'type' in action.data && action.data.type === 'post' && (
+          <EditableText
+            value={getContentText((action.data as any).content)}
+            onSave={async (newValue) => {
             const { data, error } = await updateActionContent(
               action.id,
               newValue,
@@ -124,8 +125,9 @@ export default function FeedItemContent({
             })
           }}
           className="w-full text-sm break-words whitespace-pre-wrap"
-          disabled={action.status === "approved"}
-        />
+            disabled={action.status === "approved"}
+          />
+        )}
         <ImagePreviewGrid
           images={action.status === "approved" ? [] : uploadedImages}
           imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : []}
