@@ -21,6 +21,7 @@ import {
   BringToFront,
   Layers,
   Ellipsis,
+  WrenchIcon,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -33,6 +34,7 @@ export default function DashboardNavLinks() {
   const containerRef = useRef<HTMLDivElement>(null)
   const selectorRef = useRef<HTMLDivElement>(null)
   const [errorCount, setErrorCount] = useState(0)
+  const [isAdmin, setIsAdmin] = useState(false)
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -121,6 +123,35 @@ export default function DashboardNavLinks() {
     return () => clearInterval(interval)
   }, [])
 
+  // Check if user is admin
+  useEffect(() => {
+    const checkUserAdmin = async () => {
+      try {
+        const supabase = createClient()
+        const { data: userData, error: userError } = await supabase.auth.getUser()
+        
+        if (userError || !userData?.user) {
+          setIsAdmin(false)
+          return
+        }
+
+        const userEmail = userData.user.email
+        const emailVerified = userData.user.email_confirmed_at !== null
+        
+        if (userEmail?.endsWith("@heysquib.com") && emailVerified) {
+          setIsAdmin(true)
+          return
+        }
+
+      } catch (error) {
+        console.error('Error checking admin status:', error)
+        setIsAdmin(false)
+      }
+    }
+
+    checkUserAdmin()
+  }, [])
+
   return (
     <div className="mt-2 flex flex-1 flex-col justify-between">
       <div className="relative z-10 flex flex-col gap-0.5" ref={containerRef}>
@@ -139,7 +170,13 @@ export default function DashboardNavLinks() {
           pathname={pathname}
         />
         <Accordion
-          defaultValue={pathname?.startsWith("/dashboard/agents") || pathname?.startsWith("/dashboard/knowledge") || pathname?.startsWith("/dashboard/logs") ? "agents" : undefined}
+          defaultValue={
+            pathname?.startsWith("/dashboard/agents") ||
+            pathname?.startsWith("/dashboard/knowledge") ||
+            pathname?.startsWith("/dashboard/logs")
+              ? "agents"
+              : undefined
+          }
           type="single"
           collapsible
           className=""
@@ -147,8 +184,14 @@ export default function DashboardNavLinks() {
           <AccordionItem value="agents" className="group/accordion border-none">
             <AccordionTrigger className="p-0">
               <div
-                id={pathname?.startsWith("/dashboard/agents") || pathname?.startsWith("/dashboard/knowledge") || pathname?.startsWith("/dashboard/logs") ? "active-link" : ""}
-                className={`group z-10 flex w-full cursor-pointer items-center gap-2 rounded-md border p-0.5 transition-colors duration-75 select-none ${(pathname?.startsWith("/dashboard/agents") || pathname?.startsWith("/dashboard/knowledge") || pathname?.startsWith("/dashboard/logs")) ? "border-border/60" : "hover:bg-muted/50 border-transparent"}`}
+                id={
+                  pathname?.startsWith("/dashboard/agents") ||
+                  pathname?.startsWith("/dashboard/knowledge") ||
+                  pathname?.startsWith("/dashboard/logs")
+                    ? "active-link"
+                    : ""
+                }
+                className={`group z-10 flex w-full cursor-pointer items-center gap-2 rounded-md border p-0.5 transition-colors duration-75 select-none ${pathname?.startsWith("/dashboard/agents") || pathname?.startsWith("/dashboard/knowledge") || pathname?.startsWith("/dashboard/logs") ? "border-border/60" : "hover:bg-muted/50 border-transparent"}`}
               >
                 <div
                   className={`group-hover:text-foreground text-muted-foreground flex items-center justify-center rounded-sm border border-transparent p-1.5 transition-colors duration-75`}
@@ -259,11 +302,24 @@ export default function DashboardNavLinks() {
             </AccordionContent>
           </AccordionItem>
         </Accordion>
-        <Separator className="my-1.5 bg-border/50" />
+        <Separator className="bg-border/50 my-1.5" />
       </div>
       <div className="flex flex-col gap-0.5">
-        <Separator className="my-1.5 bg-border/50" />
-        <DashboardNavLink href="/docs" icon={<Library className="h-5 w-5" />} label="Docs" pathname={pathname} />
+        <Separator className="bg-border/50 my-1.5" />
+        {isAdmin && (
+          <DashboardNavLink
+            href="/dashboard/admin"
+            icon={<WrenchIcon className="h-5 w-5" />}
+            label="Admin"
+            pathname={pathname}
+          />
+        )}
+        <DashboardNavLink
+          href="/docs"
+          icon={<Library className="h-5 w-5" />}
+          label="Docs"
+          pathname={pathname}
+        />
         <HelpSupportPopup>
           <div className="group hover:bg-muted/50 z-10 flex cursor-pointer items-center gap-2 rounded-md border border-transparent p-0.5 transition-colors duration-75 select-none">
             <div className="text-muted-foreground group-hover:text-foreground flex items-center justify-center rounded-sm border border-transparent p-1.5 transition-colors duration-75">

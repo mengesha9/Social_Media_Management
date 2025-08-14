@@ -12,16 +12,16 @@ export function MeetingAssignmentsPanel() {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold">Meeting Assignments</h2>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="text-2xl font-semibold">Meeting Assignments</h2>
         <AssignmentStatsWidget />
       </div>
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="pending">Pending Review</TabsTrigger>
-          <TabsTrigger value="unassigned">Unassigned Meetings</TabsTrigger>
-          <TabsTrigger value="assigned">All Assignments</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-3 gap-1">
+          <TabsTrigger value="pending" className="px-4 py-2">Pending Review</TabsTrigger>
+          <TabsTrigger value="unassigned" className="px-4 py-2">Unassigned Meetings</TabsTrigger>
+          <TabsTrigger value="assigned" className="px-4 py-2">All Assignments</TabsTrigger>
         </TabsList>
 
         <TabsContent value="pending" className="mt-6">

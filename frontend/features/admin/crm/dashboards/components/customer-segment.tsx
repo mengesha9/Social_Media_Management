@@ -1,0 +1,258 @@
+"use client"
+
+import React, { useState, useEffect, useCallback } from "react"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
+import {
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  Info,
+  User,
+  Mail,
+  Calendar,
+} from "lucide-react"
+
+interface Customer {
+  id: string
+  email: string
+  fullName: string
+  plan?: string | null
+  createdAt: string
+  customerType: string
+  isTrialExpired?: boolean
+  displayName: string
+  lifecycleStage?: string
+  updatedAt?: string
+  status?: string
+}
+
+interface CustomerSegmentProps {
+  title: string
+  description: string
+  tooltip: string
+  segment: "active" | "churned" | "paused" | "historical"
+  badgeColor: string
+  statusLabel: string
+}
+
+export function CustomerSegment({
+  title,
+  description,
+  tooltip,
+  segment,
+  badgeColor,
+  statusLabel,
+}: CustomerSegmentProps) {
+  const [customers, setCustomers] = useState<Customer[]>([])
+  const [loading, setLoading] = useState(false)
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [limit] = useState(25)
+
+  const fetchCustomers = useCallback(async () => {
+    setLoading(true)
+    try {
+      const params = new URLSearchParams({
+        segment,
+        page: page.toString(),
+        limit: limit.toString(),
+        sortBy: "createdAt",
+        sortOrder: "desc",
+      })
+
+      const response = await fetch(`/api/admin/crm/dashboard/customers?${params.toString()}`)
+      const data = await response.json()
+
+      if (data.success && data.data) {
+        setCustomers(data.data)
+        setTotal(data.total || 0)
+      }
+    } catch (error) {
+      console.error(`Failed to fetch ${title.toLowerCase()}:`, error)
+    } finally {
+      setLoading(false)
+    }
+  }, [page, limit, segment, title])
+
+  useEffect(() => {
+    fetchCustomers()
+  }, [fetchCustomers])
+
+  const formatDate = (date: string) => {
+    return new Date(date).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    })
+  }
+
+  const totalPages = Math.ceil(total / limit)
+
+  return (
+    <Card className="w-full min-h-[400px] sm:min-h-[450px] lg:h-[500px] flex flex-col">
+      <CardHeader className="pb-4 flex-shrink-0">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div className="space-y-1">
+            <CardTitle className="text-base sm:text-lg">{title}</CardTitle>
+            <CardDescription className="text-xs sm:text-sm">{description}</CardDescription>
+          </div>
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-9 sm:w-9">
+                  <Info className="h-3 w-3 sm:h-4 sm:w-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent className="max-w-fit">
+                <p>{tooltip}</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </div>
+      </CardHeader>
+      <CardContent className="flex-1 flex flex-col min-h-0">
+        <div className="flex flex-col h-full space-y-4">
+          <div className="flex items-center justify-between flex-shrink-0">
+            <p className="text-sm text-muted-foreground">
+              {total} {total === 1 ? 'customer' : 'customers'} total
+            </p>
+          </div>
+
+          <div className="rounded-md border relative overflow-hidden flex-1 min-h-0">
+            {loading && (
+              <div className="absolute inset-0 bg-background/80 backdrop-blur-sm z-10 flex items-center justify-center">
+                <Loader2 className="h-6 w-6 animate-spin" />
+              </div>
+            )}
+            <div className="overflow-auto h-full">
+              <Table>
+                <TableHeader className="sticky top-0 bg-background">
+                  <TableRow>
+                    <TableHead className="text-xs sm:text-sm">Name</TableHead>
+                    <TableHead className="text-xs sm:text-sm hidden sm:table-cell">Email</TableHead>
+                    <TableHead className="text-xs sm:text-sm">Status</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {customers.length === 0 && !loading ? (
+                    <TableRow>
+                      <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
+                        No customers found
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    customers.map((customer) => (
+                      <TableRow key={customer.id}>
+                        <TableCell className="font-medium">
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-1">
+                            <div className="flex items-center gap-1 sm:gap-2">
+                              <User className="h-3 w-3 text-muted-foreground shrink-0" />
+                              <span className="text-xs sm:text-sm truncate max-w-[100px] sm:max-w-[120px]">{customer.displayName}</span>
+                            </div>
+                            <div className="flex items-center gap-1 sm:hidden">
+                              <Mail className="h-3 w-3 text-muted-foreground shrink-0" />
+                              <span className="text-xs truncate max-w-[150px]">{customer.email}</span>
+                            </div>
+                          </div>
+                        </TableCell>
+                        <TableCell className="hidden sm:table-cell">
+                          <div className="flex items-center gap-2">
+                            <Mail className="h-3 w-3 text-muted-foreground shrink-0" />
+                            <span className="text-xs truncate max-w-[150px] lg:max-w-[200px]">{customer.email}</span>
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          {segment === "active" && customer.plan ? (
+                            <Badge 
+                              variant={
+                                customer.plan === "pro" ? "default" :
+                                customer.plan === "standard" ? "default" :
+                                customer.plan === "trial" ? "outline" :
+                                "secondary"
+                              }
+                              className="text-xs capitalize"
+                            >
+                              {customer.plan}
+                              {customer.isTrialExpired && " (Expired)"}
+                            </Badge>
+                          ) : segment === "churned" ? (
+                            <Badge variant="destructive" className="text-xs">
+                              Churned
+                            </Badge>
+                          ) : segment === "paused" ? (
+                            <Badge variant="secondary" className="text-xs">
+                              Paused
+                            </Badge>
+                          ) : (
+                            <Badge 
+                              variant={
+                                customer.status === "paused" ? "secondary" :
+                                customer.status === "churned" ? "destructive" :
+                                customer.plan === "pro" || customer.plan === "agency" || customer.plan === "standard" ? "default" :
+                                customer.plan === "trial" ? "outline" :
+                                "secondary"
+                              }
+                              className="text-xs capitalize"
+                            >
+                              {customer.status === "paused" ? "Paused" :
+                               customer.status === "churned" ? "Churned" :
+                               customer.plan || "Free"}
+                            </Badge>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+
+          {totalPages > 1 && (
+            <div className="flex items-center justify-between flex-shrink-0">
+              <div className="text-xs text-muted-foreground">
+                Page {page} of {totalPages}
+              </div>
+              <div className="flex gap-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage(page - 1)}
+                  disabled={page === 1 || loading}
+                  className="h-7 px-2"
+                >
+                  <ChevronLeft className="h-3 w-3" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage(page + 1)}
+                  disabled={page === totalPages || loading}
+                  className="h-7 px-2"
+                >
+                  <ChevronRight className="h-3 w-3" />
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  )
+}

@@ -42,7 +42,7 @@ function CRMCoreData({ user }: { user: UserInfo }) {
 
 export default async function CRMPanel({ user }: { user: UserInfo }) {
   return (
-    <div className="p-6">
+    <div className="p-0 sm:p-6">
       <Suspense fallback={<CRMDataSkeleton />}>
         <CRMCoreData user={user} />
       </Suspense>
