@@ -55,8 +55,16 @@
       "Bash(done)",
       "Bash(do echo \"Fixing $file\")",
       "Bash(npm install)",
-      "WebFetch(domain:jelaniharris.com)"
+      "WebFetch(domain:jelaniharris.com)",
+      "WebSearch",
+      "Bash(pkill:*)",
+      "Bash(npm ls:*)",
+      "Bash(cp:*)",
+      "WebFetch(domain:learn.microsoft.com)",
+      "WebFetch(domain:developer.linkedin.com)",
+      "Bash(git diff:*)"
     ],
-    "deny": []
+    "deny": [],
+    "defaultMode": "acceptEdits"
   }
 }

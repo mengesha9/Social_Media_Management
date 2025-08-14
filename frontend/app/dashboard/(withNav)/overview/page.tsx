@@ -11,6 +11,7 @@ import { slackConnectInvitationsTable } from "@squib/db"
 import { eq } from "drizzle-orm"
 import SlackConnectCard from "@/features/slack-connect/slack-connect-card"
 import { OAuthMigrationProvider } from "@/components/oauth-migration-provider"
+import PostCheckoutHandler from "@/features/overview/post-checkout-handler"
 
 export const dynamic = "force-dynamic"
 
@@ -51,6 +52,7 @@ async function OverviewContent() {
 
   return (
     <OAuthMigrationProvider agents={data.agents as AgentInfo<{ withCredentials: true }>[] | undefined}>
+      <PostCheckoutHandler />
       <div className="flex flex-col">
         <PageHeader>Welcome, {data.fullName.split(" ")[0]}</PageHeader>
         <p className="text-muted-foreground -mt-3 mb-4 text-sm">

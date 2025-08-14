@@ -40,8 +40,8 @@ export const createDirectCheckout = async (
   try {
     // Create success URL based on whether there's a pending agent type
     const successUrl = pendingAgentType 
-      ? `${APP_URL}/dashboard/agents?checkout=success&createAgent=${pendingAgentType}`
-      : `${APP_URL}/dashboard/agents?checkout=success`
+      ? `${APP_URL}/dashboard/overview?checkout=success&createAgent=${pendingAgentType}`
+      : `${APP_URL}/dashboard/overview?checkout=success`
 
     // Create checkout session WITHOUT trial
     const session = await stripe.checkout.sessions.create({

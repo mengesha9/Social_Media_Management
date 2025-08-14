@@ -40,6 +40,11 @@ export const LinkedInAgentBehaviorForm = () => {
     defaultValues: {
       postBehavior: settings.postBehavior,
       maxPostsPerWeek: settings.maxPostsPerWeek,
+      // Community engagement settings
+      communityLikeEnabled: settings.communityLikeEnabled || false,
+      communityEngagementRate: settings.communityEngagementRate || 0.3,
+      communityDelayMinMinutes: settings.communityDelayMinMinutes || 2,
+      communityDelayMaxMinutes: settings.communityDelayMaxMinutes || 15,
     },
   })
 
@@ -64,6 +69,11 @@ export const LinkedInAgentBehaviorForm = () => {
             ...(prev.settings!.settings as LinkedinAgentSettings),
             postBehavior: values.postBehavior,
             maxPostsPerWeek: values.maxPostsPerWeek,
+            // Community engagement settings
+            communityLikeEnabled: values.communityLikeEnabled,
+            communityEngagementRate: values.communityEngagementRate,
+            communityDelayMinMinutes: values.communityDelayMinMinutes,
+            communityDelayMaxMinutes: values.communityDelayMaxMinutes,
           },
         },
       }))

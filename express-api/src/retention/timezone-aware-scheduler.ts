@@ -144,7 +144,7 @@ export class TimezoneAwareScheduler {
       
       // Filter users by timezone from metadata
       const filteredUsers = users.filter(user => {
-        const userTimezone = user.metadata?.timezone || 'UTC'
+        const userTimezone = ('metadata' in user && user.metadata && typeof user.metadata === 'object' && 'timezone' in user.metadata && user.metadata.timezone) || 'UTC'
         return userTimezone === timezone || (userTimezone === null && timezone === 'UTC')
       })
       

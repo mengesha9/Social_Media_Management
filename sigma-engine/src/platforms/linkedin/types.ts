@@ -144,6 +144,7 @@ interface Comment {
   tagged_users: TaggedUser[] | null
   num_reactions: number
   user_title: string | null
+  comment_images?: string[] | null
 }
 
 interface Repost {

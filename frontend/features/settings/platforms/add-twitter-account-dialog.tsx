@@ -96,7 +96,7 @@ export default function AddTwitterAccountDialog({
     await proceedWithOAuth()
   }
 
-  const proceedWithOAuth = async () => {
+  const proceedWithOAuth = async (forceNewAccount = false) => {
     setIsConnectingOAuth(true)
     setError(null)
 
@@ -107,6 +107,11 @@ export default function AddTwitterAccountDialog({
         headers: {
           'Content-Type': 'application/json',
         },
+        body: JSON.stringify({
+          // Force re-authentication when user has existing credentials
+          // This helps users add multiple accounts by prompting for login
+          forceLogin: forceNewAccount || hasExistingTwitterCredentials
+        }),
       })
 
       if (!response.ok) {
@@ -349,6 +354,11 @@ export default function AddTwitterAccountDialog({
             <TwitterIcon className="size-4 mr-2" />
             Connect with Twitter OAuth
           </Button>
+          {hasExistingTwitterCredentials && (
+            <p className="text-xs text-muted-foreground text-center">
+              Tip: If you see the wrong account, you'll be prompted to sign out first
+            </p>
+          )}
         </div>
 
         {/* Only show manual credential form and extension sections if user has existing Twitter credentials */}

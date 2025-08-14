@@ -46,6 +46,7 @@ func (s *Scheduler) runScheduler() {
 	// dailyReportsTicker := time.NewTicker(24 * time.Hour)             // generate daily reports once per day - DISABLED
 	twitterAnalyticsTicker := time.NewTicker(6 * time.Hour)        // update twitter analytics every 6 hours
 	agentLimitEnforcementTicker := time.NewTicker(5 * time.Minute) // check every 5 minutes for agent limit enforcement
+	communityEngagementTicker := time.NewTicker(5 * time.Minute)   // check every 5 minutes for community engagement
 	// twitterAnalyticsTicker := time.NewTicker(6 * time.Hour)          // update twitter analytics every 6 hours
 	defer analyticsTicker.Stop()
 	defer firefliesTicker.Stop()
@@ -55,6 +56,7 @@ func (s *Scheduler) runScheduler() {
 	defer retentionEmailTicker.Stop()
 	defer firstActionNotificationTicker.Stop()
 	defer agentLimitEnforcementTicker.Stop()
+	defer communityEngagementTicker.Stop()
 	// defer dailyReportsTicker.Stop() - DISABLED
 
 	for {
@@ -79,6 +81,8 @@ func (s *Scheduler) runScheduler() {
 			s.updateTwitterAnalytics()
 		case <-agentLimitEnforcementTicker.C:
 			s.enforceAgentLimits()
+		case <-communityEngagementTicker.C:
+			s.processCommunityEngagement()
 		case <-s.stopChan:
 			return
 		}
@@ -336,6 +340,68 @@ func (s *Scheduler) enforceAgentLimits() {
 	} else {
 		log.Printf("❌ Agent limit enforcement failed with status %d: %s", resp.StatusCode, bodyString)
 	}
+}
+
+func (s *Scheduler) processCommunityEngagement() {
+	// Process Twitter community engagement
+	go func() {
+		baseUrl := strings.TrimRight(s.expressApiUrl, "/")
+		endpoint := "/community/process-engagement"
+		fullUrl := baseUrl + endpoint
+
+		requestBody := strings.NewReader(`{"platform": "twitter"}`)
+
+		req, err := http.NewRequest("POST", fullUrl, requestBody)
+		if err != nil {
+			log.Printf("Error creating Twitter community engagement request: %v", err)
+			return
+		}
+		req.Header.Set("X-Express-Secret", s.expressSecret)
+		req.Header.Set("Content-Type", "application/json")
+
+		client := &http.Client{Timeout: 5 * time.Minute}
+		resp, err := client.Do(req)
+		if err != nil {
+			log.Printf("Error processing Twitter community engagement: %v", err)
+			return
+		}
+		defer resp.Body.Close()
+
+		if resp.StatusCode != 200 {
+			bodyBytes, _ := io.ReadAll(resp.Body)
+			log.Printf("❌ Twitter community engagement failed with status %d: %s", resp.StatusCode, string(bodyBytes))
+		}
+	}()
+
+	// Process LinkedIn community engagement
+	go func() {
+		baseUrl := strings.TrimRight(s.expressApiUrl, "/")
+		endpoint := "/community/process-engagement"
+		fullUrl := baseUrl + endpoint
+
+		requestBody := strings.NewReader(`{"platform": "linkedin"}`)
+
+		req, err := http.NewRequest("POST", fullUrl, requestBody)
+		if err != nil {
+			log.Printf("Error creating LinkedIn community engagement request: %v", err)
+			return
+		}
+		req.Header.Set("X-Express-Secret", s.expressSecret)
+		req.Header.Set("Content-Type", "application/json")
+
+		client := &http.Client{Timeout: 5 * time.Minute}
+		resp, err := client.Do(req)
+		if err != nil {
+			log.Printf("Error processing LinkedIn community engagement: %v", err)
+			return
+		}
+		defer resp.Body.Close()
+
+		if resp.StatusCode != 200 {
+			bodyBytes, _ := io.ReadAll(resp.Body)
+			log.Printf("❌ LinkedIn community engagement failed with status %d: %s", resp.StatusCode, string(bodyBytes))
+		}
+	}()
 }
 
 // Daily report generation - DISABLED

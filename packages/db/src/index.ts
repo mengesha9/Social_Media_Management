@@ -120,6 +120,15 @@ export const {
   calWebhookLogsTable,
   bookingStatusEnum,
 
+  // Meeting Assignment tables
+  meetingAssignmentsTable,
+  assignmentStatusEnum,
+  assignmentTypeEnum,
+
+  // Contact Linking tables
+  contactLinksTable,
+  contactTypeEnum,
+
   userPreferences,
 
   // Errors
@@ -177,9 +186,26 @@ export const {
   // Timeline Pooling
   timelinePoolTable,
   hotRefreshTrackingTable,
+
+  // Community Engagement
+  communityPostsTable,
+  communityEngagementsTable,
 } = schema
 
 export type { BusinessFile, ProgressData } from "./schema/onboarding/onboarding-schema"
+
+export type {
+  MeetingAssignment,
+  NewMeetingAssignment,
+  AssignmentStatus,
+  AssignmentType,
+} from "./schema/crm/meeting-assignment-schema"
+
+export type {
+  ContactLink,
+  NewContactLink,
+  ContactType,
+} from "./schema/crm/contact-links-schema"
 
 export type {
   AgentCredentials,

@@ -26,13 +26,13 @@ export async function deleteCredential(credId: string) {
         },
         credentials: true
       }
-    })
+    }) as any
 
     if (!user) {
       return { error: "User not found" }
     }
 
-    const foundCredential = user.credentials.find((cred) => cred.id === credId)
+    const foundCredential = user.credentials?.find((cred: any) => cred.id === credId)
     if (!foundCredential) {
       return { error: "Credential not found" }
     }
@@ -40,7 +40,7 @@ export async function deleteCredential(credId: string) {
     // Use transaction to ensure atomicity
     await db.transaction(async (tx) => {
       // Find all agents using this credential
-      const affectedAgents = user.agents.filter(agent => agent.credentialsId === credId)
+      const affectedAgents = user.agents.filter((agent: any) => agent.credentialsId === credId)
       
       // Stop running agents and update their status
       for (const agent of affectedAgents) {

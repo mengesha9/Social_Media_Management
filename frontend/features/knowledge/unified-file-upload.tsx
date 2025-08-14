@@ -32,13 +32,14 @@ import {
   FileIcon,
   CheckCircleIcon,
   AlertCircleIcon,
+  CrownIcon,
 } from "lucide-react"
+import Link from "next/link"
 
-// File type configurations
-const FILE_CONFIGS = {
+// File type configurations - base configuration
+const BASE_FILE_CONFIGS = {
   images: {
     maxSize: 5 * 1024 * 1024, // 5MB
-    maxCount: 50,
     acceptedTypes: {
       "image/png": [".png"],
       "image/jpeg": [".jpg", ".jpeg"],
@@ -51,7 +52,6 @@ const FILE_CONFIGS = {
   },
   documents: {
     maxSize: 250 * 1024 * 1024, // 250MB
-    maxCount: 20,
     acceptedTypes: {
       "application/pdf": [".pdf"],
       "text/plain": [".txt"],
@@ -63,13 +63,31 @@ const FILE_CONFIGS = {
   },
 }
 
-// Combine all accepted types for the unified dropzone
-const ALL_ACCEPTED_TYPES = {
-  ...FILE_CONFIGS.images.acceptedTypes,
-  ...FILE_CONFIGS.documents.acceptedTypes,
+// Get plan-based upload limits
+const getFileConfigs = (userPlan: "free" | "trial" | "standard" | "pro" = "free") => {
+  // Trial users get Pro benefits (unlimited uploads)
+  const isPro = userPlan === "pro" || userPlan === "trial"
+  const isStandard = userPlan === "standard"
+  
+  return {
+    images: {
+      ...BASE_FILE_CONFIGS.images,
+      maxCount: isPro ? 999 : (isStandard ? 5 : 2), // Pro/Trial: unlimited (999), Standard: 5, Free: 2
+    },
+    documents: {
+      ...BASE_FILE_CONFIGS.documents,
+      maxCount: isPro ? 999 : (isStandard ? 10 : 2), // Pro/Trial: unlimited (999), Standard: 10, Free: 2
+    },
+  }
 }
 
-const MAX_FILE_SIZE = Math.max(FILE_CONFIGS.images.maxSize, FILE_CONFIGS.documents.maxSize)
+// Combine all accepted types for the unified dropzone
+const ALL_ACCEPTED_TYPES = {
+  ...BASE_FILE_CONFIGS.images.acceptedTypes,
+  ...BASE_FILE_CONFIGS.documents.acceptedTypes,
+}
+
+const MAX_FILE_SIZE = Math.max(BASE_FILE_CONFIGS.images.maxSize, BASE_FILE_CONFIGS.documents.maxSize)
 
 interface FileWithStatus {
   file: File
@@ -83,6 +101,7 @@ interface UnifiedFileUploadProps {
   agentId: string
   images: any[]
   documents: any[]
+  userPlan?: "free" | "trial" | "standard" | "pro"
   onImagesUpdate: (images: any[]) => void
   onDocumentsUpdate: (documents: any[]) => void
 }
@@ -108,8 +127,8 @@ const formatFileName = (name: string, cutoff: number = 25) => {
 }
 
 const getFileType = (file: File): "image" | "document" | null => {
-  const imageTypes = Object.keys(FILE_CONFIGS.images.acceptedTypes)
-  const documentTypes = Object.keys(FILE_CONFIGS.documents.acceptedTypes)
+  const imageTypes = Object.keys(BASE_FILE_CONFIGS.images.acceptedTypes)
+  const documentTypes = Object.keys(BASE_FILE_CONFIGS.documents.acceptedTypes)
   
   if (imageTypes.includes(file.type)) return "image"
   if (documentTypes.includes(file.type)) return "document"
@@ -120,6 +139,7 @@ export default function UnifiedFileUpload({
   agentId,
   images,
   documents,
+  userPlan = "free",
   onImagesUpdate,
   onDocumentsUpdate,
 }: UnifiedFileUploadProps) {
@@ -128,6 +148,9 @@ export default function UnifiedFileUpload({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
   const [itemToDelete, setItemToDelete] = useState<{ type: "image" | "document", item: any } | null>(null)
   const [isDeleting, setIsDeleting] = useState(false)
+
+  // Get plan-based file configs
+  const FILE_CONFIGS = getFileConfigs(userPlan)
 
   // Calculate current counts
   const currentImageCount = images.length
@@ -171,7 +194,15 @@ export default function UnifiedFileUpload({
           return
         }
         if (currentImageCount + imageFiles.length >= FILE_CONFIGS.images.maxCount) {
-          errorMessages.push(`Cannot add more images (max ${FILE_CONFIGS.images.maxCount})`)
+          if (FILE_CONFIGS.images.maxCount === 999) {
+            // Pro/Trial users hit technical limit
+            errorMessages.push(`Cannot add more than 999 images`)
+          } else {
+            const limitText = userPlan === "standard" 
+              ? `Standard plan limit: ${FILE_CONFIGS.images.maxCount} images` 
+              : `Free plan limit: ${FILE_CONFIGS.images.maxCount} images`
+            errorMessages.push(`Cannot add more images. ${limitText}. Upgrade to Pro for unlimited.`)
+          }
           return
         }
         // Check for duplicates
@@ -186,7 +217,15 @@ export default function UnifiedFileUpload({
           return
         }
         if (currentDocumentCount + documentFiles.length >= FILE_CONFIGS.documents.maxCount) {
-          errorMessages.push(`Cannot add more documents (max ${FILE_CONFIGS.documents.maxCount})`)
+          if (FILE_CONFIGS.documents.maxCount === 999) {
+            // Pro/Trial users hit technical limit
+            errorMessages.push(`Cannot add more than 999 documents`)
+          } else {
+            const limitText = userPlan === "standard" 
+              ? `Standard plan limit: ${FILE_CONFIGS.documents.maxCount} documents` 
+              : `Free plan limit: ${FILE_CONFIGS.documents.maxCount} documents`
+            errorMessages.push(`Cannot add more documents. ${limitText}. Upgrade to Pro for unlimited.`)
+          }
           return
         }
         // Check for duplicates
@@ -393,20 +432,52 @@ export default function UnifiedFileUpload({
         </CardHeader>
         <CardContent className="space-y-4">
           {/* Stats */}
-          <div className="flex flex-wrap gap-4">
+          <div className="flex flex-wrap gap-4 items-center">
             <div className="flex items-center gap-2">
               <ImageIcon className="h-4 w-4 text-muted-foreground" />
               <span className="text-sm">
-                <span className="font-medium">{currentImageCount}</span> / {FILE_CONFIGS.images.maxCount} images
+                <span className="font-medium">{currentImageCount}</span> / {FILE_CONFIGS.images.maxCount === 999 ? "Unlimited" : FILE_CONFIGS.images.maxCount} images
               </span>
             </div>
             <div className="flex items-center gap-2">
               <FileTextIcon className="h-4 w-4 text-muted-foreground" />
               <span className="text-sm">
-                <span className="font-medium">{currentDocumentCount}</span> / {FILE_CONFIGS.documents.maxCount} documents
+                <span className="font-medium">{currentDocumentCount}</span> / {FILE_CONFIGS.documents.maxCount === 999 ? "Unlimited" : FILE_CONFIGS.documents.maxCount} documents
               </span>
             </div>
+            {userPlan !== "pro" && userPlan !== "trial" && (
+              <Badge variant="outline" className="ml-auto">
+                <CrownIcon className="h-3 w-3 mr-1" />
+                {userPlan === "standard" ? "Standard" : "Free"} Plan
+              </Badge>
+            )}
+            {userPlan === "trial" && (
+              <Badge variant="default" className="ml-auto">
+                <CrownIcon className="h-3 w-3 mr-1" />
+                Pro Trial
+              </Badge>
+            )}
           </div>
+
+          {/* Upgrade prompt for non-pro/non-trial users */}
+          {userPlan !== "pro" && userPlan !== "trial" && (currentImageCount >= FILE_CONFIGS.images.maxCount || currentDocumentCount >= FILE_CONFIGS.documents.maxCount) && (
+            <div className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-3">
+              <div className="flex items-center gap-2">
+                <CrownIcon className="h-4 w-4 text-amber-500" />
+                <span className="text-sm font-medium">
+                  {currentImageCount >= FILE_CONFIGS.images.maxCount ? "Image" : "Document"} limit reached
+                </span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Upgrade to Pro for unlimited uploads and advanced features.
+              </p>
+              <Link href="/dashboard/billing">
+                <Button size="sm" variant="outline" className="mt-2">
+                  Upgrade to Pro
+                </Button>
+              </Link>
+            </div>
+          )}
 
           {/* Dropzone */}
           <div

@@ -52,6 +52,11 @@ export const TwitterAgentBehaviorForm = () => {
       maxLikesPerWeek: settings.maxLikesPerWeek,
       quoteBehavior: settings.quoteBehavior,
       maxQuotesPerWeek: settings.maxQuotesPerWeek,
+      // Community engagement settings
+      communityLikeEnabled: settings.communityLikeEnabled || false,
+      communityEngagementRate: settings.communityEngagementRate || 0.3,
+      communityDelayMinMinutes: settings.communityDelayMinMinutes || 1,
+      communityDelayMaxMinutes: settings.communityDelayMaxMinutes || 10,
     },
   })
 
@@ -84,6 +89,11 @@ export const TwitterAgentBehaviorForm = () => {
             maxLikesPerWeek: values.maxLikesPerWeek,
             quoteBehavior: values.quoteBehavior,
             maxQuotesPerWeek: values.maxQuotesPerWeek,
+            // Community engagement settings
+            communityLikeEnabled: values.communityLikeEnabled,
+            communityEngagementRate: values.communityEngagementRate,
+            communityDelayMinMinutes: values.communityDelayMinMinutes,
+            communityDelayMaxMinutes: values.communityDelayMaxMinutes,
           },
         },
       }))

@@ -131,7 +131,7 @@ export default function AgentTrialCheckout({ user }: AgentTrialCheckoutProps) {
       id: "agency",
       name: "Agency",
       price: "Custom",
-      badge: "Enterprise",
+      badge: "",
       description: "Custom solution with white label, admin panel, and enterprise features",
       features: [
         { text: "Everything in Pro", included: true, icon: Sparkles },

@@ -74,7 +74,7 @@ export async function checkAndSendRetentionEmails(force: boolean = false) {
           return hasValidEmail
         }
         // Filter out users who already have agents
-        if (user.agents && user.agents.length > 0) return false
+        if ('agents' in user && user.agents && Array.isArray(user.agents) && user.agents.length > 0) return false
         // Filter out users without valid email
         if (!user.email || !user.email.includes('@')) return false
         return true

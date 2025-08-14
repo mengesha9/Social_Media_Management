@@ -55,6 +55,11 @@ export default async function updateTwitterAgentBehavior(
           maxRepostsPerWeek: validatedBehavior.data.maxRepostsPerWeek,
           maxLikesPerWeek: validatedBehavior.data.maxLikesPerWeek,
           maxQuotesPerWeek: validatedBehavior.data.maxQuotesPerWeek,
+          // Community engagement settings (Pro feature)
+          communityLikeEnabled: validatedBehavior.data.communityLikeEnabled,
+          communityEngagementRate: validatedBehavior.data.communityEngagementRate,
+          communityDelayMinMinutes: validatedBehavior.data.communityDelayMinMinutes,
+          communityDelayMaxMinutes: validatedBehavior.data.communityDelayMaxMinutes,
         } as TwitterAgentSettings,
       })
       .where(eq(agentSettingsTable.agentId, agentId))

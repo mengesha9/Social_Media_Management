@@ -45,7 +45,7 @@ class ClaudeService {
       const prompt = promptBuilder.buildPrompt(firefliesData)
 
       const message = await this.client.messages.create({
-        model: "claude-3-7-sonnet-20250219",
+        model: "claude-sonnet-4-20250514",
         max_tokens: 10000,
         messages: [
           {

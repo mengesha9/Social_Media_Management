@@ -1,20 +1,23 @@
-import { 
-  db, 
-  crmContactsTable, 
-  eq, 
-  ilike, 
-  and, 
-  or, 
-  desc, 
-  asc,
-  sql
-} from "@squib/db";
 import type { 
   CRMContactsFilters, 
   CRMContactsPagination, 
   CRMContactsResponse 
 } from "@/types/crm";
 import { transformContactsForClient, handleCRMError } from "@/lib/crm-utils";
+
+// Types for multi-contact search
+export interface UnifiedSearchResult {
+  id: string;
+  type: "crm" | "user" | "inbound";
+  email: string;
+  name: string;
+  additionalInfo?: string;
+}
+
+interface UnifiedSearchResponse {
+  data: UnifiedSearchResult[] | null;
+  error: string | null;
+}
 
 export async function getCRMContacts(
   filters: CRMContactsFilters = {},
@@ -35,67 +38,46 @@ export async function getCRMContacts(
       sortOrder = "desc",
     } = pagination;
 
-    const offset = (page - 1) * limit;
+    // Build query parameters
+    const searchParams = new URLSearchParams();
+    
+    if (search) searchParams.set("search", search);
+    if (lifecycleStage) searchParams.set("lifecycleStage", lifecycleStage);
+    if (leadSource) searchParams.set("leadSource", leadSource);
+    if (companyId) searchParams.set("companyId", companyId);
+    
+    searchParams.set("page", page.toString());
+    searchParams.set("limit", limit.toString());
+    searchParams.set("sortBy", sortBy);
+    searchParams.set("sortOrder", sortOrder);
 
-    // Build where conditions
-    const conditions = [];
-
-    if (search) {
-      conditions.push(
-        or(
-          ilike(crmContactsTable.firstName, `%${search}%`),
-          ilike(crmContactsTable.lastName, `%${search}%`),
-          ilike(crmContactsTable.email, `%${search}%`)
-        )
-      );
-    }
-
-    // TODO: will clean this up later
-    if (lifecycleStage) {
-      conditions.push(eq(crmContactsTable.lifecycleStage, lifecycleStage as "lead" | "customer" | "other" | "future" | "demo" | "networking" | "internal" | "hiring" | "quickchat" | "discover" | "catchall"));
-    }
-
-    if (leadSource) {
-      conditions.push(eq(crmContactsTable.leadSource, leadSource));
-    }
-
-    if (companyId) {
-      conditions.push(eq(crmContactsTable.companyId, companyId));
-    }
-
-    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
-
-    // Get total count
-    const totalResult = await db
-      .select({ count: sql`count(*)` })
-      .from(crmContactsTable)
-      .where(whereClause);
-
-    const total = Number(totalResult[0]?.count || 0);
-
-    // Get paginated results with company data
-    const sortColumn = sortBy === "firstName" ? crmContactsTable.firstName :
-                      sortBy === "lastName" ? crmContactsTable.lastName :
-                      sortBy === "lifecycleStage" ? crmContactsTable.lifecycleStage :
-                      sortBy === "updatedAt" ? crmContactsTable.updatedAt :
-                      crmContactsTable.createdAt;
-
-    const orderBy = sortOrder === "asc" ? asc(sortColumn) : desc(sortColumn);
-
-    const contacts = await db.query.crmContactsTable.findMany({
-      where: whereClause,
-      with: {
-        company: true,
+    // Determine the base URL - use window.location.origin for client side, or build from env for server side
+    const baseUrl = typeof window !== 'undefined' 
+      ? window.location.origin 
+      : process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+    
+    const response = await fetch(`${baseUrl}/api/admin/crm/contacts?${searchParams.toString()}`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
       },
-      orderBy: [orderBy],
-      limit,
-      offset,
     });
 
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.error || `HTTP error! status: ${response.status}`);
+    }
+
+    const result = await response.json();
+
+    if (!result.success) {
+      throw new Error(result.error || "Failed to fetch contacts");
+    }
+
     return {
-      data: transformContactsForClient(contacts),
+      data: transformContactsForClient(result.data),
       error: null,
-      total,
+      total: result.total,
     };
 
   } catch (error) {
@@ -105,4 +87,56 @@ export async function getCRMContacts(
       total: 0,
     };
   }
-} 
+}
+
+/**
+ * Search across all contact types (CRM, Users, Inbound)
+ * This function calls the backend API to search across all contact systems
+ */
+export async function searchAllContactTypes(
+  query: string,
+  limit: number = 20
+): Promise<UnifiedSearchResponse> {
+  try {
+    if (!query || query.trim().length < 2) {
+      return {
+        data: [],
+        error: null,
+      };
+    }
+
+    // Determine the base URL - use window.location.origin for client side, or build from env for server side
+    const baseUrl = typeof window !== 'undefined' 
+      ? window.location.origin 
+      : process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
+
+    const response = await fetch(`${baseUrl}/api/admin/crm/contacts?q=${encodeURIComponent(query)}&limit=${limit}`, {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+    }
+
+    const result = await response.json();
+
+    if (!result.success) {
+      throw new Error(result.message || "Search failed");
+    }
+
+    return {
+      data: result.data || [],
+      error: null,
+    };
+
+  } catch (error) {
+    return {
+      data: null,
+      error: handleCRMError(error, "search all contact types"),
+    };
+  }
+}

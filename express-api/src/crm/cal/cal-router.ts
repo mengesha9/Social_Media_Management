@@ -11,6 +11,19 @@ router.post("/webhook", async (req, res) => {
   try {
     const webhookData: CalWebhookPayload = req.body;
 
+    // Handle Cal.com test ping - check if payload is missing or uid is null
+    if (!webhookData.payload || !webhookData.payload?.uid) {
+      logger.info("📅 Cal.com test ping received", {
+        event: webhookData.triggerEvent || "TEST_PING",
+      });
+      
+      return res.status(200).json({
+        success: true,
+        message: "Cal.com test ping acknowledged",
+        test: true,
+      });
+    }
+
     logger.info("📅 Cal.com webhook received:", {
       event: webhookData.triggerEvent,
       bookingId: webhookData.payload?.uid,
