@@ -93,18 +93,34 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
         sessionStorage.setItem(processedKey, "true")
         
         // Verify the checkout session and update the database immediately
+        // Add retry logic for when the endpoint is still compiling
         try {
-          const response = await fetch("/api/stripe/verify-additional-agents-checkout", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-            },
-            body: JSON.stringify({ sessionId }),
-          })
+          let response: Response | null = null
+          let retries = 3
           
-          const result = await response.json()
+          while (retries > 0 && !response) {
+            try {
+              response = await fetch("/api/stripe/verify-additional-agents-checkout", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ sessionId }),
+              })
+              break
+            } catch (fetchError) {
+              retries--
+              if (retries === 0) {
+                throw fetchError
+              }
+              // Wait a bit before retrying (endpoint might be compiling)
+              await new Promise(resolve => setTimeout(resolve, 1000))
+            }
+          }
           
-          if (response.ok && result.success) {
+          const result = await response!.json()
+          
+          if (response!.ok && result.success) {
             toast({
               title: "Agents added successfully!",
               description: `${result.quantity} additional agent${result.quantity !== 1 ? 's' : ''} have been added. You can now run ${result.newLimit} agents concurrently.`,

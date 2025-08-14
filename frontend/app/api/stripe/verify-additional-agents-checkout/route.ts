@@ -61,86 +61,65 @@ export async function POST(request: Request) {
       )
     }
 
-    // IDEMPOTENCY CHECK: Check if we've already processed this session
-    // We'll check if the user's concurrent limit has already been updated
-    // by checking if it matches what we would expect after processing
-    const expectedQuantity = parseInt(session.metadata?.quantity || "1")
-    const expectedNewLimit = Math.min(10, user.concurrentAgentLimit + expectedQuantity)
+    // Get the quantity from session metadata
+    const quantity = parseInt(session.metadata?.quantity || "1")
+    const initialLimit = user.concurrentAgentLimit
+    const expectedNewLimit = Math.min(10, initialLimit + quantity)
     
-    // Get fresh user data to check current state
-    const [currentUser] = await db
-      .select()
-      .from(usersTable)
-      .where(eq(usersTable.id, user.id))
-      .limit(1)
-    
-    if (currentUser && currentUser.concurrentAgentLimit === expectedNewLimit) {
-      // Already processed, return success without modifying
-      logger.info(`[verify-additional-agents] Session ${sessionId} already processed for user ${user.id}`)
-      return NextResponse.json({
-        success: true,
-        newLimit: currentUser.concurrentAgentLimit,
-        quantity: expectedQuantity,
-        message: `Already processed - you can run ${currentUser.concurrentAgentLimit} agents concurrently`,
-        alreadyProcessed: true
-      })
-    }
+    logger.info(`[verify-additional-agents] Verifying checkout for user ${user.id}, quantity: ${quantity}, session: ${sessionId}, initial limit: ${initialLimit}, expected: ${expectedNewLimit}`)
 
-    // Get the quantity from session metadata or subscription items
-    let quantity = parseInt(session.metadata?.quantity || "0")
+    // DON'T UPDATE THE DATABASE HERE - The webhook handles the actual update
+    // This endpoint polls for the webhook to complete and returns the updated state
     
-    if (!quantity && session.subscription) {
-      // Try to get from subscription if it's expanded
-      const subscription = session.subscription as Stripe.Subscription
-      if (subscription.items?.data) {
-        // Only count additional agent items if we know the price ID
-        const additionalAgentPriceId = process.env.NEXT_PUBLIC_ADDITIONAL_AGENT_PRICE_ID
-        if (additionalAgentPriceId) {
-          quantity = subscription.items.data
-            .filter(item => item.price.id === additionalAgentPriceId)
-            .reduce((sum, item) => sum + (item.quantity || 1), 0)
-        } else {
-          quantity = subscription.items.data.reduce((sum, item) => sum + (item.quantity || 1), 0)
-        }
+    // Poll for the webhook to complete (max 10 seconds)
+    let currentUser = user
+    let attempts = 0
+    const maxAttempts = 20 // 20 * 500ms = 10 seconds
+    
+    while (attempts < maxAttempts) {
+      // Get fresh user data to check if webhook has processed
+      const [freshUser] = await db
+        .select()
+        .from(usersTable)
+        .where(eq(usersTable.id, user.id))
+        .limit(1)
+      
+      if (!freshUser) {
+        logger.error(`[verify-additional-agents] User not found after checkout`)
+        return NextResponse.json(
+          { error: "User not found" },
+          { status: 404 }
+        )
       }
+      
+      currentUser = freshUser
+      
+      // Check if the webhook has processed (limit has been updated)
+      if (currentUser.concurrentAgentLimit > initialLimit) {
+        logger.info(`[verify-additional-agents] Webhook processed! User ${currentUser.id} limit updated from ${initialLimit} to ${currentUser.concurrentAgentLimit}`)
+        break
+      }
+      
+      // Wait before next check
+      if (attempts < maxAttempts - 1) {
+        await new Promise(resolve => setTimeout(resolve, 500))
+      }
+      attempts++
     }
 
-    if (!quantity) {
-      quantity = 1 // Default to 1 if we can't determine
+    // Log whether we found the update or timed out
+    if (currentUser.concurrentAgentLimit === initialLimit) {
+      logger.warn(`[verify-additional-agents] Webhook not processed yet after ${attempts} attempts. Current limit still ${currentUser.concurrentAgentLimit}`)
     }
-
-    logger.info(`[verify-additional-agents] Processing checkout for user ${user.id}, quantity: ${quantity}, current limit: ${user.concurrentAgentLimit}`)
-
-    // Update the concurrent agent limit immediately
-    const newLimit = Math.min(10, user.concurrentAgentLimit + quantity)
-    
-    const [updatedUser] = await db
-      .update(usersTable)
-      .set({
-        concurrentAgentLimit: newLimit,
-      })
-      .where(eq(usersTable.id, user.id))
-      .returning({ 
-        id: usersTable.id, 
-        concurrentAgentLimit: usersTable.concurrentAgentLimit,
-        plan: usersTable.plan 
-      })
-
-    if (!updatedUser) {
-      logger.error(`[verify-additional-agents] Failed to update user concurrent agent limit`)
-      return NextResponse.json(
-        { error: "Failed to update agent limit" },
-        { status: 500 }
-      )
-    }
-
-    logger.info(`[verify-additional-agents] Successfully updated user ${updatedUser.id} concurrent limit from ${user.concurrentAgentLimit} to ${updatedUser.concurrentAgentLimit}`)
 
     return NextResponse.json({
       success: true,
-      newLimit: updatedUser.concurrentAgentLimit,
+      newLimit: currentUser.concurrentAgentLimit,
       quantity: quantity,
-      message: `Successfully added ${quantity} additional agent${quantity !== 1 ? 's' : ''}`
+      message: currentUser.concurrentAgentLimit > initialLimit 
+        ? `Successfully added ${quantity} additional agent${quantity !== 1 ? 's' : ''}. You can now run ${currentUser.concurrentAgentLimit} agents concurrently.`
+        : `Processing your additional agents. Your subscription will be updated shortly.`,
+      webhookProcessed: currentUser.concurrentAgentLimit > initialLimit
     })
 
   } catch (error) {

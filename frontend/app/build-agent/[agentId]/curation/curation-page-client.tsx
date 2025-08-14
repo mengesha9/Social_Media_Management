@@ -1066,7 +1066,7 @@ function CurationFeedbackReview() {
                   </div>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>You must reject a post or reply to refine the persona.</p>
+                  <p>You must reject a post to refine the persona.</p>
                 </TooltipContent>
               </Tooltip>
             ) : refinementCount >= 2 ? (
