@@ -541,9 +541,9 @@ export default function FeedItemContentWithVariationsLinkedIn({
       {action.type === "post" ? (
         // Post layout
         <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
-          {(actionData as LinkedInAction)?.posted?.url || (actionData as LinkedInAction)?.url ? (
+          {(actionData as LinkedInAction)?.url ? (
             <a
-              href={(actionData as LinkedInAction)?.posted?.url || (actionData as LinkedInAction)?.url}
+              href={(actionData as LinkedInAction)?.url}
               target="_blank"
               className="group/arrow flex w-fit items-center gap-2 text-sm"
             >
