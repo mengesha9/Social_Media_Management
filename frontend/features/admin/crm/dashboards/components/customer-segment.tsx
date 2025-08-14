@@ -105,21 +105,21 @@ export function CustomerSegment({
   const totalPages = Math.ceil(total / limit)
 
   return (
-    <Card className="w-full h-[500px] flex flex-col">
+    <Card className="w-full min-h-[400px] sm:min-h-[450px] lg:h-[500px] flex flex-col">
       <CardHeader className="pb-4 flex-shrink-0">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
           <div className="space-y-1">
-            <CardTitle className="text-lg">{title}</CardTitle>
-            <CardDescription className="text-sm">{description}</CardDescription>
+            <CardTitle className="text-base sm:text-lg">{title}</CardTitle>
+            <CardDescription className="text-xs sm:text-sm">{description}</CardDescription>
           </div>
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button variant="ghost" size="icon">
-                  <Info className="h-4 w-4" />
+                <Button variant="ghost" size="icon" className="h-8 w-8 sm:h-9 sm:w-9">
+                  <Info className="h-3 w-3 sm:h-4 sm:w-4" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent className="max-w-xs">
+              <TooltipContent className="max-w-fit">
                 <p>{tooltip}</p>
               </TooltipContent>
             </Tooltip>
@@ -144,9 +144,9 @@ export function CustomerSegment({
               <Table>
                 <TableHeader className="sticky top-0 bg-background">
                   <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead>Status</TableHead>
+                    <TableHead className="text-xs sm:text-sm">Name</TableHead>
+                    <TableHead className="text-xs sm:text-sm hidden sm:table-cell">Email</TableHead>
+                    <TableHead className="text-xs sm:text-sm">Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -160,15 +160,21 @@ export function CustomerSegment({
                     customers.map((customer) => (
                       <TableRow key={customer.id}>
                         <TableCell className="font-medium">
-                          <div className="flex items-center gap-2">
-                            <User className="h-3 w-3 text-muted-foreground" />
-                            <span className="text-sm truncate max-w-24">{customer.displayName}</span>
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-1">
+                            <div className="flex items-center gap-1 sm:gap-2">
+                              <User className="h-3 w-3 text-muted-foreground shrink-0" />
+                              <span className="text-xs sm:text-sm truncate max-w-[100px] sm:max-w-[120px]">{customer.displayName}</span>
+                            </div>
+                            <div className="flex items-center gap-1 sm:hidden">
+                              <Mail className="h-3 w-3 text-muted-foreground shrink-0" />
+                              <span className="text-xs truncate max-w-[150px]">{customer.email}</span>
+                            </div>
                           </div>
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="hidden sm:table-cell">
                           <div className="flex items-center gap-2">
-                            <Mail className="h-3 w-3 text-muted-foreground" />
-                            <span className="text-xs truncate max-w-28">{customer.email}</span>
+                            <Mail className="h-3 w-3 text-muted-foreground shrink-0" />
+                            <span className="text-xs truncate max-w-[150px] lg:max-w-[200px]">{customer.email}</span>
                           </div>
                         </TableCell>
                         <TableCell>

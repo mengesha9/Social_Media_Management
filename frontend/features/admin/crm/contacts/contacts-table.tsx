@@ -264,8 +264,9 @@ export function ContactsTable({ className, onContactSelect }: ContactsTableProps
               <Loader2 className="h-6 w-6 animate-spin" />
             </div>
           )}
-          <div className="overflow-x-auto">
-            <Table>
+          <div className="overflow-x-auto -mx-4 sm:mx-0">
+            <div className="inline-block min-w-full align-middle">
+            <Table className="min-w-[800px]">
             <TableHeader>
               <TableRow>
                 <TableHead>
@@ -290,7 +291,7 @@ export function ContactsTable({ className, onContactSelect }: ContactsTableProps
                     <SortIcon field="email" />
                   </Button>
                 </TableHead>
-                <TableHead>Job Title</TableHead>
+                <TableHead className="hidden lg:table-cell">Job Title</TableHead>
                 <TableHead>
                   <Button
                     variant="ghost"
@@ -302,8 +303,8 @@ export function ContactsTable({ className, onContactSelect }: ContactsTableProps
                     <SortIcon field="lifecycleStage" />
                   </Button>
                 </TableHead>
-                <TableHead>Location</TableHead>
-                <TableHead>User Account</TableHead>
+                <TableHead className="hidden md:table-cell">Location</TableHead>
+                <TableHead className="hidden sm:table-cell">User Account</TableHead>
                 <TableHead>
                   <Button
                     variant="ghost"
@@ -333,13 +334,13 @@ export function ContactsTable({ className, onContactSelect }: ContactsTableProps
                   >
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2">
-                        <User className="h-4 w-4 text-muted-foreground" />
-                        <div>
-                          <div>{contact.fullName}</div>
+                        <User className="h-4 w-4 text-muted-foreground shrink-0" />
+                        <div className="min-w-0">
+                          <div className="truncate">{contact.fullName}</div>
                           {contact.phone && (
                             <div className="flex items-center gap-1 text-xs text-muted-foreground">
                               <Phone className="h-3 w-3" />
-                              {contact.phone}
+                              <span className="truncate">{contact.phone}</span>
                             </div>
                           )}
                         </div>
@@ -347,11 +348,11 @@ export function ContactsTable({ className, onContactSelect }: ContactsTableProps
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-2">
-                        <Mail className="h-4 w-4 text-muted-foreground" />
-                        <span className="text-sm">{contact.email}</span>
+                        <Mail className="h-4 w-4 text-muted-foreground shrink-0" />
+                        <span className="text-sm truncate block max-w-[200px] sm:max-w-none">{contact.email}</span>
                       </div>
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden lg:table-cell">
                       {contact.jobTitle && (
                         <div className="flex items-center gap-2">
                           <Building2 className="h-4 w-4 text-muted-foreground" />
@@ -366,7 +367,7 @@ export function ContactsTable({ className, onContactSelect }: ContactsTableProps
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden md:table-cell">
                       {(contact.city || contact.state || contact.country) && (
                         <div className="flex items-center gap-2">
                           <MapPin className="h-4 w-4 text-muted-foreground" />
@@ -378,7 +379,7 @@ export function ContactsTable({ className, onContactSelect }: ContactsTableProps
                         </div>
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden sm:table-cell">
                       {contact.hasUserAccount ? (
                         <div className="space-y-1">
                           <div className="flex items-center gap-1">
@@ -413,12 +414,13 @@ export function ContactsTable({ className, onContactSelect }: ContactsTableProps
               )}
             </TableBody>
             </Table>
+            </div>
           </div>
         </div>
 
         {/* Pagination */}
         {totalPages > 1 && (
-          <div className="mt-4 flex items-center justify-between">
+          <div className="mt-4 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="text-sm text-muted-foreground">
               Page {page} of {totalPages}
             </div>
@@ -430,7 +432,7 @@ export function ContactsTable({ className, onContactSelect }: ContactsTableProps
                 disabled={page === 1 || loading}
               >
                 <ChevronLeft className="h-4 w-4" />
-                Previous
+                <span className="hidden sm:inline">Previous</span>
               </Button>
               <Button
                 variant="outline"
@@ -438,7 +440,7 @@ export function ContactsTable({ className, onContactSelect }: ContactsTableProps
                 onClick={() => setPage(page + 1)}
                 disabled={page === totalPages || loading}
               >
-                Next
+                <span className="hidden sm:inline">Next</span>
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>

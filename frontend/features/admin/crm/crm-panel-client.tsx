@@ -106,46 +106,48 @@ export default function CRMPanelClient({ user }: CRMPanelClientProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <Tabs
-          value={viewMode}
-          onValueChange={(value) => setViewMode(value as ViewMode)}
-          className="w-full"
-        >
-          <TabsList className="grid w-fit grid-cols-5 gap-1">
-            <TabsTrigger value="individual" className="flex items-center gap-2 px-4 py-1">
-              <User className="h-4 w-4" />
-              <span className="hidden sm:inline">Individual</span>
-            </TabsTrigger>
-            <TabsTrigger value="contacts" className="flex items-center gap-2 px-4 py-1">
-              <Users className="h-4 w-4" />
-              <span className="hidden sm:inline">Contacts</span>
-            </TabsTrigger>
-            <TabsTrigger value="dashboards" className="flex items-center gap-2 px-4 py-1">
-              <LayoutDashboard className="h-4 w-4" />
-              <span className="hidden sm:inline">Dashboards</span>
-            </TabsTrigger>
-            <TabsTrigger value="assignments" className="flex items-center gap-2 px-4 py-1">
-              <Calendar className="h-4 w-4" />
-              <span className="hidden sm:inline">Assignments</span>
-            </TabsTrigger>
-            <TabsTrigger value="unified" className="flex items-center gap-2 px-4 py-1">
-              <Link2 className="h-4 w-4" />
-              <span className="hidden sm:inline">Linking</span>
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <Tabs
+            value={viewMode}
+            onValueChange={(value) => setViewMode(value as ViewMode)}
+            className="w-fit overflow-x-auto"
+          >
+            <TabsList className="flex flex-wrap justify-start gap-1">
+              <TabsTrigger value="individual" className="flex items-center gap-1 px-2 sm:px-4 py-1">
+                <User className="h-4 w-4" />
+                <span className="hidden xs:inline sm:inline">Individual</span>
+              </TabsTrigger>
+              <TabsTrigger value="contacts" className="flex items-center gap-1 px-2 sm:px-4 py-1">
+                <Users className="h-4 w-4" />
+                <span className="hidden xs:inline sm:inline">Contacts</span>
+              </TabsTrigger>
+              <TabsTrigger value="dashboards" className="flex items-center gap-1 px-2 sm:px-4 py-1">
+                <LayoutDashboard className="h-4 w-4" />
+                <span className="hidden xs:inline sm:inline">Dashboards</span>
+              </TabsTrigger>
+              <TabsTrigger value="assignments" className="flex items-center gap-1 px-2 sm:px-4 py-1">
+                <Calendar className="h-4 w-4" />
+                <span className="hidden xs:inline sm:inline">Assignments</span>
+              </TabsTrigger>
+              <TabsTrigger value="unified" className="flex items-center gap-1 px-2 sm:px-4 py-1">
+                <Link2 className="h-4 w-4" />
+                <span className="hidden xs:inline sm:inline">Linking</span>
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
 
-        <Button
-          onClick={handleRefresh}
-          disabled={loading}
-          variant="outline"
-          size="sm"
-          className="w-fit shrink-0"
-        >
-          <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </Button>
+          <Button
+            onClick={handleRefresh}
+            disabled={loading}
+            variant="outline"
+            size="sm"
+            className="w-full sm:w-fit shrink-0"
+          >
+            <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {viewMode === "individual" && (
