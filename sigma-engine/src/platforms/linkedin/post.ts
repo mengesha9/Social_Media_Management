@@ -96,7 +96,7 @@ export class LinkedInPostClient {
         variations,
         thought,
         imageData,
-      } = await this.handleCreatePost()
+      } = await this.handleCreatePost(undefined, false, false) // No variations for auto posts
 
       if (this.agentSettings.postBehavior === "auto") {
         if (!this.credentials.accessToken || this.credentials.accessToken.trim() === "") {
@@ -297,6 +297,7 @@ export class LinkedInPostClient {
     context: string,
     imageIds: string[],
     analyzeImages: boolean = false,
+    generateVariations: boolean = true,
   ): Promise<void> {
     this.ensureAuthenticated()
 
@@ -317,6 +318,7 @@ export class LinkedInPostClient {
       const { post, memoryId, variations, thought, imageData } = await this.handleCreatePost(
         userContent,
         analyzeImages,
+        generateVariations,
       )
 
       // Create the appropriate content type
@@ -473,6 +475,7 @@ export class LinkedInPostClient {
   async handleCreatePost(
     userContent?: UserContentInput,
     analyzeImages: boolean = false,
+    generateVariations: boolean = false,
   ): Promise<{
     post: string
     memoryId: string
@@ -703,37 +706,42 @@ export class LinkedInPostClient {
         throw new Error("Failed to generate a valid post within retry limits")
       }
 
-      // Now generate variations
-      try {
-        const variationsPrompt = this.buildVariationsPrompt(
-          character,
-          generatedPost,
-          thought,
-          selectedTopic,
-          selectedAdjective,
-          minLength,
-          maxLength,
-        )
+      // Only generate variations if explicitly requested
+      if (generateVariations) {
+        try {
+          logger.info("🍨 Generating post variations (user-requested)")
+          const variationsPrompt = this.buildVariationsPrompt(
+            character,
+            generatedPost,
+            thought,
+            selectedTopic,
+            selectedAdjective,
+            minLength,
+            maxLength,
+          )
 
-        const variationsResponse = await callLLM<z.infer<typeof variationsSchema>>(
-          variationsPrompt,
-          {
-            apiKey: ANTHROPIC_KEY,
-            provider: "anthropic",
-            modelSize: "large",
-            maxTokens: 8000,
-            maxTimeout: 60000,
-            temperature: 0.9,
-            zodSchema: variationsSchema,
-          },
-        )
+          const variationsResponse = await callLLM<z.infer<typeof variationsSchema>>(
+            variationsPrompt,
+            {
+              apiKey: ANTHROPIC_KEY,
+              provider: "anthropic",
+              modelSize: "large",
+              maxTokens: 8000,
+              maxTimeout: 60000,
+              temperature: 0.9,
+              zodSchema: variationsSchema,
+            },
+          )
 
-        if (variationsResponse && variationsResponse.variations) {
-          variations = variationsResponse.variations
-          logger.debug(`Generated ${variations.length} variations for LinkedIn post`)
+          if (variationsResponse && variationsResponse.variations) {
+            variations = variationsResponse.variations
+            logger.info(`✅ Generated ${variations.length} variations for LinkedIn post`)
+          }
+        } catch (error) {
+          logger.warn("Failed to generate variations, continuing with original post only:", error)
         }
-      } catch (error) {
-        logger.warn("Failed to generate variations, continuing with original post only:", error)
+      } else {
+        logger.debug("📝 Skipping variation generation for LinkedIn (not requested) - saving 8k tokens")
       }
 
       let memoryId = ""

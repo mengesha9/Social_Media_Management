@@ -4,6 +4,7 @@ import {
   actionsTable,
   InferSelectModel,
   LinkedInCredentials,
+  LinkedInAction,
   TwitterCredentials,
   Tweet,
 } from "@squib/db"
@@ -39,19 +40,44 @@ const getContentText = (content: any): string =>
 
 export default function FeedItemContent({
   action,
-  excludePostContent = false,
 }: {
   action: InferSelectModel<typeof actionsTable>
-  excludePostContent?: boolean
 }) {
   const { agentData } = useAgentAnalytics()
 
   // for now we type this for only twitter, will change when we add linkedin
   if (action.data.client === "linkedin") {
+    // Handle LinkedIn likes separately since they don't have content
+    if (action.data.type === "like") {
+      return (
+        <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+          <div className="flex items-center gap-2">
+            <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+              <HeartIcon className="size-4" />
+            </div>
+            <span className="text-muted-foreground">Liked a post</span>
+          </div>
+          {action.data.likedPost && (
+            <div className="text-sm text-muted-foreground">
+              {action.data.likedPost.text}
+            </div>
+          )}
+          {action.data.url ? (
+            <a
+              href={action.data.url}
+              target="_blank"
+              className="text-muted-foreground hover:text-foreground group/arrow flex items-center gap-1 text-xs"
+            >
+              View on LinkedIn
+              <HoverArrow overrideGroupName />
+            </a>
+          ) : undefined}
+        </div>
+      )
+    }
+
+    // Handle LinkedIn posts
     const [uploadedImages, setUploadedImages] = useState<File[]>([])
-    const [uploadedImageUrls, setUploadedImageUrls] = useState<
-      Array<{ id: string; signedUrl: string }>
-    >([])
 
     const handleUpload = async () => {
       if (uploadedImages.length > 0) {
@@ -66,9 +92,6 @@ export default function FeedItemContent({
             })
             throw new Error(error || "Failed to upload images")
           } else {
-            setUploadedImageUrls(
-              data.map((file: any) => ({ id: file.id, signedUrl: file.signedUrl || "" })),
-            )
             toast({
               title: "Success",
               description: "Images uploaded successfully",
@@ -87,21 +110,24 @@ export default function FeedItemContent({
 
     return (
       <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
-        <div className="flex items-center gap-2">
-          <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-            {(agentData.credentials?.data as LinkedInCredentials).picture ? (
-              <img
-                src={(agentData.credentials?.data as LinkedInCredentials).picture}
-                className="bg-muted h-8 w-8 rounded-full object-contain object-center"
-              />
-            ) : (
-              <UserIcon className="size-4" />
-            )}
+        {(agentData.credentials?.data as LinkedInCredentials)?.name ? (
+          <div className="flex w-fit items-center gap-2 text-sm">
+            <div className="bg-muted text-muted-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+              {(agentData.credentials?.data as LinkedInCredentials).picture ? (
+                <img
+                  src={(agentData.credentials?.data as LinkedInCredentials).picture}
+                  className="h-8 w-8 rounded-full object-cover"
+                  alt={(agentData.credentials?.data as LinkedInCredentials).name}
+                />
+              ) : (
+                (agentData.credentials?.data as LinkedInCredentials).name.charAt(0)
+              )}
+            </div>
+            <span className="text-muted-foreground">
+              {(agentData.credentials?.data as LinkedInCredentials).name}
+            </span>
           </div>
-          <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-            {agentData.name}
-          </span>
-        </div>
+        ) : null}
         {'type' in action.data && action.data.type === 'post' && (
           <EditableText
             value={getContentText((action.data as any).content)}
@@ -133,7 +159,6 @@ export default function FeedItemContent({
           imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : []}
           onRemoveImage={(index) => {
             setUploadedImages((prev) => prev.filter((_, i) => i !== index))
-            setUploadedImageUrls((prev) => prev.filter((_, i) => i !== index))
           }}
           editable={action.status !== "approved"}
         />
@@ -142,16 +167,13 @@ export default function FeedItemContent({
             media={uploadedImages}
             onMediaChange={(newImages: File[]) => {
               setUploadedImages(newImages)
-              if (newImages.length === 0) {
-                setUploadedImageUrls([])
-              }
             }}
             onUpload={handleUpload}
             disabled={action.status === "approved"}
           />
-          {action.data.url ? (
+          {((action.data as LinkedInAction).posted?.url || (action.data as LinkedInAction).url) ? (
             <a
-              href={action.data.url}
+              href={(action.data as LinkedInAction).posted?.url || (action.data as LinkedInAction).url}
               target="_blank"
               className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
             >
@@ -166,9 +188,6 @@ export default function FeedItemContent({
 
   if (action.data.type === "post") {
     const [uploadedImages, setUploadedImages] = useState<File[]>([])
-    const [uploadedImageUrls, setUploadedImageUrls] = useState<
-      Array<{ id: string; signedUrl: string }>
-    >([])
 
     const handleUpload = async () => {
       if (uploadedImages.length > 0) {
@@ -183,9 +202,6 @@ export default function FeedItemContent({
             })
             throw new Error(error || "Failed to upload images")
           } else {
-            setUploadedImageUrls(
-              data.map((file: any) => ({ id: file.id, signedUrl: file.signedUrl || "" })),
-            )
             toast({
               title: "Success",
               description: "Images uploaded successfully",
@@ -244,7 +260,6 @@ export default function FeedItemContent({
           imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : []}
           onRemoveImage={(index) => {
             setUploadedImages((prev) => prev.filter((_, i) => i !== index))
-            setUploadedImageUrls((prev) => prev.filter((_, i) => i !== index))
           }}
           editable={action.status !== "approved"}
         />
@@ -253,9 +268,6 @@ export default function FeedItemContent({
             media={uploadedImages}
             onMediaChange={(newImages: File[]) => {
               setUploadedImages(newImages)
-              if (newImages.length === 0) {
-                setUploadedImageUrls([])
-              }
             }}
             onUpload={handleUpload}
             disabled={action.status === "approved"}
@@ -384,9 +396,6 @@ export default function FeedItemContent({
 
   if (action.data.type === "quote" || action.data.type === "reply") {
     const [uploadedImages, setUploadedImages] = useState<File[]>([])
-    const [uploadedImageUrls, setUploadedImageUrls] = useState<
-      Array<{ id: string; signedUrl: string }>
-    >([])
 
     const handleUpload = async () => {
       if (uploadedImages.length > 0) {
@@ -401,9 +410,6 @@ export default function FeedItemContent({
             })
             throw new Error(error || "Failed to upload images")
           } else {
-            setUploadedImageUrls(
-              data.map((file: any) => ({ id: file.id, signedUrl: file.signedUrl || "" })),
-            )
             toast({
               title: "Success",
               description: "Images uploaded successfully",
@@ -575,9 +581,6 @@ export default function FeedItemContent({
               media={uploadedImages}
               onMediaChange={(newImages: File[]) => {
                 setUploadedImages(newImages)
-                if (newImages.length === 0) {
-                  setUploadedImageUrls([])
-                }
               }}
               onUpload={handleUpload}
               disabled={action.status === "approved"}

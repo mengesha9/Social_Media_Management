@@ -1,6 +1,6 @@
 import React, { useState } from "react"
 import { format, formatDistanceToNow } from "date-fns"
-import { ChevronDownIcon, UserIcon, InfoIcon, ExternalLinkIcon, MessagesSquareIcon, RepeatIcon, HeartIcon, UsersIcon, Sparkles, Loader2, XIcon, ImagePlusIcon } from "lucide-react"
+import { ChevronDownIcon, UserIcon, ExternalLinkIcon, MessagesSquareIcon, RepeatIcon, HeartIcon, UsersIcon, Sparkles, Loader2, ImagePlusIcon } from "lucide-react"
 import Link from "next/link"
 import {
   DropdownMenu,
@@ -550,9 +550,8 @@ export default function FeedItemContentWithVariationsLinkedIn({
               <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
                 <ExternalLinkIcon className="size-4" />
               </div>
-              <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-                View on LinkedIn
-                <HoverArrow overrideGroupName />
+              <span className="text-muted-foreground">
+                {(agentData.credentials?.data as LinkedInCredentials).name}
               </span>
             </a>
           ) : (
@@ -687,13 +686,12 @@ export default function FeedItemContentWithVariationsLinkedIn({
                 </Button>
               }
             />
-            {action.data.client === "twitter" &&
+            {action.data.client === "linkedin" &&
             "posted" in action.data &&
-            (action.data as TwitterAction).posted?.tweetId ? (
+            ((action.data as LinkedInAction).posted?.url || (action.data as LinkedInAction).url) ? (
               <a
                 href={
-                  (action.data as TwitterAction).posted?.url ||
-                  `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${(action.data as TwitterAction).posted?.tweetId}`
+                  (action.data as LinkedInAction).posted?.url || (action.data as LinkedInAction).url
                 }
                 target="_blank"
                 className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
@@ -810,7 +808,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
                       target="_blank"
                       className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
                     >
-                      View on LinkedIn
+                      View on X
                       <HoverArrow overrideGroupName />
                     </a>
                   </div>
@@ -937,13 +935,12 @@ export default function FeedItemContentWithVariationsLinkedIn({
                   </Button>
                 }
               />
-              {action.data.client === "twitter" &&
+              {action.data.client === "linkedin" &&
               "posted" in action.data &&
-              (action.data as TwitterAction).posted?.tweetId ? (
+              ((action.data as LinkedInAction).posted?.url || (action.data as LinkedInAction).url) ? (
                 <a
                   href={
-                    (action.data as TwitterAction).posted?.url ||
-                    `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${(action.data as TwitterAction).posted?.tweetId}`
+                    (action.data as LinkedInAction).posted?.url || (action.data as LinkedInAction).url
                   }
                   target="_blank"
                   className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
