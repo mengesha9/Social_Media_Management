@@ -16,10 +16,19 @@ export async function createClient() {
           return cookieStore.get(name)?.value
         },
         set(name, value, options) {
-          cookieStore.set(name, value, options)
+          try {
+            cookieStore.set(name, value, options)
+          } catch (error) {
+            // Silently ignore cookie setting errors in read-only contexts
+            // This can happen when auth methods are called outside of Server Actions/Route Handlers
+          }
         },
         remove(name, options) {
-          cookieStore.set(name, "", { ...options, maxAge: 0 })
+          try {
+            cookieStore.set(name, "", { ...options, maxAge: 0 })
+          } catch (error) {
+            // Silently ignore cookie removal errors in read-only contexts
+          }
         },
       },
     }

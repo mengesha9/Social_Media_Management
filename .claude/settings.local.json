@@ -61,7 +61,8 @@
       "Bash(npm ls:*)",
       "Bash(cp:*)",
       "WebFetch(domain:learn.microsoft.com)",
-      "WebFetch(domain:developer.linkedin.com)"
+      "WebFetch(domain:developer.linkedin.com)",
+      "Bash(git diff:*)"
     ],
     "deny": [],
     "defaultMode": "acceptEdits"

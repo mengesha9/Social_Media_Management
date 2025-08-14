@@ -184,6 +184,7 @@ export type LinkedInPost = {
 export type LinkedInLikeData = {
   type: "like"
   likedPost: LinkedInPost
+  url?: string
   posted?: LinkedInSuccessData
   isCommunityEngagement?: boolean
 }
