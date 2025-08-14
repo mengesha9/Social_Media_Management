@@ -59,8 +59,11 @@
       "WebSearch",
       "Bash(pkill:*)",
       "Bash(npm ls:*)",
-      "Bash(cp:*)"
+      "Bash(cp:*)",
+      "WebFetch(domain:learn.microsoft.com)",
+      "WebFetch(domain:developer.linkedin.com)"
     ],
-    "deny": []
+    "deny": [],
+    "defaultMode": "acceptEdits"
   }
 }

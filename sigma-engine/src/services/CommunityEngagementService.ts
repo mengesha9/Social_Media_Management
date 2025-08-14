@@ -15,7 +15,9 @@ import {
   agentSettingsTable,
   usersTable,
   TwitterAgentSettings,
-  LinkedinAgentSettings
+  LinkedinAgentSettings,
+  LinkedInLikeData,
+  LinkedInAction
 } from "@squib/db"
 import logger from "@squib/logger"
 import { agentManager } from "../index"
@@ -82,17 +84,23 @@ export class CommunityEngagementService {
             // Extract post ID from action data
             const actionData = post.data as any
             
-            // The platform post ID is stored in the 'posted.tweetId' field for Twitter posts
-            const platformPostId = actionData?.posted?.tweetId || 
-                                 actionData?.posted?.id ||
-                                 actionData?.successData?.id || 
-                                 actionData?.tweet?.id || 
-                                 actionData?.id
+            // Platform post ID is stored differently for each platform:
+            // Twitter: posted.tweetId
+            // LinkedIn: posted.id
+            const platformPostId = platform === "twitter" 
+              ? (actionData?.posted?.tweetId || 
+                 actionData?.tweet?.id || 
+                 actionData?.successData?.id ||
+                 actionData?.id)
+              : (actionData?.posted?.id || 
+                 actionData?.postId ||
+                 actionData?.id)
             
             if (!platformPostId) {
               logger.warn(`No platform ID found in post data:`, {
                 agentId: agent.agentId,
                 actionId: post.id,
+                platform,
                 dataKeys: Object.keys(actionData || {}),
                 postedKeys: actionData?.posted ? Object.keys(actionData.posted) : []
               })
@@ -252,10 +260,18 @@ export class CommunityEngagementService {
     const unengagedPosts = recentPosts.filter((p) => !engagedPostIds.has(p.id))
 
     // Randomly select posts to engage with based on engagement rate
-    const postsToEngage = unengagedPosts.filter(() => Math.random() < engagementRate)
+    let postsToEngage = unengagedPosts.filter(() => Math.random() < engagementRate)
+    
+    // Ensure at least one engagement when there are few posts and none were selected
+    if (postsToEngage.length === 0 && unengagedPosts.length > 0 && unengagedPosts.length <= 3) {
+      // For small numbers of posts, ensure at least one engagement to maintain community activity
+      const randomIndex = Math.floor(Math.random() * unengagedPosts.length)
+      postsToEngage = [unengagedPosts[randomIndex]]
+      logger.info(`Ensuring minimum engagement for agent ${agentId} with limited posts available`)
+    }
 
     logger.info(
-      `Agent ${agentId} will engage with ${postsToEngage.length} out of ${unengagedPosts.length} posts`
+      `Agent ${agentId} will engage with ${postsToEngage.length} out of ${unengagedPosts.length} posts (engagement rate: ${(engagementRate * 100).toFixed(0)}%)`
     )
 
     // Schedule engagements with random delays
@@ -362,10 +378,46 @@ export class CommunityEngagementService {
             await runtime.approveAction(action)
             
             logger.info(`🎯 Community engagement: Agent ${agent.id} liked tweet ${post.platformPostId}`)
-          } else {
-            // LinkedIn implementation would go here
-            logger.warn(`LinkedIn community likes not yet implemented`)
-            continue
+          } else if (platform === "linkedin") {
+            // Create the LinkedIn action data structure with proper typing
+            const likeData: LinkedInLikeData = {
+              type: "like" as const,
+              likedPost: {
+                id: post.platformPostId,
+                text: post.postContent || "",
+                author: {
+                  id: post.agentId,
+                  username: `community_post_${post.agentId}`,
+                },
+              },
+              isCommunityEngagement: true, // Mark as community engagement
+            }
+
+            const actionData: LinkedInAction = {
+              client: "linkedin" as const,
+              ...likeData
+            }
+
+            // Check if agent is running, if not try to start it
+            const runtime = await this.ensureAgentRunning(agent.id)
+            if (!runtime) {
+              logger.warn(`Could not start agent ${agent.id} for community engagement`)
+              continue
+            }
+
+            // Create the action as auto-approved
+            const [action] = await db.insert(actionsTable).values({
+              agentId: agent.id,
+              client: platform,
+              type: "like",
+              status: "approved", // Auto-approved for community engagement
+              data: actionData as any,
+            }).returning()
+
+            // Now approve the action which will trigger the actual like
+            await runtime.approveAction(action)
+            
+            logger.info(`🎯 Community engagement: Agent ${agent.id} liked LinkedIn post ${post.platformPostId}`)
           }
 
           // Mark engagement as completed

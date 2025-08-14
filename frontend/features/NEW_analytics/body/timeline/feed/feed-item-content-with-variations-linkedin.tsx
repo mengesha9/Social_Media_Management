@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { InferSelectModel, actionsTable, TwitterCredentials, TwitterAction, Tweet, PostVariation } from "@squib/db"
+import { InferSelectModel, actionsTable, TwitterCredentials, LinkedInCredentials, TwitterAction, LinkedInAction, Tweet, PostVariation } from "@squib/db"
 import HoverArrow from "@/components/custom/hover-arrow"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
@@ -541,17 +541,17 @@ export default function FeedItemContentWithVariationsLinkedIn({
       {action.type === "post" ? (
         // Post layout
         <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
-          {(agentData.credentials?.data as TwitterCredentials)?.username ? (
+          {(actionData as LinkedInAction)?.posted?.url || (actionData as LinkedInAction)?.url ? (
             <a
-              href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}`}
+              href={(actionData as LinkedInAction)?.posted?.url || (actionData as LinkedInAction)?.url}
               target="_blank"
               className="group/arrow flex w-fit items-center gap-2 text-sm"
             >
               <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-                {(agentData.credentials?.data as TwitterCredentials).username.charAt(0)}
+                <ExternalLinkIcon className="size-4" />
               </div>
               <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-                {`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+                View on LinkedIn
                 <HoverArrow overrideGroupName />
               </span>
             </a>
@@ -564,7 +564,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
                 <UserIcon className="size-4" />
               </div>
               <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-                Link X account
+                Link LinkedIn account
                 <HoverArrow overrideGroupName />
               </span>
             </Link>

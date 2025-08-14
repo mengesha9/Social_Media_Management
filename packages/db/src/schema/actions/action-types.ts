@@ -154,17 +154,41 @@ export type LinkedInPostContentImage = {
 
 export type LinkedInPostContent = LinkedInPostContentText | LinkedInPostContentImage
 
+export type LinkedInSuccessData = {
+  id: string
+  url?: string
+  text?: string
+  postedAt?: Date
+}
+
 export type LinkedInPostData = {
   selectedIndex: number
   type: "post"
   content: LinkedInPostContent
   url?: string
+  posted?: LinkedInSuccessData
   variations: PostVariation[]
   imageData?: UserMediaReference[]
   videoData?: UserMediaReference[]
 }
 
-export type LinkedInActionData = LinkedInPostData
+export type LinkedInPost = {
+  id: string
+  text: string
+  author?: {
+    id: string
+    username?: string
+  }
+}
+
+export type LinkedInLikeData = {
+  type: "like"
+  likedPost: LinkedInPost
+  posted?: LinkedInSuccessData
+  isCommunityEngagement?: boolean
+}
+
+export type LinkedInActionData = LinkedInPostData | LinkedInLikeData
 
 export type LinkedInAction = {
   client: "linkedin"
