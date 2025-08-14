@@ -5,7 +5,7 @@ import type { CRMContact } from "@/types/crm"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { RefreshCw, Calendar, User, Link2, Users } from "lucide-react"
+import { RefreshCw, Calendar, User, Link2, Users, LayoutDashboard } from "lucide-react"
 import ContactFilter from "./components/filters/contact-filter"
 import { IndividualPersonPage } from "./views/individual-profile/index"
 import UnifiedContactView from "./views/unified-contact-view"
@@ -22,6 +22,12 @@ const LazyMeetingAssignmentsPanel = React.lazy(() =>
 const LazyContactsTable = React.lazy(() =>
   import("./contacts/contacts-table").then((m) => ({
     default: m.ContactsTable,
+  })),
+)
+
+const LazyCustomerDashboard = React.lazy(() =>
+  import("./dashboards/customer-dashboard").then((m) => ({
+    default: m.CustomerDashboard,
   })),
 )
 
@@ -58,7 +64,7 @@ interface Contact {
   } | null
 }
 
-type ViewMode = "individual" | "assignments" | "unified" | "contacts"
+type ViewMode = "individual" | "assignments" | "unified" | "contacts" | "dashboards"
 
 function ComponentSkeleton({ height = "h-64" }: { height?: string }) {
   return (
@@ -75,7 +81,7 @@ function ComponentSkeleton({ height = "h-64" }: { height?: string }) {
 
 export default function CRMPanelClient({ user }: CRMPanelClientProps) {
   const [loading, setLoading] = useState(false)
-  const [viewMode, setViewMode] = useState<ViewMode>("individual")
+  const [viewMode, setViewMode] = useState<ViewMode>("dashboards")
   const [filteredContact, setFilteredContact] = useState<CRMContact | null>(null)
   const [unifiedContact, setUnifiedContact] = useState<UnifiedSearchResult | null>(null)
   const [selectedContactFromTable, setSelectedContactFromTable] = useState<Contact | null>(null)
@@ -106,7 +112,7 @@ export default function CRMPanelClient({ user }: CRMPanelClientProps) {
           onValueChange={(value) => setViewMode(value as ViewMode)}
           className="w-full"
         >
-          <TabsList className="grid w-fit grid-cols-4 gap-1">
+          <TabsList className="grid w-fit grid-cols-5 gap-1">
             <TabsTrigger value="individual" className="flex items-center gap-2 px-4 py-1">
               <User className="h-4 w-4" />
               <span className="hidden sm:inline">Individual</span>
@@ -114,6 +120,10 @@ export default function CRMPanelClient({ user }: CRMPanelClientProps) {
             <TabsTrigger value="contacts" className="flex items-center gap-2 px-4 py-1">
               <Users className="h-4 w-4" />
               <span className="hidden sm:inline">Contacts</span>
+            </TabsTrigger>
+            <TabsTrigger value="dashboards" className="flex items-center gap-2 px-4 py-1">
+              <LayoutDashboard className="h-4 w-4" />
+              <span className="hidden sm:inline">Dashboards</span>
             </TabsTrigger>
             <TabsTrigger value="assignments" className="flex items-center gap-2 px-4 py-1">
               <Calendar className="h-4 w-4" />
@@ -202,6 +212,12 @@ export default function CRMPanelClient({ user }: CRMPanelClientProps) {
       {viewMode === "contacts" && (
         <React.Suspense fallback={<ComponentSkeleton height="h-96" />}>
           <LazyContactsTable onContactSelect={handleContactSelectFromTable} />
+        </React.Suspense>
+      )}
+
+      {viewMode === "dashboards" && (
+        <React.Suspense fallback={<ComponentSkeleton height="h-96" />}>
+          <LazyCustomerDashboard />
         </React.Suspense>
       )}
     </div>

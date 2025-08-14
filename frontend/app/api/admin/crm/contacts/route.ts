@@ -9,7 +9,8 @@ import {
   or, 
   desc, 
   asc,
-  sql
+  sql,
+  inArray
 } from "@squib/db";
 import checkIsAdmin from "@/fetches/checkIsAdmin";
 import { getUserInfo } from "@/fetches/user/getUserInfo";
@@ -153,7 +154,13 @@ export async function GET(request: NextRequest) {
     }
 
     if (lifecycleStage) {
-      conditions.push(eq(crmContactsTable.lifecycleStage, lifecycleStage as "lead" | "customer" | "other" | "future" | "demo" | "networking" | "internal" | "hiring" | "quickchat" | "discover" | "catchall"));
+      // Handle comma-separated lifecycle stages for filtering multiple types
+      if (lifecycleStage.includes(',')) {
+        const stages = lifecycleStage.split(',').map(s => s.trim());
+        conditions.push(inArray(crmContactsTable.lifecycleStage, stages as any));
+      } else {
+        conditions.push(eq(crmContactsTable.lifecycleStage, lifecycleStage as any));
+      }
     }
 
     if (leadSource) {
