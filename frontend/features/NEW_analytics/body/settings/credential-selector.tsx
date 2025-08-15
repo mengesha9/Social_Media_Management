@@ -2,7 +2,7 @@ import React, { useState } from "react"
 import { useAgentAnalytics } from "../../analytics-provider"
 import { toast } from "@/utils/toast"
 import { updateAgentCredentials } from "@/mutations/credentials/updateAgentCredentials"
-import { CheckCircle2Icon, AtSignIcon, MailIcon, Loader2Icon, AlertCircleIcon, PlusIcon } from "lucide-react"
+import { CheckCircle2Icon, AtSignIcon, MailIcon, Loader2Icon, PlusIcon } from "lucide-react"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/utils/ui/utils"
@@ -114,12 +114,6 @@ export default function CredentialSelector() {
             </p>
           </div>
           <div className="flex items-center gap-3">
-            {isAgentRunning && (
-              <div className="flex items-center gap-2 text-amber-600 dark:text-amber-500">
-                <AlertCircleIcon className="h-4 w-4" />
-                <span className="text-xs font-medium">Agent running</span>
-              </div>
-            )}
             <Button
               onClick={handleAddAccount}
               disabled={isAddingAccount}
