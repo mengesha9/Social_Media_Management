@@ -551,7 +551,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
                 <ExternalLinkIcon className="size-4" />
               </div>
               <span className="text-muted-foreground">
-                {(agentData.credentials?.data as LinkedInCredentials).name}
+                {agentData.credentials?.data ? (agentData.credentials.data as LinkedInCredentials).name : 'LinkedIn User'}
               </span>
             </a>
           ) : (
@@ -822,19 +822,19 @@ export default function FeedItemContentWithVariationsLinkedIn({
             {action.type === "quote" ? "And said" : "And replied with"}
           </span>
           <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
-            {agentData.credentials && (
+            {agentData.credentials?.data && (
               <a
-                href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}`}
+                href={`https://x.com/${(agentData.credentials.data as TwitterCredentials).username}`}
                 target="_blank"
                 className="group/arrow flex w-fit items-center gap-2 text-sm"
               >
                 <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-                  {(agentData.credentials?.data as TwitterCredentials).username?.charAt(0) || (
+                  {(agentData.credentials.data as TwitterCredentials).username?.charAt(0) || (
                     <UserIcon className="size-4" />
                   )}
                 </div>
                 <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-                  {`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+                  {`@${(agentData.credentials.data as TwitterCredentials).username}`}
                   <HoverArrow overrideGroupName />
                 </span>
               </a>

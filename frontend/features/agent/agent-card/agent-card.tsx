@@ -1,6 +1,7 @@
 "use client"
 
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
+import RedditIcon from "@/components/interface/brand-icons/reddit-icon"
 import { Button, buttonVariants } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -130,6 +131,9 @@ export default function AgentCard({
             )}
             {agent.client === "linkedin" && (
               <LinkedInIcon className="animate-fade-in text-foreground dark:text-muted-foreground h-5.5 w-5.5 xl:h-7 xl:w-7" />
+            )}
+            {agent.client === "reddit" && (
+              <RedditIcon className="animate-fade-in text-foreground dark:text-muted-foreground h-5.5 w-5.5 xl:h-7 xl:w-7" />
             )}
           </div>
           <div className="flex min-w-0 flex-col items-start gap-1.5 xl:gap-2">

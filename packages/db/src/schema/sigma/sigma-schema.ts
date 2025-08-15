@@ -65,6 +65,18 @@ export type LinkedInCredentials = {
   scope: string
 }
 
+export type RedditCredentialsOAuth = {
+  client: "reddit"
+  username: string
+  userId: string
+  oauthData: {
+    accessToken: string
+    refreshToken: string
+    expiresAt: Date
+    scope: string
+  }
+}
+
 export type BehaviorEnum = "auto" | "approval" | "disabled"
 
 // {
@@ -151,9 +163,27 @@ export type LinkedinAgentSettings = {
   communityDelayMaxMinutes?: number // Max delay before liking
 }
 
-export type AgentSettings = TwitterAgentSettings | LinkedinAgentSettings
+export type RedditAgentSettings = {
+  client: "reddit"
+  postBehavior: BehaviorEnum
+  commentBehavior: BehaviorEnum
+  upvoteBehavior: BehaviorEnum
+  maxPostsPerWeek: number
+  maxCommentsPerWeek: number
+  maxUpvotesPerWeek: number
+  targetSubreddits: string[]
+  karmaTargets: {
+    beginner: string[]
+    primary: string[]
+  }
+  minKarmaToEngage: number
+  avoidNSFW: boolean
+  engagementLevel: "low" | "medium" | "high"
+}
 
-export type AgentCredentials = TwitterCredentials | TwitterCredentialsOAuth | LinkedInCredentials
+export type AgentSettings = TwitterAgentSettings | LinkedinAgentSettings | RedditAgentSettings
+
+export type AgentCredentials = TwitterCredentials | TwitterCredentialsOAuth | LinkedInCredentials | RedditCredentialsOAuth
 
 // Memory system types - Simplified for efficiency
 export type MemoryAction =

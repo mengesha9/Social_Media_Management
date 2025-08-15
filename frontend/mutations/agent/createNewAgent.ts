@@ -4,7 +4,7 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { agentSettingsTable, agentsTable, db } from "@squib/db"
 import type { AgentSettings } from "@squib/db"
 
-export default async function createNewAgent(client: "twitter" | "linkedin") {
+export default async function createNewAgent(client: "twitter" | "linkedin" | "reddit") {
   try {
     const { data: user, error } = await getUserInfo()
     if (!user || error) {
@@ -48,7 +48,8 @@ export default async function createNewAgent(client: "twitter" | "linkedin") {
               },
             ],
           }
-        : {
+        : client === "linkedin"
+        ? {
             client: "linkedin",
             postBehavior: "approval",
             replyBehavior: "approval",
@@ -57,6 +58,23 @@ export default async function createNewAgent(client: "twitter" | "linkedin") {
             maxPostsPerWeek: 7,
             maxRepliesPerWeek: 7,
             maxReactionsPerWeek: 7,
+          }
+        : {
+            client: "reddit",
+            postBehavior: "approval",
+            commentBehavior: "approval",
+            upvoteBehavior: "approval",
+            maxPostsPerWeek: 7,
+            maxCommentsPerWeek: 21,
+            maxUpvotesPerWeek: 100,
+            targetSubreddits: ["AskReddit", "technology", "programming"], // Default subreddits
+            karmaTargets: {
+              beginner: ["AskReddit", "CasualConversation"],
+              primary: ["technology", "programming"]
+            },
+            minKarmaToEngage: 10,
+            avoidNSFW: true,
+            engagementLevel: "medium"
           }
 
     const [agentSettingsId] = await db

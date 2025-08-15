@@ -10,8 +10,9 @@ import {
 import { PlatformClient } from "../platforms/PlatformClient"
 import { TwitterClient } from "../platforms/twitter/client"
 import { LinkedInClient } from "../platforms/linkedin/client"
+import { RedditClient } from "../platforms/reddit/client"
 import logger from "@squib/logger"
-import { FullAgent, FullLinkedinAgent, FullTwitterAgent } from "../types/agent"
+import { FullAgent, FullLinkedinAgent, FullTwitterAgent, FullRedditAgent } from "../types/agent"
 import { getAgentProxyConfig } from "../utils/getAgentProxy"
 
 export interface AgentData {
@@ -19,7 +20,7 @@ export interface AgentData {
   name: string
   userId: string
   characterId: string
-  client: "twitter" | "linkedin"
+  client: "twitter" | "linkedin" | "reddit"
   isRunning: boolean
   lastActivity?: Date
   settings: Record<string, any>
@@ -321,6 +322,12 @@ export class SigmaRuntime {
       case "linkedin":
         const linkedinClient = new LinkedInClient(agentData as FullLinkedinAgent, this)
         client = linkedinClient
+        break
+      case "reddit":
+        const redditProxyConfig = getAgentProxyConfig(agentData.user.metadata)
+        const redditDatabaseScheduler = this.agentManager?.getDatabaseScheduler()
+        const redditClient = new RedditClient(agentData as FullRedditAgent, this, redditProxyConfig, redditDatabaseScheduler)
+        client = redditClient
         break
       default:
         throw new Error(`Unsupported client type: ${agentData.client}`)

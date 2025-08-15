@@ -43,3 +43,20 @@ export const linkedinAgentBehaviorSchema = z.object({
   communityDelayMinMinutes: z.number().min(2).max(30).default(2).optional(),
   communityDelayMaxMinutes: z.number().min(5).max(60).default(15).optional(),
 })
+
+export const redditAgentBehaviorSchema = z.object({
+  postBehavior: behaviorEnum,
+  maxPostsPerWeek: z.number().min(1).max(21),
+  
+  commentBehavior: behaviorEnum,
+  maxCommentsPerWeek: z.number().min(1).max(50),
+  
+  upvoteBehavior: behaviorEnum,
+  maxUpvotesPerWeek: z.number().min(1).max(100),
+  
+  // Community engagement settings (Pro feature)
+  communityUpvoteEnabled: z.boolean().default(false).optional(),
+  communityEngagementRate: z.number().min(0.1).max(0.5).default(0.3).optional(),
+  communityDelayMinMinutes: z.number().min(1).max(30).default(2).optional(),
+  communityDelayMaxMinutes: z.number().min(2).max(60).default(15).optional(),
+})

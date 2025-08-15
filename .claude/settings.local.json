@@ -65,6 +65,9 @@
       "Bash(git diff:*)"
     ],
     "deny": [],
-    "defaultMode": "acceptEdits"
+    "defaultMode": "acceptEdits",
+    "additionalDirectories": [
+      "/Users/mattgacek/Desktop"
+    ]
   }
 }

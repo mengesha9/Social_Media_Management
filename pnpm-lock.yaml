@@ -269,6 +269,9 @@ importers:
       '@squib/logger':
         specifier: workspace:*
         version: link:../packages/logger
+      '@squib/reddit-oauth':
+        specifier: workspace:*
+        version: link:../packages/reddit-oauth
       '@squib/twitter-oauth':
         specifier: workspace:*
         version: link:../packages/twitter-oauth
@@ -575,6 +578,28 @@ importers:
         specifier: ^5.3.3
         version: 5.8.3
 
+  packages/reddit-oauth:
+    dependencies:
+      '@squib/db':
+        specifier: workspace:*
+        version: link:../db
+      '@squib/logger':
+        specifier: workspace:*
+        version: link:../logger
+      zod:
+        specifier: ^3.22.4
+        version: 3.25.76
+    devDependencies:
+      '@types/node':
+        specifier: ^20.10.5
+        version: 20.19.9
+      tsc-alias:
+        specifier: ^1.8.16
+        version: 1.8.16
+      typescript:
+        specifier: ^5.3.3
+        version: 5.8.3
+
   packages/twitter-oauth:
     dependencies:
       '@squib/db':
@@ -608,6 +633,9 @@ importers:
       '@squib/logger':
         specifier: workspace:*
         version: link:../packages/logger
+      '@squib/reddit-oauth':
+        specifier: workspace:*
+        version: link:../packages/reddit-oauth
       '@squib/twitter-oauth':
         specifier: workspace:*
         version: link:../packages/twitter-oauth
