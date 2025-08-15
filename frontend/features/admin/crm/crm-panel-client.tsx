@@ -89,7 +89,6 @@ export default function CRMPanelClient({ user }: CRMPanelClientProps) {
     setViewMode("individual")
   }, [])
 
-
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4">
@@ -100,25 +99,28 @@ export default function CRMPanelClient({ user }: CRMPanelClientProps) {
             className="w-fit overflow-x-auto"
           >
             <TabsList className="flex flex-wrap justify-start gap-1">
-              <TabsTrigger value="individual" className="flex items-center gap-1 px-2 sm:px-4 py-1">
-                <User className="h-4 w-4" />
-                <span className="hidden xs:inline sm:inline">Individual</span>
-              </TabsTrigger>
-              <TabsTrigger value="contacts" className="flex items-center gap-1 px-2 sm:px-4 py-1">
-                <Users className="h-4 w-4" />
-                <span className="hidden xs:inline sm:inline">Contacts</span>
-              </TabsTrigger>
-              <TabsTrigger value="dashboards" className="flex items-center gap-1 px-2 sm:px-4 py-1">
+              <TabsTrigger value="dashboards" className="flex items-center gap-1 px-2 py-1 sm:px-4">
                 <LayoutDashboard className="h-4 w-4" />
-                <span className="hidden xs:inline sm:inline">Dashboards</span>
+                <span className="xs:inline hidden sm:inline">Dashboards</span>
               </TabsTrigger>
-              <TabsTrigger value="assignments" className="flex items-center gap-1 px-2 sm:px-4 py-1">
+              <TabsTrigger value="individual" className="flex items-center gap-1 px-2 py-1 sm:px-4">
+                <User className="h-4 w-4" />
+                <span className="xs:inline hidden sm:inline">Individual</span>
+              </TabsTrigger>
+              <TabsTrigger value="contacts" className="flex items-center gap-1 px-2 py-1 sm:px-4">
+                <Users className="h-4 w-4" />
+                <span className="xs:inline hidden sm:inline">Contacts</span>
+              </TabsTrigger>
+              <TabsTrigger
+                value="assignments"
+                className="flex items-center gap-1 px-2 py-1 sm:px-4"
+              >
                 <Calendar className="h-4 w-4" />
-                <span className="hidden xs:inline sm:inline">Assignments</span>
+                <span className="xs:inline hidden sm:inline">Assignments</span>
               </TabsTrigger>
-              <TabsTrigger value="unified" className="flex items-center gap-1 px-2 sm:px-4 py-1">
+              <TabsTrigger value="unified" className="flex items-center gap-1 px-2 py-1 sm:px-4">
                 <Link2 className="h-4 w-4" />
-                <span className="hidden xs:inline sm:inline">Linking</span>
+                <span className="xs:inline hidden sm:inline">Linking</span>
               </TabsTrigger>
             </TabsList>
           </Tabs>
