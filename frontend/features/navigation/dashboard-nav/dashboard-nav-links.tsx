@@ -128,19 +128,23 @@ export default function DashboardNavLinks() {
     const checkUserAdmin = async () => {
       try {
         const supabase = createClient()
-        const { data: userData, error: userError } = await supabase.auth.getUser()
+        const { data: userData } = await supabase.auth.getUser()
         
-        if (userError || !userData?.user) {
+        if (!userData?.user) {
           setIsAdmin(false)
           return
         }
 
-        const userEmail = userData.user.email
-        const emailVerified = userData.user.email_confirmed_at !== null
-        
-        if (userEmail?.endsWith("@heysquib.com") && emailVerified) {
+        const { data: dbUser } = await supabase
+          .from('users')
+          .select('is_admin')
+          .eq('id', userData.user.id)
+          .single()
+
+        if (dbUser?.is_admin) {
           setIsAdmin(true)
-          return
+        } else {
+          setIsAdmin(false)
         }
 
       } catch (error) {
