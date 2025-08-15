@@ -63,7 +63,7 @@ export class CalService {
       .values({
         eventType: webhookData.triggerEvent,
         bookingId:
-          webhookData.payload?.uid || webhookData.payload?.id?.toString(),
+          webhookData.payload?.uid || webhookData.payload?.bookingId?.toString(),
         payload: webhookData,
         processedSuccessfully: "pending",
       })
