@@ -72,10 +72,6 @@ export default function KnowledgePageClient({ user }: KnowledgePageClientProps) 
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
-        
-        <span className="text-sm text-muted-foreground hidden sm:block">
-          Viewing {selectedAgent?.name || "agent"}
-        </span>
       </div>
 
       {/* Knowledge Content */}
