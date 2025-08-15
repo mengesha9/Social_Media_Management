@@ -851,7 +851,7 @@ function CurationFeedbackForm({ type }: { type: "post" }) {
         ))}
       </div>
       {/* Mobile Save & Continue button at bottom */}
-      <div className="mt-6 flex justify-end sm:hidden">
+      <div className="mt-6 flex justify-end">
         <Button onClick={() => handleSetFormStep(1)}>
           Save & Continue
           <ChevronRightIcon className="size-4" />

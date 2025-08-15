@@ -290,7 +290,7 @@ export default function CredentialsSettings({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
                         <h3 className="text-base font-semibold sm:text-base">
-                          {credential.client === "twitter" ? "X (Twitter)" : "LinkedIn"}
+                          {credential.client === "twitter" ? "Twitter" : "LinkedIn"}
                         </h3>
                         {activeAgent && (
                           <Badge
@@ -322,8 +322,6 @@ export default function CredentialsSettings({
                         </div>
                         {/* Email and Date - Stack on mobile, inline on desktop */}
                         <div className="text-muted-foreground flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:gap-4">
-                          <span>{credential.data.email}</span>
-                          <span className="hidden sm:inline">•</span>
                           <span>Added {format(credential.createdAt, "MMM d, yyyy")}</span>
                           {credential.client === "linkedin" && (
                             <>
