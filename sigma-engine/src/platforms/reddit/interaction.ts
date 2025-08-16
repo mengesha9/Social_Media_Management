@@ -3,7 +3,7 @@ import { FullRedditAgent } from "../../types/agent"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { RedditFetchClient } from "./fetch"
 import { RedditOAuthClient } from "@squib/reddit-oauth"
-import { RedditCredentialsOAuth, memoriesTable, actionsTable, db } from "@squib/db"
+import { RedditCredentialsOAuth, memoriesTable, actionsTable, db, eq, and, gte, sql } from "@squib/db"
 import { RedditEngagementContext, RedditEngagementDecision } from "./types"
 import callLLM from "@squib/llm"
 import { z } from "zod"
@@ -78,8 +78,8 @@ export class RedditInteractionClient {
       engagementLevel: this.agentData.settings.settings.engagementLevel,
     })
 
-    // Initialize rate limits
-    this.initializeRateLimits()
+    // Initialize rate limits with actual counts from database
+    await this.initializeRateLimitsFromDatabase()
     
     // Start engagement loop based on engagement level
     this.startEngagementLoop()
@@ -97,27 +97,127 @@ export class RedditInteractionClient {
     })
   }
 
-  private initializeRateLimits(): void {
+  private async getRecentlyEngagedPosts(): Promise<Set<string>> {
+    // Get posts we've engaged with in the last 7 days
+    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+    
+    const recentActions = await db
+      .select({
+        data: actionsTable.data
+      })
+      .from(actionsTable)
+      .where(
+        and(
+          eq(actionsTable.agentId, this.agentData.id),
+          eq(actionsTable.client, 'reddit'),
+          gte(actionsTable.createdAt, weekAgo)
+        )
+      )
+    
+    const engagedPostIds = new Set<string>()
+    
+    for (const action of recentActions) {
+      const data = action.data as any
+      // Extract post IDs from different action types
+      if (data?.parentPost?.id) {
+        engagedPostIds.add(data.parentPost.id)
+      }
+      if (data?.targetPost?.id) {
+        engagedPostIds.add(data.targetPost.id)
+      }
+      if (data?.parentId) {
+        engagedPostIds.add(data.parentId)
+      }
+      if (data?.targetId) {
+        engagedPostIds.add(data.targetId)
+      }
+    }
+    
+    logger.info("Loaded recently engaged posts", {
+      agentId: this.agentData.id,
+      count: engagedPostIds.size
+    })
+    
+    return engagedPostIds
+  }
+
+  private async initializeRateLimitsFromDatabase(): Promise<void> {
     const settings = this.agentData.settings.settings
     const now = new Date()
-    const weekStart = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
+    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+    const weekFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
     
-    // Set weekly limits
+    // Count actions from the past week
+    const recentActions = await db
+      .select({
+        type: actionsTable.type,
+        count: sql<number>`count(*)::int`
+      })
+      .from(actionsTable)
+      .where(
+        and(
+          eq(actionsTable.agentId, this.agentData.id),
+          eq(actionsTable.client, 'reddit'),
+          gte(actionsTable.createdAt, weekAgo)
+        )
+      )
+      .groupBy(actionsTable.type)
+    
+    // Initialize with actual counts
+    const commentCount = recentActions.find(a => a.type === 'comment')?.count || 0
+    const upvoteCount = recentActions.find(a => a.type === 'upvote')?.count || 0
+    const downvoteCount = recentActions.find(a => a.type === 'downvote')?.count || 0
+    
+    // Set weekly limits with current counts
     this.rateLimits.comment = {
-      count: 0,
+      count: commentCount,
       limit: settings.maxCommentsPerWeek,
-      resetAt: weekStart,
+      resetAt: weekFromNow,
     }
     this.rateLimits.upvote = {
-      count: 0,
+      count: upvoteCount,
       limit: settings.maxUpvotesPerWeek,
-      resetAt: weekStart,
+      resetAt: weekFromNow,
     }
     this.rateLimits.downvote = {
-      count: 0,
+      count: downvoteCount,
       limit: Math.floor(settings.maxUpvotesPerWeek * 0.1), // 10% of upvotes for downvotes
-      resetAt: weekStart,
+      resetAt: weekFromNow,
     }
+    
+    // Warn if already over limits
+    if (commentCount > settings.maxCommentsPerWeek) {
+      logger.warn("Reddit agent already exceeded comment limit", {
+        agentId: this.agentData.id,
+        current: commentCount,
+        limit: settings.maxCommentsPerWeek,
+        resetAt: weekFromNow
+      })
+    }
+    if (upvoteCount > settings.maxUpvotesPerWeek) {
+      logger.warn("Reddit agent already exceeded upvote limit", {
+        agentId: this.agentData.id,
+        current: upvoteCount,
+        limit: settings.maxUpvotesPerWeek,
+        resetAt: weekFromNow
+      })
+    }
+    
+    logger.info("Initialized Reddit rate limits from database", {
+      agentId: this.agentData.id,
+      commentCount,
+      upvoteCount,
+      downvoteCount,
+      limits: {
+        comments: settings.maxCommentsPerWeek,
+        upvotes: settings.maxUpvotesPerWeek,
+        downvotes: Math.floor(settings.maxUpvotesPerWeek * 0.1)
+      },
+      overLimit: {
+        comments: commentCount > settings.maxCommentsPerWeek,
+        upvotes: upvoteCount > settings.maxUpvotesPerWeek
+      }
+    })
   }
   
   private startEngagementLoop(): void {
@@ -125,15 +225,28 @@ export class RedditInteractionClient {
     const engagementLevel = this.agentData.settings.settings.engagementLevel
     const settings = this.agentData.settings.settings
     
-    // Calculate interval based on weekly limits to spread actions evenly
+    // Calculate interval based on engagement level
+    // High: every 5 minutes, Medium: every 10 minutes, Low: every 20 minutes
+    let baseIntervalMs: number
+    switch (engagementLevel) {
+      case 'high':
+        baseIntervalMs = 5 * 60 * 1000 // 5 minutes
+        break
+      case 'medium':
+        baseIntervalMs = 10 * 60 * 1000 // 10 minutes
+        break
+      case 'low':
+      default:
+        baseIntervalMs = 20 * 60 * 1000 // 20 minutes
+        break
+    }
+
+    // Ensure we don't exceed rate limits
     const totalActionsPerWeek = settings.maxCommentsPerWeek + settings.maxUpvotesPerWeek
-    const actionsPerDay = totalActionsPerWeek / 7
-    const hoursPerAction = 24 / Math.max(actionsPerDay, 1)
+    const actionsPerHour = totalActionsPerWeek / (7 * 24)
+    const minIntervalMs = (60 * 60 * 1000) / Math.max(actionsPerHour, 1) // Don't process faster than our limit allows
     
-    // Adjust based on engagement level
-    const multiplier = engagementLevel === 'high' ? 0.5 : 
-                      engagementLevel === 'medium' ? 1 : 2
-    const intervalMs = Math.max(hoursPerAction * multiplier * 60 * 60 * 1000, 30 * 60 * 1000) // Min 30 minutes
+    const intervalMs = Math.max(baseIntervalMs, minIntervalMs, 2 * 60 * 1000) // Minimum 2 minutes
 
     this.engagementInterval = setInterval(async () => {
       if (!this.isRunning) return
@@ -148,7 +261,7 @@ export class RedditInteractionClient {
       }
     }, intervalMs)
 
-    // Initial engagement with delay
+    // Initial engagement with shorter delay
     setTimeout(() => {
       this.performEngagementRound().catch(error => {
         logger.error("Error in initial Reddit engagement", {
@@ -156,13 +269,15 @@ export class RedditInteractionClient {
           error: error instanceof Error ? error.message : String(error),
         })
       })
-    }, 30000) // Wait 30 seconds for initial engagement
+    }, 5000) // Wait 5 seconds for initial engagement (similar to Twitter)
     
     logger.info("Reddit engagement loop started", {
       agentId: this.agentData.id,
       intervalMs,
-      actionsPerDay,
+      intervalMinutes: intervalMs / (60 * 1000),
       engagementLevel,
+      totalActionsPerWeek,
+      actionsPerHour: actionsPerHour.toFixed(2),
     })
   }
 
@@ -170,8 +285,8 @@ export class RedditInteractionClient {
     const targetSubreddits = this.agentData.settings.settings.targetSubreddits
     const settings = this.agentData.settings.settings
     
-    // Check rate limits before proceeding
-    this.updateRateLimits()
+    // Refresh rate limits from database
+    await this.initializeRateLimitsFromDatabase()
     
     // Check if we've hit any limits
     if (this.isRateLimited()) {
@@ -182,19 +297,56 @@ export class RedditInteractionClient {
       return
     }
 
+    // Get recently engaged post IDs to avoid duplicates
+    const recentEngagements = await this.getRecentlyEngagedPosts()
+
     // Limit posts to process per round to avoid overwhelming
     const maxPostsPerRound = 3
     let processedPosts = 0
+
+    // Use preferred sort if configured, otherwise rotate through options for variety
+    const preferredSort = (settings as any).preferredSort
+    let sortBy: 'new' | 'rising' | 'hot' | 'top'
+    
+    if (preferredSort && ['new', 'rising', 'hot', 'top'].includes(preferredSort)) {
+      sortBy = preferredSort
+    } else {
+      // Rotate through different sort options for variety
+      const sortOptions = ['new', 'rising', 'hot', 'top'] as const
+      const sortIndex = Math.floor(Date.now() / (1000 * 60 * 60)) % sortOptions.length // Change every hour
+      sortBy = sortOptions[sortIndex]
+    }
+    
+    logger.info("Reddit engagement round starting", {
+      agentId: this.agentData.id,
+      sortBy,
+      recentlyEngagedCount: recentEngagements.size,
+      rateLimits: {
+        comments: `${this.rateLimits.comment.count}/${this.rateLimits.comment.limit}`,
+        upvotes: `${this.rateLimits.upvote.count}/${this.rateLimits.upvote.limit}`,
+        downvotes: `${this.rateLimits.downvote.count}/${this.rateLimits.downvote.limit}`
+      }
+    })
 
     for (const subreddit of targetSubreddits) {
       if (processedPosts >= maxPostsPerRound) break
       
       try {
-        // Get hot posts from subreddit
-        const { posts } = await this.fetchClient.getSubredditPosts(subreddit, 'hot', 5)
+        // Get posts with rotating sort option for variety
+        const { posts } = await this.fetchClient.getSubredditPosts(subreddit, sortBy, 10)
 
         for (const post of posts) {
           if (processedPosts >= maxPostsPerRound) break
+          
+          // Skip if we've already engaged with this post
+          if (recentEngagements.has(post.id)) {
+            logger.debug("Skipping already-engaged post", {
+              agentId: this.agentData.id,
+              postId: post.id,
+              subreddit: post.subreddit
+            })
+            continue
+          }
           
           // Skip NSFW if configured
           if (settings.avoidNSFW && post.over18) {
@@ -259,14 +411,21 @@ URL: ${context.postUrl || 'Text post'}
 Score: ${context.postScore}
 Comments: ${context.commentCount}
 
-Based on your persona and expertise, should you engage with this post?
-Consider:
-1. Is this relevant to your interests and expertise?
-2. Can you add valuable insight or perspective?
-3. Is the discussion constructive and worth participating in?
-4. Would engaging align with your character's personality?
+Based on your persona and expertise, decide how to engage with this post.
 
-Decide whether to comment, upvote, or skip this post.`
+IMPORTANT ENGAGEMENT GUIDELINES:
+- UPVOTE (70% of engagements): Quality content that aligns with your interests, even if you don't have anything to add
+- COMMENT (25% of engagements): ONLY when you have substantial, unique insight that adds significant value
+- DOWNVOTE (3% of engagements): Only for clearly off-topic or low-quality content
+- SKIP (2% of engagements): Content completely outside your domain
+
+Consider:
+1. Does this align with your interests? → Usually UPVOTE
+2. Do you have UNIQUE expert knowledge to add? → Consider COMMENT
+3. Is the content high quality and on-topic? → UPVOTE
+4. Would a comment genuinely help the discussion? → COMMENT if yes, UPVOTE if no
+
+Remember: Most Reddit users vote much more than they comment. Be selective with comments.`
 
     const responseSchema = z.object({
       shouldEngage: z.boolean(),
@@ -352,6 +511,22 @@ Decide whether to comment, upvote, or skip this post.`
             
             // Auto mode - execute immediately
             await this.postComment(post.name, decision.responseContent)
+            // Store the action in database for tracking
+            await db.insert(actionsTable).values({
+              agentId: this.agentData.id,
+              client: 'reddit' as const,
+              type: 'comment',
+              status: 'approved',
+              data: {
+                client: 'reddit',
+                type: 'comment',
+                subreddit: post.subreddit,
+                parentId: post.name,
+                text: decision.responseContent,
+                content: decision.responseContent,
+              },
+              createdAt: new Date(),
+            })
             this.incrementRateLimit('comment')
             logger.info("Posted comment on Reddit", {
               agentId: this.agentData.id,
@@ -380,6 +555,23 @@ Decide whether to comment, upvote, or skip this post.`
           
           // Auto mode - execute immediately
           await this.vote(post.name, 1)
+          // Store the action in database for tracking
+          await db.insert(actionsTable).values({
+            agentId: this.agentData.id,
+            client: 'reddit' as const,
+            type: 'upvote',
+            status: 'approved',
+            data: {
+              client: 'reddit',
+              type: 'upvote',
+              subreddit: post.subreddit,
+              targetId: post.name,
+              targetFullname: post.name,
+              direction: 1,
+              targetType: 'post' as const,
+            },
+            createdAt: new Date(),
+          })
           this.incrementRateLimit('upvote')
           logger.info("Upvoted post on Reddit", {
             agentId: this.agentData.id,
@@ -390,6 +582,23 @@ Decide whether to comment, upvote, or skip this post.`
 
         case 'downvote':
           await this.vote(post.name, -1)
+          // Store the action in database for tracking
+          await db.insert(actionsTable).values({
+            agentId: this.agentData.id,
+            client: 'reddit' as const,
+            type: 'downvote',
+            status: 'approved',
+            data: {
+              client: 'reddit',
+              type: 'downvote',
+              subreddit: post.subreddit,
+              targetId: post.name,
+              targetFullname: post.name,
+              direction: -1,
+              targetType: 'post' as const,
+            },
+            createdAt: new Date(),
+          })
           this.incrementRateLimit('downvote')
           logger.info("Downvoted post on Reddit", {
             agentId: this.agentData.id,
@@ -477,25 +686,83 @@ Decide whether to comment, upvote, or skip this post.`
     try {
       await db.insert(actionsTable).values({
         agentId: this.agentData.id,
+        client: 'reddit' as const,
         type: decision.engagementType === 'comment' ? 'comment' : 
-              decision.engagementType === 'upvote' ? 'like' : 'like',
+              decision.engagementType === 'upvote' ? 'upvote' : 
+              decision.engagementType === 'downvote' ? 'downvote' : 'comment',
         status: 'pending',
-        data: {
-          type: decision.engagementType,
-          postId: post.id,
-          postName: post.name,
-          postTitle: post.title,
+        data: decision.engagementType === 'comment' ? {
+          client: 'reddit',
+          type: 'comment' as const,
           subreddit: post.subreddit,
-          content: decision.responseContent || null,
-          postUrl: `https://reddit.com${post.permalink}`,
-        },
-        metadata: {
-          reason: decision.reason,
-          confidence: decision.confidence,
-          postAuthor: post.author,
-          postScore: post.score,
+          parentId: post.name, // Use fullname (e.g., t3_abc123) for API calls
+          text: decision.responseContent || '',
+          content: decision.responseContent || '',
+          parentPost: {
+            id: post.id,
+            name: post.name,
+            title: post.title,
+            subreddit: post.subreddit,
+            author: post.author,
+            permalink: post.permalink,
+            url: `https://reddit.com${post.permalink}`,
+            selftext: post.selftext || '',
+            score: post.score || 0,
+            num_comments: post.numComments || 0,
+            created_utc: post.createdUtc || Date.now() / 1000,
+          },
+        } : decision.engagementType === 'upvote' ? {
+          client: 'reddit',
+          type: 'upvote' as const,
+          subreddit: post.subreddit,
+          targetId: post.name, // Use fullname for API calls
+          targetFullname: post.name, // Explicitly add fullname
+          direction: 1,
+          targetType: 'post' as const,
+          targetPost: {
+            id: post.id,
+            name: post.name,
+            title: post.title,
+            subreddit: post.subreddit,
+            author: post.author,
+            permalink: post.permalink,
+            url: `https://reddit.com${post.permalink}`,
+            selftext: post.selftext || '',
+            score: post.score || 0,
+            num_comments: post.numComments || 0,
+            created_utc: post.createdUtc || Date.now() / 1000,
+          },
+        } : {
+          client: 'reddit',
+          type: 'downvote' as const,
+          subreddit: post.subreddit,
+          targetId: post.name, // Use fullname for API calls
+          targetFullname: post.name,
+          direction: -1,
+          targetType: 'post' as const,
+          targetPost: {
+            id: post.id,
+            name: post.name,
+            title: post.title,
+            subreddit: post.subreddit,
+            author: post.author,
+            permalink: post.permalink,
+            url: `https://reddit.com${post.permalink}`,
+            selftext: post.selftext || '',
+            score: post.score || 0,
+            num_comments: post.numComments || 0,
+            created_utc: post.createdUtc || Date.now() / 1000,
+          },
         },
         createdAt: new Date(),
+      })
+      
+      logger.info("Stored action for approval", {
+        agentId: this.agentData.id,
+        type: decision.engagementType,
+        postId: post.id,
+        postName: post.name,
+        subreddit: post.subreddit,
       })
     } catch (error) {
       logger.error("Failed to store action for approval", {

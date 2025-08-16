@@ -172,9 +172,22 @@ export class SigmaRuntime {
           const linkedinClient = this.platformClient as LinkedInClient
           await linkedinClient.approveAction(action)
           break
+        case "reddit":
+          const redditClient = this.platformClient as RedditClient
+          await redditClient.approveAction(action)
+          break
         default:
-          throw new Error(`Unsupported action type: ${action.type}`)
+          throw new Error(`Unsupported action client: ${action.data?.client}`)
       }
+      
+      logger.info("Action approved successfully", {
+        context: "SigmaRuntime.approveAction",
+        actionId: action.id,
+        actionType: action.type,
+        actionClient: action.data?.client,
+        agentId: this.agentData.id,
+        timestamp: new Date().toISOString()
+      })
     } catch (error) {
       logger.error("Failed to approve action", {
         context: "SigmaRuntime.approveAction",
@@ -356,6 +369,40 @@ export class SigmaRuntime {
       })
     } catch (error) {
       logger.error(`Failed to log message for agent ${this.agentData.id}:`, error)
+    }
+  }
+
+  /**
+   * Process subreddit content for potential engagement
+   * Called by RedditFetchClient when new content is fetched
+   */
+  async processSubredditContent(data: {
+    subreddit: string
+    subredditInfo: any
+    posts: any[]
+  }): Promise<void> {
+    try {
+      logger.info(`Processing subreddit content for ${data.subreddit}`, {
+        agentId: this.agentData.id,
+        postCount: data.posts.length,
+        subscribers: data.subredditInfo.subscribers,
+      })
+
+      // Store subreddit data in cache for interaction client to use
+      await this.setCache(`subreddit:${data.subreddit}:info`, data.subredditInfo, 
+        new Date(Date.now() + 1000 * 60 * 60) // Cache for 1 hour
+      )
+      
+      await this.setCache(`subreddit:${data.subreddit}:posts`, data.posts,
+        new Date(Date.now() + 1000 * 60 * 30) // Cache for 30 minutes
+      )
+
+      await this.logInfo("subreddit_content_processed", 
+        `Processed ${data.posts.length} posts from r/${data.subreddit}`)
+    } catch (error) {
+      logger.error(`Failed to process subreddit content for agent ${this.agentData.id}:`, error)
+      await this.logError("process_subreddit_failed", 
+        error instanceof Error ? error.message : "Unknown error")
     }
   }
 }

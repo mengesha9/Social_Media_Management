@@ -2,7 +2,7 @@ import logger from "@squib/logger"
 import { FullRedditAgent } from "../../types/agent"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { RedditOAuthClient } from "@squib/reddit-oauth"
-import { RedditCredentialsOAuth, actionsTable, db } from "@squib/db"
+import { RedditCredentialsOAuth, actionsTable, db, eq, and, gte, sql } from "@squib/db"
 import { RedditPostDecision } from "./types"
 import callLLM from "@squib/llm"
 import { z } from "zod"
@@ -15,7 +15,6 @@ export class RedditPostClient {
   private isRunning: boolean = false
   private postInterval?: NodeJS.Timeout
   private credentials: RedditCredentialsOAuth
-  private weeklyPostCount: Map<string, number> = new Map()
 
   constructor(
     agentData: FullRedditAgent,
@@ -64,11 +63,24 @@ export class RedditPostClient {
     const settings = this.agentData.settings.settings
     const postsPerWeek = settings.maxPostsPerWeek
     
+    // Skip if posting is disabled or no posts allowed
+    if (settings.postBehavior === 'disabled' || postsPerWeek === 0) {
+      logger.info("Reddit posting disabled or set to 0", {
+        agentId: this.agentData.id,
+        postBehavior: settings.postBehavior,
+        postsPerWeek,
+      })
+      return
+    }
+    
     // Calculate interval based on posts per week
     // Distribute posts evenly throughout the week
     const postsPerDay = postsPerWeek / 7
-    const hoursPerPost = 24 / Math.max(postsPerDay, 0.5) // At least 2 posts per day max
-    const intervalMs = hoursPerPost * 60 * 60 * 1000
+    const hoursPerPost = 24 / Math.max(postsPerDay, 0.1) // Minimum 0.1 posts per day (about 1 post per 10 days)
+    const intervalMs = Math.max(
+      hoursPerPost * 60 * 60 * 1000,
+      60 * 60 * 1000 // Minimum 1 hour between attempts
+    )
 
     this.postInterval = setInterval(async () => {
       if (!this.isRunning) return
@@ -82,11 +94,26 @@ export class RedditPostClient {
         })
       }
     }, intervalMs)
+    
+    // Also attempt an initial post after a short delay
+    setTimeout(async () => {
+      try {
+        await this.attemptPost()
+      } catch (error) {
+        logger.error("Error in initial Reddit post attempt", {
+          agentId: this.agentData.id,
+          error: error instanceof Error ? error.message : String(error),
+        })
+      }
+    }, 10000) // 10 seconds delay for initial post attempt
 
     logger.info("Reddit posting schedule started", {
       agentId: this.agentData.id,
       postsPerWeek,
-      hoursPerPost,
+      postsPerDay: postsPerDay.toFixed(2),
+      hoursPerPost: hoursPerPost.toFixed(2),
+      intervalMs,
+      intervalHours: (intervalMs / (60 * 60 * 1000)).toFixed(2),
     })
   }
 
@@ -102,7 +129,7 @@ export class RedditPostClient {
     }
     
     // Check weekly post limit
-    const weeklyCount = this.getWeeklyPostCount()
+    const weeklyCount = await this.getWeeklyPostCount()
     if (weeklyCount >= settings.maxPostsPerWeek) {
       logger.info("Weekly post limit reached", {
         agentId: this.agentData.id,
@@ -132,22 +159,32 @@ export class RedditPostClient {
     }
   }
 
-  private getWeeklyPostCount(): number {
+  private async getWeeklyPostCount(): Promise<number> {
     const now = new Date()
-    const weekStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
     
-    // Clean up old entries
-    for (const [timestamp, _] of this.weeklyPostCount) {
-      if (new Date(timestamp) < weekStart) {
-        this.weeklyPostCount.delete(timestamp)
-      }
-    }
-
-    // Count posts in the last week
-    let count = 0
-    for (const [_, postCount] of this.weeklyPostCount) {
-      count += postCount
-    }
+    // Query database for actual post count in the last week
+    const result = await db
+      .select({
+        count: sql<number>`count(*)::int`
+      })
+      .from(actionsTable)
+      .where(
+        and(
+          eq(actionsTable.agentId, this.agentData.id),
+          eq(actionsTable.client, 'reddit'),
+          eq(actionsTable.type, 'post'),
+          gte(actionsTable.createdAt, weekAgo)
+        )
+      )
+    
+    const count = result[0]?.count || 0
+    
+    logger.info("Weekly post count from database", {
+      agentId: this.agentData.id,
+      count,
+      limit: this.agentData.settings.settings.maxPostsPerWeek
+    })
     
     return count
   }
@@ -237,10 +274,6 @@ Generate the post title and content.`
         decision.url
       )
 
-      // Track post count
-      const now = new Date().toISOString()
-      this.weeklyPostCount.set(now, 1)
-
       logger.info("Created Reddit post", {
         agentId: this.agentData.id,
         subreddit: decision.subreddit,
@@ -253,20 +286,17 @@ Generate the post title and content.`
       if (this.runtime) {
         await db.insert(actionsTable).values({
           agentId: this.agentData.id,
+          client: 'reddit' as const,
           type: 'post',
-          status: 'completed',
+          status: 'approved',
           data: {
+            client: 'reddit',
             type: 'post',
             subreddit: decision.subreddit,
             title: decision.title,
             content: decision.content,
             url: decision.url,
             postType: decision.postType,
-          },
-          metadata: {
-            postId: result.json?.data?.id,
-            confidence: decision.confidence,
-            reason: decision.reason,
           },
         })
       }
@@ -293,19 +323,17 @@ Generate the post title and content.`
     try {
       await db.insert(actionsTable).values({
         agentId: this.agentData.id,
+        client: 'reddit' as const,
         type: 'post',
         status: 'pending',
         data: {
+          client: 'reddit',
           type: 'post',
           subreddit: decision.subreddit,
           title: decision.title,
           content: decision.content || null,
           url: decision.url || null,
           postType: decision.postType,
-        },
-        metadata: {
-          confidence: decision.confidence,
-          reason: decision.reason,
         },
         createdAt: new Date(),
       })

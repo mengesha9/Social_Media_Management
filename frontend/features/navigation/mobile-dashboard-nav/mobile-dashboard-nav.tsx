@@ -12,12 +12,12 @@ import {
 import { Separator } from "@/components/ui/separator"
 import {
   ChevronDown,
-  Omega,
+  LayoutGridIcon,
   Library,
   AppWindowMac,
   LogsIcon,
-  Sigma,
-  Bolt,
+  BotIcon,
+  Settings,
   SquaresExclude,
   BringToFront,
   Layers,
@@ -133,7 +133,7 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
           animationDelay: "0.18s",
         }}
       >
-        <Omega className="h-5 w-5 flex-shrink-0" />
+        <LayoutGridIcon className="h-5 w-5 flex-shrink-0" />
         Overview
       </Link>
       <div
@@ -143,7 +143,7 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
           animationDelay: "0.21s",
         }}
       >
-        <Sigma className="h-5 w-5 flex-shrink-0" />
+        <BotIcon className="h-5 w-5 flex-shrink-0" />
         Agents
         <ChevronDown
           className={`ml-auto h-4 w-4 transition-transform duration-200 ${isAgentsOpen ? "rotate-180" : ""}`}
@@ -162,7 +162,7 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
           onClick={() => setIsOpen(false)}
           className={`${isAgentsOpen ? "translate-y-0 opacity-100 delay-75 duration-300" : "translate-y-4 opacity-5 duration-100"} ${splitPath === "agents" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
         >
-          <Sigma className="h-4 w-4 flex-shrink-0" />
+          <BotIcon className="h-4 w-4 flex-shrink-0" />
           All Agents
         </Link>
         <Link
@@ -201,7 +201,7 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
           animationDelay: "0.30s",
         }}
       >
-        <Bolt className="h-5 w-5 flex-shrink-0" />
+        <Settings className="h-5 w-5 flex-shrink-0" />
         Settings
         <ChevronDown
           className={`ml-auto h-4 w-4 transition-transform duration-200 ${isSettingsOpen ? "rotate-180" : ""}`}

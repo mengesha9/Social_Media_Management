@@ -179,6 +179,13 @@ export type RedditAgentSettings = {
   minKarmaToEngage: number
   avoidNSFW: boolean
   engagementLevel: "low" | "medium" | "high"
+  preferredSort?: "hot" | "new" | "rising" | "top" | "controversial"
+  
+  // Community engagement settings (Pro feature)
+  communityUpvoteEnabled?: boolean
+  communityEngagementRate?: number // 0.1 to 0.5 (10% to 50%)
+  communityDelayMinMinutes?: number // Min delay before upvoting
+  communityDelayMaxMinutes?: number // Max delay before upvoting
 }
 
 export type AgentSettings = TwitterAgentSettings | LinkedinAgentSettings | RedditAgentSettings

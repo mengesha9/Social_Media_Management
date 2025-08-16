@@ -5,6 +5,7 @@ import {
   agentsTable,
   db,
   eq,
+  and,
   InferSelectModel,
   RedditActionData,
   RedditAgentSettings,
@@ -51,6 +52,49 @@ export class RedditClient extends PlatformClient {
       this.proxyConfig,
     )
     // Post client will be created after OAuth client is initialized
+  }
+
+  async authenticate(): Promise<boolean> {
+    try {
+      // Check if OAuth client is initialized and tokens are valid
+      if (!this.oauthClient) {
+        return false
+      }
+      
+      // Test authentication by making a simple API call
+      const response = await this.oauthClient.makeRequest('/api/v1/me')
+      return response.status === 200
+    } catch (error) {
+      logger.error("Reddit authentication check failed", {
+        agentId: this.agentData.id,
+        error: error instanceof Error ? error.message : String(error),
+      })
+      return false
+    }
+  }
+
+  async isValid(): Promise<boolean> {
+    try {
+      // Check if credentials exist and OAuth client can be initialized
+      if (!this.credentials?.oauthData?.accessToken) {
+        return false
+      }
+      
+      // Check if tokens are not expired
+      const expiresAt = new Date(this.credentials.oauthData.expiresAt)
+      if (expiresAt <= new Date()) {
+        // Tokens might be expired but could be refreshed
+        return !!this.credentials.oauthData.refreshToken
+      }
+      
+      return true
+    } catch (error) {
+      logger.error("Reddit validity check failed", {
+        agentId: this.agentData.id,
+        error: error instanceof Error ? error.message : String(error),
+      })
+      return false
+    }
   }
 
   /**
@@ -412,6 +456,148 @@ export class RedditClient extends PlatformClient {
         error: error instanceof Error ? error.message : String(error),
       })
       throw error
+    }
+  }
+
+  /**
+   * Approve and immediately execute an action
+   * This matches the pattern used by Twitter and LinkedIn clients
+   */
+  async approveAction(action: InferSelectModel<typeof actionsTable>): Promise<void> {
+    if (action.data.client !== "reddit" || action.client !== "reddit") {
+      throw new Error(
+        "Action routed to incorrect client, this is reddit but action isn't for reddit",
+      )
+    }
+
+    try {
+      await this.executeApprovedAction(action)
+      
+      // Update action status to approved/executed
+      await db
+        .update(actionsTable)
+        .set({ 
+          status: "approved",
+          updatedAt: new Date()
+        })
+        .where(eq(actionsTable.id, action.id))
+
+      logger.info("Reddit action approved and executed", {
+        agentId: this.agentData.id,
+        actionId: action.id,
+        actionType: action.type,
+      })
+    } catch (error) {
+      logger.error("Failed to execute approved Reddit action", {
+        agentId: this.agentData.id,
+        actionId: action.id,
+        actionType: action.type,
+        error: error instanceof Error ? error.message : String(error),
+      })
+
+      // Mark action as failed
+      await db
+        .update(actionsTable)
+        .set({ 
+          status: 'failed',
+          updatedAt: new Date()
+        })
+        .where(eq(actionsTable.id, action.id))
+      
+      throw error
+    }
+  }
+
+  /**
+   * Execute a single approved action
+   */
+  private async executeApprovedAction(action: InferSelectModel<typeof actionsTable>): Promise<void> {
+    const actionData = action.data as RedditActionData
+
+    logger.info("Executing approved Reddit action", {
+      agentId: this.agentData.id,
+      actionId: action.id,
+      actionType: action.type,
+      actionData,
+    })
+
+    switch (action.type) {
+      case 'comment':
+        const commentData = actionData as RedditCommentData
+        // Try multiple fields to find the parent fullname
+        const parentFullname = commentData.parentId?.startsWith('t') 
+          ? commentData.parentId  // Already a fullname
+          : commentData.parentPost?.name 
+          || `t3_${commentData.parentId}`
+        
+        const commentText = commentData.text || commentData.content || ''
+        
+        logger.info("Executing Reddit comment", {
+          agentId: this.agentData.id,
+          parentFullname,
+          textLength: commentText.length,
+        })
+        
+        await this.interactionClient.postComment(parentFullname, commentText)
+        break
+
+      case 'post':
+        const postData = actionData as RedditPostData
+        
+        logger.info("Executing Reddit post", {
+          agentId: this.agentData.id,
+          subreddit: postData.subreddit,
+          title: postData.title,
+          hasContent: !!postData.content,
+          hasUrl: !!postData.url,
+        })
+        
+        await this.postClient.createPost(
+          postData.subreddit,
+          postData.title,
+          postData.content || undefined,
+          postData.url || undefined
+        )
+        break
+
+      case 'upvote':
+        const upvoteData = actionData as RedditUpvoteData
+        // Try multiple fields to find the target fullname
+        const upvoteFullname = upvoteData.targetFullname 
+          || (upvoteData.targetId?.startsWith('t')
+            ? upvoteData.targetId
+            : upvoteData.targetPost?.name 
+            || `t3_${upvoteData.targetId}`)
+        
+        logger.info("Executing Reddit upvote", {
+          agentId: this.agentData.id,
+          targetFullname: upvoteFullname,
+          direction: 1,
+        })
+        
+        await this.interactionClient.vote(upvoteFullname, 1)
+        break
+
+      case 'downvote':
+        const downvoteData = actionData as RedditDownvoteData
+        // Try multiple fields to find the target fullname
+        const downvoteFullname = downvoteData.targetFullname 
+          || (downvoteData.targetId?.startsWith('t')
+            ? downvoteData.targetId
+            : downvoteData.targetPost?.name 
+            || `t3_${downvoteData.targetId}`)
+        
+        logger.info("Executing Reddit downvote", {
+          agentId: this.agentData.id,
+          targetFullname: downvoteFullname,
+          direction: -1,
+        })
+        
+        await this.interactionClient.vote(downvoteFullname, -1)
+        break
+
+      default:
+        throw new Error(`Unsupported Reddit action type: ${action.type}`)
     }
   }
 }

@@ -1,6 +1,6 @@
 {
-  "id": "f143e48f-9949-4864-9407-0c3e9cfb7e81",
-  "prevId": "9287e1dc-9a3d-4b4c-894a-510c0d629c09",
+  "id": "5386223a-9ebf-403e-a88c-33d6264fb1ac",
+  "prevId": "ac8decf5-b69a-463c-bbe1-fad8cd56a34b",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3371,6 +3371,13 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "is_admin": {
+          "name": "is_admin",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {},
@@ -7404,8 +7411,7 @@
       "schema": "public",
       "values": [
         "twitter",
-        "linkedin",
-        "reddit"
+        "linkedin"
       ]
     },
     "public.typical_post_length": {
@@ -7478,10 +7484,7 @@
         "quote",
         "reply",
         "like",
-        "repost",
-        "comment",
-        "upvote",
-        "downvote"
+        "repost"
       ]
     },
     "public.agent_client": {
@@ -7489,8 +7492,7 @@
       "schema": "public",
       "values": [
         "twitter",
-        "linkedin",
-        "reddit"
+        "linkedin"
       ]
     },
     "public.agent_status": {

@@ -53,6 +53,7 @@ export const usersTable = pgTable("users", {
     first_action?: boolean
   }>().default({ retention: true, marketing: true, weekly_digest: true, product_updates: true, first_action: true }),
   unsubscribeToken: uuid("unsubscribe_token"),
+  isAdmin: boolean("is_admin").notNull().default(false),
 })
 
 // this will be a dump for tracking users data

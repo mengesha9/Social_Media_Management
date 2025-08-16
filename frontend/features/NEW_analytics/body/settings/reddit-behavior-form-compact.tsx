@@ -25,6 +25,7 @@ import {
   ThumbsUpIcon,
   XSquareIcon,
   Users,
+  CompassIcon,
 } from "lucide-react"
 import { Slider } from "@/components/ui/slider"
 import { Button } from "@/components/ui/button"
@@ -35,6 +36,8 @@ import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
+import { RedditSubredditControls } from "../timeline/filters/reddit-subreddit-controls"
+import { Separator } from "@/components/ui/separator"
 
 export const RedditAgentBehaviorFormCompact = () => {
   const { agentData, setAgentData, user } = useAgentAnalytics()
@@ -93,6 +96,15 @@ export const RedditAgentBehaviorFormCompact = () => {
             </a> to customize behavior
           </div>
         )}
+        
+        {/* Subreddit Controls Section - Always visible at top */}
+        <div className="border rounded-lg p-3 space-y-2">
+          <div className="flex items-center gap-2 mb-2">
+            <CompassIcon className="size-3.5" />
+            <span className="text-sm font-medium">Discovery Settings</span>
+          </div>
+          <RedditSubredditControls className="mt-2" />
+        </div>
         
         <Accordion type="multiple" defaultValue={["post"]} className="space-y-2">
           {/* Community Engagement - Pro Feature (at the top) */}

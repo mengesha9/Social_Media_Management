@@ -39,7 +39,7 @@ export type AgentTab =
   | "leads"
 
 export type AgentActionFilters = {
-  actionType: ("post" | "reply" | "like" | "repost" | "quote")[]
+  actionType: ("post" | "reply" | "like" | "repost" | "quote" | "comment" | "upvote" | "downvote")[]
   approvalState: ("approved" | "rejected" | "pending" | "scheduled" | "failed")[]
   startDate: Date | undefined
   endDate: Date | undefined
@@ -203,7 +203,7 @@ export default function AnalyticsProvider({
     pendingCount: undefined,
   })
   const [filters, setFilters] = useState<AgentActionFilters>({
-    actionType: ["post", "reply", "like", "repost", "quote"],
+    actionType: ["post", "reply", "like", "repost", "quote", "comment", "upvote", "downvote"],
     approvalState: ["approved", "scheduled", "pending"],
     startDate: undefined,
     endDate: undefined,

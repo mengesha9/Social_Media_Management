@@ -86,7 +86,7 @@ export default function VoiceResearch({
               name="phrases"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+                  <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
                     {config.voice.fields.phrases.label ||
                       `Do${isPersonal ? " you " : "es your company "} have any phrases or mottos your agent should use?`}
                   </FormLabel>
@@ -118,17 +118,23 @@ export default function VoiceResearch({
                         <TooltipProvider>
                           <Tooltip delayDuration={0}>
                             <TooltipTrigger asChild>
-                              <span className="inline-flex cursor-help select-none items-center justify-center rounded-full border border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted transition-all h-4 w-4 text-xs text-muted-foreground hover:text-foreground">
+                              <span className="border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border text-xs transition-all select-none">
                                 ?
                               </span>
                             </TooltipTrigger>
-                            <TooltipContent 
+                            <TooltipContent
                               side="top"
-                              className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm max-w-xs"
+                              className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
                             >
                               <div className="space-y-2">
-                                <p>Describe your preferred communication style and approach for professional interactions.</p>
-                                <p className="text-xs">Examples: "Direct and data-driven", "Collaborative and consultative", or "Inspiring and visionary".</p>
+                                <p>
+                                  Describe your preferred communication style and approach for
+                                  professional interactions.
+                                </p>
+                                <p className="text-xs">
+                                  Examples: "Direct and data-driven", "Collaborative and
+                                  consultative", or "Inspiring and visionary".
+                                </p>
                               </div>
                             </TooltipContent>
                           </Tooltip>
@@ -162,17 +168,23 @@ export default function VoiceResearch({
                         <TooltipProvider>
                           <Tooltip delayDuration={0}>
                             <TooltipTrigger asChild>
-                              <span className="inline-flex cursor-help select-none items-center justify-center rounded-full border border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted transition-all h-4 w-4 text-xs text-muted-foreground hover:text-foreground">
+                              <span className="border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border text-xs transition-all select-none">
                                 ?
                               </span>
                             </TooltipTrigger>
-                            <TooltipContent 
+                            <TooltipContent
                               side="top"
-                              className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm max-w-xs"
+                              className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
                             >
                               <div className="space-y-2">
-                                <p>Define the overall tone and emotional quality you want to maintain in your professional communications.</p>
-                                <p className="text-xs">Examples: "Authoritative but approachable", "Warm and encouraging", or "Professional yet personable".</p>
+                                <p>
+                                  Define the overall tone and emotional quality you want to maintain
+                                  in your professional communications.
+                                </p>
+                                <p className="text-xs">
+                                  Examples: "Authoritative but approachable", "Warm and
+                                  encouraging", or "Professional yet personable".
+                                </p>
                               </div>
                             </TooltipContent>
                           </Tooltip>
@@ -206,17 +218,22 @@ export default function VoiceResearch({
                         <TooltipProvider>
                           <Tooltip delayDuration={0}>
                             <TooltipTrigger asChild>
-                              <span className="inline-flex cursor-help select-none items-center justify-center rounded-full border border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted transition-all h-4 w-4 text-xs text-muted-foreground hover:text-foreground">
+                              <span className="border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border text-xs transition-all select-none">
                                 ?
                               </span>
                             </TooltipTrigger>
-                            <TooltipContent 
+                            <TooltipContent
                               side="top"
-                              className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm max-w-xs"
+                              className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
                             >
                               <div className="space-y-2">
-                                <p>Define the types of content your agent should create and share.</p>
-                                <p className="text-xs">Examples: "Educational tutorials", "Industry insights", "Behind-the-scenes content", or "Product updates".</p>
+                                <p>
+                                  Define the types of content your agent should create and share.
+                                </p>
+                                <p className="text-xs">
+                                  Examples: "Educational tutorials", "Industry insights",
+                                  "Behind-the-scenes content", or "Product updates".
+                                </p>
                               </div>
                             </TooltipContent>
                           </Tooltip>
@@ -273,23 +290,29 @@ export default function VoiceResearch({
               name="additionalVoiceInfo"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+                  <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
                     <span className="flex items-center gap-2">
                       Anything else you would like to add?
                       <TooltipProvider>
                         <Tooltip delayDuration={0}>
                           <TooltipTrigger asChild>
-                            <span className="inline-flex cursor-help select-none items-center justify-center rounded-full border border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted transition-all h-4 w-4 text-xs text-muted-foreground hover:text-foreground">
+                            <span className="border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border text-xs transition-all select-none">
                               ?
                             </span>
                           </TooltipTrigger>
-                          <TooltipContent 
+                          <TooltipContent
                             side="top"
-                            className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm max-w-xs"
+                            className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
                           >
                             <div className="space-y-2">
-                              <p>Add any additional personality traits, quirks, or communication preferences for your agent.</p>
-                              <p className="text-xs">Examples: "Always mentions coffee", "Uses sports analogies", or "Prefers data-driven arguments".</p>
+                              <p>
+                                Add any additional personality traits, quirks, or communication
+                                preferences for your agent.
+                              </p>
+                              <p className="text-xs">
+                                Examples: "Always mentions coffee", "Uses sports analogies", or
+                                "Prefers data-driven arguments".
+                              </p>
                             </div>
                           </TooltipContent>
                         </Tooltip>
@@ -311,6 +334,25 @@ export default function VoiceResearch({
             />
           </form>
         </Form>
+      </div>
+      <div className="mt-2 flex items-center justify-start sm:justify-end gap-2">
+        <Button variant="outline" onClick={() => handleSetFormStep(1)}>
+          <ChevronLeftIcon className="size-4" />
+          Back
+        </Button>
+        <Button
+          type="button"
+          loading={form.formState.isSubmitting}
+          onClick={() => {
+            // For Twitter, skip post length step (3) and go directly to references (4)
+            // For LinkedIn, go to post length step (3)
+            const nextStep = platform === "twitter" ? 4 : 3
+            handleSetFormStep(nextStep)
+          }}
+        >
+          Save & Continue
+          <ChevronRightIcon className="size-4" />
+        </Button>
       </div>
     </div>
   )
