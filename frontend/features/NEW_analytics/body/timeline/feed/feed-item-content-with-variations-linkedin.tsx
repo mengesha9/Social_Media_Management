@@ -1,6 +1,6 @@
 import React, { useState } from "react"
 import { format, formatDistanceToNow } from "date-fns"
-import { ChevronDownIcon, UserIcon, ExternalLinkIcon, MessagesSquareIcon, RepeatIcon, HeartIcon, UsersIcon, Sparkles, Loader2, ImagePlusIcon } from "lucide-react"
+import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon, UserIcon, ExternalLinkIcon, MessagesSquareIcon, RepeatIcon, HeartIcon, UsersIcon, Sparkles, Loader2, ImagePlusIcon } from "lucide-react"
 import Link from "next/link"
 import {
   DropdownMenu,
@@ -367,10 +367,50 @@ export default function FeedItemContentWithVariationsLinkedIn({
     }
   }
 
+  const handleVariationNavigation = async (direction: 'prev' | 'next') => {
+    const newIndex = direction === 'prev' 
+      ? Math.max(0, selectedIndex - 1)
+      : Math.min(localVariations.length - 1, selectedIndex + 1)
+    
+    if (newIndex === selectedIndex) return // No change needed
+    
+    setSelectedIndex(newIndex)
+    
+    // Persist the selection to database
+    const variation = localVariations[newIndex]
+    const { error } = await updateActionContent(
+      action.id,
+      variation.content,
+      action.type as "post" | "reply" | "quote",
+      newIndex,
+      true // onlyUpdateSelection flag
+    )
+    
+    if (error) {
+      toast({
+        title: "Failed to update selection",
+        description: error,
+        variant: "destructive",
+      })
+    } else {
+      // Update the action in the local state
+      setActions((prev) => {
+        return prev.map((a) => {
+          if (a.id === action.id) {
+            const updatedData = { ...a.data } as any
+            updatedData.selectedIndex = newIndex
+            return { ...a, data: updatedData }
+          }
+          return a
+        })
+      })
+    }
+  }
+
   return (
     <>
       <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-1 flex-col">
+        <div className="flex flex-1 flex-col min-w-0">
           <div className="flex items-center gap-1 text-xs">
             <div className="group/time relative">
               <p
@@ -385,129 +425,88 @@ export default function FeedItemContentWithVariationsLinkedIn({
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-1 text-sm">
-            <p className="font-medium">{`${agentName}${action.status === "rejected" ? "'s" : ""}`}</p>
+            <p className="font-medium break-words">{`${agentName}${action.status === "rejected" ? "'s" : ""}`}</p>
             <span className="text-muted-foreground">{getActionMessage(action)}</span>
           </div>
         </div>
 
         {hasVariations && shouldShowVariations ? (
-          <DropdownMenu>
-            <TooltipProvider>
-              <Tooltip delayDuration={0}>
-                <TooltipTrigger asChild>
-                  <DropdownMenuTrigger asChild>
+          <div className="flex flex-col items-end gap-1 self-end flex-shrink-0">
+            <div className="flex items-center gap-2">
+              <div className="flex h-7 items-center gap-1">
+                <span className="text-muted-foreground text-xs">
+                  Variation {selectedIndex + 1} of {localVariations.length}
+                </span>
+              </div>
+
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
                     <Button
                       variant="outline"
                       size="sm"
-                      className="border-muted-foreground/30 hover:border-muted-foreground/50 h-7 flex-shrink-0 px-2.5 text-xs font-normal"
+                      onClick={handleGenerateVariations}
+                      disabled={!isAgentRunning || isGenerating}
+                      className="h-7 gap-1 px-2"
                     >
-                      <span className="text-muted-foreground hidden sm:inline">Variation:</span>
-                      <span className="font-medium">
-                        {selectedIndex === 0 ? "Original" : `Option ${selectedIndex + 1}`}
+                      {isGenerating ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3 w-3" />
+                      )}
+                      <span className="text-xs">
+                        {isGenerating ? "Generating..." : "Regenerate"}
                       </span>
-                      <ChevronDownIcon className="ml-1.5 h-3 w-3" />
                     </Button>
-                  </DropdownMenuTrigger>
-                </TooltipTrigger>
-                <TooltipContent
-                  side="bottom"
-                  align="center"
-                  className="bg-background/95 border-border text-muted-foreground text-xs backdrop-blur-sm"
-                >
-                  Choose {action.type} variation
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-            <DropdownMenuContent
-              align="end"
-              className="max-h-[70vh] w-[420px] overflow-y-auto antialiased sm:w-[480px]"
-            >
-              <DropdownMenuLabel className="px-3 py-2 font-medium">
-                {action.type === "post" ? "Post" : action.type === "reply" ? "Reply" : "Quote"}{" "}
-                Variations
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-
-              {localVariations.map((variation, index) => (
-                <DropdownMenuItem
-                  key={index}
-                  onClick={async () => {
-                    setSelectedIndex(index)
-                    // Persist the selection to database
-                    const { error } = await updateActionContent(
-                      action.id,
-                      variation.content || "",
-                      action.type as "post" | "reply" | "quote",
-                      index,
-                      true // onlyUpdateSelection flag
-                    )
-                    if (error) {
-                      toast({
-                        title: "Failed to update selection",
-                        description: error,
-                        variant: "destructive",
-                      })
-                    } else {
-                      // Update the action in the local state
-                      setActions((prev) => {
-                        return prev.map((a) => {
-                          if (a.id === action.id) {
-                            const updatedData = { ...a.data } as any
-                            updatedData.selectedIndex = index
-                            return { ...a, data: updatedData }
-                          }
-                          return a
-                        })
-                      })
-                    }
-                  }}
-                  className="flex cursor-pointer flex-col items-start gap-1.5 px-3 py-3"
-                >
-                  <div className="flex w-full items-center justify-between gap-4">
-                    <span className="min-w-[80px] text-sm font-medium">
-                      {variation.isOriginal ? "Original" : `Option ${index + 1}`}
-                    </span>
-                    <div className="flex flex-wrap items-center justify-end gap-1.5">
-                      {variation.lengthType && (
-                        <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
-                          {variation.lengthType}
-                        </span>
-                      )}
-                      {variation.style && (
-                        <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
-                          {variation.style}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  {(variation.objectives?.[0] || variation.thought) && (
-                    <span className="text-muted-foreground line-clamp-1 text-xs">
-                      {variation.objectives?.[0] || variation.thought}
-                    </span>
-                  )}
-                  <span className="text-muted-foreground/70 text-xs">
-                    {variation.content?.length || 0} characters
-                  </span>
-                </DropdownMenuItem>
-              ))}
-              
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={handleGenerateVariations}
-                disabled={action.status === "approved" || isGenerating}
-                className="flex cursor-pointer items-center gap-2 px-3 py-2"
-              >
-                {isGenerating ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                ) : (
-                  <Sparkles className="h-3 w-3" />
-                )}
-                <span className="text-sm">
-                  {isGenerating ? "Generating..." : "Generate New Variations"}
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    {!isAgentRunning
+                      ? "Start your agent to generate variations"
+                      : "Generate new variations"}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+            <div className="flex items-start gap-1 justify-end">
+              {localVariations[selectedIndex]?.style && (
+                <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium text-right max-w-[200px] break-words">
+                  {localVariations[selectedIndex].style}
                 </span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+              )}
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleVariationNavigation("prev")}
+                      disabled={selectedIndex === 0}
+                      className="hover:bg-muted h-7 w-7 rounded-full p-0"
+                    >
+                      <ChevronLeftIcon className="h-4 w-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Previous variation</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleVariationNavigation("next")}
+                      disabled={selectedIndex === localVariations.length - 1}
+                      className="hover:bg-muted h-7 w-7 rounded-full p-0"
+                    >
+                      <ChevronRightIcon className="h-4 w-4" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Next variation</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+          </div>
         ) : shouldShowVariations ? (
           // Show Generate Variations button when no variations exist
           <TooltipProvider>

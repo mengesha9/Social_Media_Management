@@ -60,6 +60,9 @@ export default function FeedItemFooter({
   const status = agentStatus?.find((status) => status.id === action.agentId)?.status || "starting"
   const actionData = action.data as TwitterPostData | TwitterReplyData | TwitterQuoteData
   
+  // Check if action has variations
+  const hasVariations = (actionData as any).variations && (actionData as any).variations.length > 1
+  
   // Check if original post data is missing for reply/quote actions
   const isOriginalPostMissing = 
     (action.type === "reply" && !(actionData as TwitterReplyData).replyingTo) ||
@@ -178,7 +181,7 @@ export default function FeedItemFooter({
             className="bg-background-secondary w-full"
           />
         )}
-        <div className="flex justify-between items-center w-full">
+        <div className="flex justify-between items-center">
           <div className="flex gap-2">
             {isRejectingState ? (
               <Button variant="destructive" loading={isLoading} onClick={handleReject} size="sm">
