@@ -1,6 +1,7 @@
 # Supabase
 .branches
 .temp
+temp_hidden
 
 # dotenvx
 .env.keys
