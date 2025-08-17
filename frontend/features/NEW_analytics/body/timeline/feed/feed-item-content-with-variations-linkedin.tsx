@@ -409,36 +409,82 @@ export default function FeedItemContentWithVariationsLinkedIn({
 
   return (
     <>
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-1 flex-col min-w-0">
-          <div className="flex items-center gap-1 text-xs">
-            <div className="group/time relative">
-              <p
-                className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
-                suppressHydrationWarning
-              >
-                {formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")}
-              </p>
-              <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
-                {format(createdAt, "h:mm a").toLowerCase()}
-              </span>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-1 text-sm">
-            <p className="font-medium break-words">{`${agentName}${action.status === "rejected" ? "'s" : ""}`}</p>
-            <span className="text-muted-foreground">{getActionMessage(action)}</span>
-          </div>
-        </div>
-
-        {hasVariations && shouldShowVariations ? (
-          <div className="flex flex-col items-end gap-1 self-end flex-shrink-0">
-            <div className="flex items-center gap-2">
-              <div className="flex h-7 items-center gap-1">
-                <span className="text-muted-foreground text-xs">
-                  Variation {selectedIndex + 1} of {localVariations.length}
+      <div className="flex flex-col gap-2 mb-2">
+        {/* Mobile layout for header */}
+        <div className="flex sm:hidden items-start justify-between gap-2">
+          <div className="flex flex-1 flex-col min-w-0">
+            <div className="flex items-center gap-1 text-xs">
+              <div className="group/time relative">
+                <p
+                  className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
+                  suppressHydrationWarning
+                >
+                  {formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")}
+                </p>
+                <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
+                  {format(createdAt, "h:mm a").toLowerCase()}
                 </span>
               </div>
-
+            </div>
+            <div className="flex flex-wrap items-center gap-1 text-sm">
+              <p className="font-medium">{`${agentName}${action.status === "rejected" ? "'s" : ""}`}</p>
+              <span className="text-muted-foreground whitespace-nowrap">{getActionMessage(action)}</span>
+            </div>
+          </div>
+          {/* Generate Variations button when no variations exist yet */}
+          {shouldShowVariations && !hasVariations && (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleGenerateVariations}
+                    disabled={!isAgentRunning || isGenerating}
+                    className="gap-2 text-xs"
+                  >
+                    {isGenerating ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-3 w-3" />
+                    )}
+                    {isGenerating ? "Generating..." : "Generate Variations"}
+                  </Button>
+                </TooltipTrigger>
+                {!isAgentRunning && (
+                  <TooltipContent>
+                    <p>You must start your agent to generate variations</p>
+                  </TooltipContent>
+                )}
+              </Tooltip>
+            </TooltipProvider>
+          )}
+        </div>
+        
+        {/* Desktop layout for header - only show when no variations */}
+        {!hasVariations && (
+          <div className="hidden sm:flex sm:items-start sm:justify-between sm:gap-2">
+            <div className="flex flex-1 flex-col min-w-0">
+              <div className="flex items-center gap-1 text-xs">
+                <div className="group/time relative">
+                  <p
+                    className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
+                    suppressHydrationWarning
+                  >
+                    {formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")}
+                  </p>
+                  <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
+                    {format(createdAt, "h:mm a").toLowerCase()}
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1 text-sm">
+                <p className="font-medium">{`${agentName}${action.status === "rejected" ? "'s" : ""}`}</p>
+                <span className="text-muted-foreground whitespace-nowrap">{getActionMessage(action)}</span>
+              </div>
+            </div>
+            {/* Generate Variations button when no variations exist yet */}
+            {shouldShowVariations && !hasVariations && (
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -447,93 +493,210 @@ export default function FeedItemContentWithVariationsLinkedIn({
                       size="sm"
                       onClick={handleGenerateVariations}
                       disabled={!isAgentRunning || isGenerating}
-                      className="h-7 gap-1 px-2"
+                      className="gap-2 text-xs"
                     >
                       {isGenerating ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
                       ) : (
                         <Sparkles className="h-3 w-3" />
                       )}
-                      <span className="text-xs">
-                        {isGenerating ? "Generating..." : "Regenerate"}
-                      </span>
+                      {isGenerating ? "Generating..." : "Generate Variations"}
                     </Button>
                   </TooltipTrigger>
-                  <TooltipContent>
-                    {!isAgentRunning
-                      ? "Start your agent to generate variations"
-                      : "Generate new variations"}
-                  </TooltipContent>
+                  {!isAgentRunning && (
+                    <TooltipContent>
+                      <p>You must start your agent to generate variations</p>
+                    </TooltipContent>
+                  )}
                 </Tooltip>
               </TooltipProvider>
+            )}
+          </div>
+        )}
+
+        {hasVariations && shouldShowVariations ? (
+          <>
+            {/* Desktop layout for header when variations exist */}
+            <div className="hidden sm:flex sm:flex-col sm:gap-2 sm:w-full">
+              {/* First line: timestamp aligned with "Variation X of Y" and Regenerate */}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1 text-xs">
+                  <div className="group/time relative">
+                    <p
+                      className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
+                      suppressHydrationWarning
+                    >
+                      {formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")}
+                    </p>
+                    <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
+                      {format(createdAt, "h:mm a").toLowerCase()}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-muted-foreground text-xs whitespace-nowrap">
+                    Variation {selectedIndex + 1} of {localVariations.length}
+                  </span>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleGenerateVariations}
+                          disabled={!isAgentRunning || isGenerating}
+                          className="h-7 gap-1 px-2"
+                        >
+                          {isGenerating ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Sparkles className="h-3 w-3" />
+                          )}
+                          <span className="text-xs">
+                            {isGenerating ? "Generating..." : "Regenerate"}
+                          </span>
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {!isAgentRunning
+                          ? "Start your agent to generate variations"
+                          : "Generate new variations"}
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+              </div>
+              
+              {/* Second line: action text aligned with style and arrows */}
+              <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center gap-1 text-sm">
+                  <p className="font-medium">{`${agentName}${action.status === "rejected" ? "'s" : ""}`}</p>
+                  <span className="text-muted-foreground whitespace-nowrap">{getActionMessage(action)}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {localVariations[selectedIndex]?.style && (
+                    <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
+                      {localVariations[selectedIndex].style}
+                    </span>
+                  )}
+                  <div className="flex items-center gap-1">
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleVariationNavigation("prev")}
+                            disabled={selectedIndex === 0}
+                            className="hover:bg-muted h-7 w-7 rounded-full p-0"
+                          >
+                            <ChevronLeftIcon className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Previous variation</TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleVariationNavigation("next")}
+                            disabled={selectedIndex === localVariations.length - 1}
+                            className="hover:bg-muted h-7 w-7 rounded-full p-0"
+                          >
+                            <ChevronRightIcon className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Next variation</TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="flex items-start gap-1 justify-end">
+            
+            {/* Mobile layout for variations */}
+            <div className="flex sm:hidden flex-col gap-2 w-full">
+              {/* Mobile variations controls */}
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-muted-foreground text-xs whitespace-nowrap">
+                    Variation {selectedIndex + 1} of {localVariations.length}
+                  </span>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleGenerateVariations}
+                          disabled={!isAgentRunning || isGenerating}
+                          className="h-7 gap-1 px-2"
+                        >
+                          {isGenerating ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Sparkles className="h-3 w-3" />
+                          )}
+                          <span className="text-xs hidden sm:inline">
+                            {isGenerating ? "Generating..." : "Regenerate"}
+                          </span>
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {!isAgentRunning
+                          ? "Start your agent to generate variations"
+                          : "Generate new variations"}
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+                
+                <div className="flex items-center gap-1">
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleVariationNavigation("prev")}
+                          disabled={selectedIndex === 0}
+                          className="hover:bg-muted h-7 w-7 rounded-full p-0"
+                        >
+                          <ChevronLeftIcon className="h-4 w-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>Previous variation</TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleVariationNavigation("next")}
+                          disabled={selectedIndex === localVariations.length - 1}
+                          className="hover:bg-muted h-7 w-7 rounded-full p-0"
+                        >
+                          <ChevronRightIcon className="h-4 w-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>Next variation</TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+              </div>
+              
               {localVariations[selectedIndex]?.style && (
-                <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium text-right max-w-[200px] break-words">
+                <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium self-start">
                   {localVariations[selectedIndex].style}
                 </span>
               )}
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleVariationNavigation("prev")}
-                      disabled={selectedIndex === 0}
-                      className="hover:bg-muted h-7 w-7 rounded-full p-0"
-                    >
-                      <ChevronLeftIcon className="h-4 w-4" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Previous variation</TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleVariationNavigation("next")}
-                      disabled={selectedIndex === localVariations.length - 1}
-                      className="hover:bg-muted h-7 w-7 rounded-full p-0"
-                    >
-                      <ChevronRightIcon className="h-4 w-4" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Next variation</TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
             </div>
-          </div>
-        ) : shouldShowVariations ? (
-          // Show Generate Variations button when no variations exist
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleGenerateVariations}
-                  disabled={!isAgentRunning || isGenerating}
-                  className="gap-2 text-xs"
-                >
-                  {isGenerating ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : (
-                    <Sparkles className="h-3 w-3" />
-                  )}
-                  {isGenerating ? "Generating..." : "Generate Variations"}
-                </Button>
-              </TooltipTrigger>
-              {!isAgentRunning && (
-                <TooltipContent>
-                  <p>You must start your agent to generate variations</p>
-                </TooltipContent>
-              )}
-            </Tooltip>
-          </TooltipProvider>
+          </>
         ) : null}
       </div>
 
