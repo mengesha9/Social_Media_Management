@@ -59,6 +59,8 @@ export async function getUserAgentsByEmail(email: string) {
         email: user.email,
         fullName: user.fullName,
         stripeCustomerId: user.stripeCustomerId,
+        trialStartedAt: user.trialStartedAt,
+        trialEndsAt: user.trialEndsAt,
         createdAt: user.createdAt,
         plan: user.plan,
         agents: agentsWithFeedbackStatus,

@@ -33,6 +33,8 @@ export interface UnifiedContactGroup {
       email: string;
       fullName: string;
       plan: string;
+      trialStartedAt: string | null;
+      trialEndsAt: string | null;
       createdAt: string;
     }>;
     inboundContacts: Array<{

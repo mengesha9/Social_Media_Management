@@ -35,6 +35,8 @@ type UserAgentData = {
   email: string
   fullName: string
   stripeCustomerId: string
+  trialStartedAt: string
+  trialEndsAt: string
   createdAt: string
   plan: string
   agents: Array<{
@@ -224,6 +226,8 @@ export function IndividualPersonPage({ selectedContactFromTable }: IndividualPer
         accountExists: userAgents.accountExists,
         loading: false,
       })
+
+      console.log(userAgentData.data)
       
       if (linkedContactsResult && !linkedContactsResult.error) {
         setLinkedContacts(linkedContactsResult.data)
@@ -365,17 +369,6 @@ export function IndividualPersonPage({ selectedContactFromTable }: IndividualPer
                       "No Name"}
                   </h2>
                   <div className="flex items-center gap-3">
-                    <Badge variant="secondary">
-                      {lifecycleJourney && lifecycleJourney.stageDurations.length > 0
-                        ? (() => {
-                            // Sort stages by start date and get the last one (most recent)
-                            const sortedStages = [...lifecycleJourney.stageDurations].sort(
-                              (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime()
-                            )
-                            return sortedStages[sortedStages.length - 1].stage
-                          })()
-                        : selectedContact.lifecycleStage || "Unknown"}
-                    </Badge>
                     {selectedContact.hubspotScore && (
                       <div className="text-muted-foreground flex items-center gap-1 text-sm">
                         <Star className="h-4 w-4" />
@@ -432,7 +425,11 @@ export function IndividualPersonPage({ selectedContactFromTable }: IndividualPer
                     )}
                     <div className="flex items-center gap-2 text-sm">
                       <Calendar className="text-muted-foreground h-4 w-4" />
-                      <span>Created: {formatDate(selectedContact.createdAt)}</span>
+                      <span>Created: {formatDate(
+                        userAgentData.accountExists && userAgentData.data 
+                          ? userAgentData.data.createdAt 
+                          : selectedContact.createdAt
+                      )}</span>
                     </div>
                     {selectedContact.dealAmount && (
                       <div className="text-sm font-medium text-green-600">
@@ -556,6 +553,12 @@ export function IndividualPersonPage({ selectedContactFromTable }: IndividualPer
                             <Badge variant="outline" className="mt-1 bg-green-100 dark:bg-green-900/50">
                               {user.plan} plan
                             </Badge>
+                            {user.plan === "trial" && (
+                              <>
+                                <p className="text-sm text-muted-foreground mt-1">Trial started: {formatDate(user.trialStartedAt)}</p>
+                                <p className="text-sm text-muted-foreground">Trial ends: {formatDate(user.trialEndsAt)}</p>
+                              </>
+                            )}
                           </div>
                         </div>
                       ))}
