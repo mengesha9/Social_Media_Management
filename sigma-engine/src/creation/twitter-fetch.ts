@@ -63,6 +63,7 @@ export class TwitterScrapingFetchClient {
     maxTweets: number,
     isMainAccount: boolean = false,
     progressCallback?: (progress: number, error?: string) => Promise<void>,
+    hasRetried: boolean = false,
   ): Promise<ScrapeResult> {
     if (!this.rettiwt) {
       throw new Error("TwitterScrapingFetchClient not initialized. Call initialize() first.")
@@ -101,9 +102,7 @@ export class TwitterScrapingFetchClient {
       logger.info(
         `[TwitterScrapingFetchClient] Using ${existingTweets.length} existing tweets for @${username}`,
       )
-      if (progressCallback) {
-        await progressCallback(1)
-      }
+
       return {
         username,
         twitterName: userDetails.fullName,
@@ -112,7 +111,6 @@ export class TwitterScrapingFetchClient {
         cursors: [],
       }
     }
-    let retried = false
 
     // Scrape new tweets
     const { tweets, cursors } = await this.crawlTimeline(userId, pinnedTweetId, actualTweetsToGet, {
@@ -123,9 +121,12 @@ export class TwitterScrapingFetchClient {
 
     // Ensure we have minimum required tweets
     if (tweets.length < 25) {
-      if (!retried) {
-        retried = true
-        return this.scrapeTwitterAccount(username, maxTweets, isMainAccount, progressCallback)
+      if (!hasRetried) {
+        logger.info(`[TwitterScrapingFetchClient] Not enough posts for @${username}, retrying...`)
+        return this.scrapeTwitterAccount(username, maxTweets, isMainAccount, progressCallback, true)
+      }
+      if (progressCallback) {
+        await progressCallback(1) // Mark as complete but with error
       }
       throw new Error(`Not enough posts for @${username}.`)
     }

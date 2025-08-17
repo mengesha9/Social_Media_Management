@@ -10,9 +10,7 @@ import {
 import { Separator } from "@/components/ui/separator"
 import {
   ChevronRight,
-  Omega,
-  Sigma,
-  Bolt,
+  Settings,
   Blend,
   AppWindowMac,
   Library,
@@ -22,6 +20,8 @@ import {
   Layers,
   Ellipsis,
   WrenchIcon,
+  LayoutGridIcon,
+  BotIcon,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -128,19 +128,23 @@ export default function DashboardNavLinks() {
     const checkUserAdmin = async () => {
       try {
         const supabase = createClient()
-        const { data: userData, error: userError } = await supabase.auth.getUser()
+        const { data: userData } = await supabase.auth.getUser()
         
-        if (userError || !userData?.user) {
+        if (!userData?.user) {
           setIsAdmin(false)
           return
         }
 
-        const userEmail = userData.user.email
-        const emailVerified = userData.user.email_confirmed_at !== null
-        
-        if (userEmail?.endsWith("@heysquib.com") && emailVerified) {
+        const { data: dbUser } = await supabase
+          .from('users')
+          .select('is_admin')
+          .eq('id', userData.user.id)
+          .single()
+
+        if (dbUser?.is_admin) {
           setIsAdmin(true)
-          return
+        } else {
+          setIsAdmin(false)
         }
 
       } catch (error) {
@@ -165,7 +169,7 @@ export default function DashboardNavLinks() {
         />
         <DashboardNavLink
           href="/dashboard/overview"
-          icon={<Omega className="h-5 w-5" />}
+          icon={<LayoutGridIcon className="h-5 w-5" />}
           label="Overview"
           pathname={pathname}
         />
@@ -196,7 +200,7 @@ export default function DashboardNavLinks() {
                 <div
                   className={`group-hover:text-foreground text-muted-foreground flex items-center justify-center rounded-sm border border-transparent p-1.5 transition-colors duration-75`}
                 >
-                  <Sigma className="h-5 w-5" />
+                  <BotIcon className="h-5 w-5" />
                 </div>
                 <div className="flex w-full items-center justify-between pr-1.5">
                   <span
@@ -214,7 +218,7 @@ export default function DashboardNavLinks() {
                 <div className="flex flex-grow flex-col">
                   <DashboardNavLink
                     href="/dashboard/agents"
-                    icon={<Sigma className="h-4 w-4" />}
+                    icon={<BotIcon className="h-4 w-4" />}
                     label="All Agents"
                     pathname={pathname}
                     overrideActive
@@ -260,7 +264,7 @@ export default function DashboardNavLinks() {
                 <div
                   className={`group-hover:text-foreground text-muted-foreground flex items-center justify-center rounded-sm border border-transparent p-1.5 transition-colors duration-75`}
                 >
-                  <Bolt className="h-5 w-5" />
+                  <Settings className="h-5 w-5" />
                 </div>
                 <div className="flex w-full items-center justify-between pr-1.5">
                   <span

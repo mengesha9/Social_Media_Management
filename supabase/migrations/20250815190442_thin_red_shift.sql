@@ -11,3 +11,5 @@ BEGIN
         ALTER TYPE "public"."lifecycle_stage" ADD VALUE 'paused_customer';
     END IF;
 END $$;
+
+ALTER TABLE "users" ADD COLUMN "is_admin" boolean DEFAULT false NOT NULL;

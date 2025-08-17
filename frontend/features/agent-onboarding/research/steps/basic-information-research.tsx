@@ -93,7 +93,7 @@ export default function BasicInformationResearch({
                   name="personalOrBrand"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+                      <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
                         Is this agent for your personal or your company brand?
                       </FormLabel>
                       <Select
@@ -133,7 +133,7 @@ export default function BasicInformationResearch({
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+                      <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
                         What is the name {isPersonal ? "of the person" : "of the business"}?
                       </FormLabel>
                       <FormControl>
@@ -166,24 +166,30 @@ export default function BasicInformationResearch({
                   const fieldConfig = config.basicInformation.fields.shortDescription
                   return (
                     <FormItem>
-                      <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+                      <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
                         <span className="flex items-center gap-2">
                           {fieldConfig?.label ||
                             `In 1-3 sentences, what do${isPersonal ? " you" : "es your business"} do?`}
                           <TooltipProvider>
                             <Tooltip delayDuration={0}>
                               <TooltipTrigger asChild>
-                                <span className="inline-flex cursor-help select-none items-center justify-center rounded-full border border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted transition-all h-4 w-4 text-xs text-muted-foreground hover:text-foreground">
+                                <span className="border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border text-xs transition-all select-none">
                                   ?
                                 </span>
                               </TooltipTrigger>
-                              <TooltipContent 
+                              <TooltipContent
                                 side="top"
-                                className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm max-w-xs"
+                                className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
                               >
                                 <div className="space-y-2">
-                                  <p>A concise elevator pitch that your agent will use to introduce {isPersonal ? "you" : "your business"}.</p>
-                                  <p className="text-xs">Keep it clear and focused - this helps your agent understand its core identity and purpose.</p>
+                                  <p>
+                                    A concise elevator pitch that your agent will use to introduce{" "}
+                                    {isPersonal ? "you" : "your business"}.
+                                  </p>
+                                  <p className="text-xs">
+                                    Keep it clear and focused - this helps your agent understand its
+                                    core identity and purpose.
+                                  </p>
                                 </div>
                               </TooltipContent>
                             </Tooltip>
@@ -227,7 +233,7 @@ export default function BasicInformationResearch({
                     const fieldConfig = config.basicInformation.fields.background
                     return (
                       <FormItem>
-                        <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+                        <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
                           {fieldConfig?.label || "Briefly, what is your background?"}
                         </FormLabel>
                         <FormControl>
@@ -265,7 +271,7 @@ export default function BasicInformationResearch({
                   const fieldConfig = config.basicInformation.fields.serviceDescription
                   return (
                     <FormItem>
-                      <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+                      <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
                         <span className="flex items-center gap-2">
                           {fieldConfig?.label ||
                             (isPersonal
@@ -274,17 +280,26 @@ export default function BasicInformationResearch({
                           <TooltipProvider>
                             <Tooltip delayDuration={0}>
                               <TooltipTrigger asChild>
-                                <span className="inline-flex cursor-help select-none items-center justify-center rounded-full border border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted transition-all h-4 w-4 text-xs text-muted-foreground hover:text-foreground">
+                                <span className="border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border text-xs transition-all select-none">
                                   ?
                                 </span>
                               </TooltipTrigger>
-                              <TooltipContent 
+                              <TooltipContent
                                 side="top"
-                                className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm max-w-xs"
+                                className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
                               >
                                 <div className="space-y-2">
-                                  <p>Describe the specific value or service {isPersonal ? "you provide" : "your business provides"} to {isPersonal ? "clients or customers" : "customers"}.</p>
-                                  <p className="text-xs">This helps your agent understand what {isPersonal ? "you" : "your business"} can offer to others and how to position {isPersonal ? "yourself" : "your business"} in conversations.</p>
+                                  <p>
+                                    Describe the specific value or service{" "}
+                                    {isPersonal ? "you provide" : "your business provides"} to{" "}
+                                    {isPersonal ? "clients or customers" : "customers"}.
+                                  </p>
+                                  <p className="text-xs">
+                                    This helps your agent understand what{" "}
+                                    {isPersonal ? "you" : "your business"} can offer to others and
+                                    how to position {isPersonal ? "yourself" : "your business"} in
+                                    conversations.
+                                  </p>
                                 </div>
                               </TooltipContent>
                             </Tooltip>
@@ -322,7 +337,7 @@ export default function BasicInformationResearch({
                     const fieldConfig = config.basicInformation.fields.location
                     return (
                       <FormItem>
-                        <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+                        <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
                           Where
                           {isPersonal ? " are you " : " is your business "}
                           {isPersonal ? "located?" : "headquartered?"}
@@ -351,7 +366,7 @@ export default function BasicInformationResearch({
                     const fieldConfig = config.basicInformation.fields.industry
                     return (
                       <FormItem>
-                        <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+                        <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
                           What is the main industry
                           {isPersonal ? " you are " : " your business "}
                           {isPersonal ? "in?" : "operates?"}
@@ -375,6 +390,12 @@ export default function BasicInformationResearch({
             </div>
           </form>
         </Form>
+      </div>
+      <div className="mt-2 flex items-center justify-start sm:justify-end gap-2">
+        <Button type="submit" form="target-form" loading={form.formState.isSubmitting}>
+          Save & Continue
+          <ChevronRightIcon className="size-4" />
+        </Button>
       </div>
     </div>
   )

@@ -12,23 +12,25 @@ import {
 import { Separator } from "@/components/ui/separator"
 import {
   ChevronDown,
-  Omega,
+  LayoutGridIcon,
   Library,
   AppWindowMac,
   LogsIcon,
-  Sigma,
-  Bolt,
+  BotIcon,
+  Settings,
   SquaresExclude,
   BringToFront,
   Layers,
   Blend,
   Ellipsis,
+  WrenchIcon,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import React, { useEffect, useRef, useState } from "react"
 import DarkModeToggle from "../dark-mode-toggle"
 import HelpSupportPopup from "./help-support-mobile-popup"
+import { createClient } from "@/lib/supabase/client"
 
 // !! make sure to update this if you change the height of the main nav
 const ANALYTICS_HEADER_HEIGHT_PX = 55
@@ -133,7 +135,7 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
           animationDelay: "0.18s",
         }}
       >
-        <Omega className="h-5 w-5 flex-shrink-0" />
+        <LayoutGridIcon className="h-5 w-5 flex-shrink-0" />
         Overview
       </Link>
       <div
@@ -143,7 +145,7 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
           animationDelay: "0.21s",
         }}
       >
-        <Sigma className="h-5 w-5 flex-shrink-0" />
+        <BotIcon className="h-5 w-5 flex-shrink-0" />
         Agents
         <ChevronDown
           className={`ml-auto h-4 w-4 transition-transform duration-200 ${isAgentsOpen ? "rotate-180" : ""}`}
@@ -162,7 +164,7 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
           onClick={() => setIsOpen(false)}
           className={`${isAgentsOpen ? "translate-y-0 opacity-100 delay-75 duration-300" : "translate-y-4 opacity-5 duration-100"} ${splitPath === "agents" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-all`}
         >
-          <Sigma className="h-4 w-4 flex-shrink-0" />
+          <BotIcon className="h-4 w-4 flex-shrink-0" />
           All Agents
         </Link>
         <Link
@@ -201,7 +203,7 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
           animationDelay: "0.30s",
         }}
       >
-        <Bolt className="h-5 w-5 flex-shrink-0" />
+        <Settings className="h-5 w-5 flex-shrink-0" />
         Settings
         <ChevronDown
           className={`ml-auto h-4 w-4 transition-transform duration-200 ${isSettingsOpen ? "rotate-180" : ""}`}
@@ -247,8 +249,55 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
 
 const MobileDrawerBottomLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void }) => {
   const [helpDrawerOpen, setHelpDrawerOpen] = React.useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
+
+  // Check if user is admin
+  useEffect(() => {
+    const checkUserAdmin = async () => {
+      try {
+        const supabase = createClient()
+        const { data: userData } = await supabase.auth.getUser()
+
+        if (!userData?.user) {
+          setIsAdmin(false)
+          return
+        }
+
+        const { data: dbUser } = await supabase
+          .from("users")
+          .select("is_admin")
+          .eq("id", userData.user.id)
+          .single()
+
+        if (dbUser?.is_admin) {
+          setIsAdmin(true)
+        } else {
+          setIsAdmin(false)
+        }
+      } catch (error) {
+        console.error("Error checking admin status:", error)
+        setIsAdmin(false)
+      }
+    }
+
+    checkUserAdmin()
+  }, [])
+
   return (
     <div className="flex flex-col gap-2">
+      {isAdmin && (
+        <Link
+          href="/admin"
+          onClick={() => setIsOpen(false)}
+          className={`animate-pop-up-in flex items-center gap-2 rounded-md border border-transparent px-3 py-2 transition-all`}
+          style={{
+            animationDelay: "0.36s",
+          }}
+        >
+          <WrenchIcon className="h-5 w-5 flex-shrink-0" />
+          Admin
+        </Link>
+      )}
       <Link
         href="/docs"
         onClick={() => setIsOpen(false)}
