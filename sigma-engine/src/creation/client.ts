@@ -242,7 +242,7 @@ export class CreationClient {
               1,
               `Failed: ${error.message}`,
             )
-            throw error // Re-throw for main account as it's critical
+            return null // Return null to continue with other accounts
           }),
       )
     }
@@ -640,28 +640,35 @@ export class CreationClient {
       const currentOnboarding = await db.query.onboardingTable.findFirst({
         where: eq(onboardingTable.id, this.onboarding.id),
       })
-      
-      logger.info(`[CreationClient] Checking if should send completion email: notifyUserOnComplete = ${currentOnboarding?.notifyUserOnComplete}`)
+
+      logger.info(
+        `[CreationClient] Checking if should send completion email: notifyUserOnComplete = ${currentOnboarding?.notifyUserOnComplete}`,
+      )
       if (currentOnboarding?.notifyUserOnComplete) {
         try {
           logger.info(`[CreationClient] Sending completion email to user ${this.onboarding.userId}`)
-          
+
           // Call the express API to send the email
-          const response = await fetch(`${process.env.EXPRESS_API_URL}/character/send-completion-email`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-Express-Secret': process.env.EXPRESS_SECRET || '',
+          const response = await fetch(
+            `${process.env.EXPRESS_API_URL}/character/send-completion-email`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-Express-Secret": process.env.EXPRESS_SECRET || "",
+              },
+              body: JSON.stringify({
+                userId: this.onboarding.userId,
+                agentId: this.onboarding.agentId,
+                onboardingId: this.onboarding.id,
+              }),
             },
-            body: JSON.stringify({
-              userId: this.onboarding.userId,
-              agentId: this.onboarding.agentId,
-              onboardingId: this.onboarding.id,
-            }),
-          })
+          )
 
           if (!response.ok) {
-            logger.error(`[CreationClient] Failed to send completion email: ${response.status} ${response.statusText}`)
+            logger.error(
+              `[CreationClient] Failed to send completion email: ${response.status} ${response.statusText}`,
+            )
           } else {
             logger.info(`[CreationClient] Completion email sent successfully`)
           }
@@ -872,13 +879,19 @@ export class CreationClient {
 
   // Document Processing Methods
   private readonly documentChunkingSchema = z.object({
-    chunks: z.array(z.object({
-      content: z.string().describe("The text content of this chunk (500-800 characters)"),
-      importance: z.enum(['high', 'medium', 'low']).describe("Importance level based on relevance and value"),
-      topics: z.array(z.string()).describe("Topics this chunk relates to"),
-      chunkType: z.enum(['key_insight', 'context', 'detail']).describe("Type of information in this chunk"),
-      summary: z.string().describe("Brief 1-sentence summary of this chunk's main point")
-    }))
+    chunks: z.array(
+      z.object({
+        content: z.string().describe("The text content of this chunk (500-800 characters)"),
+        importance: z
+          .enum(["high", "medium", "low"])
+          .describe("Importance level based on relevance and value"),
+        topics: z.array(z.string()).describe("Topics this chunk relates to"),
+        chunkType: z
+          .enum(["key_insight", "context", "detail"])
+          .describe("Type of information in this chunk"),
+        summary: z.string().describe("Brief 1-sentence summary of this chunk's main point"),
+      }),
+    ),
   })
 
   /**
@@ -886,7 +899,9 @@ export class CreationClient {
    */
   private async processOnboardingDocuments(characterTopics: string[]): Promise<void> {
     if (!this.onboarding.referenceFiles || this.onboarding.referenceFiles.length === 0) {
-      logger.info(`[CreationClient] No reference files to process for onboarding ${this.onboarding.id}`)
+      logger.info(
+        `[CreationClient] No reference files to process for onboarding ${this.onboarding.id}`,
+      )
       return
     }
 
@@ -897,23 +912,31 @@ export class CreationClient {
     }
 
     const agent = await db.query.agentsTable.findFirst({
-      where: eq(agentsTable.id, this.onboarding.agentId)
+      where: eq(agentsTable.id, this.onboarding.agentId),
     })
 
     if (!agent) {
-      logger.error(`[CreationClient] Agent ${this.onboarding.agentId} not found, skipping document processing`)
+      logger.error(
+        `[CreationClient] Agent ${this.onboarding.agentId} not found, skipping document processing`,
+      )
       return
     }
 
     // Filter for documents only (not images)
-    const documentFiles = this.onboarding.referenceFiles.filter((file: BusinessFile) => !file.isImage)
-    
+    const documentFiles = this.onboarding.referenceFiles.filter(
+      (file: BusinessFile) => !file.isImage,
+    )
+
     if (documentFiles.length === 0) {
-      logger.info(`[CreationClient] No document files to process for onboarding ${this.onboarding.id}`)
+      logger.info(
+        `[CreationClient] No document files to process for onboarding ${this.onboarding.id}`,
+      )
       return
     }
 
-    logger.info(`[CreationClient] Processing ${documentFiles.length} document files for memory creation`)
+    logger.info(
+      `[CreationClient] Processing ${documentFiles.length} document files for memory creation`,
+    )
 
     // Process documents with limited concurrency to avoid overwhelming Supabase
     const concurrencyLimit = 2
@@ -927,10 +950,10 @@ export class CreationClient {
           return { file, success: true }
         } catch (error) {
           logger.error(`[CreationClient] Error processing document ${file.name}:`, error)
-          return { 
-            file, 
-            success: false, 
-            error: error instanceof Error ? error.message : 'Unknown error'
+          return {
+            file,
+            success: false,
+            error: error instanceof Error ? error.message : "Unknown error",
           }
         }
       })
@@ -939,54 +962,61 @@ export class CreationClient {
       results.push(...batchResults)
     }
 
-    const successCount = results.filter(r => r.success).length
+    const successCount = results.filter((r) => r.success).length
     const failureCount = results.length - successCount
-    
-    logger.info(`[CreationClient] Document processing complete: ${successCount} successful, ${failureCount} failed`)
-    
+
+    logger.info(
+      `[CreationClient] Document processing complete: ${successCount} successful, ${failureCount} failed`,
+    )
+
     // Update document status to "AI Analyzed" for successfully processed documents
     if (successCount > 0) {
       try {
-        const successfulFiles = results.filter(r => r.success).map(r => r.file)
-        
+        const successfulFiles = results.filter((r) => r.success).map((r) => r.file)
+
         for (const file of successfulFiles) {
           // Find the document in the database by matching file path
           const document = await db.query.documentUploadsTable.findFirst({
             where: and(
               eq(documentUploadsTable.agentId, this.onboarding.agentId!),
-              eq(documentUploadsTable.name, file.name)
-            )
+              eq(documentUploadsTable.name, file.name),
+            ),
           })
-          
+
           if (document) {
             await db
               .update(documentUploadsTable)
-              .set({ 
-                updated_at: new Date()
+              .set({
+                updated_at: new Date(),
               })
               .where(eq(documentUploadsTable.id, document.id))
-            
+
             logger.debug(`[CreationClient] Updated document "${file.name}" status to "AI Analyzed"`)
           }
         }
-        
-        logger.info(`[CreationClient] Updated ${successfulFiles.length} documents to "AI Analyzed" status`)
+
+        logger.info(
+          `[CreationClient] Updated ${successfulFiles.length} documents to "AI Analyzed" status`,
+        )
       } catch (statusUpdateError) {
         logger.error(`[CreationClient] Error updating document statuses:`, statusUpdateError)
         // Don't fail the entire process if status updates fail
       }
     }
-    
+
     if (failureCount > 0) {
-      const failedFiles = results.filter(r => !r.success).map(r => r.file.name)
-      logger.warn(`[CreationClient] Failed to process documents: ${failedFiles.join(', ')}`)
+      const failedFiles = results.filter((r) => !r.success).map((r) => r.file.name)
+      logger.warn(`[CreationClient] Failed to process documents: ${failedFiles.join(", ")}`)
     }
   }
 
   /**
    * Process a single document file from onboarding
    */
-  private async processSingleDocument(file: BusinessFile, characterTopics: string[]): Promise<void> {
+  private async processSingleDocument(
+    file: BusinessFile,
+    characterTopics: string[],
+  ): Promise<void> {
     try {
       logger.info(`[CreationClient] Processing document: ${file.name}`)
 
@@ -998,11 +1028,7 @@ export class CreationClient {
       }
 
       // 2. Generate semantic chunks using AI
-      const chunks = await this.createSemanticChunks(
-        documentContent,
-        file.name,
-        characterTopics
-      )
+      const chunks = await this.createSemanticChunks(documentContent, file.name, characterTopics)
 
       if (!chunks || chunks.length === 0) {
         logger.warn(`[CreationClient] No chunks generated for document ${file.name}`)
@@ -1019,7 +1045,7 @@ export class CreationClient {
           topics: chunk.topics,
           importance: chunk.importance,
           chunkType: chunk.chunkType,
-          documentName: file.name
+          documentName: file.name,
         })
 
         if (success) {
@@ -1027,8 +1053,9 @@ export class CreationClient {
         }
       }
 
-      logger.info(`[CreationClient] Created ${memoriesCreated}/${chunks.length} memories for document ${file.name}`)
-
+      logger.info(
+        `[CreationClient] Created ${memoriesCreated}/${chunks.length} memories for document ${file.name}`,
+      )
     } catch (error) {
       logger.error(`[CreationClient] Error processing document ${file.name}:`, error)
       // Re-throw to be handled by the calling function
@@ -1042,10 +1069,10 @@ export class CreationClient {
   private async downloadDocumentContent(filePath: string): Promise<string | null> {
     try {
       const supabase = getSupabase()
-      
+
       // Download the file from the onboarding-research-files bucket
       const { data, error } = await supabase.storage
-        .from('onboarding-research-files')
+        .from("onboarding-research-files")
         .download(filePath)
 
       if (error || !data) {
@@ -1056,7 +1083,6 @@ export class CreationClient {
       // Convert blob to text
       const text = await data.text()
       return text
-
     } catch (error) {
       logger.error(`[CreationClient] Error reading document content for ${filePath}:`, error)
       return null
@@ -1069,17 +1095,17 @@ export class CreationClient {
   private async createSemanticChunks(
     content: string,
     documentName: string,
-    characterTopics: string[]
+    characterTopics: string[],
   ): Promise<Array<{
     content: string
-    importance: 'high' | 'medium' | 'low'
+    importance: "high" | "medium" | "low"
     topics: string[]
-    chunkType: 'key_insight' | 'context' | 'detail'
+    chunkType: "key_insight" | "context" | "detail"
     summary: string
   }> | null> {
     try {
       const maxChunks = Math.min(8, Math.max(3, Math.floor(content.length / 1000)))
-      
+
       const prompt = `Break this document into ${maxChunks} meaningful chunks for an AI agent's knowledge base.
 
 Document: "${documentName}"
@@ -1106,16 +1132,17 @@ Make each chunk useful for informing responses about these topics.`
         maxTokens: 2500,
         maxTimeout: 30000,
         zodSchema: this.documentChunkingSchema,
-        temperature: 0.5
+        temperature: 0.5,
       })
 
       if (!response || !response.chunks) {
         throw new Error("No chunks returned from LLM")
       }
 
-      logger.info(`[CreationClient] Generated ${response.chunks.length} semantic chunks for "${documentName}"`)
+      logger.info(
+        `[CreationClient] Generated ${response.chunks.length} semantic chunks for "${documentName}"`,
+      )
       return response.chunks
-
     } catch (error) {
       logger.error(`[CreationClient] Error generating semantic chunks for ${documentName}:`, error)
       return null
@@ -1141,12 +1168,14 @@ Make each chunk useful for informing responses about these topics.`
           eq(memoriesTable.agentId, options.agentId),
           eq(memoriesTable.content, options.content),
           eq(memoriesTable.action, "knowledge"),
-          eq(memoriesTable.platform, "document")
-        )
+          eq(memoriesTable.platform, "document"),
+        ),
       })
 
       if (existingMemory) {
-        logger.debug(`[CreationClient] Memory already exists for content: ${options.content.substring(0, 100)}...`)
+        logger.debug(
+          `[CreationClient] Memory already exists for content: ${options.content.substring(0, 100)}...`,
+        )
         return true // Consider it successful since the memory already exists
       }
 
@@ -1170,12 +1199,12 @@ Make each chunk useful for informing responses about these topics.`
           "knowledge",
           `importance:${options.importance}`,
           `chunk_type:${options.chunkType}`,
-          `source:${options.documentName.toLowerCase().replace(/\s+/g, '_')}`,
-          ...options.topics.map(topic => `topic:${topic.toLowerCase()}`)
+          `source:${options.documentName.toLowerCase().replace(/\s+/g, "_")}`,
+          ...options.topics.map((topic) => `topic:${topic.toLowerCase()}`),
         ],
         createdAt: new Date(),
         feedback: null,
-        executedAt: null
+        executedAt: null,
       })
 
       logger.debug(`[CreationClient] Successfully stored memory ${memoryId}`)
