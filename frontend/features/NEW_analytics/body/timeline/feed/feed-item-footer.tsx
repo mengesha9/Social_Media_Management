@@ -24,7 +24,6 @@ import { BotIcon, CalendarIcon, ZapIcon } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip"
 import React, { useRef, useState, useEffect } from "react"
 
-
 export default function FeedItemFooter({
   action,
   isApproveModalOpen = false,
@@ -59,6 +58,9 @@ export default function FeedItemFooter({
 
   const status = agentStatus?.find((status) => status.id === action.agentId)?.status || "starting"
   const actionData = action.data as TwitterPostData | TwitterReplyData | TwitterQuoteData
+  
+  // Check if action has variations
+  const hasVariations = (actionData as any).variations && (actionData as any).variations.length > 1
   
   // Check if original post data is missing for reply/quote actions
   const isOriginalPostMissing = 
@@ -178,7 +180,7 @@ export default function FeedItemFooter({
             className="bg-background-secondary w-full"
           />
         )}
-        <div className="flex justify-between items-center w-full">
+        <div className="flex justify-between items-center">
           <div className="flex gap-2">
             {isRejectingState ? (
               <Button variant="destructive" loading={isLoading} onClick={handleReject} size="sm">
@@ -213,31 +215,37 @@ export default function FeedItemFooter({
             </Button>
 
           </div>
-          <TooltipProvider>
-            <Tooltip delayDuration={0}>
-              <TooltipTrigger asChild>
-                <button className="inline-flex cursor-help select-none items-center justify-center rounded-full border border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted transition-all h-6 w-6 text-xs text-muted-foreground hover:text-foreground">
-                  ?
-                </button>
-              </TooltipTrigger>
-              <TooltipContent 
-                side="left"
-                className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm"
-              >
-                <div className="space-y-2">
-                  <p>Your agent intelligently created this action card based on current relevance.</p>
-                  <p className="text-xs">
-                    <span className="font-medium">Approve:</span> Reinforces this style
-                    <br />
-                    <span className="font-medium">Reject:</span> Teaches avoidance
-                    <br />
-                    <span className="font-medium">Edit:</span> Fine-tunes to your preference
-                  </p>
-                  <p className="text-xs italic">Tip: Use variations above to adjust style while keeping content.</p>
-                </div>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
+          <div className="hidden md:block">
+            <TooltipProvider>
+              <Tooltip delayDuration={0}>
+                <TooltipTrigger asChild>
+                  <button className="border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex h-6 w-6 cursor-help items-center justify-center rounded-full border text-xs transition-all select-none">
+                    ?
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent
+                  side="left"
+                  className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm"
+                >
+                  <div className="space-y-2">
+                    <p>
+                      Your agent intelligently created this action card based on current relevance.
+                    </p>
+                    <p className="text-xs">
+                      <span className="font-medium">Approve:</span> Reinforces this style
+                      <br />
+                      <span className="font-medium">Reject:</span> Teaches avoidance
+                      <br />
+                      <span className="font-medium">Edit:</span> Fine-tunes to your preference
+                    </p>
+                    <p className="text-xs italic">
+                      Tip: Use variations above to adjust style while keeping content.
+                    </p>
+                  </div>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </div>
         </div>
       </>
     )
