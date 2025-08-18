@@ -1,0 +1,1 @@
+ALTER TYPE "public"."lifecycle_stage" ADD VALUE 'lost_contact';

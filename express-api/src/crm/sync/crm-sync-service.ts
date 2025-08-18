@@ -441,7 +441,8 @@ export class CRMSyncService {
     | "discover"
     | "catchall"
     | "churned_customer"
-    | "paused_customer" {
+    | "paused_customer"
+    | "lost_contact" {
     if (!stage) return "lead";
 
     const stageMap: Record<
@@ -459,6 +460,7 @@ export class CRMSyncService {
       | "catchall"
       | "churned_customer"
       | "paused_customer"
+      | "lost_contact"
     > = {
       // Standard HubSpot lifecycle stages
       subscriber: "lead",
@@ -473,7 +475,7 @@ export class CRMSyncService {
       // Custom HubSpot lifecycle stages (numeric IDs mapped to our enum)
       "1097722021": "demo", // demo
       "1097251753": "future", // future
-      "1092753924": "other", // lost -> other
+      "1092753924": "lost_contact", // lost/do not contact
       "1097822116": "networking", // networking
       "1097722022": "internal", // internal
       "1097746465": "hiring", // hiring

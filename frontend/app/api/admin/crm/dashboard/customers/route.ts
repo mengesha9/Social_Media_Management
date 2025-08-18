@@ -55,7 +55,7 @@ async function getLinkedContactEmails(): Promise<Set<string>> {
 }
 
 // Helper function to build CRM contact query with fullName
-function buildCrmContactQuery(lifecycleStage: "customer" | "churned_customer" | "paused_customer", additionalFields?: Record<string, any>) {
+function buildCrmContactQuery(lifecycleStage: "customer" | "churned_customer" | "paused_customer" | "lost_contact", additionalFields?: Record<string, any>) {
   const baseFields = {
     id: crmContactsTable.id,
     email: crmContactsTable.email,
@@ -163,7 +163,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     
     // Parse filters
-    const segment = searchParams.get("segment") || undefined; // active, churned, paused, historical
+    const segment = searchParams.get("segment") || undefined; // active, churned, paused, historical or lost
     
     // Parse pagination
     const page = parseInt(searchParams.get("page") || "1");
@@ -177,6 +177,122 @@ export async function GET(request: NextRequest) {
     let total = 0;
 
     switch (segment) {
+      case "free": {
+        // Free users: Users with plan = 'free'
+        const whereClause = eq(usersTable.plan, "free");
+        
+        // Get total count
+        const totalResult = await db
+          .select({ count: sql`count(*)` })
+          .from(usersTable)
+          .where(whereClause);
+        
+        total = Number(totalResult[0]?.count || 0);
+
+        // Get paginated results
+        const sortColumn =
+          sortBy === "fullName" ? usersTable.fullName :
+          sortBy === "email" ? usersTable.email :
+          sortBy === "plan" ? usersTable.plan :
+          usersTable.createdAt;
+
+        const users = await db
+          .select({
+            id: usersTable.id,
+            email: usersTable.email,
+            fullName: usersTable.fullName,
+            plan: usersTable.plan,
+            createdAt: usersTable.createdAt,
+            customerType: sql<string>`'user'`.as('customerType'),
+          })
+          .from(usersTable)
+          .where(whereClause)
+          .orderBy(sortOrder === "asc" ? asc(sortColumn) : desc(sortColumn))
+          .limit(limit)
+          .offset(offset);
+          
+        data = users.map(user => transformCustomerData(user));
+        break;
+      }
+
+      case "pro": {
+        // Pro users: Users with plan = 'pro'
+        const whereClause = eq(usersTable.plan, "pro");
+        
+        // Get total count
+        const totalResult = await db
+          .select({ count: sql`count(*)` })
+          .from(usersTable)
+          .where(whereClause);
+        
+        total = Number(totalResult[0]?.count || 0);
+
+        // Get paginated results
+        const sortColumn =
+          sortBy === "fullName" ? usersTable.fullName :
+          sortBy === "email" ? usersTable.email :
+          sortBy === "plan" ? usersTable.plan :
+          usersTable.createdAt;
+
+        const users = await db
+          .select({
+            id: usersTable.id,
+            email: usersTable.email,
+            fullName: usersTable.fullName,
+            plan: usersTable.plan,
+            createdAt: usersTable.createdAt,
+            customerType: sql<string>`'user'`.as('customerType'),
+          })
+          .from(usersTable)
+          .where(whereClause)
+          .orderBy(sortOrder === "asc" ? asc(sortColumn) : desc(sortColumn))
+          .limit(limit)
+          .offset(offset);
+          
+        data = users.map(user => transformCustomerData(user));
+        break;
+      }
+
+      case "trial": {
+        // Trial users: Users with plan = 'trial'
+        const whereClause = eq(usersTable.plan, "trial");
+        
+        // Get total count
+        const totalResult = await db
+          .select({ count: sql`count(*)` })
+          .from(usersTable)
+          .where(whereClause);
+        
+        total = Number(totalResult[0]?.count || 0);
+
+        // Get paginated results
+        const sortColumn =
+          sortBy === "fullName" ? usersTable.fullName :
+          sortBy === "email" ? usersTable.email :
+          sortBy === "plan" ? usersTable.plan :
+          usersTable.createdAt;
+
+        const users = await db
+          .select({
+            id: usersTable.id,
+            email: usersTable.email,
+            fullName: usersTable.fullName,
+            plan: usersTable.plan,
+            createdAt: usersTable.createdAt,
+            trialStartedAt: usersTable.trialStartedAt,
+            trialEndsAt: usersTable.trialEndsAt,
+            customerType: sql<string>`'user'`.as('customerType'),
+          })
+          .from(usersTable)
+          .where(whereClause)
+          .orderBy(sortOrder === "asc" ? asc(sortColumn) : desc(sortColumn))
+          .limit(limit)
+          .offset(offset);
+          
+        data = users.map(user => transformCustomerData(user, true));
+        break;
+      }
+      
       case "active": {
         // Active customers: Users with trial, standard, or pro plans + CRM contacts with lifecycleStage = 'customer'
         
@@ -274,6 +390,31 @@ export async function GET(request: NextRequest) {
         break;
       }
       
+      case "lost": {
+        // Lost contacts: CRM contacts with lifecycleStage = 'lost_contact'
+        const whereClause = eq(crmContactsTable.lifecycleStage, "lost_contact");
+        
+        // Get total count
+        const totalResult = await db
+          .select({ count: sql`count(*)` })
+          .from(crmContactsTable)
+          .where(whereClause);
+        
+        total = Number(totalResult[0]?.count || 0);
+
+        // Get paginated results
+        let query = buildCrmContactQuery("lost_contact");
+        query = applySorting(query, sortBy, sortOrder);
+        query.limit(limit);
+        query.offset(offset);
+
+        const contacts = await query;
+        
+        // Transform data
+        data = contacts.map(contact => transformCustomerData({ ...contact, plan: null }));
+        break;
+      }
+      
       case "historical": {
         // Historical customers: Active customers + Churned customers + Paused customers (with deduplication)
         
@@ -327,6 +468,44 @@ export async function GET(request: NextRequest) {
         data = sortedCustomers
           .slice(offset, offset + limit)
           .map(customer => transformCustomerData(customer));
+        break;
+      }
+
+      case "standard": {
+        // Standard users: Users with plan = 'standard'
+        const whereClause = eq(usersTable.plan, "standard");
+        
+        // Get total count
+        const totalResult = await db
+          .select({ count: sql`count(*)` })
+          .from(usersTable)
+          .where(whereClause);
+        
+        total = Number(totalResult[0]?.count || 0);
+
+        // Get paginated results
+        const sortColumn =
+          sortBy === "fullName" ? usersTable.fullName :
+          sortBy === "email" ? usersTable.email :
+          sortBy === "plan" ? usersTable.plan :
+          usersTable.createdAt;
+
+        const users = await db
+          .select({
+            id: usersTable.id,
+            email: usersTable.email,
+            fullName: usersTable.fullName,
+            plan: usersTable.plan,
+            createdAt: usersTable.createdAt,
+            customerType: sql<string>`'user'`.as('customerType'),
+          })
+          .from(usersTable)
+          .where(whereClause)
+          .orderBy(sortOrder === "asc" ? asc(sortColumn) : desc(sortColumn))
+          .limit(limit)
+          .offset(offset);
+          
+        data = users.map(user => transformCustomerData(user));
         break;
       }
       
