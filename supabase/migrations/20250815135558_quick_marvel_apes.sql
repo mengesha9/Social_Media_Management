@@ -6,7 +6,7 @@ BEGIN
     END IF;
 END $$;--> statement-breakpoint
 DO $$ 
-BEGIN
+BEGIN   
     IF NOT EXISTS (SELECT 1 FROM pg_enum WHERE enumlabel = 'paused_customer' AND enumtypid = 'public.lifecycle_stage'::regtype) THEN
         ALTER TYPE "public"."lifecycle_stage" ADD VALUE 'paused_customer';
     END IF;

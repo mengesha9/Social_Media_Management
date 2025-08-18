@@ -21,7 +21,7 @@ interface CalendarEvent {
   title: string
   startTime: Date
   endTime: Date
-  type: "post" | "reply" | "quote" | "repost" | "like"
+  type: "post" | "reply" | "quote" | "repost" | "like" | "comment" | "upvote" | "downvote"
   agentId?: string
   content?: string
 }
@@ -36,11 +36,17 @@ function transformActionToCalendarEvent(action: InferSelectModel<typeof actionsT
   
   switch (action.type) {
     case "post":
-      const postData = data as TwitterPostData
-      content = typeof postData.content === 'string' 
-        ? postData.content 
-        : postData.content?.text || ""
-      title = content.length > 30 ? content.substring(0, 30) + "..." : content
+      const postData = data as any
+      // Handle Reddit posts with title
+      if (postData.title) {
+        content = postData.title + (postData.content ? `: ${postData.content}` : "")
+        title = postData.title.length > 30 ? postData.title.substring(0, 30) + "..." : postData.title
+      } else {
+        content = typeof postData.content === 'string' 
+          ? postData.content 
+          : postData.content?.text || ""
+        title = content.length > 30 ? content.substring(0, 30) + "..." : content
+      }
       break
     case "reply":
       const replyData = data as TwitterReplyData
@@ -51,6 +57,27 @@ function transformActionToCalendarEvent(action: InferSelectModel<typeof actionsT
       const quoteData = data as TwitterQuoteData
       content = quoteData.content || ""
       title = "Quote: " + (content.length > 25 ? content.substring(0, 25) + "..." : content)
+      break
+    case "comment":
+      const commentData = data as any
+      content = commentData.text || commentData.content || ""
+      title = "Comment: " + (content.length > 25 ? content.substring(0, 25) + "..." : content)
+      break
+    case "upvote":
+      const upvoteData = data as any
+      if (upvoteData.targetPost?.title) {
+        title = "Upvote: " + upvoteData.targetPost.title.substring(0, 25)
+      } else {
+        title = "Upvote"
+      }
+      break
+    case "downvote":
+      const downvoteData = data as any
+      if (downvoteData.targetPost?.title) {
+        title = "Downvote: " + downvoteData.targetPost.title.substring(0, 25)
+      } else {
+        title = "Downvote"
+      }
       break
     case "repost":
       title = "Repost"
@@ -68,7 +95,7 @@ function transformActionToCalendarEvent(action: InferSelectModel<typeof actionsT
     content,
     startTime: action.postAt,
     endTime: new Date(action.postAt.getTime() + 15 * 60 * 1000), // 15 minutes
-    type: action.type,
+    type: action.type as CalendarEvent["type"],
     agentId: action.agentId,
   }
 }
@@ -590,10 +617,14 @@ function EventItem({ event, layout, totalColumns, onCancel }: EventItemProps) {
         return "bg-purple-500/20 text-purple-600 dark:text-purple-400 hover:bg-purple-500/30 border-purple-500/40"
       case "reply":
       case "quote":
+      case "comment":
         return "bg-blue-500/20 text-blue-600 dark:text-blue-400 hover:bg-blue-500/30 border-blue-500/40"
       case "repost":
       case "like":
+      case "upvote":
         return "bg-green-500/20 text-green-600 dark:text-green-400 hover:bg-green-500/30 border-green-500/40"
+      case "downvote":
+        return "bg-red-500/20 text-red-600 dark:text-red-400 hover:bg-red-500/30 border-red-500/40"
       default:
         return "bg-gray-500/20 text-gray-600 dark:text-gray-400 hover:bg-gray-500/30 border-gray-500/40"
     }
@@ -669,10 +700,14 @@ function MonthEventItem({ event, onCancel }: MonthEventItemProps) {
         return "bg-purple-500/20 text-purple-600 dark:text-purple-400"
       case "reply":
       case "quote":
+      case "comment":
         return "bg-blue-500/20 text-blue-600 dark:text-blue-400"
       case "repost":
       case "like":
+      case "upvote":
         return "bg-green-500/20 text-green-600 dark:text-green-400"
+      case "downvote":
+        return "bg-red-500/20 text-red-600 dark:text-red-400"
       default:
         return "bg-gray-500/20 text-gray-600 dark:text-gray-400"
     }

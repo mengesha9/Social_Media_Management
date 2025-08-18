@@ -41,15 +41,22 @@ export async function getScheduledActions(userId: string, startDate: Date, endDa
 export function transformActionToCalendarEvent(action: typeof actionsTable.$inferSelect) {
   if (!action.postAt) return null
   
-  const data = action.data as TwitterPostData
+  const data = action.data as any
   
   // Generate title based on action type
   let title = ""
   switch (action.type) {
     case "post":
-      title = data.content?.text ? 
-        (data.content.text.length > 30 ? data.content.text.substring(0, 30) + "..." : data.content.text) : 
-        "Scheduled Post"
+      // Handle Reddit posts with titles
+      if (data.title) {
+        title = data.title.length > 30 ? data.title.substring(0, 30) + "..." : data.title
+      } else if (data.content?.text) {
+        title = data.content.text.length > 30 ? data.content.text.substring(0, 30) + "..." : data.content.text
+      } else if (typeof data.content === 'string') {
+        title = data.content.length > 30 ? data.content.substring(0, 30) + "..." : data.content
+      } else {
+        title = "Scheduled Post"
+      }
       break
     case "reply":
       title = "Reply"
@@ -63,6 +70,15 @@ export function transformActionToCalendarEvent(action: typeof actionsTable.$infe
     case "like":
       title = "Like"
       break
+    case "comment":
+      title = "Comment"
+      break
+    case "upvote":
+      title = "Upvote"
+      break
+    case "downvote":
+      title = "Downvote"
+      break
     default:
       title = "Scheduled Action"
   }
@@ -72,8 +88,8 @@ export function transformActionToCalendarEvent(action: typeof actionsTable.$infe
     title,
     startTime: action.postAt,
     endTime: new Date(action.postAt.getTime() + 15 * 60 * 1000), // 15 minutes block
-    type: action.type,
+    type: action.type as "post" | "reply" | "quote" | "repost" | "like" | "comment" | "upvote" | "downvote",
     agentId: action.agentId,
-    platform: action.client as "twitter" | "instagram" | "linkedin",
+    platform: action.client as "twitter" | "instagram" | "linkedin" | "reddit",
   }
 }
