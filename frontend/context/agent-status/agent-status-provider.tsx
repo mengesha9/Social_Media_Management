@@ -40,6 +40,7 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
   const supabase = createClient()
   const userIdRef = useRef<string | null>(null)
   const channelRef = useRef<RealtimeChannel | null>(null)
+  const oauthChannelRef = useRef<RealtimeChannel | null>(null)
   const [twoFactorOpen, setTwoFactorOpen] = useState<boolean>(false)
   const [twoFactorError, setTwoFactorError] = useState<string | null>(null)
   const enforcementInProgressRef = useRef<boolean>(false)
@@ -156,6 +157,17 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
       enforceAgentLimits().then(() => {
         fetchAgentStatus()
       })
+      
+      // Subscribe to OAuth failures for this user
+      if (userIdRef.current) {
+        const oauthChannel = supabase
+          .channel(`oauth-failure-${userIdRef.current}`)
+          .on('broadcast', { event: 'oauth_failure' }, onChannelMessage)
+          .subscribe()
+        
+        // Store references for cleanup
+        oauthChannelRef.current = oauthChannel
+      }
     })
     
     // Check status every 5 seconds
@@ -172,27 +184,59 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
       clearInterval(timerRef.current!)
       clearInterval(enforcementInterval)
       abortControllerRef.current?.abort()
+      // Cleanup OAuth channel
+      if (oauthChannelRef.current) {
+        oauthChannelRef.current.unsubscribe()
+      }
     }
   }, [])
 
-  const onChannelMessage = (payload: { event: string; payload: { message?: string } }) => {
-    if (payload.event !== "sigma" || !payload.payload.message) {
+  const onChannelMessage = (payload: { event: string; payload: { message?: string; agentId?: string; needsReauth?: boolean; error?: string; status?: string } }) => {
+    // Handle 2FA messages
+    if (payload.event === "sigma" && payload.payload.message) {
+      if (payload.payload.message === "2fa-needed") {
+        setTwoFactorOpen(true)
+      }
+
+      if (payload.payload.message === "2fa-wrong") {
+        setTwoFactorError("That code was incorrect. Please try again.")
+      }
+      if (payload.payload.message === "2fa-success") {
+        setTwoFactorOpen(false)
+        setTwoFactorError(null)
+      }
+      if (payload.payload.message === "cancel-start") {
+        setTwoFactorOpen(false)
+      }
       return
     }
-    if (payload.payload.message === "2fa-needed") {
-      setTwoFactorOpen(true)
+
+    // Handle OAuth failures
+    if (payload.event === "oauth_failure" && payload.payload.agentId && payload.payload.needsReauth) {
+      const { agentId, error } = payload.payload
+      
+      // Immediately update agent status
+      setAgentStatus(prev => 
+        prev?.map(agent => 
+          agent.id === agentId 
+            ? { 
+                ...agent, 
+                status: "stopped" as const, 
+                statusReason: "OAuth re-authentication required: " + (error || "Token expired")
+              }
+            : agent
+        ) || []
+      )
+      
+      // Show immediate toast notification
+      toast({
+        title: "Re-authentication Required",
+        description: "Your X account needs to be reconnected. Click the agent to re-authenticate.",
+        variant: "destructive",
+        duration: 10000
+      })
     }
 
-    if (payload.payload.message === "2fa-wrong") {
-      setTwoFactorError("That code was incorrect. Please try again.")
-    }
-    if (payload.payload.message === "2fa-success") {
-      setTwoFactorOpen(false)
-      setTwoFactorError(null)
-    }
-    if (payload.payload.message === "cancel-start") {
-      setTwoFactorOpen(false)
-    }
   }
 
   const handleStartAgent = async (agentId: string) => {

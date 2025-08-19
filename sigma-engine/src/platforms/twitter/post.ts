@@ -940,14 +940,56 @@ Create variations that give the user meaningful options to choose from.`
         postedAt: new Date(),
       }
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      
       logger.error("Failed to send Twitter post:", {
-        error: error instanceof Error ? error.message : error,
+        error: errorMessage,
         errorStack: error instanceof Error ? error.stack : undefined,
         contentType: content.type,
         textLength: content.text?.length,
         hasImageData: !!imageData,
         imageDataCount: imageData?.length || 0,
       })
+
+      // Check if this is an OAuth error that requires re-authentication
+      const lowerErrorMessage = errorMessage.toLowerCase()
+      const oauthFailurePatterns = [
+        "invalid_token",
+        "token_expired", 
+        "unauthorized",
+        "access denied",
+        "forbidden",
+        "authentication failed",
+        "token expired and no refresh token available",
+        "oauth validation failed",
+        "oauth re-authentication required"
+      ]
+
+      const isOAuthError = oauthFailurePatterns.some(pattern => 
+        lowerErrorMessage.includes(pattern)
+      )
+
+      if (isOAuthError) {
+        logger.error("🚨 OAuth error detected in sendPostToTwitter - triggering OAuth failure handling", {
+          errorMessage,
+          isOAuthError,
+          agentId: this.agentData.id,
+          timestamp: new Date().toISOString()
+        })
+        
+        // The OAuth failure callback should have already been triggered by the TwitterOAuthClient,
+        // but we need to ensure the runtime knows to stop and trigger re-authentication
+        if (this.runtime) {
+          try {
+            // Stop the runtime to prevent further failed requests
+            await this.runtime.stop()
+            logger.info("🛑 Runtime stopped due to OAuth failure in post client")
+          } catch (stopError) {
+            logger.error("❌ Failed to stop runtime after OAuth failure:", stopError)
+          }
+        }
+      }
+      
       throw error
     }
   }
@@ -995,16 +1037,57 @@ Create variations that give the user meaningful options to choose from.`
       logger.debug(`Uploaded image ${imageId} to Twitter with media ID: ${mediaId}`)
       return mediaId
     } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      
       logger.error(
         `❌ Failed to upload image ${imageId}:`,
-        error instanceof Error ? error.message : error,
+        errorMessage,
       )
       logger.error(`Error uploading image ${imageId} to Twitter:`, {
-        error: error instanceof Error ? error.message : error,
+        error: errorMessage,
         errorStack: error instanceof Error ? error.stack : undefined,
         imageId: imageId,
         imageUrl: image.url ? image.url.substring(0, 100) + "..." : "No URL",
       })
+
+      // Check if this is an OAuth error that requires re-authentication
+      const lowerErrorMessage = errorMessage.toLowerCase()
+      const oauthFailurePatterns = [
+        "invalid_token",
+        "token_expired", 
+        "unauthorized",
+        "access denied",
+        "forbidden",
+        "authentication failed",
+        "token expired and no refresh token available",
+        "oauth validation failed",
+        "oauth re-authentication required"
+      ]
+
+      const isOAuthError = oauthFailurePatterns.some(pattern => 
+        lowerErrorMessage.includes(pattern)
+      )
+
+      if (isOAuthError) {
+        logger.error("🚨 OAuth error detected in uploadSingleMediaToTwitter - triggering OAuth failure handling", {
+          errorMessage,
+          isOAuthError,
+          agentId: this.agentData.id,
+          imageId,
+          timestamp: new Date().toISOString()
+        })
+        
+        // Stop the runtime to prevent further failed requests
+        if (this.runtime) {
+          try {
+            await this.runtime.stop()
+            logger.info("🛑 Runtime stopped due to OAuth failure in media upload")
+          } catch (stopError) {
+            logger.error("❌ Failed to stop runtime after OAuth failure:", stopError)
+          }
+        }
+      }
+
       throw error
     }
   }

@@ -27,6 +27,7 @@ import { LeadMemoryService } from "./memory/LeadMemoryService"
 import processOnboardingFeedback, { FeedbackRow } from "./onboarding/process-feedback"
 import { getAgentProxyConfig } from "./utils/getAgentProxy"
 import communityRouter from "./routes/community-routes"
+import oauthRouter from "./routes/oauth-routes"
 
 /**
  * TODO:
@@ -1521,6 +1522,9 @@ app.post("/leads/:leadId/search-memories", async (req, res) => {
 
 // Community routes
 app.use("/community", communityRouter)
+
+// OAuth validation routes
+app.use("/oauth", oauthRouter)
 
 // Reports routes - DISABLED
 // app.use("/reports", reportsRouter)
