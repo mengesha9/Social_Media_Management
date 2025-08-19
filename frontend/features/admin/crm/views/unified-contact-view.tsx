@@ -1,27 +1,23 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Users, Link2, Calendar, Mail, Phone, Building, User, MessageSquare, ExternalLink, Trash2, Plus } from "lucide-react"
+import { Users, Link2, Calendar, Mail, Building, User, MessageSquare, Trash2, Plus } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Separator } from "@/components/ui/separator"
 import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
-import { searchAllContactTypes, type UnifiedSearchResult } from "@/fetches/crm/getCRMContacts"
+import { type UnifiedSearchResult } from "@/fetches/crm/getCRMContacts"
 import { getLinkedContactGroup, unlinkContacts, type UnifiedContactGroup } from "@/fetches/crm/contactLinking"
 import ContactLinkingModal from "../components/modals/contact-linking-modal"
 
 interface UnifiedContactViewProps {
   selectedContact: UnifiedSearchResult | null
   adminUserId: string
-  onContactChange?: (contact: UnifiedSearchResult | null) => void
 }
 
 export default function UnifiedContactView({ 
   selectedContact, 
   adminUserId, 
-  onContactChange 
 }: UnifiedContactViewProps) {
   const [unifiedGroup, setUnifiedGroup] = useState<UnifiedContactGroup | null>(null)
   const [loading, setLoading] = useState(false)

@@ -25,7 +25,6 @@ import {
   Info,
   User,
   Mail,
-  Calendar,
 } from "lucide-react"
 
 interface Customer {
@@ -46,7 +45,7 @@ interface CustomerSegmentProps {
   title: string
   description: string
   tooltip: string
-  segment: "active" | "churned" | "paused" | "historical"
+  segment: "active" | "churned" | "paused" | "historical" | "lost" | "free" | "pro" | "trial" | "standard"
   badgeColor: string
   statusLabel: string
 }
@@ -183,6 +182,19 @@ export function CustomerSegment({
                               {customer.plan}
                               {customer.isTrialExpired && " (Expired)"}
                             </Badge>
+                          ) : segment === "free" ? (
+                            <Badge variant="secondary" className="text-xs">
+                              Free
+                            </Badge>
+                          ) : segment === "pro" ? (
+                            <Badge variant="default" className="text-xs">
+                              Pro
+                            </Badge>
+                          ) : segment === "trial" ? (
+                            <Badge variant="outline" className="text-xs">
+                              Trial
+                              {customer.isTrialExpired && " (Expired)"}
+                            </Badge>
                           ) : segment === "churned" ? (
                             <Badge variant="destructive" className="text-xs">
                               Churned
@@ -190,6 +202,14 @@ export function CustomerSegment({
                           ) : segment === "paused" ? (
                             <Badge variant="secondary" className="text-xs">
                               Paused
+                            </Badge>
+                          ) : segment === "lost" ? (
+                            <Badge variant="outline" className="text-xs bg-gray-100 text-gray-800">
+                              Lost
+                            </Badge>
+                          ) : segment === "standard" ? (
+                            <Badge variant="outline" className="text-xs bg-gray-100 text-gray-800">
+                              Standard
                             </Badge>
                           ) : (
                             <Badge 
