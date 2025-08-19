@@ -278,7 +278,45 @@ func (s *ElizaService) ApproveAction(actionID string) error {
 	return nil
 }
 
+// validateOAuthForAction validates OAuth status before approving an action
+func (s *ElizaService) validateOAuthForAction(actionID string) error {
+	validateURL := fmt.Sprintf("%s/oauth/actions/validate-oauth/%s", s.elizaApiUrl, actionID)
+
+	request, err := http.NewRequest("POST", validateURL, nil)
+	if err != nil {
+		return fmt.Errorf("failed to create OAuth validation request: %v", err)
+	}
+
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+	request.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{Timeout: 10 * time.Second}
+	response, err := client.Do(request)
+	if err != nil {
+		return fmt.Errorf("OAuth validation request failed: %v", err)
+	}
+	defer response.Body.Close()
+
+	// Handle specific OAuth error cases
+	if response.StatusCode == 401 {
+		return errors.New("OAuth re-authentication required")
+	}
+
+	if response.StatusCode != 200 {
+		body, _ := io.ReadAll(response.Body)
+		return fmt.Errorf("OAuth validation error (HTTP %d): %s", response.StatusCode, string(body))
+	}
+
+	return nil
+}
+
 func (s *ElizaService) ApproveActionWithScheduling(actionID string, timeType string, scheduledTime *time.Time) (*time.Time, error) {
+	// Validate OAuth status first for all approval types
+	err := s.validateOAuthForAction(actionID)
+	if err != nil {
+		return nil, fmt.Errorf("OAuth validation failed: %v", err)
+	}
+
 	switch timeType {
 	case "instant":
 		err := s.ApproveAction(actionID)

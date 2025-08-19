@@ -90,7 +90,22 @@ export class TwitterOAuthClient {
 
     if (this.expiresAt <= now) {
       if (!this.refreshToken) {
-        throw new Error("Token expired and no refresh token available")
+        const error = new Error("Token expired and no refresh token available")
+        console.error("🚨 OAuth tokens are completely invalid - no refresh token available")
+        
+        if (this.onAuthFailure) {
+          console.log("🔄 Calling onAuthFailure callback for expired token without refresh...")
+          try {
+            await this.onAuthFailure(error)
+            console.log("✅ onAuthFailure callback completed successfully")
+          } catch (callbackError) {
+            console.error("❌ Failed to handle auth failure:", callbackError)
+          }
+        } else {
+          console.error("❌ No onAuthFailure callback available!")
+        }
+        
+        throw error
       }
       console.log("🔄 Refreshing expired token...")
       await this.refreshAccessTokenInternal()

@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
       // Get signed URL for the uploaded file
       const { data: signedUrlData } = await supabase.storage
         .from("user-media")
-        .createSignedUrl(uniqueFileName, 3600) // 1 hour expiry
+        .createSignedUrl(uniqueFileName, 126144000) // 4 years expiry
 
       uploadedFiles.push({
         ...insertedFile,

@@ -275,6 +275,7 @@ const ApproveDialog = ({
 }) => {
   const [scheduleMode, setScheduleMode] = useState<"instant" | "auto" | "schedule">("auto")
   const { setActions } = useAgentAnalytics()
+  const { agentStatus } = useAgentStatus()
 
   const [postDate, setPostDate] = useState(() => {
     const now = new Date()
@@ -283,6 +284,17 @@ const ApproveDialog = ({
   })
 
   const handleApprove = async () => {
+    // Check if agent needs OAuth re-authentication
+    const agentStatusData = agentStatus?.find(a => a.id === action.agentId)
+    if (agentStatusData?.statusReason?.includes("OAuth re-authentication required")) {
+      toast({
+        title: "Re-authentication Required",
+        description: "Please re-authenticate your X account before approving actions.",
+        variant: "destructive"
+      })
+      return
+    }
+    
     // Track content approval
     trackContentInteraction(
       'approved',
@@ -359,6 +371,24 @@ const ApproveDialog = ({
             : a
         )
       )
+      
+      // Check for OAuth re-authentication errors
+      if (error instanceof Error && error.message.includes("OAuth re-authentication required")) {
+        // Find agent credentials for OAuth flow
+        const agentStatusData = agentStatus?.find(a => a.id === action.agentId)
+        toast({
+          title: "Re-authentication Required",
+          description: "Your X account credentials have expired. Redirecting to re-authenticate...",
+          variant: "destructive",
+        })
+        
+        // Redirect to OAuth flow if we have credentials info
+        // Note: This would need to be implemented based on how credentials are stored
+        setTimeout(() => {
+          window.location.href = `/auth/twitter/oauth?returnUrl=${encodeURIComponent(window.location.pathname)}`
+        }, 1500)
+        return
+      }
       
       // Check if this is a deleted/unavailable post error
       let errorMessage = "Check the agent's logs for more information"
