@@ -20,6 +20,7 @@ import { TwitterPostClient } from "./post"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { TwitterOAuthClient } from "@squib/twitter-oauth"
 import { oauthTokensTable } from "@squib/db"
+import { getSupabase } from "../../utils/getSupabase"
 
 export class TwitterClient extends PlatformClient {
   private rateLimitWindow: Map<string, number> = new Map()
@@ -32,6 +33,7 @@ export class TwitterClient extends PlatformClient {
   private postClient!: TwitterPostClient
   private proxyConfig: AgentProxyConfig
   private runtime?: any
+  private oauthStatusCache = new Map<string, { isValid: boolean, lastCheck: number, error?: string }>()
 
   constructor(agentData: FullTwitterAgent, runtime?: any, proxyConfig?: AgentProxyConfig, databaseScheduler?: any) {
     super()
@@ -275,8 +277,31 @@ export class TwitterClient extends PlatformClient {
 
       logger.error("🚨 Agent stopped and marked for OAuth re-authentication. User must re-authenticate via OAuth flow.")
 
-      // TODO: In the future, we could send a notification to the user or trigger a re-auth flow
-      // For now, the frontend will detect the agent status and guide the user to re-authenticate
+      // Real-time notification to frontend via Supabase broadcast
+      try {
+        const supabase = getSupabase()
+        await supabase
+          .channel(`oauth-failure-${this.agentData.userId}`)
+          .send({
+            type: 'broadcast',
+            event: 'oauth_failure',
+            payload: {
+              agentId: this.agentData.id,
+              error: error.message,
+              needsReauth: true,
+              timestamp: new Date().toISOString()
+            }
+          })
+        
+        logger.info("🔔 Real-time OAuth failure notification sent to frontend", {
+          context: 'TwitterClient.handleOAuthFailure',
+          agentId: this.agentData.id,
+          userId: this.agentData.userId,
+          timestamp: new Date().toISOString()
+        })
+      } catch (broadcastError) {
+        logger.error("❌ Failed to send OAuth failure broadcast:", broadcastError)
+      }
       
     } catch (dbError) {
       logger.error("❌ Failed to handle OAuth failure:", dbError)
@@ -319,6 +344,33 @@ export class TwitterClient extends PlatformClient {
   async start(): Promise<void> {
     // Initialize OAuth client with latest tokens from database
     await this.initializeOAuthClient()
+
+    // Validate OAuth tokens immediately on startup - this will trigger oauth failure handling if tokens are invalid
+    try {
+      logger.info("Validating OAuth tokens on startup", {
+        context: 'TwitterClient.start',
+        agentId: this.agentData.id,
+        userId: this.agentData.userId,
+        timestamp: new Date().toISOString()
+      })
+      await this.oauthClient.ensureValidToken()
+      logger.info("OAuth token validation successful on startup", {
+        context: 'TwitterClient.start',
+        agentId: this.agentData.id,
+        userId: this.agentData.userId,
+        timestamp: new Date().toISOString()
+      })
+    } catch (error) {
+      logger.error("OAuth token validation failed on startup", {
+        context: 'TwitterClient.start',
+        agentId: this.agentData.id,
+        userId: this.agentData.userId,
+        error: error instanceof Error ? error.message : String(error),
+        timestamp: new Date().toISOString()
+      })
+      // The onAuthFailure callback will handle the failure - we should stop startup
+      throw new Error(`OAuth validation failed: ${error instanceof Error ? error.message : String(error)}`)
+    }
 
     // Create post client now that OAuth client is ready
     this.postClient = new TwitterPostClient(this.agentData, this.runtime, this.oauthClient, undefined)
@@ -490,6 +542,36 @@ export class TwitterClient extends PlatformClient {
         "Action routed to incorred client, this is twitter but action isnt for twitter",
       )
     }
+
+    // Validate OAuth status before attempting to execute action
+    logger.info("Validating OAuth before action approval", {
+      context: 'TwitterClient.approveAction',
+      actionId: action.id,
+      agentId: this.agentData.id,
+      timestamp: new Date().toISOString()
+    })
+
+    try {
+      await this.oauthClient.ensureValidToken()
+      logger.info("OAuth validation successful for action approval", {
+        context: 'TwitterClient.approveAction',
+        actionId: action.id,
+        agentId: this.agentData.id,
+        timestamp: new Date().toISOString()
+      })
+    } catch (error) {
+      logger.error("OAuth validation failed during action approval", {
+        context: 'TwitterClient.approveAction',
+        actionId: action.id,
+        agentId: this.agentData.id,
+        error: error instanceof Error ? error.message : String(error),
+        timestamp: new Date().toISOString()
+      })
+      
+      // The onAuthFailure callback should have been triggered by ensureValidToken
+      // Re-throw the error to prevent action execution
+      throw new Error(`OAuth re-authentication required: ${error instanceof Error ? error.message : String(error)}`)
+    }
     let actionData = { ...action, data: action.data as TwitterActionData }
     if (actionData.data.type === "post") {
       // Use post client for approved post actions
@@ -580,5 +662,61 @@ export class TwitterClient extends PlatformClient {
 
   async generateQuoteVariations(actionId: string, existingContent: string): Promise<{ variations: any[] } | null> {
     return await this.interactionClient.generateQuoteVariations(actionId, existingContent)
+  }
+
+  /**
+   * Validate OAuth status with caching to prevent excessive API calls
+   */
+  async validateOAuthStatus(agentId: string): Promise<{ isValid: boolean, error?: string }> {
+    const cacheKey = `oauth_${agentId}`
+    const cached = this.oauthStatusCache.get(cacheKey)
+    const now = Date.now()
+    
+    // Use cached result if less than 30 seconds old
+    if (cached && (now - cached.lastCheck) < 30000) {
+      logger.info("Using cached OAuth validation result", {
+        context: 'TwitterClient.validateOAuthStatus',
+        agentId,
+        isValid: cached.isValid,
+        cacheAge: now - cached.lastCheck,
+        timestamp: new Date().toISOString()
+      })
+      return { isValid: cached.isValid, error: cached.error }
+    }
+    
+    try {
+      logger.info("Performing fresh OAuth validation", {
+        context: 'TwitterClient.validateOAuthStatus',
+        agentId,
+        timestamp: new Date().toISOString()
+      })
+      
+      await this.oauthClient.ensureValidToken()
+      this.oauthStatusCache.set(cacheKey, { isValid: true, lastCheck: now })
+      
+      logger.info("OAuth validation successful", {
+        context: 'TwitterClient.validateOAuthStatus',
+        agentId,
+        timestamp: new Date().toISOString()
+      })
+      
+      return { isValid: true }
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : 'OAuth validation failed'
+      this.oauthStatusCache.set(cacheKey, { 
+        isValid: false, 
+        lastCheck: now, 
+        error: errorMessage 
+      })
+      
+      logger.error("OAuth validation failed", {
+        context: 'TwitterClient.validateOAuthStatus',
+        agentId,
+        error: errorMessage,
+        timestamp: new Date().toISOString()
+      })
+      
+      return { isValid: false, error: errorMessage }
+    }
   }
 }
