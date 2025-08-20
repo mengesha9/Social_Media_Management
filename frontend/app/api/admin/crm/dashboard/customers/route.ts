@@ -55,7 +55,7 @@ async function getLinkedContactEmails(): Promise<Set<string>> {
 }
 
 // Helper function to build CRM contact query with fullName
-function buildCrmContactQuery(lifecycleStage: "customer" | "churned_customer" | "paused_customer" | "lost_contact", additionalFields?: Record<string, any>) {
+function buildCrmContactQuery(lifecycleStage: "customer" | "churned_customer" | "paused_customer" | "lost_contact" | "active" | "trial" | "standard" | "pro", additionalFields?: Record<string, any>) {
   const baseFields = {
     id: crmContactsTable.id,
     email: crmContactsTable.email,
@@ -75,7 +75,7 @@ function buildCrmContactQuery(lifecycleStage: "customer" | "churned_customer" | 
   return db
     .select(baseFields)
     .from(crmContactsTable)
-    .where(eq(crmContactsTable.lifecycleStage, lifecycleStage));
+    .where(eq(crmContactsTable.lifecycleStage, lifecycleStage as any));
 }
 
 // Helper function to apply sorting to CRM queries
@@ -392,7 +392,7 @@ export async function GET(request: NextRequest) {
       
       case "lost": {
         // Lost contacts: CRM contacts with lifecycleStage = 'lost_contact'
-        const whereClause = eq(crmContactsTable.lifecycleStage, "lost_contact");
+        const whereClause = eq(crmContactsTable.lifecycleStage, "lost_contact" as any);
         
         // Get total count
         const totalResult = await db
