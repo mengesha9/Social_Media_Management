@@ -1067,7 +1067,7 @@ func (s *ElizaService) ValidateAgentOwnership(userID, agentID string) (bool, err
 	}
 }
 
-func (s *ElizaService) CreatePost(agentID string, context string, imageIds []string, generateVariations bool) ([]byte, error) {
+func (s *ElizaService) CreatePost(agentID string, context string, imageIds []string, generateVariations bool, actionId string) ([]byte, error) {
 	url := fmt.Sprintf("%s/create-post", s.elizaApiUrl)
 
 	requestBody := map[string]interface{}{
@@ -1075,6 +1075,7 @@ func (s *ElizaService) CreatePost(agentID string, context string, imageIds []str
 		"context":            context,
 		"imageIds":           imageIds,
 		"generateVariations": generateVariations,
+		"actionId":           actionId,
 	}
 
 	jsonBody, err := json.Marshal(requestBody)

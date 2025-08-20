@@ -33,9 +33,17 @@ export class TwitterClient extends PlatformClient {
   private postClient!: TwitterPostClient
   private proxyConfig: AgentProxyConfig
   private runtime?: any
-  private oauthStatusCache = new Map<string, { isValid: boolean, lastCheck: number, error?: string }>()
+  private oauthStatusCache = new Map<
+    string,
+    { isValid: boolean; lastCheck: number; error?: string }
+  >()
 
-  constructor(agentData: FullTwitterAgent, runtime?: any, proxyConfig?: AgentProxyConfig, databaseScheduler?: any) {
+  constructor(
+    agentData: FullTwitterAgent,
+    runtime?: any,
+    proxyConfig?: AgentProxyConfig,
+    databaseScheduler?: any,
+  ) {
     super()
     this.agentData = agentData
     this.credentials = agentData.credentials.data as TwitterCredentialsOAuth
@@ -44,8 +52,8 @@ export class TwitterClient extends PlatformClient {
     this.runtime = runtime
 
     // Ensure we have OAuth credentials
-    if (!('oauthData' in this.credentials)) {
-      throw new Error('Only OAuth credentials are supported. Please migrate to OAuth 2.0.')
+    if (!("oauthData" in this.credentials)) {
+      throw new Error("Only OAuth credentials are supported. Please migrate to OAuth 2.0.")
     }
 
     // OAuth client will be initialized in start() method
@@ -72,11 +80,11 @@ export class TwitterClient extends PlatformClient {
         .limit(1)
 
       if (latestTokens.length === 0) {
-        throw new Error('No OAuth tokens found in database')
+        throw new Error("No OAuth tokens found in database")
       }
 
       const tokens = latestTokens[0]
-      
+
       // Update local credentials with latest tokens from database
       this.credentials.oauthData.accessToken = tokens.accessToken
       if (tokens.refreshToken) {
@@ -86,8 +94,8 @@ export class TwitterClient extends PlatformClient {
         this.credentials.oauthData.expiresAt = tokens.expiresAt
       }
 
-      logger.info('OAuth credentials loaded from database', {
-        context: 'TwitterClient.initializeOAuthClient',
+      logger.info("OAuth credentials loaded from database", {
+        context: "TwitterClient.initializeOAuthClient",
         agentId: this.agentData.id,
         userId: this.agentData.userId,
         credentialsId: this.agentData.credentials.id,
@@ -97,31 +105,35 @@ export class TwitterClient extends PlatformClient {
         hasRefreshToken: !!this.credentials.oauthData.refreshToken,
         expiresAt: this.credentials.oauthData.expiresAt,
         isExpired: new Date(this.credentials.oauthData.expiresAt) <= new Date(),
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
 
       this.oauthClient = new TwitterOAuthClient(
         this.credentials,
         process.env.TWITTER_CLIENT_SECRET!,
         this.agentData.credentials.id,
-        async (refreshedTokens: { accessToken: string; refreshToken?: string; expiresAt: Date }) => {
+        async (refreshedTokens: {
+          accessToken: string
+          refreshToken?: string
+          expiresAt: Date
+        }) => {
           // Update tokens in database when refreshed
           await this.updateTokensInDatabase(refreshedTokens)
         },
         async (error: Error) => {
           // Handle OAuth authentication failures
           await this.handleOAuthFailure(error)
-        }
+        },
       )
     } catch (error) {
       logger.error("Failed to initialize OAuth client", {
-        context: 'TwitterClient.initializeOAuthClient',
+        context: "TwitterClient.initializeOAuthClient",
         agentId: this.agentData.id,
         userId: this.agentData.userId,
         credentialsId: this.agentData.credentials.id,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
       throw error
     }
@@ -131,17 +143,21 @@ export class TwitterClient extends PlatformClient {
    * Update OAuth tokens in database when they are refreshed
    * ONLY updates oauthTokensTable - single source of truth
    */
-  private async updateTokensInDatabase(tokens: { accessToken: string; refreshToken?: string; expiresAt: Date }): Promise<void> {
+  private async updateTokensInDatabase(tokens: {
+    accessToken: string
+    refreshToken?: string
+    expiresAt: Date
+  }): Promise<void> {
     try {
       logger.info("Updating OAuth tokens in database", {
-        context: 'TwitterClient.updateTokensInDatabase',
+        context: "TwitterClient.updateTokensInDatabase",
         agentId: this.agentData.id,
         userId: this.agentData.userId,
         credentialsId: this.agentData.credentials.id,
         hasAccessToken: !!tokens.accessToken,
         hasRefreshToken: !!tokens.refreshToken,
         newExpiresAt: tokens.expiresAt.toISOString(),
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
 
       const result = await db
@@ -154,23 +170,23 @@ export class TwitterClient extends PlatformClient {
         })
         .where(eq(oauthTokensTable.credentialsId, this.agentData.credentials.id))
         .returning({ id: oauthTokensTable.id })
-      
+
       logger.info("Database update result", {
-        context: 'TwitterClient.updateTokensInDatabase',
+        context: "TwitterClient.updateTokensInDatabase",
         agentId: this.agentData.id,
         userId: this.agentData.userId,
         rowsUpdated: result.length,
         updatedId: result[0]?.id,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
 
       if (result.length === 0) {
         logger.error("No rows updated in oauth_tokens table", {
-          context: 'TwitterClient.updateTokensInDatabase',
+          context: "TwitterClient.updateTokensInDatabase",
           agentId: this.agentData.id,
           userId: this.agentData.userId,
           credentialsId: this.agentData.credentials.id,
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         })
         // Try to find what credentials exist
         const existingOAuthTokens = await db
@@ -178,15 +194,15 @@ export class TwitterClient extends PlatformClient {
           .from(oauthTokensTable)
           .limit(5)
         logger.error("Existing OAuth token records", {
-          context: 'TwitterClient.updateTokensInDatabase',
+          context: "TwitterClient.updateTokensInDatabase",
           agentId: this.agentData.id,
           userId: this.agentData.userId,
           records: existingOAuthTokens,
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         })
         throw new Error("Failed to update OAuth tokens in database")
       }
-      
+
       // Update local credentials to reflect new tokens (keep in sync)
       const oldRefreshToken = this.credentials.oauthData.refreshToken
       this.credentials.oauthData.accessToken = tokens.accessToken
@@ -194,21 +210,20 @@ export class TwitterClient extends PlatformClient {
         this.credentials.oauthData.refreshToken = tokens.refreshToken
       }
       this.credentials.oauthData.expiresAt = tokens.expiresAt
-      
+
       logger.info("OAuth tokens updated in database and local credentials", {
-        context: 'TwitterClient.updateTokensInDatabase',
+        context: "TwitterClient.updateTokensInDatabase",
         agentId: this.agentData.id,
         userId: this.agentData.userId,
         hasNewRefreshToken: !!tokens.refreshToken,
         newExpiresAt: tokens.expiresAt.toISOString(),
         refreshTokenChanged: tokens.refreshToken !== oldRefreshToken,
         dbRowsUpdated: result.length,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
-
     } catch (error) {
       logger.error("Failed to update OAuth tokens in database", {
-        context: 'TwitterClient.updateTokensInDatabase',
+        context: "TwitterClient.updateTokensInDatabase",
         agentId: this.agentData.id,
         userId: this.agentData.userId,
         credentialsId: this.agentData.credentials.id,
@@ -216,38 +231,37 @@ export class TwitterClient extends PlatformClient {
         hasRefreshToken: !!tokens.refreshToken,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
       throw error // Re-throw to prevent silent failures
     }
   }
-
 
   /**
    * Handle OAuth authentication failures by marking agent for re-authentication
    */
   private async handleOAuthFailure(error: Error): Promise<void> {
     logger.error("OAuth authentication failure handler called", {
-      context: 'TwitterClient.handleOAuthFailure',
+      context: "TwitterClient.handleOAuthFailure",
       agentId: this.agentData.id,
       userId: this.agentData.userId,
       credentialsId: this.agentData.credentials.id,
       error: error.message,
       hasRuntime: !!this.runtime,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     })
-    
+
     try {
       logger.error("OAuth authentication failed - marking agent for re-authentication", {
-        context: 'TwitterClient.handleOAuthFailure',
+        context: "TwitterClient.handleOAuthFailure",
         agentId: this.agentData.id,
         userId: this.agentData.userId,
         credentialsId: this.agentData.credentials.id,
-        error: error.message
+        error: error.message,
       })
 
       // Stop the entire runtime to prevent further failed requests and update AgentManager state
-      if (this.runtime && typeof this.runtime.stop === 'function') {
+      if (this.runtime && typeof this.runtime.stop === "function") {
         await this.runtime.stop()
       } else {
         // Fallback to stopping just the client if runtime is not available
@@ -275,34 +289,33 @@ export class TwitterClient extends PlatformClient {
         })
         .where(eq(oauthTokensTable.credentialsId, this.agentData.credentials.id))
 
-      logger.error("🚨 Agent stopped and marked for OAuth re-authentication. User must re-authenticate via OAuth flow.")
+      logger.error(
+        "🚨 Agent stopped and marked for OAuth re-authentication. User must re-authenticate via OAuth flow.",
+      )
 
       // Real-time notification to frontend via Supabase broadcast
       try {
         const supabase = getSupabase()
-        await supabase
-          .channel(`oauth-failure-${this.agentData.userId}`)
-          .send({
-            type: 'broadcast',
-            event: 'oauth_failure',
-            payload: {
-              agentId: this.agentData.id,
-              error: error.message,
-              needsReauth: true,
-              timestamp: new Date().toISOString()
-            }
-          })
-        
+        await supabase.channel(`oauth-failure-${this.agentData.userId}`).send({
+          type: "broadcast",
+          event: "oauth_failure",
+          payload: {
+            agentId: this.agentData.id,
+            error: error.message,
+            needsReauth: true,
+            timestamp: new Date().toISOString(),
+          },
+        })
+
         logger.info("🔔 Real-time OAuth failure notification sent to frontend", {
-          context: 'TwitterClient.handleOAuthFailure',
+          context: "TwitterClient.handleOAuthFailure",
           agentId: this.agentData.id,
           userId: this.agentData.userId,
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         })
       } catch (broadcastError) {
         logger.error("❌ Failed to send OAuth failure broadcast:", broadcastError)
       }
-      
     } catch (dbError) {
       logger.error("❌ Failed to handle OAuth failure:", dbError)
     }
@@ -348,32 +361,39 @@ export class TwitterClient extends PlatformClient {
     // Validate OAuth tokens immediately on startup - this will trigger oauth failure handling if tokens are invalid
     try {
       logger.info("Validating OAuth tokens on startup", {
-        context: 'TwitterClient.start',
+        context: "TwitterClient.start",
         agentId: this.agentData.id,
         userId: this.agentData.userId,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
       await this.oauthClient.ensureValidToken()
       logger.info("OAuth token validation successful on startup", {
-        context: 'TwitterClient.start',
+        context: "TwitterClient.start",
         agentId: this.agentData.id,
         userId: this.agentData.userId,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
     } catch (error) {
       logger.error("OAuth token validation failed on startup", {
-        context: 'TwitterClient.start',
+        context: "TwitterClient.start",
         agentId: this.agentData.id,
         userId: this.agentData.userId,
         error: error instanceof Error ? error.message : String(error),
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
       // The onAuthFailure callback will handle the failure - we should stop startup
-      throw new Error(`OAuth validation failed: ${error instanceof Error ? error.message : String(error)}`)
+      throw new Error(
+        `OAuth validation failed: ${error instanceof Error ? error.message : String(error)}`,
+      )
     }
 
     // Create post client now that OAuth client is ready
-    this.postClient = new TwitterPostClient(this.agentData, this.runtime, this.oauthClient, undefined)
+    this.postClient = new TwitterPostClient(
+      this.agentData,
+      this.runtime,
+      this.oauthClient,
+      undefined,
+    )
 
     if (!this.isAuthenticated) {
       const authenticated = await this.authenticate()
@@ -390,10 +410,12 @@ export class TwitterClient extends PlatformClient {
     await this.fetchClient.initialize()
     await this.interactionClient.initialize()
     await this.postClient.initialize()
-    
+
     const enabledTimelines = this.settings.timelines?.filter((t) => t.enabled) || []
-    logger.info(`Found ${enabledTimelines.length} enabled timelines: ${enabledTimelines.map(t => t.name).join(', ')}`)
-    
+    logger.info(
+      `Found ${enabledTimelines.length} enabled timelines: ${enabledTimelines.map((t) => t.name).join(", ")}`,
+    )
+
     if (this.settings.timelines && this.settings.timelines.some((t) => t.enabled)) {
       logger.info("Starting fetch and interaction clients...")
       await this.fetchClient.start()
@@ -453,64 +475,76 @@ export class TwitterClient extends PlatformClient {
     }
 
     const mediaIds: string[] = []
-    
+
     for (const imageId of imageIds) {
       try {
         // Get image from database
         const image = await db.query.imageUploadsTable.findFirst({
           where: eq(imageUploadsTable.id, imageId),
         })
-        
+
         if (!image || !image.path) {
           logger.warn(`Image not found or missing path for ID: ${imageId}`)
           continue
         }
-        
+
         // Check if URL is accessible (not localhost when in production)
-        if (image.path.includes('127.0.0.1') || image.path.includes('localhost')) {
+        if (image.path.includes("127.0.0.1") || image.path.includes("localhost")) {
           logger.warn(`Skipping localhost image URL that may not be accessible: ${image.path}`)
           continue
         }
-        
+
         // Upload to Twitter
         const mediaId = await this.oauthClient.uploadMediaFromUrl(image.path)
         mediaIds.push(mediaId)
         logger.info(`Successfully uploaded image ${imageId} to Twitter, media_id: ${mediaId}`)
-        
       } catch (error) {
         logger.error(`Failed to upload image ${imageId}:`, error)
         // Continue with other images even if one fails
       }
     }
-    
+
     return mediaIds
   }
 
   /**
    * Create a tweet using OAuth
    */
-  async createTweet(text: string, mediaIds?: string[], replyToTweetId?: string, quoteTweetId?: string): Promise<any> {
+  async createTweet(
+    text: string,
+    mediaIds?: string[],
+    replyToTweetId?: string,
+    quoteTweetId?: string,
+  ): Promise<any> {
     return await this.oauthClient.createTweet(text, mediaIds, replyToTweetId, quoteTweetId)
   }
 
   /**
    * Create a tweet with images from database IDs
    */
-  async createTweetWithImages(text: string, imageIds?: string[], replyToTweetId?: string, quoteTweetId?: string): Promise<any> {
+  async createTweetWithImages(
+    text: string,
+    imageIds?: string[],
+    replyToTweetId?: string,
+    quoteTweetId?: string,
+  ): Promise<any> {
     // Upload images first if provided
     let mediaIds: string[] = []
     if (imageIds && imageIds.length > 0) {
       mediaIds = await this.uploadImagesFromIds(imageIds)
     }
-    
+
     // Create tweet with uploaded media
     return await this.oauthClient.createTweet(text, mediaIds, replyToTweetId, quoteTweetId)
   }
-  
+
   /**
    * Upload media from URL
    */
-  async uploadMediaFromUrl(url: string, mediaCategory: "tweet_image" | "tweet_video" = "tweet_image"): Promise<string> {
+  async uploadMediaFromUrl(
+    url: string,
+    mediaCategory: "tweet_image" | "tweet_video" = "tweet_image",
+  ): Promise<string> {
     return await this.oauthClient.uploadMediaFromUrl(url, mediaCategory)
   }
 
@@ -545,63 +579,65 @@ export class TwitterClient extends PlatformClient {
 
     // Validate OAuth status before attempting to execute action
     logger.info("Validating OAuth before action approval", {
-      context: 'TwitterClient.approveAction',
+      context: "TwitterClient.approveAction",
       actionId: action.id,
       agentId: this.agentData.id,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     })
 
     try {
       await this.oauthClient.ensureValidToken()
       logger.info("OAuth validation successful for action approval", {
-        context: 'TwitterClient.approveAction',
+        context: "TwitterClient.approveAction",
         actionId: action.id,
         agentId: this.agentData.id,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
     } catch (error) {
       logger.error("OAuth validation failed during action approval", {
-        context: 'TwitterClient.approveAction',
+        context: "TwitterClient.approveAction",
         actionId: action.id,
         agentId: this.agentData.id,
         error: error instanceof Error ? error.message : String(error),
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
-      
+
       // The onAuthFailure callback should have been triggered by ensureValidToken
       // Re-throw the error to prevent action execution
-      throw new Error(`OAuth re-authentication required: ${error instanceof Error ? error.message : String(error)}`)
+      throw new Error(
+        `OAuth re-authentication required: ${error instanceof Error ? error.message : String(error)}`,
+      )
     }
     let actionData = { ...action, data: action.data as TwitterActionData }
     if (actionData.data.type === "post") {
       // Use post client for approved post actions
       const postData = actionData.data as TwitterPostData
-      
+
       // Check if a variation is selected and use that content instead
       let content = postData.content as TwitterPostContent
       const selectedIndex = (postData as any).selectedIndex ?? 0
-      
+
       if (postData.variations && postData.variations[selectedIndex]) {
         const variation = postData.variations[selectedIndex]
         if (variation && variation.content) {
           content = { type: "text", text: variation.content }
         }
       }
-      
+
       const imageData = postData.imageData // Extract imageData from the action
 
       // Get memory ID if it was stored during action creation
       const memoryId = await this.runtime?.getCache(`action_memory_${action.id}`)
-      
+
       logger.info("🔄 Processing approved post action:", {
         actionId: action.id,
         hasImageData: !!imageData,
         imageCount: imageData?.length || 0,
-        imageIds: imageData?.map(img => img.id) || []
+        imageIds: imageData?.map((img) => img.id) || [],
       })
-      
+
       const result = await this.postClient.sendPost(content, memoryId, action.id, imageData)
-      
+
       // Update action data with result
       actionData.data.posted = result
     } else {
@@ -620,9 +656,21 @@ export class TwitterClient extends PlatformClient {
       .where(eq(actionsTable.id, action.id))
   }
 
-  async createPost(context: string, imageIds: string[], generateVariations: boolean = false, analyzeImages: boolean = false): Promise<{ actionId: string; variations?: any[]; post: string } | null> {
+  async createPost(
+    context: string,
+    imageIds: string[],
+    generateVariations: boolean = false,
+    analyzeImages: boolean = false,
+    actionId?: string,
+  ): Promise<{ actionId: string; variations?: any[]; post: string } | null> {
     // Use the AI-powered post client for manual post creation
-    return await this.postClient.manualCreatePost(context, imageIds, generateVariations, analyzeImages)
+    return await this.postClient.manualCreatePost(
+      context,
+      imageIds,
+      generateVariations,
+      analyzeImages,
+      actionId,
+    )
   }
 
   // Public methods for monitoring fetch and interaction clients
@@ -656,66 +704,72 @@ export class TwitterClient extends PlatformClient {
     await this.interactionClient.triggerExecution()
   }
 
-  async generateReplyVariations(actionId: string, existingContent: string): Promise<{ variations: any[] } | null> {
+  async generateReplyVariations(
+    actionId: string,
+    existingContent: string,
+  ): Promise<{ variations: any[] } | null> {
     return await this.interactionClient.generateReplyVariations(actionId, existingContent)
   }
 
-  async generateQuoteVariations(actionId: string, existingContent: string): Promise<{ variations: any[] } | null> {
+  async generateQuoteVariations(
+    actionId: string,
+    existingContent: string,
+  ): Promise<{ variations: any[] } | null> {
     return await this.interactionClient.generateQuoteVariations(actionId, existingContent)
   }
 
   /**
    * Validate OAuth status with caching to prevent excessive API calls
    */
-  async validateOAuthStatus(agentId: string): Promise<{ isValid: boolean, error?: string }> {
+  async validateOAuthStatus(agentId: string): Promise<{ isValid: boolean; error?: string }> {
     const cacheKey = `oauth_${agentId}`
     const cached = this.oauthStatusCache.get(cacheKey)
     const now = Date.now()
-    
+
     // Use cached result if less than 30 seconds old
-    if (cached && (now - cached.lastCheck) < 30000) {
+    if (cached && now - cached.lastCheck < 30000) {
       logger.info("Using cached OAuth validation result", {
-        context: 'TwitterClient.validateOAuthStatus',
+        context: "TwitterClient.validateOAuthStatus",
         agentId,
         isValid: cached.isValid,
         cacheAge: now - cached.lastCheck,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
       return { isValid: cached.isValid, error: cached.error }
     }
-    
+
     try {
       logger.info("Performing fresh OAuth validation", {
-        context: 'TwitterClient.validateOAuthStatus',
+        context: "TwitterClient.validateOAuthStatus",
         agentId,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
-      
+
       await this.oauthClient.ensureValidToken()
       this.oauthStatusCache.set(cacheKey, { isValid: true, lastCheck: now })
-      
+
       logger.info("OAuth validation successful", {
-        context: 'TwitterClient.validateOAuthStatus',
+        context: "TwitterClient.validateOAuthStatus",
         agentId,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
-      
+
       return { isValid: true }
     } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'OAuth validation failed'
-      this.oauthStatusCache.set(cacheKey, { 
-        isValid: false, 
-        lastCheck: now, 
-        error: errorMessage 
+      const errorMessage = error instanceof Error ? error.message : "OAuth validation failed"
+      this.oauthStatusCache.set(cacheKey, {
+        isValid: false,
+        lastCheck: now,
+        error: errorMessage,
       })
-      
+
       logger.error("OAuth validation failed", {
-        context: 'TwitterClient.validateOAuthStatus',
+        context: "TwitterClient.validateOAuthStatus",
         agentId,
         error: errorMessage,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
-      
+
       return { isValid: false, error: errorMessage }
     }
   }
