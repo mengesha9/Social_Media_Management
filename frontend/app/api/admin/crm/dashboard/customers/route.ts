@@ -10,7 +10,8 @@ import {
   desc, 
   asc,
   sql,
-  inArray
+  inArray,
+  agentsTable
 } from "@squib/db";
 import checkIsAdmin from "@/fetches/checkIsAdmin";
 import { getUserInfo } from "@/fetches/user/getUserInfo";
@@ -508,7 +509,47 @@ export async function GET(request: NextRequest) {
         data = users.map(user => transformCustomerData(user));
         break;
       }
-      
+
+      case "running": {
+        // Running agents: Agents that are currently running
+        const whereClause = eq(agentsTable.status, "running");
+        
+        // Get total count
+        const totalResult = await db
+          .select({ count: sql`count(*)` })
+          .from(agentsTable)
+          .where(whereClause);
+        
+        total = Number(totalResult[0]?.count || 0);
+        
+        // Get paginated results
+        const sortColumn =
+          sortBy === "fullName" ? usersTable.fullName :
+          sortBy === "email" ? usersTable.email :
+          sortBy === "agentName" ? agentsTable.name :
+          agentsTable.createdAt;
+        
+        const agents = await db
+          .select({
+            id: agentsTable.id,
+            email: usersTable.email,
+            fullName: usersTable.fullName,
+            agentName: agentsTable.name,
+            status: agentsTable.status,
+            createdAt: agentsTable.createdAt,
+            customerType: sql<string>`'agent'`.as('customerType'),
+          })
+          .from(agentsTable)
+          .leftJoin(usersTable, eq(agentsTable.userId, usersTable.id))
+          .where(whereClause)
+          .orderBy(sortOrder === "asc" ? asc(sortColumn) : desc(sortColumn))
+          .limit(limit)
+          .offset(offset);
+        
+        // Transform data
+        data = agents.map(agent => transformCustomerData(agent));
+        break;
+      }
       default:
         return NextResponse.json(
           { 
