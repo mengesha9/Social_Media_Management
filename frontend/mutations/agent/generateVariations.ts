@@ -1,6 +1,10 @@
 "use server"
 
-import { CREATE_POST_URL, GENERATE_REPLY_VARIATIONS_URL, GENERATE_QUOTE_VARIATIONS_URL } from "@/constants/api"
+import {
+  CREATE_POST_URL,
+  GENERATE_REPLY_VARIATIONS_URL,
+  GENERATE_QUOTE_VARIATIONS_URL,
+} from "@/constants/api"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { agentsTable, InferSelectModel } from "@squib/db"
@@ -20,7 +24,7 @@ export async function generateVariations(
   agentId: string,
   content: string,
   actionType: "post" | "reply" | "quote",
-  actionId?: string
+  actionId?: string,
 ): Promise<{ data: Variation[] | null; error: string | null }> {
   try {
     const { data: userData, error: userError } = await getUserInfo({ withAgents: true })
@@ -31,7 +35,9 @@ export async function generateVariations(
       }
     }
 
-    const foundAgent = userData.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
+    const foundAgent = userData.agents.find(
+      (agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId,
+    )
     if (!foundAgent) {
       return {
         data: null,
@@ -45,12 +51,19 @@ export async function generateVariations(
 
     switch (actionType) {
       case "post":
+        if (!actionId) {
+          return {
+            data: null,
+            error: "Action ID is required for post variations",
+          }
+        }
         url = CREATE_POST_URL
         requestBody = {
           agentId: agentId,
           text: content,
           imageIds: [],
           generateVariations: true,
+          actionId: actionId,
         }
         break
       case "reply":
@@ -102,11 +115,11 @@ export async function generateVariations(
     }
 
     const result = await response.json()
-    
+
     // Handle different response formats based on action type
     if (result.success) {
       let variations: Variation[] | null = null
-      
+
       if (actionType === "post" && result.post && result.post.variations) {
         variations = result.post.variations
       } else if (actionType === "reply" && result.reply && result.reply.variations) {

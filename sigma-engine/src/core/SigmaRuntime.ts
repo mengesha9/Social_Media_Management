@@ -1,12 +1,4 @@
-import {
-  cacheTable,
-  agentLogsTable,
-  eq,
-  and,
-  db,
-  InferSelectModel,
-  actionsTable,
-} from "@squib/db"
+import { cacheTable, agentLogsTable, eq, and, db, InferSelectModel, actionsTable } from "@squib/db"
 import { PlatformClient } from "../platforms/PlatformClient"
 import { TwitterClient } from "../platforms/twitter/client"
 import { LinkedInClient } from "../platforms/linkedin/client"
@@ -71,14 +63,20 @@ export class SigmaRuntime {
         platform: this.agentData.client,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
       await this.logError("start_failed", error instanceof Error ? error.message : "Unknown error")
       throw error
     }
   }
 
-  async createPost(context: string, imageIds: string[], generateVariations: boolean = false, analyzeImages: boolean = false) {
+  async createPost(
+    context: string,
+    imageIds: string[],
+    generateVariations: boolean = false,
+    analyzeImages: boolean = false,
+    actionId?: string,
+  ) {
     try {
       const client = this.platformClient as TwitterClient | LinkedInClient
 
@@ -87,7 +85,13 @@ export class SigmaRuntime {
         logger.info(
           `Creating Twitter post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}`,
         )
-        post = await client.createPost(context, imageIds, generateVariations, analyzeImages)
+        post = await client.createPost(
+          context,
+          imageIds,
+          generateVariations,
+          analyzeImages,
+          actionId,
+        )
       } else if (client instanceof LinkedInClient) {
         post = await client.manualCreatePost(context, imageIds, analyzeImages)
       } else {
@@ -107,7 +111,7 @@ export class SigmaRuntime {
         analyzeImages,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
       throw error
     }
@@ -132,7 +136,7 @@ export class SigmaRuntime {
         actionId,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
       throw error
     }
@@ -154,7 +158,7 @@ export class SigmaRuntime {
         actionId,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
       throw error
     }
@@ -185,7 +189,7 @@ export class SigmaRuntime {
         actionStatus: action.status,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
       throw error
     }
@@ -315,7 +319,12 @@ export class SigmaRuntime {
       case "twitter":
         const proxyConfig = getAgentProxyConfig(agentData.user.metadata)
         const databaseScheduler = this.agentManager?.getDatabaseScheduler()
-        const twitterClient = new TwitterClient(agentData as FullTwitterAgent, this, proxyConfig, databaseScheduler)
+        const twitterClient = new TwitterClient(
+          agentData as FullTwitterAgent,
+          this,
+          proxyConfig,
+          databaseScheduler,
+        )
         client = twitterClient
         break
       case "linkedin":

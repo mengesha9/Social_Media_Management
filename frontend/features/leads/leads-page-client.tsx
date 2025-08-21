@@ -1,7 +1,7 @@
 "use client"
 import React, { useState } from "react"
 import { UserInfo } from "@/types/user"
-import { ChevronDown, Users, Check } from "lucide-react"
+import { ChevronDown, Users, Check, Info } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -13,6 +13,7 @@ import {
 import StandardInput from "@/components/custom/standard-input"
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline"
 import LeadsContent from "./leads-content"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 
 interface LeadsPageClientProps {
   user: UserInfo<{ withAgents: true; withCharacters: true }>
@@ -62,7 +63,19 @@ export default function LeadsPageClient({ user }: LeadsPageClientProps) {
       <div className="space-y-4 sm:space-y-6 px-4 sm:px-0">
         <div>
           <h2 className="text-xl sm:text-2xl font-semibold">Leads Management</h2>
-          <p className="text-muted-foreground text-xs sm:text-sm mt-1">Track and enrich leads from your agents' interactions</p>
+          <p className="text-muted-foreground text-xs sm:text-sm mt-1">
+            Track and enrich leads from your agents' interactions
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Info className="inline-block ml-1 h-4 w-4" />
+                </TooltipTrigger>
+                <TooltipContent side="right">
+                  <p>This includes all engagements with leads through reply, quote or repost</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          </p>
         </div>
         <div className="flex min-h-[50vh] sm:h-[60vh] flex-col items-center justify-center rounded-lg border bg-background-elevated p-6 sm:p-8">
           <Users className="mb-4 h-10 w-10 sm:h-12 sm:w-12 text-muted-foreground" />
@@ -76,10 +89,22 @@ export default function LeadsPageClient({ user }: LeadsPageClientProps) {
   const selectedAgents = activeAgents.filter(agent => selectedAgentIds.includes(agent.id))
 
   return (
-    <div className="space-y-4 sm:space-y-6 px-4 sm:px-0">
+    <div className="space-y-4 px-4 sm:space-y-6 sm:px-0">
       <div>
-        <h2 className="text-xl sm:text-2xl font-semibold">Leads Management</h2>
-        <p className="text-muted-foreground text-xs sm:text-sm mt-1">Track and enrich leads from your agents' interactions</p>
+        <h2 className="text-xl font-semibold sm:text-2xl">Leads Management</h2>
+        <p className="text-muted-foreground mt-1 text-xs sm:text-sm">
+          Track and enrich leads from your agents' interactions
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Info className="ml-1 inline-block h-4 w-4 cursor-help" />
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                <p>This includes all engagements with leads through reply, quote or repost</p>
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </p>
       </div>
 
       {/* Filters and Search */}

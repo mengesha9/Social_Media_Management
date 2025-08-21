@@ -174,7 +174,6 @@ export default function CRMPanelClient({ user }: CRMPanelClientProps) {
           <UnifiedContactView
             selectedContact={unifiedContact}
             adminUserId={user.id}
-            onContactChange={setUnifiedContact}
           />
 
           <LinkHistoryPanel
