@@ -950,7 +950,6 @@ Create variations that give the user meaningful options to choose from.`
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
-
       logger.error("Failed to send Twitter post:", {
         error: errorMessage,
         errorStack: error instanceof Error ? error.stack : undefined,
@@ -1003,7 +1002,6 @@ Create variations that give the user meaningful options to choose from.`
           }
         }
       }
-
       throw error
     }
   }
@@ -1059,6 +1057,7 @@ Create variations that give the user meaningful options to choose from.`
 
       // Check if this is an OAuth error that requires re-authentication
       const lowerErrorMessage = errorMessage.toLowerCase()
+      
       // ONLY actual OAuth errors that require re-authentication (conservative approach)
       // Removed broad patterns like "unauthorized", "forbidden", "access denied" that could be temporary
       const oauthFailurePatterns = [
