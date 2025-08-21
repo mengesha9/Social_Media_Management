@@ -1,8 +1,8 @@
 export const CONFIG = {
   manager: {
-    healthCheckInterval: 120000,
+    healthCheckInterval: 600000, // 10 minutes (reduced from 2 minutes to prevent excessive token validation)
     crashRetryDelay: [5000, 10000, 20000],
-    maxStartRetries: 3,
+    maxStartRetries: 1,
   },
   lockManager: {
     heartbeatInterval: 30000,

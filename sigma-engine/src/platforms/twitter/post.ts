@@ -962,13 +962,15 @@ Create variations that give the user meaningful options to choose from.`
 
       // Check if this is an OAuth error that requires re-authentication
       const lowerErrorMessage = errorMessage.toLowerCase()
+      // ONLY actual OAuth errors that require re-authentication (conservative approach)
+      // Removed broad patterns like "unauthorized", "forbidden", "access denied" that could be temporary
       const oauthFailurePatterns = [
         "invalid_token",
         "token_expired",
-        "unauthorized",
-        "access denied",
-        "forbidden",
-        "authentication failed",
+        "invalid_grant", 
+        "invalid_client",
+        "token_revoked",
+        "authorization_revoked",
         "token expired and no refresh token available",
         "oauth validation failed",
         "oauth re-authentication required",
@@ -1057,13 +1059,15 @@ Create variations that give the user meaningful options to choose from.`
 
       // Check if this is an OAuth error that requires re-authentication
       const lowerErrorMessage = errorMessage.toLowerCase()
+      // ONLY actual OAuth errors that require re-authentication (conservative approach)
+      // Removed broad patterns like "unauthorized", "forbidden", "access denied" that could be temporary
       const oauthFailurePatterns = [
         "invalid_token",
         "token_expired",
-        "unauthorized",
-        "access denied",
-        "forbidden",
-        "authentication failed",
+        "invalid_grant", 
+        "invalid_client",
+        "token_revoked",
+        "authorization_revoked",
         "token expired and no refresh token available",
         "oauth validation failed",
         "oauth re-authentication required",

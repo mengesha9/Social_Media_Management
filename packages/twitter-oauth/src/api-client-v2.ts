@@ -32,6 +32,8 @@ export class TwitterOAuthClient {
     expiresAt: Date
   }) => Promise<void>
   private onAuthFailure?: (error: Error) => Promise<void>
+  // Mutex to prevent concurrent refresh attempts (CRITICAL FIX)
+  private refreshPromise?: Promise<void>
 
   constructor(
     credentials: TwitterCredentialsOAuth,
@@ -114,7 +116,25 @@ export class TwitterOAuthClient {
     }
   }
 
-  private async refreshAccessTokenInternal(): Promise<void> {
+  async refreshAccessTokenInternal(): Promise<void> {
+    // CRITICAL FIX: Prevent concurrent refresh attempts to avoid violating Twitter's one-time refresh token rule
+    if (this.refreshPromise) {
+      console.log("🔄 Refresh already in progress - waiting for existing refresh to complete...")
+      return await this.refreshPromise
+    }
+    
+    // Create the refresh promise and store it
+    this.refreshPromise = this.performTokenRefresh()
+    
+    try {
+      await this.refreshPromise
+    } finally {
+      // Clear the promise when done (success or failure)
+      this.refreshPromise = undefined
+    }
+  }
+  
+  private async performTokenRefresh(): Promise<void> {
     try {
       console.log("🔄 Attempting to refresh token with:", {
         clientId: this.clientId,
@@ -178,21 +198,16 @@ export class TwitterOAuthClient {
       const errorMessage = error instanceof Error ? error.message : ""
       const lowerErrorMessage = errorMessage.toLowerCase()
 
-      // Comprehensive OAuth error patterns that require re-authentication
+      // ONLY actual authentication errors that require re-authentication
+      // Removed broad patterns like "unauthorized", "forbidden", "access denied" that could be temporary
       const oauthFailurePatterns = [
-        "invalid",
-        "expired",
-        "unauthorized",
-        "revoked",
-        "authentication failed",
-        "token not found",
-        "access denied",
-        "forbidden",
         "invalid_token",
         "token_expired",
-        "authorization_pending",
-        "invalid_client",
         "invalid_grant",
+        "invalid_client",
+        "token_revoked",
+        "authorization_revoked",
+        "refresh_token_expired"
       ]
 
       const requiresReauth = oauthFailurePatterns.some((pattern) =>
@@ -232,14 +247,79 @@ export class TwitterOAuthClient {
     }
   }
 
+  /**
+   * Centralized authenticated request method with automatic refresh-and-retry
+   */
+  private async makeAuthenticatedRequest<T = any>(
+    url: string,
+    options: RequestInit,
+    retryCount: number = 0
+  ): Promise<{ response: Response; data: T }> {
+    await this.ensureValidToken()
+
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        ...options.headers,
+        'Authorization': `Bearer ${this.accessToken}`
+      }
+    })
+
+    // If 401/403 and we haven't tried refresh yet, attempt refresh-and-retry
+    if ((response.status === 401 || response.status === 403) && retryCount === 0) {
+      console.log(`🔄 Received ${response.status} error - attempting token refresh and retry...`, {
+        url,
+        method: options.method,
+        status: response.status
+      })
+      
+      try {
+        // Try to refresh the token (uses concurrency control)
+        await this.refreshAccessTokenInternal()
+        console.log("✅ Token refresh successful - retrying original request")
+        
+        // Retry the original request with new token (increment retry count to prevent infinite loop)
+        return await this.makeAuthenticatedRequest(url, options, retryCount + 1)
+      } catch (refreshError) {
+        console.error("❌ Token refresh failed:", refreshError)
+        
+        // Only trigger auth failure for confirmed token issues
+        if (this.isActualAuthFailure(refreshError)) {
+          if (this.onAuthFailure) {
+            await this.onAuthFailure(refreshError as Error)
+          }
+          throw refreshError
+        }
+        // If not auth failure, fall through to return original error response
+        console.log("⚠️ Refresh failed but not due to auth - returning original error response")
+      }
+    }
+    
+    const data = await response.json()
+    return { response, data }
+  }
+
+  /**
+   * Determines if an error is an actual authentication failure requiring re-auth
+   */
+  private isActualAuthFailure(error: any): boolean {
+    const errorMessage = (error?.message || '').toLowerCase()
+    return [
+      'invalid_token',
+      'token_expired', 
+      'invalid_grant',
+      'invalid_client',
+      'token_revoked',
+      'authorization_revoked'
+    ].some(pattern => errorMessage.includes(pattern))
+  }
+
   async createTweet(
     text: string,
     mediaIds?: string[],
     replyToTweetId?: string,
     quoteTweetId?: string,
   ): Promise<CreateTweetResponse> {
-    await this.ensureValidToken()
-
     // Check quota before making the request
     const quotaCheck = await this.quotaManager.checkQuota("write")
     if (!quotaCheck.allowed) {
@@ -273,16 +353,13 @@ export class TwitterOAuthClient {
       token: redactToken(this.accessToken),
     })
 
-    const response = await fetch("https://api.twitter.com/2/tweets", {
+    const { response, data } = await this.makeAuthenticatedRequest("https://api.twitter.com/2/tweets", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${this.accessToken}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(tweetData),
     })
-
-    const data = await response.json()
 
     console.log("🐦 Tweet creation response:", {
       status: response.status,
@@ -309,119 +386,49 @@ export class TwitterOAuthClient {
     return createTweetResponseSchema.parse(data)
   }
 
-  async likeTweet(tweetId: string, retryCount = 0): Promise<LikeResponse> {
-    const maxRetries = 2
-
-    try {
-      await this.ensureValidToken()
-
-      // Check quota before making the request
-      const quotaCheck = await this.quotaManager.checkQuota("write")
-      if (!quotaCheck.allowed) {
-        throw new Error(`Quota exceeded: ${quotaCheck.reason}`)
-      }
-
-      console.log("🤍 Attempting to like tweet:", { tweetId, retryCount, maxRetries })
-
-      const response = await fetch(`https://api.twitter.com/2/users/${this.userId}/likes`, {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${this.accessToken}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          tweet_id: tweetId,
-        }),
-      })
-
-      const data = await response.json()
-
-      console.log("🤍 Like tweet response:", {
-        status: response.status,
-        ok: response.ok,
-        data: data,
-        retryCount,
-      })
-
-      if (!response.ok) {
-        const errorMessage = data.detail || data.error || `HTTP ${response.status}`
-        const error = new Error(`Like tweet failed: ${errorMessage}`)
-
-        // Check if this is an OAuth error that should trigger re-authentication
-        const lowerErrorMessage = errorMessage.toLowerCase()
-        const oauthFailurePatterns = [
-          "invalid",
-          "expired",
-          "unauthorized",
-          "revoked",
-          "authentication failed",
-          "token not found",
-          "access denied",
-          "forbidden",
-          "invalid_token",
-          "token_expired",
-        ]
-
-        const isOAuthError = oauthFailurePatterns.some((pattern) =>
-          lowerErrorMessage.includes(pattern),
-        )
-
-        if (isOAuthError) {
-          console.error("🚨 OAuth error detected in likeTweet:", { errorMessage, isOAuthError })
-          if (this.onAuthFailure) {
-            console.log("🔄 Triggering onAuthFailure from likeTweet...")
-            try {
-              await this.onAuthFailure(error)
-              console.log("✅ onAuthFailure completed from likeTweet")
-            } catch (callbackError) {
-              console.error("❌ onAuthFailure failed in likeTweet:", callbackError)
-            }
-          }
-          throw error // Don't retry OAuth errors
-        }
-
-        // Retry transient errors
-        if (retryCount < maxRetries && (response.status === 429 || response.status >= 500)) {
-          const delay = Math.pow(2, retryCount) * 1000 // Exponential backoff
-          console.log(
-            `⏳ Retrying like tweet in ${delay}ms (attempt ${retryCount + 1}/${maxRetries})`,
-          )
-          await new Promise((resolve) => setTimeout(resolve, delay))
-          return this.likeTweet(tweetId, retryCount + 1)
-        }
-
-        throw error
-      }
-
-      // Increment quota after successful request
-      await this.quotaManager.incrementQuota("write")
-
-      console.log("✅ Successfully liked tweet:", { tweetId, retryCount })
-      return likeResponseSchema.parse(data)
-    } catch (error) {
-      console.error("❌ Error in likeTweet:", {
-        tweetId,
-        retryCount,
-        error: error instanceof Error ? error.message : error,
-      })
-      throw error
+  async likeTweet(tweetId: string): Promise<LikeResponse> {
+    // Check quota before making the request
+    const quotaCheck = await this.quotaManager.checkQuota("write")
+    if (!quotaCheck.allowed) {
+      throw new Error(`Quota exceeded: ${quotaCheck.reason}`)
     }
+
+    console.log("🤍 Attempting to like tweet:", { tweetId })
+
+    const { response, data } = await this.makeAuthenticatedRequest(`https://api.twitter.com/2/users/${this.userId}/likes`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        tweet_id: tweetId,
+      }),
+    })
+
+    console.log("🤍 Like tweet response:", {
+      status: response.status,
+      ok: response.ok,
+      data: data,
+    })
+
+    if (!response.ok) {
+      throw new Error(`Like tweet failed: ${response.status} - ${data.detail || data.error || JSON.stringify(data)}`)
+    }
+
+    // Increment quota after successful request
+    await this.quotaManager.incrementQuota("write")
+
+    console.log("✅ Successfully liked tweet:", { tweetId })
+    return likeResponseSchema.parse(data)
   }
 
   async unlikeTweet(tweetId: string): Promise<LikeResponse> {
-    await this.ensureValidToken()
-
-    const response = await fetch(
+    const { response, data } = await this.makeAuthenticatedRequest(
       `https://api.twitter.com/2/users/${this.userId}/likes/${tweetId}`,
       {
         method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${this.accessToken}`,
-        },
-      },
+      }
     )
-
-    const data = await response.json()
 
     if (!response.ok) {
       throw new Error(`Unlike tweet failed: ${data.detail || data.error || "Unknown error"}`)
@@ -431,20 +438,15 @@ export class TwitterOAuthClient {
   }
 
   async retweet(tweetId: string): Promise<any> {
-    await this.ensureValidToken()
-
-    const response = await fetch(`https://api.twitter.com/2/users/${this.userId}/retweets`, {
+    const { response, data } = await this.makeAuthenticatedRequest(`https://api.twitter.com/2/users/${this.userId}/retweets`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${this.accessToken}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
         tweet_id: tweetId,
       }),
     })
-
-    const data = await response.json()
 
     if (!response.ok) {
       throw new Error(`Retweet failed: ${data.detail || data.error || "Unknown error"}`)
@@ -454,19 +456,12 @@ export class TwitterOAuthClient {
   }
 
   async unretweet(tweetId: string): Promise<any> {
-    await this.ensureValidToken()
-
-    const response = await fetch(
+    const { response, data } = await this.makeAuthenticatedRequest(
       `https://api.twitter.com/2/users/${this.userId}/retweets/${tweetId}`,
       {
         method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${this.accessToken}`,
-        },
-      },
+      }
     )
-
-    const data = await response.json()
 
     if (!response.ok) {
       throw new Error(`Unretweet failed: ${data.detail || data.error || "Unknown error"}`)
@@ -479,8 +474,6 @@ export class TwitterOAuthClient {
     maxResults: number = 10,
     paginationToken?: string,
   ): Promise<TimelineResponse> {
-    await this.ensureValidToken()
-
     const params = new URLSearchParams({
       max_results: maxResults.toString(),
       "tweet.fields": "created_at,author_id,public_metrics,conversation_id",
@@ -503,13 +496,9 @@ export class TwitterOAuthClient {
       })
     }
 
-    const response = await fetch(timelineUrl, {
-      headers: {
-        Authorization: `Bearer ${this.accessToken}`,
-      },
+    const { response, data } = await this.makeAuthenticatedRequest(timelineUrl, {
+      method: "GET"
     })
-
-    const data = await response.json()
 
     // Timeline fetch response (debug only)
     if (process.env.NODE_ENV === "development" && process.env.OAUTH_DEBUG === "true") {
@@ -592,52 +581,24 @@ export class TwitterOAuthClient {
         formData.append("media_category", mediaCategory)
       }
 
-      // Use v2 media upload endpoint with OAuth 2.0
+      // Use v2 media upload endpoint with OAuth 2.0 and automatic refresh-retry
       const uploadUrl = "https://api.x.com/2/media/upload"
-      const headers: HeadersInit = {
-        Authorization: `Bearer ${this.accessToken}`,
-        "User-Agent": "Squib/1.0",
-      }
-
-      const response = await fetch(uploadUrl, {
+      
+      const { response, data } = await this.makeAuthenticatedRequest(uploadUrl, {
         method: "POST",
-        headers,
+        headers: {
+          "User-Agent": "Squib/1.0",
+        },
         body: formData,
       })
 
-      // Check if response has content before parsing
-      const responseText = await response.text()
+      // Response is already parsed by makeAuthenticatedRequest
       console.log("📸 Raw media upload response:", {
         status: response.status,
         ok: response.ok,
-        contentLength: responseText.length,
-        preview: responseText.substring(0, 200),
+        data: data,
         contentType: response.headers.get("content-type"),
       })
-
-      // Handle empty responses
-      if (!responseText || responseText.trim() === "") {
-        if (response.status === 401) {
-          throw new Error(
-            "Twitter API authentication failed - OAuth token may be invalid or expired",
-          )
-        }
-        throw new Error(`Empty response from Twitter API (HTTP ${response.status})`)
-      }
-
-      let data: any
-      try {
-        data = JSON.parse(responseText)
-      } catch (parseError) {
-        console.error("❌ Failed to parse Twitter response:", responseText)
-        // Check if it's HTML (common error response)
-        if (responseText.includes("<!DOCTYPE") || responseText.includes("<html")) {
-          throw new Error(
-            `Twitter API returned HTML instead of JSON (HTTP ${response.status}) - likely an authentication or endpoint error`,
-          )
-        }
-        throw new Error(`Invalid JSON response from Twitter: ${responseText.substring(0, 100)}`)
-      }
 
       console.log("📸 Media upload response:", {
         status: response.status,
@@ -723,16 +684,13 @@ export class TwitterOAuthClient {
       total_bytes: totalBytes,
     }
 
-    const initResponse = await fetch("https://api.x.com/2/media/upload/initialize", {
+    const { response: initResponse, data: initData } = await this.makeAuthenticatedRequest("https://api.x.com/2/media/upload/initialize", {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${this.accessToken}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify(initBody),
     })
-
-    const initData = await initResponse.json()
 
     console.log("📦 INIT response:", {
       status: initResponse.status,
@@ -772,39 +730,29 @@ export class TwitterOAuthClient {
       )
       appendFormData.append("segment_index", segmentIndex.toString())
 
-      const appendResponse = await fetch(`https://api.x.com/2/media/upload/${mediaId}/append`, {
+      const { response: appendResponse } = await this.makeAuthenticatedRequest(`https://api.x.com/2/media/upload/${mediaId}/append`, {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${this.accessToken}`,
-        },
         body: appendFormData,
       })
 
       if (!appendResponse.ok) {
-        const appendError = await appendResponse.text()
         console.error("❌ Chunked upload APPEND failed:", {
           chunk: segmentIndex + 1,
           totalChunks: totalChunks,
           status: appendResponse.status,
-          error: appendError,
           mediaId: mediaId
         })
-        throw new Error(`Chunked upload APPEND failed for chunk ${segmentIndex}: ${appendError}`)
+        throw new Error(`Chunked upload APPEND failed for chunk ${segmentIndex}`)
       }
     }
 
     // Step 3: FINALIZE - Complete the upload
     console.log("📦 Finalizing upload...")
 
-    const finalizeResponse = await fetch(`https://api.x.com/2/media/upload/${mediaId}/finalize`, {
+    const { response: finalizeResponse, data: finalizeData } = await this.makeAuthenticatedRequest(`https://api.x.com/2/media/upload/${mediaId}/finalize`, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${this.accessToken}`,
-      },
       // No body required for finalize
     })
-
-    const finalizeData = await finalizeResponse.json()
 
     if (!finalizeResponse.ok) {
       console.error("❌ Chunked upload FINALIZE failed:", {
@@ -850,14 +798,9 @@ export class TwitterOAuthClient {
 
       const statusUrl = `https://api.x.com/2/media/upload?${statusParams}`
 
-      const statusResponse = await fetch(statusUrl, {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${this.accessToken}`,
-        },
+      const { response: statusResponse, data: statusData } = await this.makeAuthenticatedRequest(statusUrl, {
+        method: "GET"
       })
-
-      const statusData = await statusResponse.json()
 
       if (!statusResponse.ok) {
         console.error("❌ Media status check failed:", {

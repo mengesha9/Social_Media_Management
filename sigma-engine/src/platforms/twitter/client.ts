@@ -238,33 +238,76 @@ export class TwitterClient extends PlatformClient {
   }
 
   /**
-   * Handle OAuth authentication failures by marking agent for re-authentication
+   * Handle OAuth authentication failures - TRY REFRESH FIRST before marking for re-authentication
    */
   private async handleOAuthFailure(error: Error): Promise<void> {
-    logger.error("OAuth authentication failure handler called", {
-      context: "TwitterClient.handleOAuthFailure",
+    logger.error("OAuth error detected - attempting refresh before marking for re-auth", {
+      context: 'TwitterClient.handleOAuthFailure',
       agentId: this.agentData.id,
       userId: this.agentData.userId,
       credentialsId: this.agentData.credentials.id,
       error: error.message,
-      hasRuntime: !!this.runtime,
-      timestamp: new Date().toISOString(),
+      timestamp: new Date().toISOString()
     })
-
+    
+    // FIRST: Try to refresh the token if we have a refresh token
+    if (this.credentials.oauthData.refreshToken) {
+      try {
+        logger.info("🔄 Attempting token refresh before clearing tokens...", {
+          agentId: this.agentData.id,
+          hasRefreshToken: !!this.credentials.oauthData.refreshToken
+        })
+        
+        await this.oauthClient.refreshAccessTokenInternal()
+        
+        // If refresh succeeds, DON'T clear tokens - just log and return
+        logger.info("✅ Token refresh successful - tokens preserved, agent can continue", {
+          agentId: this.agentData.id,
+          timestamp: new Date().toISOString()
+        })
+        return // ✅ KEEP TOKENS - refresh worked, no need for re-auth
+        
+      } catch (refreshError) {
+        logger.error("❌ Token refresh failed during handleOAuthFailure", {
+          agentId: this.agentData.id,
+          originalError: error.message,
+          refreshError: refreshError instanceof Error ? refreshError.message : String(refreshError),
+          timestamp: new Date().toISOString()
+        })
+        
+        // Only NOW check if it's truly an auth failure requiring re-auth
+        if (!this.isActualAuthFailure(refreshError)) {
+          logger.warn("⚠️ Refresh failed but not due to auth - preserving tokens, agent may recover", {
+            agentId: this.agentData.id,
+            refreshError: refreshError instanceof Error ? refreshError.message : String(refreshError)
+          })
+          return // ✅ KEEP TOKENS - might be temporary issue
+        }
+        
+        // If refresh failed due to actual auth issues, proceed to clear tokens
+        logger.error("🚨 Confirmed auth failure after refresh attempt - proceeding to clear tokens", {
+          agentId: this.agentData.id,
+          refreshError: refreshError instanceof Error ? refreshError.message : String(refreshError)
+        })
+      }
+    } else {
+      logger.warn("⚠️ No refresh token available - cannot attempt refresh", {
+        agentId: this.agentData.id
+      })
+    }
+    
+    // ONLY NOW clear tokens and mark for re-auth (after refresh attempt failed)
     try {
-      logger.error("OAuth authentication failed - marking agent for re-authentication", {
-        context: "TwitterClient.handleOAuthFailure",
+      logger.error("🚨 Confirmed OAuth failure - marking agent for re-authentication", {
+        context: 'TwitterClient.handleOAuthFailure',
         agentId: this.agentData.id,
-        userId: this.agentData.userId,
-        credentialsId: this.agentData.credentials.id,
-        error: error.message,
+        error: error.message
       })
 
-      // Stop the entire runtime to prevent further failed requests and update AgentManager state
-      if (this.runtime && typeof this.runtime.stop === "function") {
+      // Stop the entire runtime to prevent further failed requests
+      if (this.runtime && typeof this.runtime.stop === 'function') {
         await this.runtime.stop()
       } else {
-        // Fallback to stopping just the client if runtime is not available
         await this.stop()
       }
 
@@ -278,7 +321,7 @@ export class TwitterClient extends PlatformClient {
         })
         .where(eq(agentsTable.id, this.agentData.id))
 
-      // Mark credentials as needing re-authentication by clearing tokens
+      // ONLY NOW clear tokens (after refresh failed)
       await db
         .update(oauthTokensTable)
         .set({
@@ -293,7 +336,7 @@ export class TwitterClient extends PlatformClient {
         "🚨 Agent stopped and marked for OAuth re-authentication. User must re-authenticate via OAuth flow.",
       )
 
-      // Real-time notification to frontend via Supabase broadcast
+      // Real-time notification to frontend
       try {
         const supabase = getSupabase()
         await supabase.channel(`oauth-failure-${this.agentData.userId}`).send({
@@ -319,6 +362,21 @@ export class TwitterClient extends PlatformClient {
     } catch (dbError) {
       logger.error("❌ Failed to handle OAuth failure:", dbError)
     }
+  }
+
+  /**
+   * Determines if an error is an actual authentication failure requiring re-auth
+   */
+  private isActualAuthFailure(error: any): boolean {
+    const errorMessage = (error?.message || '').toLowerCase()
+    return [
+      'invalid_token',
+      'token_expired', 
+      'invalid_grant',
+      'invalid_client',
+      'token_revoked',
+      'authorization_revoked'
+    ].some(pattern => errorMessage.includes(pattern))
   }
 
   async authenticate(): Promise<boolean> {

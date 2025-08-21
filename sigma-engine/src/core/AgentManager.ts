@@ -51,16 +51,17 @@ export class AgentManager {
     "Maximum 2FA attempts exceeded",
     "Timeout waiting for 2fa code",
     "2FA code timeout",
-    // OAuth-related errors that require re-authentication
+    // ONLY actual OAuth errors that require re-authentication (conservative approach)
+    // Removed broad patterns like "unauthorized", "forbidden", "access denied" that could be temporary
     "OAuth validation failed",
     "Token expired and no refresh token available",
-    "OAuth re-authentication required",
+    "OAuth re-authentication required", 
     "invalid_token",
     "token_expired",
-    "unauthorized",
-    "access denied",
-    "forbidden",
-    "authentication failed",
+    "invalid_grant",
+    "invalid_client",
+    "token_revoked",
+    "authorization_revoked",
   ]
 
   constructor() {
