@@ -355,27 +355,6 @@ export class TwitterClient extends PlatformClient {
           agentId: this.agentData.id,
           userId: this.agentData.userId,
           timestamp: new Date().toISOString(),
-      // Real-time notification to frontend via Supabase broadcast
-      try {
-        const supabase = getSupabase()
-        await supabase
-          .channel(`oauth-failure-${this.agentData.userId}`)
-          .send({
-            type: 'broadcast',
-            event: 'oauth_failure',
-            payload: {
-              agentId: this.agentData.id,
-              error: error.message,
-              needsReauth: true,
-              timestamp: new Date().toISOString()
-            }
-          })
-        
-        logger.info("🔔 Real-time OAuth failure notification sent to frontend", {
-          context: 'TwitterClient.handleOAuthFailure',
-          agentId: this.agentData.id,
-          userId: this.agentData.userId,
-          timestamp: new Date().toISOString()
         })
       } catch (broadcastError) {
         logger.error("❌ Failed to send OAuth failure broadcast:", broadcastError)
