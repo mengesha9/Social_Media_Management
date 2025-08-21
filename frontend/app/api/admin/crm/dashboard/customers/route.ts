@@ -550,6 +550,7 @@ export async function GET(request: NextRequest) {
         data = agents.map(agent => transformCustomerData(agent));
         break;
       }
+        
       default:
         return NextResponse.json(
           { 
