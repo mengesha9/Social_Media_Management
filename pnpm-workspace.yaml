@@ -3,3 +3,4 @@ packages:
   - "packages/*"
   - "express-api"
   - "sigma-engine"
+  - "packages/promptlayer-integration"

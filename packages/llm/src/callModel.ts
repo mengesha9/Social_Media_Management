@@ -96,31 +96,99 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
 
       switch (options.provider) {
         case "anthropic":
-          const Anthropic = (await import("@anthropic-ai/sdk")).default
-          model = new Anthropic({ apiKey: options.apiKey })
-          response = await model.messages.create({
-            model: modelMap.anthropic[options.modelSize],
-            system: systemPrompt ? systemPrompt : undefined,
-            messages: [{ role: "user", content: prompt }],
-            max_tokens: options.maxTokens,
-            temperature: options.temperature,
-          })
+          if (process.env.SIGMA_ENABLE_PROMPTLAYER === "true" && process.env.PROMPTLAYER_API_KEY) {
+            try {
+              const { PromptLayer } = await import("promptlayer")
+              const pl = new PromptLayer({ api_key: process.env.PROMPTLAYER_API_KEY })
+              const AnthropicSDK = pl.Anthropic
+              model = new AnthropicSDK({ apiKey: options.apiKey })
+              // Note: Anthropic JS wrapper may not return tuple; rely on SDK logging and enrich via runByLabel when needed
+              const platform = options.tracking?.metadata?.platform
+              const baseTags = [
+                ...(platform ? ["surface:social", `channel:${platform}`] : []),
+                ...(options.tracking?.tags || []),
+              ]
+              response = await model.messages.create({
+                model: modelMap.anthropic[options.modelSize],
+                system: systemPrompt ? systemPrompt : undefined,
+                messages: [{ role: "user", content: prompt }],
+                max_tokens: options.maxTokens,
+                temperature: options.temperature,
+                // @ts-ignore
+                pl_tags: baseTags,
+              })
+              return response.content[0].type === "text" ? response.content[0].text : null
+            } catch (e) {
+              logger.warn("[callModel] PromptLayer SDK not available, falling back to native Anthropic")
+            }
+          }
+          {
+            const Anthropic = (await import("@anthropic-ai/sdk")).default
+            model = new Anthropic({ apiKey: options.apiKey })
+            response = await model.messages.create({
+              model: modelMap.anthropic[options.modelSize],
+              system: systemPrompt ? systemPrompt : undefined,
+              messages: [{ role: "user", content: prompt }],
+              max_tokens: options.maxTokens,
+              temperature: options.temperature,
+            })
+          }
           return response.content[0].type === "text" ? response.content[0].text : null
 
         case "openai":
-          const OpenAI = (await import("openai")).default
-          model = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
-          response = await model.chat.completions.create({
-            model: modelMap.openai[options.modelSize],
-            messages: systemPrompt
-              ? [
-                  { role: "developer", content: systemPrompt },
-                  { role: "user", content: prompt },
-                ]
-              : [{ role: "user", content: prompt }],
-            max_tokens: options.maxTokens,
-            temperature: options.temperature,
-          })
+          if (process.env.SIGMA_ENABLE_PROMPTLAYER === "true" && process.env.PROMPTLAYER_API_KEY) {
+            try {
+              const { PromptLayer } = await import("promptlayer")
+              const pl = new PromptLayer({ api_key: process.env.PROMPTLAYER_API_KEY })
+              const OpenAIProxy = pl.OpenAI
+              const client = new OpenAIProxy({ apiKey: process.env.OPENAI_API_KEY })
+              const platform = options.tracking?.metadata?.platform
+              const baseTags = [
+                ...(platform ? ["surface:social", `channel:${platform}`] : []),
+                ...(options.tracking?.tags || []),
+              ]
+              // @ts-ignore - PromptLayer extra args
+              const [resp, plRequestId] = (await client.chat.completions.create({
+                model: modelMap.openai[options.modelSize],
+                messages: systemPrompt
+                  ? [
+                      { role: "developer", content: systemPrompt },
+                      { role: "user", content: prompt },
+                    ]
+                  : [{ role: "user", content: prompt }],
+                max_tokens: options.maxTokens,
+                temperature: options.temperature,
+                // @ts-ignore - PromptLayer extra args
+                return_pl_id: true,
+                // @ts-ignore - PromptLayer extra args
+                pl_tags: baseTags,
+              })) as any
+              response = resp
+              if (plRequestId) {
+                options.tracking = options.tracking || {}
+                options.tracking.plRequestId = String(plRequestId)
+                options.tracking.plProxied = true
+              }
+              return response.choices[0].message.content ? response.choices[0].message.content : null
+            } catch (e) {
+              logger.warn("[callModel] PromptLayer SDK not available, falling back to native OpenAI")
+            }
+          }
+          {
+            const OpenAI = (await import("openai")).default
+            model = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+            response = await model.chat.completions.create({
+              model: modelMap.openai[options.modelSize],
+              messages: systemPrompt
+                ? [
+                    { role: "developer", content: systemPrompt },
+                    { role: "user", content: prompt },
+                  ]
+                : [{ role: "user", content: prompt }],
+              max_tokens: options.maxTokens,
+              temperature: options.temperature,
+            })
+          }
           return response.choices[0].message.content ? response.choices[0].message.content : null
         case "together":
           const Together = (await import("together-ai")).default

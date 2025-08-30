@@ -22,9 +22,55 @@ export type OptionsParams = {
   maxRetries?: number
   maxTimeout?: number
   zodSchema?: ZodSchema<any>
+  tracking?: {
+    flowId?: string
+    flowType?: "single-step" | "multi-step" | "agent-workflow" | "chain"
+    step?: number
+    totalSteps?: number
+    userId?: string
+    groupId?: number
+    tags?: string[]
+    plRequestId?: string
+    plProxied?: boolean
+    promptName?: string
+    promptInputVariables?: Record<string, any>
+    version?: number
+    label?: string
+    metadata?: Record<string, string>
+  }
 }
 
 export { XMLTextToJSON, zodToXML } from "./XMLUtils"
+
+// Lightweight observer interface for external instrumentation (e.g., PromptLayer)
+export type LLMObserver = {
+  onStart?: (payload: {
+    prompt: string
+    options: OptionsParams
+    timestamp: number
+  }) => void | Promise<void>
+  onSuccess?: (payload: {
+    prompt: string
+    options: OptionsParams
+    response: unknown
+    parsedResponse: unknown
+    latencyMs: number
+    timestamp: number
+  }) => void | Promise<void>
+  onError?: (payload: {
+    prompt: string
+    options: OptionsParams
+    error: unknown
+    latencyMs: number
+    timestamp: number
+  }) => void | Promise<void>
+}
+
+let llmObserver: LLMObserver | null = null
+
+export function setLLMObserver(observer: LLMObserver | null) {
+  llmObserver = observer
+}
 
 export default async function callLLM<T>(prompt: string, optionsParams: OptionsParams) {
   if (!optionsParams.apiKey) {
@@ -40,6 +86,16 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
   const sysPrompt = optionsParams.zodSchema
     ? zodToXML(optionsParams.zodSchema)
     : optionsParams.systemPrompt
+
+  const startTs = Date.now()
+  try {
+    if (llmObserver?.onStart) {
+      // Fire and forget
+      Promise.resolve(
+        llmObserver.onStart({ prompt, options: optionsParams, timestamp: startTs }),
+      ).catch(() => {})
+    }
+  } catch {}
 
   while (retryCount < maxRetries) {
     retryCount++
@@ -125,6 +181,20 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
 
   if (!finalResponse) {
     logger.error("[@squib/llm] Failed to get a valid response from the model")
+    const latency = Date.now() - startTs
+    try {
+      if (llmObserver?.onError) {
+        Promise.resolve(
+          llmObserver.onError({
+            prompt,
+            options: optionsParams,
+            error: errors[errors.length - 1] || new Error("no_response"),
+            latencyMs: latency,
+            timestamp: Date.now(),
+          }),
+        ).catch(() => {})
+      }
+    } catch {}
   }
   if (errors.length > 0 && showAllErrors) {
     writeErrorsToFile(errors)
@@ -133,6 +203,23 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
   if (saveAllResponses) {
     writeResponsesToFile(prompt, sysPrompt, finalResponse)
   }
+
+  const endTs = Date.now()
+  const latency = endTs - startTs
+  try {
+    if (finalResponse && llmObserver?.onSuccess) {
+      Promise.resolve(
+        llmObserver.onSuccess({
+          prompt,
+          options: optionsParams,
+          response: undefined, // raw already normalized in callModel
+          parsedResponse: finalResponse,
+          latencyMs: latency,
+          timestamp: endTs,
+        }),
+      ).catch(() => {})
+    }
+  } catch {}
 
   return finalResponse
 }

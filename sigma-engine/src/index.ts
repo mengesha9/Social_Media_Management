@@ -1,6 +1,8 @@
 import express from "express"
 import cors from "cors"
 import logger from "@squib/logger"
+import { setLLMObserver } from "@squib/llm"
+import SigmaPromptLayer from "@sigma/promptlayer-integration"
 import { AgentManager } from "./core/AgentManager"
 import {
   actionsTable,
@@ -1607,6 +1609,15 @@ app.listen(port, async () => {
 
   // Initialize agent manager to restart any agents that were running when the process was shut down
   try {
+    // Register PromptLayer observer if enabled and key provided
+    if (process.env.SIGMA_ENABLE_PROMPTLAYER === "true" && process.env.PROMPTLAYER_API_KEY) {
+      const pl = new SigmaPromptLayer({
+        apiKey: process.env.PROMPTLAYER_API_KEY!,
+        defaultTags: ["sigma-engine", process.env.SIGMA_ENVIRONMENT || process.env.NODE_ENV || "dev"],
+      })
+      setLLMObserver(pl)
+      logger.info("PromptLayer observer registered")
+    }
     await agentManager.initialHealthCheck()
     logger.info("Agent manager initialized")
   } catch (error) {
