@@ -100,7 +100,3 @@ From onboarding and training to scheduling and growth analytics, Squib is the **
 **Ideal for:** Marketing agencies, social media firms, and growth operators managing multiple client accounts.
 
 Not a ChatGPT wrapper—**a full-stack agency platform built for scale.**
-
----
-
-Do you want me to keep the **growth stats/testimonials** (like “100,000+ posts analyzed, \$2.5M pipeline value, 6→1,200 followers in 3 weeks”) in this file, or do you prefer leaving those out and using them in sales decks and website copy only?
