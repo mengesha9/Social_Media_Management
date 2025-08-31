@@ -125,7 +125,7 @@ const ActionList = () => {
               }
             }
             isFocused={focusedIndex === index}
-            registerRef={(element, index) => element && registerItemRef(action.id, element)}
+            registerRef={(actionId, element) => registerItemRef(actionId, element)}
             isApproveModalOpen={isApproveModalOpen === action.id}
             setIsApproveModalOpen={setIsApproveModalOpen}
             isRejecting={isRejectingItem === action.id}
@@ -141,7 +141,7 @@ const ActionList = () => {
               }
             }
             isFocused={focusedIndex === index}
-            registerRef={(element, index) => element && registerItemRef(action.id, element)}
+            registerRef={(actionId, element) => registerItemRef(actionId, element)}
             isApproveModalOpen={isApproveModalOpen === action.id}
             setIsApproveModalOpen={setIsApproveModalOpen}
             isRejecting={isRejectingItem === action.id}
@@ -157,7 +157,7 @@ const ActionList = () => {
               }
             }
             isFocused={focusedIndex === index}
-            registerRef={(element, index) => element && registerItemRef(action.id, element)}
+            registerRef={(actionId, element) => registerItemRef(actionId, element)}
             isApproveModalOpen={isApproveModalOpen === action.id}
             setIsApproveModalOpen={setIsApproveModalOpen}
             isRejecting={isRejectingItem === action.id}

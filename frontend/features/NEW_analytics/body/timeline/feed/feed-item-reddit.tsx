@@ -55,7 +55,7 @@ const getApprovedContent = (
 interface FeedItemRedditProps {
   action: InferSelectModel<typeof actionsTable> & { data: RedditActionData; isNew?: boolean }
   isFocused?: boolean
-  registerRef?: (element: HTMLDivElement | null, index: number) => void
+  registerRef?: (actionId: string, element: HTMLDivElement | null) => void
   isApproveModalOpen?: boolean
   setIsApproveModalOpen?: (value: string | null) => void
   isRejecting?: boolean
@@ -71,9 +71,7 @@ export default function FeedItemReddit({
   isRejecting,
   setIsRejecting,
 }: FeedItemRedditProps) {
-  const { actions, setActions, agentData, user, visiblePages } =
-    useAgentAnalytics()
-  const index = actions.findIndex((a) => a.id === action.id)
+  const { agentData } = useAgentAnalytics()
 
   if (action.status === "rejected")
     return (
@@ -123,7 +121,7 @@ export default function FeedItemReddit({
   return (
     <motion.div
       layout
-      ref={(el) => registerRef?.(el, index)}
+      ref={(el) => registerRef?.(action.id, el)}
       className={`relative flex flex-col gap-2 md:gap-4 ${isFocused ? "ring-2 ring-ring ring-offset-2" : ""}`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -151,14 +149,10 @@ export default function FeedItemReddit({
       />
       <FeedItemFooter
         action={action}
-        user={user}
-        agentId={agentData.id}
-        isFocused={isFocused}
         isApproveModalOpen={isApproveModalOpen}
         setIsApproveModalOpen={setIsApproveModalOpen}
         isRejecting={isRejecting}
         setIsRejecting={setIsRejecting}
-        visiblePages={visiblePages}
       />
     </motion.div>
   )
