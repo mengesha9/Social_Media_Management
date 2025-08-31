@@ -7,6 +7,8 @@ import {
   LinkedInCredentials,
   TwitterAgentSettings,
   TwitterCredentials,
+  RedditAgentSettings,
+  RedditCredentialsOAuth,
   usersTable,
   userMetadataTable,
 } from "@squib/db"
@@ -36,5 +38,14 @@ export type FullTwitterAgent = FullAgent & {
   }
   settings: InferSelectModel<typeof agentSettingsTable> & {
     settings: TwitterAgentSettings
+  }
+}
+
+export type FullRedditAgent = FullAgent & {
+  credentials: InferSelectModel<typeof credentialsTable> & {
+    data: RedditCredentialsOAuth
+  }
+  settings: InferSelectModel<typeof agentSettingsTable> & {
+    settings: RedditAgentSettings
   }
 }

@@ -1,4 +1,4 @@
-export type PlatformType = "twitter" | "linkedin"
+export type PlatformType = "twitter" | "linkedin" | "reddit"
 
 export interface LocalStorageKeys {
   research: string

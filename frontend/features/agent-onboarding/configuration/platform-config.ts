@@ -1,4 +1,4 @@
-export type PlatformType = "twitter" | "linkedin"
+export type PlatformType = "twitter" | "linkedin" | "reddit"
 
 export interface PlatformFieldConfig {
   show: boolean
@@ -390,6 +390,168 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
           show: true,
           label: "Additional Professional Context",
           description: "Any other professional context, achievements, or reference points",
+        },
+      },
+    },
+  },
+  reddit: {
+    basicInformation: {
+      title: "Basic Information",
+      description: "Provide basic information about yourself for Reddit.",
+      fields: {
+        personalOrBrand: { show: true },
+        name: { show: true },
+        shortDescription: { 
+          show: true,
+          label: "In 1-3 sentences, what are you about?",
+          placeholder: "Brief description of your interests and expertise"
+        },
+        background: { 
+          show: true,
+          label: "What's your background?",
+          placeholder: "Share your experience, hobbies, and what makes you knowledgeable in your areas"
+        },
+        serviceDescription: { show: false },
+        location: { show: false },
+        industry: { 
+          show: true,
+          label: "Primary Interests",
+          placeholder: "Technology, Gaming, Science, etc.",
+          description: "Main topics you're interested in discussing"
+        },
+      },
+    },
+    goals: {
+      title: "Reddit Goals",
+      description: "What do you want to achieve on Reddit?",
+      fields: {
+        overallGoals: { 
+          show: true,
+          label: "Community Goals",
+          placeholder: "Build karma, share knowledge, engage in discussions, help others",
+          description: "What do you want to accomplish on Reddit?"
+        },
+        audienceTarget: { 
+          show: true,
+          label: "Target Communities",
+          placeholder: "r/technology, r/programming, r/startups",
+          description: "Which subreddits do you want to be active in?"
+        },
+        targetFunnel: { show: false },
+        accountGrowthGoals: { 
+          show: true,
+          label: "Karma Goals",
+          placeholder: "1000 karma in 3 months, become recognized contributor",
+          description: "What karma or reputation goals do you have?"
+        },
+        productDescription: { show: false },
+        productValueProposition: { show: false },
+        brandAwarenessFeatures: { 
+          show: true,
+          label: "Contribution Style",
+          placeholder: "Helpful, informative, discussion-starter, resource-sharer",
+          description: "How do you want to contribute to communities?"
+        },
+        additionalGoals: { 
+          show: true,
+          label: "Additional Goals",
+          description: "Any other objectives for your Reddit presence"
+        },
+      },
+    },
+    voice: {
+      title: "Reddit Voice & Style",
+      description: "Define your communication style on Reddit.",
+      fields: {
+        phrases: { 
+          show: true,
+          label: "Common Phrases",
+          placeholder: "IMHO, TL;DR, This is the way",
+          description: "Reddit phrases or expressions you use"
+        },
+        humorScale: { 
+          show: true,
+          label: "Humor Level",
+          description: "How much humor in your comments? (0 = serious, 100 = very humorous)"
+        },
+        sarcasmScale: { 
+          show: true,
+          label: "Sarcasm Level",
+          description: "How sarcastic are you? (0 = never, 100 = frequently)"
+        },
+        imaginationScale: { show: false },
+        optimismScale: { 
+          show: true,
+          label: "Positivity",
+          description: "How positive are your contributions? (0 = critical, 100 = very positive)"
+        },
+        empathyScale: { 
+          show: true,
+          label: "Helpfulness",
+          description: "How helpful and supportive are you? (0 = blunt, 100 = very supportive)"
+        },
+        humilityScale: { 
+          show: true,
+          label: "Humility",
+          description: "How humble are you? (0 = confident, 100 = very modest)"
+        },
+        languageFormalityScale: { 
+          show: true,
+          label: "Formality",
+          description: "How formal is your language? (0 = very casual, 100 = formal)"
+        },
+        languageConcisionScale: { 
+          show: true,
+          label: "Comment Length",
+          description: "How concise are you? (0 = detailed, 100 = brief)"
+        },
+        languageComplexityScale: { show: false },
+        languageEmojiScale: { show: false },
+        typicalPostLength: {
+          show: true,
+          label: "Typical Comment Length",
+          description: "Length in words for your comments (10-100 words)",
+          min: 10,
+          max: 100,
+          step: 5,
+        },
+        typicalReplyLength: {
+          show: true,
+          label: "Typical Reply Length", 
+          description: "Length in words for replies (5-50 words)",
+          min: 5,
+          max: 50,
+          step: 5,
+        },
+        additionalVoiceInfo: { 
+          show: true,
+          label: "Additional Style Notes",
+          description: "Any other aspects of how you communicate on Reddit"
+        },
+      },
+    },
+    references: {
+      title: "References",
+      description: "Provide references for your Reddit persona.",
+      fields: {
+        mainTwitterAccount: { show: false },
+        otherTwitterAccounts: { show: false },
+        linkedinUrl: { show: false },
+        websites: { 
+          show: true,
+          label: "Relevant Websites",
+          placeholder: "Blogs, portfolios, or resources you reference",
+          description: "Websites that inform your expertise"
+        },
+        referenceFiles: { 
+          show: true,
+          label: "Reference Documents",
+          description: "Upload documents that represent your knowledge or interests"
+        },
+        additionalReferencesInfo: { 
+          show: true,
+          label: "Additional Context",
+          description: "Any other information to shape your Reddit persona"
         },
       },
     },

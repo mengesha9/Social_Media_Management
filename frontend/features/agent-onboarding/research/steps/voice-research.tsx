@@ -33,10 +33,29 @@ export default function VoiceResearch({
   })
 
   const onSubmit = async (data: z.infer<typeof schema>) => {
-    // For Twitter, skip post length step (3) and go directly to references (4)
+    console.log("=== Voice Form Submit Started ===")
+    console.log("Platform:", platform)
+    console.log("Form data received:", data)
+    console.log("Form is valid:", form.formState.isValid)
+    console.log("Form errors:", form.formState.errors)
+    
+    // Save all form data before navigating
+    Object.entries(data).forEach(([key, value]) => {
+      console.log(`Saving field ${key}:`, value)
+      handleInputChange(value, key as any)
+    })
+    
+    // Small delay to ensure state updates are processed
+    console.log("Waiting for state updates...")
+    await new Promise(resolve => setTimeout(resolve, 100))
+    
+    // For Twitter and Reddit, skip post length step (3) and go directly to references (4)
     // For LinkedIn, go to post length step (3)
-    const nextStep = platform === "twitter" ? 4 : 3
+    const nextStep = platform === "twitter" || platform === "reddit" ? 4 : 3
+    console.log(`Navigating to step ${nextStep} (${nextStep === 4 ? 'References' : 'Post Length'})`)
+    console.log("=== Calling handleSetFormStep ===")
     handleSetFormStep(nextStep)
+    console.log("=== Navigation call completed ===")
   }
 
   return (
@@ -52,13 +71,17 @@ export default function VoiceResearch({
             Back
           </Button>
           <Button
-            type="button"
+            type="submit"
+            form="target-form"
             loading={form.formState.isSubmitting}
-            onClick={() => {
-              // For Twitter, skip post length step (3) and go directly to references (4)
-              // For LinkedIn, go to post length step (3)
-              const nextStep = platform === "twitter" ? 4 : 3
-              handleSetFormStep(nextStep)
+            onClick={(e) => {
+              console.log("=== Save & Continue Button Clicked ===")
+              console.log("Button type:", e.currentTarget.type)
+              console.log("Form ID:", e.currentTarget.form)
+              console.log("Is submitting:", form.formState.isSubmitting)
+              console.log("Form validation state:", form.formState.isValid)
+              console.log("Current form values:", form.getValues())
+              // Don't prevent default - let form submission happen
             }}
           >
             Save & Continue
@@ -74,7 +97,11 @@ export default function VoiceResearch({
             className="space-y-6 lg:space-y-8"
             id="target-form"
             // @ts-ignore - we can safely ignore this because we are using the form prop
-            onSubmit={form.handleSubmit(onSubmit)}
+            onSubmit={form.handleSubmit(onSubmit, (errors) => {
+              console.error("=== Form Validation Failed ===")
+              console.error("Validation errors:", errors)
+              console.error("All form values:", form.getValues())
+            })}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault()
@@ -344,9 +371,9 @@ export default function VoiceResearch({
           type="button"
           loading={form.formState.isSubmitting}
           onClick={() => {
-            // For Twitter, skip post length step (3) and go directly to references (4)
+            // For Twitter and Reddit, skip post length step (3) and go directly to references (4)
             // For LinkedIn, go to post length step (3)
-            const nextStep = platform === "twitter" ? 4 : 3
+            const nextStep = platform === "twitter" || platform === "reddit" ? 4 : 3
             handleSetFormStep(nextStep)
           }}
         >

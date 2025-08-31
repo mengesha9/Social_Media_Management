@@ -39,11 +39,6 @@ The Dashboard is your central hub. From here you can:
 - Update preferred topics and target audiences
 - Provide new content examples for ongoing refinement
 
-### Competitor Monitoring
-
-- Add or update your competitor list
-- View insights on how your agent is adapting to trends in your niche
-
 ## Analytics
 
 Access a detailed analytics dashboard:

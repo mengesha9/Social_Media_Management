@@ -195,4 +195,68 @@ export type LinkedInAction = {
   client: "linkedin"
 } & LinkedInActionData
 
-export type Action = TwitterAction | LinkedInAction
+export type RedditPost = {
+  id: string
+  title: string
+  content?: string
+  subreddit: string
+  author: string
+  score: number
+  numComments: number
+  url?: string
+}
+
+export type RedditComment = {
+  id: string
+  content: string
+  author: string
+  score: number
+  parentId: string
+}
+
+export type RedditPostData = {
+  type: "post"
+  subreddit: string
+  title: string
+  content?: string
+  url?: string
+  postType: "text" | "link"
+  variations?: PostVariation[]
+  selectedIndex?: number
+}
+
+export type RedditCommentData = {
+  type: "comment"
+  subreddit: string
+  parentId: string
+  content: string
+  parentPost?: RedditPost
+  variations?: PostVariation[]
+  selectedIndex?: number
+}
+
+export type RedditUpvoteData = {
+  type: "upvote"
+  subreddit: string
+  targetId: string
+  targetType: "post" | "comment"
+  targetPost?: RedditPost
+  targetComment?: RedditComment
+}
+
+export type RedditDownvoteData = {
+  type: "downvote"
+  subreddit: string
+  targetId: string
+  targetType: "post" | "comment"
+  targetPost?: RedditPost
+  targetComment?: RedditComment
+}
+
+export type RedditActionData = RedditPostData | RedditCommentData | RedditUpvoteData | RedditDownvoteData
+
+export type RedditAction = {
+  client: "reddit"
+} & RedditActionData
+
+export type Action = TwitterAction | LinkedInAction | RedditAction

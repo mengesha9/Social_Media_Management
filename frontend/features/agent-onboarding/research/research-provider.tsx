@@ -98,11 +98,22 @@ const baseDefaultValues: z.infer<typeof researchLocalStorageSchema> = {
     path: string
     size: number
   }[],
+
+  // Reddit-specific fields
+  sortBy: "hot" as "hot" | "new" | "top" | "rising",
+  targetSubreddits: [] as string[],
+  avoidNSFW: true,
+  engagementLevel: "medium" as "low" | "medium" | "high",
+  postsMode: "approval" as "auto" | "approval" | "off",
+  postsMaxPerWeek: 7,
+  commentsMode: "approval" as "auto" | "approval" | "off",
+  commentsMaxPerWeek: 21,
+  upvotesEnabled: true,
 }
 
 const formObjectFromOnboardingData = (
   onboarding: UserInfoWithOnboarding["onboarding"],
-  platform: "twitter" | "linkedin",
+  platform: "twitter" | "linkedin" | "reddit",
   agentId?: string,
 ) => {
   // Handle the case where onboarding is an array (multiple onboarding records)
@@ -180,6 +191,21 @@ const formObjectFromOnboardingData = (
     competitors: (onboardingData as any)?.competitors || "",
 
     referenceFiles: onboardingData?.referenceFiles || [],
+
+    // Reddit-specific fields (not yet in DB schema)
+    sortBy: (onboardingData as any)?.sortBy || "hot",
+    targetSubreddits: (onboardingData as any)?.targetSubreddits || [],
+    avoidNSFW: typeof (onboardingData as any)?.avoidNSFW === "boolean" 
+      ? (onboardingData as any).avoidNSFW 
+      : (onboardingData as any)?.avoidNSFW !== "false",
+    engagementLevel: (onboardingData as any)?.engagementLevel || "medium",
+    postsMode: (onboardingData as any)?.postsMode || "approval",
+    postsMaxPerWeek: (onboardingData as any)?.postsMaxPerWeek || 7,
+    commentsMode: (onboardingData as any)?.commentsMode || "approval",
+    commentsMaxPerWeek: (onboardingData as any)?.commentsMaxPerWeek || 21,
+    upvotesEnabled: typeof (onboardingData as any)?.upvotesEnabled === "boolean"
+      ? (onboardingData as any).upvotesEnabled
+      : (onboardingData as any)?.upvotesEnabled !== "false",
   }
 
   return obj
@@ -189,7 +215,7 @@ const ResearchContext = createContext({
   didValuesLoad: false,
   fullFormData: baseDefaultValues,
   user: null as UserInfoWithOnboarding | null,
-  platform: "twitter" as "twitter" | "linkedin",
+  platform: "twitter" as "twitter" | "linkedin" | "reddit",
   agentId: "" as string,
   handleInputChange: (
     data:
@@ -232,7 +258,7 @@ export function ResearchProvider({
   // Platform-specific default values
   const platformDefaults = {
     typicalPostLength: agent.client === "linkedin" ? [150, 300] : [15, 50],
-    ...(agent.client === "twitter" && { typicalReplyLength: [10, 30] }),
+    ...((agent.client === "twitter" || (agent.client as string) === "reddit") && { typicalReplyLength: [10, 30] }),
   }
   const [fullFormData, setFullFormData] =
     useState<z.infer<typeof researchLocalStorageSchema>>(baseDefaultValues)
@@ -245,13 +271,24 @@ export function ResearchProvider({
   const params = useSearchParams()
   const step = params?.get("step")
 
-  const requiredFields = [
-    "personalOrBrand",
-    "name",
-    "shortDescription",
-    "background",
-    "overallGoals",
-  ]
+  // Platform-specific required fields
+  const getRequiredFields = (platform: "twitter" | "linkedin" | "reddit") => {
+    const baseFields = [
+      "personalOrBrand",
+      "name",
+      "shortDescription",
+      "background",
+      "overallGoals",
+    ]
+    
+    if (platform === "reddit") {
+      return [...baseFields, "targetSubreddits"]
+    }
+    
+    return baseFields
+  }
+  
+  const requiredFields = getRequiredFields(agent.client)
 
   useEffect(() => {
     if (step) {
@@ -331,9 +368,12 @@ export function ResearchProvider({
       }
 
       const missingFields = filteredRequiredFields.filter(
-        (field) =>
-          !data[field as keyof z.infer<typeof researchLocalStorageSchema>] ||
-          (field === "overallGoals" && data.overallGoals.length === 0),
+        (field) => {
+          const value = data[field as keyof z.infer<typeof researchLocalStorageSchema>]
+          if (!value) return true
+          if (field === "overallGoals" && Array.isArray(value) && value.length === 0) return true
+          return false
+        }
       )
 
       setIsReviewAvailable(missingFields.length === 0)
@@ -351,13 +391,21 @@ export function ResearchProvider({
   }, [didValuesLoad, agent.id])
 
   const handleSetFormStep = (step: number) => {
+    console.log("=== handleSetFormStep Called ===")
+    console.log("Requested step:", step)
+    console.log("Current step before change:", formStep)
+    console.log("Platform:", agent.client)
+    
     setIsAnimatingStepChange(true)
     setTimeout(() => {
+      console.log("Setting form step after animation delay...")
       setFormStep(step)
       setIsAnimatingStepChange(false)
       const stepName = Object.keys(stepMap).find(
         (key) => stepMap[key as keyof typeof stepMap] === step,
       )
+      console.log("Step name:", stepName)
+      console.log("New formStep set to:", step)
     }, 50)
   }
 
@@ -397,9 +445,12 @@ export function ResearchProvider({
       }
 
       const missingFields = filteredRequiredFields.filter(
-        (field) =>
-          !newData[field as keyof z.infer<typeof researchLocalStorageSchema>] ||
-          (field === "overallGoals" && newData.overallGoals.length === 0),
+        (field) => {
+          const value = newData[field as keyof z.infer<typeof researchLocalStorageSchema>]
+          if (!value) return true
+          if (field === "overallGoals" && Array.isArray(value) && value.length === 0) return true
+          return false
+        }
       )
       setIsReviewAvailable(missingFields.length === 0)
       setFullFormData(newData)
@@ -491,7 +542,8 @@ export function ResearchProvider({
     const fieldValue = fullFormData[fieldName as keyof z.infer<typeof researchLocalStorageSchema>]
     return (
       !fieldValue ||
-      (fieldName === "overallGoals" && Array.isArray(fieldValue) && fieldValue.length === 0)
+      (fieldName === "overallGoals" && Array.isArray(fieldValue) && fieldValue.length === 0) ||
+      (fieldName === "targetSubreddits" && Array.isArray(fieldValue) && fieldValue.length === 0)
     )
   }
 
