@@ -55,8 +55,22 @@ export class RedditFetchClient {
   }
 
   private startFetchLoop(): void {
-    // Fetch subreddit content every 5 minutes
-    const fetchIntervalMs = 5 * 60 * 1000 // 5 minutes
+    // Adjust fetch interval based on engagement level
+    const engagementLevel = this.agentData.settings.settings.engagementLevel
+    let fetchIntervalMs: number
+    
+    switch (engagementLevel) {
+      case 'high':
+        fetchIntervalMs = 5 * 60 * 1000 // 5 minutes for high engagement
+        break
+      case 'medium':
+        fetchIntervalMs = 10 * 60 * 1000 // 10 minutes for medium engagement
+        break
+      case 'low':
+      default:
+        fetchIntervalMs = 15 * 60 * 1000 // 15 minutes for low engagement
+        break
+    }
 
     this.fetchInterval = setInterval(async () => {
       if (!this.isRunning) return
@@ -71,6 +85,14 @@ export class RedditFetchClient {
       }
     }, fetchIntervalMs)
 
+    logger.info("Reddit fetch loop configured", {
+      agentId: this.agentData.id,
+      engagementLevel,
+      fetchIntervalMs,
+      fetchIntervalMinutes: fetchIntervalMs / (60 * 1000),
+      targetSubreddits: this.agentData.settings.settings.targetSubreddits,
+    })
+    
     // Initial fetch
     this.fetchTargetSubreddits().catch(error => {
       logger.error("Error in initial Reddit fetch", {

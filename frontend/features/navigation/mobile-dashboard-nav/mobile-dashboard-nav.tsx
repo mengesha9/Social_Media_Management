@@ -23,12 +23,14 @@ import {
   Layers,
   Blend,
   Ellipsis,
+  WrenchIcon,
 } from "lucide-react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import React, { useEffect, useRef, useState } from "react"
 import DarkModeToggle from "../dark-mode-toggle"
 import HelpSupportPopup from "./help-support-mobile-popup"
+import { createClient } from "@/lib/supabase/client"
 
 // !! make sure to update this if you change the height of the main nav
 const ANALYTICS_HEADER_HEIGHT_PX = 55
@@ -247,8 +249,55 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
 
 const MobileDrawerBottomLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void }) => {
   const [helpDrawerOpen, setHelpDrawerOpen] = React.useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
+
+  // Check if user is admin
+  useEffect(() => {
+    const checkUserAdmin = async () => {
+      try {
+        const supabase = createClient()
+        const { data: userData } = await supabase.auth.getUser()
+
+        if (!userData?.user) {
+          setIsAdmin(false)
+          return
+        }
+
+        const { data: dbUser } = await supabase
+          .from("users")
+          .select("is_admin")
+          .eq("id", userData.user.id)
+          .single()
+
+        if (dbUser?.is_admin) {
+          setIsAdmin(true)
+        } else {
+          setIsAdmin(false)
+        }
+      } catch (error) {
+        console.error("Error checking admin status:", error)
+        setIsAdmin(false)
+      }
+    }
+
+    checkUserAdmin()
+  }, [])
+
   return (
     <div className="flex flex-col gap-2">
+      {isAdmin && (
+        <Link
+          href="/admin"
+          onClick={() => setIsOpen(false)}
+          className={`animate-pop-up-in flex items-center gap-2 rounded-md border border-transparent px-3 py-2 transition-all`}
+          style={{
+            animationDelay: "0.36s",
+          }}
+        >
+          <WrenchIcon className="h-5 w-5 flex-shrink-0" />
+          Admin
+        </Link>
+      )}
       <Link
         href="/docs"
         onClick={() => setIsOpen(false)}

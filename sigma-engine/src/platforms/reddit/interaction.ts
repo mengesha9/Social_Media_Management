@@ -225,7 +225,7 @@ export class RedditInteractionClient {
     const engagementLevel = this.agentData.settings.settings.engagementLevel
     const settings = this.agentData.settings.settings
     
-    // Calculate interval based on engagement level
+    // Calculate interval based on engagement level and remaining actions
     // High: every 5 minutes, Medium: every 10 minutes, Low: every 20 minutes
     let baseIntervalMs: number
     switch (engagementLevel) {
@@ -241,10 +241,19 @@ export class RedditInteractionClient {
         break
     }
 
-    // Ensure we don't exceed rate limits
-    const totalActionsPerWeek = settings.maxCommentsPerWeek + settings.maxUpvotesPerWeek
-    const actionsPerHour = totalActionsPerWeek / (7 * 24)
-    const minIntervalMs = (60 * 60 * 1000) / Math.max(actionsPerHour, 1) // Don't process faster than our limit allows
+    // Calculate remaining actions for the week
+    const remainingComments = Math.max(0, settings.maxCommentsPerWeek - this.rateLimits.comment.count)
+    const remainingUpvotes = Math.max(0, settings.maxUpvotesPerWeek - this.rateLimits.upvote.count)
+    const totalRemainingActions = remainingComments + remainingUpvotes
+    
+    // Calculate time remaining in the week (in hours)
+    const now = new Date()
+    const resetTime = this.rateLimits.comment.resetAt
+    const hoursRemaining = Math.max(1, (resetTime.getTime() - now.getTime()) / (60 * 60 * 1000))
+    
+    // Calculate minimum interval to spread remaining actions over remaining time
+    const actionsPerHour = totalRemainingActions / hoursRemaining
+    const minIntervalMs = actionsPerHour > 0 ? (60 * 60 * 1000) / actionsPerHour : 24 * 60 * 60 * 1000 // If no actions left, check once per day
     
     const intervalMs = Math.max(baseIntervalMs, minIntervalMs, 2 * 60 * 1000) // Minimum 2 minutes
 
@@ -276,7 +285,16 @@ export class RedditInteractionClient {
       intervalMs,
       intervalMinutes: intervalMs / (60 * 1000),
       engagementLevel,
-      totalActionsPerWeek,
+      weeklyLimits: {
+        comments: settings.maxCommentsPerWeek,
+        upvotes: settings.maxUpvotesPerWeek,
+      },
+      currentUsage: {
+        comments: this.rateLimits.comment.count,
+        upvotes: this.rateLimits.upvote.count,
+      },
+      remainingActions: totalRemainingActions,
+      hoursRemaining: hoursRemaining.toFixed(1),
       actionsPerHour: actionsPerHour.toFixed(2),
     })
   }
@@ -400,9 +418,14 @@ export class RedditInteractionClient {
       }
     }
 
+    // Build character context from bio and lore (like Twitter/LinkedIn agents do)
+    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
+    const loreText = character.lore?.join(" ") || ""
+    const characterContext = `${bioText} ${loreText}`.trim()
+
     // Use LLM to analyze if we should engage
     const prompt = `You are ${character.name}, a Reddit user with the following persona:
-${character.description}
+${characterContext}
 
 You are browsing r/${context.subreddit} and found this post:
 Title: ${context.postTitle}
@@ -497,6 +520,17 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
               return false
             }
             
+            // Check if we've hit the weekly limit
+            if (this.rateLimits.comment.count >= this.rateLimits.comment.limit) {
+              logger.info("Comment limit reached for the week", {
+                agentId: this.agentData.id,
+                current: this.rateLimits.comment.count,
+                limit: this.rateLimits.comment.limit,
+                resetAt: this.rateLimits.comment.resetAt,
+              })
+              return false
+            }
+            
             // Check if comment needs approval
             if (settings.commentBehavior === 'approval') {
               // Store as pending action for approval
@@ -542,6 +576,17 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
             return false
           }
           
+          // Check if we've hit the weekly limit
+          if (this.rateLimits.upvote.count >= this.rateLimits.upvote.limit) {
+            logger.info("Upvote limit reached for the week", {
+              agentId: this.agentData.id,
+              current: this.rateLimits.upvote.count,
+              limit: this.rateLimits.upvote.limit,
+              resetAt: this.rateLimits.upvote.resetAt,
+            })
+            return false
+          }
+          
           // Check if upvote needs approval
           if (settings.upvoteBehavior === 'approval') {
             await this.storeActionForApproval(post, decision)
@@ -581,6 +626,17 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
           break
 
         case 'downvote':
+          // Check if we've hit the weekly limit
+          if (this.rateLimits.downvote.count >= this.rateLimits.downvote.limit) {
+            logger.info("Downvote limit reached for the week", {
+              agentId: this.agentData.id,
+              current: this.rateLimits.downvote.count,
+              limit: this.rateLimits.downvote.limit,
+              resetAt: this.rateLimits.downvote.resetAt,
+            })
+            return false
+          }
+          
           await this.vote(post.name, -1)
           // Store the action in database for tracking
           await db.insert(actionsTable).values({

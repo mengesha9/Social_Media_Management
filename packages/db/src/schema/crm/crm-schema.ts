@@ -24,6 +24,7 @@ export const lifecycleStageEnum = pgEnum("lifecycle_stage", [
   "catchall",
   "churned_customer",
   "paused_customer",
+  "lost_contact",
 ]);
 
 export const activityTypeEnum = pgEnum("activity_type", [

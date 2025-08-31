@@ -179,6 +179,7 @@ export type RedditAgentSettings = {
   minKarmaToEngage: number
   avoidNSFW: boolean
   engagementLevel: "low" | "medium" | "high"
+  sortBy?: "hot" | "new" | "rising" | "top"
   preferredSort?: "hot" | "new" | "rising" | "top" | "controversial"
   
   // Community engagement settings (Pro feature)

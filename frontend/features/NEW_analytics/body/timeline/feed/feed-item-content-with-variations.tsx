@@ -1,19 +1,29 @@
 import React, { useState } from "react"
 import { format, formatDistanceToNow } from "date-fns"
-import { ChevronDownIcon, UserIcon, InfoIcon, ExternalLinkIcon, MessagesSquareIcon, RepeatIcon, HeartIcon, UsersIcon, Sparkles, Loader2, XIcon, ImagePlusIcon } from "lucide-react"
-import Link from "next/link"
-import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  UserIcon,
+  ExternalLinkIcon,
+  MessagesSquareIcon,
+  RepeatIcon,
+  HeartIcon,
+  UsersIcon,
+  Sparkles,
+  Loader2,
+  ImagePlusIcon,
+} from "lucide-react"
+import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { InferSelectModel, actionsTable, TwitterCredentials, TwitterAction, Tweet, PostVariation } from "@squib/db"
+import {
+  InferSelectModel,
+  actionsTable,
+  TwitterCredentials,
+  TwitterAction,
+  Tweet,
+  PostVariation,
+} from "@squib/db"
 import HoverArrow from "@/components/custom/hover-arrow"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
@@ -22,8 +32,6 @@ import { generateVariations } from "@/mutations/agent/generateVariations"
 import { toast } from "@/utils/toast"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { updateActionMedia } from "@/mutations/agent/updateActionMedia"
-import { uploadUserMediaFiles } from "@/lib/upload-user-media"
-import EnhancedMediaUploadButton from "./enhanced-media-upload-button"
 import ImagePreviewGrid from "./image-preview-grid"
 import MediaLibraryPopover from "./media-library-popover"
 import { UserMedia } from "@/fetches/user/getUserMedia"
@@ -83,17 +91,17 @@ export default function FeedItemContentWithVariations({
   const { agentData, setActions } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
   const [createdAt, setCreatedAt] = useState(action.createdAt)
-  
+
   // Get the current variations from action data
   const actionData = action.data as any
   const currentVariations = actionData.variations || []
   const currentSelectedIndex = actionData.selectedIndex ?? 0
-  
+
   // Initialize local state
   const [selectedIndex, setSelectedIndex] = useState<number>(currentSelectedIndex)
   const [localVariations, setLocalVariations] = useState<PostVariation[]>(currentVariations)
   const [isGenerating, setIsGenerating] = useState(false)
-  
+
   // Check if agent is running
   const currentAgentStatus = agentStatus?.find((status) => status.id === action.agentId)
   const isAgentRunning = currentAgentStatus?.status === "running"
@@ -101,9 +109,10 @@ export default function FeedItemContentWithVariations({
   // Get the display content based on selected index
   const displayContent = localVariations[selectedIndex]?.content || content
   const hasVariations = localVariations.length > 1 // More than just the original
-  
+
   // Enable variations only for posts (replies and quotes disabled for now)
-  const canHaveVariations = action.type === "post" || action.type === "reply" || action.type === "quote"
+  const canHaveVariations =
+    action.type === "post" || action.type === "reply" || action.type === "quote"
   const shouldShowVariations = canHaveVariations && action.status !== "approved"
 
   const [uploadedImages, setUploadedImages] = useState<File[]>([])
@@ -132,7 +141,7 @@ export default function FeedItemContentWithVariations({
 
       // Check for duplicates
       const duplicates = selectedMedia.filter((media) =>
-        currentImages.some((existing: any) => existing.id === media.id)
+        currentImages.some((existing: any) => existing.id === media.id),
       )
 
       if (duplicates.length > 0) {
@@ -146,7 +155,7 @@ export default function FeedItemContentWithVariations({
 
       // Filter out only non-duplicate media
       const uniqueMedia = selectedMedia.filter(
-        (media) => !currentImages.some((existing: any) => existing.id === media.id)
+        (media) => !currentImages.some((existing: any) => existing.id === media.id),
       )
 
       // Create media references from selected media
@@ -161,8 +170,8 @@ export default function FeedItemContentWithVariations({
       const allImages = [...currentImages, ...newMediaReferences]
 
       // Count videos in the combined media
-      const videoCount = allImages.filter((media: any) => 
-        media.mimeType?.startsWith("video/")
+      const videoCount = allImages.filter((media: any) =>
+        media.mimeType?.startsWith("video/"),
       ).length
 
       // Check video limit (max 1 video per post)
@@ -298,31 +307,25 @@ export default function FeedItemContentWithVariations({
 
   const handleGenerateVariations = async () => {
     if (isGenerating) return
-    
+
     setIsGenerating(true)
     try {
       toast({
         title: "Generating variations...",
         description: "Your agent is generating 4 alternative versions.",
       })
-      
-      // For replies and quotes, pass the action ID to update the existing action
-      let actionIdForVariations: string | undefined = undefined
-      if (action.type === "reply" || action.type === "quote") {
-        actionIdForVariations = action.id
-      }
 
       const result = await generateVariations(
         agentData.id,
         content,
         action.type as "post" | "reply" | "quote",
-        actionIdForVariations
+        action.id,
       )
-      
+
       if (result.error) {
         throw new Error(result.error)
       }
-      
+
       // The API successfully returned variations
       if (result.data && result.data.length > 0) {
         // Create the new variations array with original at index 0
@@ -330,21 +333,21 @@ export default function FeedItemContentWithVariations({
           {
             content: content,
             thought: "Original version",
-            isOriginal: true
+            isOriginal: true,
           },
           ...result.data.map((v: any) => ({
             content: v.post || v.reply || v.quote || v.content,
             thought: v.thought || "",
             style: v.style,
             objectives: v.objectives,
-            lengthType: v.lengthType
-          }))
+            lengthType: v.lengthType,
+          })),
         ]
-        
+
         // Update local state immediately
         setLocalVariations(newVariations)
         setSelectedIndex(0) // Reset to original
-        
+
         // Update the action data with new variations
         setActions((prev) => {
           const newActions = [...prev]
@@ -354,7 +357,7 @@ export default function FeedItemContentWithVariations({
             const updatedData = { ...currentAction.data } as any
             updatedData.variations = newVariations
             updatedData.selectedIndex = 0
-            
+
             newActions[index] = {
               ...currentAction,
               data: updatedData,
@@ -362,10 +365,10 @@ export default function FeedItemContentWithVariations({
           }
           return newActions
         })
-        
+
         toast({
           title: "✨ Variations generated!",
-          description: `Created ${result.data.length} alternative versions. Use the dropdown to select one.`,
+          description: `Created ${result.data.length} alternative versions. Use the arrows to navigate between them.`,
         })
       } else {
         throw new Error("No variations returned from server")
@@ -381,174 +384,343 @@ export default function FeedItemContentWithVariations({
     }
   }
 
+  const handleVariationNavigation = async (direction: "prev" | "next") => {
+    const newIndex =
+      direction === "prev"
+        ? Math.max(0, selectedIndex - 1)
+        : Math.min(localVariations.length - 1, selectedIndex + 1)
+
+    if (newIndex === selectedIndex) return // No change needed
+
+    setSelectedIndex(newIndex)
+
+    // Persist the selection to database
+    const variation = localVariations[newIndex]
+    const { error } = await updateActionContent(
+      action.id,
+      variation.content,
+      action.type as "post" | "reply" | "quote",
+      newIndex,
+      true, // onlyUpdateSelection flag
+    )
+
+    if (error) {
+      toast({
+        title: "Failed to update selection",
+        description: error,
+        variant: "destructive",
+      })
+    } else {
+      // Update the action in the local state
+      setActions((prev) => {
+        return prev.map((a) => {
+          if (a.id === action.id) {
+            const updatedData = { ...a.data } as any
+            updatedData.selectedIndex = newIndex
+            return { ...a, data: updatedData }
+          }
+          return a
+        })
+      })
+    }
+  }
+
   return (
     <>
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex flex-1 flex-col">
-          <div className="flex items-center gap-1 text-xs">
-            <div className="group/time relative">
-              <p
-                className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
-                suppressHydrationWarning
-              >
-                {formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")}
-              </p>
-              <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
-                {format(createdAt, "h:mm a").toLowerCase()}
+      <div className="mb-2 flex flex-col gap-2">
+        {/* Mobile layout for header */}
+        <div className="flex items-start justify-between gap-2 sm:hidden">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex items-center gap-1 text-xs">
+              <div className="group/time relative">
+                <p
+                  className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
+                  suppressHydrationWarning
+                >
+                  {formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")}
+                </p>
+                <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
+                  {format(createdAt, "h:mm a").toLowerCase()}
+                </span>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-1 text-sm">
+              <p className="font-medium">{`${agentName}${action.status === "rejected" ? "'s" : ""}`}</p>
+              <span className="text-muted-foreground whitespace-nowrap">
+                {getActionMessage(action)}
               </span>
             </div>
           </div>
-          <div className="flex flex-wrap items-center gap-1 text-sm">
-            <p className="font-medium">{`${agentName}${action.status === "rejected" ? "'s" : ""}`}</p>
-            <span className="text-muted-foreground">{getActionMessage(action)}</span>
-          </div>
+          {/* Generate Variations button when no variations exist yet */}
+          {shouldShowVariations && !hasVariations && (
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleGenerateVariations}
+                    disabled={!isAgentRunning || isGenerating}
+                    className="gap-2 text-xs"
+                  >
+                    {isGenerating ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-3 w-3" />
+                    )}
+                    {isGenerating ? "Generating..." : "Generate Variations"}
+                  </Button>
+                </TooltipTrigger>
+                {!isAgentRunning && (
+                  <TooltipContent>
+                    <p>You must start your agent to generate variations</p>
+                  </TooltipContent>
+                )}
+              </Tooltip>
+            </TooltipProvider>
+          )}
         </div>
 
-        {hasVariations && shouldShowVariations ? (
-          <DropdownMenu>
-            <TooltipProvider>
-              <Tooltip delayDuration={0}>
-                <TooltipTrigger asChild>
-                  <DropdownMenuTrigger asChild>
+        {/* Desktop layout for header - only show when no variations */}
+        {!hasVariations && (
+          <div className="hidden sm:flex sm:items-start sm:justify-between sm:gap-2">
+            <div className="flex min-w-0 flex-1 flex-col">
+              <div className="flex items-center gap-1 text-xs">
+                <div className="group/time relative">
+                  <p
+                    className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
+                    suppressHydrationWarning
+                  >
+                    {formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")}
+                  </p>
+                  <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
+                    {format(createdAt, "h:mm a").toLowerCase()}
+                  </span>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-1 text-sm">
+                <p className="font-medium">{`${agentName}${action.status === "rejected" ? "'s" : ""}`}</p>
+                <span className="text-muted-foreground whitespace-nowrap">
+                  {getActionMessage(action)}
+                </span>
+              </div>
+            </div>
+            {/* Generate Variations button when no variations exist yet */}
+            {shouldShowVariations && !hasVariations && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
                     <Button
                       variant="outline"
                       size="sm"
-                      className="border-muted-foreground/30 hover:border-muted-foreground/50 h-7 flex-shrink-0 px-2.5 text-xs font-normal"
+                      onClick={handleGenerateVariations}
+                      disabled={!isAgentRunning || isGenerating}
+                      className="gap-2 text-xs"
                     >
-                      <span className="text-muted-foreground hidden sm:inline">Variation:</span>
-                      <span className="font-medium">
-                        {selectedIndex === 0 ? "Original" : `Option ${selectedIndex + 1}`}
-                      </span>
-                      <ChevronDownIcon className="ml-1.5 h-3 w-3" />
+                      {isGenerating ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3 w-3" />
+                      )}
+                      {isGenerating ? "Generating..." : "Generate Variations"}
                     </Button>
-                  </DropdownMenuTrigger>
-                </TooltipTrigger>
-                <TooltipContent
-                  side="bottom"
-                  align="center"
-                  className="bg-background/95 border-border text-muted-foreground text-xs backdrop-blur-sm"
-                >
-                  Choose {action.type} variation
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-            <DropdownMenuContent
-              align="end"
-              className="max-h-[70vh] w-[420px] overflow-y-auto antialiased sm:w-[480px]"
-            >
-              <DropdownMenuLabel className="px-3 py-2 font-medium">
-                {action.type === "post" ? "Post" : action.type === "reply" ? "Reply" : "Quote"}{" "}
-                Variations
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
+                  </TooltipTrigger>
+                  {!isAgentRunning && (
+                    <TooltipContent>
+                      <p>You must start your agent to generate variations</p>
+                    </TooltipContent>
+                  )}
+                </Tooltip>
+              </TooltipProvider>
+            )}
+          </div>
+        )}
 
-              {localVariations.map((variation, index) => (
-                <DropdownMenuItem
-                  key={index}
-                  onClick={async () => {
-                    setSelectedIndex(index)
-                    // Persist the selection to database
-                    const { error } = await updateActionContent(
-                      action.id,
-                      variation.content,
-                      action.type as "post" | "reply" | "quote",
-                      index,
-                      true // onlyUpdateSelection flag
-                    )
-                    if (error) {
-                      toast({
-                        title: "Failed to update selection",
-                        description: error,
-                        variant: "destructive",
-                      })
-                    } else {
-                      // Update the action in the local state
-                      setActions((prev) => {
-                        return prev.map((a) => {
-                          if (a.id === action.id) {
-                            const updatedData = { ...a.data } as any
-                            updatedData.selectedIndex = index
-                            return { ...a, data: updatedData }
-                          }
-                          return a
-                        })
-                      })
-                    }
-                  }}
-                  className="flex cursor-pointer flex-col items-start gap-1.5 px-3 py-3"
-                >
-                  <div className="flex w-full items-center justify-between gap-4">
-                    <span className="min-w-[80px] text-sm font-medium">
-                      {variation.isOriginal ? "Original" : `Option ${index + 1}`}
+        {hasVariations && shouldShowVariations ? (
+          <>
+            {/* Desktop layout for header when variations exist */}
+            <div className="hidden sm:flex sm:w-full sm:flex-col sm:gap-2">
+              {/* First line: timestamp aligned with "Variation X of Y" and Regenerate */}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1 text-xs">
+                  <div className="group/time relative">
+                    <p
+                      className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
+                      suppressHydrationWarning
+                    >
+                      {formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")}
+                    </p>
+                    <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
+                      {format(createdAt, "h:mm a").toLowerCase()}
                     </span>
-                    <div className="flex flex-wrap items-center justify-end gap-1.5">
-                      {variation.lengthType && (
-                        <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
-                          {variation.lengthType}
-                        </span>
-                      )}
-                      {variation.style && (
-                        <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
-                          {variation.style}
-                        </span>
-                      )}
-                    </div>
                   </div>
-                  {(variation.objectives?.[0] || variation.thought) && (
-                    <span className="text-muted-foreground line-clamp-1 text-xs">
-                      {variation.objectives?.[0] || variation.thought}
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-muted-foreground text-xs whitespace-nowrap">
+                    Variation {selectedIndex + 1} of {localVariations.length}
+                  </span>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleGenerateVariations}
+                          disabled={!isAgentRunning || isGenerating}
+                          className="h-7 gap-1 px-2"
+                        >
+                          {isGenerating ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Sparkles className="h-3 w-3" />
+                          )}
+                          <span className="text-xs">
+                            {isGenerating ? "Generating..." : "Regenerate"}
+                          </span>
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {!isAgentRunning
+                          ? "Start your agent to generate variations"
+                          : "Generate new variations"}
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+              </div>
+
+              {/* Second line: action text aligned with style and arrows */}
+              <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center gap-1 text-sm">
+                  <p className="font-medium">{`${agentName}${action.status === "rejected" ? "'s" : ""}`}</p>
+                  <span className="text-muted-foreground whitespace-nowrap">
+                    {getActionMessage(action)}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {localVariations[selectedIndex]?.style && (
+                    <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
+                      {localVariations[selectedIndex].style}
                     </span>
                   )}
-                  <span className="text-muted-foreground/70 text-xs">
-                    {variation.content?.length || 0} characters
+                  <div className="flex items-center gap-1">
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleVariationNavigation("prev")}
+                            disabled={selectedIndex === 0}
+                            className="hover:bg-muted h-7 w-7 rounded-full p-0"
+                          >
+                            <ChevronLeftIcon className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Previous variation</TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleVariationNavigation("next")}
+                            disabled={selectedIndex === localVariations.length - 1}
+                            className="hover:bg-muted h-7 w-7 rounded-full p-0"
+                          >
+                            <ChevronRightIcon className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Next variation</TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Mobile layout for variations */}
+            <div className="flex w-full flex-col gap-2 sm:hidden">
+              {/* Mobile variations controls */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-muted-foreground text-xs whitespace-nowrap">
+                    Variation {selectedIndex + 1} of {localVariations.length}
                   </span>
-                </DropdownMenuItem>
-              ))}
-              
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                onClick={handleGenerateVariations}
-                disabled={action.status === "approved" || isGenerating}
-                className="flex cursor-pointer items-center gap-2 px-3 py-2"
-              >
-                {isGenerating ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                ) : (
-                  <Sparkles className="h-3 w-3" />
-                )}
-                <span className="text-sm">
-                  {isGenerating ? "Generating..." : "Generate New Variations"}
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={handleGenerateVariations}
+                          disabled={!isAgentRunning || isGenerating}
+                          className="h-7 gap-1 px-2"
+                        >
+                          {isGenerating ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Sparkles className="h-3 w-3" />
+                          )}
+                          <span className="hidden text-xs sm:inline">
+                            {isGenerating ? "Generating..." : "Regenerate"}
+                          </span>
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        {!isAgentRunning
+                          ? "Start your agent to generate variations"
+                          : "Generate new variations"}
+                      </TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+
+                <div className="flex items-center gap-1">
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleVariationNavigation("prev")}
+                          disabled={selectedIndex === 0}
+                          className="hover:bg-muted h-7 w-7 rounded-full p-0"
+                        >
+                          <ChevronLeftIcon className="h-4 w-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>Previous variation</TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                  <TooltipProvider>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => handleVariationNavigation("next")}
+                          disabled={selectedIndex === localVariations.length - 1}
+                          className="hover:bg-muted h-7 w-7 rounded-full p-0"
+                        >
+                          <ChevronRightIcon className="h-4 w-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>Next variation</TooltipContent>
+                    </Tooltip>
+                  </TooltipProvider>
+                </div>
+              </div>
+
+              {localVariations[selectedIndex]?.style && (
+                <span className="bg-muted self-start rounded px-1.5 py-0.5 text-xs font-medium">
+                  {localVariations[selectedIndex].style}
                 </span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : shouldShowVariations ? (
-          // Show Generate Variations button when no variations exist
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={handleGenerateVariations}
-                  disabled={!isAgentRunning || isGenerating}
-                  className="gap-2 text-xs"
-                >
-                  {isGenerating ? (
-                    <Loader2 className="h-3 w-3 animate-spin" />
-                  ) : (
-                    <Sparkles className="h-3 w-3" />
-                  )}
-                  {isGenerating ? "Generating..." : "Generate Variations"}
-                </Button>
-              </TooltipTrigger>
-              {!isAgentRunning && (
-                <TooltipContent>
-                  <p>You must start your agent to generate variations</p>
-                </TooltipContent>
               )}
-            </Tooltip>
-          </TooltipProvider>
+            </div>
+          </>
         ) : null}
       </div>
 
@@ -590,7 +762,7 @@ export default function FeedItemContentWithVariations({
                 action.id,
                 newValue,
                 action.type as "post" | "reply" | "quote",
-                selectedIndex
+                selectedIndex,
               )
               if (error || !data) {
                 toast({
@@ -617,7 +789,10 @@ export default function FeedItemContentWithVariations({
 
                   // Update the main content if it's the original
                   if (selectedIndex === 0) {
-                    if (typeof updatedData.content === "object" && updatedData.content.text !== undefined) {
+                    if (
+                      typeof updatedData.content === "object" &&
+                      updatedData.content.text !== undefined
+                    ) {
                       updatedData.content.text = newValue
                     } else {
                       updatedData.content = { type: "text", text: newValue }
@@ -634,9 +809,10 @@ export default function FeedItemContentWithVariations({
 
               toast({
                 title: "Content updated",
-                description: selectedIndex === 0
-                  ? `The original ${action.type} content has been updated successfully.` 
-                  : `Variation ${selectedIndex + 1} has been updated successfully.`,
+                description:
+                  selectedIndex === 0
+                    ? `The original ${action.type} content has been updated successfully.`
+                    : `Variation ${selectedIndex + 1} has been updated successfully.`,
               })
             }}
             className="w-full text-sm break-words whitespace-pre-wrap"
@@ -670,7 +846,7 @@ export default function FeedItemContentWithVariations({
             images={action.status === "approved" ? [] : uploadedImages}
             imageUrls={
               action.status === "approved"
-                ? (actionData.imageData || [])
+                ? actionData.imageData || []
                 : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
             }
             onRemoveImage={(index) => {
@@ -695,9 +871,16 @@ export default function FeedItemContentWithVariations({
               onMediaSelect={handleMediaLibrarySelect}
               disabled={action.status === "approved"}
               trigger={
-                <Button variant="ghost" size="sm" className="gap-1" disabled={action.status === "approved"}>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="gap-1"
+                  disabled={action.status === "approved"}
+                >
                   <ImagePlusIcon className="size-4" />
-                  {uploadedImageUrls.length > 0 && <span className="text-xs">({uploadedImageUrls.length})</span>}
+                  {uploadedImageUrls.length > 0 && (
+                    <span className="text-xs">({uploadedImageUrls.length})</span>
+                  )}
                 </Button>
               }
             />
@@ -735,7 +918,8 @@ export default function FeedItemContentWithVariations({
                 return (
                   <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
                     <p className="text-muted-foreground text-sm">
-                      ⚠️ The original post is no longer available. It may have been deleted or made private.
+                      ⚠️ The original post is no longer available. It may have been deleted or made
+                      private.
                     </p>
                     <p className="text-muted-foreground text-xs">
                       This {action.type === "quote" ? "quote" : "reply"} action cannot be completed.
@@ -837,6 +1021,7 @@ export default function FeedItemContentWithVariations({
           <span className="text-muted-foreground text-xs">
             {action.type === "quote" ? "And said" : "And replied with"}
           </span>
+
           <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
             {agentData.credentials && (
               <a
@@ -863,7 +1048,7 @@ export default function FeedItemContentWithVariations({
                   action.id,
                   newValue,
                   action.type as "post" | "reply" | "quote",
-                  selectedIndex
+                  selectedIndex,
                 )
                 if (error || !data) {
                   toast({
@@ -890,7 +1075,10 @@ export default function FeedItemContentWithVariations({
 
                     // Update the main content if it's the original
                     if (selectedIndex === 0) {
-                      if (typeof updatedData.content === "object" && updatedData.content.text !== undefined) {
+                      if (
+                        typeof updatedData.content === "object" &&
+                        updatedData.content.text !== undefined
+                      ) {
                         updatedData.content.text = newValue
                       } else {
                         updatedData.content = { type: "text", text: newValue }
@@ -921,7 +1109,7 @@ export default function FeedItemContentWithVariations({
               images={action.status === "approved" ? [] : uploadedImages}
               imageUrls={
                 action.status === "approved"
-                  ? (actionData.imageData || [])
+                  ? actionData.imageData || []
                   : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
               }
               onRemoveImage={(index) => {
@@ -945,9 +1133,16 @@ export default function FeedItemContentWithVariations({
                 onMediaSelect={handleMediaLibrarySelect}
                 disabled={action.status === "approved"}
                 trigger={
-                  <Button variant="ghost" size="sm" className="gap-1" disabled={action.status === "approved"}>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="gap-1"
+                    disabled={action.status === "approved"}
+                  >
                     <ImagePlusIcon className="size-4" />
-                    {uploadedImageUrls.length > 0 && <span className="text-xs">({uploadedImageUrls.length})</span>}
+                    {uploadedImageUrls.length > 0 && (
+                      <span className="text-xs">({uploadedImageUrls.length})</span>
+                    )}
                   </Button>
                 }
               />

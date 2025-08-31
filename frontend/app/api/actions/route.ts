@@ -202,7 +202,7 @@ export async function GET(request: NextRequest) {
                   // If we have an ID but no URL, fetch from user-media table
                   const { data: signedUrlData } = await supabase.storage
                     .from("user-media")
-                    .createSignedUrl(media.path, 3600)
+                    .createSignedUrl(media.path, 126144000)
                   
                   return {
                     ...media,
@@ -221,7 +221,7 @@ export async function GET(request: NextRequest) {
                 if (media.id && !media.url && media.path) {
                   const { data: signedUrlData } = await supabase.storage
                     .from("user-media")
-                    .createSignedUrl(media.path, 3600)
+                    .createSignedUrl(media.path, 126144000)
                   
                   return {
                     ...media,

@@ -1,1 +1,1 @@
-DROP TABLE "parsed_documents";
+DROP TABLE IF EXISTS "parsed_documents";

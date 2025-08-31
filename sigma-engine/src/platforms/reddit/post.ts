@@ -197,8 +197,13 @@ export class RedditPostClient {
     // Pick a random subreddit from targets
     const subreddit = targetSubreddits[Math.floor(Math.random() * targetSubreddits.length)]
 
+    // Build character context from bio and lore (like Twitter/LinkedIn agents do)
+    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
+    const loreText = character.lore?.join(" ") || ""
+    const characterContext = `${bioText} ${loreText}`.trim()
+
     const prompt = `You are ${character.name}, a Reddit user with the following persona:
-${character.description}
+${characterContext}
 
 You want to create a post for r/${subreddit}.
 

@@ -171,6 +171,7 @@ export const researchLocalStorageSchema = z.object({
   linkedinInfluencers: z.string().max(400, "LinkedIn influencers must be less than 400 characters"),
   peopleToEmulate: z.string().max(400, "People to emulate must be less than 400 characters"),
   competitors: z.string().max(400, "Competitors must be less than 400 characters"),
+
 })
 
 export const researchBasicInformationSchema = z.object({
@@ -282,8 +283,9 @@ const linkedinVoiceSchema = baseVoiceSchema
 export const researchVoiceAndToneSchema = twitterVoiceSchema
 
 // Platform-specific schemas
-export const getVoiceSchemaForPlatform = (platform: "twitter" | "linkedin") => {
-  return platform === "twitter" ? twitterVoiceSchema : linkedinVoiceSchema
+export const getVoiceSchemaForPlatform = (platform: "twitter" | "linkedin" | "reddit") => {
+  // Reddit uses the same schema as Twitter (includes reply length)
+  return platform === "linkedin" ? linkedinVoiceSchema : twitterVoiceSchema
 }
 
 export const researchReferencesSchema = z.object({
@@ -318,6 +320,7 @@ export const researchReferencesSchema = z.object({
   peopleToEmulate: z.string().max(400, "People to emulate must be less than 400 characters"),
   competitors: z.string().max(400, "Competitors must be less than 400 characters"),
 })
+
 
 export const researchFullSchema = researchBasicInformationSchema
   .merge(researchGoalsSchema)

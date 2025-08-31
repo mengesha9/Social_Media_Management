@@ -464,6 +464,66 @@ export default function ReviewResearch() {
             )}
           </div>
         </div>
+        
+        {/* Reddit Communities Section */}
+        {platform === "reddit" && (
+          <div className="h-fit rounded-lg border p-4">
+            <h3 className="text-lg font-medium">Communities</h3>
+            <div className="mt-2 flex flex-col gap-2">
+              {/* Target Subreddits */}
+              {fullFormData.targetSubreddits && fullFormData.targetSubreddits.length > 0 && (
+                <div className="flex flex-col gap-1">
+                  <span className="text-muted-foreground text-sm font-medium">Target Subreddits</span>
+                  <div className="flex flex-wrap gap-1">
+                    {fullFormData.targetSubreddits.map((subreddit: string, index: number) => (
+                      <span 
+                        key={`${subreddit}-${index}`} 
+                        className="text-muted-foreground bg-muted rounded px-2 py-0.5 text-sm"
+                      >
+                        r/{subreddit}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+              
+              {/* Discovery Settings */}
+              <Separator />
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground text-sm">
+                  Sort by: <span className="font-medium">{fullFormData.sortBy || "hot"}</span>
+                </span>
+                <span className="text-muted-foreground text-sm">
+                  Avoid NSFW: <span className="font-medium">{fullFormData.avoidNSFW ? "Yes" : "No"}</span>
+                </span>
+                <span className="text-muted-foreground text-sm">
+                  Engagement Level: <span className="font-medium capitalize">{fullFormData.engagementLevel || "medium"}</span>
+                </span>
+              </div>
+              
+              {/* Community Settings */}
+              <Separator />
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground text-sm">
+                  Posts: <span className="font-medium capitalize">{fullFormData.postsMode || "auto"}</span>
+                  {fullFormData.postsMode !== "off" && (
+                    <span className="font-medium"> ({fullFormData.postsMaxPerWeek || 7}/week)</span>
+                  )}
+                </span>
+                <span className="text-muted-foreground text-sm">
+                  Comments: <span className="font-medium capitalize">{fullFormData.commentsMode || "auto"}</span>
+                  {fullFormData.commentsMode !== "off" && (
+                    <span className="font-medium"> ({fullFormData.commentsMaxPerWeek || 21}/week)</span>
+                  )}
+                </span>
+                <span className="text-muted-foreground text-sm">
+                  Upvotes: <span className="font-medium">{fullFormData.upvotesEnabled !== false ? "Enabled" : "Disabled"}</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        )}
+        
         <div className="h-fit rounded-lg border p-4">
           <h3 className="text-lg font-medium">Context & References</h3>
           <div className="mt-1 flex flex-col gap-2">

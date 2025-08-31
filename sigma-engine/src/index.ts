@@ -27,6 +27,7 @@ import { LeadMemoryService } from "./memory/LeadMemoryService"
 import processOnboardingFeedback, { FeedbackRow } from "./onboarding/process-feedback"
 import { getAgentProxyConfig } from "./utils/getAgentProxy"
 import communityRouter from "./routes/community-routes"
+import oauthRouter from "./routes/oauth-routes"
 
 /**
  * TODO:
@@ -42,7 +43,7 @@ logger.info("[STARTUP] Environment variables loaded:", {
   USE_OXYLABS: process.env.USE_OXYLABS || "NOT SET",
   OXYLABS_CUSTOMER_USERNAME: process.env.OXYLABS_CUSTOMER_USERNAME ? "SET" : "NOT SET",
   OXYLABS_PASSWORD: process.env.OXYLABS_PASSWORD ? "SET" : "NOT SET",
-  env_file_path: "../.env"
+  env_file_path: "../.env",
 })
 
 const app = express()
@@ -151,7 +152,14 @@ app.post("/create-agent", async (req, res) => {
 
 app.post("/create-post", async (req, res) => {
   try {
-    const { agentId, context, imageIds, generateVariations = false, analyzeImages = false } = req.body
+    const {
+      agentId,
+      context,
+      imageIds,
+      generateVariations = false,
+      analyzeImages = false,
+      actionId,
+    } = req.body
 
     if (!agentId) {
       return res.status(400).json({ error: "Missing required fields" })
@@ -165,17 +173,23 @@ app.post("/create-post", async (req, res) => {
       return res.status(404).json({ error: "Agent not found" })
     }
 
-    const result = await agent.createPost(context, imageIds, generateVariations, analyzeImages)
+    const result = await agent.createPost(
+      context,
+      imageIds,
+      generateVariations,
+      analyzeImages,
+      actionId,
+    )
 
     // If variations were requested and generated, include them in the response
     if (generateVariations && result && result.variations) {
-      return res.status(200).json({ 
-        success: true, 
+      return res.status(200).json({
+        success: true,
         post: {
           actionId: result.actionId,
           content: result.post,
-          variations: result.variations
-        }
+          variations: result.variations,
+        },
       })
     }
 
@@ -193,9 +207,11 @@ app.post("/create-post", async (req, res) => {
 app.post("/generate-reply-variations", async (req, res) => {
   try {
     const { agentId, actionId, existingContent } = req.body
-    
+
     if (!agentId || !actionId || !existingContent) {
-      return res.status(400).json({ error: "Missing required fields: agentId, actionId, existingContent" })
+      return res
+        .status(400)
+        .json({ error: "Missing required fields: agentId, actionId, existingContent" })
     }
 
     const agent = agentManager.getAgent(agentId)
@@ -204,13 +220,13 @@ app.post("/generate-reply-variations", async (req, res) => {
     }
 
     const result = await agent.generateReplyVariations(actionId, existingContent)
-    
+
     if (result && result.variations) {
-      return res.status(200).json({ 
-        success: true, 
+      return res.status(200).json({
+        success: true,
         reply: {
-          variations: result.variations
-        }
+          variations: result.variations,
+        },
       })
     }
 
@@ -228,9 +244,11 @@ app.post("/generate-reply-variations", async (req, res) => {
 app.post("/generate-quote-variations", async (req, res) => {
   try {
     const { agentId, actionId, existingContent } = req.body
-    
+
     if (!agentId || !actionId || !existingContent) {
-      return res.status(400).json({ error: "Missing required fields: agentId, actionId, existingContent" })
+      return res
+        .status(400)
+        .json({ error: "Missing required fields: agentId, actionId, existingContent" })
     }
 
     const agent = agentManager.getAgent(agentId)
@@ -239,13 +257,13 @@ app.post("/generate-quote-variations", async (req, res) => {
     }
 
     const result = await agent.generateQuoteVariations(actionId, existingContent)
-    
+
     if (result && result.variations) {
-      return res.status(200).json({ 
-        success: true, 
+      return res.status(200).json({
+        success: true,
         quote: {
-          variations: result.variations
-        }
+          variations: result.variations,
+        },
       })
     }
 
@@ -284,7 +302,7 @@ app.post("/actions/approve/:id", async (req, res) => {
   let id: string | undefined
   let action: any | undefined
   let agent: any | undefined
-  
+
   try {
     id = req.params.id
     if (!id) {
@@ -301,11 +319,13 @@ app.post("/actions/approve/:id", async (req, res) => {
     agent = agentManager.getAgent(action.agentId)
     if (!agent) {
       logger.info(`Agent not running for action ${id}, attempting to start agent ${action.agentId}`)
-      
+
       // Try to start the agent
       const startResult = await agentManager.startAgent(action.agentId)
       if (!startResult.success) {
-        logger.error(`Failed to start agent ${action.agentId} for action approval: ${startResult.error}`)
+        logger.error(
+          `Failed to start agent ${action.agentId} for action approval: ${startResult.error}`,
+        )
         await db.insert(agentUserLogsTable).values({
           agentId: action.agentId,
           level: "error",
@@ -321,11 +341,13 @@ app.post("/actions/approve/:id", async (req, res) => {
         })
         throw new Error("agent_start_failed")
       }
-      
+
       // Get the agent again after starting
       agent = agentManager.getAgent(action.agentId)
       if (!agent) {
-        logger.error(`Agent still not found after starting for action ${id}, agentId: ${action.agentId}`)
+        logger.error(
+          `Agent still not found after starting for action ${id}, agentId: ${action.agentId}`,
+        )
         await db.insert(agentUserLogsTable).values({
           agentId: action.agentId,
           level: "error",
@@ -340,7 +362,7 @@ app.post("/actions/approve/:id", async (req, res) => {
         })
         throw new Error("agent_not_found")
       }
-      
+
       logger.info(`Successfully started agent ${action.agentId} for action approval`)
     }
 
@@ -351,20 +373,20 @@ app.post("/actions/approve/:id", async (req, res) => {
     const temporalService = agentManager.getTemporalLearningService()
     try {
       // Try to get memory ID from cache (stored during action queueing)
-        const cacheKey = `action_memory_${id}`
-        const memoryId = await agent.getCache(cacheKey)
-        if (memoryId) {
-          const agentData = agent.getAgentData()
-          await temporalService.processFeedback(memoryId, action.agentId, {
-            type: "approval",
-            userId: agentData.userId || "system",
-          })
-          logger.info(`Processed approval feedback for action ${id}, memory ${memoryId}`, {
-            characterId: agentData.characterId,
-            feedbackType: "approval",
-          })
-        } else {
-          logger.warn(`No memory ID found for approved action ${id}`)
+      const cacheKey = `action_memory_${id}`
+      const memoryId = await agent.getCache(cacheKey)
+      if (memoryId) {
+        const agentData = agent.getAgentData()
+        await temporalService.processFeedback(memoryId, action.agentId, {
+          type: "approval",
+          userId: agentData.userId || "system",
+        })
+        logger.info(`Processed approval feedback for action ${id}, memory ${memoryId}`, {
+          characterId: agentData.characterId,
+          feedbackType: "approval",
+        })
+      } else {
+        logger.warn(`No memory ID found for approved action ${id}`)
       }
     } catch (feedbackError) {
       logger.error(`Failed to process approval feedback for action ${id}:`, feedbackError)
@@ -384,7 +406,7 @@ app.post("/actions/approve/:id", async (req, res) => {
       actionStatus: action?.status,
       actionType: action?.type,
       hasAgent: !!agent,
-      agentId: action?.agentId
+      agentId: action?.agentId,
     })
 
     return res.status(500).json({
@@ -937,7 +959,12 @@ app.post("/direct/start/:agentId", async (req, res) => {
   logger.info(`  - req.body:`, req.body)
   logger.info(`  - isLead: ${isLead}`)
   logger.info(`  - leadId: ${leadId}`)
-  logger.info(`  - request headers:`, Object.keys(req.headers).map(k => `${k}: ${k.includes('secret') ? '[REDACTED]' : req.headers[k]}`))
+  logger.info(
+    `  - request headers:`,
+    Object.keys(req.headers).map(
+      (k) => `${k}: ${k.includes("secret") ? "[REDACTED]" : req.headers[k]}`,
+    ),
+  )
 
   if (!userId) {
     logger.error(`[SigmaEngine] No X-USER-ID header provided`)
@@ -953,13 +980,13 @@ app.post("/direct/start/:agentId", async (req, res) => {
     if (directClients.has(agentId)) {
       const existingClient = directClients.get(agentId)
       const existingSession = existingClient?.getSession()
-      
+
       logger.info(`[SigmaEngine] Existing DirectClient found for agent ${agentId}:`)
       logger.info(`  - isRunning: ${existingClient?.isClientRunning()}`)
       logger.info(`  - existing session leadId: ${existingSession?.leadId}`)
       logger.info(`  - new request leadId: ${leadId}`)
       logger.info(`  - same lead session: ${existingSession?.leadId === leadId}`)
-      
+
       if (existingClient?.isClientRunning()) {
         // Check if it's the same lead session - if so, allow reconnection
         if (existingSession?.leadId === leadId && isLead) {
@@ -1020,12 +1047,12 @@ app.post("/direct/start/:agentId", async (req, res) => {
 
     // Fetch lead context if this is a lead chat
     let leadContext = null
-    
+
     logger.info(`[SigmaEngine] Checking for lead context:`)
     logger.info(`  - isLead: ${isLead} (type: ${typeof isLead})`)
     logger.info(`  - leadId: ${leadId} (type: ${typeof leadId})`)
     logger.info(`  - condition isLead && leadId: ${isLead && leadId}`)
-    
+
     if (isLead && leadId) {
       logger.info(`[SigmaEngine] Lead context detected, querying database for leadId: ${leadId}`)
       try {
@@ -1035,7 +1062,7 @@ app.post("/direct/start/:agentId", async (req, res) => {
             character: true,
           },
         })
-        
+
         logger.info(`[SigmaEngine] Database query result:`)
         logger.info(`  - lead found: ${!!lead}`)
         if (lead) {
@@ -1044,7 +1071,7 @@ app.post("/direct/start/:agentId", async (req, res) => {
           logger.info(`  - lead.enrichmentData exists: ${!!lead.enrichmentData}`)
           logger.info(`  - lead.characterId: ${lead.characterId}`)
         }
-        
+
         if (lead && lead.enrichmentData) {
           const enrichmentData = lead.enrichmentData as any
           leadContext = {
@@ -1060,7 +1087,7 @@ app.post("/direct/start/:agentId", async (req, res) => {
             conversationStarters: leadContext.conversationStarters?.length || 0,
             keyInsights: leadContext.keyInsights?.length || 0,
             topTopics: leadContext.topTopics?.length || 0,
-            hasProfileData: !!leadContext.profileData
+            hasProfileData: !!leadContext.profileData,
           })
         } else {
           logger.warn(`[SigmaEngine] Lead found but missing enrichmentData for ${leadId}`)
@@ -1076,18 +1103,20 @@ app.post("/direct/start/:agentId", async (req, res) => {
     logger.info(`[SigmaEngine] Calling DirectClient.start() with:`)
     logger.info(`  - userId: ${userId}`)
     logger.info(`  - leadId: ${leadId}`)
-    logger.info(`  - leadContext: ${leadContext ? `@${leadContext.twitterUsername}` : 'null'}`)
-    
+    logger.info(`  - leadContext: ${leadContext ? `@${leadContext.twitterUsername}` : "null"}`)
+
     await directClient.start(userId, leadId, leadContext)
 
     // Store in map
     directClients.set(agentId, directClient)
-    
+
     const session = directClient.getSession()
     logger.info(`[SigmaEngine] DirectClient started successfully:`)
     logger.info(`  - sessionId: ${session?.sessionId}`)
     logger.info(`  - leadId in session: ${session?.leadId}`)
-    logger.info(`  - leadContext in session: ${session?.leadContext ? `@${session.leadContext.twitterUsername}` : 'null'}`)
+    logger.info(
+      `  - leadContext in session: ${session?.leadContext ? `@${session.leadContext.twitterUsername}` : "null"}`,
+    )
 
     logger.info(`Direct chat session started for agent ${agentId}`)
 
@@ -1145,7 +1174,7 @@ app.post("/direct/stop/:agentId", async (req, res) => {
       return res.json({
         success: true,
         message: "No active session to stop",
-        data: { alreadyStopped: true }
+        data: { alreadyStopped: true },
       })
     }
 
@@ -1221,8 +1250,6 @@ app.get("/direct/status/:agentId", async (req, res) => {
   }
 })
 
-
-
 // Extract leads from agent actions
 app.get("/leads/extract/:agentId", async (req, res) => {
   try {
@@ -1236,10 +1263,7 @@ app.get("/leads/extract/:agentId", async (req, res) => {
     for (const lead of extractedLeads) {
       // Check if lead already exists
       const existingLead = await db.query.leadsTable.findFirst({
-        where: and(
-          eq(leadsTable.agentId, agentId),
-          eq(leadsTable.twitterUsername, lead.username)
-        ),
+        where: and(eq(leadsTable.agentId, agentId), eq(leadsTable.twitterUsername, lead.username)),
       })
 
       if (!existingLead) {
@@ -1257,9 +1281,11 @@ app.get("/leads/extract/:agentId", async (req, res) => {
             lastInteractionType: lead.source,
           })
           .returning()
-        
+
         savedLeads.push(newLead)
-        logger.info(`[LEADS] Created new lead: @${lead.username} (${lead.source}) for agent ${agentId}`)
+        logger.info(
+          `[LEADS] Created new lead: @${lead.username} (${lead.source}) for agent ${agentId}`,
+        )
       } else {
         savedLeads.push(existingLead)
       }
@@ -1277,7 +1303,7 @@ app.get("/leads/extract/:agentId", async (req, res) => {
     logger.error(`[API] Failed to extract leads for agent ${req.params.agentId}:`, error)
     res.status(500).json({
       success: false,
-      error: "Internal server error", 
+      error: "Internal server error",
       message: error instanceof Error ? error.message : "Unknown error",
     })
   }
@@ -1320,7 +1346,7 @@ app.post("/leads/enrich-batch", async (req, res) => {
       }
     }
 
-    const successCount = results.filter(r => r.success).length
+    const successCount = results.filter((r) => r.success).length
     const failureCount = results.length - successCount
 
     res.json({
@@ -1424,10 +1450,10 @@ app.get("/leads/:leadId/sales-profile", async (req, res) => {
     // Get lead data to build context
     const lead = await db.query.leadsTable.findFirst({
       where: eq(leadsTable.id, leadId),
-      with: { 
+      with: {
         character: true,
-        agent: true 
-      }
+        agent: true,
+      },
     })
 
     if (!lead || !lead.characterId) {
@@ -1477,10 +1503,10 @@ app.post("/leads/:leadId/search-memories", async (req, res) => {
     // Get lead data to build context
     const lead = await db.query.leadsTable.findFirst({
       where: eq(leadsTable.id, leadId),
-      with: { 
+      with: {
         character: true,
-        agent: true 
-      }
+        agent: true,
+      },
     })
 
     if (!lead || !lead.characterId) {
@@ -1499,7 +1525,7 @@ app.post("/leads/:leadId/search-memories", async (req, res) => {
         characterId: lead.characterId,
       },
       query,
-      limit
+      limit,
     )
 
     res.json({
@@ -1513,7 +1539,7 @@ app.post("/leads/:leadId/search-memories", async (req, res) => {
     logger.error(`[API] Failed to search memories for lead ${req.params.leadId}:`, error)
     res.status(500).json({
       success: false,
-      error: "Internal server error", 
+      error: "Internal server error",
       message: error instanceof Error ? error.message : "Unknown error",
     })
   }
@@ -1522,17 +1548,22 @@ app.post("/leads/:leadId/search-memories", async (req, res) => {
 // Community routes
 app.use("/community", communityRouter)
 
+// OAuth validation routes
+app.use("/oauth", oauthRouter)
+
 // Reports routes - DISABLED
 // app.use("/reports", reportsRouter)
 
 // Error handling middleware
-app.use((error: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-  logger.error("Unhandled error:", error)
-  res.status(500).json({
-    error: "Internal server error",
-    message: process.env.NODE_ENV === "development" ? error.message : "Something went wrong",
-  })
-})
+app.use(
+  (error: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    logger.error("Unhandled error:", error)
+    res.status(500).json({
+      error: "Internal server error",
+      message: process.env.NODE_ENV === "development" ? error.message : "Something went wrong",
+    })
+  },
+)
 
 // Graceful shutdown
 process.on("SIGTERM", async () => {

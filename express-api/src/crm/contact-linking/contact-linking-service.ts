@@ -36,6 +36,8 @@ interface UnifiedContactGroup {
       email: string;
       fullName: string;
       plan: string;
+      trialStartedAt: Date | null;
+      trialEndsAt: Date | null;
       createdAt: Date;
     }>;
     inboundContacts: Array<{
@@ -302,6 +304,8 @@ export class ContactLinkingService {
             email: user.email,
             fullName: user.fullName,
             plan: user.plan,
+            trialStartedAt: user.trialStartedAt,
+            trialEndsAt: user.trialEndsAt,
             createdAt: user.createdAt,
           })),
           inboundContacts: inboundContacts.map(contact => ({

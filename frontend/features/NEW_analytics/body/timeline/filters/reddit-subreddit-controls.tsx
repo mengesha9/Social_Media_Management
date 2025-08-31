@@ -48,9 +48,11 @@ export const RedditSubredditControls: React.FC<RedditSubredditControlsProps> = (
   const settings = agentData.settings?.settings as RedditAgentSettings
   
   const [targetSubreddits, setTargetSubreddits] = useState<string[]>(
-    settings.targetSubreddits || []
+    settings?.targetSubreddits || []
   )
-  const [sortBy, setSortBy] = useState<RedditSortOption>("hot")
+  const [sortBy, setSortBy] = useState<RedditSortOption>(
+    (settings as any)?.sortBy || (settings as any)?.preferredSort || "hot"
+  )
   const [searchQuery, setSearchQuery] = useState("")
   const [newSubreddit, setNewSubreddit] = useState("")
   const [isUpdating, setIsUpdating] = useState(false)
@@ -197,10 +199,7 @@ export const RedditSubredditControls: React.FC<RedditSubredditControlsProps> = (
         </Label>
         <Select value={sortBy} onValueChange={handleSortChange}>
           <SelectTrigger className="h-8 text-xs flex-1">
-            <div className="flex items-center gap-1.5">
-              {getSortIcon(sortBy)}
-              <SelectValue />
-            </div>
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="hot">

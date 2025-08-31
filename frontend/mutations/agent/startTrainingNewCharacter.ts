@@ -163,36 +163,18 @@ export async function startTrainingNewCharacter(
     // For Reddit, we need to handle fields differently since the onboarding table
     // expects Twitter/LinkedIn specific fields
     if (returnedAgent.client === "reddit") {
+      // Store Reddit-specific settings in additionalReferencesInfo as JSON string
+      // until we have a proper platformSettings column
+      // For Reddit, we'll use default settings for now
       onboardingData = {
         ...onboardingData,
-        name: parsed.data.name,
-        shortDescription: parsed.data.shortDescription,
-        background: parsed.data.background,
-        industry: parsed.data.industry,
+        ...parsed.data,
         overallGoals: parsed.data.overallGoals as (
           | "brand awareness"
           | "sales"
           | "funnel"
           | "account growth"
         )[],
-        audienceTarget: parsed.data.audienceTarget,
-        accountGrowthGoals: parsed.data.accountGrowthGoals,
-        brandAwarenessFeatures: parsed.data.brandAwarenessFeatures,
-        additionalGoals: parsed.data.additionalGoals,
-        phrases: parsed.data.phrases,
-        humorScale: parsed.data.humorScale,
-        sarcasmScale: parsed.data.sarcasmScale,
-        imaginationScale: parsed.data.imaginationScale,
-        optimismScale: parsed.data.optimismScale,
-        empathyScale: parsed.data.empathyScale,
-        humilityScale: parsed.data.humilityScale,
-        languageFormalityScale: parsed.data.languageFormalityScale,
-        languageConcisionScale: parsed.data.languageConcisionScale,
-        typicalPostLength: parsed.data.typicalPostLength,
-        typicalReplyLength: parsed.data.typicalReplyLength,
-        additionalVoiceInfo: parsed.data.additionalVoiceInfo,
-        websites: parsed.data.websites,
-        additionalReferencesInfo: parsed.data.additionalReferencesInfo,
       }
     } else {
       // For Twitter/LinkedIn, use the existing spread

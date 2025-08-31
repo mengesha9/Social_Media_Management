@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
       mediaRecords.map(async (media) => {
         const { data: signedUrlData } = await supabase.storage
           .from(media.bucketId)
-          .createSignedUrl(media.path, 3600) // 1 hour expiry
+          .createSignedUrl(media.path, 126144000) // 4 years expiry
 
         return {
           ...media,

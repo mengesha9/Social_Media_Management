@@ -46,16 +46,16 @@ export const RedditAgentBehaviorFormCompact = () => {
   const isRestrictedPlan = !isProOrProTrial
   const form = useForm<z.infer<typeof redditAgentBehaviorSchema>>({
     defaultValues: {
-      postBehavior: settings.postBehavior,
-      maxPostsPerWeek: settings.maxPostsPerWeek,
-      commentBehavior: settings.commentBehavior,
-      maxCommentsPerWeek: settings.maxCommentsPerWeek,
-      upvoteBehavior: settings.upvoteBehavior,
-      maxUpvotesPerWeek: settings.maxUpvotesPerWeek,
-      communityUpvoteEnabled: (settings as any).communityUpvoteEnabled || false,
-      communityEngagementRate: (settings as any).communityEngagementRate || 0.3,
-      communityDelayMinMinutes: (settings as any).communityDelayMinMinutes || 2,
-      communityDelayMaxMinutes: (settings as any).communityDelayMaxMinutes || 15,
+      postBehavior: settings?.postBehavior || "approval",
+      maxPostsPerWeek: settings?.maxPostsPerWeek || 7,
+      commentBehavior: settings?.commentBehavior || "approval",
+      maxCommentsPerWeek: settings?.maxCommentsPerWeek || 21,
+      upvoteBehavior: settings?.upvoteBehavior || "approval",
+      maxUpvotesPerWeek: settings?.maxUpvotesPerWeek || 100,
+      communityUpvoteEnabled: (settings as any)?.communityUpvoteEnabled || false,
+      communityEngagementRate: (settings as any)?.communityEngagementRate || 0.3,
+      communityDelayMinMinutes: (settings as any)?.communityDelayMinMinutes || 2,
+      communityDelayMaxMinutes: (settings as any)?.communityDelayMaxMinutes || 15,
     },
   })
 
