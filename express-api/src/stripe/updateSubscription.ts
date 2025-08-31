@@ -25,15 +25,92 @@ if (!standardYearlyPriceId || !proYearlyPriceId) {
 
 export default async function updateSubscription(req: Request, res: Response) {
   const { subscription } = req.body as { subscription: Stripe.Subscription }
-  const priceId = subscription.items.data[0].price.id
   
-  logger.info(`[updateSubscription] Processing subscription ${subscription.id} with price ${priceId} and status ${subscription.status}`)
+  logger.info(`[updateSubscription] Processing subscription ${subscription.id} with status ${subscription.status}`)
+  logger.info(`[updateSubscription] Subscription metadata:`, subscription.metadata || {})
+  logger.info(`[updateSubscription] Subscription has ${subscription.items.data.length} items`)
   
-  // Check if this is an additional agent subscription
-  if (priceId === additionalAgentPriceId) {
-    logger.info(`[updateSubscription] Additional agent subscription detected, no plan update needed`)
+  // Log all items for debugging
+  subscription.items.data.forEach((item, index) => {
+    logger.info(`[updateSubscription] Item ${index}: Price ID ${item.price.id}, Quantity: ${item.quantity}`)
+  })
+  
+  // Check subscription metadata first for type
+  const isAdditionalAgentByMetadata = subscription.metadata?.type === 'additional_agent' || subscription.metadata?.type === 'additional_agents'
+  
+  // Check if this subscription contains additional agents
+  const hasAdditionalAgent = additionalAgentPriceId && subscription.items.data.some(item => item.price.id === additionalAgentPriceId)
+  const additionalAgentCount = subscription.items.data
+    .filter(item => item.price.id === additionalAgentPriceId)
+    .reduce((sum, item) => sum + (item.quantity || 1), 0)
+  
+  // Find the plan item (non-additional-agent item)
+  const planItem = subscription.items.data.find(item => 
+    item.price.id !== additionalAgentPriceId && (
+      item.price.id === standardPriceId || 
+      item.price.id === proPriceId || 
+      item.price.id === standardYearlyPriceId || 
+      item.price.id === proYearlyPriceId ||
+      item.price.id === monthlyPriceId
+    )
+  )
+  
+  // If this is ONLY an additional agent subscription (no plan item), handle it
+  if ((hasAdditionalAgent || isAdditionalAgentByMetadata) && !planItem) {
+    logger.info(`[updateSubscription] Pure additional agent subscription detected (hasAdditionalAgent: ${hasAdditionalAgent}, isAdditionalAgentByMetadata: ${isAdditionalAgentByMetadata})`)
+    
+    // Handle additional agent update
+    const stripeCustomerId = typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id
+    
+    try {
+      // Get quantity from metadata or items
+      let quantity = parseInt(subscription.metadata?.quantity || "0") || additionalAgentCount
+      
+      if (!quantity && isAdditionalAgentByMetadata) {
+        quantity = subscription.items.data.reduce((sum, item) => sum + (item.quantity || 1), 0)
+      }
+      
+      if (quantity > 0) {
+        logger.info(`[updateSubscription] Updating additional agents with quantity: ${quantity}`)
+        
+        // Get user and update concurrent agent limit
+        const [user] = await db
+          .select()
+          .from(usersTable)
+          .where(eq(usersTable.stripeCustomerId, stripeCustomerId))
+          .limit(1)
+        
+        if (user) {
+          // For updates, we need to calculate the total based on all subscription items
+          // This handles the case where quantity changes
+          const newLimit = Math.min(10, 1 + quantity) // Base 1 + additional agents, cap at 10
+          
+          logger.info(`[updateSubscription] Updating user ${user.id} concurrent limit to ${newLimit}`)
+          
+          await db
+            .update(usersTable)
+            .set({
+              concurrentAgentLimit: newLimit,
+            })
+            .where(eq(usersTable.id, user.id))
+          
+          logger.info(`[updateSubscription] Successfully updated concurrent agent limit`)
+        }
+      }
+    } catch (error) {
+      logger.error(`[updateSubscription] Error handling additional agent update:`, error)
+    }
+    
     return res.status(200).send({ data: true, error: null })
   }
+  
+  // If no plan item found at all, return error
+  if (!planItem) {
+    logger.warn(`[updateSubscription] No recognized plan price ID in subscription items`)
+    return res.status(400).send({ data: null, error: "No valid plan price found" })
+  }
+  
+  const priceId = planItem.price.id
   
   let planType: "standard" | "pro" | "trial" | null = null
   let billingInterval: "monthly" | "yearly" = "monthly"
@@ -135,7 +212,7 @@ const updatePlanSubscription = async (
     if (isTrialSubscription) {
       const trialStartDate = new Date()
       const trialEndDate = new Date(trialStartDate)
-      trialEndDate.setDate(trialEndDate.getDate() + 3)
+      trialEndDate.setDate(trialEndDate.getDate() + 7)
 
       updateData.hasUsedTrial = true
       updateData.trialStartedAt = trialStartDate

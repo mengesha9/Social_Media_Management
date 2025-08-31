@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { db, eq, usersTable, sql } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
+import logger from "@squib/logger"
 
 export async function POST(request: Request) {
   try {
@@ -23,11 +24,9 @@ export async function POST(request: Request) {
       })
       .where(eq(usersTable.id, user.id))
 
-    console.log(`Updated email preferences for user ${user.id}:`, preferences)
-
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error("Error updating email preferences:", error)
+    logger.error("Error updating email preferences", { error, endpoint: "/api/user/email-preferences", method: "POST" })
     return NextResponse.json(
       { error: "Failed to update email preferences" },
       { status: 500 }

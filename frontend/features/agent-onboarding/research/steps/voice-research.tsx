@@ -17,6 +17,7 @@ import { ArrowRightIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { Slider } from "@/components/ui/slider"
 import PlatformFieldWrapper from "../../configuration/platform-field-wrapper"
 import { getPlatformConfig } from "../../configuration/platform-config"
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
 
 export default function VoiceResearch({
   defaultValues,
@@ -38,12 +39,6 @@ export default function VoiceResearch({
     handleSetFormStep(nextStep)
   }
 
-  // Add debugging for form state
-  console.log("Voice form rendered with platform:", platform)
-  console.log("Form is valid:", form.formState.isValid)
-  console.log("Form errors:", form.formState.errors)
-  console.log("Form values:", form.getValues())
-
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -60,9 +55,6 @@ export default function VoiceResearch({
             type="button"
             loading={form.formState.isSubmitting}
             onClick={() => {
-              console.log("Direct button click - bypassing form validation")
-              console.log("Platform:", platform)
-              console.log("Current form values:", form.getValues())
               // For Twitter, skip post length step (3) and go directly to references (4)
               // For LinkedIn, go to post length step (3)
               const nextStep = platform === "twitter" ? 4 : 3
@@ -79,7 +71,7 @@ export default function VoiceResearch({
       <div className="rounded-lg pb-4 lg:border lg:p-4 lg:pb-8">
         <Form {...form}>
           <form
-            className="space-y-4 lg:space-y-6"
+            className="space-y-6 lg:space-y-8"
             id="target-form"
             // @ts-ignore - we can safely ignore this because we are using the form prop
             onSubmit={form.handleSubmit(onSubmit)}
@@ -94,7 +86,7 @@ export default function VoiceResearch({
               name="phrases"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+                  <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
                     {config.voice.fields.phrases.label ||
                       `Do${isPersonal ? " you " : "es your company "} have any phrases or mottos your agent should use?`}
                   </FormLabel>
@@ -120,7 +112,35 @@ export default function VoiceResearch({
                 name="communicationApproach"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{config.voice.fields.communicationApproach.label}</FormLabel>
+                    <FormLabel>
+                      <span className="flex items-center gap-2">
+                        {config.voice.fields.communicationApproach.label}
+                        <TooltipProvider>
+                          <Tooltip delayDuration={0}>
+                            <TooltipTrigger asChild>
+                              <span className="border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border text-xs transition-all select-none">
+                                ?
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent
+                              side="top"
+                              className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
+                            >
+                              <div className="space-y-2">
+                                <p>
+                                  Describe your preferred communication style and approach for
+                                  professional interactions.
+                                </p>
+                                <p className="text-xs">
+                                  Examples: "Direct and data-driven", "Collaborative and
+                                  consultative", or "Inspiring and visionary".
+                                </p>
+                              </div>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </span>
+                    </FormLabel>
                     <TextareaWithLimit
                       {...field}
                       className="h-20"
@@ -142,7 +162,35 @@ export default function VoiceResearch({
                 name="professionalTone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{config.voice.fields.professionalTone.label}</FormLabel>
+                    <FormLabel>
+                      <span className="flex items-center gap-2">
+                        {config.voice.fields.professionalTone.label}
+                        <TooltipProvider>
+                          <Tooltip delayDuration={0}>
+                            <TooltipTrigger asChild>
+                              <span className="border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border text-xs transition-all select-none">
+                                ?
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent
+                              side="top"
+                              className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
+                            >
+                              <div className="space-y-2">
+                                <p>
+                                  Define the overall tone and emotional quality you want to maintain
+                                  in your professional communications.
+                                </p>
+                                <p className="text-xs">
+                                  Examples: "Authoritative but approachable", "Warm and
+                                  encouraging", or "Professional yet personable".
+                                </p>
+                              </div>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </span>
+                    </FormLabel>
                     <TextareaWithLimit
                       {...field}
                       className="h-20"
@@ -164,7 +212,34 @@ export default function VoiceResearch({
                 name="contentTypes"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{config.voice.fields.contentTypes.label}</FormLabel>
+                    <FormLabel>
+                      <span className="flex items-center gap-2">
+                        {config.voice.fields.contentTypes.label}
+                        <TooltipProvider>
+                          <Tooltip delayDuration={0}>
+                            <TooltipTrigger asChild>
+                              <span className="border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border text-xs transition-all select-none">
+                                ?
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent
+                              side="top"
+                              className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
+                            >
+                              <div className="space-y-2">
+                                <p>
+                                  Define the types of content your agent should create and share.
+                                </p>
+                                <p className="text-xs">
+                                  Examples: "Educational tutorials", "Industry insights",
+                                  "Behind-the-scenes content", or "Product updates".
+                                </p>
+                              </div>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      </span>
+                    </FormLabel>
                     <TextareaWithLimit
                       {...field}
                       className="h-20"
@@ -180,7 +255,9 @@ export default function VoiceResearch({
               />
             </PlatformFieldWrapper>
 
-            <PersonalitySliders form={form} />
+            <div className="my-4">
+              <PersonalitySliders form={form} />
+            </div>
 
             <Separator className="my-4" />
 
@@ -213,8 +290,34 @@ export default function VoiceResearch({
               name="additionalVoiceInfo"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
-                    Anything else you would like to add?
+                  <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
+                    <span className="flex items-center gap-2">
+                      Anything else you would like to add?
+                      <TooltipProvider>
+                        <Tooltip delayDuration={0}>
+                          <TooltipTrigger asChild>
+                            <span className="border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border text-xs transition-all select-none">
+                              ?
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent
+                            side="top"
+                            className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
+                          >
+                            <div className="space-y-2">
+                              <p>
+                                Add any additional personality traits, quirks, or communication
+                                preferences for your agent.
+                              </p>
+                              <p className="text-xs">
+                                Examples: "Always mentions coffee", "Uses sports analogies", or
+                                "Prefers data-driven arguments".
+                              </p>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </span>
                   </FormLabel>
                   <TextareaWithLimit
                     {...field}
@@ -231,6 +334,25 @@ export default function VoiceResearch({
             />
           </form>
         </Form>
+      </div>
+      <div className="mt-2 flex items-center justify-start sm:justify-end gap-2">
+        <Button variant="outline" onClick={() => handleSetFormStep(1)}>
+          <ChevronLeftIcon className="size-4" />
+          Back
+        </Button>
+        <Button
+          type="button"
+          loading={form.formState.isSubmitting}
+          onClick={() => {
+            // For Twitter, skip post length step (3) and go directly to references (4)
+            // For LinkedIn, go to post length step (3)
+            const nextStep = platform === "twitter" ? 4 : 3
+            handleSetFormStep(nextStep)
+          }}
+        >
+          Save & Continue
+          <ChevronRightIcon className="size-4" />
+        </Button>
       </div>
     </div>
   )
@@ -291,13 +413,32 @@ const SliderInputWithPreview = ({
   const maxValue = fieldConfig?.max ?? 70
   const stepValue = fieldConfig?.step ?? 2
 
+  const getTooltipContent = (fieldName: string) => {
+    if (fieldName === "typicalPostLength") {
+      return {
+        main: "Set the typical length range for your agent's posts in words.",
+        sub: "This helps your agent create content that matches your preferred style - shorter for quick insights, longer for detailed thoughts."
+      }
+    } else if (fieldName === "typicalReplyLength") {
+      return {
+        main: "Set the typical length range for your agent's replies in words.",
+        sub: "Shorter replies for quick responses, longer for thoughtful engagement. This only applies to Twitter."
+      }
+    }
+    return { main: "", sub: "" }
+  }
+
+  const tooltipContent = getTooltipContent(name)
+
   return (
     <FormField
       control={form.control}
       name={name as "typicalPostLength" | "typicalReplyLength"}
       render={({ field }) => (
         <FormItem className="flex flex-col gap-4">
-          <FormLabel>{label}</FormLabel>
+          <FormLabel>
+            {label}
+          </FormLabel>
           <Slider
             min={minValue}
             max={maxValue}

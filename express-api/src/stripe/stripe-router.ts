@@ -8,6 +8,7 @@ import handleSubscriptionPaused from "./subscriptionPaused"
 import handlePaymentSucceeded from "./paymentSucceeded"
 import testTrialEnding from "./test-trial-ending"
 import checkExpiredTrials from "./checkExpiredTrials"
+import enforceAgentLimits from "./enforceAgentLimits"
 
 const stripeRouter = Router()
 
@@ -27,7 +28,8 @@ if (process.env.NODE_ENV !== "production") {
   stripeRouter.get("/test-trial-ending", testTrialEnding)
 }
 
-// Scheduled task endpoint - should be called periodically
+// Scheduled task endpoints - should be called periodically
 stripeRouter.post("/check-expired-trials", checkExpiredTrials)
+stripeRouter.post("/enforce-agent-limits", enforceAgentLimits)
 
 export default stripeRouter

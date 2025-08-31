@@ -64,7 +64,6 @@ class ErrorReporting {
       })
     } catch (sentryError) {
       // don't let Sentry errors crash the app
-      console.error("Failed to report error to Sentry:", sentryError)
     }
   }
 

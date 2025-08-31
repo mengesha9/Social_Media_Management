@@ -1,4 +1,9 @@
-import { ImageSummary } from "../images/images-schema"
+export type UserMediaReference = {
+  id: string
+  url: string
+  mimeType?: string
+  path?: string
+}
 
 export type Tweet = {
   id?: string
@@ -71,35 +76,44 @@ export type TwitterSuccessData = {
 }
 
 export type PostVariation = {
-  post: string
+  content: string
   thought: string
   style?: string
   objectives?: string[]
   lengthType?: "shorter" | "standard" | "longer"
+  isOriginal?: boolean
 }
 
 export type TwitterPostData = {
+  selectedIndex: number
   type: "post"
   content: TwitterPostContent
   posted?: TwitterSuccessData
-  variations?: PostVariation[]
-  originalVersion?: PostVariation
+  variations: PostVariation[]
+  imageData?: UserMediaReference[]
+  videoData?: UserMediaReference[]
 }
 
 export type TwitterReplyData = {
+  selectedIndex: number
   type: "reply"
   content: string
   replyingTo: Tweet
   posted?: TwitterSuccessData
-  variations?: PostVariation[]
-  originalVersion?: PostVariation
+  variations: PostVariation[]
+  imageData?: UserMediaReference[]
+  videoData?: UserMediaReference[]
 }
 
 export type TwitterQuoteData = {
+  selectedIndex: number
   type: "quote"
   content: string
   quotedTweet: Tweet
   posted?: TwitterSuccessData
+  variations: PostVariation[]
+  imageData?: UserMediaReference[]
+  videoData?: UserMediaReference[]
 }
 
 export type TwitterLikeData = {
@@ -128,6 +142,8 @@ export type TwitterAction = {
 export type LinkedInPostContentText = {
   type: "text"
   text: string
+  imageData?: UserMediaReference[]
+  videoData?: UserMediaReference[]
 }
 
 export type LinkedInPostContentImage = {
@@ -138,16 +154,42 @@ export type LinkedInPostContentImage = {
 
 export type LinkedInPostContent = LinkedInPostContentText | LinkedInPostContentImage
 
+export type LinkedInSuccessData = {
+  id: string
+  url?: string
+  text?: string
+  postedAt?: Date
+}
+
 export type LinkedInPostData = {
+  selectedIndex: number
   type: "post"
   content: LinkedInPostContent
   url?: string
-  variations?: PostVariation[]
-  originalVersion?: PostVariation
-  imageData?: Array<{ url: string; summary: ImageSummary }>
+  posted?: LinkedInSuccessData
+  variations: PostVariation[]
+  imageData?: UserMediaReference[]
+  videoData?: UserMediaReference[]
 }
 
-export type LinkedInActionData = LinkedInPostData
+export type LinkedInPost = {
+  id: string
+  text: string
+  author?: {
+    id: string
+    username?: string
+  }
+}
+
+export type LinkedInLikeData = {
+  type: "like"
+  likedPost: LinkedInPost
+  url?: string
+  posted?: LinkedInSuccessData
+  isCommunityEngagement?: boolean
+}
+
+export type LinkedInActionData = LinkedInPostData | LinkedInLikeData
 
 export type LinkedInAction = {
   client: "linkedin"

@@ -12,7 +12,6 @@ export const deleteUser = async () => {
 
     const { supabase, error: supabaseError } = await createAdminClient()
     if (supabaseError || !supabase) {
-      console.error(supabaseError)
       return { data: null, error: "Failed to delete authentication record" }
     }
 

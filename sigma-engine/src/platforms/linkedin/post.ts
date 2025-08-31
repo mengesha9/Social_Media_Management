@@ -96,7 +96,7 @@ export class LinkedInPostClient {
         variations,
         thought,
         imageData,
-      } = await this.handleCreatePost()
+      } = await this.handleCreatePost(undefined, false, false) // No variations for auto posts
 
       if (this.agentSettings.postBehavior === "auto") {
         if (!this.credentials.accessToken || this.credentials.accessToken.trim() === "") {
@@ -121,15 +121,32 @@ export class LinkedInPostClient {
                 text: content,
               }
 
-        const posted =
-          linkedinContent.type === "image"
-            ? await sendLinkedInPostWithImages(
-                linkedinContent.text,
-                this.personSub,
-                decryptedToken,
-                linkedinContent.url as string[],
+        let posted: PlatformPost
+        try {
+          posted =
+            linkedinContent.type === "image"
+              ? await sendLinkedInPostWithImages(
+                  linkedinContent.text,
+                  this.personSub,
+                  decryptedToken,
+                  linkedinContent.url as string[],
+                )
+              : await sendLinkedInTextPost(linkedinContent.text, this.personSub, decryptedToken)
+        } catch (error: any) {
+          if (error?.message?.includes("Failed to upload media to LinkedIn")) {
+            logger.error("Media upload failed, not posting to LinkedIn", error)
+            // Check if it's a video-specific error
+            if (error?.message?.includes("video") || error?.message?.includes("Video")) {
+              throw new Error(
+                "Failed to upload video to LinkedIn. Videos must be between 3 seconds and 30 minutes, under 5GB, and in MP4 format. Please check your video and try again.",
               )
-            : await sendLinkedInTextPost(linkedinContent.text, this.personSub, decryptedToken)
+            }
+            throw new Error(
+              "Failed to upload media to LinkedIn. Our team has been automatically notified and are investigating the issue",
+            )
+          }
+          throw error
+        }
         const autoActionResult = await db
           .insert(actionsTable)
           .values({
@@ -142,14 +159,24 @@ export class LinkedInPostClient {
               type: "post",
               content: linkedinContent,
               url: posted.url,
-              variations: variations,
-              originalVersion: {
-                post: content,
-                thought: thought,
-                style: "original",
-                objectives: ["Primary version following character voice and guidelines"],
-              },
-              imageData: imageData && imageData.length > 0 ? imageData : undefined,
+              variations: [
+                {
+                  content: content,
+                  thought: thought,
+                  style: "original",
+                  objectives: ["Primary version following character voice and guidelines"],
+                  isOriginal: true,
+                },
+                ...(variations || []).map((v: any) => ({
+                  content: v.post || v.content,
+                  thought: v.thought || "",
+                  style: v.style,
+                  objectives: v.objectives,
+                  lengthType: v.lengthType,
+                })),
+              ],
+              selectedIndex: 0,
+              imageData: imageData && imageData.length > 0 ? imageData : [],
             },
           })
           .returning({ id: actionsTable.id })
@@ -185,14 +212,24 @@ export class LinkedInPostClient {
               client: "linkedin",
               type: "post",
               content: linkedinContent,
-              variations: variations,
-              originalVersion: {
-                post: content,
-                thought: thought,
-                style: "original",
-                objectives: ["Primary version following character voice and guidelines"],
-              },
-              imageData: imageData && imageData.length > 0 ? imageData : undefined,
+              variations: [
+                {
+                  content: content,
+                  thought: thought,
+                  style: "original",
+                  objectives: ["Primary version following character voice and guidelines"],
+                  isOriginal: true,
+                },
+                ...(variations || []).map((v: any) => ({
+                  content: v.post || v.content,
+                  thought: v.thought || "",
+                  style: v.style,
+                  objectives: v.objectives,
+                  lengthType: v.lengthType,
+                })),
+              ],
+              selectedIndex: 0,
+              imageData: imageData && imageData.length > 0 ? imageData : [],
             },
           })
           .returning({ id: actionsTable.id })
@@ -256,7 +293,12 @@ export class LinkedInPostClient {
       })
   }
 
-  async manualCreatePost(context: string, imageIds: string[]): Promise<void> {
+  async manualCreatePost(
+    context: string,
+    imageIds: string[],
+    analyzeImages: boolean = false,
+    generateVariations: boolean = true,
+  ): Promise<void> {
     this.ensureAuthenticated()
 
     try {
@@ -273,8 +315,11 @@ export class LinkedInPostClient {
             }
 
       logger.debug("Sending to handleCreatePost with context: ", userContent)
-      const { post, memoryId, variations, thought, imageData } =
-        await this.handleCreatePost(userContent)
+      const { post, memoryId, variations, thought, imageData } = await this.handleCreatePost(
+        userContent,
+        analyzeImages,
+        generateVariations,
+      )
 
       // Create the appropriate content type
       const postContent: LinkedInPostContent =
@@ -302,15 +347,32 @@ export class LinkedInPostClient {
         }
 
         // Use the new LinkedIn posting function for images or text
-        const posted =
-          postContent.type === "image"
-            ? await sendLinkedInPostWithImages(
-                postContent.text,
-                this.personSub,
-                decryptedToken,
-                postContent.url as string[],
+        let posted: PlatformPost
+        try {
+          posted =
+            postContent.type === "image"
+              ? await sendLinkedInPostWithImages(
+                  postContent.text,
+                  this.personSub,
+                  decryptedToken,
+                  postContent.url as string[],
+                )
+              : await sendLinkedInTextPost(postContent.text, this.personSub, decryptedToken)
+        } catch (error: any) {
+          if (error?.message?.includes("Failed to upload media to LinkedIn")) {
+            logger.error("Media upload failed, not posting to LinkedIn", error)
+            // Check if it's a video-specific error
+            if (error?.message?.includes("video") || error?.message?.includes("Video")) {
+              throw new Error(
+                "Failed to upload video to LinkedIn. Videos must be between 3 seconds and 30 minutes, under 5GB, and in MP4 format. Please check your video and try again.",
               )
-            : await sendLinkedInTextPost(postContent.text, this.personSub, decryptedToken)
+            }
+            throw new Error(
+              "Failed to upload media to LinkedIn. Our team has been automatically notified and are investigating the issue",
+            )
+          }
+          throw error
+        }
 
         const actionResult = await db
           .insert(actionsTable)
@@ -324,14 +386,24 @@ export class LinkedInPostClient {
               type: "post",
               content: postContent,
               url: posted.url,
-              variations: variations,
-              originalVersion: {
-                post: post,
-                thought: thought,
-                style: "original",
-                objectives: ["Manual post created by user"],
-              },
-              imageData: imageData && imageData.length > 0 ? imageData : undefined,
+              variations: [
+                {
+                  content: post,
+                  thought: thought,
+                  style: "original",
+                  objectives: ["Manual post created by user"],
+                  isOriginal: true,
+                },
+                ...(variations || []).map((v: any) => ({
+                  content: v.post || v.content,
+                  thought: v.thought || "",
+                  style: v.style,
+                  objectives: v.objectives,
+                  lengthType: v.lengthType,
+                })),
+              ],
+              selectedIndex: 0,
+              imageData: imageData && imageData.length > 0 ? imageData : [],
             },
           })
           .returning({ id: actionsTable.id })
@@ -357,14 +429,24 @@ export class LinkedInPostClient {
               client: "linkedin",
               type: "post",
               content: postContent,
-              variations: variations,
-              originalVersion: {
-                post: post,
-                thought: thought,
-                style: "original",
-                objectives: ["Manual post created by user"],
-              },
-              imageData: imageData && imageData.length > 0 ? imageData : undefined,
+              variations: [
+                {
+                  content: post,
+                  thought: thought,
+                  style: "original",
+                  objectives: ["Manual post created by user"],
+                  isOriginal: true,
+                },
+                ...(variations || []).map((v: any) => ({
+                  content: v.post || v.content,
+                  thought: v.thought || "",
+                  style: v.style,
+                  objectives: v.objectives,
+                  lengthType: v.lengthType,
+                })),
+              ],
+              selectedIndex: 0,
+              imageData: imageData && imageData.length > 0 ? imageData : [],
             },
           })
           .returning({ id: actionsTable.id })
@@ -390,12 +472,16 @@ export class LinkedInPostClient {
   /**
    * Generate post content using AI
    */
-  async handleCreatePost(userContent?: UserContentInput): Promise<{
+  async handleCreatePost(
+    userContent?: UserContentInput,
+    analyzeImages: boolean = false,
+    generateVariations: boolean = false,
+  ): Promise<{
     post: string
     memoryId: string
     variations: any[]
     thought: string
-    imageData?: Array<{ url: string; summary: ImageSummary; imageId: string }>
+    imageData?: Array<{ id: string; url: string; summary: ImageSummary; imageId: string }>
   }> {
     try {
       const character = this.agentData.character
@@ -405,7 +491,7 @@ export class LinkedInPostClient {
 
       // Handle image content type by fetching image data and summaries
       let imageContext = ""
-      let imageData: Array<{ url: string; summary: ImageSummary; imageId: string }> = []
+      let imageData: Array<{ id: string; url: string; summary: ImageSummary; imageId: string }> = []
       let selectedImageIds: string[] = []
 
       // Check if we should autonomously include an image
@@ -430,8 +516,16 @@ export class LinkedInPostClient {
               where: eq(imageUploadsTable.id, imageId),
             })
 
-            if (!image || !image.ai_summary) {
-              logger.warn(`Image ${imageId} not found or has no summary`)
+            if (!image) {
+              logger.warn(`Image ${imageId} not found`)
+              continue
+            }
+
+            // If analyzeImages is false and image has no summary, that's fine
+            if (!analyzeImages && !image.ai_summary) {
+              logger.info(`Image ${imageId} will be attached without analysis`)
+            } else if (analyzeImages && !image.ai_summary) {
+              logger.warn(`Image ${imageId} was requested to be analyzed but has no summary`)
               continue
             }
 
@@ -452,24 +546,28 @@ export class LinkedInPostClient {
             }
 
             imageData.push({
+              id: image.id,
               url: imageUrl,
-              summary: image.ai_summary,
+              summary: image.ai_summary || ({} as ImageSummary), // Empty object if no summary
               imageId: image.id,
             })
             selectedImageIds.push(image.id)
           }
 
-          if (imageData.length > 0) {
-            // Build image context from AI summaries
+          if (imageData.length > 0 && analyzeImages) {
+            // Only build image context if analyzeImages is true
             imageContext = imageData
+              .filter((img) => img.summary && Object.keys(img.summary).length > 0) // Only use images with summaries
               .map((img, index) => {
                 const summary = img.summary
-                return `Image ${index + 1}: ${summary.subjects.join(", ")} in ${summary.setting.location} (${summary.setting.environment}). ${summary.activity}. Mood: ${summary.mood}. Visual style: ${summary.style}, ${summary.quality} quality. Colors: ${summary.colors.dominant_colors.join(", ")} with ${summary.colors.color_mood} mood. ${summary.lighting.type} lighting that is ${summary.lighting.quality}.`
+                return `Image ${index + 1}: ${summary.subjects?.join(", ")} in ${summary.setting?.location} (${summary.setting?.environment}). ${summary.activity}. Mood: ${summary.mood}. Visual style: ${summary.style}, ${summary.quality} quality. Colors: ${summary.colors?.dominant_colors?.join(", ")} with ${summary.colors?.color_mood} mood. ${summary.lighting?.type} lighting that is ${summary.lighting?.quality}.`
               })
               .join("\n")
           }
 
-          logger.info(`Loaded ${imageData.length} images for LinkedIn post generation with context`)
+          logger.info(
+            `Loaded ${imageData.length} images for LinkedIn post generation${analyzeImages ? " with context" : " without context analysis"}`,
+          )
         } catch (error) {
           logger.error("Failed to fetch image data:", error)
           // Continue without image data rather than failing completely
@@ -608,37 +706,42 @@ export class LinkedInPostClient {
         throw new Error("Failed to generate a valid post within retry limits")
       }
 
-      // Now generate variations
-      try {
-        const variationsPrompt = this.buildVariationsPrompt(
-          character,
-          generatedPost,
-          thought,
-          selectedTopic,
-          selectedAdjective,
-          minLength,
-          maxLength,
-        )
+      // Only generate variations if explicitly requested
+      if (generateVariations) {
+        try {
+          logger.info("🍨 Generating post variations (user-requested)")
+          const variationsPrompt = this.buildVariationsPrompt(
+            character,
+            generatedPost,
+            thought,
+            selectedTopic,
+            selectedAdjective,
+            minLength,
+            maxLength,
+          )
 
-        const variationsResponse = await callLLM<z.infer<typeof variationsSchema>>(
-          variationsPrompt,
-          {
-            apiKey: ANTHROPIC_KEY,
-            provider: "anthropic",
-            modelSize: "large",
-            maxTokens: 8000,
-            maxTimeout: 60000,
-            temperature: 0.9,
-            zodSchema: variationsSchema,
-          },
-        )
+          const variationsResponse = await callLLM<z.infer<typeof variationsSchema>>(
+            variationsPrompt,
+            {
+              apiKey: ANTHROPIC_KEY,
+              provider: "anthropic",
+              modelSize: "large",
+              maxTokens: 8000,
+              maxTimeout: 60000,
+              temperature: 0.9,
+              zodSchema: variationsSchema,
+            },
+          )
 
-        if (variationsResponse && variationsResponse.variations) {
-          variations = variationsResponse.variations
-          logger.debug(`Generated ${variations.length} variations for LinkedIn post`)
+          if (variationsResponse && variationsResponse.variations) {
+            variations = variationsResponse.variations
+            logger.info(`✅ Generated ${variations.length} variations for LinkedIn post`)
+          }
+        } catch (error) {
+          logger.warn("Failed to generate variations, continuing with original post only:", error)
         }
-      } catch (error) {
-        logger.warn("Failed to generate variations, continuing with original post only:", error)
+      } else {
+        logger.debug("📝 Skipping variation generation for LinkedIn (not requested) - saving 8k tokens")
       }
 
       let memoryId = ""
@@ -690,6 +793,7 @@ export class LinkedInPostClient {
             const imageUrl = await this.getImageUrl(selectedImage)
             if (selectedImage.ai_summary) {
               imageData.push({
+                id: selectedImage.id,
                 url: imageUrl,
                 summary: selectedImage.ai_summary,
                 imageId: selectedImage.id,
@@ -812,6 +916,16 @@ Create variations that give the user meaningful options to choose from.`
         orderBy: "recency",
         query: `Post about ${selectedTopic} with a ${selectedAdjective} tone/perspective`,
       })
+      // Get relevant document knowledge for LinkedIn posts
+      const relevantDocumentKnowledge = await this.memoryAdapter.searchMemories({
+        agentId: this.agentData.id,
+        action: "knowledge",
+        platform: "document",
+        limit: 4, // LinkedIn posts can be longer - 4 most relevant chunks
+        orderBy: "relevance",
+        query: `${selectedTopic} ${selectedAdjective} professional insights knowledge`,
+      })
+
       memorySections = [
         ` Do not repeat content from the recent posts
         <recent_posts>
@@ -826,6 +940,24 @@ Create variations that give the user meaningful options to choose from.`
         ${fiveRelevantPosts.memories.map((memory) => memory.content).join("\n")}
         </relevant_posts>`,
       ]
+
+      // Add document knowledge as professional context for LinkedIn
+      if (relevantDocumentKnowledge.memories.length > 0) {
+        const docKnowledge = relevantDocumentKnowledge.memories
+          .map((memory) => {
+            const importanceTag =
+              memory.tags?.find((tag) => tag.startsWith("importance:"))?.split(":")[1] || "medium"
+            const sourceTag =
+              memory.tags?.find((tag) => tag.startsWith("source:"))?.split(":")[1] || "document"
+            return `[${importanceTag.toUpperCase()}] ${memory.content} (Source: ${sourceTag})`
+          })
+          .join("\n")
+
+        memorySections.push(`You may reference relevant professional knowledge from your uploaded documents to add depth and authority to your LinkedIn post. LinkedIn audience appreciates detailed insights:
+        <document_knowledge>
+        ${docKnowledge}
+        </document_knowledge>`)
+      }
     }
 
     // Handle topics and adjectives based on mode
@@ -901,6 +1033,27 @@ LinkedIn-specific formatting:
 - Ask engaging questions to encourage discussion
 - Share actionable insights or unique perspectives
 - Build authority while remaining approachable
+
+STYLE REQUIREMENTS:
+• SHOULD use clear, simple language.
+• SHOULD be spartan and informative.
+• SHOULD use short, impactful sentences.
+• SHOULD use active voice; avoid passive voice.
+• SHOULD use bullet point lists in social media posts.
+• SHOULD use data and examples to support claims when possible.
+• SHOULD use "you" and "your" to directly address the reader.
+• AVOID using em dashes (—) anywhere in your response. Use only commas, periods, or other standard punctuation. If you need to connect ideas, use a period or a semicolon, but never an em dash.
+• AVOID constructions like "...not just this, but also this".
+• AVOID metaphors and clichés.
+• AVOID generalizations.
+• AVOID common setup language in any sentence, including: in conclusion, in closing, etc.
+• AVOID output warnings or notes, just the output requested.
+• AVOID unnecessary adjectives and adverbs.
+• AVOID hashtags.
+• AVOID semicolons.
+• AVOID markdown.
+• AVOID asterisks.
+• AVOID these words: "can, may, just, that, very, really, literally, actually, certainly, probably, basically, could, maybe, delve, embark, enlightening, esteemed, shed light, craft, crafting, imagine, realm, game-changer, unlock, discover, skyrocket, abyss, not alone, in a world where, revolutionize, disruptive, utilize, utilizing, dive deep, tapestry, illuminate, unveil, pivotal, intricate, elucidate, hence, furthermore, realm, however, harness, exciting, groundbreaking, cutting-edge, remarkable, it, remains to be seen, glimpse into, navigating, landscape, stark, testament, in summary, in conclusion, moreover, boost, skyrocketing, opened up, powerful, inquiries, ever-evolving
 </linkedin_requirements>
 
 Respond with your post, thought process, and metadata about rules applied and patterns avoided. When responding about rules applied and patterns avoided, respond with a single dimensional list.`
@@ -927,21 +1080,31 @@ Respond with your post, thought process, and metadata about rules applied and pa
 
     let postData: PlatformPost
 
-    if (typeof content === "string") {
-      // Simple text post
-      postData = await sendLinkedInTextPost(content, this.personSub, decryptedToken)
-    } else {
-      // Handle LinkedInPostContent object
-      if (content.type === "image" && content.url && content.url.length > 0) {
-        postData = await sendLinkedInPostWithImages(
-          content.text,
-          this.personSub,
-          decryptedToken,
-          content.url as string[],
-        )
+    try {
+      if (typeof content === "string") {
+        // Simple text post
+        postData = await sendLinkedInTextPost(content, this.personSub, decryptedToken)
       } else {
-        postData = await sendLinkedInTextPost(content.text, this.personSub, decryptedToken)
+        // Handle LinkedInPostContent object
+        if (content.type === "image" && content.url && content.url.length > 0) {
+          postData = await sendLinkedInPostWithImages(
+            content.text,
+            this.personSub,
+            decryptedToken,
+            content.url as string[],
+          )
+        } else {
+          postData = await sendLinkedInTextPost(content.text, this.personSub, decryptedToken)
+        }
       }
+    } catch (error: any) {
+      if (error?.message?.includes("Failed to upload media to LinkedIn")) {
+        logger.error("Media upload failed", error)
+        throw new Error(
+          "Failed to upload media to LinkedIn. Our team has been automatically notified and are investigating the issue",
+        )
+      }
+      throw error
     }
 
     // Update memory if provided (for approved actions)

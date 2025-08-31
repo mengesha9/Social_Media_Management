@@ -15,12 +15,32 @@ export function usePostHogIdentity() {
       // Prevent duplicate identification calls
       if (identifiedRef.current) return
       identifiedRef.current = true
+      
+      // Start with basic identification immediately
+      posthog.identify(userId, {
+        email: email,
+        created_at: createdAt,
+      })
+      
       try {
-        // Fetch user plan data for analytics
-        const response = await fetch('/api/user/get-plan-data')
+        // Verify we have a valid session before making API calls
+        const { data: { session } } = await supabase.auth.getSession()
+        if (!session) {
+          // No valid session, skip enrichment
+          return
+        }
+        
+        // Fetch user plan data for analytics with proper headers
+        const response = await fetch('/api/user/get-plan-data', {
+          headers: {
+            'Authorization': `Bearer ${session.access_token}`,
+          },
+        })
+        
         if (response.ok) {
           const { data: userData } = await response.json()
           
+          // Update PostHog with enriched data
           posthog.identify(userId, {
             email: email,
             created_at: createdAt,
@@ -33,20 +53,15 @@ export function usePostHogIdentity() {
             concurrent_agent_limit: userData.concurrentAgentLimit,
             stripe_customer_id: userData.stripeCustomerId,
           })
+        } else if (response.status === 401) {
+          // Auth issue - don't log as error, this is expected during auth transitions
         } else {
-          // Fallback to basic identification
-          posthog.identify(userId, {
-            email: email,
-            created_at: createdAt,
-          })
+          // Other errors should be logged
         }
       } catch (error) {
-        console.error('Failed to enrich PostHog user data:', error)
-        // Fallback to basic identification if enrichment fails
-        posthog.identify(userId, {
-          email: email,
-          created_at: createdAt,
-        })
+        // Network or other errors - log but don't break identification
+        if (error instanceof Error && !error.message.includes('401')) {
+        }
       }
     }
     
@@ -64,10 +79,18 @@ export function usePostHogIdentity() {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' && session?.user) {
         identifiedRef.current = false
-        identifyUserWithFullData(session.user.id, session.user.email, session.user.created_at)
+        // Add a small delay to ensure auth is fully established
+        setTimeout(() => {
+          identifyUserWithFullData(session.user.id, session.user.email, session.user.created_at)
+        }, 500)
       } else if (event === 'SIGNED_OUT') {
         identifiedRef.current = false
         posthog.reset()
+      } else if (event === 'TOKEN_REFRESHED' && session?.user) {
+        // Only re-identify if we haven't already
+        if (!identifiedRef.current) {
+          identifyUserWithFullData(session.user.id, session.user.email, session.user.created_at)
+        }
       }
     })
 

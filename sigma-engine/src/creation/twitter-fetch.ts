@@ -1,7 +1,8 @@
 import { COOKIE_LIST } from "./cookies"
 import { PROXY_LIST } from "./proxies"
 import { Rettiwt, User, Tweet, CursoredData } from "rettiwt-api"
-import { InferSelectModel, tweetDumpTable, db, eq, desc, sql } from "@squib/db"
+import { InferSelectModel, tweetDumpTable, db, eq, desc, sql, twitterUserTable } from "@squib/db"
+import logger from "@squib/logger"
 
 type DatabaseTweet = InferSelectModel<typeof tweetDumpTable>
 
@@ -52,7 +53,7 @@ export class TwitterScrapingFetchClient {
         proxyUrl: new URL(PROXY_LIST[this.currentProxyIndex]),
       })
     } catch (error) {
-      console.error("[TwitterScrapingFetchClient] Failed to initialize Rettiwt:", error)
+      logger.error("[TwitterScrapingFetchClient] Failed to initialize Rettiwt:", error)
       throw new Error("Failed to initialize Twitter client")
     }
   }
@@ -62,6 +63,7 @@ export class TwitterScrapingFetchClient {
     maxTweets: number,
     isMainAccount: boolean = false,
     progressCallback?: (progress: number, error?: string) => Promise<void>,
+    hasRetried: boolean = false,
   ): Promise<ScrapeResult> {
     if (!this.rettiwt) {
       throw new Error("TwitterScrapingFetchClient not initialized. Call initialize() first.")
@@ -80,6 +82,15 @@ export class TwitterScrapingFetchClient {
       throw new Error(`@${username} not found`)
     }
 
+    // save user to db
+    await db.insert(twitterUserTable).values({
+      twitterId: userDetails.id,
+      username: userDetails.userName,
+      name: userDetails.fullName,
+      profileImageUrl: userDetails.profileImage,
+      fullData: userDetails,
+    })
+
     const userId = userDetails.id
     const pinnedTweetId = userDetails.pinnedTweet || null
 
@@ -88,12 +99,10 @@ export class TwitterScrapingFetchClient {
 
     // If we have enough recent tweets, use them
     if (existingTweets.length >= actualTweetsToGet) {
-      console.log(
+      logger.info(
         `[TwitterScrapingFetchClient] Using ${existingTweets.length} existing tweets for @${username}`,
       )
-      if (progressCallback) {
-        await progressCallback(1)
-      }
+
       return {
         username,
         twitterName: userDetails.fullName,
@@ -112,6 +121,13 @@ export class TwitterScrapingFetchClient {
 
     // Ensure we have minimum required tweets
     if (tweets.length < 25) {
+      if (!hasRetried) {
+        logger.info(`[TwitterScrapingFetchClient] Not enough posts for @${username}, retrying...`)
+        return this.scrapeTwitterAccount(username, maxTweets, isMainAccount, progressCallback, true)
+      }
+      if (progressCallback) {
+        await progressCallback(1) // Mark as complete but with error
+      }
       throw new Error(`Not enough posts for @${username}.`)
     }
 
@@ -141,13 +157,13 @@ export class TwitterScrapingFetchClient {
         return userDetails
       } catch (error) {
         retryCount++
-        console.log(
+        logger.info(
           `[TwitterScrapingFetchClient] Attempt ${retryCount} failed for @${username}:`,
           error instanceof Error ? error.message : error,
         )
 
         if (retryCount >= this.config.maxRetries) {
-          console.error(
+          logger.error(
             `[TwitterScrapingFetchClient] Failed to get details for @${username} after ${this.config.maxRetries} retries`,
           )
           return undefined
@@ -194,7 +210,7 @@ export class TwitterScrapingFetchClient {
     let consecutiveFailures = 0
     let iterationCount = 0
 
-    console.log(
+    logger.info(
       `[TwitterScrapingFetchClient] Starting scrape for user [${userId}], getting [${tweetsToGet}] tweets${
         existingTweets.length > 0 ? `, with [${existingTweets.length}] existing tweets` : ""
       }`,
@@ -212,14 +228,14 @@ export class TwitterScrapingFetchClient {
 
         // Reset failure counter on success
         if (consecutiveFailures > 0) {
-          console.log(
+          logger.info(
             `[TwitterScrapingFetchClient] Request succeeded after ${consecutiveFailures} previous failures`,
           )
           consecutiveFailures = 0
         }
 
         if (timeline.list.length === 0 || timeline.list.length === 1) {
-          console.log(`[TwitterScrapingFetchClient] No tweets left for [${userId}], ending scrape`)
+          logger.info(`[TwitterScrapingFetchClient] No tweets left for [${userId}], ending scrape`)
           break // End of timeline
         }
 
@@ -250,7 +266,7 @@ export class TwitterScrapingFetchClient {
         if (iterationCount % 3 === 0 && data.progressCallback) {
           const progress = Math.min((tweetsToGet - tweetsLeftToGet) / tweetsToGet, 1)
           await data.progressCallback(progress)
-          console.log(
+          logger.info(
             `[TwitterScrapingFetchClient] Progress: ${(progress * 100).toFixed(0)}% - [${tweetsLeftToGet}] more tweets needed for user [${userId}]`,
           )
         }
@@ -258,13 +274,13 @@ export class TwitterScrapingFetchClient {
         consecutiveFailures++
 
         if (consecutiveFailures >= this.config.maxRetries) {
-          console.error(
+          logger.error(
             `[TwitterScrapingFetchClient] Maximum consecutive failures reached for user [${userId}]`,
           )
           break
         }
 
-        console.log(
+        logger.info(
           `[TwitterScrapingFetchClient] Error ${consecutiveFailures}/${this.config.maxRetries} for user [${userId}]:`,
           error instanceof Error ? error.message.slice(0, 100) + "..." : "Unknown error",
         )
@@ -280,7 +296,7 @@ export class TwitterScrapingFetchClient {
     const uniqueTweets = this.deduplicateTweets(allTweets)
     const dbTweetsToAddOrUpdate = this.formatTweetsForDB(uniqueTweets)
 
-    console.log(
+    logger.info(
       `[TwitterScrapingFetchClient] Saving [${dbTweetsToAddOrUpdate.length}] tweets to db for user [${userId}]${
         reScrapedTweets.length > 0 ? `, updating [${reScrapedTweets.length}] tweets` : ""
       }`,
@@ -293,7 +309,7 @@ export class TwitterScrapingFetchClient {
 
     const endTime = Date.now()
     const duration = (endTime - startTime) / 1000
-    console.log(
+    logger.info(
       `[TwitterScrapingFetchClient] Scraped [${tweets.length}] tweets for user [${userId}] in [${duration.toFixed(2)}s]`,
     )
 
@@ -383,7 +399,7 @@ export class TwitterScrapingFetchClient {
           },
         })
     } catch (error) {
-      console.error("[TwitterScrapingFetchClient] Error saving tweets to database:", error)
+      logger.error("[TwitterScrapingFetchClient] Error saving tweets to database:", error)
       throw error
     }
   }

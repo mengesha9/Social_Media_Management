@@ -7,13 +7,18 @@ export * from "./schema/actions/action-schema"
 export * from "./schema/admin-dashboard/fireflies-schema"
 export * from "./schema/admin-dashboard/fireflies-relations"
 
-export * from "./schema/brigs/brigs-schema"
-export * from "./schema/brigs/brigs-relations"
 
 export * from "./schema/character/character-relations"
 export * from "./schema/character/character-schema"
 
+export * from "./schema/community/community-schema"
+
+export * from "./schema/documents/documents-schema"
+
 export * from "./schema/images/images-schema"
+
+export * from "./schema/leads/leads-schema"
+export * from "./schema/leads/leads-relations"
 
 export * from "./schema/metrics/metrics-schema"
 
@@ -24,17 +29,23 @@ export * from "./schema/crm/crm-schema"
 export * from "./schema/crm/crm-relations"
 export * from "./schema/crm/cal-booking-schema"
 export * from "./schema/crm/cal-booking-relations"
+export * from "./schema/crm/meeting-assignment-schema"
+export * from "./schema/crm/meeting-assignment-relations"
+export * from "./schema/crm/contact-links-schema"
+export * from "./schema/crm/contact-links-relations"
 export * from "./schema/tracking/business-tracking-schema"
 export * from "./schema/tracking/inbound-contact-schema"
 export * from "./schema/tracking/newsletter-schema"
 export * from "./schema/tracking/blog-schema"
 
 export * from "./schema/retention/retention-schema"
+export * from "./schema/retention/email-bounces-schema"
 export * from "./schema/tracking/blog-relations"
 export * from "./schema/tracking/inbound-contact-schema"
 
 export * from "./schema/user/user-relations"
 export * from "./schema/user/user-schema"
+export * from "./schema/user/user-media-schema"
 
 export * from "./schema/dumps/tweet-dump-schema"
 
@@ -56,3 +67,7 @@ export * from "./schema/tracking/slack-invitation-schema"
 export * from "./schema/tracking/linkedin-schema"
 
 export * from "./schema/lead-magnet/brand-audit-schema"
+export * from "./schema/tracking/twitter-user-schema"
+
+export * from "./schema/scheduling/scheduling-schema"
+export * from "./schema/timeline/timeline-pool-schema"

@@ -92,6 +92,12 @@ export default async function sendEmailOnCompletion(
                   The Squib Team<br>
                   <a href="https://heysquib.com" style="color: #8b5cf6; text-decoration: none;">heysquib.com</a>
                 </p>
+                
+                <p style="color: #9ca3af; font-size: 12px; text-align: center; margin-top: 20px;">
+                  You're receiving this because you opted in to notifications. 
+                  <a href="${APP_URL}/dashboard/settings/account" style="color: #9ca3af;">Manage email settings</a> |
+                  <a href="${APP_URL}/unsubscribe?userId=${user.id}&email=${encodeURIComponent(user.email)}" style="color: #9ca3af;">Unsubscribe</a>
+                </p>
               </div>
             `,
           },

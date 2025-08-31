@@ -4,17 +4,15 @@ import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
 import { Button } from "@/components/ui/button"
 import { UserInfo } from "@/types/user"
 import { format } from "date-fns"
-import { InfoIcon, PlusIcon, RepeatIcon, SearchIcon, ExternalLinkIcon } from "lucide-react"
-import React, { useState, useMemo } from "react"
-import AddTwitterAccountDialog from "./add-twitter-account-dialog"
+import { InfoIcon, PlusIcon, SearchIcon, ExternalLinkIcon, Eye } from "lucide-react"
+import React, { useState, useMemo, useEffect } from "react"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import EditTwitterDialog from "./edit-twitter-dialog"
-import { credentialsTable, InferSelectModel, TwitterCredentials } from "@squib/db"
+import { credentialsTable, InferSelectModel, agentsTable } from "@squib/db"
 import DeleteCredentialDialog from "./delete-credential-dialog"
 import { useRouter } from "next/navigation"
 import { Alert, AlertDescription } from "@/components/ui/alert"
@@ -23,6 +21,14 @@ import StartStopButton from "@/features/agent/start-stop-button"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
+import { useSearchParams } from "next/navigation"
+import { toast } from "sonner"
+import { LinkedInConnectionModal } from "./linkedin-connection-modal"
+import { LinkedInReauthenticationModal } from "./linkedin-reauthentication-modal"
+import { LinkedInCountdown } from "./linkedin-countdown"
+import { differenceInDays } from "date-fns"
+import AddTwitterAccountDialog from "./add-twitter-account-dialog"
+import { TwitterAccountSwitchModal } from "./twitter-account-switch-modal"
 
 export default function CredentialsSettings({
   user: initialUser,
@@ -31,10 +37,39 @@ export default function CredentialsSettings({
 }) {
   const [user] = useState(initialUser)
   const [credentials, setCredentials] = useState(user.credentials)
-  const [isAddTwitterAccountDialogOpen, setIsAddTwitterAccountDialogOpen] = useState(false)
+
+  // Update credentials when initialUser changes
+  useEffect(() => {
+    setCredentials(initialUser.credentials)
+  }, [initialUser.credentials])
   const [searchQuery, setSearchQuery] = useState("")
   const router = useRouter()
   const { agentStatus } = useAgentStatus()
+  const searchParams = useSearchParams()
+  const [isAddLinkedinAccountDialogOpen, setIsAddLinkedinAccountDialogOpen] = useState(false)
+  const [reauthModalState, setReauthModalState] = useState<{
+    open: boolean
+    credentialId: string | null
+  }>({
+    open: false,
+    credentialId: null,
+  })
+  const [isAddTwitterAccountDialogOpen, setIsAddTwitterAccountDialogOpen] = useState(false)
+  const [showTwitterAccountSwitchModal, setShowTwitterAccountSwitchModal] = useState(false)
+
+  // Check if user has LinkedIn credentials
+  const hasLinkedInCredentials = credentials.some((cred) => cred.client === "linkedin")
+
+  useEffect(() => {
+    const error = searchParams?.get("error")
+    if (error === "duplicate_account") {
+      toast.error("This LinkedIn account is already connected to your profile")
+      // Remove error from URL
+      const newUrl = new URL(window.location.href)
+      newUrl.searchParams.delete("error")
+      router.replace(newUrl.pathname + newUrl.search)
+    }
+  }, [searchParams, router])
 
   const clientId = process.env.NEXT_PUBLIC_LINKEDIN_CLIENT_ID!
   let redirectUrl = "http://localhost:3001"
@@ -44,7 +79,49 @@ export default function CredentialsSettings({
 
   const redirectUri = `${redirectUrl}/api/linkedin/callback`
   const scope = "openid profile w_member_social email"
-  const linkedinAuthUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}`
+  const createLinkedinAuthUrl = (action: "add" | "update", credentialId?: string) => {
+    const state = JSON.stringify({ action, credentialId })
+    return `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(state)}`
+  }
+
+  const proceedWithTwitterOAuth = async () => {
+    try {
+      // Call the OAuth initiation endpoint
+      const response = await fetch("/api/auth/twitter/oauth", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      })
+
+      if (!response.ok) {
+        throw new Error("Failed to initiate OAuth flow")
+      }
+
+      const { authUrl } = await response.json()
+
+      // Redirect to Twitter OAuth
+      window.location.href = authUrl
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to start OAuth flow")
+    }
+  }
+
+  const handleTwitterOAuth = () => {
+    // Check if user already has ANY Twitter credentials (OAuth or regular)
+    const hasExistingTwitterCredentials = credentials.some((cred) => {
+      return cred.data.client === "twitter"
+    })
+
+    // If they have existing Twitter credentials, show the account switch modal
+    if (hasExistingTwitterCredentials) {
+      setShowTwitterAccountSwitchModal(true)
+      return
+    }
+
+    // Otherwise open the regular add dialog
+    setIsAddTwitterAccountDialogOpen(true)
+  }
 
   const hasAgents = user.agents && user.agents.length > 0
 
@@ -69,12 +146,32 @@ export default function CredentialsSettings({
 
   return (
     <div className="space-y-6">
+      <LinkedInConnectionModal
+        user={user}
+        open={isAddLinkedinAccountDialogOpen}
+        onOpenChange={setIsAddLinkedinAccountDialogOpen}
+      />
+
       <AddTwitterAccountDialog
-        existingCredentials={credentials}
         updateCredentials={setCredentials}
+        existingCredentials={credentials}
         isOpen={isAddTwitterAccountDialogOpen}
         setIsOpen={setIsAddTwitterAccountDialogOpen}
       />
+
+      <TwitterAccountSwitchModal
+        open={showTwitterAccountSwitchModal}
+        onOpenChange={setShowTwitterAccountSwitchModal}
+        onProceedWithOAuth={proceedWithTwitterOAuth}
+      />
+
+      {reauthModalState.credentialId && (
+        <LinkedInReauthenticationModal
+          open={reauthModalState.open}
+          onOpenChange={(open) => setReauthModalState({ ...reauthModalState, open })}
+          credentialId={reauthModalState.credentialId}
+        />
+      )}
 
       {/* Header Section */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -95,11 +192,21 @@ export default function CredentialsSettings({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent>
-            <DropdownMenuItem onClick={() => setIsAddTwitterAccountDialogOpen(true)}>
+            <DropdownMenuItem onClick={handleTwitterOAuth}>
               <TwitterIcon className="h-4 w-4" />
               Twitter / X
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => router.push(linkedinAuthUrl)}>
+            <DropdownMenuItem
+              onClick={() => {
+                if (hasLinkedInCredentials) {
+                  // If user already has LinkedIn connected, show the modal
+                  setIsAddLinkedinAccountDialogOpen(true)
+                } else {
+                  // If user doesn't have LinkedIn connected, go directly to OAuth
+                  router.push(createLinkedinAuthUrl("add"))
+                }
+              }}
+            >
               <LinkedinIcon className="h-4 w-4" />
               LinkedIn
             </DropdownMenuItem>
@@ -110,9 +217,9 @@ export default function CredentialsSettings({
       {/* Alert for no agents */}
       {!hasAgents && (
         <Alert className="border-muted-foreground/20">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center justify-center gap-3">
             <InfoIcon className="h-4 w-4 flex-shrink-0" />
-            <AlertDescription>
+            <AlertDescription className="text-center">
               You don't have any AI agents yet. Create an agent first to assign platform accounts to
               it.
             </AlertDescription>
@@ -138,19 +245,14 @@ export default function CredentialsSettings({
           </div>
           {credentials.length === 0 && (
             <div className="mt-6 flex justify-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsAddTwitterAccountDialogOpen(true)}
-                className="gap-2"
-              >
+              <Button variant="outline" size="sm" onClick={handleTwitterOAuth} className="gap-2">
                 <TwitterIcon className="h-4 w-4" />
                 Add Twitter
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => router.push(linkedinAuthUrl)}
+                onClick={() => router.push(createLinkedinAuthUrl("add"))}
                 className="gap-2"
               >
                 <LinkedinIcon className="h-4 w-4" />
@@ -163,7 +265,7 @@ export default function CredentialsSettings({
         <div className="space-y-4">
           {filteredCredentials.map((credential) => {
             const connectedAgents = hasAgents
-              ? user.agents.filter((agent) => agent.credentialsId === credential.id)
+              ? user.agents.filter((agent: InferSelectModel<typeof agentsTable>) => agent.credentialsId === credential.id)
               : []
             const activeAgent = connectedAgents.find(
               (agent) => agentStatus?.find((s) => s.id === agent.id)?.status === "running",
@@ -188,7 +290,7 @@ export default function CredentialsSettings({
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
                         <h3 className="text-base font-semibold sm:text-base">
-                          {credential.client === "twitter" ? "X (Twitter)" : "LinkedIn"}
+                          {credential.client === "twitter" ? "Twitter" : "LinkedIn"}
                         </h3>
                         {activeAgent && (
                           <Badge
@@ -220,70 +322,75 @@ export default function CredentialsSettings({
                         </div>
                         {/* Email and Date - Stack on mobile, inline on desktop */}
                         <div className="text-muted-foreground flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:gap-4">
-                          <span>{credential.data.email}</span>
-                          <span className="hidden sm:inline">•</span>
                           <span>Added {format(credential.createdAt, "MMM d, yyyy")}</span>
+                          {credential.client === "linkedin" && (
+                            <>
+                              <span className="hidden sm:inline">•</span>
+                              <LinkedInCountdown updatedAt={credential.updatedAt} />
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>
                   </div>
 
                   {/* Actions */}
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center lg:flex-row">
+                  <div className="flex items-center gap-2">
                     {/* Agent Selector */}
                     {hasAgents && (
-                      <div className="min-w-0 sm:min-w-[140px]">
-                        <AgentCredentialSelector
-                          credential={credential}
-                          agents={user.agents.filter((agent) => agent.client === credential.client)}
-                          connectedAgents={connectedAgents}
-                          onAgentUpdate={async () => {
-                            router.refresh()
-                            window.location.reload()
-                          }}
-                        />
-                      </div>
+                      <AgentCredentialSelector
+                        credential={credential}
+                        agents={user.agents.filter((agent: InferSelectModel<typeof agentsTable>) => agent.client === credential.client)}
+                        connectedAgents={connectedAgents}
+                        onAgentUpdate={async () => {
+                          router.refresh()
+                          window.location.reload()
+                        }}
+                      />
                     )}
 
                     {/* Start/Stop Button */}
-                    <div className="min-w-0 sm:min-w-[100px]">
-                      {agentForButton ? (
-                        <StartStopButton agent={agentForButton} className="w-full sm:w-auto" />
-                      ) : (
-                        <div className="text-muted-foreground flex h-9 items-center justify-center rounded-md border border-dashed px-3 text-sm">
-                          No agent
-                        </div>
-                      )}
-                    </div>
+                    {agentForButton && (
+                      <StartStopButton agent={agentForButton} size="sm" />
+                    )}
 
-                    {/* Action Buttons */}
-                    <div className="flex items-center justify-end gap-1 sm:justify-start">
-                      {credential.client === "twitter" && (
-                        <EditTwitterDialog
-                          credential={
-                            credential as InferSelectModel<typeof credentialsTable> & {
-                              data: TwitterCredentials
-                            }
-                          }
-                          updateCredentials={setCredentials}
-                        />
-                      )}
-                      {credential.client === "linkedin" && (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="h-8 w-8 p-0"
-                          onClick={() => router.push(linkedinAuthUrl)}
-                        >
-                          <RepeatIcon className="h-4 w-4" />
-                        </Button>
-                      )}
-                      <DeleteCredentialDialog
-                        credId={credential.id}
-                        setCredentials={setCredentials}
-                        agents={user.agents}
-                      />
-                    </div>
+                    {/* View Button */}
+                    {connectedAgents.length > 0 && !connectedAgents[0].isDraft && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => router.push(`/dashboard/agents/${connectedAgents[0].id}/analytics`)}
+                        className="h-9 min-w-[80px]"
+                      >
+                        <Eye className="h-3.5 w-3.5 mr-1" />
+                        View
+                      </Button>
+                    )}
+                    
+                    {/* Reauthenticate Button */}
+                    {credential.client === "linkedin" && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() =>
+                          setReauthModalState({ open: true, credentialId: credential.id })
+                        }
+                        className={`h-9 min-w-[130px] ${
+                          differenceInDays(new Date(), credential.updatedAt) >= 60
+                            ? "border-red-600 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20"
+                            : ""
+                        }`}
+                      >
+                        Reauthenticate
+                      </Button>
+                    )}
+                    
+                    {/* Delete Button */}
+                    <DeleteCredentialDialog
+                      credId={credential.id}
+                      setCredentials={setCredentials}
+                      agents={user.agents}
+                    />
                   </div>
                 </div>
               </div>

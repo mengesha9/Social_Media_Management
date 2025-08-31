@@ -9,10 +9,14 @@ import { ArrowRightIcon } from "@heroicons/react/24/outline"
 import { LayoutGroup } from "motion/react"
 import { useRouter } from "next/navigation"
 import React, { memo, useState, useEffect } from "react"
+import { createClient } from "@/lib/supabase/client"
+import { User } from "@supabase/supabase-js"
 
 const SectionHeader: React.FC = memo(() => {
   const router = useRouter()
   const [showButtons, setShowButtons] = useState(false)
+  const [user, setUser] = useState<User | null>(null)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     // Delay button appearance to match text animation completion
@@ -23,12 +27,29 @@ const SectionHeader: React.FC = memo(() => {
     return () => clearTimeout(timer)
   }, [])
 
+  useEffect(() => {
+    const supabase = createClient()
+    
+    // Get initial user
+    supabase.auth.getUser().then(({ data }) => {
+      setUser(data.user)
+      setLoading(false)
+    })
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+    })
+
+    return () => subscription.unsubscribe()
+  }, [])
+
   const textContent = {
     heading1: "Own Your Voice at Scale with",
     heading2: "Always",
     rotatingTexts: [
       "LinkedIn",
-      "Twitter/X",
+      "Twitter",
       "Multiple Accounts",
       "24/7 Automation",
       "Your Digital Twin",
@@ -87,10 +108,16 @@ const SectionHeader: React.FC = memo(() => {
                 variant="primary-dark"
                 size="default"
                 className="text-white w-full sm:w-auto px-4 sm:px-6"
-                onClick={() => router.push("/accounts/sign-up")}
+                onClick={() => {
+                  if (user) {
+                    router.push("/dashboard/overview")
+                  } else {
+                    router.push("/accounts/sign-up")
+                  }
+                }}
               >
                 <TypingAnimation makeTypos={false} className="text-sm sm:text-md font-normal text-white">
-                  {textContent.buttonText}
+                  {user ? "Go to Dashboard" : textContent.buttonText}
                 </TypingAnimation>
                 <ArrowRightIcon className="h-4 w-4 sm:h-5 sm:w-5 stroke-[1.5] text-white" />
               </Button>

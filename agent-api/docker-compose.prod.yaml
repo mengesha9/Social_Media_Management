@@ -1,7 +1,6 @@
-
 services:
   manager:
-    image: magacek/prod-squib:latest
+    image: magacek/prod-squib:prod-20250730-14be4420
     ports:
       - "8080:8080" # Exposed to nodebalancer for health checks and user access
     networks:
@@ -10,6 +9,7 @@ services:
           - manager
     environment:
       - DATABASE_URL=${DATABASE_URL}
+      - FORCE_BATCH_PROCESSING=true
       - SERVICE_KEY=${SERVICE_KEY}
       - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
       - SUPABASE_URL=${SUPABASE_URL}
@@ -17,6 +17,7 @@ services:
       - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
       - SUPABASE_JWT_SECRET=${SUPABASE_JWT_SECRET}
       - SIGMA_SECRET=${SIGMA_SECRET}
+      - TWITTER_CLIENT_SECRET=${TWITTER_CLIENT_SECRET}
       - EXPRESS_SECRET=${EXPRESS_SECRET}
       - EXPRESS_API_URL=${EXPRESS_API_URL}
       - SIGMA_URL=${SIGMA_URL}
@@ -63,7 +64,7 @@ services:
         max-file: "3"
 
   sigma-engine:
-    image: magacek/prod-sigma-engine:latest
+    image: magacek/prod-sigma-engine:prod-20250730-14be4420
     # Internal service - no ports exposed publicly
     command: ["sh", "-c", "cd /app/sigma-engine && node ../dist/sigma-engine/src/index.js"]
     networks:
@@ -76,6 +77,7 @@ services:
       - LOG_LEVEL=warn
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
       - LINKEDIN_CLIENT_ID=${LINKEDIN_CLIENT_ID}
+      - FORCE_BATCH_PROCESSING=true
       - LINKEDIN_CLIENT_SECRET=${LINKEDIN_CLIENT_SECRET}
       - TOGETHER_API_KEY=${TOGETHER_API_KEY}
       - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY}
@@ -91,14 +93,20 @@ services:
       - BRIGHTDATA_BEARER=${BRIGHTDATA_BEARER}
       - BRIGHT_DATA_WEBHOOK_SECRET=${BRIGHT_DATA_WEBHOOK_SECRET}
       - BRIGHT_DATA_CA=${BRIGHT_DATA_CA}
+      - BRIGHTDATA_RESIDENTIAL_PASSWORD=${BRIGHTDATA_RESIDENTIAL_PASSWORD}
+      - BRIGHTDATA_USE_RESIDENTIAL=${BRIGHTDATA_USE_RESIDENTIAL}
+      - APIFY_API_TOKEN=${APIFY_API_TOKEN}
+      - USE_OXYLABS=${USE_OXYLABS}
+      - OXYLABS_CUSTOMER_USERNAME=${OXYLABS_CUSTOMER_USERNAME}
+      - OXYLABS_PASSWORD=${OXYLABS_PASSWORD}
       - NEXT_PUBLIC_GO_API_URL=${NEXT_PUBLIC_GO_API_URL}
-      - TWITTER_BEARER_TOKEN=${TWITTER_BEARER_TOKEN}
+      - TWITTER_CLIENT_SECRET=${TWITTER_CLIENT_SECRET}
       - BETTERSTACK_SOURCE_TOKEN=${BETTERSTACK_SOURCE_TOKEN}
       - BETTERSTACK_INGESTING_HOST=${BETTERSTACK_INGESTING_HOST}
     deploy:
       labels:
         com.app.deploy.timestamp: "20250705223305"
-      replicas: 1 
+      replicas: 1
       update_config:
         parallelism: 1
         delay: 10s
@@ -112,16 +120,22 @@ services:
         window: 120s
       resources:
         limits:
-          cpus: "2.5"
-          memory: 4.5G
-        reservations:
           cpus: "2"
           memory: 4G
+        reservations:
+          cpus: "1.5"
+          memory: 3.5G
       # Ensure sigma-engine only runs on worker node (prod-linode-2)
       placement:
         constraints: [node.role == worker]
     healthcheck:
-      test: ["CMD", "node", "-e", "require('http').get('http://localhost:3000/health', (res) => process.exit(res.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "require('http').get('http://localhost:3000/health', (res) => process.exit(res.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))",
+        ]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -136,7 +150,7 @@ services:
         max-file: "3"
 
   express-api:
-    image: magacek/express-api:latest
+    image: magacek/express-api:prod-20250730-14be4420
     # Internal service - no ports exposed publicly
     networks:
       backend:
@@ -148,6 +162,7 @@ services:
       - NEXT_PUBLIC_SUPABASE_URL=${NEXT_PUBLIC_SUPABASE_URL}
       - DATABASE_URL=${DATABASE_URL}
       - ENCRYPTION_KEY=${ENCRYPTION_KEY}
+      - FORCE_BATCH_PROCESSING=true
       - SUPABASE_SERVICE_ROLE=${SUPABASE_SERVICE_ROLE}
       - STRIPE_ENDPOINT_SECRET=${STRIPE_ENDPOINT_SECRET}
       - EXPRESS_SECRET=${EXPRESS_SECRET}
@@ -172,6 +187,13 @@ services:
       - SENDGRID_API_KEY=${SENDGRID_API_KEY}
       - CRM_ANTHROPIC_KEY=${CRM_ANTHROPIC_KEY}
       - AGENT_API_URL=${AGENT_API_URL}
+      - APIFY_API_TOKEN=${APIFY_API_TOKEN}
+      - BRIGHTDATA_RESIDENTIAL_PASSWORD=${BRIGHTDATA_RESIDENTIAL_PASSWORD}
+      - BRIGHTDATA_USE_RESIDENTIAL=${BRIGHTDATA_USE_RESIDENTIAL}
+      - USE_OXYLABS=${USE_OXYLABS}
+      - TWITTER_CLIENT_SECRET=${TWITTER_CLIENT_SECRET}
+      - OXYLABS_CUSTOMER_USERNAME=${OXYLABS_CUSTOMER_USERNAME}
+      - OXYLABS_PASSWORD=${OXYLABS_PASSWORD}
       - LOG_LEVEL=warn
       - BETTERSTACK_SOURCE_TOKEN=${BETTERSTACK_SOURCE_TOKEN}
       - BETTERSTACK_INGESTING_HOST=${BETTERSTACK_INGESTING_HOST}

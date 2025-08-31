@@ -1,0 +1,105 @@
+"use client"
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog"
+import { Button } from "@/components/ui/button"
+import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
+import { ExternalLinkIcon, CheckCircleIcon } from "lucide-react"
+
+interface TwitterAccountSwitchModalProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  onProceedWithOAuth: (forceNewAccount?: boolean) => void
+}
+
+export function TwitterAccountSwitchModal({
+  open,
+  onOpenChange,
+  onProceedWithOAuth,
+}: TwitterAccountSwitchModalProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="mx-auto max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <TwitterIcon className="h-5 w-5" />
+            Connect Different Twitter Account
+          </DialogTitle>
+          <DialogDescription>
+            We've detected you already have a Twitter account connected. To add a different account, we'll prompt you to sign in with the new account.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="mt-4 space-y-4">
+          <div className="space-y-3">
+            <div className="flex items-start gap-3">
+              <div className="bg-primary/10 text-primary flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-sm font-medium">
+                <CheckCircleIcon className="h-3 w-3" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-medium">Step 1: Log Out of X (Recommended)</p>
+                <p className="text-muted-foreground text-sm">
+                  This will allow you to connect a different Twitter account
+                </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-2 gap-2"
+                    onClick={() => window.open("https://twitter.com/logout", "_blank")}
+                  >
+                    <ExternalLinkIcon className="h-3 w-3" />
+                    Open Twitter Logout
+                  </Button>
+              </div>
+            </div>
+
+            <div className="border-t pt-3">
+              <div className="flex items-start gap-3">
+                <div className="bg-muted text-muted-foreground flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-sm">
+                  <ExternalLinkIcon className="h-3 w-3" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-sm font-medium">Step 2: Login Via the OAuth Flow</p>
+                  <p className="text-muted-foreground text-sm">
+                    If you did not complete step 1, manually sign out of Twitter first, then return here.
+                  </p>
+                <Button
+                  className="mt-2 gap-2"
+                  onClick={() => {
+                    onOpenChange(false)
+                    // Pass true to force a new login prompt
+                    onProceedWithOAuth(true)
+                  }}
+                >
+                  <TwitterIcon className="h-4 w-4" />
+                  Connect to X Account
+                </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6 flex justify-end gap-2">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancel
+          </Button>
+          <Button
+            onClick={() => {
+              onOpenChange(false)
+            }}
+            className="gap-2"
+          >
+            <CheckCircleIcon className="h-4 w-4" />
+            Got it
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  )
+}

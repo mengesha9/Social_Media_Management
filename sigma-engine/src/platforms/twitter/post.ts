@@ -1,5 +1,4 @@
 import logger from "@squib/logger"
-import { FullTwitterAgent } from "../../types/agent"
 import {
   actionsTable,
   charactersTable,
@@ -13,30 +12,26 @@ import {
   ImageSummary,
   InferSelectModel,
   TwitterAgentSettings,
-  TwitterCredentials,
   TwitterPostContent,
   TwitterSuccessData,
   agentMetricsTable,
   desc,
   sql,
+  TwitterActionData,
+  TwitterPostData,
+  Action,
 } from "@squib/db"
-import fs from "fs"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import callLLM from "@squib/llm"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
 import z from "zod"
 import { ANTHROPIC_KEY } from "../../index"
-import { Headers as UndiciHeaders } from "undici"
-import { TwitterClient } from "./client"
 import { CONFIG } from "../../config"
 import { getSupabase } from "../../utils/getSupabase"
-import getFeatures from "./utils/getFeatures"
-import {
-  AuthenticationContext,
-  installAuthHeaders,
-  validateBearerToken,
-} from "./utils/getAuthenticatedFetch"
-import { TWITTER_URLS } from "./utils/common"
+import { TwitterOAuthClient } from "@squib/twitter-oauth"
+import { DatabaseScheduler } from "../../scheduling/DatabaseScheduler"
+import { NotificationService } from "../../services/notification-service"
+import { FullTwitterAgent } from "../../types/agent"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
@@ -47,36 +42,36 @@ type UserContentInput = {
 }
 
 /**
- * Twitter Post Client with Proxy Support
+ * Twitter Post Client with OAuth 2.0 Support
  *
- * This client handles Twitter posting operations with full proxy support.
- * It follows the same patterns as TwitterAuthClient for consistency:
- 
- * 1. Uses shared createProxiedFetch utility for proxy support
- * 2. Implements own authentication headers management
- * 3. Provides getAuthenticatedFetch() method for external use
- * 4. All Twitter API requests pass through the proxy layer
- *
- * The proxy configuration is passed through the constructor and used
- * by the createProxiedFetch utility to create proxied fetch functions.
+ * This client handles Twitter posting operations with AI-driven content generation.
+ * It includes sophisticated post generation with memory integration, image handling,
+ * and variations generation.
  */
 export class TwitterPostClient {
   private postingInterval: NodeJS.Timeout | null = null
   private agentData: FullTwitterAgent
   private agentSettings: TwitterAgentSettings
-  private credentials: TwitterCredentials
   private isPosting: boolean = false
+  private databaseScheduler?: DatabaseScheduler
   private runtime: SigmaRuntime
   private isAuthenticated: boolean = false
   private memoryAdapter: MemoryAdapter | null = null
-  private bearerToken: string
+  private oauthClient: TwitterOAuthClient
+  private notificationService: NotificationService
 
-  constructor(agentData: FullTwitterAgent, runtime: SigmaRuntime) {
+  constructor(
+    agentData: FullTwitterAgent,
+    runtime: SigmaRuntime,
+    oauthClient: TwitterOAuthClient,
+    databaseScheduler?: DatabaseScheduler,
+  ) {
     this.agentData = agentData
     this.agentSettings = agentData.settings.settings
-    this.credentials = agentData.credentials.data
     this.runtime = runtime
-    this.bearerToken = validateBearerToken()
+    this.oauthClient = oauthClient
+    this.databaseScheduler = databaseScheduler
+    this.notificationService = new NotificationService()
   }
 
   /**
@@ -96,19 +91,6 @@ export class TwitterPostClient {
   }
 
   /**
-   * Install authentication headers into a Headers object
-   * This method provides the same authentication as the auth client for posting
-   */
-  private async installAuthHeaders(headers: UndiciHeaders): Promise<void> {
-    const authContext: AuthenticationContext = {
-      bearerToken: this.bearerToken,
-      // Note: For posting, we rely on the authentication state established by the auth client
-      // The post client doesn't manage its own cookies, but could be extended to do so if needed
-    }
-    await installAuthHeaders(headers, authContext)
-  }
-
-  /**
    * Create a new Twitter post
    */
   async createPost(): Promise<TwitterSuccessData | null> {
@@ -124,20 +106,20 @@ export class TwitterPostClient {
 
       const { post, memoryId, variations, thought, imageData } = await this.handleCreatePost()
 
-      if (this.agentSettings.postBehavior === "auto") {
-        const postContent: TwitterPostContent =
-          imageData && imageData.length > 0
-            ? {
-                type: "image",
-                url: imageData.map((img) => img.url),
-                text: post,
-              }
-            : {
-                type: "text",
-                text: post,
-              }
+      if (imageData && imageData.length > 0) {
+        logger.info("📸 Post includes media:", {
+          imageCount: imageData.length,
+          imageIds: imageData.map((img) => img.imageId),
+        })
+      }
 
-        const posted = await this.sendPostToTwitter(postContent)
+      if (this.agentSettings.postBehavior === "auto") {
+        const postContent: TwitterPostContent = {
+          type: "text",
+          text: post,
+        }
+
+        const posted = await this.sendPostToTwitter(postContent, imageData)
         const autoActionResult = await db
           .insert(actionsTable)
           .values({
@@ -150,18 +132,22 @@ export class TwitterPostClient {
               type: "post",
               content: postContent,
               posted: posted,
-              variations: variations,
-              originalVersion: {
-                post: post,
-                thought: thought,
-                style: "original",
-                objectives: ["Primary version following character voice and guidelines"],
-              },
+              variations: [
+                {
+                  content: post,
+                  thought: thought,
+                  style: "original",
+                  objectives: ["Primary version following character voice and guidelines"],
+                  isOriginal: true,
+                },
+              ],
+              selectedIndex: 0,
+              imageData: imageData,
             },
           })
           .returning({ id: actionsTable.id })
 
-        await this.updateMetrics()
+        await this.updateMetrics(imageData && imageData.length > 0)
 
         // Update memory to mark as executed
         if (memoryId) {
@@ -170,17 +156,10 @@ export class TwitterPostClient {
 
         return posted
       } else if (this.agentSettings.postBehavior === "approval") {
-        const postContent: TwitterPostContent =
-          imageData && imageData.length > 0
-            ? {
-                type: "image",
-                url: imageData.map((img) => img.url),
-                text: post,
-              }
-            : {
-                type: "text",
-                text: post,
-              }
+        const postContent: TwitterPostContent = {
+          type: "text",
+          text: post,
+        }
 
         const pendingActionResult = await db
           .insert(actionsTable)
@@ -193,16 +172,20 @@ export class TwitterPostClient {
               client: "twitter",
               type: "post",
               content: postContent,
-              variations: variations,
-              originalVersion: {
-                post: post,
-                thought: thought,
-                style: "original",
-                objectives: ["Primary version following character voice and guidelines"],
-              },
+              variations: [
+                {
+                  content: post,
+                  thought: thought,
+                  style: "original",
+                  objectives: ["Primary version following character voice and guidelines"],
+                  isOriginal: true,
+                },
+              ],
+              selectedIndex: 0,
+              imageData: imageData,
             },
           })
-          .returning({ id: actionsTable.id })
+          .returning()
 
         // Store memory ID mapping for later use in approval/rejection
         if (memoryId) {
@@ -210,6 +193,14 @@ export class TwitterPostClient {
             `action_memory_${pendingActionResult[0].id}`,
             memoryId,
             new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
+          )
+        }
+
+        // Send SMS notification if enabled
+        if (this.notificationService.isEnabled()) {
+          await this.notificationService.notifyActionCreated(
+            pendingActionResult[0],
+            this.agentData.id,
           )
         }
 
@@ -228,48 +219,19 @@ export class TwitterPostClient {
     }
   }
 
-  private async updateMetrics(): Promise<void> {
-    logger.debug("Updating metrics for Twitter post")
-    const now = new Date()
-    const currentHour = now.getHours()
-    const targetHour = Math.floor(currentHour / 6) * 6 // 0, 6, 12, or 18
-    const targetTime = new Date(now)
-    targetTime.setHours(targetHour, 0, 0, 0)
-
-    let currentPostsSentCount = 0
-    // get current metrics, and add 1 to postsSentCount
-    const currentMetrics = await db.query.agentMetricsTable.findFirst({
-      where: eq(agentMetricsTable.credentialsId, this.agentData.credentialsId!),
-      orderBy: [desc(agentMetricsTable.time)],
-    })
-    if (currentMetrics) {
-      currentPostsSentCount = currentMetrics.postsSentCount
-    }
-
-    await db
-      .insert(agentMetricsTable)
-      .values({
-        credentialsId: this.agentData.credentialsId!,
-        time: targetTime,
-        postsSentCount: currentPostsSentCount + 1,
-      })
-      .onConflictDoUpdate({
-        target: [agentMetricsTable.time, agentMetricsTable.credentialsId],
-        set: {
-          postsSentCount: sql`excluded.posts_sent_count + 1`,
-        },
-      })
-  }
-
   /**
    * Generate post content using AI
    */
-  async handleCreatePost(userContent?: UserContentInput): Promise<{
+  async handleCreatePost(
+    userContent?: UserContentInput,
+    generateVariations: boolean = false,
+    analyzeImages: boolean = false,
+  ): Promise<{
     post: string
     memoryId: string
     variations: any[]
     thought: string
-    imageData?: Array<{ url: string; summary: ImageSummary; imageId: string }>
+    imageData?: Array<{ id: string; url: string; summary: ImageSummary; imageId: string }>
   }> {
     try {
       const character = this.agentData.character
@@ -279,7 +241,7 @@ export class TwitterPostClient {
 
       // Handle image content type by fetching image data and summaries
       let imageContext = ""
-      let imageData: Array<{ url: string; summary: ImageSummary; imageId: string }> = []
+      let imageData: Array<{ id: string; url: string; summary: ImageSummary; imageId: string }> = []
       let selectedImageIds: string[] = []
 
       // Check if we should autonomously include an image
@@ -304,8 +266,16 @@ export class TwitterPostClient {
               where: eq(imageUploadsTable.id, imageId),
             })
 
-            if (!image || !image.ai_summary) {
-              logger.warn(`Image ${imageId} not found or has no summary`)
+            if (!image) {
+              logger.warn(`Image ${imageId} not found`)
+              continue
+            }
+
+            // If analyzeImages is false and image has no summary, that's fine
+            if (!analyzeImages && !image.ai_summary) {
+              logger.info(`Image ${imageId} will be attached without analysis`)
+            } else if (analyzeImages && !image.ai_summary) {
+              logger.warn(`Image ${imageId} was requested to be analyzed but has no summary`)
               continue
             }
 
@@ -326,24 +296,28 @@ export class TwitterPostClient {
             }
 
             imageData.push({
+              id: image.id,
               url: imageUrl,
-              summary: image.ai_summary,
+              summary: image.ai_summary || ({} as ImageSummary), // Empty object if no summary
               imageId: image.id,
             })
             selectedImageIds.push(image.id)
           }
 
-          if (imageData.length > 0) {
-            // Build image context from AI summaries
+          if (imageData.length > 0 && analyzeImages) {
+            // Only build image context if analyzeImages is true
             imageContext = imageData
+              .filter((img) => img.summary && Object.keys(img.summary).length > 0) // Only use images with summaries
               .map((img, index) => {
                 const summary = img.summary
-                return `Image ${index + 1}: ${summary.subjects.join(", ")} in ${summary.setting.location} (${summary.setting.environment}). ${summary.activity}. Mood: ${summary.mood}. Visual style: ${summary.style}, ${summary.quality} quality. Colors: ${summary.colors.dominant_colors.join(", ")} with ${summary.colors.color_mood} mood. ${summary.lighting.type} lighting that is ${summary.lighting.quality}.`
+                return `Image ${index + 1}: ${summary.subjects?.join(", ")} in ${summary.setting?.location} (${summary.setting?.environment}). ${summary.activity}. Mood: ${summary.mood}. Visual style: ${summary.style}, ${summary.quality} quality. Colors: ${summary.colors?.dominant_colors?.join(", ")} with ${summary.colors?.color_mood} mood. ${summary.lighting?.type} lighting that is ${summary.lighting?.quality}.`
               })
               .join("\n")
           }
 
-          logger.info(`Loaded ${imageData.length} images for post generation with context`)
+          logger.info(
+            `Loaded ${imageData.length} images for post generation${analyzeImages ? " with context" : " without context analysis"}`,
+          )
         } catch (error) {
           logger.error("Failed to fetch image data:", error)
           // Continue without image data rather than failing completely
@@ -483,37 +457,42 @@ export class TwitterPostClient {
         throw new Error("Failed to generate a valid post within retry limits")
       }
 
-      // Now generate variations
-      try {
-        const variationsPrompt = this.buildVariationsPrompt(
-          character,
-          generatedPost,
-          thought,
-          selectedTopic,
-          selectedAdjective,
-          minLength,
-          maxLength,
-        )
+      // Only generate variations if explicitly requested
+      if (generateVariations) {
+        try {
+          logger.info("🎨 Generating post variations (user-requested)")
+          const variationsPrompt = this.buildVariationsPrompt(
+            character,
+            generatedPost,
+            thought,
+            selectedTopic,
+            selectedAdjective,
+            minLength,
+            maxLength,
+          )
 
-        const variationsResponse = await callLLM<z.infer<typeof variationsSchema>>(
-          variationsPrompt,
-          {
-            apiKey: ANTHROPIC_KEY,
-            provider: "anthropic",
-            modelSize: "large",
-            maxTokens: 8000,
-            maxTimeout: 30000,
-            temperature: 0.9,
-            zodSchema: variationsSchema,
-          },
-        )
+          const variationsResponse = await callLLM<z.infer<typeof variationsSchema>>(
+            variationsPrompt,
+            {
+              apiKey: ANTHROPIC_KEY,
+              provider: "anthropic",
+              modelSize: "large",
+              maxTokens: 8000,
+              maxTimeout: 30000,
+              temperature: 0.9,
+              zodSchema: variationsSchema,
+            },
+          )
 
-        if (variationsResponse && variationsResponse.variations) {
-          variations = variationsResponse.variations
-          logger.debug(`Generated ${variations.length} variations for Twitter post`)
+          if (variationsResponse && variationsResponse.variations) {
+            variations = variationsResponse.variations
+            logger.info(`✅ Generated ${variations.length} variations for Twitter post`)
+          }
+        } catch (error) {
+          logger.warn("Failed to generate variations, continuing with original post only:", error)
         }
-      } catch (error) {
-        logger.warn("Failed to generate variations, continuing with original post only:", error)
+      } else {
+        logger.debug("📝 Skipping variation generation (not requested) - saving 8k tokens")
       }
 
       let memoryId = ""
@@ -565,6 +544,7 @@ export class TwitterPostClient {
             const imageUrl = await this.getImageUrl(selectedImage)
             if (selectedImage.ai_summary) {
               imageData.push({
+                id: selectedImage.id,
                 url: imageUrl,
                 summary: selectedImage.ai_summary,
                 imageId: selectedImage.id,
@@ -607,50 +587,6 @@ export class TwitterPostClient {
   }
 
   /**
-   * Build prompt for generating variations of the original post
-   */
-  private buildVariationsPrompt(
-    character: InferSelectModel<typeof charactersTable>,
-    originalPost: string,
-    originalThought: string,
-    selectedTopic: string | null,
-    selectedAdjective: string | null,
-    minLength: number,
-    maxLength: number,
-  ): string {
-    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
-    const characterName = character.name
-
-    return `You are ${characterName}. You've just created this Twitter post:
-
-<original_post>
-${originalPost}
-</original_post>
-
-<original_thought>
-${originalThought}
-</original_thought>
-
-Now create 4 variations of this post that maintain the same core message but offer different approaches:
-
-1. A shorter, more concise version (${Math.floor(minLength * 0.8)}-${Math.floor(maxLength * 0.8)} chars)
-2. A standard variation with slightly different wording and perspective
-3. A longer, more detailed version (up to ${maxLength} chars)
-4. An alternative angle or framing of the same topic
-
-<requirements>
-- Each variation must stay true to ${characterName}'s voice and character
-- Maintain the core message and intent of the original post
-- Ensure each variation feels natural and not forced
-- Each must be within Twitter's character limits
-- Provide distinct value - not just minor word changes
-- Include metadata about the style and objectives of each variation
-</requirements>
-
-Create variations that give the user meaningful options to choose from.`
-  }
-
-  /**
    * Build enhanced prompt with multi-modal memories and structured context
    */
   private async buildEnhancedPostGenerationPromptV2(
@@ -661,7 +597,6 @@ Create variations that give the user meaningful options to choose from.`
     userContent?: string,
     minLength?: number,
     maxLength?: number,
-
     imageContext?: string,
   ): Promise<string> {
     const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
@@ -689,10 +624,22 @@ Create variations that give the user meaningful options to choose from.`
         orderBy: "relevance",
         query: `Post about ${selectedTopic} with a ${selectedAdjective} tone/perspective`,
       })
+
+      // Get relevant document knowledge (low weight, topic-triggered)
+      const relevantDocumentKnowledge = await this.memoryAdapter.searchMemories({
+        agentId: this.agentData.id,
+        action: "knowledge",
+        platform: "document",
+        limit: 3, // Keep it light - only 3 most relevant chunks
+        orderBy: "relevance",
+        query: `${selectedTopic} ${selectedAdjective} knowledge insights`,
+      })
+
       logger.info(
         "recent feedback: " +
           fiveRejectedPosts.memories.map((memory) => memory.feedback?.reason).join("\n"),
       )
+
       if (fiveRecentPosts.memories.length > 0) {
         memorySections.push(`Do not repeat content from the recent posts
         <recent_posts>
@@ -710,6 +657,24 @@ Create variations that give the user meaningful options to choose from.`
         <relevant_posts>
         ${fiveRelevantPosts.memories.map((memory) => `<post>${memory.content}</post>`).join("\n")}
         </relevant_posts>`)
+      }
+
+      // Add document knowledge as supplementary context (low weight)
+      if (relevantDocumentKnowledge.memories.length > 0) {
+        const docKnowledge = relevantDocumentKnowledge.memories
+          .map((memory) => {
+            const importanceTag =
+              memory.tags?.find((tag) => tag.startsWith("importance:"))?.split(":")[1] || "medium"
+            const sourceTag =
+              memory.tags?.find((tag) => tag.startsWith("source:"))?.split(":")[1] || "document"
+            return `[${importanceTag.toUpperCase()}] ${memory.content} (Source: ${sourceTag})`
+          })
+          .join("\n")
+
+        memorySections.push(`You may reference relevant knowledge from your uploaded documents if it naturally fits the topic. This is supplementary context - don't force it into every post.
+        <document_knowledge>
+        ${docKnowledge}
+        </document_knowledge>`)
       }
 
       logger.debug(
@@ -786,9 +751,75 @@ ${focusInstruction}
 - Apply the rules listed above and avoid the patterns mentioned
 - Track which rules you applied and which patterns you avoided
 - YOUR POST CONTENT MUST BE LESS THAN 280 CHARACTERS !! IMPORTANT
-</requirements>
+
+STYLE REQUIREMENTS:
+• SHOULD use clear, simple language.
+• SHOULD be spartan and informative.
+• SHOULD use short, impactful sentences.
+• SHOULD use active voice; avoid passive voice.
+• SHOULD use bullet point lists in social media posts.
+• SHOULD use data and examples to support claims when possible.
+• SHOULD use "you" and "your" to directly address the reader.
+• AVOID using em dashes (—) anywhere in your response. Use only commas, periods, or other standard punctuation. If you need to connect ideas, use a period or a semicolon, but never an em dash.
+• AVOID constructions like "...not just this, but also this".
+• AVOID metaphors and clichés.
+• AVOID generalizations.
+• AVOID common setup language in any sentence, including: in conclusion, in closing, etc.
+• AVOID output warnings or notes, just the output requested.
+• AVOID unnecessary adjectives and adverbs.
+• AVOID hashtags.
+• AVOID semicolons.
+• AVOID markdown.
+• AVOID asterisks.
+• AVOID these words: "can, may, just, that, very, really, literally, actually, certainly, probably, basically, could, maybe, delve, embark, enlightening, esteemed, shed light, craft, crafting, imagine, realm, game-changer, unlock, discover, skyrocket, abyss, not alone, in a world where, revolutionize, disruptive, utilize, utilizing, dive deep, tapestry, illuminate, unveil, pivotal, intricate, elucidate, hence, furthermore, realm, however, harness, exciting, groundbreaking, cutting-edge, remarkable, it, remains to be seen, glimpse into, navigating, landscape, stark, testament, in summary, in conclusion, moreover, boost, skyrocketing, opened up, powerful, inquiries, ever-evolving
+
+Most responses should be 1-2 sentences max. Sound human and don't use dashes or you will fail the game. Have a personality and talk like people do on Twitter.</requirements>
 
 Respond with your post, thought process, and metadata about rules applied and patterns avoided. When responding about rules applied and patterns avoided, respond with a single dimensional list.`
+  }
+
+  /**
+   * Build prompt for generating variations of the original post
+   */
+  private buildVariationsPrompt(
+    character: InferSelectModel<typeof charactersTable>,
+    originalPost: string,
+    originalThought: string,
+    selectedTopic: string | null,
+    selectedAdjective: string | null,
+    minLength: number,
+    maxLength: number,
+  ): string {
+    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
+    const characterName = character.name
+
+    return `You are ${characterName}. You've just created this Twitter post:
+
+<original_post>
+${originalPost}
+</original_post>
+
+<original_thought>
+${originalThought}
+</original_thought>
+
+Now create 4 variations of this post that maintain the same core message but offer different approaches:
+
+1. A shorter, more concise version (${Math.floor(minLength * 0.8)}-${Math.floor(maxLength * 0.8)} chars)
+2. A standard variation with slightly different wording and perspective
+3. A longer, more detailed version (up to ${maxLength} chars)
+4. An alternative angle or framing of the same topic
+
+<requirements>
+- Each variation must stay true to ${characterName}'s voice and character
+- Maintain the core message and intent of the original post
+- Ensure each variation feels natural and not forced
+- Each must be within Twitter's character limits
+- Provide distinct value - not just minor word changes
+- Include metadata about the style and objectives of each variation
+</requirements>
+
+Create variations that give the user meaningful options to choose from.`
   }
 
   /**
@@ -798,239 +829,276 @@ Respond with your post, thought process, and metadata about rules applied and pa
     content: TwitterPostContent,
     memoryId?: string,
     actionId?: string,
+    imageData?: Array<{ url: string; summary?: ImageSummary; imageId?: string; id?: string }>,
   ): Promise<TwitterSuccessData> {
     this.ensureAuthenticated()
-    const postData = await this.sendPostToTwitter(content)
+    const postData = await this.sendPostToTwitter(content, imageData)
 
     // Update memory if provided (for approved actions)
     if (memoryId && actionId) {
       await this.updatePostMemoryAsExecuted(memoryId, actionId, true, postData)
     }
 
-    await this.updateMetrics()
+    await this.updateMetrics(imageData && imageData.length > 0)
 
     return postData
   }
 
   /**
-   * Upload media to Twitter using manual multipart form data
+   * Actually send the post to Twitter using OAuth client
    */
-  private async uploadMedia(imageUrl: string): Promise<string> {
-    try {
-      logger.info(`Starting media upload for image: ${imageUrl}`)
-
-      // Get the image data from storage (this will be the signed URL from Supabase)
-      const response = await fetch(imageUrl)
-      if (!response.ok) {
-        throw new Error(`Failed to fetch image: ${response.status}`)
-      }
-
-      const imageBuffer = await response.arrayBuffer()
-      const mediaData = Buffer.from(imageBuffer)
-      const contentType = response.headers.get("content-type") || "image/jpeg"
-
-      logger.info(`Downloaded image: ${mediaData.length} bytes, type: ${contentType}`)
-
-      const uploadUrl = TWITTER_URLS.UPLOAD_MEDIA
-
-      // Get the Twitter client for authentication
-      const client = (await this.runtime.getPlatformClient()) as TwitterClient
-      if (!client) {
-        throw new Error("No client found")
-      }
-
-      // Create multipart boundary
-      const boundary = "----formdata-sigma-" + Math.random().toString(36).substring(2)
-
-      // Manually construct multipart data since FormData might not work correctly with undici
-      const multipartData = [
-        `--${boundary}`,
-        'Content-Disposition: form-data; name="media"',
-        `Content-Type: ${contentType}`,
-        "",
-        "", // This empty line is important for proper multipart formatting
-      ].join("\r\n")
-
-      const multipartEnd = `\r\n--${boundary}--\r\n`
-
-      // Combine all parts
-      const multipartPrefix = Buffer.from(multipartData, "utf8")
-      const multipartSuffix = Buffer.from(multipartEnd, "utf8")
-
-      const fullBody = Buffer.concat([multipartPrefix, mediaData, multipartSuffix])
-
-      logger.info(
-        `Created multipart body: ${fullBody.length} bytes total (data: ${mediaData.length}, overhead: ${multipartPrefix.length + multipartSuffix.length})`,
-      )
-
-      // Get authentication capabilities
-      const authCapabilities = await client.getAuthCapabilities()
-
-      // Get authenticated headers manually since we need to control Content-Type
-      const headers = new UndiciHeaders()
-      await authCapabilities.installAuthHeaders(headers)
-
-      // Set the proper Content-Type with boundary for multipart data
-      headers.set("Content-Type", `multipart/form-data; boundary=${boundary}`)
-
-      logger.info("Attempting media upload to Twitter with manual multipart construction...")
-      logger.debug(`Upload URL: ${uploadUrl}`)
-      logger.debug(`Content-Type: multipart/form-data; boundary=${boundary}`)
-
-      // Use the proxied fetch directly with our constructed body
-      const proxiedFetch = authCapabilities.createProxiedFetch()
-      const uploadResponse = await proxiedFetch(uploadUrl, {
-        method: "POST",
-        headers: headers as any,
-        body: fullBody,
-      })
-
-      logger.info(`Media upload response status: ${uploadResponse.status}`)
-
-      if (!uploadResponse.ok) {
-        const errorText = await uploadResponse.text()
-        logger.error(`Media upload failed with status ${uploadResponse.status}:`, errorText)
-
-        // Log the request details for debugging (without sensitive data)
-        logger.debug(`Request debugging info:`, {
-          url: uploadUrl,
-          method: "POST",
-          bodySize: fullBody.length,
-          contentType: headers.get("Content-Type"),
-          hasAuth: headers.get("Authorization") ? "YES" : "NO",
-          hasCsrf: headers.get("X-CSRF-Token") ? "YES" : "NO",
-          hasCookies: headers.get("Cookie") ? "YES" : "NO",
-        })
-
-        throw new Error(`Twitter media upload error: ${uploadResponse.status} - ${errorText}`)
-      }
-
-      const uploadData = (await uploadResponse.json()) as any
-      logger.info(`Media upload successful, media_id: ${uploadData.media_id_string}`)
-
-      if (!uploadData.media_id_string) {
-        logger.error("Upload response missing media_id_string:", uploadData)
-        throw new Error("Twitter upload response missing media_id_string")
-      }
-
-      return uploadData.media_id_string
-    } catch (error) {
-      logger.error("Failed to upload media to Twitter:", error)
-      throw error
-    }
-  }
-
-  /**
-   * Actually send the post to Twitter using GraphQL API
-   */
-  private async sendPostToTwitter(content: TwitterPostContent): Promise<TwitterSuccessData> {
+  private async sendPostToTwitter(
+    content: TwitterPostContent,
+    imageData?: Array<{ url: string; summary?: ImageSummary; imageId?: string; id?: string }>,
+  ): Promise<TwitterSuccessData> {
     try {
       if (!["text", "image"].includes(content.type)) {
         throw new Error(`Twitter post content type "${content.type}" is not supported yet`)
       }
 
-      // Prepare headers for authentication
-      const headers = new UndiciHeaders({
-        "content-type": "application/json",
-      })
-
-      // Install authentication headers
-      await this.installAuthHeaders(headers)
-
-      // Handle media uploads if content includes images
       let mediaIds: string[] = []
-      if (content.type === "image" && content.url && content.url.length > 0) {
-        try {
-          // Upload each image and collect media IDs
-          mediaIds = await Promise.all(
-            content.url.map(async (imageUrl) => {
-              return await this.uploadMedia(imageUrl)
-            }),
-          )
-          logger.info(`Successfully uploaded ${mediaIds.length} media files to Twitter`)
-        } catch (error) {
-          logger.error("Failed to upload media to Twitter:", error)
-          throw new Error("Failed to upload images to Twitter")
+
+      // Handle image uploads if imageData is provided, regardless of content type
+      if (imageData && imageData.length > 0) {
+        logger.info("🎨 Starting Twitter media upload process:", {
+          imageCount: imageData.length,
+          imageIds: imageData.map((img) => img.imageId || img.id),
+          urls: imageData.map((img) => img.url.substring(0, 100) + "..."),
+        })
+        logger.info(`Uploading ${imageData.length} images to Twitter...`)
+
+        // Validate image count (max 2 images per post)
+        if (imageData.length > 2) {
+          logger.warn(`Too many images (${imageData.length}), using first 2 only`)
+          imageData = imageData.slice(0, 2)
+        }
+
+        const uploadPromises: Promise<string | null>[] = []
+
+        // Upload each image to Twitter
+        for (const image of imageData) {
+          const uploadPromise = this.uploadSingleMediaToTwitter(image).catch((error) => {
+            const imageId = image.imageId || image.id || "unknown"
+            logger.error(`Failed to upload image ${imageId}:`, {
+              error: error instanceof Error ? error.message : error,
+              imageUrl: image.url ? image.url.substring(0, 100) + "..." : "No URL",
+              imageId: imageId,
+              hasImageId: !!image.imageId,
+              hasId: !!image.id,
+              imageSummary: image.summary ? "Present" : "Missing",
+            })
+            return null // Return null for failed uploads
+          })
+          uploadPromises.push(uploadPromise)
+        }
+
+        // Wait for all uploads (successful or failed)
+        const uploadResults = await Promise.all(uploadPromises)
+
+        // Filter out failed uploads
+        mediaIds = uploadResults.filter((id): id is string => id !== null)
+
+        logger.info("📊 Media upload results:", {
+          attempted: imageData.length,
+          successful: mediaIds.length,
+          failed: imageData.length - mediaIds.length,
+          mediaIds: mediaIds,
+        })
+
+        if (mediaIds.length === 0 && imageData.length > 0) {
+          // All uploads failed - decide whether to fail or continue with text only
+          logger.error("❌ All media uploads failed!")
+          logger.error("All media uploads failed")
+          throw new Error("Failed to upload any images to Twitter")
+        } else if (mediaIds.length < imageData.length) {
+          // Partial failure
+          logger.warn(`⚠️ Partial upload success: ${mediaIds.length}/${imageData.length} images`)
+          logger.warn(`Uploaded ${mediaIds.length}/${imageData.length} images successfully`)
+        } else {
+          logger.info("✅ All images uploaded successfully!")
+          logger.info(`Successfully uploaded ${mediaIds.length} images to Twitter`)
         }
       }
 
-      // Prepare the GraphQL request variables
-      const variables = {
-        tweet_text: content.text,
-        dark_request: false,
-        media: {
-          media_entities: mediaIds.map((id) => ({
-            media_id: id,
-            tagged_users: [],
-          })),
-          possibly_sensitive: false,
-        },
-        semantic_annotation_ids: [],
-      }
-
-      // Twitter GraphQL features object
-      const features = getFeatures("post")
-      const client = (await this.runtime.getPlatformClient()) as TwitterClient
-      if (!client) {
-        throw new Error("No client found")
-      }
-      const authenticatedFetch = await client.getAuthenticatedFetch()
-
-      // Make the GraphQL request to create the tweet
-      const response = await authenticatedFetch(TWITTER_URLS.CREATE_TWEET, {
-        method: "POST",
-        headers: headers as any,
-        body: JSON.stringify({
-          variables,
-          features,
-          fieldToggles: {},
-        }),
+      // Use OAuth client to create the tweet with media IDs
+      logger.info("🐦 Creating tweet:", {
+        textLength: content.text.length,
+        hasMedia: mediaIds.length > 0,
+        mediaCount: mediaIds.length,
       })
 
-      if (!response.ok) {
-        const errorText = await response.text()
-        if (process.env.NODE_ENV === "development") {
-          fs.writeFileSync(
-            `post_failed_${new Date().toISOString()}_${this.agentData.id}.json`,
-            JSON.stringify(errorText, null, 2),
-          )
-        }
-        throw new Error(`Twitter API error: ${response.status} - ${errorText}`)
-      }
+      const response = await this.oauthClient.createTweet(content.text, mediaIds)
 
-      const responseData = (await response.json()) as any
+      // OAuth API v2 response format (properly typed)
+      const tweetId = response.data.id
 
-      if (responseData.errors && responseData.errors.length > 0) {
-        for (const error of responseData.errors) {
-          logger.error(`Twitter API error: (${error.code}) - ${error.message}`)
-          if (error.code === 344) {
-            // TODO: handle this case
-            logger.error("We are getting rate limited")
-          }
-          if (error.code === 226) {
-            logger.error("YIKES, were getting hit with bot protection")
-            // TODO: logging to use and fixing why tf we are getting hit w this
-          }
-        }
-        throw new Error(
-          `Twitter API errors: ${responseData.errors.map((e: any) => e.message).join(", ")}`,
-        )
-      }
-
-      const tweetData = responseData?.data?.create_tweet?.tweet_results?.result?.legacy
-      const tweetId = tweetData?.id_str || `twitter_${Date.now()}`
-
-      logger.info(`Successfully created Twitter post with ID: ${tweetId}`)
-
-      const post = {
+      logger.info("🎉 Tweet created successfully!", {
         tweetId: tweetId,
-        url: `https://twitter.com/${this.credentials.username}/status/${tweetId}`,
+        url: `https://twitter.com/user/status/${tweetId}`,
+        withMedia: mediaIds.length > 0,
+        mediaCount: mediaIds.length,
+      })
+
+      logger.info(
+        `Successfully created Twitter post with ID: ${tweetId}${mediaIds.length > 0 ? ` (with ${mediaIds.length} images)` : ""}`,
+      )
+
+      return {
+        tweetId: tweetId,
+        url: `https://twitter.com/user/status/${tweetId}`,
         postedAt: new Date(),
       }
-
-      return post as TwitterSuccessData
     } catch (error) {
-      logger.error("Failed to send Twitter post:", error)
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      logger.error("Failed to send Twitter post:", {
+        error: errorMessage,
+        errorStack: error instanceof Error ? error.stack : undefined,
+        contentType: content.type,
+        textLength: content.text?.length,
+        hasImageData: !!imageData,
+        imageDataCount: imageData?.length || 0,
+      })
+
+      // Check if this is an OAuth error that requires re-authentication
+      const lowerErrorMessage = errorMessage.toLowerCase()
+      // ONLY actual OAuth errors that require re-authentication (conservative approach)
+      // Removed broad patterns like "unauthorized", "forbidden", "access denied" that could be temporary
+      const oauthFailurePatterns = [
+        "invalid_token",
+        "token_expired",
+        "invalid_grant", 
+        "invalid_client",
+        "token_revoked",
+        "authorization_revoked",
+        "token expired and no refresh token available",
+        "oauth validation failed",
+        "oauth re-authentication required",
+      ]
+
+      const isOAuthError = oauthFailurePatterns.some((pattern) =>
+        lowerErrorMessage.includes(pattern),
+      )
+
+      if (isOAuthError) {
+        logger.error(
+          "🚨 OAuth error detected in sendPostToTwitter - triggering OAuth failure handling",
+          {
+            errorMessage,
+            isOAuthError,
+            agentId: this.agentData.id,
+            timestamp: new Date().toISOString(),
+          },
+        )
+
+        // The OAuth failure callback should have already been triggered by the TwitterOAuthClient,
+        // but we need to ensure the runtime knows to stop and trigger re-authentication
+        if (this.runtime) {
+          try {
+            // Stop the runtime to prevent further failed requests
+            await this.runtime.stop()
+            logger.info("🛑 Runtime stopped due to OAuth failure in post client")
+          } catch (stopError) {
+            logger.error("❌ Failed to stop runtime after OAuth failure:", stopError)
+          }
+        }
+      }
+      throw error
+    }
+  }
+
+  /**
+   * Upload a single media item to Twitter
+   */
+  private async uploadSingleMediaToTwitter(image: {
+    url: string
+    summary?: ImageSummary
+    imageId?: string
+    id?: string
+  }): Promise<string> {
+    const imageId = image.imageId || image.id || "unknown"
+
+    try {
+      logger.info(`📤 Uploading image ${imageId}:`, {
+        url: image.url.substring(0, 100) + "...",
+        hasGif: image.url.toLowerCase().includes(".gif"),
+        summary: image.summary
+          ? {
+              subjects: image.summary.subjects,
+              mood: image.summary.mood,
+              quality: image.summary.quality,
+            }
+          : "No summary available",
+      })
+
+      // Determine media category based on URL extension
+      let mediaCategory: "tweet_image" | "tweet_video" = "tweet_image"
+
+      const urlLower = image.url.toLowerCase()
+      if (urlLower.includes(".mp4") || urlLower.includes(".mov") || urlLower.includes(".mpeg")) {
+        mediaCategory = "tweet_video"
+      }
+
+      // Upload using the OAuth client (will automatically use chunked upload for videos)
+      const mediaId = await this.oauthClient.uploadMediaFromUrl(image.url, mediaCategory)
+
+      logger.info(`✅ Image ${imageId} uploaded successfully! Twitter media ID: ${mediaId}`)
+      logger.debug(`Uploaded image ${imageId} to Twitter with media ID: ${mediaId}`)
+      return mediaId
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error)
+
+      logger.error(`❌ Failed to upload image ${imageId}:`, errorMessage)
+      logger.error(`Error uploading image ${imageId} to Twitter:`, {
+        error: errorMessage,
+        errorStack: error instanceof Error ? error.stack : undefined,
+        imageId: imageId,
+        imageUrl: image.url ? image.url.substring(0, 100) + "..." : "No URL",
+      })
+
+      // Check if this is an OAuth error that requires re-authentication
+      const lowerErrorMessage = errorMessage.toLowerCase()
+      
+      // ONLY actual OAuth errors that require re-authentication (conservative approach)
+      // Removed broad patterns like "unauthorized", "forbidden", "access denied" that could be temporary
+      const oauthFailurePatterns = [
+        "invalid_token",
+        "token_expired",
+        "invalid_grant", 
+        "invalid_client",
+        "token_revoked",
+        "authorization_revoked",
+        "token expired and no refresh token available",
+        "oauth validation failed",
+        "oauth re-authentication required",
+      ]
+
+      const isOAuthError = oauthFailurePatterns.some((pattern) =>
+        lowerErrorMessage.includes(pattern),
+      )
+
+      if (isOAuthError) {
+        logger.error(
+          "🚨 OAuth error detected in uploadSingleMediaToTwitter - triggering OAuth failure handling",
+          {
+            errorMessage,
+            isOAuthError,
+            agentId: this.agentData.id,
+            imageId,
+            timestamp: new Date().toISOString(),
+          },
+        )
+
+        // Stop the runtime to prevent further failed requests
+        if (this.runtime) {
+          try {
+            await this.runtime.stop()
+            logger.info("🛑 Runtime stopped due to OAuth failure in media upload")
+          } catch (stopError) {
+            logger.error("❌ Failed to stop runtime after OAuth failure:", stopError)
+          }
+        }
+      }
+
       throw error
     }
   }
@@ -1047,13 +1115,57 @@ Respond with your post, thought process, and metadata about rules applied and pa
       return
     }
 
-    // Calculate interval in milliseconds
-    // 1 week = 7 * 24 * 60 * 60 * 1000 milliseconds
+    // Use DatabaseScheduler if available, otherwise fallback to setInterval
+    if (this.databaseScheduler) {
+      // Calculate correct weekly interval - user sets posts per week
+      const weekInMs = 7 * 24 * 60 * 60 * 1000
+      const intervalMs = weekInMs / maxPostsPerWeek
+
+      logger.info(
+        `Setting up persistent Twitter posting schedule: ${maxPostsPerWeek} posts/week (every ${Math.round(intervalMs / 1000 / 60)} minutes)`,
+      )
+
+      const frequencyConfig = {
+        maxPerWeek: maxPostsPerWeek,
+        maxPerDay: Math.ceil(maxPostsPerWeek / 7), // Distribute weekly posts across days
+        intervalMs: intervalMs,
+        randomOffset: true,
+        quietHours: {
+          start: "22:00",
+          end: "08:00",
+        },
+      }
+
+      this.databaseScheduler
+        .createPostingSchedule(this.agentData.id, "twitter", "post", frequencyConfig)
+        .catch((error) => {
+          logger.error("Failed to create persistent posting schedule:", error)
+          // Fallback to setInterval if database scheduling fails
+          this.setupLegacyInterval(maxPostsPerWeek)
+        })
+
+      if (CONFIG.twitter.createInitialPost) {
+        logger.info("Initial post enabled, will post in 5 seconds")
+        setTimeout(() => {
+          this.createPost()
+        }, 5000)
+      }
+    } else {
+      // Legacy setInterval approach
+      this.setupLegacyInterval(maxPostsPerWeek)
+    }
+  }
+
+  /**
+   * Legacy setInterval setup for backward compatibility
+   */
+  private setupLegacyInterval(maxPostsPerWeek: number): void {
+    // Calculate correct weekly interval - user sets posts per week
     const weekInMs = 7 * 24 * 60 * 60 * 1000
     const intervalMs = weekInMs / maxPostsPerWeek
 
     logger.info(
-      `Setting up Twitter posting interval: ${maxPostsPerWeek} posts/week (every ${Math.round(intervalMs / 1000 / 60)} minutes)`,
+      `Setting up legacy Twitter posting interval: ${maxPostsPerWeek} posts/week (every ${Math.round(intervalMs / 1000 / 60)} minutes)`,
     )
 
     if (CONFIG.twitter.createInitialPost) {
@@ -1090,13 +1202,23 @@ Respond with your post, thought process, and metadata about rules applied and pa
   /**
    * Stop the posting client
    */
-  stop(): void {
+  async stop(): Promise<void> {
     logger.info("Stopping Twitter post client...")
 
-    // Clear posting interval
+    // Clear legacy posting interval
     if (this.postingInterval) {
       clearInterval(this.postingInterval)
       this.postingInterval = null
+    }
+
+    // Cancel database schedules if using DatabaseScheduler
+    if (this.databaseScheduler) {
+      try {
+        await this.databaseScheduler.cancelAgentSchedules(this.agentData.id)
+        logger.info("Cancelled persistent posting schedules")
+      } catch (error) {
+        logger.error("Failed to cancel persistent posting schedules:", error)
+      }
     }
 
     this.isAuthenticated = false
@@ -1105,7 +1227,13 @@ Respond with your post, thought process, and metadata about rules applied and pa
     logger.info("Twitter post client stopped")
   }
 
-  async manualCreatePost(context: string, imageIds: string[]): Promise<void> {
+  async manualCreatePost(
+    context: string,
+    imageIds: string[],
+    generateVariations: boolean = false,
+    analyzeImages: boolean = false,
+    actionId?: string,
+  ): Promise<{ actionId: string; variations?: any[]; post: string } | null> {
     this.ensureAuthenticated()
 
     try {
@@ -1121,26 +1249,88 @@ Respond with your post, thought process, and metadata about rules applied and pa
               content: context,
             }
 
+      logger.info("🎨 Manual post creation:", {
+        hasContext: !!context,
+        imageCount: imageIds.length,
+        imageIds: imageIds,
+        analyzeImages: analyzeImages,
+      })
+
       logger.debug("sending to handleCreatePost with context: ", userContent)
-      const { post, memoryId, variations, thought, imageData } =
-        await this.handleCreatePost(userContent)
+      const { post, memoryId, variations, thought, imageData } = await this.handleCreatePost(
+        userContent,
+        generateVariations,
+        analyzeImages,
+      )
+
+      if (imageData && imageData.length > 0) {
+        logger.info("📸 Manual post generated with media:", {
+          imageCount: imageData.length,
+          urls: imageData.map((img) => img.url.substring(0, 100) + "..."),
+        })
+      }
 
       // Create the appropriate content type
-      const postContent: TwitterPostContent =
-        imageData && imageData.length > 0
-          ? {
-              type: "image",
-              url: imageData.map((img) => img.url),
-              text: post,
-            }
-          : {
-              type: "text",
-              text: post,
-            }
+      const postContent: TwitterPostContent = {
+        type: "text",
+        text: post,
+      }
+      logger.info("generateVariations: ", generateVariations, "actionId: ", actionId)
+
+      if (actionId && generateVariations) {
+        logger.info("Updating existing action with variations and using bypass")
+        const existingAction = await db.query.actionsTable.findFirst({
+          where: eq(actionsTable.id, actionId),
+        })
+        if (!existingAction) {
+          throw new Error("Action not found")
+        }
+        const existingActionData = existingAction.data as Action
+
+        if (existingActionData.client !== "twitter") {
+          throw new Error("Action is not a Twitter action")
+        }
+        if (existingActionData.type !== "post") {
+          throw new Error("Action is not a post")
+        }
+
+        await db
+          .update(actionsTable)
+          .set({
+            client: "twitter",
+            data: {
+              ...existingActionData,
+              variations: [
+                {
+                  content: post,
+                  thought: thought,
+                  style: "original",
+                  objectives: ["Manual post created by user"],
+                  isOriginal: true,
+                },
+                ...variations.map((v: any) => ({
+                  content: v.post || v.content,
+                  thought: v.thought || "",
+                  style: v.style,
+                  objectives: v.objectives,
+                  lengthType: v.lengthType,
+                })),
+              ],
+            },
+          })
+          .where(eq(actionsTable.id, actionId))
+          .returning({ id: actionsTable.id })
+
+        return {
+          actionId: actionId,
+          variations: variations,
+          post: post,
+        }
+      }
 
       // check behavior setting
       if (this.agentSettings.postBehavior === "auto") {
-        const posted = await this.sendPostToTwitter(postContent)
+        const posted = await this.sendPostToTwitter(postContent, imageData)
         const actionResult = await db
           .insert(actionsTable)
           .values({
@@ -1153,24 +1343,50 @@ Respond with your post, thought process, and metadata about rules applied and pa
               type: "post",
               content: postContent,
               posted: posted,
-              variations: variations,
-              originalVersion: {
-                post: post,
-                thought: thought,
-                style: "original",
-                objectives: ["Manual post created by user"],
-              },
+              variations:
+                variations && variations.length > 0
+                  ? [
+                      {
+                        content: post,
+                        thought: thought,
+                        style: "original",
+                        objectives: ["Manual post created by user"],
+                        isOriginal: true,
+                      },
+                      ...variations.map((v: any) => ({
+                        content: v.post || v.content,
+                        thought: v.thought || "",
+                        style: v.style,
+                        objectives: v.objectives,
+                        lengthType: v.lengthType,
+                      })),
+                    ]
+                  : [
+                      {
+                        content: post,
+                        thought: thought,
+                        style: "original",
+                        objectives: ["Manual post created by user"],
+                        isOriginal: true,
+                      },
+                    ],
+              selectedIndex: 0,
+              imageData: imageData,
             },
           })
           .returning({ id: actionsTable.id })
 
-        await this.updateMetrics()
+        await this.updateMetrics(imageData && imageData.length > 0)
         if (memoryId) {
           await this.updatePostMemoryAsExecuted(memoryId, actionResult[0].id, true, posted)
         }
-        return
+        return {
+          actionId: actionResult[0].id,
+          variations: variations,
+          post: post,
+        }
       } else {
-        await db
+        const actionResult = await db
           .insert(actionsTable)
           .values({
             agentId: this.agentData.id,
@@ -1181,21 +1397,88 @@ Respond with your post, thought process, and metadata about rules applied and pa
               client: "twitter",
               type: "post",
               content: postContent,
-              variations: variations,
-              originalVersion: {
-                post: post,
-                thought: thought,
-                style: "original",
-                objectives: ["Manual post created by user"],
-              },
+              variations:
+                variations && variations.length > 0
+                  ? [
+                      {
+                        content: post,
+                        thought: thought,
+                        style: "original",
+                        objectives: ["Manual post created by user"],
+                        isOriginal: true,
+                      },
+                      ...variations.map((v: any) => ({
+                        content: v.post || v.content,
+                        thought: v.thought || "",
+                        style: v.style,
+                        objectives: v.objectives,
+                        lengthType: v.lengthType,
+                      })),
+                    ]
+                  : [
+                      {
+                        content: post,
+                        thought: thought,
+                        style: "original",
+                        objectives: ["Manual post created by user"],
+                        isOriginal: true,
+                      },
+                    ],
+              selectedIndex: 0,
+              imageData: imageData,
             },
           })
           .returning({ id: actionsTable.id })
-        return
+        return {
+          actionId: actionResult[0].id,
+          variations: variations,
+          post: post,
+        }
       }
     } catch (error) {
       logger.error("Failed to create manual post:", error)
       throw error
+    }
+  }
+
+  private async updateMetrics(hasMedia: boolean = false): Promise<void> {
+    logger.debug(`Updating metrics for Twitter post${hasMedia ? " with media" : ""}`)
+    const now = new Date()
+    const currentHour = now.getHours()
+    const targetHour = Math.floor(currentHour / 6) * 6 // 0, 6, 12, or 18
+    const targetTime = new Date(now)
+    targetTime.setHours(targetHour, 0, 0, 0)
+
+    let currentPostsSentCount = 0
+    let currentPostsWithMediaCount = 0
+    // get current metrics, and add 1 to postsSentCount
+    const currentMetrics = await db.query.agentMetricsTable.findFirst({
+      where: eq(agentMetricsTable.credentialsId, this.agentData.credentialsId!),
+      orderBy: [desc(agentMetricsTable.time)],
+    })
+    if (currentMetrics) {
+      currentPostsSentCount = currentMetrics.postsSentCount
+      // Note: postsWithMediaCount field would need to be added to the metrics table
+      // For now, we'll just track total posts
+    }
+
+    await db
+      .insert(agentMetricsTable)
+      .values({
+        credentialsId: this.agentData.credentialsId!,
+        time: targetTime,
+        postsSentCount: currentPostsSentCount + 1,
+      })
+      .onConflictDoUpdate({
+        target: [agentMetricsTable.time, agentMetricsTable.credentialsId],
+        set: {
+          postsSentCount: sql`excluded.${sql.identifier("posts_sent_count")} + 1`,
+        },
+      })
+
+    // Log media post metric
+    if (hasMedia) {
+      logger.info(`Post with media tracked in metrics for agent ${this.agentData.id}`)
     }
   }
 

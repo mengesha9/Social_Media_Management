@@ -2,6 +2,8 @@
 
 import { credentialsTable, db, eq, agentsTable, agentUserLogsTable, usersTable } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
+import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
+import { AGENT_API_STOP_URL } from "@/constants/api"
 
 export async function removeAllPlatforms() {
   try {
@@ -10,7 +12,6 @@ export async function removeAllPlatforms() {
     const { data: authData, error: authError } = await supabase.auth.getUser()
     
     if (authError || !authData.user) {
-      console.error("Error getting auth user", authError)
       return { error: "Not authenticated" }
     }
 
@@ -20,7 +21,7 @@ export async function removeAllPlatforms() {
       with: {
         agents: true
       }
-    })
+    }) as any
 
     if (!user) {
       return { error: "User not found" }
@@ -29,11 +30,19 @@ export async function removeAllPlatforms() {
     // Use transaction to ensure atomicity
     await db.transaction(async (tx) => {
       // Find all agents that have credentials
-      const agentsWithCredentials = user.agents.filter(agent => agent.credentialsId !== null)
+      const agentsWithCredentials = user.agents?.filter((agent: any) => agent.credentialsId !== null) || []
       
       // Stop all running agents and update their status
       for (const agent of agentsWithCredentials) {
         if (agent.status === "running") {
+          const res = await fetchWithAuthServer(AGENT_API_STOP_URL(agent.id), {
+            method: "POST",
+          })
+
+          if (res.status !== 200) {
+            continue
+          }
+
           await tx.update(agentsTable)
             .set({ 
               status: "stopped",
@@ -65,7 +74,6 @@ export async function removeAllPlatforms() {
     
     return { error: null }
   } catch (error) {
-    console.error("Error removing all platforms", error)
     return { error: "Failed to remove all platforms" }
   }
 }

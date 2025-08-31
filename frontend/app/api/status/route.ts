@@ -1,4 +1,5 @@
 import { agentsTable, db, eq } from "@squib/db"
+import logger from "@squib/logger"
 import { NextRequest } from "next/server"
 import { NextResponse } from "next/server"
 
@@ -21,11 +22,12 @@ export async function GET(request: NextRequest) {
       id: agent.id,
       status: agent.status,
       lastActivity: agent.lastActivity,
+      statusReason: agent.statusReason,
     }))
 
     return NextResponse.json({ status, error: null })
   } catch (error) {
-    console.error("[api/status] Error getting agent status:", error)
+    logger.error("[api/status] Error getting agent status:", error)
     return NextResponse.json(
       { status: [], error: "Internal server error" },
       { status: 500 }

@@ -1,4 +1,4 @@
-import { db, eq, desc, actionsTable, agentsTable } from "@squib/db"
+import { db, eq, desc, actionsTable, agentsTable, type InferSelectModel } from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
 
 export const getAgentInfo = async (
@@ -10,6 +10,7 @@ export const getAgentInfo = async (
     withCredentials = false,
     withLogs = false,
     withImages = false,
+    withDocuments = false,
   }: {
     withActions?: boolean
     withSettings?: boolean
@@ -17,13 +18,14 @@ export const getAgentInfo = async (
     withCredentials?: boolean
     withLogs?: boolean
     withImages?: boolean
+    withDocuments?: boolean
   } = {},
 ) => {
   const { data, error } = await getUserInfo({ withAgents: true })
   if (error || !data) {
     return { data: null, error: "Error fetching user info" }
   }
-  if (!data.agents.find((agent) => agent.id === agentId)) {
+  if (!data.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)) {
     return { data: null, error: "Agent not found" }
   }
 
@@ -41,6 +43,7 @@ export const getAgentInfo = async (
       logs: withLogs ? true : undefined,
       character: withCharacter ? true : undefined,
       images: withImages ? true : undefined,
+      documents: withDocuments ? true : undefined,
     },
   })
   if (!agent) {

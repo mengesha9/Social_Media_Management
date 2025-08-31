@@ -4,7 +4,7 @@ description: "Learn how to get started with Persona by Squib"
 order: 1
 ---
 
-Welcome to Persona by Squib - the easiest way to automate your brand presence and scale your social impact without adding headcount.
+Welcome to Persona by Squib - the all in one platform for agencies to scale client growth without hiring.
 
 Here's how to get started:
 
@@ -35,7 +35,7 @@ Once you create your account, you'll be able to:
 - Access your onboarding checklist
 - Be guided through each phase of building your AI twin
 
-## Begin the White Glove Onboarding Process
+## Begin the Onboarding Process
 
 After checkout, your onboarding kicks off automatically:
 
@@ -46,7 +46,7 @@ After checkout, your onboarding kicks off automatically:
 3. **Platform Setup & Activation**  
    Go live with your digital twin + full analytics dashboard.
 
-Our team will be in touch every step of the way. You'll also be invited to a dedicated Slack channel for fast support and feedback.
+Our team will be in touch every step of the way. For our Pro plan users, you'll also be invited to a dedicated Slack channel for fast support and feedback.
 
 ## Questions?
 

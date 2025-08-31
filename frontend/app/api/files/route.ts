@@ -1,7 +1,9 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import logger from "@squib/logger"
 import { createClient } from "@/lib/supabase/server"
 import { UserInfo } from "@/types/user"
 import { type BusinessFile } from "@squib/db"
+import * as Sentry from "@sentry/nextjs"
 import { NextRequest, NextResponse } from "next/server"
 import { z } from "zod"
 
@@ -66,7 +68,12 @@ const validateFile = async (file: File): Promise<{ valid: boolean; error?: strin
         }
       }
     } catch (error) {
-      console.error("Error validating image file:", error)
+      logger.error("Error validating image file", {
+        context: "validateFile",
+        fileName,
+        error: error instanceof Error ? error.message : String(error),
+        timestamp: new Date().toISOString()
+      })
       return { valid: false, error: "Failed to validate image file" }
     }
   }
@@ -104,11 +111,22 @@ const triggerFileParsing = async (path: string) => {
         body: JSON.stringify({ path }),
       },
     ).catch((err) => {
-      console.error(`Failed to queue parsing for ${path}:`, err)
+      logger.error("Failed to queue parsing for file", {
+        context: "triggerFileParsing",
+        path,
+        error: err instanceof Error ? err.message : String(err),
+        timestamp: new Date().toISOString()
+      })
     })
-    console.log(`Triggered parsing for file: ${path}`)
+    logger.info("Triggered parsing for file", { path, timestamp: new Date().toISOString() })
   } catch (error) {
-    console.error(`Error triggering parsing for ${path}:`, error)
+    logger.error("Error triggering parsing for file", {
+      context: "triggerFileParsing",
+      path,
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    })
   }
 }
 
@@ -136,7 +154,7 @@ const deleteFileFromSupabase = async (
       }
     }
   } else {
-    console.log(
+    logger.info(
       `[${new Date().toISOString()}] [User: ${user.id}] No inspiration files found or business is undefined`,
     )
     return { error: null, data: files }
@@ -148,7 +166,7 @@ const deleteFileFromSupabase = async (
       const startTime = Date.now()
       await supabase.storage.from("onboarding-context").remove(filesToDelete.map((f) => f.path))
       const duration = Date.now() - startTime
-      console.log(
+      logger.info(
         `[${new Date().toISOString()}] [User: ${user.id}] Files deleted from supabase: ${filesToDelete.map((f) => f.path).join(", ")} (${duration}ms)`,
       )
       return {
@@ -165,14 +183,20 @@ const deleteFileFromSupabase = async (
         ),
       }
     } catch (error) {
-      console.error(
+      logger.error(
         `[${new Date().toISOString()}] [User: ${user.id}] Error deleting files from supabase:`,
         error,
       )
+      Sentry.captureException(error, {
+        tags: {
+          user_id: user.id,
+          files: filesToDelete.map((f) => f.path).join(", "),
+        },
+      })
       return { error: "Failed to delete files from supabase", data: files }
     }
   } else {
-    console.log(`[${new Date().toISOString()}] [User: ${user.id}] No files to delete`)
+    logger.info(`[${new Date().toISOString()}] [User: ${user.id}] No files to delete`)
     return { error: null, data: files }
   }
 }
@@ -187,7 +211,7 @@ const uploadFiles = async (
 }> => {
   const supabase = await createClient()
   const totalSize = files.reduce((sum, file) => sum + file.size, 0)
-  console.log(
+  logger.info(
     `[${new Date().toISOString()}] [User: ${user.id}] Uploading ${files.length} files (${totalSize} bytes)`,
   )
 
@@ -196,7 +220,7 @@ const uploadFiles = async (
   const onboarding = user.onboarding?.[0] // TODO: Fix this to use agent-specific lookup
 
   if (!onboarding || !onboarding.id) {
-    console.error(
+    logger.error(
       `[${new Date().toISOString()}] [User: ${user.id}] Business or business ID is undefined`,
     )
     return { files: null, error: "Business not found" }
@@ -215,7 +239,7 @@ const uploadFiles = async (
 
   if (invalidFiles.length > 0) {
     const errors = invalidFiles.map((r) => `${r.file.name}: ${r.error}`).join(", ")
-    console.error(`[${new Date().toISOString()}] [User: ${user.id}] Invalid files: ${errors}`)
+    logger.error(`[${new Date().toISOString()}] [User: ${user.id}] Invalid files: ${errors}`)
     return { files: null, error: `Invalid files: ${errors}` }
   }
 
@@ -251,7 +275,7 @@ const uploadFiles = async (
   }
 
   if (nonDuplicateFiles.length === 0) {
-    console.log(
+    logger.info(
       `[${new Date().toISOString()}] [User: ${user.id}] All files are duplicates: ${duplicateFileNames.join(", ")}`,
     )
     return {
@@ -268,7 +292,7 @@ const uploadFiles = async (
       const sanitizedName = sanitizeFileName(file.name)
       const fileIsImage = isImageFile(file.name)
 
-      console.log(
+      logger.info(
         `[${new Date().toISOString()}] [User: ${user.id}] Sanitized filename: "${originalName}" → "${sanitizedName}" (${fileIsImage ? "image" : "document"})`,
       )
 
@@ -281,7 +305,7 @@ const uploadFiles = async (
       const duration = Date.now() - startTime
 
       if (error) {
-        console.error(
+        logger.error(
           `[${new Date().toISOString()}] [User: ${user.id}] Error uploading file ${originalName} (${duration}ms):`,
           error,
         )
@@ -293,7 +317,7 @@ const uploadFiles = async (
           name: originalName,
         }
       } else {
-        console.log(
+        logger.info(
           `[${new Date().toISOString()}] [User: ${user.id}] File uploaded: ${originalName} (${file.size} bytes) in ${duration}ms`,
         )
 
@@ -316,7 +340,7 @@ const uploadFiles = async (
       }
     } catch (error) {
       const duration = Date.now() - startTime
-      console.error(
+      logger.error(
         `[${new Date().toISOString()}] [User: ${user.id}] Exception uploading file ${file.name} (${duration}ms):`,
         error,
       )
@@ -336,7 +360,7 @@ const uploadFiles = async (
       .filter((r) => !r.success)
       .map((r) => r.name)
       .join(", ")
-    console.error(
+    logger.error(
       `[${new Date().toISOString()}] [User: ${user.id}] Failed to upload files: ${failedFiles}`,
     )
     return {
@@ -363,19 +387,19 @@ const uploadFiles = async (
 export async function POST(request: NextRequest) {
   const requestId = crypto.randomUUID()
   const startTime = Date.now()
-  console.log(`[${new Date().toISOString()}] [RequestID: ${requestId}] POST /api/files started`)
+  logger.info(`[${new Date().toISOString()}] [RequestID: ${requestId}] POST /api/files started`)
 
   try {
     const { data: user, error: authError } = await getUserInfo()
     if (authError || !user) {
       const duration = Date.now() - startTime
-      console.error(
+      logger.error(
         `[${new Date().toISOString()}] [RequestID: ${requestId}] Unauthorized: ${authError || "No user found"} (${duration}ms)`,
       )
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
     }
 
-    console.log(
+    logger.info(
       `[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] User authenticated`,
     )
 
@@ -385,7 +409,7 @@ export async function POST(request: NextRequest) {
 
     if (!onboarding || !onboarding.id) {
       const duration = Date.now() - startTime
-      console.error(
+      logger.error(
         `[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] Business not found (${duration}ms)`,
       )
       return NextResponse.json(
@@ -399,7 +423,7 @@ export async function POST(request: NextRequest) {
       formData = await request.formData()
     } catch (error) {
       const duration = Date.now() - startTime
-      console.error(
+      logger.error(
         `[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] Error parsing form data (${duration}ms):`,
         error,
       )
@@ -407,7 +431,7 @@ export async function POST(request: NextRequest) {
     }
 
     const files = formData.getAll("files") as (File | string)[]
-    console.log(
+    logger.info(
       `[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] Received ${files.length} files`,
     )
 
@@ -422,7 +446,7 @@ export async function POST(request: NextRequest) {
       })
     } catch (error) {
       const duration = Date.now() - startTime
-      console.error(
+      logger.error(
         `[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] Error parsing file JSON (${duration}ms):`,
         error,
       )
@@ -432,7 +456,7 @@ export async function POST(request: NextRequest) {
     const parsedFiles = fileSchema.safeParse(jsonFiles)
     if (!parsedFiles.success) {
       const duration = Date.now() - startTime
-      console.error(
+      logger.error(
         `[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] Invalid files (${duration}ms):`,
         parsedFiles.error,
       )
@@ -448,13 +472,13 @@ export async function POST(request: NextRequest) {
 
     if (error) {
       const duration = Date.now() - startTime
-      console.error(
+      logger.error(
         `[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] Error deleting files (${duration}ms): ${error}`,
       )
       return NextResponse.json({ error }, { status: 500 })
     }
 
-    console.log(
+    logger.info(
       `[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] Files deletion completed in ${deleteEndTime - deleteStartTime}ms`,
     )
 
@@ -483,7 +507,7 @@ export async function POST(request: NextRequest) {
 
         if (uploadError || !newlyUploadedFiles) {
           const duration = Date.now() - startTime
-          console.error(
+          logger.error(
             `[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] Error uploading files (${duration}ms): ${uploadError}`,
           )
 
@@ -500,7 +524,7 @@ export async function POST(request: NextRequest) {
         allUploadedFiles = [...allUploadedFiles, ...newlyUploadedFiles]
 
         const duration = Date.now() - startTime
-        console.log(
+        logger.info(
           `[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] Upload completed in ${uploadEndTime - uploadStartTime}ms. Total request time: ${duration}ms`,
         )
 
@@ -515,7 +539,7 @@ export async function POST(request: NextRequest) {
       })
     } else {
       const duration = Date.now() - startTime
-      console.log(
+      logger.info(
         `[${new Date().toISOString()}] [RequestID: ${requestId}] [User: ${user.id}] No files to upload. Total request time: ${duration}ms`,
       )
 
@@ -530,10 +554,20 @@ export async function POST(request: NextRequest) {
     }
   } catch (error) {
     const duration = Date.now() - startTime
-    console.error(
-      `[${new Date().toISOString()}] [RequestID: ${requestId}] Error processing file upload (${duration}ms):`,
-      error,
-    )
+    const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
+    
+    logger.error("Error processing file upload", {
+      endpoint: "/api/files",
+      method: "POST",
+      requestId,
+      userId: userData?.id || "unknown",
+      userEmail: userData?.email || "unknown",
+      duration,
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    })
+    
     return NextResponse.json(
       {
         files: [] as UploadedFile[],

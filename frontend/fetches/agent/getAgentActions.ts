@@ -15,6 +15,7 @@ import {
   inArray,
   lte,
   or,
+  type InferSelectModel,
 } from "@squib/db"
 import { getUserInfo } from "../user/getUserInfo"
 
@@ -40,7 +41,7 @@ export async function getAgentActions({
       return { data: null, error: "User not found" }
     }
 
-    const userAgentIds = data.agents.map((agent) => agent.id)
+    const userAgentIds = data.agents.map((agent: InferSelectModel<typeof agentsTable>) => agent.id)
     if (agentId) {
       if (!userAgentIds.includes(agentId)) {
         return { data: null, error: "Agent not found" }
@@ -112,11 +113,9 @@ export async function getAgentActionsWithFilters(
   const supabase = await createClient()
   const { data, error } = await supabase.auth.getUser()
   if (error) {
-    console.error("Error fetching user", error)
     return null
   }
   if (!data.user) {
-    console.error("User not found")
     return null
   }
 
@@ -202,7 +201,6 @@ export async function getAgentActionsWithFilters(
     ])
 
     if (!agent || agent.userId !== data.user.id) {
-      console.error("Agent not found or user does not match")
       return null
     }
     return {
@@ -212,7 +210,6 @@ export async function getAgentActionsWithFilters(
       Interactions: actionsInteractions,
     }
   } catch (error) {
-    console.error("Error fetching agent actions", error)
     return null
   }
 }

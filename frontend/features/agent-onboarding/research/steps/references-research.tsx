@@ -15,7 +15,7 @@ import ArrayInput from "@/components/ui/array-input"
 import { Button } from "@/components/ui/button"
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 import { Input } from "@/components/ui/input"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip"
 import ResearchFileUpload from "./research-file-upload"
 import PlatformFieldWrapper from "../../configuration/platform-field-wrapper"
 import { getPlatformConfig } from "../../configuration/platform-config"
@@ -92,7 +92,7 @@ export default function ReferencesResearch({
         <Form {...form}>
           {/* @ts-ignore - we can safely ignore this because we are using the form prop */}
           <form
-            className="space-y-4 lg:space-y-6"
+            className="space-y-6 lg:space-y-8"
             id="target-form"
             onSubmit={form.handleSubmit(onSubmit)}
             onKeyDown={(e) => {
@@ -109,7 +109,7 @@ export default function ReferencesResearch({
                   const fieldConfig = config.references.fields.mainTwitterAccount
                   return (
                     <FormItem>
-                      <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+                      <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
                         {fieldConfig?.label ||
                           "If you want your persona to clone your X profile, enter your X handle without the '@' (Optional and should be if you have post history)"}
                       </FormLabel>
@@ -134,7 +134,7 @@ export default function ReferencesResearch({
                 name="otherTwitterAccounts"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+                    <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
                       Do you want your persona to take inspiration from any other X accounts? (Enter
                       X handle without '@').
                     </FormLabel>
@@ -164,7 +164,7 @@ export default function ReferencesResearch({
                   const fieldConfig = config.references.fields.linkedinUrl
                   return (
                     <FormItem>
-                      <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+                      <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
                         {fieldConfig?.label ||
                           "Would you like your agent to analyze your LinkedIn profile? If so, enter your full LinkedIn profile URL."}
                       </FormLabel>
@@ -190,9 +190,9 @@ export default function ReferencesResearch({
               name="websites"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
-                    What websites do you want your persona to take inspiration from? (Enter full website
-                    URL)
+                  <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
+                    What websites do you want your persona to take inspiration from? (Enter full
+                    website URL)
                   </FormLabel>
                   <ArrayInput
                     placeholder="https://www.squiblabs.ai"
@@ -219,8 +219,34 @@ export default function ReferencesResearch({
               name="additionalReferencesInfo"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
-                    Anything else you would like your Persona to know?
+                  <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
+                    <span className="flex items-center gap-2">
+                      Anything else you would like your Persona to know?
+                      <TooltipProvider>
+                        <Tooltip delayDuration={0}>
+                          <TooltipTrigger asChild>
+                            <span className="border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border text-xs transition-all select-none">
+                              ?
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent
+                            side="top"
+                            className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
+                          >
+                            <div className="space-y-2">
+                              <p>
+                                Share any final details about your personality, interests, or
+                                context that would help your agent represent you better.
+                              </p>
+                              <p className="text-xs">
+                                This is your last chance to add important information that wasn't
+                                covered in previous sections.
+                              </p>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </span>
                   </FormLabel>
                   <TextareaWithLimit
                     {...field}
@@ -237,6 +263,46 @@ export default function ReferencesResearch({
             />
           </form>
         </Form>
+      </div>
+      <div className="mt-2 flex items-center justify-start sm:justify-end gap-2">
+        <Button
+          variant="outline"
+          onClick={() => {
+            // For Twitter, go back to voice step (2) since post length step (3) is skipped
+            // For LinkedIn, go back to post length step (3)
+            const previousStep = platform === "twitter" ? 2 : 3
+            handleSetFormStep(previousStep)
+          }}
+          disabled={uploadingFiles.length > 0}
+        >
+          <ChevronLeftIcon className="size-4" />
+          Back
+        </Button>
+        {isReviewAvailable ? (
+          <Button
+            type="submit"
+            form="target-form"
+            disabled={uploadingFiles.length > 0}
+            loading={form.formState.isSubmitting}
+          >
+            Save & Continue
+            <ChevronRightIcon className="size-4" />
+          </Button>
+        ) : (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div>
+                <Button disabled={true}>
+                  Save & Continue
+                  <ChevronRightIcon className="size-4" />
+                </Button>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>All required fields must be completed before you can review your agent.</p>
+            </TooltipContent>
+          </Tooltip>
+        )}
       </div>
     </div>
   )

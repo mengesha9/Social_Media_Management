@@ -1,15 +1,8 @@
-// Team-level charts
-export { default as TeamSentimentChart } from "./team-sentiment-chart"
-export { default as FillerWordsTrendChart } from "./filler-words-trend-chart"
-// export { default as TalkListenRatioChart } from "./talk-listen-ratio-chart"
-export { default as QuestionsPerMeetingChart } from "./questions-per-meeting-chart"
-export { default as MeetingsDurationTrendsChart } from "./meetings-duration-trends-chart"
+// Filters
+export { default as ContactFilter } from "./filters/contact-filter"
 
-// User-level charts
-export { default as SpeakingTimeDistributionChart } from "./speaking-time-distribution-chart"
+// Modals
+export { default as ContactDetailModal } from "./modals/contact-detail-modal"
 
-// Personal analytics components
-export { default as PersonFilter } from "./person-filter"
-export { default as PersonalPerformanceTrend } from "./personal-performance-trend"
-export { default as PersonalVsTeamComparison } from "./personal-vs-team-comparison"
-export { default as PersonalMeetingInsights } from "./personal-meeting-insights" 
+// Widgets
+export { default as ContactBookings } from "./widgets/contact-bookings"

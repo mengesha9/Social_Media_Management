@@ -1,15 +1,17 @@
 "use client"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import React, { useEffect, useLayoutEffect, useRef, useMemo } from "react"
+import React, { useEffect, useLayoutEffect, useRef, useMemo, useCallback, useState } from "react"
 import FeedItem from "./feed-item-twitter"
 import { Loader2Icon } from "lucide-react"
 import ActionOverview from "./timeline-overview"
 import FeedItemLinkedin from "./feed-item-linkedin"
+import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 import { actionsTable, InferSelectModel, LinkedInActionData, TwitterActionData } from "@squib/db"
 import ActionsEmptyState from "./empty-state"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import CreateOneOffPost from "../../create/create-one-off-post"
 import { Button } from "@/components/ui/button"
+import { useKeyboardNavigation } from "@/features/NEW_analytics/hooks/useKeyboardNavigation"
 import {
   Pagination,
   PaginationContent,
@@ -35,8 +37,8 @@ export default function AgentTimelineFeed() {
       </div>
       <CreateOneOffPost />
       {isLoading ? (
-        <div className="flex w-full items-center justify-center py-12">
-          <Loader2Icon className="text-muted-foreground size-10 animate-spin" />
+        <div className="flex w-full flex-col items-center justify-center gap-4 py-12">
+          <AnimatedLogoOutline className="h-20 w-20" strokeWidth="8px" />
         </div>
       ) : actions.length > 0 ? (
         <ActionList />
@@ -55,9 +57,27 @@ export default function AgentTimelineFeed() {
 
 const ActionList = () => {
   const { actions } = useAgentAnalytics()
+  const [isApproveModalOpen, setIsApproveModalOpen] = useState<string | null>(null)
+  const [isRejectingItem, setIsRejectingItem] = useState<string | null>(null)
 
   const prevCountRef = useRef(actions.length)
   const prevHeightRef = useRef(document.documentElement.scrollHeight)
+
+  // Keyboard navigation callbacks
+  const handleApprove = useCallback((action: InferSelectModel<typeof actionsTable>) => {
+    setIsApproveModalOpen(action.id)
+  }, [])
+
+  const handleReject = useCallback((action: InferSelectModel<typeof actionsTable>) => {
+    setIsRejectingItem(action.id)
+  }, [])
+
+  // Use keyboard navigation hook
+  const { focusedIndex, registerItemRef, focusItem } = useKeyboardNavigation(
+    actions,
+    handleApprove,
+    handleReject
+  )
 
   useLayoutEffect(() => {
     const newCount = actions.length
@@ -79,8 +99,22 @@ const ActionList = () => {
 
   return (
     <div className="flex flex-col gap-4">
-      {actions.map((action) =>
-        action.client === "twitter" ? (
+      {actions.map((action, index) => {
+        // Ensure action.data exists and has proper structure
+        if (!action.data || typeof action.data !== 'object') {
+          console.error('[AgentTimelineFeed] Invalid action data structure:', {
+            actionId: action.id,
+            client: action.client,
+            type: action.type,
+            status: action.status,
+            dataPresent: !!action.data,
+            dataType: typeof action.data,
+            dataKeys: action.data ? Object.keys(action.data) : [],
+          })
+          return null
+        }
+        
+        return action.client === "twitter" ? (
           <FeedItem
             key={action.id}
             action={
@@ -89,6 +123,12 @@ const ActionList = () => {
                 isNew?: boolean
               }
             }
+            isFocused={focusedIndex === index}
+            registerRef={registerItemRef}
+            isApproveModalOpen={isApproveModalOpen === action.id}
+            setIsApproveModalOpen={setIsApproveModalOpen}
+            isRejecting={isRejectingItem === action.id}
+            setIsRejecting={setIsRejectingItem}
           />
         ) : (
           <FeedItemLinkedin
@@ -99,9 +139,15 @@ const ActionList = () => {
                 isNew?: boolean
               }
             }
+            isFocused={focusedIndex === index}
+            registerRef={registerItemRef}
+            isApproveModalOpen={isApproveModalOpen === action.id}
+            setIsApproveModalOpen={setIsApproveModalOpen}
+            isRejecting={isRejectingItem === action.id}
+            setIsRejecting={setIsRejectingItem}
           />
-        ),
-      )}
+        )
+      })}
       <ActionListPagination />
     </div>
   )

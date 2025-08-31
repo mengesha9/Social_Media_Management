@@ -16,6 +16,7 @@ import (
 	"github.com/joho/godotenv"
 )
 
+// dom is gay
 func main() {
 	if err := godotenv.Load("../.env"); err != nil {
 		log.Printf("Warning: .env file not found in ../: %v", err)
@@ -66,13 +67,14 @@ func main() {
 
 	stripeHandler := api.NewStripeHandler(expressSecret, expressApiUrl)
 
-	crmHandler := api.NewCRMHandler()
+	crmHandler := api.NewCRMHandler(expressApiUrl, expressSecret)
 
 	calHandler := api.NewCalHandler()
 
 	reportsHandler := api.NewReportsHandler(expressApiUrl, expressSecret)
 
 	brandAuditHandler := api.NewBrandAuditHandler(sigmaApiUrl, sigmaSecret)
+	slackHandler := api.NewSlackHandler(expressApiUrl, expressSecret)
 
 	// ! End new creation of handlers and services
 
@@ -105,9 +107,11 @@ func main() {
 	adminAuth.HandleFunc("/admin/stop-agent/{id}", adminHandler.StopAgent).Methods("POST")
 
 	userAuth.HandleFunc("/sigma/create-post", elizaHandler.CreatePost).Methods("POST")
+	userAuth.HandleFunc("/sigma/generate-reply-variations", elizaHandler.GenerateReplyVariations).Methods("POST")
+	userAuth.HandleFunc("/sigma/generate-quote-variations", elizaHandler.GenerateQuoteVariations).Methods("POST")
 
 	userAuth.HandleFunc("/delta/generate-image-summary", characterHandler.GenerateImageSummary).Methods("POST")
-	userAuth.HandleFunc("/delta/generate-mbti", characterHandler.GenerateMBTI).Methods("POST")
+	userAuth.HandleFunc("/delta/generate-document-summary", characterHandler.GenerateDocumentSummary).Methods("POST")
 
 	// Onboarding post generation routes (go to Sigma Engine) - user-facing endpoints
 	elizaAuth.HandleFunc("/sigma/onboarding/generate-posts", elizaHandler.GenerateOnboardingPosts).Methods("POST")
@@ -140,6 +144,15 @@ func main() {
 	userAuth.HandleFunc("/direct/stop/{id}", elizaHandler.StopDirectChat).Methods("POST")
 	userAuth.HandleFunc("/direct/status/{id}", elizaHandler.GetDirectChatStatus).Methods("GET")
 
+	// Sigma Engine leads endpoints
+	userAuth.HandleFunc("/sigma-engine/leads/extract/{agentId}", elizaHandler.ExtractLeads).Methods("GET")
+	userAuth.HandleFunc("/sigma-engine/leads/enrich", elizaHandler.EnrichLead).Methods("POST")
+	userAuth.HandleFunc("/sigma-engine/leads/status/{leadId}", elizaHandler.GetLeadStatus).Methods("GET")
+
+	// Digital Twin Sales Intelligence endpoints
+	userAuth.HandleFunc("/sigma-engine/leads/{leadId}/sales-profile", elizaHandler.GetLeadSalesProfile).Methods("GET")
+	userAuth.HandleFunc("/sigma-engine/leads/{leadId}/search-memories", elizaHandler.SearchLeadMemories).Methods("POST")
+
 	userAuth.HandleFunc("/users/verify", authHandler.VerifyUser).Methods("POST")
 
 	// Reports endpoints
@@ -148,12 +161,20 @@ func main() {
 	userAuth.HandleFunc("/reports/agent/{agentId}/latest", reportsHandler.GetAgentLatest).Methods("GET")
 	userAuth.HandleFunc("/reports/agent/{agentId}", reportsHandler.GetAgentReports).Methods("GET")
 
+	// Slack endpoints
+	userAuth.HandleFunc("/slack-connect/invite", slackHandler.InviteToWorkspace).Methods("POST")
+
+	// Admin CRM endpoints
+	userAuth.PathPrefix("/crm/").HandlerFunc(crmHandler.HandleDynamicRequest)
+
 	m.HandleFunc("/linkedin/webhook/profile/{id}", elizaHandler.HandleLinkedInWebhook).Methods("POST")
 	m.HandleFunc("/linkedin/webhook/timeline/{id}", elizaHandler.HandleLinkedInWebhook).Methods("POST")
 
 	m.HandleFunc("/stripe/webhook", stripeHandler.HandleWebhook).Methods("POST")
+
 	m.HandleFunc("/crm/fireflies/webhook", crmHandler.HandleWebhook).Methods("POST")
 	m.HandleFunc("/cal/webhook", calHandler.HandleWebhook).Methods("POST")
+	m.HandleFunc("/crm/contacts/links/history", crmHandler.HandleLinksHistory).Methods("GET")
 
 	m.HandleFunc("/brand-audit/start", brandAuditHandler.StartBrandAudit).Methods("POST")
 	m.HandleFunc("/brand-audit/status/{id}", brandAuditHandler.GetBrandAuditStatus).Methods("GET")

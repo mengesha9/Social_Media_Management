@@ -28,7 +28,6 @@ export default function ErrorFilters() {
         description: "All errors have been cleared",
       })
     } catch (error) {
-      console.error("Failed to clear errors:", error)
       toast({
         title: "Failed to clear errors",
         description: "Please try again",

@@ -32,7 +32,13 @@ export const AGENT_START_FEEDBACK_REFINEMENT_URL = `${GO_API_URL}/sigma/onboardi
 
 export const AGENT_GENERATE_IMAGE_SUMMARY_URL = `${GO_API_URL}/delta/generate-image-summary`
 
+export const AGENT_GENERATE_DOCUMENT_SUMMARY_URL = `${GO_API_URL}/delta/generate-document-summary`
+
 export const CREATE_POST_URL = `${GO_API_URL}/sigma/create-post`
+
+export const GENERATE_REPLY_VARIATIONS_URL = `${GO_API_URL}/sigma/generate-reply-variations`
+
+export const GENERATE_QUOTE_VARIATIONS_URL = `${GO_API_URL}/sigma/generate-quote-variations`
 
 export const REPORTS_GENERATE_ALL_URL = `${GO_API_URL}/reports/generate-all`
 export const REPORTS_AGENT_LATEST_URL = (agentId: string) => `${GO_API_URL}/reports/agent/${agentId}/latest`

@@ -39,11 +39,6 @@ The Dashboard is your central hub. From here you can:
 - Update preferred topics and target audiences
 - Provide new content examples for ongoing refinement
 
-### Competitor Monitoring
-
-- Add or update your competitor list
-- View insights on how your agent is adapting to trends in your niche
-
 ## Analytics
 
 Access a detailed analytics dashboard:
@@ -70,14 +65,14 @@ You can help tune your agent by:
 - Providing feedback on individual posts
 - Flagging off-voice content
 - Sharing updated brand guidelines
-- Requesting tuning sessions with the team (available to early cohort customers)
+- Requesting tuning sessions with the team
 
 ## Quick Tips for Success
 
-- Use Auto Mode for autonomous brand growth.
-- Check your analytics weekly to optimize engagement strategy.
-- Regularly update your preferred topics and competitor list to stay ahead.
-- Stay involved during your first few weeks - your feedback accelerates training.
+- Use Auto Mode for autonomous brand growth
+- Check your analytics weekly to optimize engagement strategy
+- Regularly update your preferred topics and competitor list to stay ahead
+- Stay involved during your first few weeks - your feedback accelerates training
 
 ## Need Help?
 

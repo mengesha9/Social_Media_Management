@@ -40,17 +40,14 @@ export default async function AgentCheckoutPage() {
           />
           <SquibIcon className="xs:w-26 w-22" />
         </Link>
-        <div className="hidden items-center gap-2 sm:flex">
-          <SignoutButton />
-        </div>
       </nav>
 
       <div className="mt-16 flex flex-col items-center gap-2">
         <h3 className="text-center text-2xl font-semibold">
-          Start Your Agent with 3-Day Free Trial
+          Start Your Agent with 5-Day Free Trial
         </h3>
         <p className="text-muted-foreground max-w-[520px] text-center text-base">
-          Try your AI agent risk-free for 3 days, then continue with our monthly plan. Cancel
+          Try your AI agent risk-free for 5 days, then continue with our monthly plan. Cancel
           anytime during the trial period.
         </p>
       </div>

@@ -8,7 +8,6 @@ export async function triggerImageDescription(uploadedImageIds: string[]) {
   try {
     const { data: user, error: userError } = await getUserInfo()
     if (userError || !user) {
-      console.error("Error getting user:", userError)
       return { data: null, error: "User not found" }
     }
 
@@ -25,12 +24,10 @@ export async function triggerImageDescription(uploadedImageIds: string[]) {
 
     if (!response.ok) {
       const errorText = await response.text()
-      console.error("Error triggering image description:", errorText)
       return { data: null, error: "Failed to trigger image description" }
     }
     return { data: true, error: null }
   } catch (error) {
-    console.error("Error triggering image description:", error)
     return { data: null, error: "Failed to trigger image description" }
   }
 }

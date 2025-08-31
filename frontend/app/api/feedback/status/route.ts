@@ -1,5 +1,6 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { ProgressData } from "@squib/db"
+import { ProgressData, InferSelectModel, onboardingTable } from "@squib/db"
+import logger from "@squib/logger"
 import { NextResponse } from "next/server"
 
 export async function GET(request: Request) {
@@ -16,9 +17,8 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "User not found" }, { status: 404 })
     }
 
-    // Find the onboarding record for this specific agent
     const onboarding = Array.isArray(data.onboarding)
-      ? data.onboarding.find((o) => o.agentId === agentId)
+      ? data.onboarding.find((o: InferSelectModel<typeof onboardingTable>) => o.agentId === agentId)
       : data.onboarding
 
     if (!onboarding) {
@@ -33,7 +33,7 @@ export async function GET(request: Request) {
       data: onboarding.generationStepData as ProgressData,
     })
   } catch (error) {
-    console.error(error)
+    logger.error("Error in feedback status route", error)
     return NextResponse.json({ error: "Internal server error" }, { status: 500 })
   }
 }

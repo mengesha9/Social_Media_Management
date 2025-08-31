@@ -77,10 +77,10 @@ export function calculateTrialEndDate(subscription: Stripe.Subscription): Date |
     return new Date(subscription.trial_end * 1000)
   }
   
-  // Default to 3 days from now if trial_end is missing
+  // Default to 5 days from now if trial_end is missing
   if (subscription.status === "trialing") {
     const endDate = new Date()
-    endDate.setDate(endDate.getDate() + 3)
+    endDate.setDate(endDate.getDate() + 5)
     return endDate
   }
   

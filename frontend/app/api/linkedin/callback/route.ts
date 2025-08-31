@@ -1,6 +1,7 @@
 import { credentialsTable, db, LinkedInCredentials } from "@squib/db"
-import { eq, InferSelectModel } from "drizzle-orm"
+import { eq, and, InferSelectModel, sql } from "drizzle-orm"
 import { encryptToken } from "@squib/encryption"
+import logger from "@squib/logger"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { NextRequest, NextResponse } from "next/server"
 import { revalidatePath } from "next/cache"
@@ -10,9 +11,29 @@ import { cookies } from "next/headers" // eslint-disable-line
 export async function GET(req: NextRequest) {
   const url = new URL(req.url)
   const code = url.searchParams.get("code")
+  const stateParam = url.searchParams.get("state")
 
   if (!code) {
     return NextResponse.json({ error: "Authorization code not found." }, { status: 400 })
+  }
+
+  // Parse state to determine action
+  let state = { action: "add" as "add" | "update", credentialId: undefined as string | undefined }
+  if (stateParam) {
+    try {
+      state = JSON.parse(decodeURIComponent(stateParam))
+    } catch (e) {
+      const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
+      logger.error("Failed to parse state parameter in LinkedIn callback", {
+        endpoint: "/api/linkedin/callback",
+        method: "GET",
+        userId: userData?.id || "unknown",
+        userEmail: userData?.email || "unknown",
+        error: e instanceof Error ? e.message : String(e),
+        stack: e instanceof Error ? e.stack : undefined,
+        timestamp: new Date().toISOString()
+      })
+    }
   }
 
   try {
@@ -20,7 +41,14 @@ export async function GET(req: NextRequest) {
     if (process.env.NEXT_PUBLIC_APP_URL) {
       redirectUrl = process.env.NEXT_PUBLIC_APP_URL
     } else {
-      console.error("NEXT_PUBLIC_APP_URL is not set")
+      const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
+      logger.error("NEXT_PUBLIC_APP_URL is not set", {
+        endpoint: "/api/linkedin/callback",
+        method: "GET",
+        userId: userData?.id || "unknown",
+        userEmail: userData?.email || "unknown",
+        timestamp: new Date().toISOString()
+      })
     }
 
     // LEG 2: Exchange authorization code for an access token using fetch
@@ -40,7 +68,15 @@ export async function GET(req: NextRequest) {
 
     if (!tokenResponse.ok) {
       const errorBody = await tokenResponse.json()
-      console.error("[api/linkedin/callback] Failed to get token: ", JSON.stringify(errorBody))
+      const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
+      logger.error("Failed to get LinkedIn token", {
+        endpoint: "/api/linkedin/callback",
+        method: "GET",
+        userId: userData?.id || "unknown",
+        userEmail: userData?.email || "unknown",
+        errorBody,
+        timestamp: new Date().toISOString()
+      })
       return NextResponse.json(errorBody, { status: 500 })
     }
 
@@ -49,14 +85,21 @@ export async function GET(req: NextRequest) {
     const expiresAt = new Date(Date.now() + expires_in * 1000)
 
     if (!access_token || !scope || !token_type || !expires_in || !id_token) {
-      console.error(
-        "[api/linkedin/callback] Missing required tokens from LinkedIn API, we are missing: ",
-        !access_token ? "access_token" : "",
-        !scope ? "scope" : "",
-        !token_type ? "token_type" : "",
-        !expires_in ? "expires_in" : "",
-        !id_token ? "id_token" : "",
-      )
+      const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
+      logger.error("Missing required tokens from LinkedIn API", {
+        endpoint: "/api/linkedin/callback",
+        method: "GET",
+        userId: userData?.id || "unknown",
+        userEmail: userData?.email || "unknown",
+        missing: [
+          !access_token && "access_token",
+          !scope && "scope",
+          !token_type && "token_type",
+          !expires_in && "expires_in",
+          !id_token && "id_token"
+        ].filter(Boolean),
+        timestamp: new Date().toISOString()
+      })
       return NextResponse.json(
         { error: "Missing required tokens from LinkedIn API" },
         { status: 500 },
@@ -76,32 +119,58 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Failed to get user info" }, { status: 500 })
     }
 
-    let existingLinkedinCredentials: InferSelectModel<typeof credentialsTable> | undefined =
-      undefined
-    if (dbUser.credentials) {
-      existingLinkedinCredentials = dbUser.credentials.find((cred) => cred.client === "linkedin")
-    }
-
     const encryptedAccessToken = encryptToken(access_token)
     if (!encryptedAccessToken) {
-      console.error("[api/linkedin/callback] Encryption failed for access token")
+      logger.error("Encryption failed for LinkedIn access token", {
+        endpoint: "/api/linkedin/callback",
+        method: "GET",
+        userId: dbUser.id,
+        userEmail: dbUser.email,
+        timestamp: new Date().toISOString()
+      })
       return NextResponse.json({ error: "Encryption failed" }, { status: 500 })
     }
 
-    if (existingLinkedinCredentials) {
+    if (state.action === "update" && state.credentialId) {
+      // Update specific credential
       await db
         .update(credentialsTable)
         .set({
           data: {
-            ...existingLinkedinCredentials.data,
+            client: "linkedin",
+            name: profile.name,
+            picture: profile.picture,
+            email: profile.email,
+            linkedinId: profile.sub,
             idToken: id_token,
             accessToken: encryptedAccessToken,
             expiresAt: expiresAt,
+            tokenType: token_type,
+            scope: scope,
           } as LinkedInCredentials,
           updatedAt: new Date(),
         })
-        .where(eq(credentialsTable.id, existingLinkedinCredentials.id))
+        .where(
+          and(eq(credentialsTable.id, state.credentialId), eq(credentialsTable.userId, dbUser.id)),
+        )
     } else {
+      // Check for duplicate LinkedIn account
+      const existingAccount = await db.query.credentialsTable.findFirst({
+        where: and(
+          eq(credentialsTable.userId, dbUser.id),
+          eq(credentialsTable.client, "linkedin"),
+          sql`data->>'linkedinId' = ${profile.sub}`,
+        ),
+      })
+
+      if (existingAccount) {
+        // Handle duplicate - redirect with error
+        return NextResponse.redirect(
+          new URL("/dashboard/settings/platforms?error=duplicate_account", req.url),
+        )
+      }
+
+      // Create new credential
       await db.insert(credentialsTable).values({
         userId: dbUser.id,
         client: "linkedin",
@@ -123,7 +192,16 @@ export async function GET(req: NextRequest) {
     revalidatePath("/dashboard/settings/platforms")
     return NextResponse.redirect(new URL("/dashboard/settings/platforms", req.url))
   } catch (error) {
-    console.error("Authentication failed:", error)
+    const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
+    logger.error("LinkedIn authentication failed", {
+      endpoint: "/api/linkedin/callback",
+      method: "GET",
+      userId: userData?.id || "unknown",
+      userEmail: userData?.email || "unknown",
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    })
     return NextResponse.json({ error: "Authentication failed" }, { status: 500 })
   }
 }

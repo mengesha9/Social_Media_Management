@@ -1,6 +1,7 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+@import "../styles/performance.css";
 
 /* Shimmer animation for loading states */
 @keyframes shimmer {

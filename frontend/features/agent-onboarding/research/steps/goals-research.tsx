@@ -25,6 +25,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { LightBulbIcon } from "@heroicons/react/24/outline"
 import { Button } from "@/components/ui/button"
 import researchGoalsCheckboxItems from "@/types/onboarding-goal-object"
+import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
 
 export default function GoalsResearch({
   defaultValues,
@@ -67,7 +68,7 @@ export default function GoalsResearch({
       <div className="rounded-lg pb-4 lg:border lg:p-4 lg:pb-8">
         <Form {...form}>
           <form
-            className="space-y-4 lg:space-y-6"
+            className="space-y-6 lg:space-y-8"
             id="target-form"
             onSubmit={form.handleSubmit(onSubmit)}
             onKeyDown={(e) => {
@@ -81,10 +82,10 @@ export default function GoalsResearch({
               name="overallGoals"
               render={() => (
                 <FormItem>
-                  <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
+                  <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
                     What are your overall goals you hope to achieve using Persona by Squib?
                   </FormLabel>
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:gap-6">
                     {researchGoalsCheckboxItems.map((item) => (
                       <FormField
                         key={item.value}
@@ -132,8 +133,33 @@ export default function GoalsResearch({
               name="audienceTarget"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
-                    Who is your target audience?
+                  <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
+                    <span className="flex items-center gap-2">
+                      Who is your target audience?
+                      <TooltipProvider>
+                        <Tooltip delayDuration={0}>
+                          <TooltipTrigger asChild>
+                            <span className="border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border text-xs transition-all select-none">
+                              ?
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent
+                            side="top"
+                            className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
+                          >
+                            <div className="space-y-2">
+                              <p>
+                                Describe who you want to reach and engage with through your content.
+                              </p>
+                              <p className="text-xs">
+                                Be specific about demographics, interests, or professional roles.
+                                This helps your agent tailor its communication style and topics.
+                              </p>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </span>
                   </FormLabel>
                   <TextareaWithLimit
                     {...field}
@@ -274,13 +300,39 @@ export default function GoalsResearch({
               name="additionalGoals"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-start md:min-h-[2rem] sm:min-h-[2rem]">
-                    Any additional goals or KPIs you would like to add?
+                  <FormLabel className="flex items-start sm:min-h-[2rem] md:min-h-[2rem]">
+                    <span className="flex items-center gap-2">
+                      Any additional goals or KPIs you would like to add?
+                      <TooltipProvider>
+                        <Tooltip delayDuration={0}>
+                          <TooltipTrigger asChild>
+                            <span className="border-muted-foreground/40 hover:border-muted-foreground/60 bg-background hover:bg-muted text-muted-foreground hover:text-foreground inline-flex h-4 w-4 cursor-help items-center justify-center rounded-full border text-xs transition-all select-none">
+                              ?
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent
+                            side="top"
+                            className="bg-background/95 border-border text-muted-foreground max-w-xs backdrop-blur-sm"
+                          >
+                            <div className="space-y-2">
+                              <p>
+                                Share measurable objectives or outcomes you want to achieve with
+                                your agent.
+                              </p>
+                              <p className="text-xs">
+                                Examples: "Increase engagement by 20%", "Generate 10 leads per
+                                month", or "Build thought leadership in AI".
+                              </p>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </span>
                   </FormLabel>
                   <TextareaWithLimit
                     {...field}
                     className="h-24"
-                    placeholder="I want to get Elon Musk to repost one of my posts..."
+                    placeholder="I want to get Nikita Biers to repost one of my posts..."
                     maxLength={400}
                     onBlur={(e) => {
                       handleInputChange(e.target.value, "additionalGoals")
@@ -292,6 +344,16 @@ export default function GoalsResearch({
             />
           </form>
         </Form>
+      </div>
+      <div className="mt-2 flex items-center justify-start sm:justify-end gap-2">
+        <Button variant="outline" onClick={() => handleSetFormStep(0)}>
+          <ChevronLeftIcon className="size-4" />
+          Back
+        </Button>
+        <Button type="submit" form="target-form" loading={form.formState.isSubmitting}>
+          Save & Continue
+          <ChevronRightIcon className="size-4" />
+        </Button>
       </div>
     </div>
   )

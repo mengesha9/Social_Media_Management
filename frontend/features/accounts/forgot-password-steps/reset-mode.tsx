@@ -32,7 +32,6 @@ export default function ResetMode() {
     // First check if we need to sign out from a previous refresh
     const checkForPreviousRefresh = async () => {
       if (localStorage.getItem("password_reset_refreshed") === "true") {
-        console.log("Detected refresh during password reset, signing out")
         localStorage.removeItem("password_reset_refreshed")
         await handleSignOut()
       }

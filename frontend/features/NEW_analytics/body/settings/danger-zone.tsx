@@ -12,6 +12,15 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import CredentialSelector from "./credential-selector"
 
 export default function AgentDangerZoneForm() {
@@ -97,6 +106,7 @@ export default function AgentDangerZoneForm() {
 const DeleteAgentHistoryDropdownItem = () => {
   const { agentData } = useAgentAnalytics()
   const [isLoading, setIsLoading] = useState(false)
+  const [showModal, setShowModal] = useState(false)
 
   const handleDeleteHistory = async () => {
     setIsLoading(true)
@@ -115,23 +125,60 @@ const DeleteAgentHistoryDropdownItem = () => {
       window.location.reload()
     }
     setIsLoading(false)
+    setShowModal(false)
   }
 
   return (
-    <DropdownMenuItem
-      onClick={handleDeleteHistory}
-      disabled={isLoading}
-      className="text-destructive focus:text-destructive"
-    >
-      <Trash2Icon className="h-4 w-4" />
-      {isLoading ? "Deleting..." : "Delete History"}
-    </DropdownMenuItem>
+    <>
+      <DropdownMenuItem
+        onClick={(e) => {
+          e.preventDefault()
+          setShowModal(true)
+        }}
+        onSelect={(e) => {
+          e.preventDefault()
+          setShowModal(true)
+        }}
+        className="text-destructive focus:text-destructive"
+      >
+        <Trash2Icon className="h-4 w-4" />
+        Delete History
+      </DropdownMenuItem>
+
+      <AlertDialog open={showModal} onOpenChange={setShowModal}>
+        <AlertDialogContent className="max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Clear Persona Memories</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to clear all memories for <strong>{agentData.name}</strong>? 
+              This will reset any feedback you have provided, remove memories of all tweets it has seen, 
+              and make it forget about any actions it has taken. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col gap-2 sm:flex-row sm:gap-0">
+            <AlertDialogCancel disabled={isLoading} className="w-full sm:w-auto">
+              Cancel
+            </AlertDialogCancel>
+            <Button 
+              variant="destructive" 
+              onClick={handleDeleteHistory}
+              disabled={isLoading}
+              className="w-full sm:w-auto"
+            >
+              {isLoading ? "Deleting..." : "Clear Memories"}
+              <Trash2Icon className="ml-2 h-4 w-4" />
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   )
 }
 
 const DeleteAgentDropdownItem = () => {
   const { agentData } = useAgentAnalytics()
   const [isLoading, setIsLoading] = useState(false)
+  const [showModal, setShowModal] = useState(false)
   const router = useRouter()
 
   const handleDeleteAgent = async () => {
@@ -151,15 +198,52 @@ const DeleteAgentDropdownItem = () => {
       router.push("/dashboard/agents")
     }
     setIsLoading(false)
+    setShowModal(false)
   }
+  
   return (
-    <DropdownMenuItem
-      onClick={handleDeleteAgent}
-      disabled={isLoading}
-      className="text-destructive focus:text-destructive"
-    >
-      <Trash2Icon className="mr-2 h-4 w-4" />
-      {isLoading ? "Deleting..." : "Delete Agent"}
-    </DropdownMenuItem>
+    <>
+      <DropdownMenuItem
+        onClick={(e) => {
+          e.preventDefault()
+          setShowModal(true)
+        }}
+        onSelect={(e) => {
+          e.preventDefault()
+          setShowModal(true)
+        }}
+        className="text-destructive focus:text-destructive"
+      >
+        <Trash2Icon className="mr-2 h-4 w-4" />
+        Delete Agent
+      </DropdownMenuItem>
+
+      <AlertDialog open={showModal} onOpenChange={setShowModal}>
+        <AlertDialogContent className="max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete Persona</AlertDialogTitle>
+            <AlertDialogDescription>
+              Are you sure you want to delete <strong>{agentData.name}</strong>? 
+              This will permanently delete the persona and all associated data including memories, 
+              logs, and settings. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="flex-col gap-2 sm:flex-row sm:gap-0">
+            <AlertDialogCancel disabled={isLoading} className="w-full sm:w-auto">
+              Cancel
+            </AlertDialogCancel>
+            <Button 
+              variant="destructive" 
+              onClick={handleDeleteAgent}
+              disabled={isLoading}
+              className="w-full sm:w-auto"
+            >
+              {isLoading ? "Deleting..." : "Delete Persona"}
+              <Trash2Icon className="ml-2 h-4 w-4" />
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   )
 }

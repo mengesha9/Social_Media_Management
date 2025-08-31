@@ -1,5 +1,6 @@
 import { db, memoriesTable, agentsTable, and, eq, gte, desc, sql } from "@squib/db"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
 import { z } from "zod"
 
 export interface TweetData {
@@ -20,6 +21,17 @@ export class DailyReportService {
   }
 
   async generateDailyReport() {
+    // Commented out daily report generation - returning "Coming soon" instead
+    return {
+      culturalReport: "## Summary\nComing soon",
+      feedReport: "## Summary\nComing soon",
+      sentimentReport: "## Summary\nComing soon",
+      selectedTweetIds: [],
+      totalTweetsAnalyzed: 0
+    }
+    
+    // Original implementation commented out:
+    /*
     try {
       const { tweets, totalAnalyzed } = await this.selectTweetsForAnalysis()
       
@@ -45,7 +57,13 @@ export class DailyReportService {
         }
       }
 
-      console.log(`Generating reports for ${tweets.length} selected tweets (out of ${totalAnalyzed} total analyzed)`)
+      logger.info("Generating daily reports", {
+        context: "DailyReportService.generateDailyReport",
+        agentId: this.agentId,
+        selectedTweets: tweets.length,
+        totalAnalyzed,
+        timestamp: new Date().toISOString()
+      })
 
       // Generate all three reports in parallel
       const [culturalReport, feedReport, sentimentReport] = await Promise.all([
@@ -62,9 +80,16 @@ export class DailyReportService {
         totalTweetsAnalyzed: totalAnalyzed
       }
     } catch (error) {
-      console.error("Error generating daily report:", error)
+      logger.error("Error generating daily report", {
+        context: "DailyReportService.generateDailyReport",
+        agentId: this.agentId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString()
+      })
       throw error
     }
+    */
   }
 
   private async selectTweetsForAnalysis(): Promise<{ tweets: TweetData[], totalAnalyzed: number }> {
@@ -73,18 +98,32 @@ export class DailyReportService {
     twentyFourHoursAgo.setHours(twentyFourHoursAgo.getHours() - 24)
 
     try {
-      console.log("=== TWEET FETCHING DEBUG ===")
-      console.log("Current time:", new Date().toISOString())
-      console.log("Fetching tweets for agent:", this.agentId)
-      console.log("Looking for tweets from:", twentyFourHoursAgo.toISOString(), "to now")
+      logger.info("Tweet fetching started", {
+        context: "DailyReportService.selectTweetsForAnalysis",
+        agentId: this.agentId,
+        currentTime: new Date().toISOString(),
+        lookingFrom: twentyFourHoursAgo.toISOString(),
+        timestamp: new Date().toISOString()
+      })
       
       // First, try a simple query to check if the table exists
       try {
         await db.select().from(memoriesTable).limit(1)
       } catch (tableCheckError: any) {
-        console.error("Memories table check failed:", tableCheckError.message)
+        logger.error("Memories table check failed", {
+          context: "DailyReportService.selectTweetsForAnalysis",
+          agentId: this.agentId,
+          error: tableCheckError.message,
+          errorCode: tableCheckError.code,
+          timestamp: new Date().toISOString()
+        })
         if (tableCheckError.message?.includes("does not exist") || tableCheckError.code === "42P01") {
-          console.error("The memories table does not exist. Please ensure database migrations have been applied.")
+          logger.error("Memories table does not exist", {
+            context: "DailyReportService.selectTweetsForAnalysis",
+            agentId: this.agentId,
+            action: "Please ensure database migrations have been applied",
+            timestamp: new Date().toISOString()
+          })
           return { tweets: [], totalAnalyzed: 0 }
         }
       }
@@ -103,7 +142,12 @@ export class DailyReportService {
         )
       
       const totalCount = Number(countResult[0]?.count || 0)
-      console.log(`Total tweets in last 24 hours: ${totalCount}`)
+      logger.info("Tweet count retrieved", {
+        context: "DailyReportService.selectTweetsForAnalysis",
+        agentId: this.agentId,
+        totalTweets24h: totalCount,
+        timestamp: new Date().toISOString()
+      })
       
       if (totalCount === 0) {
         // If no tweets in 24 hours, try last 7 days for testing
@@ -128,7 +172,14 @@ export class DailyReportService {
           return { tweets: [], totalAnalyzed: 0 }
         }
         
-        console.log(`No tweets in 24 hours, using last 7 days: ${extendedCount} tweets`)
+        logger.info("Using extended time range", {
+          context: "DailyReportService.selectTweetsForAnalysis",
+          agentId: this.agentId,
+          reason: "No tweets in 24 hours",
+          extendedCount,
+          timeRange: "7 days",
+          timestamp: new Date().toISOString()
+        })
         
         // Use 7 days data for analysis
         twentyFourHoursAgo.setDate(twentyFourHoursAgo.getDate() - 6) // Make it 7 days
@@ -157,7 +208,12 @@ export class DailyReportService {
         .orderBy(desc(memoriesTable.createdAt))
         .limit(500) // Reasonable limit to prevent memory issues
         
-      console.log(`Fetched ${allTweets.length} tweets from database`)
+      logger.info("Tweets fetched from database", {
+        context: "DailyReportService.selectTweetsForAnalysis",
+        agentId: this.agentId,
+        fetchedCount: allTweets.length,
+        timestamp: new Date().toISOString()
+      })
       
       // Parse tweets and prepare data
       const parsedTweets: TweetData[] = allTweets.map(tweet => {
@@ -199,18 +255,35 @@ export class DailyReportService {
         .slice(0, 100)
         .map(({ engagementScore, ...tweet }) => tweet)
       
-      console.log(`Selected top ${selectedTweets.length} tweets by engagement`)
+      logger.info("Top tweets selected by engagement", {
+        context: "DailyReportService.selectTweetsForAnalysis",
+        agentId: this.agentId,
+        selectedCount: selectedTweets.length,
+        timestamp: new Date().toISOString()
+      })
 
       return {
         tweets: selectedTweets,
         totalAnalyzed: totalCount || allTweets.length
       }
     } catch (error) {
-      console.error("Error in selectTweetsForAnalysis:", error)
+      logger.error("Error in selectTweetsForAnalysis", {
+        context: "DailyReportService.selectTweetsForAnalysis",
+        agentId: this.agentId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString()
+      })
       
       // Check if it's a database table error
       if (error instanceof Error && error.message.includes("relation") && error.message.includes("does not exist")) {
-        console.error("The memories table does not exist. Please ensure database migrations have been applied.")
+        logger.error("Database table missing", {
+          context: "DailyReportService.selectTweetsForAnalysis",
+          agentId: this.agentId,
+          table: "memories",
+          action: "Please ensure database migrations have been applied",
+          timestamp: new Date().toISOString()
+        })
         return { tweets: [], totalAnalyzed: 0 }
       }
       
@@ -268,19 +341,35 @@ BE SPECIFIC. Use real numbers from the data. Quote actual tweets. Avoid generic 
       })
 
       if (!response) {
-        console.error("LLM returned no response for cultural report")
+        logger.error("LLM returned no response for cultural report", {
+          context: "DailyReportService.generateCulturalReport",
+          agentId: this.agentId,
+          timestamp: new Date().toISOString()
+        })
         return "## Cultural Report\n\n*Report generation failed. Please try again later.*"
       }
 
       // Validate response length
       if (response.report.length > 50000) {
-        console.warn("Cultural report too long, truncating to 50k characters")
+        logger.warn("Cultural report too long, truncating", {
+          context: "DailyReportService.generateCulturalReport",
+          agentId: this.agentId,
+          originalLength: response.report.length,
+          maxLength: 50000,
+          timestamp: new Date().toISOString()
+        })
         return response.report.substring(0, 50000) + "\n\n*[Report truncated due to length]*"
       }
 
       return response.report
     } catch (error) {
-      console.error("Error in generateCulturalReport:", error)
+      logger.error("Error in generateCulturalReport", {
+        context: "DailyReportService.generateCulturalReport",
+        agentId: this.agentId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString()
+      })
       
       // Return a fallback report instead of throwing
       return `## Cultural Report
@@ -342,18 +431,34 @@ Use REAL numbers from the data. Be specific, not generic.`
       })
 
       if (!response) {
-        console.error("LLM returned no response for feed report")
+        logger.error("LLM returned no response for feed report", {
+          context: "DailyReportService.generateFeedReport",
+          agentId: this.agentId,
+          timestamp: new Date().toISOString()
+        })
         return "## Feed Report\n\n*Report generation failed. Please try again later.*"
       }
 
       if (response.report.length > 50000) {
-        console.warn("Feed report too long, truncating to 50k characters")
+        logger.warn("Feed report too long, truncating", {
+          context: "DailyReportService.generateFeedReport",
+          agentId: this.agentId,
+          originalLength: response.report.length,
+          maxLength: 50000,
+          timestamp: new Date().toISOString()
+        })
         return response.report.substring(0, 50000) + "\n\n*[Report truncated due to length]*"
       }
 
       return response.report
     } catch (error) {
-      console.error("Error in generateFeedReport:", error)
+      logger.error("Error in generateFeedReport", {
+        context: "DailyReportService.generateFeedReport",
+        agentId: this.agentId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString()
+      })
       return `## Feed Report\n\n*Report generation failed: ${error instanceof Error ? error.message : 'Unknown error'}*`
     }
   }
@@ -403,18 +508,34 @@ Count ACTUAL tweets. Use REAL percentages. Quote ACTUAL text.`
       })
 
       if (!response) {
-        console.error("LLM returned no response for sentiment report")
+        logger.error("LLM returned no response for sentiment report", {
+          context: "DailyReportService.generateSentimentReport",
+          agentId: this.agentId,
+          timestamp: new Date().toISOString()
+        })
         return "## Sentiment Report\n\n*Report generation failed. Please try again later.*"
       }
 
       if (response.report.length > 50000) {
-        console.warn("Sentiment report too long, truncating to 50k characters")
+        logger.warn("Sentiment report too long, truncating", {
+          context: "DailyReportService.generateSentimentReport",
+          agentId: this.agentId,
+          originalLength: response.report.length,
+          maxLength: 50000,
+          timestamp: new Date().toISOString()
+        })
         return response.report.substring(0, 50000) + "\n\n*[Report truncated due to length]*"
       }
 
       return response.report
     } catch (error) {
-      console.error("Error in generateSentimentReport:", error)
+      logger.error("Error in generateSentimentReport", {
+        context: "DailyReportService.generateSentimentReport",
+        agentId: this.agentId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString()
+      })
       return `## Sentiment Report\n\n*Report generation failed: ${error instanceof Error ? error.message : 'Unknown error'}*`
     }
   }

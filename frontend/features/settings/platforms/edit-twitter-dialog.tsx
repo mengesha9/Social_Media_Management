@@ -61,13 +61,12 @@ export default function EditTwitterDialog({
 
     const { data, error } = await updateTwitterCredentials(values)
     if (error || !data) {
-      console.error("[AddTwitterAccountDialog] Failed to add Twitter account", error)
       switch (error) {
         case "ACCOUNT_BLOCKED":
           setError("This account is blocked. Please try again later.")
           break
         case "PASSWORD_WRONG":
-          setError("Those credentials seem to be incorrect. Please try again.")
+          setError("These credentials seem to be incorrect. Please try again.")
           break
         case "PASSKEY_VERIFICATION_ON":
           setError(

@@ -96,7 +96,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
 
   // Function to completely reset all state
   const resetAllState = useCallback(() => {
-    console.log("Resetting all state")
     setEmail("")
     setEmailSent(false)
     setIsResetMode(false)
@@ -105,7 +104,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
   
   // Function to handle sign out and reset
   const handleSignOut = useCallback(async () => {
-    console.log("Signing out user and resetting state")
     try {
       // First, try to sign out using the server action
       await signOutUser()
@@ -115,20 +113,22 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
         const supabase = createClient()
         await supabase.auth.signOut()
       } catch (clientError) {
-        console.error("Client-side sign out failed:", clientError)
         // Continue anyway as the server-side sign out should have worked
       }
       
       // Reset all state
       resetAllState()
     } catch (error) {
-      console.error("Failed to sign out:", error)
+      if (process.env.NODE_ENV === "development") {
+        console.error("Error during sign out:", error)
+      }
+      // Continue anyway - we still want to reset the state
+      resetAllState()
     }
   }, [resetAllState])
 
   // For direct form submission
   const requestPasswordReset = async (emailValue: string): Promise<PasswordResetResult> => {
-    console.log("Starting password reset for:", emailValue)
     setError(null)
     setIsLoading(true)
 
@@ -144,7 +144,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
 
       setEmail(emailValue)
       setEmailSent(true)
-      console.log("Email sent, updating state", { emailSent: true, isResetMode: false })
       
       // Return success result
       return { 
@@ -152,11 +151,9 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
         message: "If an account exists with that email, a verification code has been sent." 
       }
     } catch (err) {
-      console.error("Failed to send verification code:", err)
       // For security, we still show success message
       setEmail(emailValue)
       setEmailSent(true)
-      console.log("Email error case, updating state", { emailSent: true, isResetMode: false })
       
       // Return success result even on error for security
       return { 
@@ -169,7 +166,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
   }
 
   const verifyPasswordResetCode = useCallback(async (tokenValue: string, emailValue: string): Promise<PasswordResetResult> => {
-    console.log("Verifying code:", tokenValue, "for email:", emailValue)
     setError(null)
 
     if (!tokenValue || tokenValue.length < 6) {
@@ -190,7 +186,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
 
       // Verify the token is valid for password recovery
       // This call will create an authenticated session if successful
-      console.log("Verifying OTP token, which will create an auth session")
       const { error } = await supabase.auth.verifyOtp({
         token: tokenValue,
         type: "recovery",
@@ -198,7 +193,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
       })
 
       if (error) {
-        console.error("Token verification error:", error)
         setError(
           "Invalid or expired verification code. Please check the code and try again."
         )
@@ -209,7 +203,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
       } else {
         // Token is valid, show the password reset form
         setIsResetMode(true)
-        console.log("Code verified successfully, setting isResetMode to true")
         
         return { 
           success: true, 
@@ -217,7 +210,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
         }
       }
     } catch (err) {
-      console.error("Error verifying token:", err)
       setError("An error occurred while verifying your code.")
       return { 
         success: false, 
@@ -236,7 +228,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
   }, [resetAllState])
 
   const resetPassword = async (passwordValue: string, confirmPasswordValue: string): Promise<PasswordResetResult> => {
-    console.log("Reset password called, checking session")
     setError(null)
 
     if (passwordValue !== confirmPasswordValue) {
@@ -251,10 +242,8 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
       
       // Check if we have a session before attempting to update the password
       const { data: sessionData } = await supabase.auth.getSession()
-      console.log("Current session:", sessionData.session ? "Valid" : "None")
       
       if (!sessionData.session) {
-        console.error("No valid session found")
         setError("Your session has expired. Please restart the password reset process.")
         return { 
           success: false, 
@@ -263,21 +252,16 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
       }
 
       // Update the password using the authenticated session from OTP verification
-      console.log("Updating password with authenticated session")
       const { error } = await supabase.auth.updateUser({
         password: passwordValue,
       })
 
       if (error) {
-        console.error("Password update error:", error)
         throw error
       }
 
       // Password was updated successfully
-      console.log("Password updated successfully")
-      
       // NOW we can sign out and clean up after successful password change
-      console.log("Signing out after successful password change")
       await supabase.auth.signOut()
 
       // Clear all saved state
@@ -289,7 +273,6 @@ export function ForgotPasswordProvider({ children }: { children: ReactNode }) {
         message: "Password updated successfully. You can now log in with your new password." 
       }
     } catch (err) {
-      console.error("Failed to reset password:", err)
       const errorMessage = err instanceof Error ? err.message : "Failed to reset password. Please try again."
       setError(errorMessage)
       return { 

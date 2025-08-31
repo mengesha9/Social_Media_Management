@@ -9,6 +9,7 @@ import {
   index,
   unique,
   boolean,
+  integer,
 } from "drizzle-orm/pg-core"
 import { usersTable } from "../user/user-schema"
 import { charactersTable } from "../character/character-schema"
@@ -17,6 +18,7 @@ import { relations } from "drizzle-orm"
 import { AgentUserLog, CredentialsError } from "./sigma-types"
 import { agentClientEnum, agentUserLogsLevelEnum, agentStatusEnum } from "../shared/enums-schema"
 import { imageUploadsTable } from "../images/images-schema"
+import { documentUploadsTable } from "../documents/documents-schema"
 
 export const agentSchema = pgSchema("agents")
 
@@ -34,6 +36,20 @@ export type TwitterCredentials = {
   password: string
   twoFactorSecret?: string
   cookieData?: any
+}
+
+export type TwitterCredentialsOAuth = {
+  client: (typeof agentClientEnum.enumValues)[0]
+  username: string
+  email: string
+  oauthData: {
+    clientId: string
+    userId: string
+    accessToken: string
+    refreshToken?: string
+    expiresAt: Date
+    scope: string
+  }
 }
 
 export type LinkedInCredentials = {
@@ -60,7 +76,7 @@ export type BehaviorEnum = "auto" | "approval" | "disabled"
 //   "repostBehavior": "approval",
 //   "canPostImages": true,
 //   "maxLikesPerWeek": 700,
-//   "maxPostsPerWeek": 700,
+//   "maxPostsPerWeek": 7000,
 //   "maxQuotesPerWeek": 700,
 //   "maxRepliesPerWeek": 700,
 //   "maxRepostsPerWeek": 700,
@@ -99,6 +115,12 @@ export type TwitterAgentSettings = {
   canPostImages: boolean
 
   timelines: TimelineOption[]
+  
+  // Community engagement settings (Pro feature)
+  communityLikeEnabled?: boolean
+  communityEngagementRate?: number // 0.1 to 0.5 (10% to 50%)
+  communityDelayMinMinutes?: number // Min delay before liking
+  communityDelayMaxMinutes?: number // Max delay before liking
 }
 
 // {
@@ -121,11 +143,17 @@ export type LinkedinAgentSettings = {
   maxRepliesPerWeek: number
   maxReactionsPerWeek: number
   canPostImages: boolean
+  
+  // Community engagement settings (Pro feature)
+  communityLikeEnabled?: boolean
+  communityEngagementRate?: number // 0.1 to 0.5 (10% to 50%)
+  communityDelayMinMinutes?: number // Min delay before liking
+  communityDelayMaxMinutes?: number // Max delay before liking
 }
 
 export type AgentSettings = TwitterAgentSettings | LinkedinAgentSettings
 
-export type AgentCredentials = TwitterCredentials | LinkedInCredentials
+export type AgentCredentials = TwitterCredentials | TwitterCredentialsOAuth | LinkedInCredentials
 
 // Memory system types - Simplified for efficiency
 export type MemoryAction =
@@ -134,8 +162,8 @@ export type MemoryAction =
   | "like"
   | "repost"
   | "quote"
-  | "interaction"
   | "knowledge"
+  | "interaction"
   | "fetch"
 
 export type MemoryStatus = "pending" | "approved" | "rejected" | "executed"
@@ -186,6 +214,7 @@ export const agentRelations = relations(agentsTable, ({ many, one }) => ({
   memories: many(memoriesTable),
   actions: many(actionsTable),
   images: many(imageUploadsTable),
+  documents: many(documentUploadsTable),
 }))
 
 // ik this is shitty but i just want ts and to get this done quickly
@@ -201,7 +230,7 @@ export const credentialsTable = agentSchema.table("credentials", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 })
 
-export const credentialsRelations = relations(credentialsTable, ({ one }) => ({
+export const credentialsRelations = relations(credentialsTable, ({ one, many }) => ({
   user: one(usersTable, {
     fields: [credentialsTable.userId],
     references: [usersTable.id],
@@ -209,6 +238,53 @@ export const credentialsRelations = relations(credentialsTable, ({ one }) => ({
   agent: one(agentsTable, {
     fields: [credentialsTable.id],
     references: [agentsTable.credentialsId],
+  }),
+  oauthTokens: many(oauthTokensTable),
+  quotaUsage: one(quotaUsageTable, {
+    fields: [credentialsTable.id],
+    references: [quotaUsageTable.credentialsId],
+  }),
+}))
+
+export const oauthTokensTable = agentSchema.table("oauth_tokens", {
+  id: uuid("id").primaryKey().defaultRandom().notNull(),
+  credentialsId: uuid("credentials_id").references(() => credentialsTable.id, {
+    onDelete: "cascade",
+  }),
+  accessToken: text("access_token").notNull(),
+  refreshToken: text("refresh_token"),
+  tokenType: text("token_type").default("bearer"),
+  expiresAt: timestamp("expires_at"),
+  scope: text("scope"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+})
+
+export const oauthTokensRelations = relations(oauthTokensTable, ({ one }) => ({
+  credentials: one(credentialsTable, {
+    fields: [oauthTokensTable.credentialsId],
+    references: [credentialsTable.id],
+  }),
+}))
+
+export const quotaUsageTable = agentSchema.table("quota_usage", {
+  id: uuid("id").primaryKey().defaultRandom().notNull(),
+  credentialsId: uuid("credentials_id").references(() => credentialsTable.id, {
+    onDelete: "cascade",
+  }).notNull(),
+  monthlyReads: integer("monthly_reads").default(0).notNull(),
+  monthlyWrites: integer("monthly_writes").default(0).notNull(),
+  intervalTweets: integer("interval_tweets").default(0).notNull(),
+  intervalStartTime: timestamp("interval_start_time").defaultNow().notNull(),
+  monthStartTime: timestamp("month_start_time").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+})
+
+export const quotaUsageRelations = relations(quotaUsageTable, ({ one }) => ({
+  credentials: one(credentialsTable, {
+    fields: [quotaUsageTable.credentialsId],
+    references: [credentialsTable.id],
   }),
 }))
 

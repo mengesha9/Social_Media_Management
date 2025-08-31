@@ -65,6 +65,7 @@ export {
   sql,
   ne,
   cosineDistance,
+  arrayContains,
   type InferSelectModel,
   type SQL,
 } from "drizzle-orm"
@@ -87,7 +88,6 @@ export const {
 
   agentMetricsTable,
   agentTopTweetsTable,
-  brigsTable,
 
   businessesTable,
   businessFinancialsTable,
@@ -99,6 +99,7 @@ export const {
 
   usersTable,
   userMetadataTable,
+  userMediaTable,
 
   tweetDumpTable,
 
@@ -119,6 +120,15 @@ export const {
   calWebhookLogsTable,
   bookingStatusEnum,
 
+  // Meeting Assignment tables
+  meetingAssignmentsTable,
+  assignmentStatusEnum,
+  assignmentTypeEnum,
+
+  // Contact Linking tables
+  contactLinksTable,
+  contactTypeEnum,
+
   userPreferences,
 
   // Errors
@@ -131,12 +141,15 @@ export const {
   memoriesTable,
   agentLogsTable,
   credentialsTable,
+  oauthTokensTable,
+  quotaUsageTable,
   cacheTable,
   agentLocksTable,
   agentCoordinationTable,
   agentUserLogsTable,
   webhookEventsTable,
   imageUploadsTable,
+  documentUploadsTable,
 
   // Support
   supportTable,
@@ -162,13 +175,48 @@ export const {
   brandAuditAnalyticsTable,
   brandAuditStatusEnum,
   brandAuditPlatformEnum,
+
+  // Leads
+  leadsTable,
+  leadEnrichmentJobsTable,
+  leadEnrichmentStatusEnum,
+  leadSourceEnum,
+
+  // Twitter
+  twitterUserTable,
+
+  // Scheduling
+  scheduledPostsTable,
+  scheduledPostStatusEnum,
+
+  // Timeline Pooling
+  timelinePoolTable,
+  hotRefreshTrackingTable,
+
+  // Community Engagement
+  communityPostsTable,
+  communityEngagementsTable,
 } = schema
 
 export type { BusinessFile, ProgressData } from "./schema/onboarding/onboarding-schema"
 
 export type {
+  MeetingAssignment,
+  NewMeetingAssignment,
+  AssignmentStatus,
+  AssignmentType,
+} from "./schema/crm/meeting-assignment-schema"
+
+export type {
+  ContactLink,
+  NewContactLink,
+  ContactType,
+} from "./schema/crm/contact-links-schema"
+
+export type {
   AgentCredentials,
   TwitterCredentials,
+  TwitterCredentialsOAuth,
   LinkedInCredentials,
   AgentSettings,
   TwitterAgentSettings,
@@ -183,6 +231,7 @@ export type * from "./schema/sigma/sigma-types"
 export type * from "./schema/tracking/slack-invitation-schema"
 
 export type { ImageSummary } from "./schema/images/images-schema"
+export type { DocumentSummary } from "./schema/documents/documents-schema"
 
 export type { AnalyticsCardViewOptions } from "./schema/user/user-schema"
 
@@ -193,6 +242,9 @@ export type { AgentError } from "./schema/errors/errors-schema"
 export type { DailyReport, NewDailyReport } from "./schema/reports/daily-reports-schema"
 
 export type { BrandAudit, NewBrandAudit } from "./schema/lead-magnet/brand-audit-schema"
+export type { FrequencyConfig } from "./schema/scheduling/scheduling-schema"
+
+export type { PooledTweet, RateLimitInfo } from "./schema/timeline/timeline-pool-schema"
 
 // Add cleanup handler for proper connection closing
 // Handle Next.js fast refresh and server restarts

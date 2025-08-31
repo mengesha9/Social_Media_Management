@@ -1,7 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db, cacheTable, memoriesTable, agentLogsTable, eq } from "@squib/db"
+import { db, cacheTable, memoriesTable, agentLogsTable, eq, agentsTable, InferSelectModel } from "@squib/db"
 
 export default async function deleteAgentHistory(agentId: string) {
   try {
@@ -14,7 +14,7 @@ export default async function deleteAgentHistory(agentId: string) {
     if (!user.agents) {
     }
 
-    const agent = user.agents.find((agent) => agent.id === agentId)
+    const agent = user.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
     if (!agent) {
       return { error: "Agent not found" }
     }
@@ -27,7 +27,6 @@ export default async function deleteAgentHistory(agentId: string) {
     })
     return { error: null }
   } catch (error) {
-    console.error(error)
     return { error: "Could not delete agent history" }
   }
 }

@@ -85,7 +85,7 @@ stripe listen --forward-to localhost:8080/webhook
 - Database updated: 
   - `plan` = "trial"
   - `trialStartedAt` = current timestamp
-  - `trialEndsAt` = 3 days from now
+  - `trialEndsAt` = 7 days from now
   - `hasUsedTrial` = true
   - `agentLimit` = 5 or 10 (based on plan)
 - Welcome email sent

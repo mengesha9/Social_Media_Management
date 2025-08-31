@@ -1,10 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { createAdminClient } from "@/lib/supabase/admin"
-import { ProgressData, onboardingTable } from "@squib/db"
-import { eq } from "@squib/db"
-import { db } from "@squib/db"
+import { onboardingTable, eq, db, InferSelectModel } from "@squib/db"
 
 export async function resetOnboarding(agentId: string) {
   try {
@@ -14,22 +11,9 @@ export async function resetOnboarding(agentId: string) {
     }
 
     // Find the specific onboarding record tied to this agent
-    const onboardingRecord = data.onboarding.find((onboarding) => onboarding.agentId === agentId)
+    const onboardingRecord = data.onboarding.find((onboarding: InferSelectModel<typeof onboardingTable>) => onboarding.agentId === agentId)
     if (!onboardingRecord) {
       throw new Error("Onboarding record not found for this agent")
-    }
-    const { supabase, error: supabaseError } = await createAdminClient()
-    if (supabaseError || !supabase) {
-      throw new Error("Failed to create supabase client")
-    }
-
-    const { error: updateUserError } = await supabase.auth.admin.updateUserById(data.id, {
-      user_metadata: {
-        pending_access: "1",
-      },
-    })
-    if (updateUserError) {
-      throw new Error("Failed to update user")
     }
 
     await db
@@ -45,7 +29,6 @@ export async function resetOnboarding(agentId: string) {
 
     return { error: null }
   } catch (error) {
-    console.error(`[resetOnboarding.ts] Error:`, error)
     return { error: "Failed to reset onboarding" }
   }
 }

@@ -37,15 +37,20 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import FilePreview from "@/components/custom/file-preview"
 
 // Image upload constants
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
 const MAX_IMAGE_COUNT = 2
-const ACCEPTED_IMAGE_TYPES = {
+const ACCEPTED_IMAGE_TYPES_TWITTER = {
   "image/png": [".png"],
   "image/jpeg": [".jpg", ".jpeg"],
   "image/gif": [".gif"],
   "image/webp": [".webp"],
+}
+const ACCEPTED_IMAGE_TYPES_LINKEDIN = {
+  "image/png": [".png"],
+  "image/jpeg": [".jpg", ".jpeg"],
 }
 
 const formatFileSize = (size: number) => {
@@ -53,46 +58,11 @@ const formatFileSize = (size: number) => {
     return `${size}B`
   } else if (size < 1024 * 1024) {
     return `${(size / 1024).toFixed(0)}KB`
-  } else {
+  } else if (size < 1024 * 1024 * 1024) {
     return `${(size / 1024 / 1024).toFixed(0)}MB`
+  } else {
+    return `${(size / 1024 / 1024 / 1024).toFixed(0)}GB`
   }
-}
-
-const FilePreview = ({ 
-  name, 
-  filePath, 
-  fileSize, 
-  onRemove 
-}: { 
-  name: string
-  filePath: string
-  fileSize: string
-  onRemove: () => void 
-}) => {
-  return (
-    <div className="relative aspect-square rounded-md border bg-card overflow-hidden group">
-      <img
-        src={filePath}
-        alt={name}
-        className="h-full w-full object-cover"
-      />
-      <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="text-white hover:text-white"
-          onClick={onRemove}
-        >
-          <XIcon className="h-4 w-4" />
-        </Button>
-      </div>
-      <div className="absolute bottom-0 left-0 right-0 bg-black/60 text-white p-2">
-        <p className="text-xs truncate">{name}</p>
-        <p className="text-xs opacity-80">{fileSize}</p>
-      </div>
-    </div>
-  )
 }
 
 export default function CalendarAICreatePost() {
@@ -107,6 +77,11 @@ export default function CalendarAICreatePost() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [openValue, setOpenValue] = useState<string[]>([])
   const { agentData } = useAgentAnalytics()
+  
+  // Get the appropriate accepted image types based on client
+  const acceptedImageTypes = agentData?.client === "linkedin" 
+    ? ACCEPTED_IMAGE_TYPES_LINKEDIN 
+    : ACCEPTED_IMAGE_TYPES_TWITTER
 
   const onDrop = async (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
     // Handle rejected files
@@ -219,7 +194,7 @@ export default function CalendarAICreatePost() {
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
-    accept: ACCEPTED_IMAGE_TYPES,
+    accept: acceptedImageTypes,
     maxSize: MAX_IMAGE_SIZE,
     multiple: true,
   })
@@ -243,7 +218,6 @@ export default function CalendarAICreatePost() {
     if (formValues.images.length !== 0) {
       const { data, error } = await uploadImagesToSupabase(formValues.images, agentData.id)
       if (!data || error) {
-        console.error("Error uploading images:", error)
         toast({
           title: "Error uploading images",
           description: "Please try again.",
@@ -258,7 +232,6 @@ export default function CalendarAICreatePost() {
 
     const { data: createData, error: createError } = await createPost(formValues, agentData.id)
     if (createError || !createData) {
-      console.error("Error creating post: ", createError)
       toast({
         title: "Error creating post",
         description: "Please try again later.",
@@ -272,7 +245,7 @@ export default function CalendarAICreatePost() {
       })
       toast({
         title: "Post generation started",
-        description: "Your AI-powered post is being created and will appear in your feed soon.",
+        description: "Your post is being created and will appear in your feed soon.",
       })
     }
     
@@ -365,7 +338,7 @@ export default function CalendarAICreatePost() {
                                 {isDragActive ? "Drop images here" : "Click or drag to add images"}
                               </p>
                               <p className="text-muted-foreground text-xs">
-                                PNG, JPEG, GIF, WebP (max {MAX_IMAGE_COUNT} images, {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB each)
+                                {agentData?.client === "linkedin" ? "PNG, JPEG" : "PNG, JPEG"} (max {MAX_IMAGE_COUNT} images, {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB each)
                               </p>
                             </div>
                           </div>
@@ -377,10 +350,10 @@ export default function CalendarAICreatePost() {
                                 return (
                                   <FilePreview
                                     key={`${image.name}_${idx}`}
-                                    name={image.name}
+                                    fileName={image.name}
                                     filePath={url}
                                     fileSize={formatFileSize(image.size)}
-                                    onRemove={() => {
+                                    onRemove={async () => {
                                       const updatedImages = field.value.filter((_, i) => i !== idx)
                                       field.onChange(updatedImages)
                                     }}

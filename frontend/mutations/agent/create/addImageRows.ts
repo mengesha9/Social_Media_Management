@@ -1,7 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { db, imageUploadsTable } from "@squib/db"
+import { db, imageUploadsTable, agentsTable, InferSelectModel, eq } from "@squib/db"
 
 export async function addImageRows(
   imageRows: { name: string; path: string; size: number }[],
@@ -13,9 +13,32 @@ export async function addImageRows(
       return { data: null, error: "User not found" }
     }
 
-    const foundAgent = user.agents.find((agent) => agent.id === agentId)
+    const foundAgent = user.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
     if (!foundAgent) {
       return { data: null, error: "Agent not found" }
+    }
+
+    // Check plan-based upload limits
+    const existingImages = await db.query.imageUploadsTable.findMany({
+      where: eq(imageUploadsTable.agentId, agentId)
+    })
+    
+    const userPlan = user.plan
+    // Trial users get Pro benefits (unlimited uploads)
+    const imageLimit = (userPlan === "pro" || userPlan === "trial") ? 999 : (userPlan === "standard" ? 5 : 2)
+    
+    if (existingImages.length + imageRows.length > imageLimit) {
+      if (imageLimit === 999) {
+        return { 
+          data: null, 
+          error: `Maximum limit of 999 images reached` 
+        }
+      }
+      const planName = userPlan === "standard" ? "Standard" : "Free"
+      return { 
+        data: null, 
+        error: `${planName} plan limit: ${imageLimit} images. Upgrade to Pro for unlimited uploads.` 
+      }
     }
 
     const insertedRows = (await db
@@ -43,7 +66,6 @@ export async function addImageRows(
 
     return { data: insertedRows, error: null }
   } catch (error) {
-    console.error("Error adding image rows:", error)
     return { data: null, error: "Error adding image rows" }
   }
 }

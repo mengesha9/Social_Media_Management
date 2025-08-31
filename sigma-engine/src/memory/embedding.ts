@@ -58,7 +58,28 @@ export class EmbeddingService {
     for (let i = 0; i < requests.length; i += this.config.batchSize) {
       const batch = requests.slice(i, i + this.config.batchSize)
       const batchResults = await this.processBatch(batch)
-      results.push(...batchResults)
+      
+      // Handle case where chunking might have created more embeddings than requests
+      if (batchResults.length === batch.length) {
+        results.push(...batchResults)
+      } else {
+        // Chunking occurred - need to map back to original requests
+        let resultIndex = 0
+        for (const request of batch) {
+          const chunks = this.intelligentChunk(request.text)
+          if (chunks.length === 1) {
+            // Single chunk - direct mapping
+            results.push(batchResults[resultIndex])
+            resultIndex++
+          } else {
+            // Multiple chunks - combine embeddings using average
+            const chunkEmbeddings = batchResults.slice(resultIndex, resultIndex + chunks.length)
+            const combinedEmbedding = this.combineEmbeddings(chunkEmbeddings.map(e => e.embedding))
+            results.push({ embedding: combinedEmbedding })
+            resultIndex += chunks.length
+          }
+        }
+      }
     }
 
     return results
@@ -144,13 +165,36 @@ export class EmbeddingService {
       try {
         await this.checkRateLimit()
 
-        // Format requests for Together.AI API
+        // Format requests for Together.AI API with intelligent chunking
         const input = requests.map((req) => {
-          // For instruction-tuned models, prepend instruction
+          let formattedInput: string
+          
+          // For instruction-tuned models (like multilingual-e5-large-instruct), always use instruction format
           if (req.instruction) {
-            return `Instruct: ${req.instruction}\nQuery: ${req.text}`
+            formattedInput = `Instruct: ${req.instruction}\nQuery: ${req.text}`
+          } else {
+            // Default instruction for the multilingual-e5-large-instruct model
+            formattedInput = `Instruct: Represent this social media content for semantic search\nQuery: ${req.text}`
           }
-          return req.text
+          
+          // The multilingual-e5-large-instruct model has a strict 512 token limit
+          // Rough estimate: 1 token ≈ 4 characters for safety
+          const maxChars = 512 * 3 // Conservative estimate to stay under 512 tokens
+          
+          if (formattedInput.length > maxChars) {
+            // Truncate the query part while keeping the instruction
+            const instructPart = formattedInput.split('\nQuery: ')[0] + '\nQuery: '
+            const remainingChars = maxChars - instructPart.length
+            const truncatedQuery = req.text.substring(0, Math.max(0, remainingChars - 50)) + '...' // Leave some buffer
+            formattedInput = instructPart + truncatedQuery
+            
+            logger.debug(`[EmbeddingService] Truncated input from ${req.text.length} to ${formattedInput.length} chars to stay under 512 token limit`)
+          }
+          
+          // Log final input length for debugging
+          logger.debug(`[EmbeddingService] Final input length: ${formattedInput.length} chars (est. ${Math.ceil(formattedInput.length / 3)} tokens)`)
+          
+          return formattedInput
         })
 
         const together = new Together({
@@ -214,17 +258,147 @@ export class EmbeddingService {
 
   private preprocessContent(content: string): string {
     // Clean up content for better embeddings
-    return content
+    const processed = content
       .trim()
       .replace(/\s+/g, " ") // Normalize whitespace
       .replace(/https?:\/\/[^\s]+/g, "[URL]") // Replace URLs
       .replace(/@[\w]+/g, "[MENTION]") // Replace mentions
       .replace(/#[\w]+/g, "[HASHTAG]") // Replace hashtags (but keep the concept)
-      .slice(0, 8000) // Truncate very long content
+    
+    // For togethercomputer/m2-bert-80M-32k-retrieval: High token limit (32k)
+    // Conservative estimate: ~8000 characters max for safety  
+    return processed.slice(0, 8000)
   }
 
   private sleep(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms))
+  }
+
+  /**
+   * Intelligently chunk text to fit within token limits while preserving meaning
+   */
+  private intelligentChunk(text: string): string[] {
+    // Conservative char limit for m2-bert-80M-32k-retrieval (32k tokens * 4 chars/token)
+    const maxChars = 8000
+    
+    if (text.length <= maxChars) {
+      return [text]
+    }
+
+    // Try to split on natural boundaries
+    const chunks: string[] = []
+    let remaining = text
+    
+    while (remaining.length > maxChars) {
+      let cutPoint = maxChars
+      
+      // Try to find a good breaking point within the last 500 chars
+      const searchStart = Math.max(0, maxChars - 500)
+      const searchEnd = Math.min(remaining.length, maxChars)
+      const searchText = remaining.substring(searchStart, searchEnd)
+      
+      // Look for natural break points (in order of preference)
+      const breakPoints = [
+        searchText.lastIndexOf('\n\n'), // Double newline (paragraph)
+        searchText.lastIndexOf('\n'),   // Single newline
+        searchText.lastIndexOf('. '),   // Sentence end
+        searchText.lastIndexOf('! '),   // Exclamation
+        searchText.lastIndexOf('? '),   // Question
+        searchText.lastIndexOf(', '),   // Comma
+        searchText.lastIndexOf(' ')     // Space
+      ]
+      
+      for (const breakPoint of breakPoints) {
+        if (breakPoint > 0) {
+          cutPoint = searchStart + breakPoint + (breakPoint === searchText.lastIndexOf(' ') ? 1 : 2)
+          break
+        }
+      }
+      
+      // Extract chunk and add overlap context if not at natural boundary
+      let chunk = remaining.substring(0, cutPoint).trim()
+      
+      // Add a bit of context from the next chunk if we cut mid-sentence
+      if (cutPoint < remaining.length && !chunk.match(/[.!?]\s*$/)) {
+        const nextWords = remaining.substring(cutPoint).split(' ').slice(0, 10).join(' ')
+        if (nextWords.length < 100) { // Only add if it's not too long
+          chunk += '...' + nextWords
+        }
+      }
+      
+      chunks.push(chunk)
+      remaining = remaining.substring(cutPoint).trim()
+    }
+    
+    // Add the final chunk if there's remaining content
+    if (remaining.length > 0) {
+      chunks.push(remaining)
+    }
+    
+    logger.debug(`[EmbeddingService] Chunked ${text.length} chars into ${chunks.length} pieces`)
+    return chunks
+  }
+
+  /**
+   * Process a chunk of inputs with the Together AI API
+   */
+  private async processChunk(input: string[]): Promise<EmbeddingResponse[]> {
+    const together = new Together({
+      apiKey: process.env.TOGETHER_API_KEY!,
+    })
+
+    const response = await together.embeddings.create({
+      model: this.config.model,
+      input: input,
+    })
+
+    const data = response.data
+
+    // Validate response structure
+    if (!data || !Array.isArray(data)) {
+      throw new Error("Invalid response format from Together.AI API")
+    }
+
+    // Convert to our response format
+    return data.map((item: any) => ({
+      embedding: item.embedding,
+    }))
+  }
+
+  /**
+   * Combine multiple embeddings into a single embedding using weighted average
+   * Gives more weight to earlier chunks which typically contain more important context
+   */
+  private combineEmbeddings(embeddings: number[][]): number[] {
+    if (embeddings.length === 0) {
+      throw new Error("Cannot combine empty embeddings array")
+    }
+    
+    if (embeddings.length === 1) {
+      return embeddings[0]
+    }
+
+    const dimension = embeddings[0].length
+    const combined = new Array(dimension).fill(0)
+    
+    // Use weighted average with decay for later chunks
+    let totalWeight = 0
+    embeddings.forEach((embedding, index) => {
+      const weight = Math.pow(0.8, index) // Each subsequent chunk gets 80% of previous weight
+      totalWeight += weight
+      
+      for (let i = 0; i < dimension; i++) {
+        combined[i] += embedding[i] * weight
+      }
+    })
+    
+    // Normalize by total weight
+    for (let i = 0; i < dimension; i++) {
+      combined[i] /= totalWeight
+    }
+    
+    logger.debug(`[EmbeddingService] Combined ${embeddings.length} embeddings with weighted average`)
+    return combined
   }
 
   /**

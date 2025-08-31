@@ -1,11 +1,13 @@
 import { SigmaRuntime } from "./SigmaRuntime"
-import { agentLogsTable, db, inArray, agentsTable, eq } from "@squib/db"
+import { agentLogsTable, db, inArray, agentsTable, eq, usersTable, and } from "@squib/db"
 import logger from "@squib/logger"
 import getAgentById from "../utils/getAgentById"
 import { FullAgent } from "../types/agent"
 import { CONFIG } from "../config"
 import { TemporalLearningService } from "../memory/TemporalLearningService"
 import { CreationClient } from "../creation/client"
+import { DatabaseScheduler } from "../scheduling/DatabaseScheduler"
+import { TimelinePoolManager } from "../utils/TimelinePoolManager"
 
 export interface AgentStatus {
   id: string
@@ -35,6 +37,7 @@ export class AgentManager {
   private agentRetries: Map<string, AgentRetryInfo> = new Map()
   private creationClients: Map<string, CreationClient> = new Map()
   private temporalLearningService: TemporalLearningService
+  private databaseScheduler: DatabaseScheduler
   private nonRetryableErrors: string[] = [
     "account_blocked",
     "bad_password",
@@ -48,10 +51,22 @@ export class AgentManager {
     "Maximum 2FA attempts exceeded",
     "Timeout waiting for 2fa code",
     "2FA code timeout",
+    // ONLY actual OAuth errors that require re-authentication (conservative approach)
+    // Removed broad patterns like "unauthorized", "forbidden", "access denied" that could be temporary
+    "OAuth validation failed",
+    "Token expired and no refresh token available",
+    "OAuth re-authentication required", 
+    "invalid_token",
+    "token_expired",
+    "invalid_grant",
+    "invalid_client",
+    "token_revoked",
+    "authorization_revoked",
   ]
 
   constructor() {
     this.temporalLearningService = new TemporalLearningService(this)
+    this.databaseScheduler = new DatabaseScheduler(this)
 
     setInterval(() => {
       this.healthCheckAllAgents()
@@ -115,9 +130,10 @@ export class AgentManager {
   }
 
   async startAgent(agentId: string, force: boolean = false): Promise<StartAgentResult> {
+    let agentData: Awaited<ReturnType<typeof getAgentById>> = null
     try {
       // Check if agent is already running locally
-      if (this.agents.has(agentId)) {
+      if (this.agents.has(agentId) && this.agents.get(agentId)?.isAgentRunning()) {
         logger.info(`Agent ${agentId} is already running on this instance`)
         return {
           success: false,
@@ -125,9 +141,13 @@ export class AgentManager {
         }
       }
 
-      const agentData = await getAgentById(agentId)
+      agentData = await getAgentById(agentId)
       if (!agentData) {
-        logger.error(`Agent ${agentId} is not found in db`)
+        logger.error("Agent not found in database", {
+          context: "AgentManager.startAgent",
+          agentId,
+          timestamp: new Date().toISOString()
+        })
         return {
           success: false,
           error: "Agent is not found",
@@ -135,7 +155,13 @@ export class AgentManager {
       }
 
       if (agentData.status === "running" && !force) {
-        logger.info(`Agent ${agentId} is already running`)
+        logger.info("Agent is already running", {
+          context: "AgentManager.startAgent",
+          agentId,
+          userId: agentData.userId,
+          status: agentData.status,
+          timestamp: new Date().toISOString()
+        })
         return {
           success: false,
           error: "Agent is already running",
@@ -143,10 +169,93 @@ export class AgentManager {
       }
 
       if (agentData.status === "starting" && !force) {
-        logger.info(`Agent ${agentId} is already starting`)
+        logger.info("Agent is already starting", {
+          context: "AgentManager.startAgent",
+          agentId,
+          userId: agentData.userId,
+          status: agentData.status,
+          timestamp: new Date().toISOString()
+        })
         return {
           success: false,
           error: "Agent is already starting",
+        }
+      }
+
+      // CHECK USER PLAN BEFORE STARTING AGENT
+      // This prevents agents from starting if user's plan doesn't allow it
+      if (!agentData.userId) {
+        logger.error("Agent has no userId", {
+          context: "AgentManager.startAgent",
+          agentId,
+        })
+        return {
+          success: false,
+          error: "Agent configuration error: no user ID",
+        }
+      }
+      
+      const user = await db.query.usersTable.findFirst({
+        where: eq(usersTable.id, agentData.userId),
+      })
+
+      if (!user) {
+        logger.error("User not found when trying to start agent", {
+          context: "AgentManager.startAgent",
+          agentId,
+          userId: agentData.userId,
+        })
+        return {
+          success: false,
+          error: "User not found",
+        }
+      }
+
+      // Check if user's plan allows running agents
+      if (user.concurrentAgentLimit === 0) {
+        logger.warn("User's plan does not allow running agents", {
+          context: "AgentManager.startAgent",
+          agentId,
+          userId: agentData.userId,
+          userPlan: user.plan,
+          concurrentAgentLimit: user.concurrentAgentLimit,
+        })
+        
+        // Update agent status to reflect this
+        await db
+          .update(agentsTable)
+          .set({
+            status: "stopped",
+            statusReason: `Cannot start - ${user.plan === "free" ? "Free plan" : "Expired plan"} does not allow running agents`,
+          })
+          .where(eq(agentsTable.id, agentId))
+        
+        return {
+          success: false,
+          error: `Your ${user.plan || "current"} plan does not allow running agents. Please upgrade to start agents.`,
+        }
+      }
+
+      // Check if user has already reached their concurrent agent limit
+      const runningAgents = await db.query.agentsTable.findMany({
+        where: and(
+          eq(agentsTable.userId, agentData.userId!), // We already checked userId is not null above
+          eq(agentsTable.status, "running")
+        ),
+      })
+
+      if (runningAgents.length >= user.concurrentAgentLimit) {
+        logger.warn("User has reached concurrent agent limit", {
+          context: "AgentManager.startAgent",
+          agentId,
+          userId: agentData.userId,
+          runningAgents: runningAgents.length,
+          concurrentAgentLimit: user.concurrentAgentLimit,
+        })
+        
+        return {
+          success: false,
+          error: `You have reached your concurrent agent limit of ${user.concurrentAgentLimit}. Please stop another agent first or upgrade your plan.`,
         }
       }
 
@@ -184,7 +293,14 @@ export class AgentManager {
 
       return result
     } catch (error) {
-      logger.error(`Error starting agent ${agentId}:`, error)
+      logger.error("Error starting agent", {
+        context: "AgentManager.startAgent",
+        agentId,
+        userId: agentData?.userId || "unknown",
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString()
+      })
       // Make sure to release lock on error
 
       await db
@@ -214,7 +330,7 @@ export class AgentManager {
           `Starting agent ${agentId} - attempt ${attempt}/${CONFIG.manager.maxStartRetries + 1}`,
         )
 
-        const runtime = new SigmaRuntime(agentData)
+        const runtime = new SigmaRuntime(agentData, this)
         await runtime.start()
 
         // Set up crash recovery monitoring for runtime failures (not startup)
@@ -231,7 +347,15 @@ export class AgentManager {
         lastError = errorMessage
         errors.push(`Attempt ${attempt}: ${errorMessage}`)
 
-        logger.error(`Failed to start agent ${agentId} on attempt ${attempt}:`, errorMessage)
+        logger.error("Failed to start agent on attempt", {
+          context: "AgentManager.attemptStartAgentWithRetries",
+          agentId,
+          userId: agentData.userId,
+          attempt,
+          maxAttempts: CONFIG.manager.maxStartRetries + 1,
+          errorMessage,
+          timestamp: new Date().toISOString()
+        })
 
         // Don't retry for authentication failures or cancellation
         if (this.nonRetryableErrors.includes(errorMessage)) {
@@ -288,7 +412,7 @@ export class AgentManager {
     agentData: FullAgent,
   ): Promise<StartAgentResult> {
     try {
-      const runtime = new SigmaRuntime(agentData)
+      const runtime = new SigmaRuntime(agentData, this)
       await runtime.start()
 
       // Set up crash recovery monitoring
@@ -303,7 +427,13 @@ export class AgentManager {
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : "Unknown error"
-      logger.error(`Failed to start agent ${agentId}:`, errorMessage)
+      logger.error("Failed to start agent", {
+        context: "AgentManager.attemptStartAgent",
+        agentId,
+        userId: agentData.userId,
+        errorMessage,
+        timestamp: new Date().toISOString()
+      })
 
       // Handle specific error types
       if (this.nonRetryableErrors.includes(errorMessage)) {
@@ -510,8 +640,15 @@ export class AgentManager {
   async initialHealthCheck() {
     logger.info("Initializing agent manager - checking for agents that can be recovered")
 
+    // Initialize timeline pool manager (hot refresh detection)
+    const timelinePoolManager = TimelinePoolManager.getInstance()
+    await timelinePoolManager.initialize()
+
     // Start temporal learning service
     this.temporalLearningService.start()
+
+    // Start database scheduler
+    await this.databaseScheduler.start()
 
     try {
       // mark starting agents as stoppped
@@ -660,6 +797,9 @@ export class AgentManager {
     // Stop temporal learning service
     this.temporalLearningService.stop()
 
+    // Stop database scheduler
+    await this.databaseScheduler.stop()
+
     // Stop all running agents owned by this instance
     // const ownedAgentIds = this.lockManager.getOwnedAgents()
     // const stopPromises = ownedAgentIds.map((agentId) => this.stopAgent(agentId))
@@ -676,6 +816,13 @@ export class AgentManager {
    */
   getTemporalLearningService(): TemporalLearningService {
     return this.temporalLearningService
+  }
+
+  /**
+   * Get database scheduler for persistent scheduling
+   */
+  getDatabaseScheduler(): DatabaseScheduler {
+    return this.databaseScheduler
   }
 
   /**

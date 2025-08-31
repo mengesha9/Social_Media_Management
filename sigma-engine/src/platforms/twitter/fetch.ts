@@ -1,6 +1,6 @@
 import logger from "@squib/logger"
 import { FullTwitterAgent } from "../../types/agent"
-import { Tweet, TwitterAgentSettings, TwitterCredentials } from "@squib/db"
+import { Tweet, TwitterAgentSettings, TwitterCredentials, PooledTweet } from "@squib/db"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
 import { TwitterClient } from "./client"
@@ -10,8 +10,10 @@ import {
   HomeTimelineApiResponse,
   TimelineResponse,
 } from "./fetch-types"
-import { getTimelineFromTwitter } from "./utils"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
+import { TimelinePoolManager } from "../../utils/TimelinePoolManager"
+
+
 
 export class TwitterFetchClient {
   private agentData: FullTwitterAgent
@@ -22,6 +24,7 @@ export class TwitterFetchClient {
   private isRunning: boolean = false
   private fetchInterval: NodeJS.Timeout | null = null
   private periodicFetchEnabled: boolean
+  private timelinePoolManager: TimelinePoolManager
 
   // Cursor management for pagination
   private homeCursor: string | null = null
@@ -34,15 +37,17 @@ export class TwitterFetchClient {
   private lastFetchError: Date | null = null
   private isInRetryMode: boolean = false
   private retryCount: number = 0
+  private customCooldownPeriod: number = CONFIG.twitter.fetchRetryDelay
 
-  private readonly FETCH_INTERVAL_MS = 15 * 60 * 1000 // 10 minutes
-  private readonly MAX_TWEETS_PER_FETCH = 20
+  private readonly FETCH_INTERVAL_MS = 60 * 60 * 1000 // 1 hour - reduced frequency for better rate limiting
+  private readonly MAX_TWEETS_PER_FETCH = 4 // Reduced to ~100 posts per day (4 × 24 = 96)
 
   constructor(agentData: FullTwitterAgent, runtime: SigmaRuntime, proxyConfig?: AgentProxyConfig) {
     this.agentData = agentData
     this.settings = agentData.settings.settings
     this.credentials = agentData.credentials.data
     this.runtime = runtime
+    this.timelinePoolManager = TimelinePoolManager.getInstance()
 
     // Use config to determine if passive timeline fetching is enabled
     this.periodicFetchEnabled = CONFIG.twitter.passiveTimelineFetching
@@ -72,17 +77,21 @@ export class TwitterFetchClient {
     }
 
     this.isRunning = true
-    logger.info("Starting TwitterFetchClient...")
+    logger.info(`Starting TwitterFetchClient with ${this.periodicFetchEnabled ? 'periodic' : 'manual'} fetching...`)
+    logger.info(`Timeline fetch interval: ${this.FETCH_INTERVAL_MS / 1000 / 60} minutes, Max tweets per fetch: ${this.MAX_TWEETS_PER_FETCH}`)
 
     if (this.periodicFetchEnabled) {
       // Initial fetch (dont await it)
+      logger.info("Triggering initial timeline fetch...")
       this.fetchTimelines()
     }
 
     // Set up periodic fetching
     if (this.periodicFetchEnabled) {
+      logger.info(`Setting up periodic timeline fetching every ${this.FETCH_INTERVAL_MS / 1000 / 60} minutes`)
       this.fetchInterval = setInterval(async () => {
         try {
+          logger.info("🔄 Periodic timeline fetch triggered")
           await this.fetchTimelines()
         } catch (error) {
           logger.error("Error during scheduled timeline fetch:", error)
@@ -105,13 +114,25 @@ export class TwitterFetchClient {
   }
 
   private async fetchTimelines(): Promise<void> {
+    logger.info("📥 Starting timeline fetch cycle...")
+    
+    // Check if timeline fetching is allowed (hot refresh detection)
+    const isAllowed = await this.timelinePoolManager.isTimelineFetchAllowed()
+    if (!isAllowed) {
+      logger.info("🔥 Timeline fetch blocked due to hot refresh cooldown - checking for pooled data instead...")
+      await this.tryUsePooledData()
+      return
+    }
+    
     // Check if we're in cooldown period after an error
     if (this.lastFetchError) {
       const timeSinceError = Date.now() - this.lastFetchError.getTime()
-      if (timeSinceError < CONFIG.twitter.fetchRetryDelay) {
-        logger.debug(
-          `Still in cooldown period, ${Math.round((CONFIG.twitter.fetchRetryDelay - timeSinceError) / 1000)}s remaining`,
+      if (timeSinceError < this.customCooldownPeriod) {
+        logger.info(
+          `⏳ Still in cooldown period, ${Math.round((this.customCooldownPeriod - timeSinceError) / 1000)}s remaining`,
         )
+        // Try pooled data during error cooldown
+        await this.tryUsePooledData()
         return
       }
 
@@ -119,15 +140,18 @@ export class TwitterFetchClient {
       this.lastFetchError = null
       this.isInRetryMode = false
       this.retryCount = 0
-      logger.info("Cooldown period ended, resuming timeline fetching")
+      this.customCooldownPeriod = CONFIG.twitter.fetchRetryDelay // Reset to normal
+      logger.info("✅ Cooldown period ended, resuming timeline fetching")
     }
 
     if (!this.settings.timelines || this.settings.timelines.length === 0) {
-      logger.debug("No timelines configured, skipping fetch")
+      logger.info("⚠️ No timelines configured, skipping fetch")
       return
     }
 
     const enabledTimelines = this.settings.timelines.filter((t) => t.enabled)
+    logger.debug(`📋 Found ${enabledTimelines.length} enabled timeline(s): ${enabledTimelines.map(t => t.name).join(', ')}`)
+    
     if (enabledTimelines.length === 0) {
       logger.debug("No enabled timelines, skipping fetch")
       return
@@ -140,7 +164,9 @@ export class TwitterFetchClient {
         if (timeline.name === "home") {
           promises.push(this.fetchHomeTimeline())
         } else if (timeline.name === "following") {
-          promises.push(this.fetchFollowingTimeline())
+          // Skip following timeline - it uses the same API endpoint as home timeline
+          // This prevents hitting rate limits by making duplicate calls
+          logger.debug("👥 Skipping following timeline (same as home timeline in API v2)")
         }
       }
 
@@ -164,12 +190,19 @@ export class TwitterFetchClient {
     this.retryCount++
     logger.error(`Fetch error (attempt ${this.retryCount}):`, error)
 
+    // Check if this is a rate limit error - use longer cooldown
+    const isRateLimitError = error.message.includes('Rate limit exceeded') || error.message.includes('Too Many Requests')
+    const cooldownPeriod = isRateLimitError ? 15 * 60 * 1000 : CONFIG.twitter.fetchRetryDelay // 15 minutes for rate limits, normal for others
+
     if (this.retryCount <= CONFIG.twitter.maxFetchRetries) {
       logger.info(
-        `Retrying fetch after cooldown period (${CONFIG.twitter.fetchRetryDelay / 1000}s)`,
+        `Retrying fetch after ${isRateLimitError ? '15-minute' : 'normal'} cooldown period (${cooldownPeriod / 1000}s)`,
       )
       this.lastFetchError = new Date()
       this.isInRetryMode = true
+      
+      // Store the custom cooldown period
+      this.customCooldownPeriod = cooldownPeriod
     } else {
       logger.error(
         `Maximum fetch retries (${CONFIG.twitter.maxFetchRetries}) exceeded, will try again on next interval`,
@@ -177,41 +210,109 @@ export class TwitterFetchClient {
       this.lastFetchError = new Date()
       this.isInRetryMode = false
       this.retryCount = 0
+      this.customCooldownPeriod = cooldownPeriod
     }
   }
 
   private async fetchHomeTimeline(): Promise<void> {
-    logger.debug("Fetching home timeline...")
+    logger.debug("🏠 Fetching home timeline using OAuth API v2...")
 
-    const response = await getTimelineFromTwitter(
-      this.MAX_TWEETS_PER_FETCH,
-      this.runtime.getPlatformClient() as TwitterClient,
-      "home",
-      this.homeCursor,
-    )
+    const twitterClient = this.runtime.getPlatformClient() as TwitterClient
+    
+    // Use OAuth client for timeline fetching
+    if (twitterClient.isUsingOAuth()) {
+      const oauthClient = twitterClient.getOAuthClient()
+      if (!oauthClient) {
+        throw new Error("OAuth client not available")
+      }
 
-    const parsedResponse = this.parseTimelineResponse(response)
+      try {
+        const response = await oauthClient.getHomeTimeline(this.MAX_TWEETS_PER_FETCH, this.homeCursor || undefined)
+        
+        if (!response.data || !Array.isArray(response.data)) {
+          logger.warn("No tweets found in home timeline response", {
+            hasData: !!response.data,
+            dataType: typeof response.data,
+            responseKeys: Object.keys(response),
+            errors: response.errors,
+            meta: response.meta,
+            rateLimitRemaining: response.rateLimit?.remaining,
+            rateLimitReset: response.rateLimit?.reset
+          })
+          return
+        }
 
-    await this.processTimelineResponse(parsedResponse, "home")
+        const parsedResponse = this.parseOAuthTimelineResponse(response, "home")
+        await this.processTimelineResponse(parsedResponse, "home")
 
-    logger.info(`Fetched ${parsedResponse.tweets.length} tweets from home timeline`)
+        logger.info(`✅ Fetched ${parsedResponse.tweets.length} tweets from home timeline`)
+        
+        // Store in timeline pool for sharing with other agents
+        const pooledTweets = this.convertToPooledTweets(parsedResponse.tweets)
+        await this.timelinePoolManager.storeTimelineData(
+          this.agentData.id,
+          this.credentials.username,
+          "home",
+          pooledTweets
+        )
+        
+        // Log detailed info about each tweet
+        parsedResponse.tweets.forEach((tweet, index) => {
+          logger.info(`📄 Tweet ${index + 1}: @${tweet.username} - "${tweet.text?.substring(0, 100)}${tweet.text && tweet.text.length > 100 ? '...' : ''}" [${tweet.likes} likes, ${tweet.retweets} retweets, ${tweet.replies} replies]`)
+        })
+      } catch (error) {
+        // Check for rate limit error (429)
+        if ((error as Error).message.includes('Too Many Requests')) {
+          throw new Error(`Rate limit exceeded - will retry in 15 minutes: ${(error as Error).message}`)
+        }
+        throw new Error(`home timeline API error: ${(error as Error).message}`)
+      }
+    } else {
+      throw new Error("OAuth credentials required for timeline fetching. Cookie-based authentication is deprecated.")
+    }
   }
 
   private async fetchFollowingTimeline(): Promise<void> {
-    logger.debug("Fetching following timeline...")
+    logger.info("👥 Following timeline uses same API as home timeline for OAuth")
 
-    const response = await getTimelineFromTwitter(
-      this.MAX_TWEETS_PER_FETCH,
-      this.runtime.getPlatformClient() as TwitterClient,
-      "following",
-      this.followingCursor,
-    )
+    const twitterClient = this.runtime.getPlatformClient() as TwitterClient
+    
+    // Use OAuth client for timeline fetching
+    if (twitterClient.isUsingOAuth()) {
+      const oauthClient = twitterClient.getOAuthClient()
+      if (!oauthClient) {
+        throw new Error("OAuth client not available")
+      }
 
-    const parsedResponse = this.parseTimelineResponse(response)
+      try {
+        // Note: Twitter API v2 doesn't have a separate "following" timeline
+        // The reverse_chronological timeline shows tweets from followed accounts
+        const response = await oauthClient.getHomeTimeline(this.MAX_TWEETS_PER_FETCH, this.followingCursor || undefined)
+        
+        if (!response.data || !Array.isArray(response.data)) {
+          logger.warn("No tweets found in following timeline response")
+          return
+        }
 
-    await this.processTimelineResponse(parsedResponse, "following")
+        const parsedResponse = this.parseOAuthTimelineResponse(response, "following")
+        await this.processTimelineResponse(parsedResponse, "following")
 
-    logger.info(`Fetched ${parsedResponse.tweets.length} tweets from following timeline`)
+        logger.info(`✅ Fetched ${parsedResponse.tweets.length} tweets from following timeline`)
+        
+        // Log detailed info about each tweet
+        parsedResponse.tweets.forEach((tweet, index) => {
+          logger.info(`📄 Tweet ${index + 1}: @${tweet.username} - "${tweet.text?.substring(0, 100)}${tweet.text && tweet.text.length > 100 ? '...' : ''}" [${tweet.likes} likes, ${tweet.retweets} retweets, ${tweet.replies} replies]`)
+        })
+      } catch (error) {
+        // Check for rate limit error (429)
+        if ((error as Error).message.includes('Too Many Requests')) {
+          throw new Error(`Rate limit exceeded - will retry in 15 minutes: ${(error as Error).message}`)
+        }
+        throw new Error(`following timeline API error: ${(error as Error).message}`)
+      }
+    } else {
+      throw new Error("OAuth credentials required for timeline fetching. Cookie-based authentication is deprecated.")
+    }
   }
 
   private parseTimelineResponse(
@@ -352,6 +453,87 @@ export class TwitterFetchClient {
     await this.saveSeenTweetIds()
   }
 
+  /**
+   * Parse OAuth API v2 timeline response (different format from GraphQL)
+   */
+  private parseOAuthTimelineResponse(response: any, timelineType: string): TimelineResponse {
+    logger.debug(`Parsing OAuth API v2 response for ${timelineType} timeline`)
+    
+    if (!response.data || !Array.isArray(response.data)) {
+      logger.warn("Invalid OAuth timeline response format")
+      return { tweets: [], next: undefined }
+    }
+
+    const tweets: Tweet[] = []
+    const users = response.includes?.users || []
+    
+    // Create user lookup map
+    const userMap = new Map()
+    users.forEach((user: any) => {
+      userMap.set(user.id, user)
+    })
+
+    for (const tweetData of response.data) {
+      const author = userMap.get(tweetData.author_id)
+      
+      if (!author) {
+        logger.debug(`Skipping tweet ${tweetData.id} - author not found`)
+        continue
+      }
+      
+      const tweet: Tweet = {
+        id: tweetData.id,
+        text: tweetData.text || "",
+        userId: tweetData.author_id,
+        username: author.username,
+        userAvatar: author.profile_image_url,
+        userFollowers: author.public_metrics?.followers_count,
+        
+        // Metrics from API v2 format
+        retweets: tweetData.public_metrics?.retweet_count || 0,
+        likes: tweetData.public_metrics?.like_count || 0,
+        replies: tweetData.public_metrics?.reply_count || 0,
+        views: tweetData.public_metrics?.impression_count,
+        
+        // Media and content
+        photos: [],
+        videos: [],
+        thread: [],
+        urls: [],
+        mentions: [],
+        hashtags: [],
+        
+        // Timeline metadata
+        conversationId: tweetData.conversation_id,
+        inReplyToStatusId: tweetData.in_reply_to_user_id, // Note: API v2 uses user_id not status_id
+        isReply: !!tweetData.in_reply_to_user_id,
+        isRetweet: tweetData.referenced_tweets?.some((ref: any) => ref.type === 'retweeted') || false,
+        isQuoted: tweetData.referenced_tweets?.some((ref: any) => ref.type === 'quoted') || false,
+        quotedStatusId: tweetData.referenced_tweets?.find((ref: any) => ref.type === 'quoted')?.id,
+        
+        // Timestamps
+        timestamp: new Date(tweetData.created_at).getTime(),
+        timeParsed: new Date(tweetData.created_at),
+        
+        // URL and misc
+        permanentUrl: `https://twitter.com/${author.username}/status/${tweetData.id}`,
+        poll: null,
+      }
+      
+      tweets.push(tweet)
+    }
+
+    // API v2 pagination
+    const nextToken = response.meta?.next_token || undefined
+    
+    logger.info(`Parsed ${tweets.length} tweets from OAuth API v2 response`)
+    
+    return {
+      tweets,
+      next: nextToken
+    }
+  }
+
   private async storeTweetInMemory(
     tweet: Tweet,
     timelineType: "home" | "following",
@@ -483,5 +665,131 @@ export class TwitterFetchClient {
       isInRetryMode: this.isInRetryMode,
       retryCount: this.retryCount,
     }
+  }
+
+  /**
+   * Try to use pooled timeline data instead of making API calls
+   */
+  private async tryUsePooledData(): Promise<void> {
+    if (!this.settings.timelines || this.settings.timelines.length === 0) {
+      return
+    }
+
+    const enabledTimelines = this.settings.timelines.filter((t) => t.enabled)
+    
+    for (const timeline of enabledTimelines) {
+      if (timeline.name === "home") {
+        const pooledData = await this.timelinePoolManager.getPooledTimelineData("home", 15) // 15 minutes max age
+        
+        if (pooledData) {
+          logger.info(`🔄 Using pooled home timeline data from @${pooledData.sourceUsername} (${pooledData.tweets.length} tweets)`)
+          
+          // Convert pooled tweets back to Tweet format and process them
+          const tweets = this.convertFromPooledTweets(pooledData.tweets)
+          const timelineResponse: TimelineResponse = { tweets }
+          await this.processTimelineResponse(timelineResponse, "home")
+          
+          // Track that this agent used the pooled data
+          await this.timelinePoolManager.trackPoolUsage(pooledData.poolId, this.agentData.id)
+        } else {
+          logger.info("📭 No fresh pooled home timeline data available")
+        }
+      } else if (timeline.name === "following") {
+        const pooledData = await this.timelinePoolManager.getPooledTimelineData("following", 15)
+        
+        if (pooledData) {
+          logger.info(`🔄 Using pooled following timeline data from @${pooledData.sourceUsername} (${pooledData.tweets.length} tweets)`)
+          
+          const tweets = this.convertFromPooledTweets(pooledData.tweets)
+          const timelineResponse: TimelineResponse = { tweets }
+          await this.processTimelineResponse(timelineResponse, "following")
+          
+          await this.timelinePoolManager.trackPoolUsage(pooledData.poolId, this.agentData.id)
+        } else {
+          logger.info("📭 No fresh pooled following timeline data available")
+        }
+      }
+    }
+  }
+
+  /**
+   * Convert Tweet objects to PooledTweet format for storage
+   */
+  private convertToPooledTweets(tweets: Tweet[]): PooledTweet[] {
+    return tweets.map(tweet => ({
+      id: tweet.id || '',
+      text: tweet.text || '',
+      userId: tweet.userId || '',
+      username: tweet.username || '',
+      userAvatar: tweet.userAvatar,
+      userFollowers: tweet.userFollowers,
+      
+      retweets: tweet.retweets || 0,
+      likes: tweet.likes || 0,
+      replies: tweet.replies || 0,
+      views: tweet.views,
+      
+      photos: tweet.photos || [],
+      videos: tweet.videos || [],
+      urls: tweet.urls || [],
+      mentions: (tweet.mentions || []).map(mention => ({
+        id: mention.id,
+        username: mention.username || mention.id, // fallback to id if username missing
+        name: mention.name || mention.username || mention.id // fallback chain
+      })),
+      hashtags: tweet.hashtags || [],
+      
+      conversationId: tweet.conversationId,
+      inReplyToStatusId: tweet.inReplyToStatusId,
+      isReply: tweet.isReply || false,
+      isRetweet: tweet.isRetweet || false,
+      isQuoted: tweet.isQuoted || false,
+      quotedStatusId: tweet.quotedStatusId,
+      
+      timestamp: tweet.timestamp || Date.now(),
+      timeParsed: tweet.timeParsed || new Date(),
+      
+      permanentUrl: tweet.permanentUrl || '',
+      poll: tweet.poll
+    }))
+  }
+
+  /**
+   * Convert PooledTweet objects back to Tweet format
+   */
+  private convertFromPooledTweets(pooledTweets: PooledTweet[]): Tweet[] {
+    return pooledTweets.map(pooledTweet => ({
+      id: pooledTweet.id,
+      text: pooledTweet.text,
+      userId: pooledTweet.userId,
+      username: pooledTweet.username,
+      userAvatar: pooledTweet.userAvatar,
+      userFollowers: pooledTweet.userFollowers,
+      
+      retweets: pooledTweet.retweets,
+      likes: pooledTweet.likes,
+      replies: pooledTweet.replies,
+      views: pooledTweet.views,
+      
+      photos: pooledTweet.photos,
+      videos: pooledTweet.videos,
+      urls: pooledTweet.urls,
+      mentions: pooledTweet.mentions,
+      hashtags: pooledTweet.hashtags,
+      thread: [], // Not stored in pooled format
+      
+      conversationId: pooledTweet.conversationId,
+      inReplyToStatusId: pooledTweet.inReplyToStatusId,
+      isReply: pooledTweet.isReply,
+      isRetweet: pooledTweet.isRetweet,
+      isQuoted: pooledTweet.isQuoted,
+      quotedStatusId: pooledTweet.quotedStatusId,
+      
+      timestamp: pooledTweet.timestamp,
+      timeParsed: pooledTweet.timeParsed,
+      
+      permanentUrl: pooledTweet.permanentUrl,
+      poll: pooledTweet.poll
+    } as Tweet))
   }
 }

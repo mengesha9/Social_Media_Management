@@ -216,5 +216,6 @@ switch (logLevel) {
 
 const logger = new Logger(level)
 
+// Support both CommonJS and ESM
 export default logger
-export { Logger, LogLevel, type Environment }
+export { Logger, LogLevel, type Environment, logger }

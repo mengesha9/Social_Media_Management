@@ -27,7 +27,7 @@ echo "2. Subscription Updated (Plan Change)"
 echo "3. Payment Succeeded"
 echo "4. Payment Failed"
 echo "5. Subscription Cancelled"
-echo "6. Trial Ending (3 days before)"
+echo "6. Trial Ending (7 days before)"
 echo "7. Run All Tests"
 echo ""
 

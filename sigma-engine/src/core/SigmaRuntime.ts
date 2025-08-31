@@ -1,16 +1,5 @@
-import { v4 as uuidv4 } from "uuid"
-
-import {
-  cacheTable,
-  agentLogsTable,
-  eq,
-  desc,
-  and,
-  db,
-  InferSelectModel,
-  actionsTable,
-} from "@squib/db"
-import { PlatformClient, PlatformPost } from "../platforms/PlatformClient"
+import { cacheTable, agentLogsTable, eq, and, db, InferSelectModel, actionsTable } from "@squib/db"
+import { PlatformClient } from "../platforms/PlatformClient"
 import { TwitterClient } from "../platforms/twitter/client"
 import { LinkedInClient } from "../platforms/linkedin/client"
 import logger from "@squib/logger"
@@ -33,9 +22,11 @@ export class SigmaRuntime {
   private agentData: FullAgent
   private platformClient: PlatformClient | null = null
   private isRunning: boolean = false
+  private agentManager?: any // Import would cause circular dependency
 
-  constructor(agentData: FullAgent) {
+  constructor(agentData: FullAgent, agentManager?: any) {
     this.agentData = agentData
+    this.agentManager = agentManager
   }
 
   async start(): Promise<void> {
@@ -64,31 +55,111 @@ export class SigmaRuntime {
       await this.logInfo("agent_started", `Agent ${this.agentData.name} started successfully`)
       logger.info(`Agent ${this.agentData.id} started successfully`)
     } catch (error) {
-      logger.error(`Failed to start agent ${this.agentData.id}:`, error)
+      logger.error("Failed to start agent", {
+        context: "SigmaRuntime.start",
+        agentId: this.agentData.id,
+        agentName: this.agentData.name,
+        userId: this.agentData.userId,
+        platform: this.agentData.client,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString(),
+      })
       await this.logError("start_failed", error instanceof Error ? error.message : "Unknown error")
       throw error
     }
   }
 
-  async createPost(context: string, imageIds: string[]) {
+  async createPost(
+    context: string,
+    imageIds: string[],
+    generateVariations: boolean = false,
+    analyzeImages: boolean = false,
+    actionId?: string,
+  ) {
     try {
       const client = this.platformClient as TwitterClient | LinkedInClient
 
       let post
       if (client instanceof TwitterClient) {
         logger.info(
-          `Creating Twitter post for agent ${this.agentData.id} with context: ${context} and imageIds: ${imageIds}`,
+          `Creating Twitter post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}`,
         )
-        post = await client.createPost(context, imageIds)
+        post = await client.createPost(
+          context,
+          imageIds,
+          generateVariations,
+          analyzeImages,
+          actionId,
+        )
       } else if (client instanceof LinkedInClient) {
-        post = await client.manualCreatePost(context, imageIds)
+        post = await client.manualCreatePost(context, imageIds, analyzeImages)
       } else {
         throw new Error(`Unsupported platform client: ${client}`)
       }
 
       return post
     } catch (error) {
-      logger.error(`Failed to create post for agent ${this.agentData.id}:`, error)
+      logger.error("Failed to create post", {
+        context: "SigmaRuntime.createPost",
+        agentId: this.agentData.id,
+        userId: this.agentData.userId,
+        platform: this.agentData.client,
+        hasContext: !!context,
+        imageCount: imageIds.length,
+        generateVariations,
+        analyzeImages,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString(),
+      })
+      throw error
+    }
+  }
+
+  async generateReplyVariations(actionId: string, existingContent: string) {
+    try {
+      const client = this.platformClient as TwitterClient
+      if (!(client instanceof TwitterClient)) {
+        throw new Error("Reply variations are only supported for Twitter clients")
+      }
+      logger.info(
+        `Generating Twitter reply variations for agent ${this.agentData.id}, action ${actionId}`,
+      )
+      const result = await client.generateReplyVariations(actionId, existingContent)
+      return result
+    } catch (error) {
+      logger.error("Failed to generate reply variations", {
+        context: "SigmaRuntime.generateReplyVariations",
+        agentId: this.agentData.id,
+        userId: this.agentData.userId,
+        actionId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString(),
+      })
+      throw error
+    }
+  }
+
+  async generateQuoteVariations(actionId: string, existingContent: string) {
+    try {
+      const client = this.platformClient as TwitterClient
+      if (!(client instanceof TwitterClient)) {
+        throw new Error("Quote variations are only supported for Twitter clients")
+      }
+      const result = await client.generateQuoteVariations(actionId, existingContent)
+      return result
+    } catch (error) {
+      logger.error("Failed to generate quote variations", {
+        context: "SigmaRuntime.generateQuoteVariations",
+        agentId: this.agentData.id,
+        userId: this.agentData.userId,
+        actionId,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString(),
+      })
       throw error
     }
   }
@@ -108,7 +179,18 @@ export class SigmaRuntime {
           throw new Error(`Unsupported action type: ${action.type}`)
       }
     } catch (error) {
-      logger.error(`Failed to approve action ${action.id}:`, error)
+      logger.error("Failed to approve action", {
+        context: "SigmaRuntime.approveAction",
+        agentId: this.agentData.id,
+        userId: this.agentData.userId,
+        actionId: action.id,
+        actionType: action.type,
+        actionClient: action.data?.client,
+        actionStatus: action.status,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString(),
+      })
       throw error
     }
   }
@@ -236,7 +318,13 @@ export class SigmaRuntime {
     switch (agentData.client) {
       case "twitter":
         const proxyConfig = getAgentProxyConfig(agentData.user.metadata)
-        const twitterClient = new TwitterClient(agentData as FullTwitterAgent, this, proxyConfig)
+        const databaseScheduler = this.agentManager?.getDatabaseScheduler()
+        const twitterClient = new TwitterClient(
+          agentData as FullTwitterAgent,
+          this,
+          proxyConfig,
+          databaseScheduler,
+        )
         client = twitterClient
         break
       case "linkedin":

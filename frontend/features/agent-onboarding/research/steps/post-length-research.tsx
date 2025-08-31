@@ -89,6 +89,25 @@ export default function PostLengthResearch({
           </form>
         </Form>
       </div>
+      <div className="mt-2 flex items-center justify-start sm:justify-end gap-2">
+        <Button
+          variant="outline"
+          onClick={() => handleSetFormStep(2)}
+          className="min-h-[44px] w-full sm:min-h-0 sm:w-auto"
+        >
+          <ChevronLeftIcon className="size-4" />
+          <span className="sm:inline">Back</span>
+        </Button>
+        <Button
+          type="submit"
+          form="post-length-form"
+          loading={form.formState.isSubmitting}
+          className="min-h-[44px] w-full sm:min-h-0 sm:w-auto"
+        >
+          <span className="sm:inline">Save & Continue</span>
+          <ChevronRightIcon className="size-4" />
+        </Button>
+      </div>
     </div>
   )
 }

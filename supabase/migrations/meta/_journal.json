@@ -754,43 +754,190 @@
     {
       "idx": 104,
       "version": "7",
+      "when": 1753642070915,
+      "tag": "20250727184750_outgoing_sabretooth",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1753642825339,
+      "tag": "20250727190025_swift_grey_gargoyle",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
       "when": 1753644734814,
       "tag": "20250727193214_overrated_grey_gargoyle",
       "breakpoints": true
     },
     {
-      "idx": 105,
+      "idx": 107,
       "version": "7",
       "when": 1753645215692,
       "tag": "20250727194015_rapid_changeling",
       "breakpoints": true
     },
     {
-      "idx": 106,
+      "idx": 108,
       "version": "7",
       "when": 1753645429297,
       "tag": "20250727194349_absent_ben_grimm",
       "breakpoints": true
     },
     {
-      "idx": 107,
+      "idx": 109,
       "version": "7",
       "when": 1753645442937,
       "tag": "20250727194402_rare_ozymandias",
       "breakpoints": true
     },
     {
-      "idx": 108,
+      "idx": 110,
       "version": "7",
       "when": 1753645831679,
       "tag": "20250727195031_blue_lizard",
       "breakpoints": true
     },
     {
-      "idx": 109,
+      "idx": 111,
+      "version": "7",
+      "when": 1753650224361,
+      "tag": "20250727210344_striped_pixie",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1753722841860,
+      "tag": "20250728171401_brainy_red_skull",
+      "breakpoints": true
+    },
+    {
+      "idx": 113,
       "version": "7",
       "when": 1753724088998,
       "tag": "20250728173448_opposite_frightful_four",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1753814010362,
+      "tag": "20250729183330_wandering_thena",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1753816035989,
+      "tag": "20250729190715_open_chameleon",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1753817289416,
+      "tag": "20250729192809_perpetual_the_enforcers",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1754095424821,
+      "tag": "20250802004344_brown_ikaris",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1754185761757,
+      "tag": "20250803014921_majestic_nemesis",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1754188834991,
+      "tag": "20250803024034_lovely_wolfpack",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1754231394600,
+      "tag": "20250803142954_mute_shaman",
+      "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1754455296613,
+      "tag": "20250806044136_naive_ultron",
+      "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1754960290437,
+      "tag": "20250812005810_dry_garia",
+      "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1755027943637,
+      "tag": "20250812194543_wild_otto_octavius",
+      "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1755029575482,
+      "tag": "20250812201255_loud_frightful_four",
+      "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1755049663671,
+      "tag": "20250813014743_gigantic_luminals",
+      "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1755091841200,
+      "tag": "20250813133041_wealthy_mesmero",
+      "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1755266158289,
+      "tag": "20250815135558_quick_marvel_apes",
+      "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1755266158290,
+      "tag": "20250815141455_new_tigra",
+      "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "7",
+      "when": 1755284682250,
+      "tag": "20250815190442_thin_red_shift",
+      "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1755539627844,
+      "tag": "20250818175347_broken_grim_reaper",
       "breakpoints": true
     }
   ]

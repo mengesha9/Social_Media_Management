@@ -89,7 +89,7 @@ function getWelcomeEmailHtml(data: EmailData): string {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://heysquib.com"
   
   if (data.plan === "trial") {
-    const trialEndDate = data.trialEndsAt ? new Date(data.trialEndsAt).toLocaleDateString() : "3 days from now"
+    const trialEndDate = data.trialEndsAt ? new Date(data.trialEndsAt).toLocaleDateString() : "5 days from now"
     
     return `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1a1a1a;">

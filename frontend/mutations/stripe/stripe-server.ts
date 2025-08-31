@@ -58,7 +58,6 @@ export const createSubscriptionCheckout = async (
       error: null,
     })
   } catch (error) {
-    console.error("Failed to create checkout session: ", error)
     return JSON.stringify({
       data: null,
       error: "Failed to create checkout session",

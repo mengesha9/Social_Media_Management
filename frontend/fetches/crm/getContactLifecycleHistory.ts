@@ -119,7 +119,6 @@ export async function getContactLifecycleHistory(contactId: string): Promise<{ d
 
     return { data: journey, error: null };
   } catch (error) {
-    console.error("Error fetching contact lifecycle history:", error);
     return { 
       data: null, 
       error: error instanceof Error ? error.message : "Unknown error" 
@@ -177,7 +176,6 @@ export async function getContactsLifecycleHistory(
 
     return { data: journeys, error: null, total };
   } catch (error) {
-    console.error("Error fetching contacts lifecycle history:", error);
     return { 
       data: null, 
       error: error instanceof Error ? error.message : "Unknown error",
@@ -262,7 +260,6 @@ export async function getLifecycleFunnelData(): Promise<{ data: LifecycleFunnelD
       error: null
     };
   } catch (error) {
-    console.error("Error fetching lifecycle funnel data:", error);
     return { 
       data: null, 
       error: error instanceof Error ? error.message : "Unknown error"

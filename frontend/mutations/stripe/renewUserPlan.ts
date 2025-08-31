@@ -58,7 +58,6 @@ export const renewUserPlan = async () => {
       error: null 
     }
   } catch (error) {
-    console.error("Stripe subscription renewal failed:", error)
     return {
       error:
         "Failed to renew subscription. Please try again or contact support.",

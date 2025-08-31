@@ -73,47 +73,51 @@ export class TimezoneAwareScheduler {
    */
   private static getTimezonesWhereSundayMorning(currentUTCHour: number): string[] {
     const timezones: string[] = []
+    const now = new Date()
     
-    // Common timezones and their UTC offsets
-    const timezoneOffsets = {
-      'America/Los_Angeles': -8,
-      'America/Denver': -7,
-      'America/Chicago': -6,
-      'America/New_York': -5,
-      'America/Toronto': -5,
-      'America/Sao_Paulo': -3,
-      'Europe/London': 0,
-      'Europe/Paris': 1,
-      'Europe/Berlin': 1,
-      'Asia/Dubai': 4,
-      'Asia/Kolkata': 5.5,
-      'Asia/Singapore': 8,
-      'Asia/Tokyo': 9,
-      'Australia/Sydney': 11,
-      'Pacific/Auckland': 13,
-    }
+    // List of timezones to check
+    const timezonesToCheck = [
+      'America/Los_Angeles',
+      'America/Denver', 
+      'America/Chicago',
+      'America/New_York',
+      'America/Toronto',
+      'America/Sao_Paulo',
+      'Europe/London',
+      'Europe/Paris',
+      'Europe/Berlin',
+      'Asia/Dubai',
+      'Asia/Kolkata',
+      'Asia/Singapore',
+      'Asia/Tokyo',
+      'Australia/Sydney',
+      'Pacific/Auckland',
+      'UTC'
+    ]
     
     const targetLocalHour = 9 // 9 AM local time
     
-    for (const [timezone, offset] of Object.entries(timezoneOffsets)) {
-      // Calculate what hour it is in this timezone
-      let localHour = (currentUTCHour + offset) % 24
-      if (localHour < 0) localHour += 24
-      
-      // Check if it's Sunday (need to calculate day of week for each timezone)
-      const localDate = new Date()
-      localDate.setUTCHours(localDate.getUTCHours() + offset)
-      const localDayOfWeek = localDate.getUTCDay()
-      
-      if (localDayOfWeek === 0 && Math.floor(localHour) === targetLocalHour) {
-        timezones.push(timezone)
+    for (const timezone of timezonesToCheck) {
+      try {
+        // Get the current time in the timezone
+        const formatter = new Intl.DateTimeFormat('en-US', {
+          timeZone: timezone,
+          hour: 'numeric',
+          hour12: false,
+          weekday: 'long'
+        })
+        
+        const parts = formatter.formatToParts(now)
+        const hour = parseInt(parts.find(p => p.type === 'hour')?.value || '0')
+        const weekday = parts.find(p => p.type === 'weekday')?.value
+        
+        // Check if it's Sunday 9 AM in this timezone
+        if (weekday === 'Sunday' && hour === targetLocalHour) {
+          timezones.push(timezone)
+        }
+      } catch (error) {
+        logger.warn(`[TimezoneAwareScheduler] Failed to process timezone ${timezone}:`, error)
       }
-    }
-    
-    // Also add UTC as default for users without timezone
-    const utcDate = new Date()
-    if (utcDate.getUTCDay() === 0 && currentUTCHour === targetLocalHour) {
-      timezones.push('UTC')
     }
     
     return timezones
@@ -140,7 +144,7 @@ export class TimezoneAwareScheduler {
       
       // Filter users by timezone from metadata
       const filteredUsers = users.filter(user => {
-        const userTimezone = user.metadata?.timezone || 'UTC'
+        const userTimezone = ('metadata' in user && user.metadata && typeof user.metadata === 'object' && 'timezone' in user.metadata && user.metadata.timezone) || 'UTC'
         return userTimezone === timezone || (userTimezone === null && timezone === 'UTC')
       })
       

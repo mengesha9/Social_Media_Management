@@ -18,7 +18,7 @@ export interface CalWebhookPayload {
 }
 
 export interface CalBookingPayload {
-  id: number;
+  bookingId?: number;
   uid: string;
   eventTypeId?: number;
   title: string;
@@ -31,11 +31,14 @@ export interface CalBookingPayload {
     timeZone: string;
     locale?: string;
   }>;
-  user: {
+  organizer: {
     id: number;
     name: string;
     email: string;
     timeZone: string;
+    username?: string;
+    utcOffset?: number;
+    timeFormat?: string;
   };
   location?: string;
   meetingUrl?: string;
@@ -60,7 +63,7 @@ export class CalService {
       .values({
         eventType: webhookData.triggerEvent,
         bookingId:
-          webhookData.payload?.uid || webhookData.payload?.id?.toString(),
+          webhookData.payload?.uid || webhookData.payload?.bookingId?.toString(),
         payload: webhookData,
         processedSuccessfully: "pending",
       })
@@ -255,7 +258,7 @@ export class CalService {
     const bookingData = {
       calBookingId: booking.uid,
       calEventTypeId: booking.eventTypeId?.toString(),
-      calUserId: booking.user.id.toString(),
+      calUserId: booking.organizer.id.toString(),
       contactId,
       contactEmail: attendeeEmail,
       hubspotContactId,
@@ -270,7 +273,7 @@ export class CalService {
       startTime: new Date(booking.startTime),
       endTime: new Date(booking.endTime),
       duration: this.calculateDuration(booking.startTime, booking.endTime),
-      timeZone: booking.user.timeZone,
+      timeZone: booking.organizer.timeZone,
       attendeeName: attendeeName,
       attendeeEmail: attendeeEmail,
       attendeePhone: attendeePhone,

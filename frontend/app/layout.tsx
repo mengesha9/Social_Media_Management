@@ -4,39 +4,39 @@ import type { Metadata } from "next"
 import { Inter } from "next/font/google"
 import Script from "next/script"
 import localFont from "next/font/local"
-import AdminBoundary from "@/features/admin/admin-boundary"
 import SentryUserWrapper from "@/components/providers/sentry-user-wrapper"
 import GlobalHeader from "@/features/navigation/global-header/global-header"
 import PostHogProvider from "@/components/providers/posthog-provider"
+import { Analytics } from "@vercel/analytics/next"
 // import FlowgladProvider from "@/providers/flowglad-provider"
 
 export const metadata: Metadata = {
   title: "Persona by Squib",
   description:
-    "We're Squib, we build digital twins of companies and brands to grow them hands free on social media. Our agents post, comment, and engage just like you.",
+    "Squib is the agency platform for client management. Deploy AI personas, automate social campaigns, and scale client growth without hiring.",
   metadataBase: new URL("https://www.heysquib.com"),
   alternates: {
     canonical: "https://www.heysquib.com",
   },
   keywords: [
     "AI Twitter automation",
-    "digital twin social media",
+    "digital persona social media",
     "AI social media manager",
     "Twitter agent",
     "AI content creation",
     "social media automation",
     "AI marketing agent",
     "automated posting",
-    "Twitter growth",
-    "AI engagement",
+    "PR agency",
+    "Marketing agency",
   ],
   authors: [{ name: "Squib" }],
   creator: "Squib",
   publisher: "Squib",
   openGraph: {
-    title: "Persona by Squib - AI Twitter Automation",
+    title: "Persona by Squib - Agency Client Management",
     description:
-      "Automate your Twitter presence with AI digital twins. Custom agents that post, engage, and grow your social media automatically.",
+      "The go-to tool for agencies to automate client social growth and scale without hiring.",
     url: "https://www.heysquib.com",
     siteName: "Persona by Squib",
     locale: "en_US",
@@ -44,9 +44,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Persona by Squib - AI Twitter Automation",
+    title: "Persona by Squib - Agency Client Management",
     description:
-      "Automate your Twitter presence with AI digital twins. Deploy in 60 seconds.",
+      "The go-to tool for agencies to automate client social growth and scale without hiring.",
     creator: "@heysquib",
   },
   robots: {
@@ -105,13 +105,13 @@ const themeInitScript = `
       var theme = localStorage.getItem('theme');
       if (theme === 'dark' || theme === 'light') {
         document.documentElement.classList.add(theme);
-      } else if (
-        window.matchMedia('(prefers-color-scheme: dark)').matches
-      ) {
+      } else {
+        // Default to dark mode for new users
         document.documentElement.classList.add('dark');
       }
     } catch (e) {
-      // no-op
+      // Default to dark mode on error
+      document.documentElement.classList.add('dark');
     }
   })();
 `
@@ -170,10 +170,10 @@ export default async function RootLayout({
           <PostHogProvider>
             <GlobalHeader />
             {children}
-            <AdminBoundary />
           </PostHogProvider>
         </SentryUserWrapper>
         {/* </FlowgladProvider> */}
+        <Analytics />
       </body>
     </html>
   )

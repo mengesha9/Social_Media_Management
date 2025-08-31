@@ -19,8 +19,8 @@ export default async function testTrialEnding(req: Request, res: Response) {
     id: "sub_test_" + Date.now(),
     customer: customerId,
     status: "trialing",
-    trial_end: Math.floor(Date.now() / 1000) + (3 * 24 * 60 * 60), // 3 days from now
-    current_period_end: Math.floor(Date.now() / 1000) + (3 * 24 * 60 * 60),
+    trial_end: Math.floor(Date.now() / 1000) + (5 * 24 * 60 * 60), // 5 days from now
+    current_period_end: Math.floor(Date.now() / 1000) + (5 * 24 * 60 * 60),
     cancel_at_period_end: false,
   }
 

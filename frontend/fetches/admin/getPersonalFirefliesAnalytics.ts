@@ -131,7 +131,6 @@ export async function getPersonalFirefliesAnalytics(
 
     return { data: personalAnalytics, error: null }
   } catch (error) {
-    console.error("Error fetching personal analytics:", error)
     return { data: null, error: "Failed to fetch personal analytics" }
   }
 } 

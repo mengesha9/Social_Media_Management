@@ -11,86 +11,91 @@ export default function PaymentSuccessClient() {
     "loading"
   )
   const updateCounterRef = useRef(0)
-  const textRef = useRef<HTMLParagraphElement>(null)
 
   useEffect(() => {
-    const updatePaymentStatus = async () => {
+    const checkPaymentSuccess = async () => {
       try {
-        const fetchResponse = await fetch(
-          "/api/payment-success-status?plan=monthly"
-        )
+        // Check if user now has a paid plan using existing API route
+        const response = await fetch("/api/user/get-plan-data")
+        
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`)
+        }
 
-        if (fetchResponse.status === 201) {
+        const { data: user, error } = await response.json()
+        
+        if (error || !user) {
+          throw new Error("User data not found")
+        }
+
+        // Success: User has any paid plan (standard, pro, or trial)
+        if (user.plan !== "free") {
           setStatus("success")
-          // Track successful subscription start
-          trackSubscriptionStarted("monthly", "price_monthly") // Adjust price ID as needed
+          
+          // Track successful subscription based on actual plan
+          const planType = user.billingInterval || "monthly"
+          const priceId = `price_${user.plan}_${planType}`
+          trackSubscriptionStarted(planType, priceId)
+          
           setTimeout(() => {
-            router.push("/dashboard/overview")
-          }, 2000)
-          return
-        } else if (fetchResponse.status === 200) {
-          if (updateCounterRef.current > 10) {
-            setStatus("error")
-            setTimeout(() => {
-              router.push("/dashboard/overview?error=redirect")
-            }, 2000)
-            return
-          }
-          setTimeout(() => {
-            updateCounterRef.current = updateCounterRef.current + 1
-            updatePaymentStatus()
-          }, 2000)
-          return
-        } else {
-          setStatus("error")
-          setTimeout(() => {
-            router.push("/dashboard/overview?error=redirect")
+            router.push("/dashboard/settings/subscription")
           }, 2000)
           return
         }
+
+        // Still processing: User is still on free plan
+        if (updateCounterRef.current >= 8) { // Reduced from 10 to 8 (16 seconds max)
+          setStatus("error")
+          setTimeout(() => {
+            router.push("/dashboard/settings/subscription?error=timeout")
+          }, 2000)
+          return
+        }
+
+        // Continue polling every 2 seconds
+        setTimeout(() => {
+          updateCounterRef.current = updateCounterRef.current + 1
+          checkPaymentSuccess()
+        }, 2000)
+
       } catch (error) {
-        console.log("Error: ", error)
         setStatus("error")
         setTimeout(() => {
-          router.push("/dashboard/overview?error=redirect")
+          router.push("/dashboard/settings/subscription?error=network")
         }, 2000)
-        return
       }
     }
 
-    updatePaymentStatus()
-  }, [])
+    checkPaymentSuccess()
+  }, [router])
 
   return (
-    <>
-      <div className="bg-background-elevated relative flex w-fit items-center rounded-lg border p-2">
+    <div className="flex min-h-[200px] items-center justify-center">
+      <div className="flex flex-col items-center space-y-4">
         <div
-          className={`${status === "loading" ? "bg-accent" : ""} ${status === "success" ? "border-success-border bg-success-background text-success-foreground" : ""} ${status === "error" ? "border-destructive-border bg-destructive-background text-destructive-foreground" : ""} rounded border p-2 transition-colors duration-200`}
+          className={`${status === "loading" ? "bg-accent" : ""} ${status === "success" ? "border-success-border bg-success-background text-success-foreground" : ""} ${status === "error" ? "border-destructive-border bg-destructive-background text-destructive-foreground" : ""} rounded border p-4 transition-colors duration-200`}
         >
           {status === "loading" ? (
-            <Loader2Icon className="h-5 w-5 animate-spin" />
+            <Loader2Icon className="h-8 w-8 animate-spin" />
           ) : null}
           {status === "success" ? (
-            <CheckCircle2Icon className="h-5 w-5" />
+            <CheckCircle2Icon className="h-8 w-8" />
           ) : null}
-          {status === "error" ? <XCircleIcon className="h-5 w-5" /> : null}
+          {status === "error" ? <XCircleIcon className="h-8 w-8" /> : null}
         </div>
-        <p
-          ref={textRef}
-          className="whitespace-nowrap"
-          style={{
-            marginLeft: status === "loading" ? 0 : "8px",
-            transition:
-              "width 0.3s ease-in-out, opacity 0.3s 0.3s ease-in-out, margin-left 0.3s ease-in-out",
-            width: status === "loading" ? 0 : textRef.current?.scrollWidth,
-            opacity: status === "loading" ? 0 : 1,
-          }}
-        >
-          {status === "error"
-            ? "Something went wrong."
-            : "Success! Redirecting you now..."}
-        </p>
+        <div className="text-center space-y-2">
+          <h3 className="text-lg font-medium">
+            {status === "loading" && "Processing your payment..."}
+            {status === "success" && "Payment successful!"}
+            {status === "error" && "Taking longer than expected"}
+          </h3>
+          <p className="text-muted-foreground text-sm">
+            {status === "loading" && "Please wait while we confirm your subscription upgrade"}
+            {status === "success" && "Redirecting you to your subscription settings..."}
+            {status === "error" && "Your payment may have succeeded. Redirecting to check your subscription status..."}
+          </p>
+        </div>
       </div>
-    </>
+    </div>
   )
 }

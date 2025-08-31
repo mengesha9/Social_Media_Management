@@ -25,8 +25,12 @@ logger.info(`[createSubscription] Initialized with price IDs:`, {
   standardYearly: standardYearlyPriceId || 'not set',
   proYearly: proYearlyPriceId || 'not set',
   legacy: monthlyPriceId || 'not set',
-  additionalAgent: additionalAgentPriceId || 'not set'
+  additionalAgent: additionalAgentPriceId || 'NOT SET - ADDITIONAL AGENTS WILL NOT WORK'
 })
+
+if (!additionalAgentPriceId) {
+  logger.error(`[createSubscription] WARNING: NEXT_PUBLIC_ADDITIONAL_AGENT_PRICE_ID is not set! Additional agent subscriptions will not be processed correctly.`)
+}
 
 // Yearly price IDs are optional during migration
 if (!standardYearlyPriceId || !proYearlyPriceId) {
@@ -34,29 +38,65 @@ if (!standardYearlyPriceId || !proYearlyPriceId) {
 }
 
 export default async function createSubscription(req: Request, res: Response) {
-  const { subscription } = req.body as { subscription: Stripe.Subscription }
+  logger.info(`[createSubscription] ============ WEBHOOK HANDLER CALLED ============`)
+  try {
+    logger.info(`[createSubscription] Webhook received at ${new Date().toISOString()}`)
+    
+    const { subscription } = req.body as { subscription: Stripe.Subscription }
+    
+    if (!subscription) {
+      logger.error(`[createSubscription] No subscription in request body`, req.body)
+      return res.status(400).send({ error: "No subscription data", data: null })
+    }
+    
+    // Log the entire subscription metadata
+    logger.info(`[createSubscription] Processing subscription ${subscription.id} with metadata:`, subscription.metadata || {})
   
   // Log all items in the subscription for debugging
   logger.info(`[createSubscription] Subscription ${subscription.id} has ${subscription.items.data.length} items:`)
   subscription.items.data.forEach((item, index) => {
-    logger.info(`[createSubscription] Item ${index}: Price ID ${item.price.id}, Product: ${item.price.product}`)
+    logger.info(`[createSubscription] Item ${index}: Price ID ${item.price.id}, Quantity: ${item.quantity}, Product: ${item.price.product}`)
   })
+  
+  // Log the specific price IDs we're looking for
+  logger.info(`[createSubscription] Looking for additional agent price ID: ${additionalAgentPriceId}`)
+  logger.info(`[createSubscription] Environment check - additionalAgentPriceId is: ${additionalAgentPriceId ? 'SET' : 'NOT SET'}`)
+  
+  // Check subscription metadata first for type
+  const isAdditionalAgentByMetadata = subscription.metadata?.type === 'additional_agent' || subscription.metadata?.type === 'additional_agents'
+  
+  // Check if any item is an additional agent subscription
+  const hasAdditionalAgent = additionalAgentPriceId && subscription.items.data.some(item => item.price.id === additionalAgentPriceId)
+  
+  // Check if there's also a plan subscription in the same checkout (e.g., trial upgrade bundle)
+  const planItem = subscription.items.data.find(item => 
+    item.price.id === standardPriceId || 
+    item.price.id === proPriceId || 
+    item.price.id === standardYearlyPriceId || 
+    item.price.id === proYearlyPriceId ||
+    item.price.id === monthlyPriceId
+  )
+  
+  // If only additional agent (no plan change) - check both price ID and metadata
+  if ((hasAdditionalAgent || isAdditionalAgentByMetadata) && !planItem) {
+    logger.info(`[createSubscription] Creating additional agent subscription only (hasAdditionalAgent: ${hasAdditionalAgent}, isAdditionalAgentByMetadata: ${isAdditionalAgentByMetadata})`)
+    try {
+      const { data, error } = await createAdditionalAgentSubscription(subscription)
+      if (error || !data) {
+        logger.error(`[createSubscription] Error creating additional agent subscription: `, error)
+        return res.status(500).send({ error: error || "Failed to create additional agent subscription", data: null })
+      }
+      logger.info(`[createSubscription] Additional agent subscription created successfully`)
+      return res.status(200).send({ data: data, error: null })
+    } catch (err) {
+      logger.error(`[createSubscription] Unexpected error in createAdditionalAgentSubscription: `, err)
+      return res.status(500).send({ error: "Failed to process additional agent subscription", data: null })
+    }
+  }
   
   const priceId = subscription.items.data[0].price.id
   
   logger.info(`[createSubscription] Processing subscription ${subscription.id} with price ${priceId} and status ${subscription.status}`)
-  
-  // Check if this is an additional agent purchase
-  if (priceId === additionalAgentPriceId) {
-    logger.info(`[createSubscription] Creating additional agent subscription`)
-    const { data, error } = await createAdditionalAgentSubscription(subscription)
-    if (error || !data) {
-      logger.error(`[createSubscription] Error creating additional agent subscription: `, error)
-      return res.status(500).send({ error: error, data: null })
-    }
-    logger.info(`[createSubscription] Additional agent subscription created successfully`)
-    return res.status(200).send({ data: data, error: null })
-  }
   
   let planType: "standard" | "pro" | "trial" | null = null
   let billingInterval: "monthly" | "yearly" = "monthly"
@@ -111,6 +151,10 @@ export default async function createSubscription(req: Request, res: Response) {
   
   logger.info(`[createSubscription] Successfully processed subscription ${subscription.id} as ${planType} plan`)
   return res.status(200).send({ data: data, error: null })
+  } catch (error) {
+    logger.error(`[createSubscription] Unexpected error processing subscription:`, error)
+    return res.status(500).send({ error: "Failed to process subscription", data: null })
+  }
 }
 
 const createPlanSubscription = async (
@@ -150,11 +194,26 @@ const createPlanSubscription = async (
     if (existingUser && existingUser.plan !== "free") {
       logger.warn(`[createSubscription] User already has plan ${existingUser.plan} with agentLimit ${existingUser.agentLimit}. Checking if this is a duplicate webhook.`)
       
-      // If the subscription was created very recently and user already has a plan, skip
-      const subscriptionAge = Date.now() / 1000 - subscription.created
-      if (subscriptionAge < 10) { // Less than 10 seconds old
-        logger.info(`[createSubscription] Skipping duplicate webhook. Subscription age: ${subscriptionAge}s`)
-        return { data: true, error: null }
+      // Check if this is a legitimate plan upgrade or a duplicate webhook
+      // If the user already has the same or better plan, skip
+      if ((planType === "standard" && (existingUser.plan === "standard" || existingUser.plan === "pro")) ||
+          (planType === "pro" && existingUser.plan === "pro")) {
+        
+        // Also check if agent limits are already set correctly
+        const expectedAgentLimit = planType === "standard" ? 3 : 10
+        if (existingUser.agentLimit === expectedAgentLimit) {
+          logger.info(`[createSubscription] User already has ${planType} plan with correct limits. Skipping duplicate webhook.`)
+          return { data: true, error: null }
+        }
+      }
+      
+      // If this appears to be a downgrade, it's likely a race condition
+      if (existingUser.plan === "pro" && planType === "standard") {
+        const subscriptionAge = Date.now() / 1000 - subscription.created
+        if (subscriptionAge < 60) { // Less than 60 seconds old
+          logger.info(`[createSubscription] Skipping potential race condition downgrade. Subscription age: ${subscriptionAge}s`)
+          return { data: true, error: null }
+        }
       }
     }
     
@@ -168,7 +227,7 @@ const createPlanSubscription = async (
     if (isTrialSubscription) {
       const trialStartDate = new Date()
       const trialEndDate = new Date(trialStartDate)
-      trialEndDate.setDate(trialEndDate.getDate() + 3)
+      trialEndDate.setDate(trialEndDate.getDate() + 7)
 
       updateData.hasUsedTrial = true
       updateData.trialStartedAt = trialStartDate
@@ -315,9 +374,11 @@ const createAdditionalAgentSubscription = async (subscription: Stripe.Subscripti
     typeof subscription.customer === "string" ? subscription.customer : subscription.customer.id
 
   try {
-    logger.info("Processing additional agent subscription for customer: ", stripeCustomerId)
+    logger.info(`[createAdditionalAgentSubscription] Processing additional agent for customer: ${stripeCustomerId}`)
+    logger.info(`[createAdditionalAgentSubscription] Subscription metadata:`, subscription.metadata || {})
+    logger.info(`[createAdditionalAgentSubscription] Subscription items:`, subscription.items.data.map(i => ({ price: i.price.id, quantity: i.quantity })))
 
-    // Get user by stripe customer ID
+    // Get fresh user data by stripe customer ID
     const [user] = await db
       .select()
       .from(usersTable)
@@ -325,37 +386,84 @@ const createAdditionalAgentSubscription = async (subscription: Stripe.Subscripti
       .limit(1)
 
     if (!user) {
-      logger.warn("User not found for stripe customer: ", stripeCustomerId)
+      logger.error(`[createAdditionalAgentSubscription] User not found for stripe customer: ${stripeCustomerId}`)
       return { data: null, error: "User not found" }
     }
 
-    // Only pro users can purchase additional agents
-    if (user.plan !== "pro") {
-      logger.warn("User is not on pro plan, cannot purchase additional agents")
+    logger.info(`[createAdditionalAgentSubscription] Current user state - plan: ${user.plan}, concurrentAgentLimit: ${user.concurrentAgentLimit}, agentLimit: ${user.agentLimit}`)
+
+    // Pro users and pro trial users (with agentLimit 10) can purchase additional agents
+    const isProOrProTrial = user.plan === "pro" || (user.plan === "trial" && user.agentLimit === 10)
+    
+    if (!isProOrProTrial) {
+      logger.warn(`[createAdditionalAgentSubscription] User is not on pro plan (plan: ${user.plan}, agentLimit: ${user.agentLimit}), cannot purchase additional agents`)
       return { data: null, error: "Only Pro plan users can purchase additional agents" }
     }
+    
+    // Validate that user won't exceed the maximum concurrent agent limit (10)
+    if (user.concurrentAgentLimit >= 10) {
+      logger.warn(`[createAdditionalAgentSubscription] User already at maximum concurrent agent limit (${user.concurrentAgentLimit})`)
+      return { data: null, error: "Maximum concurrent agent limit reached (10 agents)" }
+    }
 
-    // Increment concurrent agent limit
+    // Get quantity from metadata first, then try to find in items
+    let quantity = parseInt(subscription.metadata?.quantity || "0")
+    
+    if (!quantity && additionalAgentPriceId) {
+      // Find the additional agent item and get its quantity
+      const additionalAgentItem = subscription.items.data.find(
+        item => item.price.id === additionalAgentPriceId
+      )
+      
+      if (additionalAgentItem) {
+        quantity = additionalAgentItem.quantity || 1
+        logger.info(`[createAdditionalAgentSubscription] Additional agent item found with quantity: ${quantity}`)
+      }
+    }
+    
+    // If still no quantity, check if all items might be additional agents
+    if (!quantity) {
+      // Assume all items in the subscription are additional agents if metadata says so
+      if (subscription.metadata?.type === 'additional_agent' || subscription.metadata?.type === 'additional_agents') {
+        quantity = subscription.items.data.reduce((sum, item) => sum + (item.quantity || 1), 0)
+        logger.info(`[createAdditionalAgentSubscription] Using total items quantity: ${quantity}`)
+      }
+    }
+    
+    if (!quantity || quantity < 1) {
+      logger.error(`[createAdditionalAgentSubscription] Invalid quantity: ${quantity}`)
+      logger.error(`[createAdditionalAgentSubscription] Available items: ${subscription.items.data.map(i => i.price.id).join(", ")}`)
+      logger.error(`[createAdditionalAgentSubscription] Metadata:`, subscription.metadata)
+      return { data: null, error: "Invalid quantity for additional agents" }
+    }
+
+    // Calculate new concurrent limit
+    const newLimit = Math.min(10, user.concurrentAgentLimit + quantity) // Cap at 10
+    logger.info(`[createAdditionalAgentSubscription] Updating concurrent limit from ${user.concurrentAgentLimit} to ${newLimit}`)
+
+    // Increment concurrent agent limit by the quantity purchased
     const [updatedUser] = await db
       .update(usersTable)
       .set({
-        concurrentAgentLimit: user.concurrentAgentLimit + 1,
+        concurrentAgentLimit: newLimit,
       })
       .where(eq(usersTable.id, user.id))
-      .returning({ id: usersTable.id, concurrentAgentLimit: usersTable.concurrentAgentLimit })
+      .returning({ id: usersTable.id, concurrentAgentLimit: usersTable.concurrentAgentLimit, plan: usersTable.plan })
 
     if (!updatedUser) {
-      logger.error("Failed to update user concurrent agent limit")
+      logger.error(`[createAdditionalAgentSubscription] Failed to update user concurrent agent limit`)
       return { data: null, error: "Failed to update user" }
     }
 
-    logger.info(`Updated user ${updatedUser.id} concurrent agent limit to ${updatedUser.concurrentAgentLimit}`)
+    logger.info(`[createAdditionalAgentSubscription] Successfully updated user ${updatedUser.id}:`)
+    logger.info(`  - Plan: ${updatedUser.plan}`)
+    logger.info(`  - Concurrent limit: ${updatedUser.concurrentAgentLimit} (added ${quantity} agents)`)
 
     // TODO: Send confirmation email about additional agent purchase
 
     return { data: true, error: null }
   } catch (error) {
-    logger.error("Error creating additional agent subscription:", error)
+    logger.error(`[createAdditionalAgentSubscription] Error creating additional agent subscription:`, error)
     return { data: null, error: error }
   }
 }

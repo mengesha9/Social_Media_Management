@@ -1,8 +1,9 @@
-import { db, eq, and, isNull, isNotNull, ne, lte, sql, usersTable, agentsTable, retentionEmailsTable } from "@squib/db"
+import { db, eq, and, isNull, isNotNull, ne, lte, gte, sql, usersTable, agentsTable, retentionEmailsTable } from "@squib/db"
 import dotenv from "dotenv"
 import logger from "@squib/logger"
 import { escape } from "html-escaper"
 import { formatFirstName } from "../utils/format-name"
+import { baseEmailTemplate, featureHighlightBox, ctaButton, alertBox, testimonialBox } from "./email-templates"
 
 dotenv.config()
 
@@ -11,6 +12,7 @@ interface RetentionEmailData {
   email: string
   fullName: string
   daysSinceSignup: number
+  unsubscribeToken?: string
 }
 
 interface DraftRetentionEmailData {
@@ -20,10 +22,11 @@ interface DraftRetentionEmailData {
   agentName: string
   agentId: string
   daysAgo: number
+  unsubscribeToken?: string
 }
 
-export async function checkAndSendRetentionEmails() {
-  logger.info("[checkAndSendRetentionEmails] Starting retention email check")
+export async function checkAndSendRetentionEmails(force: boolean = false) {
+  logger.info(`[checkAndSendRetentionEmails] Starting retention email check${force ? ' (FORCE MODE)' : ''}`)
   
   try {
     // Check for two types of retention scenarios
@@ -35,20 +38,43 @@ export async function checkAndSendRetentionEmails() {
     const fiveDaysAgo = new Date()
     fiveDaysAgo.setDate(fiveDaysAgo.getDate() - 5)
     
-    const usersWithoutAgents = await db.query.usersTable.findMany({
-      where: and(
-        lte(usersTable.createdAt, fiveDaysAgo),
-        // Exclude users who have opted out or have invalid emails
-        isNotNull(usersTable.email),
-        ne(usersTable.email, '')
-      ),
+    const userQuery = force 
+      ? {
+          where: and(
+            // In force mode, just check for valid emails
+            isNotNull(usersTable.email),
+            ne(usersTable.email, '')
+          )
+        }
+      : {
+          where: and(
+            lte(usersTable.createdAt, fiveDaysAgo),
+            // Exclude users who have opted out or have invalid emails
+            isNotNull(usersTable.email),
+            ne(usersTable.email, '')
+          )
+        }
+    
+    const allUsers = await db.query.usersTable.findMany({
+      ...userQuery,
       with: {
         agents: true
       }
-    }).then(users => 
-      users.filter(user => {
+    })
+    
+    logger.info(`[checkAndSendRetentionEmails] Total users found: ${allUsers.length}`)
+    
+    const usersWithoutAgents = allUsers.filter(user => {
+        // In force mode, include all users with valid emails
+        if (force) {
+          const hasValidEmail = user.email && user.email.includes('@')
+          if (!hasValidEmail) {
+            logger.info(`[checkAndSendRetentionEmails] Skipping user ${user.id} - invalid email in force mode`)
+          }
+          return hasValidEmail
+        }
         // Filter out users who already have agents
-        if (user.agents && user.agents.length > 0) return false
+        if ('agents' in user && user.agents && Array.isArray(user.agents) && user.agents.length > 0) return false
         // Filter out users without valid email
         if (!user.email || !user.email.includes('@')) return false
         return true
@@ -58,32 +84,40 @@ export async function checkAndSendRetentionEmails() {
           email: user.email,
           fullName: user.fullName,
           createdAt: user.createdAt,
-          emailPreferences: user.emailPreferences
+          emailPreferences: user.emailPreferences,
+          unsubscribeToken: user.unsubscribeToken
         }))
-    )
     
-    logger.info(`[checkAndSendRetentionEmails] Found ${usersWithoutAgents.length} users without agents`)
+    logger.info(`[checkAndSendRetentionEmails] Found ${usersWithoutAgents.length} users without agents${force ? ' (in force mode)' : ''}`)
     
     // Send emails to users without agents
     for (const user of usersWithoutAgents) {
-      // Check email preferences
-      const emailPrefs = user.emailPreferences as any || { retention: true }
-      if (!emailPrefs.retention) {
-        logger.info(`[checkAndSendRetentionEmails] Skipping user ${user.id} - opted out of retention emails`)
-        continue
+      // Check email preferences (skip in force mode)
+      if (!force) {
+        const emailPrefs = user.emailPreferences as any || { retention: true }
+        if (!emailPrefs.retention) {
+          logger.info(`[checkAndSendRetentionEmails] Skipping user ${user.id} - opted out of retention emails`)
+          continue
+        }
       }
       
-      // Check if we've already sent this retention email
-      const existingEmail = await db.query.retentionEmailsTable.findFirst({
-        where: and(
-          eq(retentionEmailsTable.userId, user.id),
-          eq(retentionEmailsTable.emailType, "no_agent_5_days")
-        )
-      })
-      
-      if (existingEmail) {
-        logger.info(`[checkAndSendRetentionEmails] Skipping user ${user.id} - already sent no_agent_5_days email`)
-        continue
+      // Check if we've already sent this retention email recently (skip in force mode)
+      if (!force) {
+        const sevenDaysAgo = new Date()
+        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
+        
+        const existingEmail = await db.query.retentionEmailsTable.findFirst({
+          where: and(
+            eq(retentionEmailsTable.userId, user.id),
+            eq(retentionEmailsTable.emailType, "no_agent_5_days"),
+            gte(retentionEmailsTable.sentAt, sevenDaysAgo)
+          )
+        })
+        
+        if (existingEmail) {
+          logger.info(`[checkAndSendRetentionEmails] Skipping user ${user.id} - already sent no_agent_5_days email within last 7 days`)
+          continue
+        }
       }
       
       const daysSinceSignup = Math.floor(
@@ -96,6 +130,7 @@ export async function checkAndSendRetentionEmails() {
           email: user.email,
           fullName: formatFirstName(user.fullName),
           daysSinceSignup,
+          unsubscribeToken: user.unsubscribeToken || undefined,
         })
         
         if (result.success) {
@@ -118,6 +153,15 @@ export async function checkAndSendRetentionEmails() {
     const threeDaysAgo = new Date()
     threeDaysAgo.setDate(threeDaysAgo.getDate() - 3)
     
+    const draftQuery = force
+      ? and(
+          eq(agentsTable.isDraft, true)
+        )
+      : and(
+          eq(agentsTable.isDraft, true),
+          lte(agentsTable.createdAt, threeDaysAgo)
+        )
+    
     const incompleteDrafts = await db
       .select({
         id: agentsTable.id,
@@ -131,10 +175,7 @@ export async function checkAndSendRetentionEmails() {
       })
       .from(agentsTable)
       .innerJoin(usersTable, eq(agentsTable.userId, usersTable.id))
-      .where(and(
-        eq(agentsTable.isDraft, true),
-        lte(agentsTable.createdAt, threeDaysAgo)
-      ))
+      .where(draftQuery)
     
     logger.info(`[checkAndSendRetentionEmails] Found ${incompleteDrafts.length} incomplete drafts`)
     
@@ -150,22 +191,31 @@ export async function checkAndSendRetentionEmails() {
       })
       
       const emailPrefs = fullUser?.emailPreferences as any || { retention: true }
-      if (!emailPrefs.retention) {
+      const unsubscribeToken = fullUser?.unsubscribeToken
+      
+      // Check email preferences (skip in force mode)
+      if (!force && !emailPrefs.retention) {
         logger.info(`[checkAndSendRetentionEmails] Skipping user ${user.id} - opted out of retention emails`)
         continue
       }
       
-      // Check if we've already sent a draft reminder for this user and agent
-      const existingEmail = await db.query.retentionEmailsTable.findFirst({
-        where: and(
-          eq(retentionEmailsTable.userId, user.id),
-          eq(retentionEmailsTable.emailType, "draft_incomplete_3_days")
-        )
-      })
-      
-      if (existingEmail) {
-        logger.info(`[checkAndSendRetentionEmails] Skipping user ${user.id} - already sent draft_incomplete_3_days email`)
-        continue
+      // Check if we've already sent a draft reminder for this user recently (skip in force mode)
+      if (!force) {
+        const sevenDaysAgo = new Date()
+        sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7)
+        
+        const existingEmail = await db.query.retentionEmailsTable.findFirst({
+          where: and(
+            eq(retentionEmailsTable.userId, user.id),
+            eq(retentionEmailsTable.emailType, "draft_incomplete_3_days"),
+            gte(retentionEmailsTable.sentAt, sevenDaysAgo)
+          )
+        })
+        
+        if (existingEmail) {
+          logger.info(`[checkAndSendRetentionEmails] Skipping user ${user.id} - already sent draft_incomplete_3_days email within last 7 days`)
+          continue
+        }
       }
       
       try {
@@ -175,7 +225,8 @@ export async function checkAndSendRetentionEmails() {
           fullName: formatFirstName(user.fullName),
           agentName: draft.name,
           agentId: draft.id,
-          daysAgo: Math.floor((Date.now() - new Date(draft.createdAt).getTime()) / (1000 * 60 * 60 * 24))
+          daysAgo: Math.floor((Date.now() - new Date(draft.createdAt).getTime()) / (1000 * 60 * 60 * 24)),
+          unsubscribeToken: unsubscribeToken || undefined,
         })
         
         if (result.success) {
@@ -282,130 +333,81 @@ export async function sendRetentionEmail(data: RetentionEmailData) {
 function getRetentionEmailHtml(data: RetentionEmailData): string {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "https://heysquib.com"
   
-  return `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #1a1a1a;">
-      <div style="text-align: left; margin-bottom: 30px;">
-        <img src="https://heysquib.com/branding/internal/logo.png" 
-             alt="Squib Logo" 
-             style="width: 90px; height: auto; max-width: 100%;" />
-      </div>
-      
-      <h1 style="color: #1a1a1a; font-size: 28px; margin-bottom: 20px;">
-        Hey ${escape(data.fullName)}, Your AI Agents Are Waiting! 🤖
-      </h1>
-      
-      <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">
-        We noticed you signed up for Squib ${data.daysSinceSignup} days ago but haven't created your first AI agent yet. 
-        You're missing out on the magic of automated social media!
-      </p>
-      
-      <div style="background-color: #fef3c7; border-radius: 8px; padding: 20px; margin: 25px 0;">
-        <p style="color: #92400e; font-size: 16px; margin: 0;">
-          <strong>💡 Did you know?</strong> Most Squib users see their first AI-generated post within 
-          <strong>10 minutes</strong> of creating an agent. That's faster than making a cup of coffee!
-        </p>
-      </div>
-      
-      <h2 style="color: #1a1a1a; font-size: 22px; margin: 30px 0 20px 0;">
-        Here's What You're Missing:
-      </h2>
-      
-      <div style="background-color: #f3f4f6; border-radius: 8px; padding: 20px; margin: 20px 0;">
-        <table style="width: 100%;" cellpadding="0" cellspacing="0">
-          <tr style="margin-bottom: 15px;">
-            <td style="width: 40px; vertical-align: top; padding-bottom: 15px;">
-              <div style="background-color: #8b5cf6; color: white; border-radius: 50%; width: 32px; height: 32px; text-align: center; line-height: 32px; font-size: 18px;">✨</div>
-            </td>
-            <td style="vertical-align: top; padding-bottom: 15px;">
-              <strong style="color: #1a1a1a; display: block; margin-bottom: 4px;">Save 10+ Hours Per Week</strong>
-              <span style="color: #6b7280; font-size: 14px;">
-                Your AI agents create engaging content while you focus on what matters most - growing your business.
-              </span>
-            </td>
-          </tr>
-          <tr style="margin-bottom: 15px;">
-            <td style="width: 40px; vertical-align: top; padding-bottom: 15px;">
-              <div style="background-color: #8b5cf6; color: white; border-radius: 50%; width: 32px; height: 32px; text-align: center; line-height: 32px; font-size: 18px;">📈</div>
-            </td>
-            <td style="vertical-align: top; padding-bottom: 15px;">
-              <strong style="color: #1a1a1a; display: block; margin-bottom: 4px;">Grow Your Audience 3x Faster</strong>
-              <span style="color: #6b7280; font-size: 14px;">
-                Consistent, high-quality posts that resonate with your audience and attract new followers.
-              </span>
-            </td>
-          </tr>
-          <tr>
-            <td style="width: 40px; vertical-align: top;">
-              <div style="background-color: #8b5cf6; color: white; border-radius: 50%; width: 32px; height: 32px; text-align: center; line-height: 32px; font-size: 18px;">🎯</div>
-            </td>
-            <td style="vertical-align: top;">
-              <strong style="color: #1a1a1a; display: block; margin-bottom: 4px;">Never Miss a Trend Again</strong>
-              <span style="color: #6b7280; font-size: 14px;">
-                Your agents stay on top of what's happening in your industry and engage at the perfect time.
-              </span>
-            </td>
-          </tr>
-        </table>
-      </div>
-      
-      <div style="background-color: #ede9fe; border-radius: 8px; padding: 20px; margin: 25px 0; text-align: center;">
-        <h3 style="color: #1a1a1a; margin-top: 0; margin-bottom: 10px;">
-          🎁 Special Offer: Start Your Free Trial Today!
-        </h3>
-        <p style="color: #1a1a1a; font-size: 16px; margin-bottom: 20px;">
-          Get access to create up to <strong>10 AI agents</strong> completely free for 3 days.
-        </p>
-        <a href="${appUrl}/dashboard/agents/new" 
-           style="background-color: #8b5cf6; color: white; padding: 16px 32px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold; font-size: 16px;">
-          Create My First Agent →
-        </a>
-      </div>
-      
-      <h3 style="color: #1a1a1a; font-size: 20px; margin: 30px 0 15px 0;">
-        Real Success Stories from Our Users:
+  const content = `
+    <h1 style="color: #1a1a1a; font-size: 28px; margin-bottom: 20px;">
+      Hey ${escape(data.fullName)}, Your AI Agents Are Waiting! 🤖
+    </h1>
+    
+    <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6;">
+      We noticed you signed up for Squib ${data.daysSinceSignup} days ago but haven't created your first AI agent yet. 
+      You're missing out on the magic of automated social media!
+    </p>
+    
+    ${alertBox(
+      "<strong>💡 Did you know?</strong> Most Squib users see their first AI-generated post within <strong>10 minutes</strong> of creating an agent. That's faster than making a cup of coffee!",
+      'info'
+    )}
+    
+    <h2 style="color: #1a1a1a; font-size: 22px; margin: 30px 0 20px 0;">
+      Here's What You're Missing:
+    </h2>
+    
+    ${featureHighlightBox([
+      { icon: '✨', title: 'Save 10+ Hours Per Week', description: 'Your AI agents create engaging content while you focus on what matters most - growing your business.' },
+      { icon: '📈', title: 'Grow Your Audience 3x Faster', description: 'Consistent, high-quality posts that resonate with your audience and attract new followers.' },
+      { icon: '🎯', title: 'Never Miss a Trend Again', description: 'Your agents stay on top of what\'s happening in your industry and engage at the perfect time.' }
+    ])}
+    
+    <div style="background-color: #ede9fe; border-radius: 8px; padding: 20px; margin: 25px 0; text-align: center;">
+      <h3 style="color: #1a1a1a; margin-top: 0; margin-bottom: 10px;">
+        🎁 Special Offer: Start Your Free Trial Today!
       </h3>
-      
-      <div style="background-color: #f9fafb; border-left: 4px solid #8b5cf6; padding: 15px; margin: 20px 0;">
-        <p style="color: #1a1a1a; font-size: 15px; font-style: italic; margin: 0;">
-          "I went from spending 2 hours daily on social media to just 15 minutes a week. 
-          My engagement has tripled!" - Sarah, Marketing Consultant
-        </p>
-      </div>
-      
-      <div style="background-color: #f9fafb; border-left: 4px solid #8b5cf6; padding: 15px; margin: 20px 0;">
-        <p style="color: #1a1a1a; font-size: 15px; font-style: italic; margin: 0;">
-          "Squib's AI agents understand my voice perfectly. It's like having a clone that knows 
-          exactly what to post." - Michael, Startup Founder
-        </p>
-      </div>
-      
-      <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6; margin-top: 30px;">
-        Still have questions? I'm here to help! Just reply to this email and I'll personally 
-        guide you through creating your first agent.
+      <p style="color: #1a1a1a; font-size: 16px; margin-bottom: 20px;">
+        Get access to create up to <strong>10 AI agents</strong> completely free for 7 days.
       </p>
-      
-      <div style="text-align: center; margin: 30px 0;">
-        <a href="${appUrl}/dashboard/agents/new" 
-           style="background-color: #1a1a1a; color: white; padding: 14px 28px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold; font-size: 14px;">
-          Start My Free Trial
-        </a>
-      </div>
-      
-      <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 30px 0;">
-      
-      <p style="color: #6b7280; font-size: 14px; text-align: center;">
-        Don't let another day pass without AI on your side!<br>
-        Matt & The Squib Team<br>
-        <a href="https://heysquib.com" style="color: #8b5cf6; text-decoration: none;">heysquib.com</a>
-      </p>
-      
-      <p style="color: #9ca3af; font-size: 12px; text-align: center; margin-top: 20px;">
-        You're receiving this because you signed up for Squib. 
-        <a href="${appUrl}/dashboard/settings/account" style="color: #9ca3af;">Manage email settings</a> |
-        <a href="${appUrl}/unsubscribe" style="color: #9ca3af;">Unsubscribe</a>
-      </p>
+      <a href="${appUrl}/dashboard/agents/new" 
+         style="background-color: #8b5cf6; color: white; padding: 16px 32px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold; font-size: 16px;">
+        Create My First Agent →
+      </a>
     </div>
+    
+    <h3 style="color: #1a1a1a; font-size: 20px; margin: 30px 0 15px 0;">
+      Real Success Stories from Our Users:
+    </h3>
+    
+    ${testimonialBox(
+      "I went from spending 2 hours daily on social media to just 15 minutes a week. My engagement has tripled!",
+      "Sarah, Marketing Consultant"
+    )}
+    
+    ${testimonialBox(
+      "Squib's AI agents understand my voice perfectly. It's like having a clone that knows exactly what to post.",
+      "Michael, Startup Founder"
+    )}
+    
+    <p style="color: #1a1a1a; font-size: 16px; line-height: 1.6; margin-top: 30px;">
+      Still have questions? I'm here to help! Just reply to this email and I'll personally 
+      guide you through creating your first agent.
+    </p>
+    
+    ${ctaButton('Start My Free Trial', `${appUrl}/dashboard/agents/new`, 'secondary')}
+    
+    <p style="color: #6b7280; font-size: 14px; text-align: center; margin-top: 30px;">
+      Don't let another day pass without AI on your side!<br>
+      Matt & The Squib Team
+    </p>
   `
+  
+  return baseEmailTemplate({
+    appUrl,
+    title: "Your AI Agents Are Waiting",
+    content,
+    footerLinks: [
+      { text: 'heysquib.com', url: 'https://heysquib.com' },
+      { text: 'Manage email settings', url: `${appUrl}/dashboard/settings/account` }
+    ],
+    unsubscribeUrl: `${appUrl}/unsubscribe?userId=${data.userId}&email=${encodeURIComponent(data.email)}`
+  })
 }
 
 export async function sendDraftRetentionEmail(data: DraftRetentionEmailData) {
@@ -570,7 +572,8 @@ function getDraftRetentionEmailHtml(data: DraftRetentionEmailData): string {
       
       <p style="color: #9ca3af; font-size: 12px; text-align: center; margin-top: 20px;">
         You're receiving this because you have an incomplete agent draft. 
-        <a href="${appUrl}/dashboard/settings/account" style="color: #9ca3af;">Manage email settings</a>
+        <a href="${appUrl}/dashboard/settings/account" style="color: #9ca3af;">Manage email settings</a> |
+        <a href="${appUrl}/unsubscribe?userId=${data.userId}&email=${encodeURIComponent(data.email)}" style="color: #9ca3af;">Unsubscribe</a>
       </p>
     </div>
   `

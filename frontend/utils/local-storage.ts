@@ -37,7 +37,6 @@ export function getAgentResearchData(agentId: string): any | null {
     const data = localStorage.getItem(keys.research)
     return data ? JSON.parse(data) : null
   } catch (error) {
-    console.error(`Error reading research data for agent ${agentId}:`, error)
     return null
   }
 }
@@ -50,7 +49,6 @@ export function setAgentResearchData(agentId: string, data: any): void {
   try {
     localStorage.setItem(keys.research, JSON.stringify(data))
   } catch (error) {
-    console.error(`Error saving research data for agent ${agentId}:`, error)
   }
 }
 
@@ -62,7 +60,6 @@ export function clearAgentResearchData(agentId: string): void {
   try {
     localStorage.removeItem(keys.research)
   } catch (error) {
-    console.error(`Error clearing research data for agent ${agentId}:`, error)
   }
 }
 // Legacy platform-specific functions (keeping for backward compatibility)
@@ -76,7 +73,6 @@ export function getResearchData(platform: PlatformType): any | null {
     const data = localStorage.getItem(keys.research)
     return data ? JSON.parse(data) : null
   } catch (error) {
-    console.error(`Error reading research data for ${platform}:`, error)
     return null
   }
 }
@@ -89,7 +85,6 @@ export function setResearchData(platform: PlatformType, data: any): void {
   try {
     localStorage.setItem(keys.research, JSON.stringify(data))
   } catch (error) {
-    console.error(`Error saving research data for ${platform}:`, error)
   }
 }
 
@@ -101,7 +96,6 @@ export function clearResearchData(platform: PlatformType): void {
   try {
     localStorage.removeItem(keys.research)
   } catch (error) {
-    console.error(`Error clearing research data for ${platform}:`, error)
   }
 }
 
@@ -113,7 +107,6 @@ export function clearFeedbackData(platform: PlatformType): void {
   try {
     localStorage.removeItem(keys.feedback)
   } catch (error) {
-    console.error(`Error clearing feedback data for ${platform}:`, error)
   }
 }
 
@@ -125,7 +118,6 @@ export function clearConfigData(platform: PlatformType): void {
   try {
     localStorage.removeItem(keys.config)
   } catch (error) {
-    console.error(`Error clearing config data for ${platform}:`, error)
   }
 }
 

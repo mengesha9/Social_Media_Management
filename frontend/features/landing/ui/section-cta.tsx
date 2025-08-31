@@ -1,11 +1,32 @@
-import React from "react"
+import React, { useEffect, useState } from "react"
 import HeaderButton from "./header-button"
 import Header from "../header/header"
 import { ArrowRightIcon } from "@heroicons/react/24/outline"
 import { useRouter } from "next/navigation"
+import { createClient } from "@/lib/supabase/client"
+import { User } from "@supabase/supabase-js"
 
 const SectionCta = () => {
   const router = useRouter()
+  const [user, setUser] = useState<User | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    const supabase = createClient()
+    
+    // Get initial user
+    supabase.auth.getUser().then(({ data }) => {
+      setUser(data.user)
+      setLoading(false)
+    })
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+    })
+
+    return () => subscription.unsubscribe()
+  }, [])
 
   return (
     <div className="bg-background-secondary relative overflow-hidden px-4 pt-8 pb-20 sm:pb-8">
@@ -33,8 +54,8 @@ const SectionCta = () => {
           <div className="relative z-10 w-full py-20">
             <div className="mx-auto flex w-full max-w-screen-lg flex-col gap-10 px-4 text-center">
               <Header
-                title="Ready to Own Your Voice at Scale?"
-                subtitle="Join thousands who save $80k/year with AI twins that work 24/7. No credit card required."
+                title={user ? "Welcome Back!" : "Ready to Own Your Voice at Scale?"}
+                subtitle={user ? "Continue where you left off in your dashboard." : "Join thousands who save $80k/year with AI twins that work 24/7. No credit card required."}
                 subtitleClassName="text-center text-white"
                 size="xl"
                 mode="white"
@@ -51,10 +72,14 @@ const SectionCta = () => {
                     hoverEffect={true}
                     className="items-left w-fit text-white sm:items-center"
                     onClick={() => {
-                      router.push("/accounts/sign-up")
+                      if (user) {
+                        router.push("/dashboard/overview")
+                      } else {
+                        router.push("/accounts/sign-up")
+                      }
                     }}
                   >
-                    Create Your Free Twin Now
+                    {user ? "Go to Dashboard" : "Create Your Free Twin Now"}
                   </HeaderButton>
                 </div>
               </div>

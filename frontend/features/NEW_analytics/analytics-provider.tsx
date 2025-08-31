@@ -5,6 +5,7 @@ import {
   agentMetricsTable,
   charactersTable,
   imageUploadsTable,
+  documentUploadsTable,
   InferSelectModel,
 } from "@squib/db"
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
@@ -17,10 +18,13 @@ import {
 import { createClient } from "@/lib/supabase/client"
 import { toast } from "@/utils/toast"
 import { ActionInfo, AgentErrorInfo, AgentInfo } from "@/types/agent"
+import { AgentStatus } from "@/context/agent-status/agent-status-provider"
 
 export type ImageUpload = InferSelectModel<typeof imageUploadsTable> & {
   signedUrl?: string
 }
+
+export type DocumentUpload = InferSelectModel<typeof documentUploadsTable>
 
 export type Character = InferSelectModel<typeof charactersTable>
 
@@ -32,6 +36,7 @@ export type AgentTab =
   | "knowledge"
   | "calendar"
   | "analytics"
+  | "leads"
 
 export type AgentActionFilters = {
   actionType: ("post" | "reply" | "like" | "repost" | "quote")[]
@@ -62,8 +67,11 @@ type AnalyticsAgentInfo = AgentInfo<{
   withCredentials: true
   withLogs: true
   withCharacter: true
+  withImages: true
+  withDocuments: true
 }> & {
   images: ImageUpload[]
+  documents: DocumentUpload[]
 }
 
 type AnalyticsUserInfo = UserInfo<{
@@ -132,6 +140,8 @@ const agentAnalyticsContext = createContext({
     newStatus: "scheduled" | "rejected" | "pending",
     postAt?: Date,
   ) => {},
+  // Agent data refresh
+  refreshAgentData: async () => {},
 })
 
 export type ActionOverviewData = {
@@ -223,15 +233,14 @@ export default function AnalyticsProvider({
   useEffect(() => {
     const fetchImages = async () => {
       // add signedUrls to images if not present
-      const needsSignedUrls = agentData.images.filter((img) => !img.signedUrl)
-      const hasSignedUrls = agentData.images.filter((img) => img.signedUrl)
+      const needsSignedUrls = agentData.images.filter((img) => !(img as ImageUpload).signedUrl)
+      const hasSignedUrls = agentData.images.filter((img) => (img as ImageUpload).signedUrl)
       if (needsSignedUrls.length > 0) {
         const { data, error } = await supabase.storage.from("agent-create-files").createSignedUrls(
           needsSignedUrls.map((img) => img.path),
           3600,
         ) // 1 hour
         if (error || !data) {
-          console.error("Error fetching signed URLs:", error)
           toast({
             title: "Error fetching images",
             description: "Please try again later.",
@@ -240,7 +249,7 @@ export default function AnalyticsProvider({
           return
         }
         needsSignedUrls.forEach((img, index) => {
-          img.signedUrl = data[index].signedUrl
+          (img as ImageUpload).signedUrl = data[index].signedUrl
         })
         setAgentData((prev) => ({
           ...prev,
@@ -255,6 +264,42 @@ export default function AnalyticsProvider({
     setActions((prev) => {
       const prevCopy = [...prev]
       const parsedPayload = parseSupabasePayload(payload)
+      
+      // Validate LinkedIn action data structure for real-time updates
+      if (parsedPayload.client === "linkedin" && parsedPayload.data) {
+        const actionData = parsedPayload.data as any
+        
+        // Ensure required fields exist
+        if (!actionData.type && parsedPayload.type) {
+          console.warn('[Analytics] LinkedIn real-time update missing data.type, recovering', {
+            actionId: parsedPayload.id,
+            actionType: parsedPayload.type
+          })
+          actionData.type = parsedPayload.type
+        }
+        
+        if (!actionData.client) {
+          actionData.client = "linkedin"
+        }
+        
+        if (!actionData.content || typeof actionData.content !== 'object') {
+          actionData.content = {
+            type: "text",
+            text: actionData?.text || "[Content unavailable]"
+          }
+        }
+        
+        if (!Array.isArray(actionData.variations)) {
+          actionData.variations = []
+        }
+        
+        if (typeof actionData.selectedIndex !== 'number') {
+          actionData.selectedIndex = 0
+        }
+        
+        parsedPayload.data = actionData
+      }
+      
       const index = prevCopy.findIndex((action) => action.id === payload.new.id)
 
       if (index !== -1) {
@@ -293,6 +338,41 @@ export default function AnalyticsProvider({
 
   const handleRealtimeInsert = useCallback((payload: RealtimePayload) => {
     const parsedPayload = parseSupabasePayload(payload)
+
+    // Validate LinkedIn action data structure for real-time inserts
+    if (parsedPayload.client === "linkedin" && parsedPayload.data) {
+      const actionData = parsedPayload.data as any
+      
+      // Ensure required fields exist
+      if (!actionData.type && parsedPayload.type) {
+        console.warn('[Analytics] LinkedIn real-time action missing data.type, recovering', {
+          actionId: parsedPayload.id,
+          actionType: parsedPayload.type
+        })
+        actionData.type = parsedPayload.type
+      }
+      
+      if (!actionData.client) {
+        actionData.client = "linkedin"
+      }
+      
+      if (!actionData.content || typeof actionData.content !== 'object') {
+        actionData.content = {
+          type: "text",
+          text: actionData?.text || "[Content unavailable]"
+        }
+      }
+      
+      if (!Array.isArray(actionData.variations)) {
+        actionData.variations = []
+      }
+      
+      if (typeof actionData.selectedIndex !== 'number') {
+        actionData.selectedIndex = 0
+      }
+      
+      parsedPayload.data = actionData
+    }
 
     // check if it fits our current filters
     if (filters.actionType.length > 0) {
@@ -520,13 +600,16 @@ export default function AnalyticsProvider({
         })
         setActions(fixedData)
         setIsLoading(false)
-      } catch (error) {
+      } catch (error: any) {
         // if abort error, do nothing
-        if (error instanceof DOMException && error.name === "AbortError") {
+        if (typeof window !== 'undefined' && error instanceof DOMException && error.name === "AbortError") {
+          return
+        }
+        // Also check for abort error without DOMException (for SSR)
+        if (error?.name === "AbortError") {
           return
         }
         setIsLoading(false)
-        console.error(error)
         toast({
           title: "Failed to fetch actions",
           description: "Please try again later",
@@ -668,12 +751,15 @@ export default function AnalyticsProvider({
           infoCount: data.infoCount === undefined ? errorData.infoCount : data.infoCount,
         })
         setIsErrorLoading(false)
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") {
+      } catch (error: any) {
+        if (typeof window !== 'undefined' && error instanceof DOMException && error.name === "AbortError") {
+          return
+        }
+        // Also check for abort error without DOMException (for SSR)
+        if (error?.name === "AbortError") {
           return
         }
         setIsErrorLoading(false)
-        console.error(error)
         toast({
           title: "Failed to fetch errors",
           description: "Please try again later",
@@ -735,8 +821,12 @@ export default function AnalyticsProvider({
         scheduledActions: transformedActions,
         isCalendarLoading: false,
       }))
-    } catch (error) {
-      if (error instanceof DOMException && error.name === "AbortError") {
+    } catch (error: any) {
+      if (typeof window !== 'undefined' && error instanceof DOMException && error.name === "AbortError") {
+        return
+      }
+      // Also check for abort error without DOMException (for SSR)
+      if (error?.name === "AbortError") {
         return
       }
       setCalendarData((prev) => ({ ...prev, isCalendarLoading: false }))
@@ -837,6 +927,35 @@ export default function AnalyticsProvider({
   const refreshCalendarData = useCallback(async () => {
     await Promise.all([fetchScheduledActions(), fetchPendingActions(0, false)])
   }, [fetchScheduledActions, fetchPendingActions])
+
+  const refreshAgentData = useCallback(async () => {
+    try {
+      // Fetch the latest agent status from the server
+      const res = await fetch(`/api/status?userId=${user.id}`)
+      if (!res.ok) {
+        throw new Error("Failed to fetch agent status")
+      }
+      const { status, error } = await res.json() as {
+        status: AgentStatus[]
+        error: string | null
+      }
+      if (error) {
+        throw new Error("Failed to fetch agent status")
+      }
+
+      // Find the current agent's status
+      const currentAgentStatus = status.find((s) => s.id === agentData.id)
+      if (currentAgentStatus) {
+        setAgentData((prev) => ({
+          ...prev,
+          status: currentAgentStatus.status,
+          lastActivity: currentAgentStatus.lastActivity,
+        }))
+      }
+    } catch (error) {
+      // Silently fail - don't show toast for background refresh
+    }
+  }, [agentData.id, user.id])
 
   const updateActionStatus = useCallback(
     (actionId: string, newStatus: "scheduled" | "rejected" | "pending", postAt?: Date) => {
@@ -947,6 +1066,7 @@ export default function AnalyticsProvider({
         loadMorePendingActions,
         refreshCalendarData,
         updateActionStatus,
+        refreshAgentData,
       }}
     >
       {children}

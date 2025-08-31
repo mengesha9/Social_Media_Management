@@ -22,7 +22,6 @@ export async function getAllBlogPosts() {
 
     return { data: sortedPosts, error: null }
   } catch (error) {
-    console.error("Error fetching all blog posts:", error)
     return { data: null, error: "Failed to fetch blog posts" }
   }
 }
@@ -46,7 +45,6 @@ export async function getBlogPostForEdit(id: string) {
 
     return { data: post, error: null }
   } catch (error) {
-    console.error("Error fetching blog post for edit:", error)
     return { data: null, error: "Failed to fetch blog post" }
   }
 }
@@ -65,7 +63,6 @@ export async function getBlogPost(slug: string) {
 
     return { data: post, error: null }
   } catch (error) {
-    console.error("Error fetching blog post:", error)
     return { data: null, error: "Failed to fetch blog post" }
   }
 }
@@ -92,7 +89,6 @@ export async function getBlogPosts(limit: number = 20) {
 
     return { data: posts, error: null }
   } catch (error) {
-    console.error("Error fetching blog posts:", error)
     return { data: null, error: "Failed to fetch blog posts" }
   }
 }

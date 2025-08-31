@@ -45,7 +45,6 @@ export const TimeTrackerCard = memo(function TimeTrackerCard({
     // Reset error state if hook works successfully
     useEffect(() => {
       if (hasError) {
-        console.log('[TimeTrackerCard] Time tracking recovered, clearing error state')
         setHasError(false)
       }
     }, [currentSessionTime, hasError])
@@ -87,7 +86,7 @@ export const TimeTrackerCard = memo(function TimeTrackerCard({
         <div className="flex flex-1 items-center justify-center">
           <div className="relative">
             {/* Clock face with tick marks */}
-            <svg className="h-32 w-32 sm:h-48 sm:w-48" viewBox="0 0 192 192">
+            <svg className="h-40 w-40 sm:h-48 sm:w-48" viewBox="0 0 192 192">
               {/* Tick marks around the entire circle */}
               {Array.from({ length: 60 }, (_, i) => {
                 const angle = i * 6 - 90 // 6 degrees per tick (360/60)
@@ -141,10 +140,10 @@ export const TimeTrackerCard = memo(function TimeTrackerCard({
 
             {/* Time display */}
             <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <div className="text-sm font-bold tracking-wider tabular-nums sm:text-lg">
+              <div className="text-base font-bold tracking-wider tabular-nums sm:text-lg">
                 {workTime}
               </div>
-              <div className="text-muted-foreground text-xs">Work Time</div>
+              <div className="text-muted-foreground text-sm sm:text-xs">Work Time</div>
             </div>
           </div>
         </div>
@@ -208,7 +207,6 @@ export const TimeTrackerCard = memo(function TimeTrackerCard({
       </div>
     )
   } catch (error) {
-    console.error('[TimeTrackerCard] Error getting agent time:', error)
     
     // Set error state if not already set
     if (!hasError) {

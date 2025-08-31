@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
+import logger from "@squib/logger"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
+import { createClient } from "@/lib/supabase/server"
 import { z } from "zod"
 
 const testEmailSchema = z.object({
@@ -20,8 +21,71 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    // Parse request body
-    const body = await request.json()
+    // Get session for agent-api authentication
+    const supabase = await createClient()
+    const { data: { session } } = await supabase.auth.getSession()
+    
+    if (!session) {
+      return NextResponse.json(
+        { error: "Unauthorized" },
+        { status: 401 }
+      )
+    }
+
+    const agentApiUrl = process.env.NEXT_PUBLIC_GO_API_URL
+    if (!agentApiUrl) {
+      return NextResponse.json(
+        { error: "Server configuration error" },
+        { status: 500 }
+      )
+    }
+
+    // Check if this is a simple trigger all retention emails request
+    const contentType = request.headers.get("content-type")
+    let body = {}
+    
+    if (contentType && contentType.includes("application/json")) {
+      try {
+        body = await request.json()
+      } catch {
+        // Empty body is fine for triggering all emails
+      }
+    }
+    
+    // If no body provided, trigger all retention emails
+    if (!body || Object.keys(body).length === 0) {
+      // Trigger the retention email check with force=true for testing
+      const response = await fetch(
+        `${agentApiUrl}/express/retention/check-and-send`,
+        {
+          method: "POST",
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({ force: true }),
+        }
+      )
+
+      const data = await response.json()
+
+      if (!response.ok) {
+        return NextResponse.json(
+          { error: data.error || "Failed to send retention emails" },
+          { status: response.status }
+        )
+      }
+
+      return NextResponse.json({
+        success: true,
+        totalUsers: data.totalUsers || 0,
+        successCount: data.successCount || 0,
+        errorCount: data.errorCount || 0,
+        details: data.details,
+      })
+    }
+
+    // Parse request body for specific test emails
     const validatedData = testEmailSchema.safeParse(body)
 
     if (!validatedData.success) {
@@ -57,13 +121,13 @@ export async function POST(request: NextRequest) {
 
       for (const type of emailTypes) {
         try {
-          const response = await fetchWithAuthServer(
-            `${process.env.EXPRESS_API_URL}/retention/test/${type}/${userId}`,
+          const response = await fetch(
+            `${agentApiUrl}/express/retention/test/${type}/${userId}`,
             {
               method: "POST",
               headers: {
-                "Content-Type": "application/json",
-                "X-Express-Secret": process.env.EXPRESS_SECRET || "",
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${session.access_token}`,
               },
               body: JSON.stringify({ force }), // Use force parameter from request
             }
@@ -94,13 +158,13 @@ export async function POST(request: NextRequest) {
       })
     } else {
       // Send specific email type
-      const response = await fetchWithAuthServer(
-        `${process.env.EXPRESS_API_URL}/retention/test/${emailTypeMap[emailType]}/${userId}`,
+      const response = await fetch(
+        `${agentApiUrl}/express/retention/test/${emailTypeMap[emailType]}/${userId}`,
         {
           method: "POST",
           headers: {
-            "Content-Type": "application/json",
-            "X-Express-Secret": process.env.EXPRESS_SECRET || "",
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${session.access_token}`,
           },
           body: JSON.stringify({ force }), // Use force parameter from request
         }
@@ -122,7 +186,7 @@ export async function POST(request: NextRequest) {
       })
     }
   } catch (error) {
-    console.error("Error sending test retention email:", error)
+    logger.error("Error sending test retention email:", error)
     return NextResponse.json(
       { error: "Internal server error" },
       { status: 500 }

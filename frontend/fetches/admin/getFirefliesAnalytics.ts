@@ -14,7 +14,6 @@ export async function getFirefliesUsers() {
     
     return { data: users, error: null }
   } catch (error) {
-    console.error("Error fetching Fireflies users:", error)
     return { data: null, error: "Failed to fetch Fireflies users" }
   }
 }
@@ -52,7 +51,6 @@ export async function getUserConversationsDaily(
     
     return { data: conversations, error: null }
   } catch (error) {
-    console.error("Error fetching user conversations:", error)
     return { data: null, error: "Failed to fetch user conversations data" }
   }
 }
@@ -79,7 +77,6 @@ export async function getTeamAnalyticsDaily(startDate?: string, endDate?: string
     
     return { data: analytics, error: null }
   } catch (error) {
-    console.error("Error fetching team analytics:", error)
     return { data: null, error: "Failed to fetch team analytics data" }
   }
 }
@@ -117,7 +114,6 @@ export async function getMeetings(
     
     return { data: meetings, error: null }
   } catch (error) {
-    console.error("Error fetching meetings:", error)
     return { data: null, error: "Failed to fetch meetings data" }
   }
 }
@@ -168,7 +164,6 @@ export async function getFirefliesDashboardData(
     
     return { data: dashboardData, error: null }
   } catch (error) {
-    console.error("Error fetching dashboard data:", error)
     return { data: null, error: "Failed to fetch comprehensive dashboard data" }
   }
 }

@@ -6,10 +6,12 @@ import { getPrivateEnv } from "@/utils/getPrivateEnv"
 import { headers } from "next/headers"
 import Stripe from "stripe"
 import { db, eq, usersTable } from "@squib/db"
+import logger from "@squib/logger"
 
 export const createTrialCheckout = async (
   planType: "standard" | "pro" = "pro",
   billingInterval: "monthly" | "yearly" = "monthly",
+  pendingAgentType?: "twitter" | "linkedin",
 ) => {
   const headersList = await headers()
   const APP_URL = headersList.get("X-App-Url")
@@ -24,9 +26,14 @@ export const createTrialCheckout = async (
     return { error: "User not found" }
   }
 
-  // Check if user has already used trial
+  // Check if user has already used trial or trial is not available
   if (user.hasUsedTrial) {
     return { error: "You have already used your free trial" }
+  }
+  
+  // Check if trial is available for this user
+  if (!user.trialAvailability) {
+    return { error: "Trial not available. Please proceed with standard checkout." }
   }
 
   // Check if user already has a paid plan
@@ -42,15 +49,20 @@ export const createTrialCheckout = async (
   const stripe = new Stripe(STRIPE_SK)
 
   try {
-    // Create checkout session with 3-day trial
+    // Create success URL based on whether there's a pending agent type
+    const successUrl = pendingAgentType 
+      ? `${APP_URL}/dashboard/overview?trial=success&createAgent=${pendingAgentType}`
+      : `${APP_URL}/dashboard/overview?trial=success`
+
+    // Create checkout session with 5-day trial
     const session = await stripe.checkout.sessions.create({
-      success_url: `${APP_URL}/dashboard/agents?trial=success`,
+      success_url: successUrl,
       cancel_url: `${APP_URL}/dashboard/agents/checkout?error=cancel`,
       mode: "subscription",
       customer: user.stripeCustomerId,
       allow_promotion_codes: true,
       subscription_data: {
-        trial_period_days: 3,
+        trial_period_days: 5,
       },
       line_items: [
         {
@@ -78,7 +90,18 @@ export const createTrialCheckout = async (
     // Only return the URL, not the full session object
     return { data: { url: session.url }, error: null }
   } catch (error) {
-    console.error("Failed to create trial checkout session: ", error)
+    logger.error("Failed to create trial checkout session", {
+      context: "createTrialCheckout",
+      userId: user.id,
+      userEmail: user.email,
+      planType,
+      billingInterval,
+      pendingAgentType,
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    })
+    
     return { error: "Failed to create checkout session" }
   }
 }

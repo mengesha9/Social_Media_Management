@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
+import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
 import {
   Card,
   CardContent,
@@ -40,6 +41,8 @@ import { VisaIcon, MastercardIcon, AmexIcon, DiscoverIcon, GenericCardIcon } fro
 import { cn } from "@/utils/ui/utils"
 import { Skeleton } from "@/components/ui/skeleton"
 import { trackSubscriptionCancelled, trackSubscriptionUpgraded } from "@/lib/posthog-events"
+import { AdditionalAgentsSettingsCard } from "@/components/subscription/additional-agents-settings-card"
+import { LeadCreditsCard } from "@/components/subscription/lead-credits-card"
 
 interface SubscriptionViewProps {
   user: UserInfo
@@ -67,6 +70,112 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
   const [showCancelModal, setShowCancelModal] = useState(false)
   const [showPlanChangeModal, setShowPlanChangeModal] = useState(false)
   const [pendingPlanChange, setPendingPlanChange] = useState<"STANDARD" | "PRO" | null>(null)
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  useEffect(() => {
+    // Check URL params for success/cancel messages
+    const params = new URLSearchParams(window.location.search)
+    
+    const handleAdditionalAgentsSuccess = async () => {
+      const sessionId = params.get("session_id")
+      const quantity = params.get("quantity") || "1"
+      
+      // Check if we've already processed this session ID to prevent duplicates
+      const processedKey = `processed_checkout_${sessionId}`
+      if (sessionId && sessionStorage.getItem(processedKey)) {
+        // Already processed, just clean up URL
+        window.history.replaceState({}, document.title, window.location.pathname)
+        return
+      }
+      
+      if (sessionId) {
+        // Mark as processing to prevent duplicate calls
+        sessionStorage.setItem(processedKey, "true")
+        
+        // Verify the checkout session and update the database immediately
+        // Add retry logic for when the endpoint is still compiling
+        try {
+          let response: Response | null = null
+          let retries = 3
+          
+          while (retries > 0 && !response) {
+            try {
+              response = await fetch("/api/stripe/verify-additional-agents-checkout", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                },
+                body: JSON.stringify({ sessionId }),
+              })
+              break
+            } catch (fetchError) {
+              retries--
+              if (retries === 0) {
+                throw fetchError
+              }
+              // Wait a bit before retrying (endpoint might be compiling)
+              await new Promise(resolve => setTimeout(resolve, 1000))
+            }
+          }
+          
+          const result = await response!.json()
+          
+          if (response!.ok && result.success) {
+            toast({
+              title: "Agents added successfully!",
+              description: `${result.quantity} additional agent${result.quantity !== 1 ? 's' : ''} have been added. You can now run ${result.newLimit} agents concurrently.`,
+            })
+            // Clean up URL and refresh
+            window.history.replaceState({}, document.title, window.location.pathname)
+            // Set a refresh flag instead of reloading immediately
+            setRefreshKey(prev => prev + 1)
+          } else {
+            // Fallback to webhook processing
+            toast({
+              title: "Processing payment...",
+              description: "Your additional agents will be activated shortly.",
+            })
+            // Clean up URL
+            window.history.replaceState({}, document.title, window.location.pathname)
+            // Wait for webhook, then refresh
+            setTimeout(() => setRefreshKey(prev => prev + 1), 5000)
+          }
+        } catch (error) {
+          console.error("Error verifying checkout:", error)
+          // Fallback to webhook processing
+          toast({
+            title: "Processing payment...",
+            description: "Your additional agents will be activated shortly.",
+          })
+          // Clean up URL
+          window.history.replaceState({}, document.title, window.location.pathname)
+          // Wait for webhook, then refresh
+          setTimeout(() => setRefreshKey(prev => prev + 1), 5000)
+        }
+      } else {
+        // No session ID, just show success message and wait for webhook
+        toast({
+          title: "Agents added successfully!",
+          description: `${quantity} additional agent${quantity !== "1" ? 's' : ''} have been added to your subscription.`,
+        })
+        // Clean up URL
+        window.history.replaceState({}, document.title, window.location.pathname)
+        // Trigger refresh
+        setTimeout(() => setRefreshKey(prev => prev + 1), 3000)
+      }
+    }
+    
+    if (params.get("additional_agents_success") === "true") {
+      handleAdditionalAgentsSuccess()
+    } else if (params.get("additional_agents_cancelled") === "true") {
+      toast({
+        title: "Checkout cancelled",
+        description: "No changes were made to your subscription.",
+      })
+      // Clean up URL
+      window.history.replaceState({}, document.title, window.location.pathname)
+    }
+  }, [])
 
   useEffect(() => {
     const fetchSubscriptionInfo = async () => {
@@ -92,7 +201,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
     }
 
     fetchSubscriptionInfo()
-  }, [user.plan, user.stripeCustomerId])
+  }, [user.plan, user.stripeCustomerId, refreshKey])
 
   const handleStripeCheckout = async (planType: "STANDARD" | "PRO") => {
     try {
@@ -115,7 +224,6 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
         return
       }
     } catch (error) {
-      console.error(error)
       toast({
         title: "Failed to checkout",
         description: "Please try again later",
@@ -293,7 +401,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
             <CardTitle>Free Plan</CardTitle>
             <CardDescription>
               You&apos;re currently on the free plan with access to{" "}
-              {user.agentLimit} agent(s).
+              {user.agentLimit} agent.
             </CardDescription>
           </CardHeader>
         <CardContent className="space-y-4">
@@ -510,59 +618,12 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
   // Show loading skeleton while fetching subscription info
   if (isLoadingSubscription) {
     return (
-      <div className="space-y-6">
-        <div>
-          <h2 className="text-2xl font-semibold">Subscription settings</h2>
-          <p className="text-muted-foreground text-sm mt-1">Manage your subscription plan, billing details, and agent allocation</p>
+      <div className="flex min-h-[400px] flex-col items-center justify-center gap-4">
+        <AnimatedLogoOutline className="h-20 w-20" strokeWidth="8px" />
+        <div className="text-center">
+          <h3 className="text-lg font-medium text-foreground">Loading subscription details</h3>
+          <p className="text-muted-foreground text-sm">Please wait while we fetch your subscription information...</p>
         </div>
-        
-        <Card>
-          <CardHeader>
-            <div className="flex justify-between items-start">
-              <div className="space-y-1.5 flex-1">
-                <Skeleton className="h-6 w-32" />
-                <Skeleton className="h-4 w-64" />
-              </div>
-              <Skeleton className="h-9 w-32" />
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-24" />
-                <div className="space-y-1">
-                  <Skeleton className="h-3 w-40" />
-                  <Skeleton className="h-3 w-36" />
-                  <Skeleton className="h-3 w-32" />
-                </div>
-              </div>
-              <div className="space-y-2">
-                <Skeleton className="h-4 w-24" />
-                <div className="space-y-1">
-                  <Skeleton className="h-3 w-48" />
-                  <Skeleton className="h-3 w-44" />
-                </div>
-              </div>
-            </div>
-            <div className="border-t pt-4">
-              <Skeleton className="h-10 w-full" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="mt-6">
-          <CardHeader>
-            <Skeleton className="h-6 w-32" />
-            <Skeleton className="h-4 w-48" />
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-              <Skeleton className="h-12 w-full" />
-            </div>
-          </CardContent>
-        </Card>
       </div>
     )
   }
@@ -573,6 +634,20 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
         <h2 className="text-2xl font-semibold">Subscription settings</h2>
         <p className="text-muted-foreground text-sm mt-1">Manage your subscription plan, billing details, and agent allocation</p>
       </div>
+      
+      {/* Additional Services Cards - Show for Pro users and Pro trial users */}
+      {(user.plan === "pro" || (user.plan === "trial" && user.agentLimit === 10)) && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <AdditionalAgentsSettingsCard 
+            user={user} 
+            onUpdate={() => {
+              setRefreshKey(prev => prev + 1)
+              setTimeout(() => window.location.reload(), 1500)
+            }}
+          />
+          <LeadCreditsCard user={user} compact />
+        </div>
+      )}
       
       <Card>
         <CardHeader>

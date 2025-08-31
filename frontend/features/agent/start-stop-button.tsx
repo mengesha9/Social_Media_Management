@@ -23,21 +23,64 @@ export default function StartStopButton({
   const { handleStartAgent, handleStopAgent, agentStatus } = useAgentStatus()
   const router = useRouter()
 
-  const status = agentStatus?.find((a) => a.id === agent.id)?.status || "stopped"
+  const agentStatusData = agentStatus?.find((a) => a.id === agent.id)
+  const status = agentStatusData?.status || "stopped"
+  const statusReason = agentStatusData?.statusReason
+
+  // Check if OAuth re-authentication is required
+  const needsOAuthReauth = statusReason?.includes("OAuth re-authentication required")
+
+  const handleOAuthReauth = async () => {
+    try {
+      // Call the OAuth initiation endpoint with credentials ID and return URL
+      const response = await fetch("/api/auth/twitter/oauth", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          credentialsId: agent.credentials?.id,
+          returnUrl: window.location.pathname + window.location.search,
+        }),
+      })
+
+      if (!response.ok) {
+        throw new Error("Failed to initiate OAuth flow")
+      }
+
+      const { authUrl } = await response.json()
+
+      // Redirect to Twitter OAuth
+      window.location.href = authUrl
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to start re-authentication. Please try again.",
+        variant: "destructive",
+      })
+    }
+  }
+
+  // Check if credentials are missing or invalid
+  const hasValidTwitterCredentials =
+    agent.credentials?.data?.client === "twitter" &&
+    ("oauthData" in agent.credentials.data || agent.credentials.data.username?.trim() !== "")
+
+  const hasValidLinkedinCredentials =
+    agent.credentials?.data?.client === "linkedin" &&
+    new Date(agent.credentials.data.expiresAt) >= new Date()
 
   if (
     !agent.credentials ||
-    (agent.credentials?.data?.client === "twitter" &&
-      agent.credentials?.data?.username?.trim() === "") ||
-    (agent.credentials?.data?.client === "linkedin" &&
-      agent.credentials?.data?.expiresAt < new Date())
+    (agent.client === "twitter" && !hasValidTwitterCredentials) ||
+    (agent.client === "linkedin" && !hasValidLinkedinCredentials)
   ) {
     return (
       <Tooltip>
         <TooltipTrigger asChild>
           <div className={className}>
-            <Button className="w-full" disabled size={size}>
-              <PlayIcon className="h-4 w-4" />
+            <Button className={`w-full ${size === "sm" ? "h-9" : ""}`} disabled size={size}>
+              <PlayIcon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
               Start
             </Button>
           </div>
@@ -86,30 +129,80 @@ export default function StartStopButton({
   }
 
   const handleStart = async () => {
+    // Check if OAuth re-authentication is required
+    if (needsOAuthReauth) {
+      await handleOAuthReauth()
+      return
+    }
+
     const eligibility = await checkAgentStartEligibility(agent.id)
 
     if (!eligibility.eligible) {
-      if (eligibility.needsCheckout) {
+      if (eligibility.needsUpgrade) {
+        // Standard or trial user needs to upgrade to Pro
+        toast({
+          title: "Upgrade to Pro",
+          description: "Upgrade to Pro to run multiple agents simultaneously",
+        })
+        router.push("/dashboard/settings/subscription")
+        return
+      } else if (eligibility.needsCheckout) {
         if (eligibility.checkoutType === "additional-agent") {
-          // Pro user needs to buy additional agent slot
-          trackTrialBehavior('upgrade_prompt_shown', {
+          // Pro user needs to buy additional agent slot - redirect directly to Stripe
+          trackTrialBehavior("upgrade_prompt_shown", {
             agent_id: agent.id,
             agent_name: agent.name,
-            checkout_type: 'additional-agent',
-            reason: 'agent_limit'
+            checkout_type: "additional-agent",
+            reason: "agent_limit",
           })
-          router.push("/dashboard/agents/checkout/additional")
+          
+          // Show loading toast
+          toast({
+            title: "Redirecting to checkout...",
+            description: "Taking you to purchase an additional agent slot",
+          })
+
+          try {
+            // Call API to create checkout session
+            const response = await fetch("/api/stripe/additional-agents-checkout", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                quantity: 1,
+              }),
+            })
+
+            if (!response.ok) {
+              const error = await response.json()
+              throw new Error(error.error || "Failed to create checkout session")
+            }
+
+            const { checkoutUrl } = await response.json()
+
+            // Redirect directly to Stripe checkout
+            window.location.href = checkoutUrl
+          } catch (error) {
+            toast({
+              title: "Failed to start checkout",
+              description: error instanceof Error ? error.message : "Please try again later",
+              variant: "destructive",
+            })
+            // Fallback to the checkout page if direct checkout fails
+            router.push("/dashboard/agents/checkout/additional")
+          }
         } else {
           // Free user or expired trial
-          trackTrialBehavior('trial_limit_reached', {
+          trackTrialBehavior("trial_limit_reached", {
             agent_id: agent.id,
             agent_name: agent.name,
-            checkout_type: 'trial'
+            checkout_type: "trial",
           })
           router.push("/dashboard/agents/checkout")
         }
       } else {
-        // Standard user with running agent - show alert
+        // Show generic error
         toast({
           title: "Cannot start agent",
           description: eligibility.error,
@@ -124,30 +217,33 @@ export default function StartStopButton({
   }
 
   const handleStop = () => {
-    trackAgentStopped(agent.id, agent.name, 'user_stopped')
+    trackAgentStopped(agent.id, agent.name, "user_stopped")
     handleStopAgent(agent.id)
   }
 
   return (
     <Button
       onClick={() =>
-        status === "starting"
-          ? undefined
-          : status === "running"
-            ? handleStop()
-            : handleStart()
+        status === "starting" ? undefined : status === "running" ? handleStop() : handleStart()
       }
-      className={className}
+      className={`${size === "sm" ? "h-9 min-w-[80px]" : ""} ${className || ""}`}
       loading={status === "starting"}
+      variant={needsOAuthReauth ? "destructive" : "primary"}
+      size={size}
     >
       {status === "running" ? (
         <>
-          <StopIcon className="h-4 w-4" />
+          <StopIcon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
           Stop
+        </>
+      ) : needsOAuthReauth ? (
+        <>
+          <PlayIcon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
+          Re-authenticate
         </>
       ) : (
         <>
-          <PlayIcon className="h-4 w-4" />
+          <PlayIcon className={size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4"} />
           Start
         </>
       )}

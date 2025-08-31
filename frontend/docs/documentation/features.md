@@ -4,13 +4,11 @@ description: "Detailed overview of all Persona features"
 order: 4
 ---
 
-Persona by Squib builds AI-powered digital twins that post, comment, and engage across social media - all in your voice, optimized for your business goals.
-
-Here's a deeper look at the core features that drive growth:
+The go to platform for agencies to scale client growth without hiring.
 
 ## Sigma V2 Engine
 
-The driving force behind our digital personas is the proprietary Sigma V2 Engine. This technology ensures that each digital twin is not only aligned with your business goals but also optimized for maximum impact.
+The driving force behind our digital personas is the proprietary Sigma V2 Engine. This technology ensures that each digital persona is not only aligned with your business goals but also optimized for maximum impact.
 
 #### Development Process
 
@@ -37,16 +35,8 @@ Full control, zero surprises:
 
 - Review and approve posts before they go live
 - Use our proprietary evaluation framework to customize posting styles
-- Switch to "auto mode" for full autonomy once trained
+- Switch to auto mode for full autonomy once trained
 - Provide feedback - your agent learns continuously from your preferences
-
-## Trend Analysis
-
-Stay ahead of the market:
-
-- Track emerging Twitter trends and viral content patterns
-- Identify shifting customer behaviors across platforms
-- Feed this data back into your agent's posting strategy to keep your content relevant and timely
 
 ## Know Your Audience
 
@@ -63,35 +53,28 @@ Accelerate onboarding with pre-trained agent templates:
 - Customize based on your brand style and goals
 - Great starting point for fast-tuning and early posting while your agent is being fully trained
 
-## Mirror Competitors
-
-Leverage competitor insights:
-
-- Provide a list of your top competitors
-- We analyze and scrape their social presence and posting styles
-- Use these insights to refine your own agent's strategy and outperform them
-
 ## Multi-Platform Roadmap
 
 Currently live:
 
-- **Twitter** (full feature support)
+- **Twitter**
+- **LinkedIn**
 
 Coming soon:
 
-- **LinkedIn** (Q3 2025)
-- **Instagram** (Q4 2025)
+- **Instagram**
+- **Facebook**
+- **Reddit**
 - **Discord**
 - **Telegram**
-- AI image and video generation for visual-first platforms
 
 ## Why These Features Matter
 
 Persona by Squib is not just about _posting more_. It's about:  
-✅ Building your brand without extra headcount  
-✅ Creating an authentic social presence  
-✅ Driving pipeline, not just vanity metrics  
-✅ Letting you focus on your business while the agent works in the background
+- Building your brand without extra headcount  
+- Creating an authentic social presence  
+- Driving pipeline, not just vanity metrics  
+- Letting you focus on your business while the agent works in the background
 
 ---
 

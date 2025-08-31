@@ -47,7 +47,6 @@ export async function updateSubscriptionPlan(params: UpdateSubscriptionParams): 
       error: null,
     }
   } catch (error) {
-    console.error("Failed to update subscription:", error)
     return {
       data: null,
       error: "Failed to update subscription. Please try again.",

@@ -69,16 +69,12 @@ export default function HelpSupportPopup({
       } = await supabase.auth.getUser()
 
       if (authError || !user) {
-        console.error("Authentication error:", authError)
         setSlackResponse("error")
         return
       }
 
       const response = await fetch("/api/slack-connect/invite", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
         body: JSON.stringify({
           email: slackEmail,
           userId: user.id,
@@ -95,7 +91,6 @@ export default function HelpSupportPopup({
         setSlackResponse("error")
       }
     } catch (error) {
-      console.error("Failed to send Slack invitation:", error)
       setSlackResponse("error")
     } finally {
       setSlackLoading(false)

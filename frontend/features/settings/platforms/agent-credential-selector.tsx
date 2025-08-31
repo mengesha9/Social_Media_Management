@@ -128,7 +128,7 @@ export default function AgentCredentialSelector({
           <Button 
             variant="outline" 
             size="sm" 
-            className="h-8 gap-1 text-muted-foreground"
+            className="h-9 min-w-[140px] gap-1 text-muted-foreground"
             disabled={isLoading || availableAgents.length === 0}
           >
             <UserIcon className="h-3 w-3" />
@@ -170,7 +170,7 @@ export default function AgentCredentialSelector({
         <Button 
           variant="outline" 
           size="sm" 
-          className="h-8 gap-1"
+          className="h-9 min-w-[140px] gap-1"
           disabled={isLoading}
         >
           {connectedAgents.length > 0 ? (

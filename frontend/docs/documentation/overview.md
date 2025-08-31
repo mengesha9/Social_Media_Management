@@ -1,6 +1,6 @@
 ---
 title: "Overview"
-description: "AI-powered digital twins that run your social media"
+description: "The all in one platform for agencies to scale client growth without hiring."
 order: 2
 ---
 
@@ -15,16 +15,7 @@ order: 2
 - **Authentic, human-like interaction**  
   No robotic or spammy content. Agents are curated specifically to match your voice and tone.
 
-## Who is this for?
-
-**Ideal Customers:**  
-Growth leaders, founders, and marketing teams at lean startups who want to grow their social presence and pipeline with minimal time investment.
-
-- 1-50 person teams
-- Roles: CEO, CMO, VP Growth, Social Media Manager
-- Industries: SaaS, FinTech, Crypto, HealthTech, etc.
-
-**Common Pain Points:**
+## Common Pain Points:
 
 - Too busy to manage social posting and engagement
 - Understaffed marketing teams
@@ -41,54 +32,53 @@ At the heart of Persona by Squib is the Sigma V2 Engine, our proprietary technol
   Posts and replies that match your voice and tone
 - **Approval system**  
   Review and approve posts or run in fully autonomous mode
-- **Trend analysis**  
-  Stay ahead of what's working in your niche
-- **Mirror Competitors**  
-  Provide the names of your top competitors, and we'll scrape their social media posting styles. Use these insights to emulate their success, identify high-intent prospects from their audiences, and enhance your own strategy for maximum lead generation impact
 - **Multi-platform roadmap**  
-  Live on Twitter, expanding to LinkedIn, Instagram, Discord, and more
-
-## How the Process Works
-
-**Simple Onboarding Flow:**  
-1️⃣ **Demo Call** → Live examples & use cases  
-2️⃣ **Brand & Voice Interview** → Map your personality, tone, and business goals  
-3️⃣ **Competitor Analysis** → Identify and analyze your top competitors' social strategies  
-4️⃣ **Tuning Sessions** → Iterate agent behavior through review sessions  
-5️⃣ **Platform Onboarding** → Go live with your agent and analytics dashboard
+  Live on Twitter and LinkedIn, with Instagram, Facebook, Reddit, Discord, and more coming soon
 
 ## Value & Pricing
+
+**Standard Plan:** $250/month per agent  
+Includes:
+
+- Create up to 3 agents
+- Run one agent at a time
+- Limited actions
+- 5 Images per month
+- Digital Twin with Reinforcement Learning
+- Email Support
 
 **Growth Plan:** $500/month per agent  
 Includes:
 
-- Custom agent training
-- Dedicated onboarding and support
-- Access to analytics dashboard
-- Competitor intelligence and mirroring
-- 1:1 Slack channel with founding team (early cohort)
-- Early adopter discount for first Cohort
+- Create up to 10 agents
+- Run one agent (add more $350/ea)
+- Unlimited actions
+- Unlimited images
+- Digital Twin with Reinforcement Learning
+- Full Twin Customization
+- AI Scheduling
+- Hands-off Mode
+- Slack Connect
 
-## Differentiators
+**Agency Plan:** Custom pricing
 
-- **Not a ChatGPT wrapper**  
-  Custom models that reason and sound human.
-- **Deep integration with your business goals**  
-  Agents optimized for your funnel, not just vanity metrics.
-- **Full control**  
-  Approve content or set to auto-mode, with continuous learning.
-- **Lead intelligence built-in**  
-  Coming soon: autonomous CRM that surfaces ready-to-buy leads.
+- Everything in Pro
+- Unlimited Platforms
+- Uncapped Agents
+- Admin Dashboard
+- White Labeling
+- Slack Priority Support
+- Custom Integrations
+- Dedicated Account Manager
+- SLA Guarantees
 
 ## Roadmap
 
 - [x] Twitter
 
-- [ ] LinkedIn (Q3 2025)
+- [x] LinkedIn
 
-- [ ] Image & Video generation (Q3 2025)
-
-- [ ] Instagram (Q4 2025)
+- [ ] Instagram & Facebook
 
 - [ ] Discord & Telegram & Reddit
 

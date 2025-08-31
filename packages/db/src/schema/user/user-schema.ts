@@ -43,6 +43,7 @@ export const usersTable = pgTable("users", {
   trialStartedAt: timestamp("trial_started_at"),
   trialEndsAt: timestamp("trial_ends_at"),
   hasUsedTrial: boolean("has_used_trial").notNull().default(false),
+  trialAvailability: boolean("trial_availability").notNull().default(true),
   billingInterval: billingIntervals("billing_interval").notNull().default("monthly"),
   emailPreferences: jsonb("email_preferences").$type<{
     retention?: boolean
@@ -52,6 +53,7 @@ export const usersTable = pgTable("users", {
     first_action?: boolean
   }>().default({ retention: true, marketing: true, weekly_digest: true, product_updates: true, first_action: true }),
   unsubscribeToken: uuid("unsubscribe_token"),
+  isAdmin: boolean("is_admin").notNull().default(false),
 })
 
 // this will be a dump for tracking users data

@@ -35,7 +35,6 @@ export default function PayPage() {
 
         setClientSecret(data.clientSecret)
       } catch (err) {
-        console.error("Payment setup failed:", err)
         setError(err instanceof Error ? err.message : "Unknown error occurred")
       } finally {
         setLoading(false)

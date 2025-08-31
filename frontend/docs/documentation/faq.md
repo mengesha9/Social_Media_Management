@@ -8,7 +8,7 @@ Got questions? We've compiled answers to the most common ones below. If you don'
 
 ## What is Persona by Squib?
 
-Persona by Squib creates **AI-powered digital twins** that post, comment, and engage on your behalf across social platforms - starting with Twitter, with LinkedIn and others coming soon.
+Persona by Squib is an agency platform that helps you manage multiple client social media accounts by creating AI-powered digital personas that authentically represent each client's brand voice and automatically grow their presence on LinkedIn and Twitter.
 
 Each agent:
 
@@ -28,31 +28,47 @@ Unlike prompt-based content tools, Persona agents:
 
 It's not a wrapper. It's a full-stack, human-tuned AI system.
 
-## How does onboarding work?
-
-1.  **Demo Call** (optional)
-2.  **Brand & Voice Interview**
-3.  **Tuning Sessions** with our AI engineers (optional)
-4.  **Platform Onboarding + Go-Live**
-
-We guide you the entire way and provide Slack access for fast feedback and collaboration.
-
 ## How much does it cost?
 
-**$500/month per agent** (Growth Plan)  
+**Standard Plan:** $250/month per agent  
 Includes:
 
-- Full agent development
-- Voice tuning
-- Analytics dashboard
-- Direct access to our team via Slack
+- Create up to 3 agents
+- Run 1 agent at a time
+- Limited actions
+- 5 Images per month
+- Digital Twin with Reinforcement Learning
+- Email Support
 
-_Early adopter discounts_ are available for Cohort 1.
+**Growth Plan:** $500/month per agent  
+Includes:
+
+- Create up to 10 agents
+- Run 1 agent (add more $350/ea)
+- Unlimited actions
+- Unlimited images
+- Digital Twin with Reinforcement Learning
+- Full Twin Customization
+- AI Scheduling
+- Hands-off Mode
+- Slack Connect
+
+**Agency Plan:** Custom pricing
+
+- Everything in Pro
+- Unlimited Platforms
+- Uncapped Agents
+- Admin Dashboard
+- White Labeling
+- Slack Priority Support
+- Custom Integrations
+- Dedicated Account Manager
+- SLA Guarantees
 
 ## How soon will I see results?
 
 Most customers start seeing traction **2-3 weeks after deployment**.  
-Example: A crypto startup grew from 6 to 1,200 followers in 3 weeks and generated **$2.5M in pipeline** value.
+Example: An AI governance startup grew from 6 to 1,200 followers in 3 weeks and generated **$2.5M in pipeline** value.
 
 Your results will depend on your audience, niche, and how active your agent is.
 
@@ -67,7 +83,8 @@ All content is tailored to your brand voice, tone, and business goals.
 
 ## Can I approve posts before they go live?
 
-Yes.  
+Yes. 
+
 You can:
 
 - Approve or reject drafts
@@ -79,22 +96,13 @@ You stay in control at all times.
 ## Do you offer analytics?
 
 Yes.  
+
 The Persona dashboard includes:
 
 - Post and engagement analytics
 - Sentiment analysis
 - Reply/conversion tracking
 - Funnel attribution (where possible)
-
-## Does this help with lead generation?
-
-Absolutely - especially when **Audience Intelligence** launches (coming soon).  
-You'll be able to:
-
-- See who engages with your content
-- Get enriched lead info (title, company, email)
-- Track competitor audiences
-- Replace manual lead-gen processes with AI
 
 ## Is this detectable as AI content?
 

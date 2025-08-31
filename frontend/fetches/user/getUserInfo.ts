@@ -1,7 +1,7 @@
 import "server-only"
 // Gets complete info of user
 
-import { db, usersTable, eq, userPreferences, InferSelectModel, onboardingTable } from "@squib/db"
+import { db, usersTable, eq, userPreferences, InferSelectModel, onboardingTable, agentsTable, credentialsTable, charactersTable } from "@squib/db"
 import { createClient } from "@/lib/supabase/server"
 import { BaseUserInfo } from "@/types/user"
 
@@ -37,7 +37,6 @@ const createUserPreferences = async (
       .returning()
     return newPreferences
   } catch (error) {
-    console.error("Error creating user preferences", error)
     return undefined
   }
 }
@@ -70,11 +69,13 @@ export async function getUserInfo(
     where: eq(usersTable.id, data.user.id),
     with: {
       agents: optionalProperties.withAgents
-        ? {
-            with: {
-              credentials: true,
-            },
-          }
+        ? optionalProperties.withCredentials
+          ? {
+              with: {
+                credentials: true,
+              },
+            }
+          : true
         : undefined,
       onboarding: optionalProperties.withOnboarding ? true : undefined,
       credentials: optionalProperties.withCredentials ? true : undefined,
@@ -88,13 +89,13 @@ export async function getUserInfo(
     return { data: null, error: "User not found" }
   }
 
-  let returnedUser = {
+  let returnedUser: any = {
     ...user,
     supabaseMetadata: data.user.user_metadata as SupabaseUserMetadata,
   }
 
   if (returnedUser.credentials) {
-    returnedUser.credentials = returnedUser.credentials.map((credential) => {
+    returnedUser.credentials = returnedUser.credentials.map((credential: InferSelectModel<typeof credentialsTable>) => {
       if (credential.data.client === "twitter") {
         return {
           ...credential,
@@ -117,5 +118,5 @@ export async function getUserInfo(
     }
   }
 
-  return { data: returnedUser, error: null }
+  return { data: returnedUser as any, error: null }
 }

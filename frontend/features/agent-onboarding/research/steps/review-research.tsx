@@ -5,6 +5,7 @@ import {
   BriefcaseIcon,
   Building2Icon,
   ChevronLeftIcon,
+  ChevronRightIcon,
   InfoIcon,
   MapPin,
   RulerIcon,
@@ -42,7 +43,6 @@ export default function ReviewResearch() {
           description: "Something went wrong, please try again later.",
           variant: "destructive",
         })
-        console.error(error)
         return
       }
       // Clear research data for this platform/agent when training starts successfully
@@ -57,7 +57,6 @@ export default function ReviewResearch() {
         description: "Something went wrong, please try again later.",
         variant: "destructive",
       })
-      console.error(error)
     } finally {
       setIsTrainingLoading(false)
     }
@@ -95,7 +94,7 @@ export default function ReviewResearch() {
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex flex-col gap-2">
           <h2 className="text-2xl font-medium">Review</h2>
           <p className="text-muted-foreground text-sm">
@@ -111,10 +110,10 @@ export default function ReviewResearch() {
             <Button
               onClick={handleBeginTraining}
               loading={isTrainingLoading}
-              hoverArrow
               className="text-primary-foreground"
             >
-              Begin Training
+              Save & Continue
+              <ChevronRightIcon className="size-4" />
             </Button>
           </ReviewModal>
         </div>

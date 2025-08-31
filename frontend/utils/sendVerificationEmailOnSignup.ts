@@ -13,7 +13,6 @@ export async function sendVerificationEmailOnSignup(user: UserData): Promise<{ s
     const APP_URL = getPrivateEnv("NEXT_PUBLIC_APP_URL") || "https://heysquib.com"
 
     if (!SENDGRID_KEY) {
-      console.error("[sendVerificationEmailOnSignup] SENDGRID_API_KEY is not set")
       return { success: false, error: "Email service not configured" }
     }
 
@@ -89,14 +88,11 @@ export async function sendVerificationEmailOnSignup(user: UserData): Promise<{ s
     })
 
     if (!response.ok) {
-      console.error(`[sendVerificationEmailOnSignup] Failed to send email: ${response.statusText}`)
       return { success: false, error: `Failed to send email: ${response.statusText}` }
     }
 
-    console.log(`[sendVerificationEmailOnSignup] Successfully sent verification email to ${user.email}`)
     return { success: true }
   } catch (error) {
-    console.error("[sendVerificationEmailOnSignup] Error:", error)
     return { success: false, error: "Failed to send verification email" }
   }
 }

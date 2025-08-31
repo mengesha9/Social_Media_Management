@@ -57,7 +57,7 @@ const getResumeStep = async (agent: AgentInfo<{ withCredentials: true; withIsDra
       }
     }
   } catch (error) {
-    console.log("No onboarding status found, defaulting to setup")
+    // No onboarding status found, defaulting to setup
   }
 
   // Default: start from setup
@@ -81,7 +81,6 @@ export default function AgentCard({
 
   const handleDelete = async () => {
     setIsDeleting(true)
-    console.log("deleting agent:", agent.id)
     try {
       const result = await deleteAgent(agent.id)
       if (result.error) {

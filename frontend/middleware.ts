@@ -92,6 +92,12 @@ export async function middleware(request: NextRequest) {
     return response
   }
 
+  // Skip PostHog routes
+  if (request.nextUrl.pathname.startsWith("/ingest/")) {
+    fullLog("skipping posthog route, letting through", request)
+    return NextResponse.next()
+  }
+
   if (user.data.user === null) {
     if (signedOutRoutes.includes(request.nextUrl.pathname)) {
       fullLog("signed out route, letting through", request)
@@ -109,7 +115,6 @@ export async function middleware(request: NextRequest) {
       fullLog("Admin user, letting through", request)
       return response
     }
-
   }
   fullLog("Base case, letting through", request)
   return response
@@ -128,7 +133,8 @@ export const config = {
      * - manifest.json
      * - sitemap.xml
      * - robots.txt
+     * - ingest
      */
-    "/((?!_next/static|_next/image|favicon.ico|public|auth|sitemap\\.xml|robots\\.txt|manifest\\.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|public|auth|sitemap\\.xml|robots\\.txt|manifest\\.json|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ingest)$).*)",
   ],
 }

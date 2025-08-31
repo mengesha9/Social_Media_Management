@@ -45,6 +45,27 @@ const imageSchema = z.array(
   }),
 )
 
+// Combined schema for agent-create-files bucket (supports both images and documents)
+const ACCEPTED_DOCUMENT_TYPES = ["application/pdf", "text/plain", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"]
+const MAX_DOCUMENT_SIZE = 250 * 1024 * 1024 // 250MB
+const COMBINED_AGENT_TYPES = [...ACCEPTED_IMAGE_TYPES, ...ACCEPTED_DOCUMENT_TYPES]
+
+const agentFilesSchema = z.array(
+  z.object({
+    name: z.string(),
+    size: z.number().refine((size) => {
+      // Images: 5MB limit, Documents: 250MB limit
+      return size <= MAX_DOCUMENT_SIZE
+    }, `File size must be less than ${MAX_DOCUMENT_SIZE / (1024 * 1024)}MB`),
+    type: z
+      .string()
+      .refine(
+        (type) => COMBINED_AGENT_TYPES.includes(type),
+        `File type not accepted. Accepted types: ${COMBINED_AGENT_TYPES.join(", ")}`,
+      ),
+  }),
+)
+
 export default async function validateFiles(
   fileInfo: {
     name: string
@@ -65,9 +86,8 @@ export default async function validateFiles(
     let validatedFiles
     // so messy but tryna get this done w/out breaking onboarding
     if (bucket === "agent-create-files") {
-      validatedFiles = imageSchema.safeParse(fileInfo)
+      validatedFiles = agentFilesSchema.safeParse(fileInfo)
       if (!validatedFiles.success) {
-        console.error("Error validating files:", validatedFiles.error)
         return {
           data: [],
           error: validatedFiles.error.issues.map((issue) => {
@@ -81,7 +101,6 @@ export default async function validateFiles(
     } else if (bucket === "onboarding-research-files") {
       validatedFiles = fileInfoSchema.safeParse(fileInfo)
       if (!validatedFiles.success) {
-        console.error("Error validating files:", validatedFiles.error)
         return {
           data: [],
           error: validatedFiles.error.issues.map((issue) => {
@@ -121,7 +140,6 @@ export default async function validateFiles(
           upsert: false,
         })
       if (signedUrlError || !signedUrlData) {
-        console.log("Error creating signed URL:", signedUrlError)
         signedUrlsErrors.push({
           name: file.name,
           parsedName: fileName,
@@ -142,7 +160,6 @@ export default async function validateFiles(
       error: signedUrlsErrors,
     }
   } catch (error) {
-    console.error("Error validating files:", error)
     return {
       data: [],
       error: ["Error validating files. Please try again."],

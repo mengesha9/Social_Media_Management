@@ -28,7 +28,6 @@ export async function submitContactForm(data: ContactFormData) {
 
     return { data: true, error: null }
   } catch (error) {
-    console.error("Error submitting contact form:", error)
     return {
       data: null,
       error: "Failed to submit your message. Please try again later.",

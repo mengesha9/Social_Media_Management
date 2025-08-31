@@ -1,8 +1,8 @@
 export const CONFIG = {
   manager: {
-    healthCheckInterval: 120000,
+    healthCheckInterval: 600000, // 10 minutes (reduced from 2 minutes to prevent excessive token validation)
     crashRetryDelay: [5000, 10000, 20000],
-    maxStartRetries: 3,
+    maxStartRetries: 1,
   },
   lockManager: {
     heartbeatInterval: 30000,
@@ -11,7 +11,7 @@ export const CONFIG = {
   },
   linkedin: {
     maxPostsPerProfile: 30,
-    createInitialPost: false,
+    createInitialPost: true,
   },
   twitter: {
     // Set to true in development to immediately start actions without startup delay
@@ -20,7 +20,7 @@ export const CONFIG = {
 
     // Controls whether the fetch client automatically fetches timelines on an interval
     // When false, timeline fetching only happens when manually triggered (e.g. by interaction client)
-    passiveTimelineFetching: false,
+    passiveTimelineFetching: true,
 
     fetchRetryDelay: 5 * 60 * 1000, // 5 minutes
     maxFetchRetries: 1, // Only retry once
@@ -170,5 +170,12 @@ export const CONFIG = {
       // Minimum confidence required for rollback validation
       minRollbackConfidence: 0.8,
     },
+  },
+
+  // Development environment protection
+  development: {
+    skipLLMProcessing: process.env.NODE_ENV === "development" && process.env.FORCE_BATCH_PROCESSING !== "true",
+    mockLLMResponses: process.env.NODE_ENV === "development",
+    devProcessingCooldown: 30 * 60 * 1000, // 30 minutes between processing in dev
   },
 }

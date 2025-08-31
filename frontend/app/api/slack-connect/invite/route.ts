@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 
 export async function POST(request: NextRequest) {
+  const agentApiUrl = process.env.NEXT_PUBLIC_GO_API_URL
+  
   try {
-    // Get the authenticated user
     const supabase = await createClient()
     const {
       data: { session },
@@ -19,19 +20,33 @@ export async function POST(request: NextRequest) {
     // Get the request body
     const body = await request.json()
 
-    // Proxy the request to the Express API
-    const expressApiUrl = process.env.EXPRESS_API_URL || "http://localhost:8081"
-    const response = await fetch(`${expressApiUrl}/slack-connect/invite`, {
+    // Check if environment variables are configured
+    if (!agentApiUrl) {
+      return NextResponse.json(
+        { success: false, error: "Server configuration error - missing NEXT_PUBLIC_GO_API_URL" },
+        { status: 500 }
+      )
+    }
+    
+    const response = await fetch(`${agentApiUrl}/slack-connect/invite`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "Authorization": `Bearer ${session.access_token}`,
-        "X-Express-Secret": process.env.EXPRESS_SECRET || "",
       },
       body: JSON.stringify(body),
     })
-
-    const result = await response.json()
+    
+    // Handle both JSON and non-JSON responses
+    const contentType = response.headers.get("content-type");
+    let result;
+    
+    if (contentType && contentType.includes("application/json")) {
+      result = await response.json()
+    } else {
+      const text = await response.text()
+      result = { success: false, error: text }
+    }
 
     if (!response.ok) {
       return NextResponse.json(result, { status: response.status })
@@ -39,7 +54,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(result)
   } catch (error) {
-    console.error("Error proxying to Express API:", error)
     return NextResponse.json(
       { success: false, error: "Internal server error" },
       { status: 500 }

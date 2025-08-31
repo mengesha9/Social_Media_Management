@@ -13,7 +13,9 @@ import {
   actionTypeEnum,
   actionStatusEnum,
 } from "@squib/db"
+import logger from "@squib/logger"
 import { NextRequest, NextResponse } from "next/server"
+import { createAdminClient } from "@/lib/supabase/admin"
 
 export async function GET(request: NextRequest) {
   try {
@@ -31,19 +33,31 @@ export async function GET(request: NextRequest) {
     const limit = searchParams.get("limit")
     const offset = searchParams.get("offset")
 
-    if (!agentId) {
-      console.error("[api/actions/GET] Agent ID not provided")
-      return NextResponse.json(
-        { error: "Agent ID is required", data: null },
-        { status: 400 }
-      )
-    }
     const { data: user, error: userError } = await getUserInfo()
     if (userError || !user) {
-      console.error("[api/actions/GET] User not found", userError)
+      logger.error("User not found in actions API", { 
+        endpoint: "/api/actions", 
+        method: "GET", 
+        error: userError,
+        timestamp: new Date().toISOString()
+      })
       return NextResponse.json(
         { error: "User not found", data: null },
         { status: 401 }
+      )
+    }
+    
+    if (!agentId) {
+      logger.error("Agent ID not provided in actions API", { 
+        endpoint: "/api/actions", 
+        method: "GET",
+        userId: user.id,
+        userEmail: user.email,
+        timestamp: new Date().toISOString()
+      })
+      return NextResponse.json(
+        { error: "Agent ID is required", data: null },
+        { status: 400 }
       )
     }
 
@@ -128,15 +142,127 @@ export async function GET(request: NextRequest) {
       .limit(limit ? parseInt(limit) : 100)
       .offset(offset ? parseInt(offset) : 0)
 
+    // Generate signed URLs for any media in the actions
+    const { supabase } = await createAdminClient()
+    let actionsWithSignedUrls = actions
+    
+    if (supabase) {
+      actionsWithSignedUrls = await Promise.all(
+        actions.map(async (action) => {
+          let actionData = action.data as any
+          
+          // Validate and fix LinkedIn action data structure
+          if (action.client === "linkedin" && actionData) {
+            // Ensure LinkedIn actions have required fields
+            if (!actionData.type && action.type) {
+              logger.warn("LinkedIn action missing data.type, recovering from action.type", {
+                actionId: action.id,
+                actionType: action.type,
+                agentId: action.agentId,
+                dataKeys: Object.keys(actionData || {})
+              })
+              actionData.type = action.type
+            }
+            
+            // Ensure client field is present
+            if (!actionData.client) {
+              actionData.client = "linkedin"
+            }
+            
+            // Ensure content structure is valid
+            if (!actionData.content || typeof actionData.content !== 'object') {
+              const textContent = 
+                typeof actionData === 'string' ? actionData :
+                actionData?.text || 
+                actionData?.content?.text || 
+                "[Content unavailable]"
+                
+              actionData.content = {
+                type: "text",
+                text: textContent
+              }
+            }
+            
+            // Ensure variations array exists
+            if (!Array.isArray(actionData.variations)) {
+              actionData.variations = []
+            }
+            
+            // Ensure selectedIndex exists
+            if (typeof actionData.selectedIndex !== 'number') {
+              actionData.selectedIndex = 0
+            }
+          }
+          
+          // Process imageData if present
+          if (actionData.imageData && Array.isArray(actionData.imageData)) {
+            actionData.imageData = await Promise.all(
+              actionData.imageData.map(async (media: any) => {
+                if (media.id && !media.url && media.path) {
+                  // If we have an ID but no URL, fetch from user-media table
+                  const { data: signedUrlData } = await supabase.storage
+                    .from("user-media")
+                    .createSignedUrl(media.path, 126144000)
+                  
+                  return {
+                    ...media,
+                    url: signedUrlData?.signedUrl || media.url
+                  }
+                }
+                return media
+              })
+            )
+          }
+          
+          // Process videoData if present
+          if (actionData.videoData && Array.isArray(actionData.videoData)) {
+            actionData.videoData = await Promise.all(
+              actionData.videoData.map(async (media: any) => {
+                if (media.id && !media.url && media.path) {
+                  const { data: signedUrlData } = await supabase.storage
+                    .from("user-media")
+                    .createSignedUrl(media.path, 126144000)
+                  
+                  return {
+                    ...media,
+                    url: signedUrlData?.signedUrl || media.url
+                  }
+                }
+                return media
+              })
+            )
+          }
+          
+          return {
+            ...action,
+            data: actionData
+          }
+        })
+      )
+    }
+
     return NextResponse.json({
       data: {
-        actions,
+        actions: actionsWithSignedUrls,
         ...counts,
       },
       error: null,
     })
   } catch (error) {
-    console.error("[api/actions/GET] Database error:", error)
+    const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
+    const { searchParams } = new URL(request.url)
+    const agentId = searchParams.get("agentId")
+    
+    logger.error("Database error in actions API", { 
+      endpoint: "/api/actions", 
+      method: "GET",
+      userId: userData?.id || "unknown",
+      userEmail: userData?.email || "unknown",
+      agentId: agentId || "not-provided",
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    })
     return NextResponse.json(
       { error: "Failed to fetch actions", data: null },
       { status: 500 }
@@ -149,16 +275,17 @@ const getCounts = async (
   countConditions: (string | null)[],
   whereConditions: SQL[]
 ) => {
-  const counts = {
-    totalCount: undefined as number | undefined,
-    countWithFilters: undefined as number | undefined,
-    approvalCount: undefined as number | undefined,
-    approvalRate: undefined as number | undefined,
-    pendingCount: undefined as number | undefined,
-  }
-  const presentConditions = countConditions.filter(
-    (condition): condition is string => condition !== null
-  )
+  try {
+    const counts = {
+      totalCount: undefined as number | undefined,
+      countWithFilters: undefined as number | undefined,
+      approvalCount: undefined as number | undefined,
+      approvalRate: undefined as number | undefined,
+      pendingCount: undefined as number | undefined,
+    }
+    const presentConditions = countConditions.filter(
+      (condition): condition is string => condition !== null
+    )
   // get totalCount first, then get rates everything else in a promise.all that is conditional on the counts
   if (
     presentConditions.includes("totalCount") ||
@@ -240,9 +367,27 @@ const getCounts = async (
 
   const results = await Promise.all(promises)
 
-  results.forEach((result) => {
-    Object.assign(counts, result)
-  })
+    results.forEach((result) => {
+      Object.assign(counts, result)
+    })
 
-  return counts
+    return counts
+  } catch (error) {
+    logger.error("Error calculating action counts", {
+      context: "getCounts",
+      agentId,
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    })
+    
+    // Return default counts on error
+    return {
+      totalCount: 0,
+      countWithFilters: 0,
+      approvalCount: 0,
+      approvalRate: 0,
+      pendingCount: 0
+    }
+  }
 }

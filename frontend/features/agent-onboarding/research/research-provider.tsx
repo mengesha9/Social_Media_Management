@@ -21,6 +21,7 @@ import {
 } from "@/utils/local-storage"
 import { AgentInfo } from "@/types/agent"
 import { trackOnboardingStep } from "@/lib/posthog-product-events"
+import { InferSelectModel, onboardingTable } from "@squib/db"
 
 // i hate to DJ-esque this is
 const stepMap = {
@@ -109,7 +110,7 @@ const formObjectFromOnboardingData = (
   if (Array.isArray(onboarding)) {
     // Find the onboarding record for this specific agent
     onboardingData = agentId
-      ? onboarding.find((o) => o.agentId === agentId) || null
+      ? onboarding.find((o: InferSelectModel<typeof onboardingTable>) => o.agentId === agentId) || null
       : onboarding[0] || null // Fallback to first record if no agentId provided
   } else {
     onboardingData = onboarding
@@ -374,11 +375,9 @@ export function ResearchProvider({
     name: keyof z.infer<typeof researchLocalStorageSchema>,
   ) => {
     try {
-      console.log("handleInputChange", name, data)
       const fieldSchema = researchLocalStorageSchema.shape[name]
       const validatedData = fieldSchema.safeParse(data)
       if (!validatedData.success) {
-        console.error(`Invalid ${name}:`, validatedData.error.issues)
         return
       }
 
@@ -405,7 +404,6 @@ export function ResearchProvider({
       setIsReviewAvailable(missingFields.length === 0)
       setFullFormData(newData)
     } catch (error) {
-      console.error(`Error setting ${name}:`, error)
     }
   }
 
@@ -419,7 +417,6 @@ export function ResearchProvider({
       })),
     )
     if (error.length > 0 || data.length === 0) {
-      console.error("Error validating files:", error)
       toast({
         title: "Error validating files",
         description: "Please try again.",
@@ -464,7 +461,6 @@ export function ResearchProvider({
       setUploadingFiles(uploadingFiles.filter((file) => file !== toUpload.name))
     }
     if (errors.length > 0) {
-      console.error("Errors uploading files:", errors)
       toast({
         title: "Error uploading some files",
         description: "Please try again.",

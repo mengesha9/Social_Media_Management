@@ -13,6 +13,7 @@ export type AgentStatus = {
   id: string
   status: "running" | "starting" | "stopped"
   lastActivity: Date | null
+  statusReason: string | null
 }
 
 interface AgentStatusContextType {
@@ -23,8 +24,8 @@ interface AgentStatusContextType {
 
 const AgentStatusContext = createContext<AgentStatusContextType>({
   agentStatus: null,
-  handleStartAgent: async (agentId: string) => {},
-  handleStopAgent: async (agentId: string) => {},
+  handleStartAgent: async (_agentId: string) => {},
+  handleStopAgent: async (_agentId: string) => {},
 })
 
 interface AgentStatusProviderProps {
@@ -39,8 +40,11 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
   const supabase = createClient()
   const userIdRef = useRef<string | null>(null)
   const channelRef = useRef<RealtimeChannel | null>(null)
+  const oauthChannelRef = useRef<RealtimeChannel | null>(null)
   const [twoFactorOpen, setTwoFactorOpen] = useState<boolean>(false)
   const [twoFactorError, setTwoFactorError] = useState<string | null>(null)
+  const enforcementInProgressRef = useRef<boolean>(false)
+  const lastEnforcementRef = useRef<number>(0)
 
   const fetchAgentStatus = async () => {
     if (!userIdRef.current) {
@@ -94,38 +98,145 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
     userIdRef.current = user.id
   }
 
-  // get agent status every 2 seconds for more responsive updates
+  // Check and enforce agent limits when dashboard loads
+  const enforceAgentLimits = async () => {
+    // Prevent concurrent enforcement calls (race condition protection)
+    if (enforcementInProgressRef.current) {
+      console.log("Enforcement already in progress, skipping")
+      return
+    }
+    
+    // Debounce enforcement calls - don't run more than once per 10 seconds
+    const now = Date.now()
+    const timeSinceLastEnforcement = now - lastEnforcementRef.current
+    if (timeSinceLastEnforcement < 10000) {
+      console.log(`Skipping enforcement, last run was ${timeSinceLastEnforcement}ms ago`)
+      return
+    }
+    
+    enforcementInProgressRef.current = true
+    lastEnforcementRef.current = now
+    
+    try {
+      const response = await fetch("/api/agents/enforce-limits", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+      })
+
+      if (!response.ok) {
+        console.error("Failed to enforce agent limits")
+        return
+      }
+
+      const result = await response.json()
+      
+      if (result.enforced) {
+        // Agents were stopped due to plan restrictions
+        toast({
+          title: "Agents Stopped",
+          description: result.message,
+          variant: "destructive",
+        })
+        
+        // Refresh agent status immediately to reflect the changes
+        await fetchAgentStatus()
+      }
+    } catch (error) {
+      console.error("Error enforcing agent limits:", error)
+    } finally {
+      enforcementInProgressRef.current = false
+    }
+  }
+
+  // get agent status every 5 seconds for more responsive updates
   useEffect(() => {
     setUserRef().then(() => {
-      fetchAgentStatus()
+      // First enforce limits, then fetch status
+      enforceAgentLimits().then(() => {
+        fetchAgentStatus()
+      })
+      
+      // Subscribe to OAuth failures for this user
+      if (userIdRef.current) {
+        const oauthChannel = supabase
+          .channel(`oauth-failure-${userIdRef.current}`)
+          .on('broadcast', { event: 'oauth_failure' }, onChannelMessage)
+          .subscribe()
+        
+        // Store references for cleanup
+        oauthChannelRef.current = oauthChannel
+      }
     })
+    
+    // Check status every 5 seconds
     timerRef.current = setInterval(() => {
       fetchAgentStatus()
-    }, 2000)
+    }, 5000)
+    
+    // Enforce limits periodically (every 30 seconds) to catch any edge cases
+    const enforcementInterval = setInterval(() => {
+      enforceAgentLimits()
+    }, 30000)
+    
     return () => {
       clearInterval(timerRef.current!)
+      clearInterval(enforcementInterval)
       abortControllerRef.current?.abort()
+      // Cleanup OAuth channel
+      if (oauthChannelRef.current) {
+        oauthChannelRef.current.unsubscribe()
+      }
     }
   }, [])
 
-  const onChannelMessage = (payload: { event: string; payload: { message?: string } }) => {
-    if (payload.event !== "sigma" || !payload.payload.message) {
+  const onChannelMessage = (payload: { event: string; payload: { message?: string; agentId?: string; needsReauth?: boolean; error?: string; status?: string } }) => {
+    // Handle 2FA messages
+    if (payload.event === "sigma" && payload.payload.message) {
+      if (payload.payload.message === "2fa-needed") {
+        setTwoFactorOpen(true)
+      }
+
+      if (payload.payload.message === "2fa-wrong") {
+        setTwoFactorError("That code was incorrect. Please try again.")
+      }
+      if (payload.payload.message === "2fa-success") {
+        setTwoFactorOpen(false)
+        setTwoFactorError(null)
+      }
+      if (payload.payload.message === "cancel-start") {
+        setTwoFactorOpen(false)
+      }
       return
     }
-    if (payload.payload.message === "2fa-needed") {
-      setTwoFactorOpen(true)
+
+    // Handle OAuth failures
+    if (payload.event === "oauth_failure" && payload.payload.agentId && payload.payload.needsReauth) {
+      const { agentId, error } = payload.payload
+      
+      // Immediately update agent status
+      setAgentStatus(prev => 
+        prev?.map(agent => 
+          agent.id === agentId 
+            ? { 
+                ...agent, 
+                status: "stopped" as const, 
+                statusReason: "OAuth re-authentication required: " + (error || "Token expired")
+              }
+            : agent
+        ) || []
+      )
+      
+      // Show immediate toast notification
+      toast({
+        title: "Re-authentication Required",
+        description: "Your X account needs to be reconnected. Click the agent to re-authenticate.",
+        variant: "destructive",
+        duration: 10000
+      })
     }
 
-    if (payload.payload.message === "2fa-wrong") {
-      setTwoFactorError("That code was incorrect. Please try again.")
-    }
-    if (payload.payload.message === "2fa-success") {
-      setTwoFactorOpen(false)
-      setTwoFactorError(null)
-    }
-    if (payload.payload.message === "cancel-start") {
-      setTwoFactorOpen(false)
-    }
   }
 
   const handleStartAgent = async (agentId: string) => {
@@ -273,7 +384,6 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
       // Immediately update to stopped for instant feedback
       setStatus(agentId, "stopped")
     } catch (error) {
-      console.error("[handleStopAgent] Error stopping agent", error)
       // Revert to running state on error
       setStatus(agentId, "running")
       toast({

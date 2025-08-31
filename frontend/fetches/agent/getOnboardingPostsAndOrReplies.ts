@@ -25,23 +25,16 @@ export async function fetchOnboardingPostsAndOrReplies(
   agentId: string,
 ) {
   try {
-    console.log(`[getOnboardingPostsAndOrReplies] Fetching ${type} for agentId: ${agentId}`)
 
     const { data: user, error } = await getUserInfo()
     if (error || !user) {
-      console.error("[getOnboardingPostsAndOrReplies] Authentication failed:", error)
       return { data: null, error: "Not authenticated" }
     }
 
     // Validate agentId is provided
     if (!agentId) {
-      console.error("[getOnboardingPostsAndOrReplies] Missing agentId")
       return { data: null, error: "Agent ID is required" }
     }
-
-    console.log(
-      `[getOnboardingPostsAndOrReplies] Querying for userId: ${user.id}, agentId: ${agentId}, type: ${type}`,
-    )
 
     if (type === "post") {
       const generatePosts = await db.query.postFeedbackDisplayTable.findMany({
@@ -72,10 +65,8 @@ export async function fetchOnboardingPostsAndOrReplies(
       return { data: getPostsAndReplies, error: null }
     }
 
-    console.error(`[getOnboardingPostsAndOrReplies] Invalid type: ${type}`)
     return { data: null, error: "Invalid type" }
   } catch (error) {
-    console.error("[getOnboardingPostsAndOrReplies] Database error:", error)
     return { data: null, error: "Failed to fetch display posts" }
   }
 }

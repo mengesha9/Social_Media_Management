@@ -1,0 +1,230 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { 
+  exchangeCodeForTokens,
+  getUserInfo,
+  validateTwitterOAuthConfig
+} from '@squib/twitter-oauth'
+import { updateTwitterOAuthCredentials } from '@/mutations/credentials/updateTwitterOAuthCredentials'
+import { createClient } from '@/lib/supabase/server'
+import { agentsTable, db, eq, inArray, and, credentialsTable } from '@squib/db'
+
+export async function GET(request: NextRequest) {
+  const supabase = await createClient()
+  
+  try {
+    const { searchParams } = new URL(request.url)
+    const code = searchParams.get('code')
+    const state = searchParams.get('state')
+    const error = searchParams.get('error')
+
+    // Get return URL from cookies for potential error redirects
+    const returnUrl = request.cookies.get('twitter_oauth_return_url')?.value || '/dashboard/settings/platforms'
+
+    // Handle OAuth error
+    if (error) {
+      console.error('OAuth error:', error)
+      const response = NextResponse.redirect(new URL(`${returnUrl}?error=oauth_denied`, request.url))
+      // Clear cookies on error
+      response.cookies.delete('twitter_oauth_state')
+      response.cookies.delete('twitter_oauth_code_verifier')
+      response.cookies.delete('twitter_oauth_credentials_id')
+      response.cookies.delete('twitter_oauth_return_url')
+      return response
+    }
+
+    // Validate required parameters
+    if (!code || !state) {
+      console.error('Missing code or state parameter')
+      const response = NextResponse.redirect(new URL(`${returnUrl}?error=invalid_callback`, request.url))
+      // Clear cookies on error
+      response.cookies.delete('twitter_oauth_state')
+      response.cookies.delete('twitter_oauth_code_verifier')
+      response.cookies.delete('twitter_oauth_credentials_id')
+      response.cookies.delete('twitter_oauth_return_url')
+      return response
+    }
+
+    // Get current user
+    const { data: { user }, error: userError } = await supabase.auth.getUser()
+    if (userError || !user) {
+      console.error('User not authenticated:', userError)
+      return NextResponse.redirect(new URL('/accounts/sign-in?error=authentication_required', request.url))
+    }
+
+    // Verify state parameter from cookies
+    const storedState = request.cookies.get('twitter_oauth_state')?.value
+    if (state !== storedState) {
+      console.error('Invalid state parameter')
+      const response = NextResponse.redirect(new URL(`${returnUrl}?error=invalid_state`, request.url))
+      response.cookies.delete('twitter_oauth_state')
+      response.cookies.delete('twitter_oauth_code_verifier')
+      response.cookies.delete('twitter_oauth_credentials_id')
+      response.cookies.delete('twitter_oauth_return_url')
+      return response
+    }
+
+    // Get code verifier from cookies
+    const codeVerifier = request.cookies.get('twitter_oauth_code_verifier')?.value
+    if (!codeVerifier) {
+      console.error('Missing code verifier')
+      const response = NextResponse.redirect(new URL(`${returnUrl}?error=missing_verifier`, request.url))
+      response.cookies.delete('twitter_oauth_state')
+      response.cookies.delete('twitter_oauth_code_verifier')
+      response.cookies.delete('twitter_oauth_credentials_id')
+      response.cookies.delete('twitter_oauth_return_url')
+      return response
+    }
+
+    // Get optional credentials ID and migration flag from cookies (returnUrl already defined above)
+    const credentialsId = request.cookies.get('twitter_oauth_credentials_id')?.value
+    const isMigration = request.cookies.get('twitter_oauth_migration')?.value === 'true'
+
+    // Validate environment variables and exchange code for tokens
+    const config = validateTwitterOAuthConfig()
+
+    const tokens = await exchangeCodeForTokens(
+      config.clientId,
+      config.clientSecret,
+      config.redirectUri,
+      code,
+      codeVerifier
+    )
+
+    // Get user info from Twitter
+    const userInfo = await getUserInfo(tokens.access_token)
+
+    // Store credentials in database (tokens will be stored separately in oauthTokensTable)
+    const credentialsData = {
+      client: 'twitter' as const,
+      username: userInfo.data.username,
+      email: userInfo.data.email || userInfo.data.username + '@twitter.oauth',
+      oauthData: {
+        clientId: config.clientId,
+        userId: userInfo.data.id,
+        accessToken: tokens.access_token,
+        refreshToken: tokens.refresh_token,
+        expiresAt: new Date(Date.now() + tokens.expires_in * 1000),
+        scope: tokens.scope
+      }
+    }
+
+    // Save OAuth credentials using the new function, passing credentials ID if available
+    const { data: newCredentials, error: saveError } = await updateTwitterOAuthCredentials(credentialsData, credentialsId)
+    
+    if (saveError || !newCredentials) {
+      console.error('Failed to save OAuth credentials:', saveError)
+      const response = NextResponse.redirect(new URL(`${returnUrl}?error=save_failed`, request.url))
+      response.cookies.delete('twitter_oauth_state')
+      response.cookies.delete('twitter_oauth_code_verifier')
+      response.cookies.delete('twitter_oauth_credentials_id')
+      response.cookies.delete('twitter_oauth_return_url')
+      return response
+    }
+
+    // If this was a re-authentication (credentialsId provided), clear agent status reason
+    if (credentialsId) {
+      try {
+        await db
+          .update(agentsTable)
+          .set({
+            statusReason: null,
+            lastActivity: new Date(),
+          })
+          .where(eq(agentsTable.credentialsId, credentialsId))
+        
+      } catch (error) {
+        console.error('Failed to clear agent status reason:', error)
+        // Don't fail the whole flow if this fails, just log it
+      }
+    }
+
+    // If this was a migration, find agents with old Twitter credentials and reassign them
+    if (isMigration && newCredentials) {
+      try {
+        await db.transaction(async (tx) => {
+          // Find agents that belong to this user and have old Twitter credentials
+          const userAgents = await tx
+            .select({ 
+              id: agentsTable.id, 
+              credentialsId: agentsTable.credentialsId 
+            })
+            .from(agentsTable)
+            .where(eq(agentsTable.userId, user.id))
+
+          if (userAgents.length > 0) {
+            const credentialIds = userAgents.map(agent => agent.credentialsId).filter(Boolean)
+            
+            if (credentialIds.length > 0) {
+              // Find old Twitter credentials that need migration
+              const oldCredentials = await tx
+                .select()
+                .from(credentialsTable)
+                .where(
+                  and(
+                    eq(credentialsTable.userId, user.id),
+                    eq(credentialsTable.client, 'twitter')
+                  )
+                )
+
+              const oldTwitterCredentials = oldCredentials.filter(cred => {
+                const data = cred.data as any
+                return data.client === 'twitter' && !('oauthData' in data) && 
+                       (('password' in data) || ('cookieData' in data))
+              })
+
+              if (oldTwitterCredentials.length > 0) {
+                // Find agents using old Twitter credentials and reassign them to new OAuth credentials
+                const agentsToMigrate = userAgents.filter(agent => 
+                  oldTwitterCredentials.some(oldCred => oldCred.id === agent.credentialsId)
+                )
+
+                if (agentsToMigrate.length > 0) {
+                  await tx
+                    .update(agentsTable)
+                    .set({
+                      credentialsId: newCredentials.id,
+                      statusReason: null,
+                      lastActivity: new Date(),
+                    })
+                    .where(
+                      inArray(agentsTable.id, agentsToMigrate.map(agent => agent.id))
+                    )
+
+                }
+              }
+            }
+          }
+        })
+      } catch (error) {
+        console.error('Failed to migrate agents to OAuth credentials:', error)
+        // Don't fail the whole flow if migration fails, just log it
+      }
+    }
+
+    // Create response and clear temporary cookies
+    const successParam = isMigration ? 'twitter_migrated' : 'twitter_connected'
+    const response = NextResponse.redirect(new URL(`${returnUrl}?success=${successParam}`, request.url))
+    response.cookies.delete('twitter_oauth_state')
+    response.cookies.delete('twitter_oauth_code_verifier')
+    response.cookies.delete('twitter_oauth_credentials_id')
+    response.cookies.delete('twitter_oauth_return_url')
+    response.cookies.delete('twitter_oauth_migration')
+
+    return response
+
+  } catch (error) {
+    console.error('OAuth callback error:', error)
+    // Get return URL from cookies for error case
+    const returnUrl = request.cookies.get('twitter_oauth_return_url')?.value || '/dashboard/settings/platforms'
+    
+    // Create error response and clear cookies
+    const response = NextResponse.redirect(new URL(`${returnUrl}?error=connection_failed`, request.url))
+    response.cookies.delete('twitter_oauth_state')
+    response.cookies.delete('twitter_oauth_code_verifier')
+    response.cookies.delete('twitter_oauth_credentials_id')
+    response.cookies.delete('twitter_oauth_return_url')
+    response.cookies.delete('twitter_oauth_migration')
+    
+    return response
+  }
+}

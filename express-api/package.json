@@ -9,14 +9,15 @@
     "dev": "nodemon --exec tsx watch --clear-screen=false src/index.ts",
     "build": "tsc && tsc-alias",
     "test:evaluation": "tsx src/character/refinement/tests/testEvaluation.ts",
-    "test:tokenizer": "tsx src/character/refinement/tests/testTokenizer.ts"
+    "test:tokenizer": "tsx src/character/refinement/tests/testTokenizer.ts",
+    "manage-trial": "tsx scripts/manage-trial-availability.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.54.0",
     "@anush008/tokenizers": "^0.0.0",
+    "@slack/web-api": "^7.9.3",
     "@squib/db": "workspace:*",
     "@squib/encryption": "workspace:*",
-    "@slack/web-api": "^7.9.3",
     "@squib/llm": "workspace:*",
     "@squib/logger": "workspace:*",
     "@supabase/supabase-js": "^2.50.0",

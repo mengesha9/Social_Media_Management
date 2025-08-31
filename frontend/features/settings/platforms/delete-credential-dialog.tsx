@@ -53,15 +53,16 @@ export default function DeleteCredentialDialog({
   return (
     <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
       <AlertDialogTrigger asChild>
-        <Button size="sm" variant="destructive" disabled={isLoading}>
-          Remove <TrashIcon />
+        <Button size="sm" variant="destructive" disabled={isLoading} className="h-9 min-w-[100px] gap-1">
+          <TrashIcon className="h-3.5 w-3.5" />
+          Remove
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Delete Credential</AlertDialogTitle>
           <AlertDialogDescription className="space-y-3">
-            <p>This action cannot be undone.</p>
+            <p>This will delete the credentials, not the agent. This action cannot be undone.</p>
             
             {affectedAgents.length > 0 && (
               <div className="rounded-lg bg-destructive/10 p-3 space-y-2">

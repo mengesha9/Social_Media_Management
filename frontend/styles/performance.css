@@ -1,0 +1,55 @@
+/* Performance optimizations for landing page */
+
+/* GPU acceleration for animated elements */
+.gpu-layer {
+  transform: translateZ(0);
+  will-change: transform;
+  backface-visibility: hidden;
+  perspective: 1000px;
+}
+
+/* Optimize font rendering */
+body {
+  text-rendering: optimizeSpeed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Reduce paint areas */
+.landing-bg {
+  contain: layout style paint;
+}
+
+/* Optimize image rendering */
+img {
+  content-visibility: auto;
+  contain-intrinsic-size: 500px;
+}
+
+/* Smooth transitions without jank */
+.smooth-width-transition {
+  transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Prevent layout shifts */
+.carousel-container {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+
+/* Optimize scrolling performance */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* Force hardware acceleration on mobile */
+@media (max-width: 768px) {
+  .gpu-layer {
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+}

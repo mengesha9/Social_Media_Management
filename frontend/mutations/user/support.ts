@@ -24,7 +24,6 @@ async function sendSlackSupportMessage(message: string, supportType: string) {
     const { getPrivateEnv } = await import("@/utils/getPrivateEnv")
     const webhookUrl = getPrivateEnv("SLACK_SUPPORT_WEBHOOK_URL")
     if (!webhookUrl) {
-      console.error("SLACK_SUPPORT_WEBHOOK_URL environment variable is required")
       return
     }
 
@@ -95,6 +94,5 @@ async function sendSlackSupportMessage(message: string, supportType: string) {
       })
     }
   } catch (err) {
-    console.error("Error sending Slack support message:", err)
   }
 }

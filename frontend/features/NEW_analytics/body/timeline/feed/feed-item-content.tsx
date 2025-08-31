@@ -1,6 +1,13 @@
 import HoverArrow from "@/components/custom/hover-arrow"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
-import { actionsTable, InferSelectModel, LinkedInCredentials, TwitterCredentials } from "@squib/db"
+import {
+  actionsTable,
+  InferSelectModel,
+  LinkedInCredentials,
+  LinkedInAction,
+  TwitterCredentials,
+  Tweet,
+} from "@squib/db"
 import {
   ExternalLinkIcon,
   HeartIcon,
@@ -9,10 +16,14 @@ import {
   UserIcon,
   UsersIcon,
 } from "lucide-react"
-import React from "react"
+import React, { useState } from "react"
 import { EditableText } from "@/components/custom/editable-text"
 import { toast } from "@/utils/toast"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
+import { uploadUserMediaFiles } from "@/lib/upload-user-media"
+import EnhancedMediaUploadButton from "./enhanced-media-upload-button"
+import ImagePreviewGrid from "./image-preview-grid"
+import { processTextContent } from "@/utils/text"
 
 const formatNumber = (number: number) => {
   if (number >= 1000000) {
@@ -29,35 +40,98 @@ const getContentText = (content: any): string =>
 
 export default function FeedItemContent({
   action,
-  excludePostContent = false,
 }: {
   action: InferSelectModel<typeof actionsTable>
-  excludePostContent?: boolean
 }) {
   const { agentData } = useAgentAnalytics()
 
   // for now we type this for only twitter, will change when we add linkedin
   if (action.data.client === "linkedin") {
+    // Handle LinkedIn likes separately since they don't have content
+    if (action.data.type === "like") {
+      return (
+        <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+          <div className="flex items-center gap-2">
+            <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+              <HeartIcon className="size-4" />
+            </div>
+            <span className="text-muted-foreground">Liked a post</span>
+          </div>
+          {action.data.likedPost && (
+            <div className="text-sm text-muted-foreground">
+              {action.data.likedPost.text}
+            </div>
+          )}
+          {action.data.url ? (
+            <a
+              href={action.data.url}
+              target="_blank"
+              className="text-muted-foreground hover:text-foreground group/arrow flex items-center gap-1 text-xs"
+            >
+              View on LinkedIn
+              <HoverArrow overrideGroupName />
+            </a>
+          ) : undefined}
+        </div>
+      )
+    }
+
+    // Handle LinkedIn posts
+    const [uploadedImages, setUploadedImages] = useState<File[]>([])
+
+    const handleUpload = async () => {
+      if (uploadedImages.length > 0) {
+        try {
+          const { data, error } = await uploadUserMediaFiles(uploadedImages)
+
+          if (error || !data) {
+            toast({
+              title: "Error",
+              description: error || "Failed to upload images",
+              variant: "destructive",
+            })
+            throw new Error(error || "Failed to upload images")
+          } else {
+            toast({
+              title: "Success",
+              description: "Images uploaded successfully",
+            })
+          }
+        } catch (err: any) {
+          toast({
+            title: "Error",
+            description: err.message || "Failed to upload images",
+            variant: "destructive",
+          })
+          throw err
+        }
+      }
+    }
+
     return (
       <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
-        <div className="flex items-center gap-2">
-          <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-            {(agentData.credentials?.data as LinkedInCredentials).picture ? (
-              <img
-                src={(agentData.credentials?.data as LinkedInCredentials).picture}
-                className="bg-muted h-8 w-8 rounded-full object-cover object-center"
-              />
-            ) : (
-              <UserIcon className="size-4" />
-            )}
+        {(agentData.credentials?.data as LinkedInCredentials)?.name ? (
+          <div className="flex w-fit items-center gap-2 text-sm">
+            <div className="bg-muted text-muted-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+              {(agentData.credentials?.data as LinkedInCredentials).picture ? (
+                <img
+                  src={(agentData.credentials?.data as LinkedInCredentials).picture}
+                  className="h-8 w-8 rounded-full object-cover"
+                  alt={(agentData.credentials?.data as LinkedInCredentials).name}
+                />
+              ) : (
+                (agentData.credentials?.data as LinkedInCredentials).name.charAt(0)
+              )}
+            </div>
+            <span className="text-muted-foreground">
+              {(agentData.credentials?.data as LinkedInCredentials).name}
+            </span>
           </div>
-          <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-            {agentData.name}
-          </span>
-        </div>
-        <EditableText
-          value={getContentText(action.data.content)}
-          onSave={async (newValue) => {
+        ) : null}
+        {'type' in action.data && action.data.type === 'post' && (
+          <EditableText
+            value={getContentText((action.data as any).content)}
+            onSave={async (newValue) => {
             const { data, error } = await updateActionContent(
               action.id,
               newValue,
@@ -77,23 +151,73 @@ export default function FeedItemContent({
             })
           }}
           className="w-full text-sm break-words whitespace-pre-wrap"
-          disabled={action.status === "approved"}
+            disabled={action.status === "approved"}
+          />
+        )}
+        <ImagePreviewGrid
+          images={action.status === "approved" ? [] : uploadedImages}
+          imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : []}
+          onRemoveImage={(index) => {
+            setUploadedImages((prev) => prev.filter((_, i) => i !== index))
+          }}
+          editable={action.status !== "approved"}
         />
-        {action.data.url ? (
-          <a
-            href={action.data.url}
-            target="_blank"
-            className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
-          >
-            View on LinkedIn
-            <HoverArrow overrideGroupName />
-          </a>
-        ) : undefined}
+        <div className="flex items-center justify-between">
+          <EnhancedMediaUploadButton
+            media={uploadedImages}
+            onMediaChange={(newImages: File[]) => {
+              setUploadedImages(newImages)
+            }}
+            onUpload={handleUpload}
+            disabled={action.status === "approved"}
+          />
+          {((action.data as LinkedInAction).posted?.url || (action.data as LinkedInAction).url) ? (
+            <a
+              href={(action.data as LinkedInAction).posted?.url || (action.data as LinkedInAction).url}
+              target="_blank"
+              className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+            >
+              View on LinkedIn
+              <HoverArrow overrideGroupName />
+            </a>
+          ) : undefined}
+        </div>
       </div>
     )
   }
 
   if (action.data.type === "post") {
+    const [uploadedImages, setUploadedImages] = useState<File[]>([])
+
+    const handleUpload = async () => {
+      if (uploadedImages.length > 0) {
+        try {
+          const { data, error } = await uploadUserMediaFiles(uploadedImages)
+
+          if (error || !data) {
+            toast({
+              title: "Error",
+              description: error || "Failed to upload images",
+              variant: "destructive",
+            })
+            throw new Error(error || "Failed to upload images")
+          } else {
+            toast({
+              title: "Success",
+              description: "Images uploaded successfully",
+            })
+          }
+        } catch (err: any) {
+          toast({
+            title: "Error",
+            description: err.message || "Failed to upload images",
+            variant: "destructive",
+          })
+          throw err
+        }
+      }
+    }
+
     return (
       <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
         <a
@@ -131,19 +255,39 @@ export default function FeedItemContent({
           className="w-full text-sm break-words whitespace-pre-wrap"
           disabled={action.status === "approved"}
         />
-        {action.data.posted?.tweetId ? (
-          <a
-            href={
-              action.data.posted?.url ||
-              `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted?.tweetId}`
-            }
-            target="_blank"
-            className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
-          >
-            View on X
-            <HoverArrow overrideGroupName />
-          </a>
-        ) : undefined}
+        <ImagePreviewGrid
+          images={action.status === "approved" ? [] : uploadedImages}
+          imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : []}
+          onRemoveImage={(index) => {
+            setUploadedImages((prev) => prev.filter((_, i) => i !== index))
+          }}
+          editable={action.status !== "approved"}
+        />
+        <div className="flex items-center justify-between">
+          <EnhancedMediaUploadButton
+            media={uploadedImages}
+            onMediaChange={(newImages: File[]) => {
+              setUploadedImages(newImages)
+            }}
+            onUpload={handleUpload}
+            disabled={action.status === "approved"}
+          />
+          {action.data.client === "twitter" &&
+          "posted" in action.data &&
+          action.data.posted?.tweetId ? (
+            <a
+              href={
+                action.data.posted.url ||
+                `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted.tweetId}`
+              }
+              target="_blank"
+              className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+            >
+              View on X
+              <HoverArrow overrideGroupName />
+            </a>
+          ) : undefined}
+        </div>
       </div>
     )
   }
@@ -151,10 +295,28 @@ export default function FeedItemContent({
   if (action.data.type === "repost" || action.data.type === "like") {
     const tweetData =
       action.data.type === "repost" ? action.data.repostedTweet : action.data.likedTweet
+    
+    // If tweetData is undefined, render a fallback message
+    if (!tweetData) {
+      return (
+        <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+          <p className="text-muted-foreground text-sm">
+            {action.data.type === "repost" 
+              ? "⚠️ The original post is no longer available. It may have been deleted or made private."
+              : "⚠️ The original post is no longer available. It may have been deleted or made private."
+            }
+          </p>
+          <p className="text-muted-foreground text-xs">
+            This {action.data.type === "repost" ? "repost" : "like"} action cannot be completed.
+          </p>
+        </div>
+      )
+    }
+    
     return (
       <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
         <a
-          href={`https://x.com/${tweetData.username}`}
+          href={`https://x.com/${tweetData.username || 'unknown'}`}
           target="_blank"
           className="group/arrow flex w-fit items-center gap-2 text-sm"
         >
@@ -167,7 +329,7 @@ export default function FeedItemContent({
           )}
           <div className="flex flex-col">
             <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-              {`@${tweetData.username}`}
+              {`@${tweetData.username || 'unknown'}`}
               <HoverArrow overrideGroupName />
             </span>
 
@@ -180,9 +342,9 @@ export default function FeedItemContent({
           </div>
         </a>
         <div className="flex flex-col gap-1">
-          <p className="w-full text-sm break-words whitespace-pre-wrap">{tweetData.text}</p>
+          <p className="w-full text-sm break-words whitespace-pre-wrap">{processTextContent(tweetData.text)}</p>
           <div className="flex items-center gap-2">
-            {tweetData.photos.slice(0, 4).map((photo) => (
+            {tweetData.photos.slice(0, 4).map((photo: Tweet["photos"][0]) => (
               <a
                 key={photo.url}
                 href={photo.url}
@@ -194,7 +356,7 @@ export default function FeedItemContent({
                 </div>
                 <img
                   src={photo.url}
-                  className="z-0 h-24 w-24 rounded-md object-cover object-center"
+                  className="z-0 h-24 w-24 rounded-md object-contain object-center"
                 />
               </a>
             ))}
@@ -220,7 +382,7 @@ export default function FeedItemContent({
             </span>
           ) : undefined}
           <a
-            href={`https://x.com/${tweetData.username}/status/${tweetData.id}`}
+            href={`https://x.com/${tweetData.username || 'unknown'}/status/${tweetData.id}`}
             target="_blank"
             className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
           >
@@ -233,13 +395,60 @@ export default function FeedItemContent({
   }
 
   if (action.data.type === "quote" || action.data.type === "reply") {
+    const [uploadedImages, setUploadedImages] = useState<File[]>([])
+
+    const handleUpload = async () => {
+      if (uploadedImages.length > 0) {
+        try {
+          const { data, error } = await uploadUserMediaFiles(uploadedImages)
+
+          if (error || !data) {
+            toast({
+              title: "Error",
+              description: error || "Failed to upload images",
+              variant: "destructive",
+            })
+            throw new Error(error || "Failed to upload images")
+          } else {
+            toast({
+              title: "Success",
+              description: "Images uploaded successfully",
+            })
+          }
+        } catch (err: any) {
+          toast({
+            title: "Error",
+            description: err.message || "Failed to upload images",
+            variant: "destructive",
+          })
+          throw err
+        }
+      }
+    }
     const tweetData =
       action.data.type === "quote" ? action.data.quotedTweet : action.data.replyingTo
+    
+    // If tweetData is undefined, render a fallback message
+    if (!tweetData) {
+      return (
+        <div className="flex flex-col gap-2">
+          <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+            <p className="text-muted-foreground text-sm">
+              ⚠️ The original post is no longer available. It may have been deleted or made private.
+            </p>
+            <p className="text-muted-foreground text-xs">
+              This {action.data.type === "quote" ? "quote" : "reply"} action cannot be completed.
+            </p>
+          </div>
+        </div>
+      )
+    }
+    
     return (
       <div className="flex flex-col gap-2">
         <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
           <a
-            href={`https://x.com/${tweetData.username}`}
+            href={`https://x.com/${tweetData.username || 'unknown'}`}
             target="_blank"
             className="group/arrow flex w-fit items-center gap-2 text-sm"
           >
@@ -252,7 +461,7 @@ export default function FeedItemContent({
             )}
             <div className="flex flex-col">
               <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-                {`@${tweetData.username}`}
+                {`@${tweetData.username || 'unknown'}`}
                 <HoverArrow overrideGroupName />
               </span>
 
@@ -265,9 +474,9 @@ export default function FeedItemContent({
             </div>
           </a>
           <div className="flex flex-col gap-1">
-            <p className="w-full text-sm break-words whitespace-pre-wrap">{tweetData.text}</p>
+            <p className="w-full text-sm break-words whitespace-pre-wrap">{processTextContent(tweetData.text)}</p>
             <div className="flex items-center gap-2">
-              {tweetData.photos.slice(0, 4).map((photo) => (
+              {tweetData.photos.slice(0, 4).map((photo: Tweet["photos"][0]) => (
                 <a
                   key={photo.url}
                   href={photo.url}
@@ -279,7 +488,7 @@ export default function FeedItemContent({
                   </div>
                   <img
                     src={photo.url}
-                    className="z-0 h-24 w-24 rounded-md object-cover object-center"
+                    className="z-0 h-24 w-24 rounded-md object-contain object-center"
                   />
                 </a>
               ))}
@@ -305,7 +514,7 @@ export default function FeedItemContent({
               </span>
             ) : undefined}
             <a
-              href={`https://x.com/${tweetData.username}/status/${tweetData.id}`}
+              href={`https://x.com/${tweetData.username || 'unknown'}/status/${tweetData.id}`}
               target="_blank"
               className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
             >
@@ -359,16 +568,39 @@ export default function FeedItemContent({
             className="w-full text-sm break-words whitespace-pre-wrap"
             disabled={action.status === "approved"}
           />
-          {action.data.posted?.tweetId ? (
-            <a
-              href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted?.tweetId}`}
-              target="_blank"
-              className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
-            >
-              View on X
-              <HoverArrow overrideGroupName />
-            </a>
-          ) : undefined}
+          <ImagePreviewGrid
+            images={action.status === "approved" ? [] : uploadedImages}
+            imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : []}
+            onRemoveImage={(index) => {
+              setUploadedImages((prev) => prev.filter((_, i) => i !== index))
+            }}
+            editable={action.status !== "approved"}
+          />
+          <div className="flex items-center justify-between">
+            <EnhancedMediaUploadButton
+              media={uploadedImages}
+              onMediaChange={(newImages: File[]) => {
+                setUploadedImages(newImages)
+              }}
+              onUpload={handleUpload}
+              disabled={action.status === "approved"}
+            />
+            {action.data.client === "twitter" &&
+            "posted" in action.data &&
+            action.data.posted?.tweetId ? (
+              <a
+                href={
+                  action.data.posted.url ||
+                  `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${action.data.posted.tweetId}`
+                }
+                target="_blank"
+                className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+              >
+                View on X
+                <HoverArrow overrideGroupName />
+              </a>
+            ) : undefined}
+          </div>
         </div>
       </div>
     )

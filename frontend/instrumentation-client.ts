@@ -23,6 +23,7 @@ Sentry.init({
 
 // Initialize PostHog
 if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_POSTHOG_KEY) {
+  try {
   posthog.init(process.env.NEXT_PUBLIC_POSTHOG_KEY, {
     api_host: '/ingest',
     ui_host: 'https://us.posthog.com',
@@ -48,6 +49,9 @@ if (typeof window !== 'undefined' && process.env.NEXT_PUBLIC_POSTHOG_KEY) {
     
     // Capture initial pageview
     handleRouteChange();
+  }
+  } catch (error) {
+    console.error("Error initializing PostHog:", error)
   }
 }
 

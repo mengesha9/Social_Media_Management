@@ -2,21 +2,67 @@ import React, { useState } from "react"
 import { useAgentAnalytics } from "../../analytics-provider"
 import { toast } from "@/utils/toast"
 import { updateAgentCredentials } from "@/mutations/credentials/updateAgentCredentials"
-import { CheckCircle2Icon, AtSignIcon, MailIcon, Loader2Icon, AlertCircleIcon } from "lucide-react"
+import { CheckCircle2Icon, AtSignIcon, MailIcon, Loader2Icon, PlusIcon } from "lucide-react"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/utils/ui/utils"
+import { Button } from "@/components/ui/button"
+import { useRouter, usePathname } from "next/navigation"
 
 export default function CredentialSelector() {
   const { agentData, user, setAgentData } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
+  const router = useRouter()
+  const pathname = usePathname()
   const platformCredentials = user.credentials.filter(
     (credential) => credential.client === agentData.client,
   )
   const [isLoading, setIsLoading] = useState(false)
   const [selectedId, setSelectedId] = useState(agentData.credentialsId)
+  const [isAddingAccount, setIsAddingAccount] = useState(false)
   
   const isAgentRunning = agentStatus?.find((status) => status.id === agentData.id)?.status === "running"
+
+  const handleAddAccount = async () => {
+    setIsAddingAccount(true)
+    
+    // Store current path as return URL
+    const returnUrl = pathname
+    
+    try {
+      if (agentData.client === "twitter") {
+        // Call the OAuth initiation endpoint with returnUrl
+        const response = await fetch('/api/auth/twitter/oauth', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ returnUrl })
+        })
+
+        if (!response.ok) {
+          throw new Error('Failed to initiate OAuth flow')
+        }
+
+        const { authUrl } = await response.json()
+        
+        // Redirect to Twitter OAuth
+        window.location.href = authUrl
+      } else if (agentData.client === "linkedin") {
+        // For LinkedIn, navigate to the settings page
+        // You can implement LinkedIn OAuth flow similarly if needed
+        router.push('/dashboard/settings/platforms')
+      }
+    } catch (err) {
+      console.error('OAuth initiation error:', err)
+      toast({
+        title: "Error",
+        description: "Failed to start authentication flow",
+        variant: "destructive",
+      })
+      setIsAddingAccount(false)
+    }
+  }
 
   const handleCredentialSelect = async (credentialId: string) => {
     if (credentialId === agentData.credentialsId || isLoading) return
@@ -54,7 +100,7 @@ export default function CredentialSelector() {
     <div className="rounded-xl border bg-card overflow-hidden">
       <div className="bg-muted/30 border-b px-6 py-4">
         <div className="flex items-center justify-between">
-          <div>
+          <div className="flex-1">
             <h3 className="text-base font-semibold flex items-center gap-2">
               {agentData.client === "twitter" ? "X" : "LinkedIn"} Account
               {platformCredentials.length > 0 && (
@@ -67,17 +113,24 @@ export default function CredentialSelector() {
               Select which account this persona should use
             </p>
           </div>
-          {isAgentRunning && (
-            <div className="flex items-center gap-2 text-amber-600 dark:text-amber-500">
-              <AlertCircleIcon className="h-4 w-4" />
-              <span className="text-xs font-medium">Agent running</span>
-            </div>
-          )}
+          <div className="flex items-center gap-3">
+            <Button
+              onClick={handleAddAccount}
+              disabled={isAddingAccount}
+              loading={isAddingAccount}
+              size="sm"
+              variant="outline"
+              className="gap-2"
+            >
+              <PlusIcon className="h-4 w-4" />
+              Add Account
+            </Button>
+          </div>
         </div>
       </div>
       
       <div className="divide-y">
-        {platformCredentials.map((credential, index) => {
+        {platformCredentials.map((credential) => {
           const isSelected = credential.id === selectedId
           const isCurrentlyActive = credential.id === agentData.credentialsId
           const dataClient = credential.data.client
