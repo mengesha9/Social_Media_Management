@@ -45,7 +45,7 @@ export function transformActionToCalendarEvent(action: typeof actionsTable.$infe
   
   // Generate title based on action type
   let title = ""
-  switch (action.type) {
+  switch (action.type as string) {
     case "post":
       // Handle Reddit posts with titles
       if (data.title) {

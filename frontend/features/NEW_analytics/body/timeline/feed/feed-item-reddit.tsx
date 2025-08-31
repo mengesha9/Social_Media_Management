@@ -2,7 +2,7 @@ import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import {
   actionsTable,
   InferSelectModel,
-  RedditActionData,
+  type RedditActionData,
   PostVariation,
 } from "@squib/db"
 import { motion } from "framer-motion"
@@ -71,24 +71,20 @@ export default function FeedItemReddit({
   isRejecting,
   setIsRejecting,
 }: FeedItemRedditProps) {
-  const { actions, setActions, agentData, user, loadMoreIfNeeded, visiblePages } =
+  const { actions, setActions, agentData, user, visiblePages } =
     useAgentAnalytics()
   const index = actions.findIndex((a) => a.id === action.id)
 
   if (action.status === "rejected")
     return (
       <FeedItemRejected
-        action={action}
-        isFocused={isFocused}
-        registerRef={(el) => registerRef?.(el, index)}
+        rejectionReason={action.rejectionReason}
       />
     )
   if (action.status === "scheduled")
     return (
       <FeedItemScheduled
         action={action}
-        isFocused={isFocused}
-        registerRef={(el) => registerRef?.(el, index)}
       />
     )
 
@@ -162,7 +158,6 @@ export default function FeedItemReddit({
         setIsApproveModalOpen={setIsApproveModalOpen}
         isRejecting={isRejecting}
         setIsRejecting={setIsRejecting}
-        loadMoreIfNeeded={loadMoreIfNeeded}
         visiblePages={visiblePages}
       />
     </motion.div>

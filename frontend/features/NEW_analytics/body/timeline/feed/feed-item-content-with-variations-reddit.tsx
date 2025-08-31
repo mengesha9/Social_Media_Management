@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { InferSelectModel, actionsTable, RedditCredentialsOAuth, PostVariation } from "@squib/db"
+import { InferSelectModel, actionsTable, type RedditCredentialsOAuth, PostVariation } from "@squib/db"
 import HoverArrow from "@/components/custom/hover-arrow"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
@@ -56,7 +56,7 @@ export default function FeedItemContentWithVariationsReddit({
   const hasVariations = localVariations.length > 1 // More than just the original
   
   // Enable variations only for posts and comments
-  const canHaveVariations = action.type === "post" || action.type === "comment"
+  const canHaveVariations = action.type === "post" || (action.type as string) === "comment"
   const shouldShowVariations = canHaveVariations && action.status !== "approved"
 
   // Update local variations when props change
@@ -74,7 +74,7 @@ export default function FeedItemContentWithVariationsReddit({
         description: "Your agent is generating 4 alternative versions.",
       })
       
-      const actionType = action.type === "comment" ? "reply" : action.type
+      const actionType = (action.type as string) === "comment" ? "reply" : action.type
       const result = await generateVariations(
         agentData.id,
         content,
@@ -231,7 +231,7 @@ export default function FeedItemContentWithVariationsReddit({
           className="max-h-[70vh] w-[420px] overflow-y-auto antialiased sm:w-[480px]"
         >
           <DropdownMenuLabel className="px-3 py-2 font-medium">
-            {action.type === "post" ? "Post" : action.type === "comment" ? "Comment" : "Action"}{" "}
+            {action.type === "post" ? "Post" : (action.type as string) === "comment" ? "Comment" : "Action"}{" "}
             Variations
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
@@ -245,7 +245,7 @@ export default function FeedItemContentWithVariationsReddit({
                 const { error } = await updateActionContent(
                   action.id,
                   variation.content,
-                  action.type === "comment" ? "reply" : action.type as "post" | "reply" | "quote",
+                  (action.type as string) === "comment" ? "reply" : action.type as "post" | "reply" | "quote",
                   index,
                   true // onlyUpdateSelection flag
                 )
@@ -438,7 +438,7 @@ export default function FeedItemContentWithVariationsReddit({
             </a>
           )}
         </div>
-      ) : action.type === "comment" ? (
+      ) : (action.type as string) === "comment" ? (
         // Comment layout - shows original post first, then comment
         <div className="flex flex-col gap-2">
           {/* Original post being commented on */}
@@ -555,7 +555,7 @@ export default function FeedItemContentWithVariationsReddit({
         // Upvote/Downvote layout
         <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
           <div className="flex items-center gap-2">
-            {action.type === "upvote" ? (
+            {(action.type as string) === "upvote" ? (
               <ArrowUpIcon className="text-orange-500 size-5" />
             ) : (
               <ArrowDownIcon className="text-blue-500 size-5" />

@@ -1,7 +1,7 @@
 "use server"
 
 import { getUserInfo } from "@/fetches/user/getUserInfo"
-import { credentialsTable, db, oauthTokensTable, InferSelectModel, RedditCredentialsOAuth, eq } from "@squib/db"
+import { credentialsTable, db, oauthTokensTable, InferSelectModel, type RedditCredentialsOAuth, eq } from "@squib/db"
 import logger from "@squib/logger"
 
 export async function updateRedditOAuthCredentials(
@@ -34,7 +34,7 @@ export async function updateRedditOAuthCredentials(
                 expiresAt: new Date(0),
                 scope: credentials.oauthData.scope
               }
-            },
+            } as any,
             lastError: null,
             updatedAt: new Date(),
           })
@@ -61,7 +61,6 @@ export async function updateRedditOAuthCredentials(
           .insert(credentialsTable)
           .values({
             client: "reddit",
-            userId: data.id,
             data: {
               client: credentials.client,
               username: credentials.username,
@@ -73,7 +72,7 @@ export async function updateRedditOAuthCredentials(
                 expiresAt: new Date(0),
                 scope: credentials.oauthData.scope
               }
-            },
+            } as any,
           })
           .returning()
         

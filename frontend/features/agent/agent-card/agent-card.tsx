@@ -132,7 +132,7 @@ export default function AgentCard({
             {agent.client === "linkedin" && (
               <LinkedInIcon className="animate-fade-in text-foreground dark:text-muted-foreground h-5.5 w-5.5 xl:h-7 xl:w-7" />
             )}
-            {agent.client === "reddit" && (
+            {(agent.client as string) === "reddit" && (
               <RedditIcon className="animate-fade-in text-foreground dark:text-muted-foreground h-5.5 w-5.5 xl:h-7 xl:w-7" />
             )}
           </div>

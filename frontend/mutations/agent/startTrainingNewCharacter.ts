@@ -67,7 +67,7 @@ export async function startTrainingNewCharacter(
       })
     }
     // For Reddit, we can add Reddit-specific data gathering if needed
-    if (returnedAgent.client === "reddit") {
+    if ((returnedAgent.client as string) === "reddit") {
       // No external scraping for Reddit initially
     }
     initialProgressObject.push({
@@ -162,7 +162,7 @@ export async function startTrainingNewCharacter(
 
     // For Reddit, we need to handle fields differently since the onboarding table
     // expects Twitter/LinkedIn specific fields
-    if (returnedAgent.client === "reddit") {
+    if ((returnedAgent.client as string) === "reddit") {
       // Store Reddit-specific settings in additionalReferencesInfo as JSON string
       // until we have a proper platformSettings column
       // For Reddit, we'll use default settings for now

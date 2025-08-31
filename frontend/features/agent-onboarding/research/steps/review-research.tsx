@@ -517,7 +517,7 @@ export default function ReviewResearch() {
                   )}
                 </span>
                 <span className="text-muted-foreground text-sm">
-                  Upvotes: <span className="font-medium">{fullFormData.upvotesEnabled !== false ? "Enabled" : "Disabled"}</span>
+                  Upvotes: <span className="font-medium">{(fullFormData as any).upvotesEnabled !== false ? "Enabled" : "Disabled"}</span>
                 </span>
               </div>
             </div>

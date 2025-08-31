@@ -1,6 +1,6 @@
 "use server"
 
-import { db, eq, agentSettingsTable, onboardingTable, RedditAgentSettings } from "@squib/db"
+import { db, eq, agentSettingsTable, onboardingTable, type RedditAgentSettings } from "@squib/db"
 import logger from "@squib/logger"
 
 /**
@@ -85,11 +85,11 @@ export async function initializeRedditSettingsFromOnboarding(agentId: string) {
     // Update the agent settings with Reddit-specific configuration
     const updatedSettings: RedditAgentSettings = {
       client: "reddit",
-      postBehavior: redditSettings.postsMode === "off" ? "disabled" : redditSettings.postsMode === "auto" ? "auto" : "approval",
-      commentBehavior: redditSettings.commentsMode === "off" ? "disabled" : redditSettings.commentsMode === "auto" ? "auto" : "approval",
+      postBehavior: redditSettings.postsMode === "approval" ? "approval" : redditSettings.postsMode === "auto" ? "auto" : "disabled",
+      commentBehavior: redditSettings.commentsMode === "approval" ? "approval" : redditSettings.commentsMode === "auto" ? "auto" : "disabled",
       upvoteBehavior: redditSettings.upvotesEnabled ? "auto" : "disabled",
-      maxPostsPerWeek: redditSettings.postsMode === "off" ? 0 : redditSettings.postsMaxPerWeek,
-      maxCommentsPerWeek: redditSettings.commentsMode === "off" ? 0 : redditSettings.commentsMaxPerWeek,
+      maxPostsPerWeek: redditSettings.postsMode === "approval" || redditSettings.postsMode === "auto" ? redditSettings.postsMaxPerWeek : 0,
+      maxCommentsPerWeek: redditSettings.commentsMode === "approval" || redditSettings.commentsMode === "auto" ? redditSettings.commentsMaxPerWeek : 0,
       maxUpvotesPerWeek: redditSettings.upvotesEnabled ? engagement.upvotes : 0,
       targetSubreddits: redditSettings.targetSubreddits,
       karmaTargets: {

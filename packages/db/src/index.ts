@@ -220,6 +220,7 @@ export type {
   MemoryAction,
   MemoryStatus,
   MemoryFeedback,
+  BehaviorEnum,
 } from "./schema/sigma/sigma-schema"
 
 export type * from "./schema/actions/action-types"

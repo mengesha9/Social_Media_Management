@@ -34,7 +34,7 @@ function transformActionToCalendarEvent(action: InferSelectModel<typeof actionsT
   let title = ""
   let content = ""
   
-  switch (action.type) {
+  switch (action.type as string) {
     case "post":
       const postData = data as any
       // Handle Reddit posts with title

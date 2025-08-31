@@ -17,7 +17,7 @@ export default async function createNewAgent(client: "twitter" | "linkedin" | "r
         status: "stopped",
         isDraft: true,
         userId: user.id,
-        client,
+        client: client as any,
       })
       .returning({ id: agentsTable.id })
 
@@ -62,8 +62,8 @@ export default async function createNewAgent(client: "twitter" | "linkedin" | "r
         : {
             client: "reddit",
             postBehavior: "approval",
-            commentBehavior: "approval",
-            upvoteBehavior: "approval",
+            commentBehavior: "approval" as "auto" | "approval" | "disabled",
+            upvoteBehavior: "approval" as "auto" | "approval" | "disabled",
             maxPostsPerWeek: 7,
             maxCommentsPerWeek: 21,
             maxUpvotesPerWeek: 100,
@@ -74,7 +74,7 @@ export default async function createNewAgent(client: "twitter" | "linkedin" | "r
             },
             minKarmaToEngage: 10,
             avoidNSFW: true,
-            engagementLevel: "medium"
+            engagementLevel: "medium" as "low" | "medium" | "high"
           }
 
     const [agentSettingsId] = await db

@@ -131,6 +131,19 @@ export const researchLocalStorageSchema = z.object({
     .optional(),
   contentTypes: z.string().max(400, "Content types must be less than 400 characters").optional(),
 
+  // Reddit-specific fields
+  targetSubreddits: z.array(z.string()).optional(),
+  sortBy: z.enum(["hot", "new", "top", "rising"]).optional(),
+  avoidNSFW: z.boolean().optional(),
+  engagementLevel: z.enum(["low", "medium", "high"]).optional(),
+  postsMode: z.enum(["off", "approval", "auto"]).optional(),
+  postsMaxPerWeek: z.number().min(0).max(100).optional(),
+  commentsMode: z.enum(["off", "approval", "auto"]).optional(),
+  commentsMaxPerWeek: z.number().min(0).max(500).optional(),
+  upvotesMode: z.enum(["off", "approval", "auto"]).optional(),
+  upvotesMaxPerWeek: z.number().min(0).max(1000).optional(),
+  upvotesEnabled: z.boolean().optional(),
+
   // references
   mainTwitterAccount: z
     .string()

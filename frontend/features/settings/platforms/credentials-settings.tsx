@@ -367,27 +367,27 @@ export default function CredentialsSettings({
                               @{credential.data.username}
                               <ExternalLinkIcon className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
                             </a>
-                          ) : credential.data.client === "reddit" ? (
+                          ) : (credential.data.client as string) === "reddit" ? (
                             <a
-                              href={`https://reddit.com/u/${credential.data.username}`}
+                              href={`https://reddit.com/u/${(credential.data as any).username}`}
                               className="text-foreground hover:text-primary group flex items-center gap-1 font-medium transition-colors"
                               target="_blank"
                               rel="noopener noreferrer"
                             >
-                              u/{credential.data.username}
+                              u/{(credential.data as any).username}
                               <ExternalLinkIcon className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
                             </a>
                           ) : (
                             <span className="text-foreground font-medium">
-                              {credential.data.name}
+                              {(credential.data as any).name}
                             </span>
                           )}
                         </div>
                         {/* Email and Date - Stack on mobile, inline on desktop */}
                         <div className="text-muted-foreground flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:gap-4">
-                          {credential.data.client !== "reddit" && (
+                          {(credential.data.client as string) !== "reddit" && (
                             <>
-                              <span>{credential.data.email}</span>
+                              <span>{(credential.data as any).email || "N/A"}</span>
                               <span className="hidden sm:inline">•</span>
                             </>
                           )}

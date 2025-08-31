@@ -62,7 +62,6 @@ export default async function updateRedditAgentBehavior(
       .update(agentSettingsTable)
       .set({
         settings: updatedSettings,
-        updatedAt: new Date(),
       })
       .where(eq(agentSettingsTable.agentId, agentId))
 

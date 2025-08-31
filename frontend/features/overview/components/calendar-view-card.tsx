@@ -16,7 +16,7 @@ interface CalendarEvent {
   title: string
   startTime: Date
   endTime: Date
-  type: "post" | "reply" | "quote" | "repost" | "like" | "sync" | "report" | "task" | "comment" | "upvote" | "downvote"
+  type: "post" | "quote" | "reply" | "like" | "repost" | "comment" | "upvote" | "downvote" | "sync" | "report" | "task"
   agentId?: string
   platform?: "twitter" | "instagram" | "linkedin" | "reddit"
 }

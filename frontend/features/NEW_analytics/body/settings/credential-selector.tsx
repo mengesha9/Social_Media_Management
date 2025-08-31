@@ -173,7 +173,7 @@ export default function CredentialSelector() {
                   )}>
                     <AtSignIcon className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                     <span className="truncate">
-                      {dataClient === "twitter" ? credential.data.username : credential.data.name}
+                      {dataClient === "twitter" ? credential.data.username : dataClient === "reddit" ? (credential.data as any).username : (credential.data as any).name}
                     </span>
                   </div>
                   {isCurrentlyActive && (
@@ -185,7 +185,7 @@ export default function CredentialSelector() {
                 <div className="flex items-center gap-2 mt-1">
                   <MailIcon className="h-4 w-4 text-muted-foreground/70 flex-shrink-0" />
                   <span className="text-sm text-muted-foreground truncate">
-                    {credential.data.email}
+                    {(credential.data as any).email || "N/A"}
                   </span>
                 </div>
               </div>

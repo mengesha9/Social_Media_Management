@@ -258,7 +258,7 @@ export function ResearchProvider({
   // Platform-specific default values
   const platformDefaults = {
     typicalPostLength: agent.client === "linkedin" ? [150, 300] : [15, 50],
-    ...((agent.client === "twitter" || agent.client === "reddit") && { typicalReplyLength: [10, 30] }),
+    ...((agent.client === "twitter" || (agent.client as string) === "reddit") && { typicalReplyLength: [10, 30] }),
   }
   const [fullFormData, setFullFormData] =
     useState<z.infer<typeof researchLocalStorageSchema>>(baseDefaultValues)

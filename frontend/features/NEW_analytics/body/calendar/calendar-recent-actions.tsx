@@ -243,7 +243,7 @@ function ActionItem({
       }
     } 
     // Handle replies (Twitter/LinkedIn) and comments (Reddit)
-    else if ((action.type === "reply" || action.type === "quote" || action.type === "comment")) {
+    else if ((action.type === "reply" || action.type === "quote" || (action.type as string) === "comment")) {
       if (typeof data.content === "string") {
         return data.content
       }
@@ -268,7 +268,7 @@ function ActionItem({
       return tweet.text || tweet.permanentUrl || "Reposted a tweet"
     }
     // Handle Reddit upvotes/downvotes
-    else if (action.type === "upvote" || action.type === "downvote") {
+    else if ((action.type as string) === "upvote" || (action.type as string) === "downvote") {
       if (data.targetPost) {
         const post = data.targetPost
         const title = post.title || post.text || "a post"

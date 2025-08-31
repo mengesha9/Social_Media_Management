@@ -7,7 +7,7 @@ import ActionOverview from "./timeline-overview"
 import FeedItemLinkedin from "./feed-item-linkedin"
 import FeedItemReddit from "./feed-item-reddit"
 import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
-import { actionsTable, InferSelectModel, LinkedInActionData, TwitterActionData, RedditActionData } from "@squib/db"
+import { actionsTable, InferSelectModel, type LinkedInActionData, type TwitterActionData, type RedditActionData } from "@squib/db"
 import ActionsEmptyState from "./empty-state"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import CreateOneOffPost from "../../create/create-one-off-post"
@@ -125,7 +125,7 @@ const ActionList = () => {
               }
             }
             isFocused={focusedIndex === index}
-            registerRef={registerItemRef}
+            registerRef={(element, index) => element && registerItemRef(action.id, element)}
             isApproveModalOpen={isApproveModalOpen === action.id}
             setIsApproveModalOpen={setIsApproveModalOpen}
             isRejecting={isRejectingItem === action.id}
@@ -141,7 +141,7 @@ const ActionList = () => {
               }
             }
             isFocused={focusedIndex === index}
-            registerRef={registerItemRef}
+            registerRef={(element, index) => element && registerItemRef(action.id, element)}
             isApproveModalOpen={isApproveModalOpen === action.id}
             setIsApproveModalOpen={setIsApproveModalOpen}
             isRejecting={isRejectingItem === action.id}
@@ -157,7 +157,7 @@ const ActionList = () => {
               }
             }
             isFocused={focusedIndex === index}
-            registerRef={registerItemRef}
+            registerRef={(element, index) => element && registerItemRef(action.id, element)}
             isApproveModalOpen={isApproveModalOpen === action.id}
             setIsApproveModalOpen={setIsApproveModalOpen}
             isRejecting={isRejectingItem === action.id}
