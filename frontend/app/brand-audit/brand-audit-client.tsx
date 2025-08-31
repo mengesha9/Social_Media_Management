@@ -1035,7 +1035,7 @@ export default function BrandAuditClient() {
                                     setPlatform("linkedin")
                                     setIntroStep('url')
                                   }}
-                                  className="group relative overflow-hidden bg-black/40 backdrop-blur-sm p-6 sm:p-8 rounded-2xl sm:rounded-3xl border border-gray-800 hover:border-gray-700 transition-all duration-300 hover:scale-[1.02] min-w-[140px] sm:min-w-[180px]"
+                                  className="group relative cursor-pointer overflow-hidden bg-black/40 backdrop-blur-sm p-6 sm:p-8 rounded-2xl sm:rounded-3xl border border-gray-800 hover:border-gray-700 transition-all duration-300 hover:scale-[1.02] min-w-[140px] sm:min-w-[180px]"
                                 >
                                   <div className="relative z-10 flex flex-col items-center">
                                     <div className="mb-3 sm:mb-4">
@@ -1053,7 +1053,7 @@ export default function BrandAuditClient() {
                                     setPlatform("twitter")
                                     setIntroStep('url')
                                   }}
-                                  className="group relative overflow-hidden bg-black/40 backdrop-blur-sm p-6 sm:p-8 rounded-2xl sm:rounded-3xl border border-gray-800 hover:border-gray-700 transition-all duration-300 hover:scale-[1.02] min-w-[140px] sm:min-w-[180px]"
+                                  className="group relative cursor-pointer overflow-hidden bg-black/40 backdrop-blur-sm p-6 sm:p-8 rounded-2xl sm:rounded-3xl border border-gray-800 hover:border-gray-700 transition-all duration-300 hover:scale-[1.02] min-w-[140px] sm:min-w-[180px]"
                                 >
                                   <div className="relative z-10 flex flex-col items-center">
                                     <div className="mb-3 sm:mb-4">
