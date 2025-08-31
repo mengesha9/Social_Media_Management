@@ -9,8 +9,8 @@ const timelineSteps = [
     day: "Today",
     title: "Deploy",
     items: [
-      "Create and train your AI digital twin with your unique voice and communication style",
-      "Connect to LinkedIn and X platforms for seamless multi-channel deployment",
+      "Create and train your AI digital persona with your unique voice and communication style",
+      "Connect to LinkedIn and X for seamless multi-channel deployment",
       "Set your voice, personality, and goals to match your brand's authentic presence"
     ]
   },
@@ -18,9 +18,9 @@ const timelineSteps = [
     day: "Day 7",
     title: "Refine & Observe",
     items: [
-      "Twin learns from your feedback and interactions to continuously improve its performance",
+      "Each agent learns from your feedback and interactions to continuously improve its performance",
       "Fine-tune responses and engagement patterns to maximize audience connection and reach",
-      "Watch authentic content generation improve daily with AI-powered learning algorithms"
+      "Watch authentic content generation improve daily with proprietary learning algorithms"
     ]
   },
   {
@@ -49,7 +49,7 @@ const SectionTimeline = memo(function SectionTimeline() {
             From setup to growth in 30 days
           </h3>
           <p className="text-center text-muted-foreground sm:text-lg sm:max-w-2xl sm:mx-auto md:text-xl lg:mx-0 !leading-8">
-            Deploy your digital twin and watch it learn, evolve, and grow your brand - all within a month.
+            Deploy your digital persona and watch it learn, evolve, and grow your brand - all within a month.
           </p>
         </motion.div>
 

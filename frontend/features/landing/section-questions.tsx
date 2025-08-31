@@ -8,27 +8,27 @@ const content = [
   {
     header: "What is Squib?",
     content:
-      "Squib builds AI-powered digital twins that model human behavior to grow brands fully autonomously - automating content, engagement, and growth on X. Designed for businesses and brands, Squib streamlines outreach, optimizes engagement strategies, and provides real-time insights to drive growth and efficiency.",
+      "Squib is an agency platform that helps you manage multiple client social media accounts by creating AI-powered digital personas that authentically represent each client's brand voice and automatically grow their presence on LinkedIn and Twitter.",
   },
   {
     header: "Can I control the agents' actions?",
     content:
-      "Yes! Squib's evaluation framework allows you to provide feedback on potential posts before they go live. Our post acceptance and rejection system ensures you have the final say - approve, revise, or reject any post before it's published. This way, you stay in control while we learn what you like/dislike so your agents get better over time.",
+      "Absolutely - you have full control with agency-grade tools that let you set posting schedules, engagement parameters, and brand guidelines, plus you can choose between full client approval workflows or autonomous operation based on what works best for each client.",
   },
   {
     header: "What types of agents do you offer?",
     content:
-      "Squib currently operates on Twitter, building custom 1:1 agents for individuals and brands. Support for LinkedIn, Instagram, Facebook, Discord, and Reddit is in rapid development.",
+      "We specialize in AI digital personas that are trained specifically for each of your clients - they learn your client's unique voice, industry expertise, and communication style to create authentic content and engage with their target audience 24/7.",
   },
   {
     header: "How does pricing work?",
     content:
-      "We offer two pricing tiers based on your business needs: monthly and enterprise. For the monthly plan, Squib's AI developers will research, develop, iterate and fine-tune your agent to be an exact replica of your brand. Reach out to us at hi@heysquib.com to get started. For the enterprise plan, we offer custom pricing tailored to large-scale teams with advanced needs.",
+      "We offer two pricing tiers based on your business needs: standard and pro. For the most recent pricing, please visit our pricing page.",
   },
   {
     header: "How can I track my agents?",
     content:
-      "Squib provides detailed analytics and performance dashboards for all agents. You can monitor key metrics, including post performance, engagement, and customization options. Also on the dashboard, you can see the agent's current status, potential posts, and more.",
+      "You get comprehensive analytics through agent-specific dashboards that show posts, engagements, growth metrics, and performance data, plus you can generate weekly reports that are automatically delivered to your clients' inboxes.",
   },
   {
     header: "What kind of support do you offer?",

@@ -15,9 +15,10 @@ const carouselItems = [
     icon: LayoutDashboardIcon,
     title: "Manage",
     subtitle: "Control multiple twins from one dashboard",
-    heading: "Effortlessly manage all your digital twins in one powerful command center",
-    description: "Perfect for agencies and founders - deploy, monitor, and control multiple AI twins across different accounts and platforms from a single intuitive dashboard.",
-    image: "/branding/internal/landing/manage-section.png"
+    heading: "Manage multiple client personas from one dashboard",
+    description:
+      "Deploy, monitor, and control AI personas across client accounts and platforms. Built for agencies managing portfolios at scale.",
+    image: "/branding/internal/landing/manage-section.png",
   },
   {
     id: "schedule",
@@ -25,18 +26,20 @@ const carouselItems = [
     title: "Schedule",
     subtitle: "Plan content weeks ahead",
     heading: "Schedule your content calendar weeks and months in advance",
-    description: "Smart AI analysis ensures every post matches your authentic voice. Plan your entire content strategy while your twins handle the execution flawlessly.",
-    image: "/branding/internal/landing/schedule.png"
+    description:
+      "Smart AI analysis ensures every post matches your client's authentic voice. Plan the entire content strategy while your agent handles the execution flawlessly.",
+    image: "/branding/internal/landing/schedule.png",
   },
   {
     id: "grow",
     icon: TrendingUpIcon,
     title: "Grow",
     subtitle: "Track growth and engagement",
-    heading: "Control and accelerate your account growth from one unified timeline",
-    description: "Visualize your growth trajectory, track engagement metrics, and fine-tune your strategy. Watch your influence expand while maintaining complete control.",
-    image: "/branding/internal/landing/grow-screenshot.png"
-  }
+    heading: "Scale client success with intelligent growth management",
+    description:
+      "Industry leading visibility, scalable social engagement, and effortless analytics. Scale your client accounts with data-driven insights and complete operational control.",
+    image: "/branding/internal/landing/grow-screenshot.png",
+  },
 ]
 
 const CarouselNavButton = memo(function CarouselNavButton({ 
