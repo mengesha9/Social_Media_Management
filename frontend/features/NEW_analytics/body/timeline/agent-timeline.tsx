@@ -4,7 +4,6 @@ import React, { useState } from "react"
 import AgentTimelineFeed from "./feed/agent-timeline-feed"
 import { TwitterAgentBehaviorFormCompact } from "../settings/twitter-behavior-form-compact"
 import { LinkedInAgentBehaviorFormCompact } from "../settings/linkedin-behavior-form-compact"
-import { RedditAgentBehaviorFormCompact } from "../settings/reddit-behavior-form-compact"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { ChevronDownIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -16,7 +15,7 @@ export default function AgentTimeline() {
   return (
     <div className="flex flex-col lg:flex-row gap-3 lg:gap-4 p-2 sm:p-4">
       {/* Mobile: Agent Behavior at top - Collapsible */}
-      {(agentData.client === "twitter" || agentData.client === "linkedin" || agentData.client === "reddit") && (
+      {(agentData.client === "twitter" || agentData.client === "linkedin") && (
         <div className="block lg:hidden">
           <div className="rounded-lg border bg-background-elevated overflow-hidden">
             <Button 
@@ -37,10 +36,8 @@ export default function AgentTimeline() {
               <div className="p-3 sm:p-4">
                 {agentData.client === "twitter" ? (
                   <TwitterAgentBehaviorFormCompact />
-                ) : agentData.client === "linkedin" ? (
-                  <LinkedInAgentBehaviorFormCompact />
                 ) : (
-                  <RedditAgentBehaviorFormCompact />
+                  <LinkedInAgentBehaviorFormCompact />
                 )}
               </div>
             </div>
@@ -54,7 +51,7 @@ export default function AgentTimeline() {
       </div>
       
       {/* Desktop: Sidebar with Behavior Form */}
-      {(agentData.client === "twitter" || agentData.client === "linkedin" || agentData.client === "reddit") && (
+      {(agentData.client === "twitter" || agentData.client === "linkedin") && (
         <div className="sticky top-20 h-fit w-80 flex-shrink-0 hidden lg:block xl:w-100 2xl:w-125">
           <div className="rounded-lg border bg-background-elevated">
             <div className="p-4 border-b">
@@ -63,10 +60,8 @@ export default function AgentTimeline() {
             <div className="p-4">
               {agentData.client === "twitter" ? (
                 <TwitterAgentBehaviorFormCompact />
-              ) : agentData.client === "linkedin" ? (
-                <LinkedInAgentBehaviorFormCompact />
               ) : (
-                <RedditAgentBehaviorFormCompact />
+                <LinkedInAgentBehaviorFormCompact />
               )}
             </div>
           </div>

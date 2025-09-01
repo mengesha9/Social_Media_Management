@@ -70,13 +70,9 @@ const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
       scheduled: "is scheduled to quote",
     },
   }
-  // Handle Twitter-specific action types only
-  if (action.type in actionMessage) {
-    return actionMessage[action.type as keyof typeof actionMessage]?.[
-      action.status as keyof (typeof actionMessage)[keyof typeof actionMessage]
-    ]
-  }
-  return undefined
+  return actionMessage[action.type]?.[
+    action.status as keyof (typeof actionMessage)[typeof action.type]
+  ]
 }
 
 export default function FeedItemContentWithVariations({

@@ -148,24 +148,6 @@ const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
       approved: "quoted",
       scheduled: "is scheduled to quote",
     },
-    comment: {
-      pending: "wants to comment",
-      rejected: "comment was rejected",
-      approved: "commented",
-      scheduled: "is scheduled to comment",
-    },
-    upvote: {
-      pending: "wants to upvote",
-      rejected: "upvote was rejected",
-      approved: "upvoted",
-      scheduled: "is scheduled to upvote",
-    },
-    downvote: {
-      pending: "wants to downvote",
-      rejected: "downvote was rejected",
-      approved: "downvoted",
-      scheduled: "is scheduled to downvote",
-    },
   }
   return actionMessage[action.type][
     action.status as keyof (typeof actionMessage)[typeof action.type]

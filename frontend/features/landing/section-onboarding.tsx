@@ -23,7 +23,7 @@ const SectionOnboarding = () => {
       description:
         "Choose between LinkedIn or X and start building your digital twin. Our AI analyzes your style and creates a unique voice model.",
       features: [
-        "Select LinkedIn or Twitter platform",
+        "Select LinkedIn or Twitter/X platform",
         "AI-powered voice analysis",
         "Upload content samples",
         "Instant digital twin creation",
@@ -169,7 +169,7 @@ const SectionOnboarding = () => {
                   <svg className="w-8 h-8 mx-auto mb-1 text-primary" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M22.46 6c-.85.38-1.75.65-2.7.77a4.74 4.74 0 002.07-2.63 9.42 9.42 0 01-3 1.15 4.72 4.72 0 00-8.04 4.3A13.4 13.4 0 011.05 4.58a4.7 4.7 0 001.46 6.3 4.68 4.68 0 01-2.14-.59v.06a4.72 4.72 0 003.79 4.63 4.73 4.73 0 01-2.13.08 4.73 4.73 0 004.41 3.28A9.46 9.46 0 010 20.29a13.35 13.35 0 007.24 2.12c8.69 0 13.44-7.2 13.44-13.44l-.02-.61A9.6 9.6 0 0024 4.59a9.32 9.32 0 01-2.74.75 4.74 4.74 0 002.08-2.62z"/>
                   </svg>
-                  <div className="text-primary text-sm font-medium">Twitter</div>
+                  <div className="text-primary text-sm font-medium">Twitter/X</div>
                 </div>
                 <div className="border-border bg-accent-background rounded-lg border px-3 py-3 text-center cursor-pointer transition-all hover:bg-muted">
                   <svg className="w-8 h-8 mx-auto mb-1 text-muted-foreground" viewBox="0 0 24 24" fill="currentColor">

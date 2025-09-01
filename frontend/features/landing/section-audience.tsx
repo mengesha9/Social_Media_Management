@@ -17,23 +17,23 @@ import { SparklesIcon } from "@heroicons/react/24/solid"
 const impactContent = [
   {
     icon: ClockIcon,
-    title: "Scale Your Agency",
-    description: "Manage unlimited client personas without expanding your team",
+    title: "Save $80k/year",
+    description: "Replace a full-time social media manager with AI that works 24/7",
   },
   {
     icon: BanknotesIcon,
-    title: "Higher Client ROI",
-    description: "Deploy personas across client portfolios for 10x engagement growth",
+    title: "10x Your Reach",
+    description: "Deploy twins across multiple accounts and platforms simultaneously",
   },
   {
     icon: ChartBarIcon,
-    title: "Client Dashboards",
-    description: "White-label analytics show measurable results to retain clients",
+    title: "Real-time Analytics",
+    description: "Track engagement, growth, and ROI with comprehensive dashboards",
   },
   {
     icon: ChatBubbleLeftIcon,
-    title: "Brand Consistency",
-    description: "Each client persona maintains authentic voice across all touchpoints",
+    title: "Perfect Your Voice",
+    description: "A/B test different personalities and optimize for maximum impact",
   },
 ]
 
@@ -56,10 +56,10 @@ const SectionAudience = memo(function SectionAudience() {
           className="lg:w-5/12"
         >
           <h2 className="text-2xl sm:text-3xl md:text-4xl font-medium text-foreground tracking-tight">
-            Built specifically for agencies
+            For agencies and founders
           </h2>
           <p className="text-muted-foreground mt-4 text-base sm:text-lg">
-            Squib empowers agencies to scale client success - deploy authentic digital personas that grow client brands 24/7 across every platform while maintaining agency control.
+            Squib empowers you to own your voice at scale - deploy authentic digital twins that grow your brand 24/7 across every platform.
           </p>
         </motion.div>
 

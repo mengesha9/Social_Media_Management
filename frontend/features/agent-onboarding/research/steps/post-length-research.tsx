@@ -282,7 +282,7 @@ const SliderInputWithPreview = ({
   label: string
   form: UseFormReturn<any>
   name: "typicalPostLength"
-  platform: "twitter" | "linkedin" | "reddit"
+  platform: "twitter" | "linkedin"
 }) => {
   const { handleInputChange } = useResearch()
 

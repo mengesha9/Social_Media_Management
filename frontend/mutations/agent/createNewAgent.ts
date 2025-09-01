@@ -4,7 +4,7 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { agentSettingsTable, agentsTable, db } from "@squib/db"
 import type { AgentSettings } from "@squib/db"
 
-export default async function createNewAgent(client: "twitter" | "linkedin" | "reddit") {
+export default async function createNewAgent(client: "twitter" | "linkedin") {
   try {
     const { data: user, error } = await getUserInfo()
     if (!user || error) {
@@ -17,7 +17,7 @@ export default async function createNewAgent(client: "twitter" | "linkedin" | "r
         status: "stopped",
         isDraft: true,
         userId: user.id,
-        client: client as any,
+        client,
       })
       .returning({ id: agentsTable.id })
 
@@ -48,8 +48,7 @@ export default async function createNewAgent(client: "twitter" | "linkedin" | "r
               },
             ],
           }
-        : client === "linkedin"
-        ? {
+        : {
             client: "linkedin",
             postBehavior: "approval",
             replyBehavior: "approval",
@@ -58,23 +57,6 @@ export default async function createNewAgent(client: "twitter" | "linkedin" | "r
             maxPostsPerWeek: 7,
             maxRepliesPerWeek: 7,
             maxReactionsPerWeek: 7,
-          }
-        : {
-            client: "reddit",
-            postBehavior: "approval",
-            commentBehavior: "approval" as "auto" | "approval" | "disabled",
-            upvoteBehavior: "approval" as "auto" | "approval" | "disabled",
-            maxPostsPerWeek: 7,
-            maxCommentsPerWeek: 21,
-            maxUpvotesPerWeek: 100,
-            targetSubreddits: ["AskReddit", "technology", "programming"], // Default subreddits
-            karmaTargets: {
-              beginner: ["AskReddit", "CasualConversation"],
-              primary: ["technology", "programming"]
-            },
-            minKarmaToEngage: 10,
-            avoidNSFW: true,
-            engagementLevel: "medium" as "low" | "medium" | "high"
           }
 
     const [agentSettingsId] = await db

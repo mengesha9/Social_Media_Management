@@ -1,6 +1,6 @@
 ---
 title: "Overview"
-description: "The all in one platform for agencies to scale client growth without hiring."
+description: "AI-powered digital twins that run your social media"
 order: 2
 ---
 
@@ -15,7 +15,16 @@ order: 2
 - **Authentic, human-like interaction**  
   No robotic or spammy content. Agents are curated specifically to match your voice and tone.
 
-## Common Pain Points:
+## Who is this for?
+
+**Ideal Customers:**  
+Growth leaders, founders, and marketing teams at lean startups who want to grow their social presence and pipeline with minimal time investment.
+
+- 1-50 person teams
+- Roles: CEO, CMO, VP Growth, Social Media Manager
+- Industries: SaaS, FinTech, Crypto, HealthTech, etc.
+
+**Common Pain Points:**
 
 - Too busy to manage social posting and engagement
 - Understaffed marketing teams
@@ -32,8 +41,20 @@ At the heart of Persona by Squib is the Sigma V2 Engine, our proprietary technol
   Posts and replies that match your voice and tone
 - **Approval system**  
   Review and approve posts or run in fully autonomous mode
+- **Trend analysis**  
+  Stay ahead of what's working in your niche
+- **Mirror Competitors**  
+  Provide the names of your top competitors, and we'll scrape their social media posting styles. Use these insights to emulate their success, identify high-intent prospects from their audiences, and enhance your own strategy for maximum lead generation impact
 - **Multi-platform roadmap**  
   Live on Twitter and LinkedIn, with Instagram, Facebook, Reddit, Discord, and more coming soon
+
+## How the Process Works
+
+**Simple Onboarding Flow:**  
+1️⃣ **Demo Call** → Live examples & use cases  
+2️⃣ **Platform Onboarding** → Test out your digial twin while on a free trial  
+3️⃣ **Tuning Sessions** → Finetune your agent's behavior and voice
+4️⃣ **Go Live** → Go live with your agent and analytics dashboard
 
 ## Value & Pricing
 
@@ -41,7 +62,7 @@ At the heart of Persona by Squib is the Sigma V2 Engine, our proprietary technol
 Includes:
 
 - Create up to 3 agents
-- Run one agent at a time
+- Run 1 agent at a time
 - Limited actions
 - 5 Images per month
 - Digital Twin with Reinforcement Learning
@@ -51,7 +72,7 @@ Includes:
 Includes:
 
 - Create up to 10 agents
-- Run one agent (add more $350/ea)
+- Run 1 agent (add more $350/ea)
 - Unlimited actions
 - Unlimited images
 - Digital Twin with Reinforcement Learning
@@ -71,6 +92,17 @@ Includes:
 - Custom Integrations
 - Dedicated Account Manager
 - SLA Guarantees
+
+## Differentiators
+
+- **Not a ChatGPT wrapper**  
+  Custom models that reason and sound human.
+- **Deep integration with your business goals**  
+  Agents optimized for your funnel, not just vanity metrics.
+- **Full control**  
+  Approve content or set to auto-mode, with continuous learning.
+- **Lead intelligence built-in**  
+  Coming soon: autonomous CRM that surfaces ready-to-buy leads.
 
 ## Roadmap
 

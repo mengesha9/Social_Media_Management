@@ -12,7 +12,7 @@ export default function SectionCTA() {
     <>
       <section className="mx-auto px-6 py-8 sm:py-16 relative max-w-5xl text-center sm:mb-0 sm:pb-0 md:max-w-7xl">
         <h2 className="text-4xl font-medium tracking-tight sm:text-6xl md:text-6xl">
-          Agency client management reimagined.<br />Available today.
+          Social automation reimagined.<br />Available today.
         </h2>
         <div className="my-6 mb-12 flex flex-col justify-center gap-4 sm:flex-row">
           <Button 
@@ -29,7 +29,7 @@ export default function SectionCTA() {
             hoverArrow
             onClick={() => router.push("/contact")}
           >
-            Book Demo
+            Contact Us
           </Button>
         </div>
       </section>

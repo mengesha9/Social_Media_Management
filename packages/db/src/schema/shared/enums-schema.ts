@@ -1,6 +1,6 @@
 import { pgEnum } from "drizzle-orm/pg-core"
 
-export const agentClientEnum = pgEnum("agent_client", ["twitter", "linkedin", "reddit"])
+export const agentClientEnum = pgEnum("agent_client", ["twitter", "linkedin"])
 
 export const actionStatusEnum = pgEnum("status", [
   "rejected",
@@ -10,7 +10,7 @@ export const actionStatusEnum = pgEnum("status", [
   "failed",
 ])
 
-export const actionTypeEnum = pgEnum("action_type", ["post", "quote", "reply", "like", "repost", "comment", "upvote", "downvote"])
+export const actionTypeEnum = pgEnum("action_type", ["post", "quote", "reply", "like", "repost"])
 
 export const memoryTypeEnum = pgEnum("memory_type", [
   "message",

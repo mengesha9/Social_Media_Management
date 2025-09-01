@@ -2,9 +2,9 @@ import LandingMain from "@/features/landing/landing-main"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Squib - Digital Personas for Agencies",
+  title: "Persona by Squib",
   description:
-    "Create authentic digital personas for your clients that post, engage, and grow their personal brands 24/7. The go-to platform for agencies managing multiple client social accounts.",
+    "We build digital twins of companies and brands to grow them hands free on social media. Our agents post, comment, and engage just like you.",
 }
 
 export default function Home() {

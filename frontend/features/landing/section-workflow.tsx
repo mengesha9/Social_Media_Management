@@ -132,14 +132,14 @@ DotPattern.displayName = 'DotPattern'
 const PlatformSelector = () => (
   <div className="space-y-2">
     <label className="text-foreground-secondary text-xs sm:text-sm font-medium mb-2 block">
-      Select Client Platform
+      Choose Your Platform
     </label>
     <div className="grid grid-cols-2 gap-2">
       <div className="border-primary bg-primary/5 rounded-lg border px-2 sm:px-3 py-2.5 sm:py-3 text-center cursor-pointer transition-all hover:bg-primary/10">
         <svg className="w-6 h-6 sm:w-8 sm:h-8 mx-auto mb-1 text-primary" viewBox="0 0 24 24" fill="currentColor">
           <path d="M22.46 6c-.85.38-1.75.65-2.7.77a4.74 4.74 0 002.07-2.63 9.42 9.42 0 01-3 1.15 4.72 4.72 0 00-8.04 4.3A13.4 13.4 0 011.05 4.58a4.7 4.7 0 001.46 6.3 4.68 4.68 0 01-2.14-.59v.06a4.72 4.72 0 003.79 4.63 4.73 4.73 0 01-2.13.08 4.73 4.73 0 004.41 3.28A9.46 9.46 0 010 20.29a13.35 13.35 0 007.24 2.12c8.69 0 13.44-7.2 13.44-13.44l-.02-.61A9.6 9.6 0 0024 4.59a9.32 9.32 0 01-2.74.75 4.74 4.74 0 002.08-2.62z"/>
         </svg>
-        <div className="text-primary text-xs sm:text-sm font-medium">Twitter</div>
+        <div className="text-primary text-xs sm:text-sm font-medium">Twitter/X</div>
       </div>
       <div className="border-border bg-accent-background rounded-lg border px-2 sm:px-3 py-2.5 sm:py-3 text-center cursor-pointer transition-all hover:bg-muted">
         <svg className="w-6 h-6 sm:w-8 sm:h-8 mx-auto mb-1 text-muted-foreground" viewBox="0 0 24 24" fill="currentColor">
@@ -155,7 +155,7 @@ const PlatformSelector = () => (
 const ChatWithTwin = () => (
   <div className="space-y-2">
     <label className="text-foreground-secondary text-xs sm:text-sm font-medium mb-2 block">
-      Train Client Persona
+      Chat with Your Twin
     </label>
     <div className="border-border bg-accent-background rounded-lg border p-2.5 sm:p-3">
       <div className="space-y-2">
@@ -164,12 +164,12 @@ const ChatWithTwin = () => (
             <span className="text-xs font-medium text-primary">You</span>
           </div>
           <div className="bg-muted rounded-lg px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm">
-            What makes your client unique?
+            What makes you unique?
           </div>
         </div>
         <div className="flex items-start gap-2 justify-end">
           <div className="bg-primary/10 rounded-lg px-2.5 sm:px-3 py-1.5 sm:py-2 text-xs sm:text-sm max-w-[80%]">
-            I help businesses scale...
+            I help founders scale...
           </div>
           <div className="w-8 h-8 rounded-full bg-[#9153C5] flex items-center justify-center flex-shrink-0">
             <span className="text-xs font-medium text-white">AI</span>
@@ -184,7 +184,7 @@ const ChatWithTwin = () => (
 const TwitterConnect = () => (
   <div className="space-y-2">
     <label className="text-foreground-secondary text-xs sm:text-sm font-medium mb-2 block">
-      Connect Client Account
+      Connect Your Accounts
     </label>
     <div className="border-border bg-accent-background rounded-lg border p-2.5 sm:p-3">
       <div className="flex items-center justify-between">
@@ -195,7 +195,7 @@ const TwitterConnect = () => (
             </svg>
           </div>
           <div>
-            <div className="text-xs sm:text-sm font-medium">@clientaccount</div>
+            <div className="text-xs sm:text-sm font-medium">@youraccount</div>
             <div className="text-[10px] sm:text-xs text-muted-foreground">Ready to connect</div>
           </div>
         </div>
@@ -211,7 +211,7 @@ const TwitterConnect = () => (
 const DeployScale = () => (
   <div className="space-y-2">
     <label className="text-foreground-secondary text-xs sm:text-sm font-medium mb-2 block">
-      Client Persona Status
+      Agent Status
     </label>
     <div className="border-border bg-accent-background rounded-lg border p-2.5 sm:p-3">
       <div className="flex items-center justify-between mb-3">
@@ -256,40 +256,42 @@ export default function SectionWorkflow() {
 
   const workflowSteps = [
     {
-      title: "Onboard Client",
+      title: "Build Your Agent",
       items: [
-        "Select LinkedIn or Twitter",
+        "Select LinkedIn or Twitter/X platform",
         "AI-powered voice analysis",
-        "Upload client content samples",
-        "Instant persona creation"
+        "Upload content samples",
+        "Instant digital twin creation"
       ],
       component: <PlatformSelector />
     },
     {
-      title: "Train Client Persona",
+      title: "Refine & Perfect",
       items: [
-        "Live chat with client's AI persona",
-        "Brand voice slider controls",
-        "Client approval workflows"
+        "Live chat with your AI twin",
+        "Personality slider controls",
+        "A/B test different voices",
+        "Real-time adjustments"
       ],
       component: <ChatWithTwin />
     },
     {
-      title: "Connect Client Accounts",
+      title: "Connect Platforms",
       items: [
-        "Secure client platform connection",
+        "One-click platform connection",
         "Enterprise-grade security",
-        "Multi-client account support",
+        "Multi-account support",
         "OAuth authentication"
       ],
       component: <TwitterConnect />
     },
     {
-      title: "Deploy & Deliver Results",
+      title: "Deploy & Scale",
       items: [
-        "24/7 autonomous client growth",
-        "Deploy across client portfolio",
-        "Agent-specific analytics dashboard",
+        "24/7 autonomous operation",
+        "Deploy to multiple accounts",
+        "Real-time analytics dashboard",
+        "Smart scheduling & engagement"
       ],
       component: <DeployScale />
     }
@@ -309,12 +311,12 @@ export default function SectionWorkflow() {
             Simple 4-Step Process
           </p>
           <h3 className="text-3xl sm:text-4xl font-medium tracking-tight md:text-5xl lg:text-6xl text-balance mb-4">
-            From Client Onboarding to Digital Persona in Minutes
+            From Zero to Digital Twin in Minutes
           </h3>
           <p className="text-muted-foreground text-base sm:text-lg md:text-xl !leading-7 sm:!leading-8">
-            Create, train, and deploy authentic digital personas for each client that sound exactly like them.
-            No technical skills required - follow our guided process to automate
-            client social presence and deliver measurable results.
+            Create, train, and deploy your AI digital twin that sounds exactly like you.
+            No technical skills required - just follow our guided process to automate
+            your social presence.
           </p>
         </motion.div>
       </div>

@@ -6,10 +6,10 @@ import SectionStats from "./section-stats-optimized"
 // Lazy load only below-the-fold sections
 const SectionFeatures = lazy(() => import("./section-features-optimized"))
 const SectionWorkflow = lazy(() => import("./section-workflow"))
-// const SectionAudience = lazy(() => import("./section-audience"))
+const SectionAudience = lazy(() => import("./section-audience"))
 const SectionCollaboration = lazy(() => import("./section-collaboration"))
 const SectionTimeline = lazy(() => import("./section-timeline"))
-// const SectionSecurity = lazy(() => import("./section-security"))
+const SectionSecurity = lazy(() => import("./section-security"))
 const SectionCTA = lazy(() => import("./section-cta"))
 
 const LandingMain = () => {
@@ -31,12 +31,12 @@ const LandingMain = () => {
         <Suspense fallback={<div className="h-96" />}>
           <SectionCollaboration />
         </Suspense>
-        {/* <Suspense fallback={<div className="h-96" />}>
+        <Suspense fallback={<div className="h-96" />}>
           <SectionSecurity />
-        </Suspense> */}
-        {/* <Suspense fallback={<div className="h-96" />}>
+        </Suspense>
+        <Suspense fallback={<div className="h-96" />}>
           <SectionAudience />
-        </Suspense> */}
+        </Suspense>
         <Suspense fallback={<div className="h-96" />}>
           <SectionTimeline />
         </Suspense>

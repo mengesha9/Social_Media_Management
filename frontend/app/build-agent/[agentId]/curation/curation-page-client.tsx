@@ -40,7 +40,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 import FeedbackDialogContent from "@/features/agent-onboarding/feedback/feedback-dialog-content"
 import { trackOnboardingStep } from "@/lib/posthog-product-events"
-import { initializeRedditSettingsFromOnboarding } from "@/mutations/agent/settings/initializeRedditSettingsFromOnboarding"
 
 // eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 interface CurationPageClientProps {
@@ -277,21 +276,13 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
       return
     }
 
-    // Initialize Reddit settings from onboarding data if this is a Reddit agent
-    const initializeSettings = async () => {
-      if ((onboarding?.platform as string) === "reddit" && onboarding?.agentId) {
-        await initializeRedditSettingsFromOnboarding(onboarding.agentId)
-      }
-    }
-
     // Add a small delay to ensure database has been committed
     const timer = setTimeout(() => {
-      initializeSettings()
       loadPostsAndReplies()
     }, 1000)
 
     return () => clearTimeout(timer)
-  }, [onboarding?.generationStatus, user.id, onboarding?.characterId, onboarding?.platform, onboarding?.agentId, loadPostsAndReplies])
+  }, [onboarding?.generationStatus, user.id, onboarding?.characterId, loadPostsAndReplies])
 
   // If generation is not completed, show the generation check
   if (onboarding?.generationStatus !== "completed") {

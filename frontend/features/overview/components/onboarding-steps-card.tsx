@@ -105,7 +105,7 @@ export function OnboardingStepsCard({
     {
       id: 1,
       title: "Build Agent",
-      description: "Choose X, LinkedIn or Reddit",
+      description: "Choose X or LinkedIn",
       icon: <HammerIcon className="h-5 w-5" />,
       status: isBuildAgentComplete ? "completed" : !agent && !emailVerified ? "disabled" : "active",
       action: () => {
@@ -225,10 +225,9 @@ export function OnboardingStepsCard({
                           <PopoverContent className="w-80 p-4">
                             <div className="space-y-3">
                               <h4 className="text-sm font-medium">Choose your platform</h4>
-                              <div className="grid grid-cols-3 gap-3">
+                              <div className="grid grid-cols-2 gap-3">
                                 <CreateButton client="twitter" userPlan={userPlan} />
                                 <CreateButton client="linkedin" userPlan={userPlan} />
-                                <CreateButton client="reddit" userPlan={userPlan} />
                               </div>
                             </div>
                           </PopoverContent>
@@ -367,10 +366,9 @@ export function OnboardingStepsCard({
                             <PopoverContent className="w-80 p-4">
                               <div className="space-y-3">
                                 <h4 className="text-sm font-medium">Choose your platform</h4>
-                                <div className="grid grid-cols-3 gap-3">
+                                <div className="grid grid-cols-2 gap-3">
                                   <CreateButton client="twitter" userPlan={userPlan} />
                                   <CreateButton client="linkedin" userPlan={userPlan} />
-                                  <CreateButton client="reddit" userPlan={userPlan} />
                                 </div>
                               </div>
                             </PopoverContent>

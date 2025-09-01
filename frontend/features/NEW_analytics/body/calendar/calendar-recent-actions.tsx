@@ -212,12 +212,6 @@ function ActionItem({
         return "LIKE"
       case "quote":
         return "QUOTE"
-      case "comment":
-        return "COMMENT"
-      case "upvote":
-        return "UPVOTE"
-      case "downvote":
-        return "DOWNVOTE"
       default:
         return type.toUpperCase()
     }
@@ -228,57 +222,23 @@ function ActionItem({
 
     const data = action.data as any
 
-    // Handle posts (Twitter, LinkedIn, Reddit)
-    if (action.type === "post") {
-      if (data.content) {
-        if (typeof data.content === "string") {
-          return data.content
-        } else if (typeof data.content === "object" && data.content.text) {
-          return data.content.text
-        }
-      }
-      // Reddit post
-      if (data.title) {
-        return `${data.title}${data.content ? `: ${data.content}` : ''}`
-      }
-    } 
-    // Handle replies (Twitter/LinkedIn) and comments (Reddit)
-    else if ((action.type === "reply" || action.type === "quote" || (action.type as string) === "comment")) {
+    if (action.type === "post" && data.content) {
       if (typeof data.content === "string") {
         return data.content
+      } else if (typeof data.content === "object" && data.content.text) {
+        return data.content.text
       }
-      // Reddit comment might use 'text' field
-      if (data.text && typeof data.text === "string") {
-        return data.text
-      }
-      // Check for parent post context
-      if (data.parentPost) {
-        const parentTitle = data.parentPost.title || data.parentPost.text || "a post"
-        return `Commenting on: ${parentTitle}`
-      }
-    } 
-    // Handle likes (Twitter/LinkedIn)
-    else if (action.type === "like" && data.likedTweet) {
+    } else if (
+      (action.type === "reply" || action.type === "quote") &&
+      typeof data.content === "string"
+    ) {
+      return data.content
+    } else if (action.type === "like" && data.likedTweet) {
       const tweet = data.likedTweet
       return tweet.text || tweet.permanentUrl || "Liked a tweet"
-    } 
-    // Handle reposts
-    else if (action.type === "repost" && data.repostedTweet) {
+    } else if (action.type === "repost" && data.repostedTweet) {
       const tweet = data.repostedTweet
       return tweet.text || tweet.permanentUrl || "Reposted a tweet"
-    }
-    // Handle Reddit upvotes/downvotes
-    else if ((action.type as string) === "upvote" || (action.type as string) === "downvote") {
-      if (data.targetPost) {
-        const post = data.targetPost
-        const title = post.title || post.text || "a post"
-        return `${action.type === "upvote" ? "Upvoting" : "Downvoting"}: ${title}`
-      }
-      if (data.targetComment) {
-        const comment = data.targetComment
-        return `${action.type === "upvote" ? "Upvoting" : "Downvoting"} comment: ${comment.text || "a comment"}`
-      }
-      return `${action.type === "upvote" ? "Upvote" : "Downvote"} on r/${data.subreddit || "unknown"}`
     }
 
     return "No content"
@@ -299,7 +259,7 @@ function ActionItem({
   const handleSchedule = async () => {
     trackContentInteraction(
       "approved",
-      action.type as any, // Track all action types
+      action.type === "post" ? "post" : action.type === "reply" ? "reply" : "quote",
       agentId,
     )
 
@@ -338,7 +298,7 @@ function ActionItem({
   const handleReject = async () => {
     trackContentInteraction(
       "rejected",
-      action.type as any, // Track all action types
+      action.type === "post" ? "post" : action.type === "reply" ? "reply" : "quote",
       agentId,
     )
 

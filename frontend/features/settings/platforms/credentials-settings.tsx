@@ -1,7 +1,6 @@
 "use client"
 import LinkedinIcon from "@/components/interface/brand-icons/linkedin-icon"
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
-import RedditIcon from "@/components/interface/brand-icons/reddit-icon"
 import { Button } from "@/components/ui/button"
 import { UserInfo } from "@/types/user"
 import { format } from "date-fns"
@@ -60,8 +59,6 @@ export default function CredentialsSettings({
 
   // Check if user has LinkedIn credentials
   const hasLinkedInCredentials = credentials.some((cred) => cred.client === "linkedin")
-  // Check if user has Reddit credentials
-  const hasRedditCredentials = credentials.some((cred) => cred.client === "reddit")
 
   useEffect(() => {
     const error = searchParams?.get("error")
@@ -126,38 +123,6 @@ export default function CredentialsSettings({
     setIsAddTwitterAccountDialogOpen(true)
   }
 
-  const handleRedditOAuth = async () => {
-    try {
-      // Check if user already has Reddit credentials
-      if (hasRedditCredentials) {
-        toast.error("You already have a Reddit account connected")
-        return
-      }
-
-      // Call the OAuth initiation endpoint with POST
-      const response = await fetch("/api/auth/reddit/oauth", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          returnUrl: "/dashboard/settings/platforms"
-        })
-      })
-      
-      if (!response.ok) {
-        throw new Error("Failed to initiate Reddit OAuth flow")
-      }
-
-      const { authUrl } = await response.json()
-      
-      // Redirect to Reddit OAuth
-      window.location.href = authUrl
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to start Reddit OAuth flow")
-    }
-  }
-
   const hasAgents = user.agents && user.agents.length > 0
 
   // Filter credentials based on search query
@@ -166,12 +131,10 @@ export default function CredentialsSettings({
 
     const query = searchQuery.toLowerCase()
     return credentials.filter((credential) => {
-      const platformName = credential.client === "twitter" ? "x" : credential.client === "linkedin" ? "linkedin" : "reddit"
+      const platformName = credential.client === "twitter" ? "x" : "linkedin"
       const accountName =
-        credential.data.client === "twitter" ? credential.data.username : 
-        credential.data.client === "linkedin" ? credential.data.name :
-        credential.data.client === "reddit" ? credential.data.username : ""
-      const email = credential.data.client === "reddit" ? "" : (credential.data.email || "")
+        credential.data.client === "twitter" ? credential.data.username : credential.data.name
+      const email = credential.data.email || ""
 
       return (
         platformName.includes(query) ||
@@ -247,10 +210,6 @@ export default function CredentialsSettings({
               <LinkedinIcon className="h-4 w-4" />
               LinkedIn
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={handleRedditOAuth}>
-              <RedditIcon className="h-4 w-4" />
-              Reddit
-            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -280,7 +239,7 @@ export default function CredentialsSettings({
             </h3>
             <p className="text-muted-foreground text-sm">
               {credentials.length === 0
-                ? "Connect your Twitter, LinkedIn, or Reddit account to get started with AI agents"
+                ? "Connect your Twitter or LinkedIn account to get started with AI agents"
                 : "Try adjusting your search terms or add a new account"}
             </p>
           </div>
@@ -298,15 +257,6 @@ export default function CredentialsSettings({
               >
                 <LinkedinIcon className="h-4 w-4" />
                 Add LinkedIn
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleRedditOAuth}
-                className="gap-2"
-              >
-                <RedditIcon className="h-4 w-4" />
-                Add Reddit
               </Button>
             </div>
           )}
@@ -333,17 +283,14 @@ export default function CredentialsSettings({
                     <div className="bg-muted flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg border sm:h-12 sm:w-12">
                       {credential.client === "twitter" ? (
                         <TwitterIcon className="h-5 w-5 sm:h-6 sm:w-6" />
-                      ) : credential.client === "linkedin" ? (
-                        <LinkedinIcon className="h-5 w-5 sm:h-6 sm:w-6" />
                       ) : (
-                        <RedditIcon className="h-5 w-5 sm:h-6 sm:w-6" />
+                        <LinkedinIcon className="h-5 w-5 sm:h-6 sm:w-6" />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2">
                         <h3 className="text-base font-semibold sm:text-base">
-                          {credential.client === "twitter" ? "X (Twitter)" : 
-                           credential.client === "linkedin" ? "LinkedIn" : "Reddit"}
+                          {credential.client === "twitter" ? "Twitter" : "LinkedIn"}
                         </h3>
                         {activeAgent && (
                           <Badge
@@ -367,30 +314,14 @@ export default function CredentialsSettings({
                               @{credential.data.username}
                               <ExternalLinkIcon className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
                             </a>
-                          ) : (credential.data.client as string) === "reddit" ? (
-                            <a
-                              href={`https://reddit.com/u/${(credential.data as any).username}`}
-                              className="text-foreground hover:text-primary group flex items-center gap-1 font-medium transition-colors"
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              u/{(credential.data as any).username}
-                              <ExternalLinkIcon className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
-                            </a>
                           ) : (
                             <span className="text-foreground font-medium">
-                              {(credential.data as any).name}
+                              {credential.data.name}
                             </span>
                           )}
                         </div>
                         {/* Email and Date - Stack on mobile, inline on desktop */}
                         <div className="text-muted-foreground flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:gap-4">
-                          {(credential.data.client as string) !== "reddit" && (
-                            <>
-                              <span>{(credential.data as any).email || "N/A"}</span>
-                              <span className="hidden sm:inline">•</span>
-                            </>
-                          )}
                           <span>Added {format(credential.createdAt, "MMM d, yyyy")}</span>
                           {credential.client === "linkedin" && (
                             <>

@@ -49,7 +49,7 @@ const SectionHeader: React.FC = memo(() => {
     heading2: "Always",
     rotatingTexts: [
       "LinkedIn",
-      "Twitter",
+      "Twitter/X",
       "Multiple Accounts",
       "24/7 Automation",
       "Your Digital Twin",

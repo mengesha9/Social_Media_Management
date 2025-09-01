@@ -4,7 +4,7 @@ description: "Learn how to get started with Persona by Squib"
 order: 1
 ---
 
-Welcome to Persona by Squib - the all in one platform for agencies to scale client growth without hiring.
+Welcome to Persona by Squib - the easiest way to automate your brand presence and scale your social impact without adding headcount.
 
 Here's how to get started:
 

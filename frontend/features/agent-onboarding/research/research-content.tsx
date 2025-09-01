@@ -12,24 +12,13 @@ import { Loader2Icon } from "lucide-react"
 export default function ResearchContent() {
   const { formStep, isAnimatingStepChange, fullFormData, didValuesLoad, platform } = useResearch()
 
-  console.log("=== ResearchContent Render ===")
-  console.log("Current formStep:", formStep)
-  console.log("Platform:", platform)
-  console.log("Did values load:", didValuesLoad)
-  console.log("Is animating:", isAnimatingStepChange)
-
   if (!didValuesLoad) {
-    console.log("Values not loaded yet, showing spinner")
     return (
       <div className="flex h-full w-full items-center justify-center">
         <Loader2Icon className="text-muted-foreground/50 size-14 animate-spin" />
       </div>
     )
   }
-
-  console.log("Determining which step to render...")
-  console.log("Step 3 check: formStep === 3 && platform === 'linkedin':", formStep === 3 && platform === "linkedin")
-  console.log("Step 4 check: formStep === 4:", formStep === 4)
 
   return (
     <>

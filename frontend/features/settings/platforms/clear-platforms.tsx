@@ -77,13 +77,11 @@ export default function ClearPlatforms({ user }: { user: UserInfo<{ withCredenti
                 <span className="flex items-center gap-1 text-sm">
                   {credential.data.client === "twitter"
                     ? `@${credential.data.username}`
-                    : (credential.data.client as string) === "reddit"
-                    ? `u/${(credential.data as any).username}`
-                    : (credential.data as any).name}
+                    : credential.data.name}
                 </span>
                 <span className="text-muted-foreground flex items-center gap-1 text-sm">
                   <MailIcon className="h-4 w-4" />
-                  {(credential.data as any).email || "N/A"}
+                  {credential.data.email}
                 </span>
               </div>
               <div className="ml-auto flex flex-col items-end pr-1">

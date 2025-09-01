@@ -1,7 +1,6 @@
 "use client"
 import LinkedinIcon from "@/components/interface/brand-icons/linkedin-icon"
 import TwitterIcon from "@/components/interface/brand-icons/twitter-icon"
-import RedditIcon from "@/components/interface/brand-icons/reddit-icon"
 import { Button } from "@/components/ui/button"
 import createNewAgent from "@/mutations/agent/createNewAgent"
 import { toast } from "@/utils/toast"
@@ -11,7 +10,7 @@ import { Loader2 } from "lucide-react"
 import { trackAgentCreated, trackError } from "@/lib/posthog-events"
 import { trackTrialBehavior } from "@/lib/posthog-product-events"
 
-export default function CreateButton({ client, userPlan }: { client: "twitter" | "linkedin" | "reddit", userPlan?: string }) {
+export default function CreateButton({ client, userPlan }: { client: "twitter" | "linkedin", userPlan?: string }) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
 
@@ -60,14 +59,12 @@ export default function CreateButton({ client, userPlan }: { client: "twitter" |
       <div className={`flex items-center justify-center ${isLoading ? "opacity-50" : ""}`}>
         {client === "linkedin" ? (
           <LinkedinIcon className="h-20 w-20" />
-        ) : client === "reddit" ? (
-          <RedditIcon className="h-20 w-20" />
         ) : (
           <TwitterIcon className="h-20 w-20" />
         )}
       </div>
       <span className={`text-sm font-medium ${isLoading ? "opacity-50" : ""}`}>
-        {client === "linkedin" ? "LinkedIn" : client === "reddit" ? "Reddit" : "Twitter"}
+        {client === "linkedin" ? "LinkedIn" : "Twitter"}
       </span>
       {isLoading && <Loader2 className="absolute h-12 w-8 animate-spin" />}
     </Button>

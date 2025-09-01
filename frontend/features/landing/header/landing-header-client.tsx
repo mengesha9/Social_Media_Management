@@ -18,32 +18,35 @@ const LandingHeaderClient: React.FC<LandingHeaderClientProps> = memo(({ initialU
   const router = useRouter()
 
   const textContent = {
+    heading1: "AI Agents That Run Your Social Media 24/7",
     heading2: "Always",
     rotatingTexts: [
-      "Scale Client Brands",
-      "Manage Multiple Clients",
-      "Deliver Real Results",
-      "Automate Social Engagement",
-      "Automate Client Growth",
-      "Drive Client Success",
+      "Post Automatically",
+      "Engage Authentically", 
+      "Enrich Leads",
+      "Grow Followers",
+      "Sound Like You",
+      "Build Connections",
+      "Convert to Customers",
     ],
     subtitle:
-      "Join agencies worldwide using Squib to manage client social accounts, deploy AI personas, automate entire engagement campaigns, and scale without hiring.",
-    buttonText: "Start Now",
+      "Create digital twins that post, comment, and engage on LinkedIn & X exactly like you would. From 6 to 1,200 followers in weeks, completely hands-free.",
+    buttonText: "Create Your Free Twin",
   }
 
   return (
     <div className="flex w-full flex-col">
-      <div className="mx-auto flex w-full max-w-screen-md flex-col items-start justify-center gap-4 px-4 pt-16 sm:items-center sm:justify-start sm:gap-6 sm:px-6 sm:pt-24 lg:justify-center lg:px-8">
+      <div className="mx-auto flex w-full max-w-screen-md flex-col items-start justify-center gap-4 px-4 pt-16 sm:gap-6 sm:items-center sm:justify-start sm:px-6 sm:pt-24 lg:justify-center lg:px-8">
+
         {/* main title + rotating */}
         <Header
           title={
             <LayoutGroup>
               <div className="flex w-full flex-col">
-                <div className="text-foreground mb-2 flex w-full justify-start overflow-hidden text-left text-[clamp(1.5rem,5vw,3rem)] leading-tight font-medium tracking-tight sm:mb-3 sm:justify-center sm:text-center sm:text-[clamp(2rem,6vw,3.5rem)]">
-                  The Agency Platform for Client Management
+                <div className="font-medium text-foreground mb-2 sm:mb-3 flex w-full justify-start overflow-hidden text-left text-[clamp(1.5rem,5vw,3rem)] leading-tight tracking-tight sm:justify-center sm:text-center sm:text-[clamp(2rem,6vw,3.5rem)]">
+                  {textContent.heading1}
                 </div>
-                <div className="font-white flex w-full flex-wrap items-center justify-start gap-2 overflow-hidden text-left text-[clamp(1.25rem,5vw,2.5rem)] leading-tight sm:flex-nowrap sm:justify-center sm:gap-3 sm:text-center sm:text-[clamp(1.75rem,6vw,3rem)]">
+                <div className="font-white flex w-full flex-wrap items-center justify-start gap-2 sm:gap-3 overflow-hidden text-left text-[clamp(1.25rem,5vw,2.5rem)] leading-tight sm:flex-nowrap sm:justify-center sm:text-center sm:text-[clamp(1.75rem,6vw,3rem)]">
                   <WordListSwap
                     texts={textContent.rotatingTexts}
                     mainClassName="px-2 sm:px-3 md:px-4 bg-primary text-white overflow-hidden py-1 sm:py-1.5 md:py-2 justify-center rounded-md sm:rounded-lg smooth-width-transition z-10"
@@ -73,11 +76,11 @@ const LandingHeaderClient: React.FC<LandingHeaderClientProps> = memo(({ initialU
         {/* CTA button - no animation delays */}
         <div className="flex w-full justify-start sm:justify-center">
           <div className="gpu-layer">
-            <div className="mt-4 flex w-full flex-col gap-3 sm:mt-6 sm:w-auto sm:flex-row">
+            <div className="mt-4 sm:mt-6 flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
               <Button
                 variant="primary-dark"
                 size="default"
-                className="w-full px-4 text-white sm:w-auto sm:px-6"
+                className="text-white w-full sm:w-auto px-4 sm:px-6"
                 onClick={() => {
                   if (initialUser) {
                     router.push("/dashboard/overview")
@@ -86,18 +89,18 @@ const LandingHeaderClient: React.FC<LandingHeaderClientProps> = memo(({ initialU
                   }
                 }}
               >
-                <span className="sm:text-md text-sm font-normal text-white">
+                <span className="text-sm sm:text-md font-normal text-white">
                   {initialUser ? "Go to Dashboard" : textContent.buttonText}
                 </span>
-                <ArrowRightIcon className="h-4 w-4 stroke-[1.5] text-white sm:h-5 sm:w-5" />
+                <ArrowRightIcon className="h-4 w-4 sm:h-5 sm:w-5 stroke-[1.5] text-white" />
               </Button>
               <Button
                 variant="secondary"
                 size="default"
-                className="bg-accent-background hover:bg-accent w-full border px-4 transition-colors duration-100 sm:w-auto sm:px-6"
+                className="bg-accent-background hover:bg-accent border transition-colors duration-100 w-full sm:w-auto px-4 sm:px-6"
                 onClick={() => router.push("/contact")}
               >
-                <span className="text-sm sm:text-base">Contact Sales</span>
+                <span className="text-sm sm:text-base">Get in Touch</span> 
                 <ArrowRightIcon className="h-4 w-4 sm:h-5 sm:w-5" />
               </Button>
             </div>
@@ -108,6 +111,6 @@ const LandingHeaderClient: React.FC<LandingHeaderClientProps> = memo(({ initialU
   )
 })
 
-LandingHeaderClient.displayName = "LandingHeaderClient"
+LandingHeaderClient.displayName = 'LandingHeaderClient'
 
 export default LandingHeaderClient

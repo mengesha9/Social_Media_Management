@@ -1,6 +1,6 @@
 {
-  "id": "fa1c5bf4-a443-4f45-838c-a2b7478a0b2e",
-  "prevId": "5386223a-9ebf-403e-a88c-33d6264fb1ac",
+  "id": "682138b0-fc7d-4f59-809b-b79e7ebb4efe",
+  "prevId": "4c8bdc57-3417-43dd-9145-a0424663e437",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1712,438 +1712,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.meeting_assignments": {
-      "name": "meeting_assignments",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "meeting_id": {
-          "name": "meeting_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "contact_id": {
-          "name": "contact_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "status": {
-          "name": "status",
-          "type": "assignment_status",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'pending'"
-        },
-        "assignment_type": {
-          "name": "assignment_type",
-          "type": "assignment_type",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "candidate_emails": {
-          "name": "candidate_emails",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "assigned_at": {
-          "name": "assigned_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "assigned_by": {
-          "name": "assigned_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reviewed_at": {
-          "name": "reviewed_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reviewed_by": {
-          "name": "reviewed_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "notes": {
-          "name": "notes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "meeting_assignments_meeting_id_idx": {
-          "name": "meeting_assignments_meeting_id_idx",
-          "columns": [
-            {
-              "expression": "meeting_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "meeting_assignments_user_id_idx": {
-          "name": "meeting_assignments_user_id_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "meeting_assignments_contact_id_idx": {
-          "name": "meeting_assignments_contact_id_idx",
-          "columns": [
-            {
-              "expression": "contact_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "meeting_assignments_status_idx": {
-          "name": "meeting_assignments_status_idx",
-          "columns": [
-            {
-              "expression": "status",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "meeting_assignments_created_at_idx": {
-          "name": "meeting_assignments_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "meeting_assignments_meeting_id_meetings_id_fk": {
-          "name": "meeting_assignments_meeting_id_meetings_id_fk",
-          "tableFrom": "meeting_assignments",
-          "tableTo": "meetings",
-          "columnsFrom": [
-            "meeting_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "meeting_assignments_user_id_users_id_fk": {
-          "name": "meeting_assignments_user_id_users_id_fk",
-          "tableFrom": "meeting_assignments",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "meeting_assignments_contact_id_crm_contacts_id_fk": {
-          "name": "meeting_assignments_contact_id_crm_contacts_id_fk",
-          "tableFrom": "meeting_assignments",
-          "tableTo": "crm_contacts",
-          "columnsFrom": [
-            "contact_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "meeting_assignments_assigned_by_users_id_fk": {
-          "name": "meeting_assignments_assigned_by_users_id_fk",
-          "tableFrom": "meeting_assignments",
-          "tableTo": "users",
-          "columnsFrom": [
-            "assigned_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "meeting_assignments_reviewed_by_users_id_fk": {
-          "name": "meeting_assignments_reviewed_by_users_id_fk",
-          "tableFrom": "meeting_assignments",
-          "tableTo": "users",
-          "columnsFrom": [
-            "reviewed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "meeting_user_unique": {
-          "name": "meeting_user_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "meeting_id",
-            "user_id"
-          ]
-        },
-        "meeting_contact_unique": {
-          "name": "meeting_contact_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "meeting_id",
-            "contact_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.contact_links": {
-      "name": "contact_links",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "primary_contact_type": {
-          "name": "primary_contact_type",
-          "type": "contact_type",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "primary_contact_id": {
-          "name": "primary_contact_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "linked_contact_type": {
-          "name": "linked_contact_type",
-          "type": "contact_type",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "linked_contact_id": {
-          "name": "linked_contact_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "notes": {
-          "name": "notes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "contact_links_primary_idx": {
-          "name": "contact_links_primary_idx",
-          "columns": [
-            {
-              "expression": "primary_contact_type",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "primary_contact_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "contact_links_linked_idx": {
-          "name": "contact_links_linked_idx",
-          "columns": [
-            {
-              "expression": "linked_contact_type",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "linked_contact_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "contact_links_created_by_idx": {
-          "name": "contact_links_created_by_idx",
-          "columns": [
-            {
-              "expression": "created_by",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "contact_links_created_at_idx": {
-          "name": "contact_links_created_at_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "contact_links_created_by_users_id_fk": {
-          "name": "contact_links_created_by_users_id_fk",
-          "tableFrom": "contact_links",
-          "tableTo": "users",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "unique_contact_link": {
-          "name": "unique_contact_link",
-          "nullsNotDistinct": false,
-          "columns": [
-            "primary_contact_type",
-            "primary_contact_id",
-            "linked_contact_type",
-            "linked_contact_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.agent_metrics": {
       "name": "agent_metrics",
       "schema": "",
@@ -3371,13 +2939,6 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
-        },
-        "is_admin": {
-          "name": "is_admin",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
         }
       },
       "indexes": {},
@@ -7221,9 +6782,7 @@
         "hiring",
         "quickchat",
         "discover",
-        "catchall",
-        "churned_customer",
-        "paused_customer"
+        "catchall"
       ]
     },
     "public.sync_status": {
@@ -7246,32 +6805,6 @@
         "rejected",
         "rescheduled",
         "completed"
-      ]
-    },
-    "public.assignment_status": {
-      "name": "assignment_status",
-      "schema": "public",
-      "values": [
-        "pending",
-        "assigned",
-        "dismissed"
-      ]
-    },
-    "public.assignment_type": {
-      "name": "assignment_type",
-      "schema": "public",
-      "values": [
-        "auto",
-        "manual"
-      ]
-    },
-    "public.contact_type": {
-      "name": "contact_type",
-      "schema": "public",
-      "values": [
-        "crm",
-        "user",
-        "inbound"
       ]
     },
     "public.avg_cont_val_enum": {
@@ -7411,8 +6944,7 @@
       "schema": "public",
       "values": [
         "twitter",
-        "linkedin",
-        "reddit"
+        "linkedin"
       ]
     },
     "public.typical_post_length": {
@@ -7485,10 +7017,7 @@
         "quote",
         "reply",
         "like",
-        "repost",
-        "comment",
-        "upvote",
-        "downvote"
+        "repost"
       ]
     },
     "public.agent_client": {
@@ -7496,8 +7025,7 @@
       "schema": "public",
       "values": [
         "twitter",
-        "linkedin",
-        "reddit"
+        "linkedin"
       ]
     },
     "public.agent_status": {

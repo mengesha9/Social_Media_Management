@@ -10,7 +10,6 @@ import { FreeUsers } from "./components/free-users"
 import { ProUsers } from "./components/pro-users"
 import { TrialUsers } from "./components/trial-users"
 import { StandardUsers } from "./components/standard-users"
-import { RunningAgents } from "./components/running-agents"
 
 export function CustomerDashboard() {
   return (
@@ -25,7 +24,6 @@ export function CustomerDashboard() {
         <ProUsers />
         <TrialUsers />
         <StandardUsers />
-        <RunningAgents />
       </div>
     </div>
   )

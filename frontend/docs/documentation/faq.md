@@ -8,7 +8,7 @@ Got questions? We've compiled answers to the most common ones below. If you don'
 
 ## What is Persona by Squib?
 
-Persona by Squib is an agency platform that helps you manage multiple client social media accounts by creating AI-powered digital personas that authentically represent each client's brand voice and automatically grow their presence on LinkedIn and Twitter.
+Persona by Squib creates **AI-powered digital twins** that post, comment, and engage on your behalf across social platforms - starting with Twitter, with LinkedIn and others coming soon.
 
 Each agent:
 
@@ -27,6 +27,15 @@ Unlike prompt-based content tools, Persona agents:
 - Are trained by **real people** who know what great content looks like
 
 It's not a wrapper. It's a full-stack, human-tuned AI system.
+
+## How does onboarding work?
+
+1.  **Demo Call** (optional)
+2.  **Platform Onboarding**
+3.  **Tuning Sessions** with our AI engineers (optional)
+4.  **Go-Live**
+
+We guide you the entire way and provide email and Slack support for fast feedback and collaboration.
 
 ## How much does it cost?
 
@@ -103,6 +112,16 @@ The Persona dashboard includes:
 - Sentiment analysis
 - Reply/conversion tracking
 - Funnel attribution (where possible)
+
+## Does this help with lead generation?
+
+Absolutely - especially when **Audience Intelligence**.  
+You'll be able to:
+
+- See who engages with your content
+- Get enriched lead info (title, company, email)
+- Track competitor audiences
+- Replace manual lead-gen processes with AI
 
 ## Is this detectable as AI content?
 

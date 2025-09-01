@@ -48,7 +48,7 @@ export const generationStatusEnum = pgEnum("generation_status", [
   "failed",
 ])
 
-export const platformEnum = pgEnum("platform", ["twitter", "linkedin", "reddit"])
+export const platformEnum = pgEnum("platform", ["twitter", "linkedin"])
 
 // ? TYPES FOR TWITTER GENERATION STEP DATA for cool ts stuff (i love drizzle so much for this)
 

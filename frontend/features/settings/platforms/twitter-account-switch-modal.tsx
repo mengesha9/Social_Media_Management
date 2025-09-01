@@ -28,10 +28,10 @@ export function TwitterAccountSwitchModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <TwitterIcon className="h-5 w-5" />
-            Connect Different Twitter Account
+            Connect Different Twitter/X Account
           </DialogTitle>
           <DialogDescription>
-            We've detected you already have a Twitter account connected. To add a different account, we'll prompt you to sign in with the new account.
+            We've detected you already have a Twitter/X account connected. To add a different account, we'll prompt you to sign in with the new account.
           </DialogDescription>
         </DialogHeader>
 
@@ -44,7 +44,7 @@ export function TwitterAccountSwitchModal({
               <div className="space-y-1">
                 <p className="text-sm font-medium">Step 1: Log Out of X (Recommended)</p>
                 <p className="text-muted-foreground text-sm">
-                  This will allow you to connect a different Twitter account
+                  This will allow you to connect a different Twitter/X account
                 </p>
                   <Button
                     variant="outline"

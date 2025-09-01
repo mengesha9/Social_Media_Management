@@ -62,8 +62,7 @@ export default function CalendarEventDialog({
   const recentActions = actions.filter(action => {
     if (action.status !== "pending") return false
     const data = action.data as any
-    // Check for various content fields based on action type
-    return data?.content || data?.content?.text || data?.text || data?.title
+    return data?.content || data?.content?.text
   }).slice(0, 10)
   
   const getActionContent = (action: any): string => {
@@ -71,9 +70,6 @@ export default function CalendarEventDialog({
     if (data?.content) {
       return typeof data.content === "string" ? data.content : data.content.text || ""
     }
-    // Check for Reddit-specific fields
-    if (data?.text) return data.text
-    if (data?.title) return data.title
     return ""
   }
   
