@@ -1,0 +1,28 @@
+{
+  "name": "@sigma/promptlayer-integration",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc && tsc-alias"
+  },
+  "dependencies": {
+    "@squib/db": "workspace:*",
+    "@squib/llm": "workspace:*",
+    "@squib/logger": "workspace:*",
+    "promptlayer": "^1.0.45",
+    "zod": "^3.25.75"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.19",
+    "tsc-alias": "^1.8.16",
+    "typescript": "^5.3.3"
+  }
+}
+
+

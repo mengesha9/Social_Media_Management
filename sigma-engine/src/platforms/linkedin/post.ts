@@ -661,6 +661,15 @@ export class LinkedInPostClient {
             temperature: 0.8,
             maxTimeout: 60000,
             zodSchema: postSchema,
+            tracking: {
+              flowType: "agent-workflow",
+              tags: ["sigma-engine"],
+              metadata: {
+                platform: "linkedin",
+                operation: "compose",
+              },
+              userId: this.agentData.userId || this.agentData.id,
+            },
           })
 
           if (!response || !response.post || !response.thought) {
@@ -730,6 +739,15 @@ export class LinkedInPostClient {
               maxTimeout: 60000,
               temperature: 0.9,
               zodSchema: variationsSchema,
+              tracking: {
+                flowType: "agent-workflow",
+                tags: ["sigma-engine"],
+                metadata: {
+                  platform: "linkedin",
+                  operation: "variations",
+                },
+                userId: this.agentData.userId || this.agentData.id,
+              },
             },
           )
 

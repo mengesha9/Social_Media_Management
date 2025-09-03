@@ -1,6 +1,8 @@
 import express from "express"
 import cors from "cors"
 import logger from "@squib/logger"
+import { setLLMObserver } from "@squib/llm"
+import initPromptLayerController from "@squib/promptlayer-controller"
 import { AgentManager } from "./core/AgentManager"
 import {
   actionsTable,
@@ -20,7 +22,7 @@ import { DirectClient } from "./platforms/direct/client"
 import getAgentById from "./utils/getAgentById"
 import { config } from "dotenv"
 import fs from "fs"
-import { ScrapedLinkedInTimeline, ScrapedLinkedInProfile } from "./platforms/linkedin/types"
+import { ScrapedLinkedInProfile, ScrapedLinkedInTimeline } from "./platforms/linkedin/types"
 import { CreationClient } from "./creation/client"
 import { LeadEnrichmentService } from "./creation/LeadEnrichmentService"
 import { LeadMemoryService } from "./memory/LeadMemoryService"
@@ -28,7 +30,6 @@ import processOnboardingFeedback, { FeedbackRow } from "./onboarding/process-fee
 import { getAgentProxyConfig } from "./utils/getAgentProxy"
 import communityRouter from "./routes/community-routes"
 import oauthRouter from "./routes/oauth-routes"
-import { BrandAuditService } from "./brand-audit/brand-audit-service"
 
 /**
  * TODO:
@@ -93,9 +94,6 @@ app.use((req, res, next) => {
 
 // Initialize the agent manager
 const agentManager = new AgentManager()
-
-// Initialize brand audit service
-const brandAuditService = new BrandAuditService()
 
 // Export for platform clients
 export { agentManager }
@@ -1558,85 +1556,6 @@ app.use("/oauth", oauthRouter)
 // Reports routes - DISABLED
 // app.use("/reports", reportsRouter)
 
-// Brand audit endpoints (public, no auth required)
-app.post("/brand-audit/start", async (req, res) => {
-  try {
-    const { platform, profileUrl, email } = req.body
-
-    if (!platform || !profileUrl) {
-      return res.status(400).json({
-        success: false,
-        error: "Platform and profileUrl are required",
-      })
-    }
-
-    if (!["linkedin", "twitter"].includes(platform)) {
-      return res.status(400).json({
-        success: false,
-        error: "Platform must be either 'linkedin' or 'twitter'",
-      })
-    }
-
-    const auditId = await brandAuditService.startAudit(platform, profileUrl, email)
-
-    res.json({
-      success: true,
-      auditId,
-    })
-  } catch (error) {
-    logger.error("Failed to start brand audit:", error)
-    res.status(500).json({
-      success: false,
-      error: "Failed to start brand audit",
-      message: error instanceof Error ? error.message : "Unknown error",
-    })
-  }
-})
-
-app.get("/brand-audit/status/:auditId", async (req, res) => {
-  try {
-    const { auditId } = req.params
-
-    const audit = await brandAuditService.getAuditStatus(auditId)
-
-    if (!audit) {
-      return res.status(404).json({
-        success: false,
-        error: "Audit not found",
-      })
-    }
-
-    // Return the audit data directly to match frontend expectations
-    res.json(audit)
-  } catch (error) {
-    logger.error("Failed to get brand audit status:", error)
-    res.status(500).json({
-      success: false,
-      error: "Failed to get audit status",
-      message: error instanceof Error ? error.message : "Unknown error",
-    })
-  }
-})
-
-app.post("/brand-audit/track-cta/:auditId", async (req, res) => {
-  try {
-    const { auditId } = req.params
-
-    await brandAuditService.trackCTAClick(auditId)
-
-    res.json({
-      success: true,
-    })
-  } catch (error) {
-    logger.error("Failed to track CTA click:", error)
-    res.status(500).json({
-      success: false,
-      error: "Failed to track CTA click",
-    })
-  }
-})
-
-
 // Error handling middleware
 app.use(
   (error: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
@@ -1690,6 +1609,67 @@ app.listen(port, async () => {
 
   // Initialize agent manager to restart any agents that were running when the process was shut down
   try {
+    // Register PromptLayer observer if key provided
+    if (process.env.PROMPTLAYER_API_KEY) {
+      const resolveContext = async ({ userId, agentId }: { userId?: string; agentId?: string }) => {
+        try {
+          const user = userId
+            ? await db.query.usersTable.findFirst({ where: eq(usersTable.id, userId) })
+            : null
+          const agent = agentId
+            ? await db.query.agentsTable.findFirst({ where: eq(agentsTable.id, agentId) })
+            : null
+
+          // Backfill user from agent if missing
+          let resolvedUser = user
+          if (!resolvedUser && agent && (agent as any).userId) {
+            resolvedUser = await db.query.usersTable.findFirst({ where: eq(usersTable.id, (agent as any).userId) })
+          }
+
+          // If platform not on agent and only userId is provided, derive from the user's latest agent
+          let platform = (agent as any)?.client as string | undefined
+          let derivedAgent: any | null = null
+          if (!platform && (resolvedUser as any)?.id && !agent) {
+            derivedAgent = await db.query.agentsTable.findFirst({ where: eq(agentsTable.userId, (resolvedUser as any).id) })
+            platform = (derivedAgent as any)?.client
+          }
+
+          const agentObj = agent
+            ? {
+                id: (agent as any).id,
+                createdAt: (agent as any).createdAt?.toISOString?.(),
+                platform: platform,
+              }
+            : derivedAgent
+            ? {
+                id: (derivedAgent as any).id,
+                createdAt: (derivedAgent as any).createdAt?.toISOString?.(),
+                platform: platform,
+              }
+            : undefined
+
+          return {
+            user: resolvedUser
+              ? {
+                  id: (resolvedUser as any).id,
+                  name: (resolvedUser as any).name ?? undefined,
+                  email: (resolvedUser as any).email ?? undefined,
+                }
+              : undefined,
+            agent: agentObj as any,
+          }
+        } catch {
+          return { user: undefined, agent: undefined }
+        }
+      }
+      const plObserver = initPromptLayerController({
+        apiKey: process.env.PROMPTLAYER_API_KEY!,
+        resolveContext,
+        defaultTags: ["surface:social", process.env.SIGMA_ENVIRONMENT || process.env.NODE_ENV || "dev"],
+      })
+      setLLMObserver(plObserver as any)
+      logger.info("PromptLayer observer registered")
+    }
     await agentManager.initialHealthCheck()
     logger.info("Agent manager initialized")
   } catch (error) {

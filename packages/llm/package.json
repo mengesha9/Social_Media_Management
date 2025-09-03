@@ -15,6 +15,7 @@
     "@squib/logger": "workspace:*",
     "@anthropic-ai/sdk": "^0.54.0",
     "fast-xml-parser": "^5.2.5",
+    "promptlayer": "^1.0.45",
     "openai": "^5.6.0",
     "together-ai": "^0.16.0",
     "zod": "^3.25.75"

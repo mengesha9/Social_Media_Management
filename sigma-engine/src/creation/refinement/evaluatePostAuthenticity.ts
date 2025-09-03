@@ -34,6 +34,13 @@ export default async function evaluatePostAuthenticity(
       maxTokens: 4000,
       temperature: 0.3, // Lower temperature for more consistent analysis
       zodSchema: evaluationSchema,
+      tracking: {
+        flowId: `evaluate-auth-${Date.now()}`,
+        flowType: "single-step",
+        step: 1,
+        userId: process.env.SQU1B_USER_ID || "system",
+        tags: ["sigma-engine", "evaluation"],
+      },
     })
 
     if (!response || !response.predictions) {

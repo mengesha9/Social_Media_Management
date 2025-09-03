@@ -411,6 +411,15 @@ export class TwitterPostClient {
             maxTimeout: 30000,
             temperature: 0.8,
             zodSchema: postSchema,
+            tracking: {
+              flowType: "agent-workflow",
+              tags: ["sigma-engine"],
+              metadata: {
+                platform: "twitter",
+                operation: "compose",
+              },
+              userId: this.agentData.userId || this.agentData.id,
+            },
           })
 
           if (!response || !response.post || !response.thought) {
@@ -481,6 +490,15 @@ export class TwitterPostClient {
               maxTimeout: 30000,
               temperature: 0.9,
               zodSchema: variationsSchema,
+              tracking: {
+                flowType: "agent-workflow",
+                tags: ["sigma-engine"],
+                metadata: {
+                  platform: "twitter",
+                  operation: "variations",
+                },
+                userId: this.agentData.userId || this.agentData.id,
+              },
             },
           )
 

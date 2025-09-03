@@ -17,6 +17,7 @@
     "@squib/encryption": "workspace:*",
     "@squib/llm": "workspace:*",
     "@squib/logger": "workspace:*",
+    "@sigma/promptlayer-integration": "workspace:*",
     "@squib/twitter-oauth": "workspace:*",
     "@supabase/supabase-js": "^2.50.3",
     "@types/tough-cookie": "^4.0.5",
