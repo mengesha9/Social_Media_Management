@@ -15,6 +15,9 @@ import adminRouter from "./admin/admin-router"
 import communityRouter from "./community/community-router"
 import os from "os"
 import logger from "@squib/logger"
+import { setLLMObserver } from "@squib/llm"
+import initPromptLayerController from "@squib/promptlayer-controller"
+import { db, usersTable, agentsTable, eq } from "@squib/db"
 
 config({
   path: `../.env`,
@@ -108,6 +111,71 @@ app.use((err: any, req: express.Request, res: express.Response, next: express.Ne
 // Start the server
 app.listen(port, "0.0.0.0", () => {
   logger.info(`Server is running on port ${port}`)
+
+  try {
+    if (process.env.PROMPTLAYER_API_KEY) {
+      const resolveContext = async ({ userId, agentId }: { userId?: string; agentId?: string }) => {
+        try {
+          const user = userId
+            ? await db.query.usersTable.findFirst({ where: eq(usersTable.id, userId) })
+            : null
+          const agent = agentId
+            ? await db.query.agentsTable.findFirst({ where: eq(agentsTable.id, agentId) })
+            : null
+
+          // Backfill user from agent if missing
+          let resolvedUser = user
+          if (!resolvedUser && agent && (agent as any).userId) {
+            resolvedUser = await db.query.usersTable.findFirst({ where: eq(usersTable.id, (agent as any).userId) })
+          }
+
+          // If platform not on agent and only userId is provided, derive from the user's latest agent
+          let platform = (agent as any)?.client as string | undefined
+          let derivedAgent: any | null = null
+          if (!platform && (resolvedUser as any)?.id && !agent) {
+            derivedAgent = await db.query.agentsTable.findFirst({ where: eq(agentsTable.userId, (resolvedUser as any).id) })
+            platform = (derivedAgent as any)?.client
+          }
+
+          const agentObj = agent
+            ? {
+                id: (agent as any).id,
+                createdAt: (agent as any).createdAt?.toISOString?.(),
+                platform: platform,
+              }
+            : derivedAgent
+            ? {
+                id: (derivedAgent as any).id,
+                createdAt: (derivedAgent as any).createdAt?.toISOString?.(),
+                platform: platform,
+              }
+            : undefined
+
+          return {
+            user: resolvedUser
+              ? {
+                  id: (resolvedUser as any).id,
+                  name: (resolvedUser as any).name ?? undefined,
+                  email: (resolvedUser as any).email ?? undefined,
+                }
+              : undefined,
+            agent: agentObj as any,
+          }
+        } catch {
+          return { user: undefined, agent: undefined }
+        }
+      }
+      const plObserver = initPromptLayerController({
+        apiKey: process.env.PROMPTLAYER_API_KEY!,
+        resolveContext,
+        defaultTags: ["surface:social", process.env.SIGMA_ENVIRONMENT || process.env.NODE_ENV || "dev"],
+      })
+      setLLMObserver(plObserver as any)
+      logger.info("PromptLayer observer registered (express-api)")
+    }
+  } catch (err) {
+    logger.warn("Failed to register PromptLayer observer (express-api)", err)
+  }
 })
 
 // Graceful shutdown

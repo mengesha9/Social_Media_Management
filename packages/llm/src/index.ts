@@ -22,6 +22,8 @@ export type OptionsParams = {
   maxRetries?: number
   maxTimeout?: number
   zodSchema?: ZodSchema<any>
+  // Optional convenience: pass agentId here for PromptLayer enrichment
+  agentId?: string
   tracking?: {
     flowId?: string
     flowType?: "single-step" | "multi-step" | "agent-workflow" | "chain"
@@ -72,6 +74,10 @@ export function setLLMObserver(observer: LLMObserver | null) {
   llmObserver = observer
 }
 
+export function getLLMObserver() {
+  return llmObserver
+}
+
 export default async function callLLM<T>(prompt: string, optionsParams: OptionsParams) {
   if (!optionsParams.apiKey) {
     logger.error("API key is not set", optionsParams)
@@ -99,6 +105,18 @@ export default async function callLLM<T>(prompt: string, optionsParams: OptionsP
 
   while (retryCount < maxRetries) {
     retryCount++
+    try {
+      // If a PromptLayer observer is registered and offers DB enrichment, use it
+      if (llmObserver && typeof (llmObserver as any).enrichTrackingFromDb === "function") {
+        const enricher = (llmObserver as any).enrichTrackingFromDb.bind(llmObserver)
+        const agentIdCandidate = (optionsParams as any).agentId
+        optionsParams.tracking = await enricher({
+          userId: optionsParams.tracking?.userId,
+          agentId: agentIdCandidate,
+          tracking: optionsParams.tracking,
+        })
+      }
+    } catch {}
     const response = await Promise.race([
       callModel(prompt, optionsParams),
       new Promise<null>((_, reject) => setTimeout(() => reject(new Error("Timeout")), maxTimeout)),

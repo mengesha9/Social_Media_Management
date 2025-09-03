@@ -4,3 +4,4 @@ packages:
   - "express-api"
   - "sigma-engine"
   - "packages/promptlayer-integration"
+  - "packages/promptlayer-controller"

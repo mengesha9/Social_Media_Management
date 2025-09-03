@@ -12,6 +12,7 @@
     "build": "tsc && tsc-alias"
   },
   "dependencies": {
+    "@squib/db": "workspace:*",
     "@squib/llm": "workspace:*",
     "@squib/logger": "workspace:*",
     "promptlayer": "^1.0.45",
