@@ -1,84 +1,102 @@
-# Squib / Persona by Squib
+# Squib – The Agency Platform for Digital Personas
 
-> **Persona by Squib** builds **AI-powered digital twins** that post, comment, and engage on your behalf across social media - starting with Twitter, expanding to LinkedIn, Instagram, Discord, and more.
-> Trusted by **startup founders, growth leaders, and marketing teams** at high-growth companies.
-> Persona agents sound like *you*, grow your audience, and drive pipeline - without extra headcount.
+> **Squib** Squib is an agency platform that helps you manage multiple client social media accounts by creating AI-powered digital personas that authentically represent each client's brand voice and automatically grow their presence on LinkedIn and Twitter.
+> Built for agencies that want to scale without hiring – Squib helps you deploy, train, and control authentic client personas that grow brands 24/7 on LinkedIn and Twitter.
 
-Persona by Squib is powered by our proprietary **Sigma V2 Engine**, which fine-tunes AI agents to match your voice, decision patterns, and business goals. Each agent is tuned via a **white-glove onboarding process** and continuously learns based on your feedback.
+Agencies worldwide trust Squib to handle **persona training, scheduling, analytics, and growth automation**—all from a single dashboard.
 
-The platform includes **voice tuning, trend analysis, competitor intelligence, post approval workflows, analytics dashboards, and lead generation capabilities** - all designed to drive growth, not just engagement.
+---
 
-Persona agents are built to assist or replace manual social media work for lean teams.
+## Core Offering
 
-## Core Offering and Features
+* **Multi-Client Management** – Deploy and oversee AI personas across multiple client accounts from one dashboard.
+* **Scheduling & Automation** – Plan content weeks ahead and let AI execute with voice-matched authenticity.
+* **Persona Training & Testing** – Train each client’s persona on their unique voice, style, and industry expertise.
+* **Agency-Grade Controls** – Run full approval workflows or autonomous operation depending on the client.
+* **Analytics & Reporting** – Track growth, engagement, and performance with dashboards + weekly automated client reports.
+* **Targeted Engagement** – AI personas analyze client audiences and engage with the right prospects continuously.
 
-* [Features Overview](https://heysquib.com/docs/features): Detailed breakdown of all Persona by Squib capabilities.
-* [How it Works](https://heysquib.com/docs/getting-started): Step-by-step onboarding and setup guide.
-* [Platform Guide](https://heysquib.com/docs/platform-guide): In-depth walkthrough of the Persona dashboard and controls.
-* [Frequently Asked Questions](https://heysquib.com/docs/faq): Answers to the most common questions about Persona by Squib.
+---
 
-### Key Capabilities
+## How It Works
 
-* **Sigma V2 Engine:** Proprietary AI engine for tuning agents to match your voice and business objectives.
-* **Agent Voice & Tone:** Posts, comments, and replies that sound human, not robotic.
-* **Approval System:** Review and approve posts or enable Auto Mode for full autonomy.
-* **Trend Analysis:** Identify emerging trends to inform agent posting strategy.
-* **Competitor Intelligence:** Scrape and analyze competitors’ social presence to enhance your strategy.
-* **Analytics Dashboard:** Post performance, sentiment analysis, funnel attribution, and engagement tracking.
-* **Lead Intelligence (Coming Soon):** Enrich and surface engaged leads automatically.
-* **Multi-Platform Support:** Currently live on Twitter. LinkedIn, Instagram, Discord, and Telegram launching in 2025.
+**Step 1: Onboard Client**
+Upload content samples, run AI voice analysis, and instantly create a digital persona.
 
-## Pricing and Subscription
+**Step 2: Train Persona**
+Refine brand voice with sliders, test replies in real time, and align personality traits before launch.
 
-* **Growth Plan:** \$500/month per agent.
+**Step 3: Connect Accounts**
+Securely link LinkedIn or Twitter accounts with enterprise-grade authentication and controls.
 
-* Includes:
+**Step 4: Deploy & Grow**
+Personas operate 24/7, posting, engaging, and reporting back with measurable results.
 
-  * Full agent development + voice tuning
-  * White-glove onboarding
-  * Dedicated Slack channel with the team
-  * Access to analytics dashboard
-  * Competitor intelligence features
-  * Early adopter discounts available for Cohort 1.
+---
 
-* [Sign Up / Create Account](https://heysquib.com/accounts/sign-up): Start the onboarding process.
+## Key Capabilities
 
-* [Schedule a Demo](https://cal.com/team/squib/demo): Book a demo with the team.
+* **Client Portfolio Management** – Manage dozens of client personas seamlessly.
+* **Multi-Client Scheduling** – Unified content calendar across client accounts.
+* **Client-Specific Content** – Voice-matched posts, images, and videos per account.
+* **Agency Oversight** – Approve, reject, or edit content before publishing.
+* **Autonomous Brand Growth** – Continuous engagement and growth across time zones.
+* **Platform Support** – Twitter (X) and LinkedIn live now; Instagram, Discord, and more coming soon.
 
-## Support and FAQ
+---
 
-* [Support Page](https://heysquib.com/docs/support): Contact channels, troubleshooting, tuning, and FAQs.
-* Primary Support: Dedicated Slack Connect channel for customers.
-* Backup Support: Email [founders@heysquib.com](mailto:founders@heysquib.com).
+## Pricing
 
-### Key FAQ Points
+We offer **Standard** and **Pro** tiers depending on your agency’s scale.
+For the most current details, see [Pricing](https://heysquib.com/pricing).
 
-* **Onboarding:** 2-4 week white-glove process including voice interview, tuning sessions, competitor analysis, and go-live.
-* **Lead Generation:** Built-in features to enrich and surface leads are launching soon.
-* **Human Detection:** Agents are trained to be undetectable as AI; responses mimic human tone and behavior.
-* **Analytics:** Post engagement, sentiment, conversion tracking, funnel attribution.
-* **Privacy:** Data is used only to train your personal agent and is not shared or used for other purposes.
-* **Approval Workflow:** Customers can approve/reject drafts and provide feedback.
-* **Platforms:** Live on Twitter (X). LinkedIn (Q3 2025), Instagram (Q4 2025), Discord, Telegram, and AI image/video generation in progress.
+---
 
-## Policies and Compliance
+## Support
 
-* [Privacy Policy](https://heysquib.com/privacy): Details on data collection, usage, and security.
-* [Terms of Service](https://heysquib.com/terms): User agreement and platform terms.
-* **Data Security:** Persona agents are trained on use provided information and publically available information.
+* **Slack Connect** – Dedicated channel for priority support.
+* **Email:** [hi@heysquib.com](mailto:hi@heysquib.com)
+* **Social DMs:** LinkedIn / X (@heysquib)
+
+---
+
+## FAQ (Highlights)
+
+* **What is Squib?**
+  Squib is the agency platform for managing client social accounts with AI-powered digital personas.
+
+* **Can I control the agents?**
+  Yes—set posting schedules, engagement rules, and approval workflows or run fully autonomous.
+
+* **How do personas work?**
+  Each persona is trained on your client’s unique voice, style, and expertise to create authentic content and engagement.
+
+* **How do I track performance?**
+  Every persona comes with dashboards and weekly automated client reports.
+
+---
+
+## Policies & Compliance
+
+* [Privacy Policy](https://heysquib.com/privacy)
+* [Terms of Service](https://heysquib.com/terms)
+* **Data Security** – All connections are OAuth-secured. Data is used only for training your client’s persona.
+
+---
 
 ## Platform Access
 
-* [Web Platform](https://heysquib.com): Main interface to manage your Persona agent.
-* **Mobile:** Optimized for web and responsive on mobile.
-* **Slack:** Dedicated Slack Connect channel provided during onboarding.
+* [Web Dashboard](https://heysquib.com) – Manage all clients in one place.
+* **Mobile-Friendly** – Fully responsive web app.
+* **Slack Connect** – Ongoing support and collaboration.
+
+---
 
 ## Summary
 
-**Persona by Squib** helps lean startups and founders **automate their social media presence** and drive pipeline using **AI-powered digital twins**. These agents post, comment, and engage just like you - saving time, growing your audience, and surfacing leads.
+**Squib** gives agencies the tools to **scale client success** with AI-powered digital personas.
+From onboarding and training to scheduling and growth analytics, Squib is the **go-to agency platform for client management**.
 
-Unlike prompt-based tools or content wrappers, Persona agents are built on a full-stack, proprietary AI architecture with human-in-the-loop tuning, approval workflows, and continuous learning. Agents are **trained on your voice**, follow your business goals, and engage intelligently with your audience.
+**Ideal for:** Marketing agencies, social media firms, and growth operators managing multiple client accounts.
 
-**Ideal for:** Founders, CMOs, VPs Growth, lean marketing teams, and startups aiming to scale demand generation and brand presence on social platforms.
-
-**Not a ChatGPT wrapper - a full-stack, human-tuned AI system.**
+Not a ChatGPT wrapper—**a full-stack agency platform built for scale.**

@@ -39,15 +39,23 @@ interface Customer {
   lifecycleStage?: string
   updatedAt?: string
   status?: string
+  agentName?: string
+}
+
+interface AdditionalColumn {
+  key: string
+  label: string
+  accessor: keyof Customer
 }
 
 interface CustomerSegmentProps {
   title: string
   description: string
   tooltip: string
-  segment: "active" | "churned" | "paused" | "historical" | "lost" | "free" | "pro" | "trial" | "standard"
+  segment: "active" | "churned" | "paused" | "historical" | "lost" | "free" | "pro" | "trial" | "standard" | "running"
   badgeColor: string
   statusLabel: string
+  additionalColumns?: AdditionalColumn[]
 }
 
 export function CustomerSegment({
@@ -57,6 +65,7 @@ export function CustomerSegment({
   segment,
   badgeColor,
   statusLabel,
+  additionalColumns = [],
 }: CustomerSegmentProps) {
   const [customers, setCustomers] = useState<Customer[]>([])
   const [loading, setLoading] = useState(false)
@@ -137,13 +146,18 @@ export function CustomerSegment({
                   <TableRow>
                     <TableHead className="text-xs sm:text-sm">Name</TableHead>
                     <TableHead className="text-xs sm:text-sm hidden sm:table-cell">Email</TableHead>
+                    {additionalColumns.map((column) => (
+                      <TableHead key={column.key} className="text-xs sm:text-sm">
+                        {column.label}
+                      </TableHead>
+                    ))}
                     <TableHead className="text-xs sm:text-sm">Status</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {customers.length === 0 && !loading ? (
                     <TableRow>
-                      <TableCell colSpan={3} className="text-center py-8 text-muted-foreground">
+                      <TableCell colSpan={3 + additionalColumns.length} className="text-center py-8 text-muted-foreground">
                         No customers found
                       </TableCell>
                     </TableRow>
@@ -168,6 +182,13 @@ export function CustomerSegment({
                             <span className="text-xs truncate max-w-[150px] lg:max-w-[200px]">{customer.email}</span>
                           </div>
                         </TableCell>
+                        {additionalColumns.map((column) => (
+                          <TableCell key={column.key}>
+                            <span className="text-xs sm:text-sm">
+                              {customer[column.accessor] || '-'}
+                            </span>
+                          </TableCell>
+                        ))}
                         <TableCell>
                           {segment === "active" && customer.plan ? (
                             <Badge 
@@ -210,6 +231,10 @@ export function CustomerSegment({
                           ) : segment === "standard" ? (
                             <Badge variant="outline" className="text-xs bg-gray-100 text-gray-800">
                               Standard
+                            </Badge>
+                          ) : segment === "running" ? (
+                            <Badge variant="default" className="text-xs">
+                              Running
                             </Badge>
                           ) : (
                             <Badge 

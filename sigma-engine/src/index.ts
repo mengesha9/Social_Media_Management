@@ -22,7 +22,7 @@ import { DirectClient } from "./platforms/direct/client"
 import getAgentById from "./utils/getAgentById"
 import { config } from "dotenv"
 import fs from "fs"
-import { ScrapedLinkedInProfile, ScrapedLinkedInTimeline } from "./platforms/linkedin/types"
+import { ScrapedLinkedInTimeline, ScrapedLinkedInProfile } from "./platforms/linkedin/types"
 import { CreationClient } from "./creation/client"
 import { LeadEnrichmentService } from "./creation/LeadEnrichmentService"
 import { LeadMemoryService } from "./memory/LeadMemoryService"
@@ -30,6 +30,7 @@ import processOnboardingFeedback, { FeedbackRow } from "./onboarding/process-fee
 import { getAgentProxyConfig } from "./utils/getAgentProxy"
 import communityRouter from "./routes/community-routes"
 import oauthRouter from "./routes/oauth-routes"
+import { BrandAuditService } from "./brand-audit/brand-audit-service"
 
 /**
  * TODO:
@@ -94,6 +95,9 @@ app.use((req, res, next) => {
 
 // Initialize the agent manager
 const agentManager = new AgentManager()
+
+// Initialize brand audit service
+const brandAuditService = new BrandAuditService()
 
 // Export for platform clients
 export { agentManager }
@@ -1555,6 +1559,85 @@ app.use("/oauth", oauthRouter)
 
 // Reports routes - DISABLED
 // app.use("/reports", reportsRouter)
+
+// Brand audit endpoints (public, no auth required)
+app.post("/brand-audit/start", async (req, res) => {
+  try {
+    const { platform, profileUrl, email } = req.body
+
+    if (!platform || !profileUrl) {
+      return res.status(400).json({
+        success: false,
+        error: "Platform and profileUrl are required",
+      })
+    }
+
+    if (!["linkedin", "twitter"].includes(platform)) {
+      return res.status(400).json({
+        success: false,
+        error: "Platform must be either 'linkedin' or 'twitter'",
+      })
+    }
+
+    const auditId = await brandAuditService.startAudit(platform, profileUrl, email)
+
+    res.json({
+      success: true,
+      auditId,
+    })
+  } catch (error) {
+    logger.error("Failed to start brand audit:", error)
+    res.status(500).json({
+      success: false,
+      error: "Failed to start brand audit",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+app.get("/brand-audit/status/:auditId", async (req, res) => {
+  try {
+    const { auditId } = req.params
+
+    const audit = await brandAuditService.getAuditStatus(auditId)
+
+    if (!audit) {
+      return res.status(404).json({
+        success: false,
+        error: "Audit not found",
+      })
+    }
+
+    // Return the audit data directly to match frontend expectations
+    res.json(audit)
+  } catch (error) {
+    logger.error("Failed to get brand audit status:", error)
+    res.status(500).json({
+      success: false,
+      error: "Failed to get audit status",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+app.post("/brand-audit/track-cta/:auditId", async (req, res) => {
+  try {
+    const { auditId } = req.params
+
+    await brandAuditService.trackCTAClick(auditId)
+
+    res.json({
+      success: true,
+    })
+  } catch (error) {
+    logger.error("Failed to track CTA click:", error)
+    res.status(500).json({
+      success: false,
+      error: "Failed to track CTA click",
+    })
+  }
+})
+
 
 // Error handling middleware
 app.use(

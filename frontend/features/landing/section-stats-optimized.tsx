@@ -9,8 +9,8 @@ const stats = [
     label: "Analyzed"
   },
   {
-    topLine: "$2.5M in",
-    bottomLine: "Pipeline",
+    topLine: "$2.5M+",
+    bottomLine: "in Pipeline",
     label: "Value"
   },
   {

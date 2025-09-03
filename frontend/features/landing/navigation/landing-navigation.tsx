@@ -2,11 +2,11 @@ import React from "react"
 import DesktopNav from "./desktop-nav"
 import MobileNav from "./mobile-nav"
 import {
-  NewspaperIcon,
   EnvelopeIcon,
   SparklesIcon,
   DocumentTextIcon,
   PencilSquareIcon,
+  ChartBarIcon,
 } from "@heroicons/react/24/outline"
 import MobileNavAuth from "./mobile-nav-auth"
 import DarkModeToggle from "@/features/navigation/dark-mode-toggle"
@@ -17,6 +17,12 @@ export const links = [
     label: "Features",
     href: "/#features",
     id: "features",
+  },
+  {
+    icon: ChartBarIcon,
+    label: "Free Brand Audit",
+    href: "/brand-audit",
+    id: "brand-audit",
   },
   {
     icon: EnvelopeIcon,
