@@ -85,8 +85,8 @@ COPY packages/db/src ./packages/db/src
 COPY packages/db/tsconfig.json ./packages/db/tsconfig.json
 COPY packages/encryption/src ./packages/encryption/src
 COPY packages/encryption/tsconfig.json ./packages/encryption/tsconfig.json
-COPY packages/promptlayer-controller/src ./packages/promptlayer-controller/src
-COPY packages/promptlayer-controller/tsconfig.json ./packages/promptlayer-controller/tsconfig.json
+# Copy the whole controller package to ensure tsconfig and any assets are present
+COPY packages/promptlayer-controller ./packages/promptlayer-controller/
 COPY packages/llm/src ./packages/llm/src
 COPY packages/llm/tsconfig.json ./packages/llm/tsconfig.json
 COPY packages/logger/src ./packages/logger/src
