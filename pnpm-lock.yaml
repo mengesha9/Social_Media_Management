@@ -63,6 +63,9 @@ importers:
       '@squib/logger':
         specifier: workspace:*
         version: link:../packages/logger
+      '@squib/promptlayer-controller':
+        specifier: workspace:*
+        version: link:../packages/promptlayer-controller
       '@supabase/supabase-js':
         specifier: ^2.50.0
         version: 2.50.3
@@ -556,7 +559,7 @@ importers:
         version: 5.10.1(ws@8.18.3)(zod@3.25.76)
       promptlayer:
         specifier: ^1.0.45
-        version: 1.0.45(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+        version: 1.0.46(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       together-ai:
         specifier: ^0.16.0
         version: 0.16.0
@@ -590,8 +593,27 @@ importers:
         specifier: ^5.3.3
         version: 5.8.3
 
+  packages/promptlayer-controller:
+    dependencies:
+      promptlayer:
+        specifier: ^1.0.46
+        version: 1.0.46(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+    devDependencies:
+      '@types/node':
+        specifier: ^20.11.19
+        version: 20.19.9
+      tsc-alias:
+        specifier: ^1.8.16
+        version: 1.8.16
+      typescript:
+        specifier: ^5.3.3
+        version: 5.8.3
+
   packages/promptlayer-integration:
     dependencies:
+      '@squib/db':
+        specifier: workspace:*
+        version: link:../db
       '@squib/llm':
         specifier: workspace:*
         version: link:../llm
@@ -600,7 +622,7 @@ importers:
         version: link:../logger
       promptlayer:
         specifier: ^1.0.45
-        version: 1.0.45(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
+        version: 1.0.46(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
       zod:
         specifier: ^3.25.75
         version: 3.25.76
@@ -651,6 +673,9 @@ importers:
       '@squib/logger':
         specifier: workspace:*
         version: link:../packages/logger
+      '@squib/promptlayer-controller':
+        specifier: workspace:*
+        version: link:../packages/promptlayer-controller
       '@squib/twitter-oauth':
         specifier: workspace:*
         version: link:../packages/twitter-oauth
@@ -4567,6 +4592,10 @@ packages:
     resolution: {integrity: sha512-I3yl4r9QB5ZRY3XuJVEPfc2XhZO6YweFPI+UovAzn+8/hb3oJ6lnysaFcjVpkCPfVWFUDvoZ8kmVDP7WyRtYtQ==}
     engines: {node: '>= 0.6.0'}
 
+  base64-js@1.0.2:
+    resolution: {integrity: sha512-ZXBDPMt/v/8fsIqn+Z5VwrhdR6jVka0bYobHdGia0Nxi7BJ9i/Uvml3AocHIBtIIBhZjBw5MR0aR4ROs/8+SNg==}
+    engines: {node: '>= 0.4'}
+
   base64-js@1.5.1:
     resolution: {integrity: sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA==}
 
@@ -7679,8 +7708,8 @@ packages:
   promise-worker-transferable@1.0.4:
     resolution: {integrity: sha512-bN+0ehEnrXfxV2ZQvU2PetO0n4gqBD4ulq3MI1WOPLgr7/Mg9yRQkX5+0v1vagr74ZTsl7XtzlaYDo2EuCeYJw==}
 
-  promptlayer@1.0.45:
-    resolution: {integrity: sha512-75c/nBr6Y118DOkmd2qaGlMdgNq9ZN3OvzlvwGWArYR68jWr7v2i3YjfvOxXf5GAjNcQgIO01yMtm8yaQhDg9g==}
+  promptlayer@1.0.46:
+    resolution: {integrity: sha512-oGXADKAMzMkmrhkTckLIX4wiMrtbDIHQ54Hs+mU1L1QeKP+G196brtlAvTOJfGR3yrbosBXdm7KIFJDfDXjXzQ==}
 
   prompts@2.4.2:
     resolution: {integrity: sha512-NxNv/kLguCA7p3jE8oL2aEBsrJWgAakBpgmgK6lpPWV+WuOmY6r2/zbAVnP+T8bQlA0nzHXSJSJW0Hq7ylaD2Q==}
@@ -13507,6 +13536,8 @@ snapshots:
 
   base64-arraybuffer@1.0.2: {}
 
+  base64-js@1.0.2: {}
+
   base64-js@1.5.1: {}
 
   basic-ftp@5.0.5: {}
@@ -17121,7 +17152,7 @@ snapshots:
       is-promise: 2.2.2
       lie: 3.3.0
 
-  promptlayer@1.0.45(react-dom@19.1.0(react@19.1.0))(react@19.1.0):
+  promptlayer@1.0.46(react-dom@19.1.0(react@19.1.0))(react@19.1.0):
     dependencies:
       '@opentelemetry/api': 1.9.0
       '@opentelemetry/auto-instrumentations-node': 0.49.2(@opentelemetry/api@1.9.0)
