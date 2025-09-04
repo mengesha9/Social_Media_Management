@@ -122,7 +122,7 @@ Please respond with ONLY the numbers (1-25) of the 5 selected tweets, separated 
             platform: "twitter",
             operation: "crawl",
           },
-          userId: userResult.userId || userResult.username || "system",
+          userId: username,
         }
       })
 
