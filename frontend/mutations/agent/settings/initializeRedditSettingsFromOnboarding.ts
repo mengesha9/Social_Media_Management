@@ -73,11 +73,11 @@ export async function initializeRedditSettingsFromOnboarding(agentId: string) {
       return { error: "Agent settings not found" }
     }
 
-    // Map engagement settings to behavior settings
+    // Map engagement settings to PRD weekly caps
     const behaviorMap = {
-      low: { posts: 3, comments: 10, upvotes: 50 },
-      medium: { posts: 7, comments: 21, upvotes: 100 },
-      high: { posts: 14, comments: 50, upvotes: 200 },
+      low: { posts: 2, comments: 6, upvotes: 20 },
+      medium: { posts: 4, comments: 12, upvotes: 40 },
+      high: { posts: 7, comments: 20, upvotes: 70 },
     }
 
     const engagement = behaviorMap[redditSettings.engagementLevel]
@@ -87,25 +87,19 @@ export async function initializeRedditSettingsFromOnboarding(agentId: string) {
       client: "reddit",
       postBehavior: redditSettings.postsMode === "approval" ? "approval" : redditSettings.postsMode === "auto" ? "auto" : "disabled",
       commentBehavior: redditSettings.commentsMode === "approval" ? "approval" : redditSettings.commentsMode === "auto" ? "auto" : "disabled",
-      upvoteBehavior: redditSettings.upvotesEnabled ? "auto" : "disabled",
-      maxPostsPerWeek: redditSettings.postsMode === "approval" || redditSettings.postsMode === "auto" ? redditSettings.postsMaxPerWeek : 0,
-      maxCommentsPerWeek: redditSettings.commentsMode === "approval" || redditSettings.commentsMode === "auto" ? redditSettings.commentsMaxPerWeek : 0,
-      maxUpvotesPerWeek: redditSettings.upvotesEnabled ? engagement.upvotes : 0,
+      upvoteBehavior: redditSettings.upvotesEnabled ? "approval" : "disabled",
+      maxPostsPerWeek: engagement.posts,
+      maxCommentsPerWeek: engagement.comments,
+      maxUpvotesPerWeek: engagement.upvotes,
       targetSubreddits: redditSettings.targetSubreddits,
-      karmaTargets: {
-        beginner: ["AskReddit", "CasualConversation"],
-        primary: redditSettings.targetSubreddits,
-      },
       minKarmaToEngage: 10,
       avoidNSFW: redditSettings.avoidNSFW,
       engagementLevel: redditSettings.engagementLevel,
-      // Add any additional fields from research
-      sortBy: redditSettings.sortBy,
-      preferredSort: redditSettings.sortBy,
-      communityUpvoteEnabled: redditSettings.upvotesEnabled,
-      communityEngagementRate: engagement.posts / 21, // Convert to rate
-      communityDelayMinMinutes: 2,
-      communityDelayMaxMinutes: 15,
+      preferredSort: (redditSettings as any).preferredSort || "hot",
+      communityUpvoteEnabled: false,
+      communityEngagementRate: 0.2,
+      communityDelayMinMinutes: 5,
+      communityDelayMaxMinutes: 45,
     } as RedditAgentSettings
 
     // Update the agent settings

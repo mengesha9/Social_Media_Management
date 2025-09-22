@@ -279,7 +279,7 @@ export default function GenerationCheckClient({
       <section className="mt-12 text-center sm:mt-24">
         <h1 className="mb-2 text-2xl font-medium">
           We are currently building your{" "}
-          {onboarding.platform === "twitter" ? "Twitter" : "LinkedIn"} Persona
+          {onboarding.platform === "twitter" ? "Twitter" : onboarding.platform === "linkedin" ? "LinkedIn" : "Reddit"} Persona
         </h1>
         <p className="text-muted-foreground mb-8 text-sm">
           This step may take up to 15 minutes to complete. Feel free to leave this page and come

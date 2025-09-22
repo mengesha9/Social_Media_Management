@@ -6,6 +6,7 @@ import {
   db,
   eq,
   and,
+  desc,
   InferSelectModel,
   RedditActionData,
   RedditAgentSettings,
@@ -107,6 +108,7 @@ export class RedditClient extends PlatformClient {
         .select()
         .from(oauthTokensTable)
         .where(eq(oauthTokensTable.credentialsId, this.agentData.credentials.id))
+        .orderBy(desc(oauthTokensTable.createdAt))
         .limit(1)
 
       if (latestTokens.length === 0) {
@@ -154,8 +156,8 @@ export class RedditClient extends PlatformClient {
       // Initialize post client with OAuth client
       this.postClient = new RedditPostClient(
         this.agentData,
-        this.runtime,
         this.oauthClient,
+        this.runtime,
         this.proxyConfig
       )
     } catch (error) {
@@ -177,53 +179,71 @@ export class RedditClient extends PlatformClient {
    * ONLY updates oauthTokensTable - single source of truth
    */
   private async updateTokensInDatabase(tokens: RedditTokens): Promise<void> {
-    try {
-      logger.info("Updating Reddit OAuth tokens in database", {
-        context: 'RedditClient.updateTokensInDatabase',
-        agentId: this.agentData.id,
-        userId: this.agentData.userId,
-        credentialsId: this.agentData.credentials.id,
-        hasAccessToken: !!tokens.accessToken,
-        hasRefreshToken: !!tokens.refreshToken,
-        newExpiresAt: tokens.expiresAt.toISOString(),
-        timestamp: new Date().toISOString()
-      })
+    const loggerCtx = {
+      context: 'RedditClient.updateTokensInDatabase',
+      agentId: this.agentData.id,
+      userId: this.agentData.userId,
+      credentialsId: this.agentData.credentials.id,
+    }
 
-      const result = await db
-        .update(oauthTokensTable)
-        .set({
+    const persistOnce = async () => {
+      // Insert a new row to keep an append-only history for tokens
+      await db.insert(oauthTokensTable).values({
+        credentialsId: this.agentData.credentials.id,
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+        tokenType: 'bearer',
+        expiresAt: tokens.expiresAt,
+        scope: tokens.scope,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+    }
+
+    // Small retry with jitter for race-safety
+    const maxAttempts = 3
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      try {
+        logger.info("Updating Reddit OAuth tokens in database", {
+          ...loggerCtx,
+          hasAccessToken: !!tokens.accessToken,
+          hasRefreshToken: !!tokens.refreshToken,
+          newExpiresAt: tokens.expiresAt.toISOString(),
+          attempt,
+          timestamp: new Date().toISOString(),
+        })
+
+        await persistOnce()
+
+        // Update local credentials after successful persistence
+        this.credentials.oauthData = {
+          ...this.credentials.oauthData,
           accessToken: tokens.accessToken,
           refreshToken: tokens.refreshToken,
           expiresAt: tokens.expiresAt,
           scope: tokens.scope,
-          updatedAt: new Date(),
+        }
+
+        logger.info("Reddit OAuth tokens updated successfully", {
+          ...loggerCtx,
+          attempt,
+          timestamp: new Date().toISOString(),
         })
-        .where(eq(oauthTokensTable.credentialsId, this.agentData.credentials.id))
-
-      // Update local credentials
-      this.credentials.oauthData = {
-        ...this.credentials.oauthData,
-        accessToken: tokens.accessToken,
-        refreshToken: tokens.refreshToken,
-        expiresAt: tokens.expiresAt,
-        scope: tokens.scope,
+        return
+      } catch (error) {
+        const backoffMs = Math.min(200, 50 * attempt) + Math.floor(Math.random() * 50)
+        logger.error("Failed to update Reddit OAuth tokens in database", {
+          ...loggerCtx,
+          error: error instanceof Error ? error.message : String(error),
+          attempt,
+          backoffMs,
+          timestamp: new Date().toISOString(),
+        })
+        if (attempt === maxAttempts) {
+          throw error
+        }
+        await new Promise((r) => setTimeout(r, backoffMs))
       }
-
-      logger.info("Reddit OAuth tokens updated successfully", {
-        context: 'RedditClient.updateTokensInDatabase',
-        agentId: this.agentData.id,
-        credentialsId: this.agentData.credentials.id,
-        timestamp: new Date().toISOString()
-      })
-    } catch (error) {
-      logger.error("Failed to update Reddit OAuth tokens in database", {
-        context: 'RedditClient.updateTokensInDatabase',
-        agentId: this.agentData.id,
-        credentialsId: this.agentData.credentials.id,
-        error: error instanceof Error ? error.message : String(error),
-        timestamp: new Date().toISOString()
-      })
-      throw error
     }
   }
 

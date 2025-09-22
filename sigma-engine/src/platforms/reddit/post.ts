@@ -2,7 +2,7 @@ import logger from "@squib/logger"
 import { FullRedditAgent } from "../../types/agent"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { RedditOAuthClient } from "@squib/reddit-oauth"
-import { RedditCredentialsOAuth, actionsTable, db, eq, and, gte, sql } from "@squib/db"
+import { RedditCredentialsOAuth, actionsTable, db, eq, and, gte, sql, memoriesTable } from "@squib/db"
 import { RedditPostDecision } from "./types"
 import callLLM from "@squib/llm"
 import { z } from "zod"
@@ -18,13 +18,13 @@ export class RedditPostClient {
 
   constructor(
     agentData: FullRedditAgent,
-    runtime?: any,
     oauthClient: RedditOAuthClient,
+    runtime?: any,
     proxyConfig?: AgentProxyConfig
   ) {
     this.agentData = agentData
-    this.runtime = runtime
     this.oauthClient = oauthClient
+    this.runtime = runtime
     this.proxyConfig = proxyConfig || { enabled: false }
     this.credentials = agentData.credentials.data as RedditCredentialsOAuth
   }
@@ -279,32 +279,71 @@ Generate the post title and content.`
         decision.url
       )
 
-      logger.info("Created Reddit post", {
-        agentId: this.agentData.id,
-        subreddit: decision.subreddit,
-        title: decision.title,
-        postType: decision.postType,
-        postId: result.json?.data?.id,
-      })
+      // Normalize Reddit API response
+      const errors: any[] = result?.json?.errors || result?.errors || []
+      const dataRoot = result?.json?.data || result?.data || {}
+      const postName: string | undefined = dataRoot?.name || dataRoot?.id
+      const postUrl: string | undefined = dataRoot?.url || result?.url
 
-      // Store in actions table for tracking
-      if (this.runtime) {
+      if (Array.isArray(errors) && errors.length > 0) {
+        // Persist failed action with exact Reddit error payload
         await db.insert(actionsTable).values({
           agentId: this.agentData.id,
           client: 'reddit' as const,
           type: 'post',
-          status: 'approved',
+          status: 'failed',
           data: {
             client: 'reddit',
             type: 'post',
             subreddit: decision.subreddit,
             title: decision.title,
-            content: decision.content,
-            url: decision.url,
+            content: decision.content || undefined,
+            url: decision.url || undefined,
             postType: decision.postType,
+            result: { errors },
           },
+          createdAt: new Date(),
         })
+
+        logger.error("Reddit post failed", {
+          agentId: this.agentData.id,
+          subreddit: decision.subreddit,
+          title: decision.title,
+          errors,
+        })
+        return
       }
+
+      logger.info("Created Reddit post", {
+        agentId: this.agentData.id,
+        subreddit: decision.subreddit,
+        title: decision.title,
+        postType: decision.postType,
+        postId: postName,
+        url: postUrl,
+      })
+
+      // Store in actions table for tracking (approved)
+      await db.insert(actionsTable).values({
+        agentId: this.agentData.id,
+        client: 'reddit' as const,
+        type: 'post',
+        status: 'approved',
+        data: {
+          client: 'reddit',
+          type: 'post',
+          subreddit: decision.subreddit,
+          title: decision.title,
+          content: decision.content || undefined,
+          url: decision.url || undefined,
+          postType: decision.postType,
+          result: {
+            name: postName,
+            url: postUrl,
+          },
+        },
+        createdAt: new Date(),
+      })
     } catch (error) {
       logger.error("Failed to create Reddit post", {
         agentId: this.agentData.id,
@@ -326,7 +365,7 @@ Generate the post title and content.`
   
   private async storePostForApproval(decision: RedditPostDecision): Promise<void> {
     try {
-      await db.insert(actionsTable).values({
+      const inserted = await db.insert(actionsTable).values({
         agentId: this.agentData.id,
         client: 'reddit' as const,
         type: 'post',
@@ -336,12 +375,50 @@ Generate the post title and content.`
           type: 'post',
           subreddit: decision.subreddit,
           title: decision.title,
-          content: decision.content || null,
-          url: decision.url || null,
+          content: decision.content || undefined,
+          url: decision.url || undefined,
           postType: decision.postType,
         },
         createdAt: new Date(),
-      })
+      }).returning({ id: actionsTable.id })
+
+      const actionId = inserted[0]?.id
+      if (this.runtime && actionId) {
+        // Create a memory record for pending post and cache mapping for approval feedback
+        const memoryContent = {
+          text: `Pending Reddit post to r/${decision.subreddit}: ${decision.title}`,
+          source: 'reddit',
+          metadata: {
+            type: 'reddit_pending_post',
+            subreddit: decision.subreddit,
+            title: decision.title,
+            content: decision.content || '',
+            url: decision.url || '',
+            timestamp: new Date().toISOString(),
+          },
+        }
+
+        const mem = await db
+          .insert(memoriesTable)
+          .values({
+            agentId: this.agentData.id,
+            action: 'post',
+            platform: 'reddit',
+            content: JSON.stringify(memoryContent),
+            embedding: null,
+            createdAt: new Date(),
+          })
+          .returning({ id: memoriesTable.id })
+
+        const memoryId = mem[0]?.id
+        if (memoryId) {
+          await this.runtime.setCache(
+            `action_memory_${actionId}`,
+            memoryId,
+            new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          )
+        }
+      }
     } catch (error) {
       logger.error("Failed to store post for approval", {
         agentId: this.agentData.id,

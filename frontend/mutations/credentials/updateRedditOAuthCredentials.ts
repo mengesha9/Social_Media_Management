@@ -42,17 +42,15 @@ export async function updateRedditOAuthCredentials(
           .returning()
         credentials_result = upd
 
-        // Update OAuth tokens in dedicated table (single source of truth)
-        await tx
-          .update(oauthTokensTable)
-          .set({
-            accessToken: credentials.oauthData.accessToken,
-            refreshToken: credentials.oauthData.refreshToken,
-            expiresAt: credentials.oauthData.expiresAt,
-            scope: credentials.oauthData.scope,
-            updatedAt: new Date(),
-          })
-          .where(eq(oauthTokensTable.credentialsId, credentialsId))
+        // Insert OAuth tokens in dedicated table (append-only SSOT)
+        await tx.insert(oauthTokensTable).values({
+          credentialsId: credentialsId,
+          accessToken: credentials.oauthData.accessToken,
+          refreshToken: credentials.oauthData.refreshToken,
+          tokenType: 'bearer',
+          expiresAt: credentials.oauthData.expiresAt,
+          scope: credentials.oauthData.scope,
+        })
         
         logger.info('Updated Reddit OAuth credentials', { credentialsId, username: credentials.username })
       } else {
@@ -61,6 +59,7 @@ export async function updateRedditOAuthCredentials(
           .insert(credentialsTable)
           .values({
             client: "reddit",
+            userId: data.id,
             data: {
               client: credentials.client,
               username: credentials.username,

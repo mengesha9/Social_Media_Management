@@ -3,6 +3,7 @@ import {
   generateAuthorizationUrl,
   REQUIRED_SCOPES
 } from '@squib/reddit-oauth'
+import { headers } from 'next/headers'
 import logger from '@squib/logger'
 import crypto from 'crypto'
 
@@ -17,7 +18,12 @@ export async function POST(request: NextRequest) {
 
     // Validate environment variables
     const clientId = process.env.REDDIT_CLIENT_ID
-    const redirectUri = process.env.REDDIT_REDIRECT_URI || 'http://localhost:3001/api/auth/reddit/callback'
+    // Prefer env; otherwise, infer from current host to avoid hardcoding
+    const hdrs = await headers()
+    const host = hdrs.get('x-forwarded-host') || hdrs.get('host') || 'localhost:3001'
+    const proto = (hdrs.get('x-forwarded-proto') || (process.env.NODE_ENV === 'production' ? 'https' : 'http'))
+    const inferred = `${proto}://${host}/api/reddit/callback`
+    const redirectUri = process.env.REDDIT_REDIRECT_URI || inferred
     
     if (!clientId) {
       throw new Error('Reddit OAuth configuration missing')
@@ -79,7 +85,8 @@ export async function POST(request: NextRequest) {
     logger.info('[POST /api/auth/reddit/oauth] OAuth flow initiated', {
       scopes: REQUIRED_SCOPES,
       hasCredentialsId: !!credentialsId,
-      hasMigration: !!migration
+      hasMigration: !!migration,
+      redirectUri
     })
 
     return response

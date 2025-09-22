@@ -740,7 +740,7 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
   
   private async storeActionForApproval(post: any, decision: RedditEngagementDecision): Promise<void> {
     try {
-      await db.insert(actionsTable).values({
+      const inserted = await db.insert(actionsTable).values({
         agentId: this.agentData.id,
         client: 'reddit' as const,
         type: decision.engagementType === 'comment' ? 'comment' : 
@@ -811,7 +811,50 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
           },
         },
         createdAt: new Date(),
-      })
+      }).returning({ id: actionsTable.id })
+      const actionId = inserted[0]?.id
+
+      // Create a memory entry for approval context and cache mapping for feedback processing
+      if (this.runtime && actionId) {
+        const memoryContent = {
+          text:
+            decision.engagementType === 'comment'
+              ? `Pending Reddit comment on r/${post.subreddit}: ${post.title}`
+              : `Pending Reddit ${decision.engagementType} on r/${post.subreddit}: ${post.title}`,
+          source: 'reddit',
+          metadata: {
+            type: 'reddit_pending_action',
+            engagementType: decision.engagementType,
+            subreddit: post.subreddit,
+            postId: post.id,
+            postTitle: post.title,
+            response: decision.responseContent || '',
+            timestamp: new Date().toISOString(),
+          },
+        }
+
+        const mem = await db
+          .insert(memoriesTable)
+          .values({
+            agentId: this.agentData.id,
+            action: 'interaction',
+            platform: 'reddit',
+            content: JSON.stringify(memoryContent),
+            embedding: null,
+            unique: false,
+            createdAt: new Date(),
+          })
+          .returning({ id: memoriesTable.id })
+
+        const memoryId = mem[0]?.id
+        if (memoryId) {
+          await this.runtime.setCache(
+            `action_memory_${actionId}`,
+            memoryId,
+            new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+          )
+        }
+      }
       
       logger.info("Stored action for approval", {
         agentId: this.agentData.id,
