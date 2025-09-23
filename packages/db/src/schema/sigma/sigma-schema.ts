@@ -304,6 +304,11 @@ export const oauthTokensTable = agentSchema.table(
   ],
 )
 
+// Latest token selection semantics:
+// We treat oauthTokensTable as append-only history. To get the live token set,
+// select by credentialsId ordered by createdAt DESC LIMIT 1.
+// Supporting index: oauth_tokens_credentials_created_at_idx (credentials_id, created_at)
+
 export const oauthTokensRelations = relations(oauthTokensTable, ({ one }) => ({
   credentials: one(credentialsTable, {
     fields: [oauthTokensTable.credentialsId],

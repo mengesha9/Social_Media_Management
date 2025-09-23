@@ -39,6 +39,8 @@ export class RedditPostClient {
 
     this.isRunning = true
     logger.info("Starting Reddit post client", {
+      area: 'reddit',
+      event: 'post_start',
       agentId: this.agentData.id,
       maxPostsPerWeek: this.agentData.settings.settings.maxPostsPerWeek,
     })
@@ -55,6 +57,8 @@ export class RedditPostClient {
     }
 
     logger.info("Reddit post client stopped", {
+      area: 'reddit',
+      event: 'post_stop',
       agentId: this.agentData.id,
     })
   }
@@ -89,6 +93,8 @@ export class RedditPostClient {
         await this.attemptPost()
       } catch (error) {
         logger.error("Error in Reddit post schedule", {
+          area: 'reddit',
+          event: 'post_schedule_error',
           agentId: this.agentData.id,
           error: error instanceof Error ? error.message : String(error),
         })
@@ -101,6 +107,8 @@ export class RedditPostClient {
         await this.attemptPost()
       } catch (error) {
         logger.error("Error in initial Reddit post attempt", {
+          area: 'reddit',
+          event: 'post_initial_error',
           agentId: this.agentData.id,
           error: error instanceof Error ? error.message : String(error),
         })
@@ -108,6 +116,8 @@ export class RedditPostClient {
     }, 10000) // 10 seconds delay for initial post attempt
 
     logger.info("Reddit posting schedule started", {
+      area: 'reddit',
+      event: 'post_schedule_started',
       agentId: this.agentData.id,
       postsPerWeek,
       postsPerDay: postsPerDay.toFixed(2),
@@ -123,6 +133,8 @@ export class RedditPostClient {
     // Check if posting is disabled
     if (settings.postBehavior === 'disabled') {
       logger.info("Posting disabled for Reddit agent", {
+        area: 'reddit',
+        event: 'post_disabled',
         agentId: this.agentData.id,
       })
       return
@@ -132,6 +144,8 @@ export class RedditPostClient {
     const weeklyCount = await this.getWeeklyPostCount()
     if (weeklyCount >= settings.maxPostsPerWeek) {
       logger.info("Weekly post limit reached", {
+        area: 'reddit',
+        event: 'post_limit_reached',
         agentId: this.agentData.id,
         weeklyCount,
         limit: settings.maxPostsPerWeek,
@@ -181,6 +195,8 @@ export class RedditPostClient {
     const count = result[0]?.count || 0
     
     logger.info("Weekly post count from database", {
+      area: 'reddit',
+      event: 'post_weekly_count',
       agentId: this.agentData.id,
       count,
       limit: this.agentData.settings.settings.maxPostsPerWeek
@@ -254,6 +270,8 @@ Generate the post title and content.`
       return response
     } catch (error) {
       logger.error("Failed to generate Reddit post", {
+        area: 'reddit',
+        event: 'post_generate_failed',
         agentId: this.agentData.id,
         subreddit,
         error: error instanceof Error ? error.message : String(error),
@@ -300,12 +318,13 @@ Generate the post title and content.`
             content: decision.content || undefined,
             url: decision.url || undefined,
             postType: decision.postType,
-            result: { errors },
           },
           createdAt: new Date(),
         })
 
         logger.error("Reddit post failed", {
+          area: 'reddit',
+          event: 'post_failed',
           agentId: this.agentData.id,
           subreddit: decision.subreddit,
           title: decision.title,
@@ -315,6 +334,8 @@ Generate the post title and content.`
       }
 
       logger.info("Created Reddit post", {
+        area: 'reddit',
+        event: 'post_created',
         agentId: this.agentData.id,
         subreddit: decision.subreddit,
         title: decision.title,
@@ -337,15 +358,13 @@ Generate the post title and content.`
           content: decision.content || undefined,
           url: decision.url || undefined,
           postType: decision.postType,
-          result: {
-            name: postName,
-            url: postUrl,
-          },
         },
         createdAt: new Date(),
       })
     } catch (error) {
       logger.error("Failed to create Reddit post", {
+        area: 'reddit',
+        event: 'post_execute_failed',
         agentId: this.agentData.id,
         subreddit: decision.subreddit,
         error: error instanceof Error ? error.message : String(error),

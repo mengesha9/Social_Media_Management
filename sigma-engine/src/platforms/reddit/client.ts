@@ -67,7 +67,10 @@ export class RedditClient extends PlatformClient {
       return response.status === 200
     } catch (error) {
       logger.error("Reddit authentication check failed", {
+        area: 'reddit',
+        event: 'auth_check_failed',
         agentId: this.agentData.id,
+        credentialsId: this.agentData.credentials.id,
         error: error instanceof Error ? error.message : String(error),
       })
       return false
@@ -91,7 +94,10 @@ export class RedditClient extends PlatformClient {
       return true
     } catch (error) {
       logger.error("Reddit validity check failed", {
+        area: 'reddit',
+        event: 'validity_check_failed',
         agentId: this.agentData.id,
+        credentialsId: this.agentData.credentials.id,
         error: error instanceof Error ? error.message : String(error),
       })
       return false
@@ -127,6 +133,8 @@ export class RedditClient extends PlatformClient {
       }
 
       logger.info('Reddit OAuth credentials loaded from database', {
+        area: 'reddit',
+        event: 'oauth_loaded_latest_tokens',
         context: 'RedditClient.initializeOAuthClient',
         agentId: this.agentData.id,
         userId: this.agentData.userId,
@@ -162,6 +170,8 @@ export class RedditClient extends PlatformClient {
       )
     } catch (error) {
       logger.error("Failed to initialize Reddit OAuth client", {
+        area: 'reddit',
+        event: 'oauth_client_init_failed',
         context: 'RedditClient.initializeOAuthClient',
         agentId: this.agentData.id,
         userId: this.agentData.userId,
@@ -205,6 +215,8 @@ export class RedditClient extends PlatformClient {
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
         logger.info("Updating Reddit OAuth tokens in database", {
+          area: 'reddit',
+          event: 'oauth_refresh_persist_attempt',
           ...loggerCtx,
           hasAccessToken: !!tokens.accessToken,
           hasRefreshToken: !!tokens.refreshToken,
@@ -225,6 +237,8 @@ export class RedditClient extends PlatformClient {
         }
 
         logger.info("Reddit OAuth tokens updated successfully", {
+          area: 'reddit',
+          event: 'oauth_refresh_persisted',
           ...loggerCtx,
           attempt,
           timestamp: new Date().toISOString(),
@@ -233,6 +247,8 @@ export class RedditClient extends PlatformClient {
       } catch (error) {
         const backoffMs = Math.min(200, 50 * attempt) + Math.floor(Math.random() * 50)
         logger.error("Failed to update Reddit OAuth tokens in database", {
+          area: 'reddit',
+          event: 'oauth_refresh_persist_failed',
           ...loggerCtx,
           error: error instanceof Error ? error.message : String(error),
           attempt,
@@ -252,6 +268,8 @@ export class RedditClient extends PlatformClient {
    */
   private async handleOAuthFailure(error: Error): Promise<void> {
     logger.error("Reddit OAuth authentication failed", {
+      area: 'reddit',
+      event: 'oauth_failure',
       context: 'RedditClient.handleOAuthFailure',
       agentId: this.agentData.id,
       userId: this.agentData.userId,
@@ -273,7 +291,10 @@ export class RedditClient extends PlatformClient {
 
   async start(): Promise<void> {
     logger.info("Starting Reddit client", {
+      area: 'reddit',
+      event: 'engine_start',
       agentId: this.agentData.id,
+      credentialsId: this.agentData.credentials.id,
       username: this.credentials.username,
       targetSubreddits: this.settings.targetSubreddits,
     })
@@ -303,11 +324,16 @@ export class RedditClient extends PlatformClient {
       await this.postClient.start()
 
       logger.info("Reddit client started successfully", {
+        area: 'reddit',
+        event: 'engine_started',
         agentId: this.agentData.id,
       })
     } catch (error) {
       logger.error("Failed to start Reddit client", {
+        area: 'reddit',
+        event: 'engine_start_failed',
         agentId: this.agentData.id,
+        credentialsId: this.agentData.credentials.id,
         error: error instanceof Error ? error.message : String(error),
       })
       throw error
@@ -316,6 +342,8 @@ export class RedditClient extends PlatformClient {
 
   async stop(): Promise<void> {
     logger.info("Stopping Reddit client", {
+      area: 'reddit',
+      event: 'engine_stop',
       agentId: this.agentData.id,
     })
 
@@ -325,10 +353,14 @@ export class RedditClient extends PlatformClient {
       await this.postClient.stop()
 
       logger.info("Reddit client stopped successfully", {
+        area: 'reddit',
+        event: 'engine_stopped',
         agentId: this.agentData.id,
       })
     } catch (error) {
       logger.error("Error stopping Reddit client", {
+        area: 'reddit',
+        event: 'engine_stop_failed',
         agentId: this.agentData.id,
         error: error instanceof Error ? error.message : String(error),
       })

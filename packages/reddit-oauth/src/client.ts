@@ -1,7 +1,12 @@
 import { RedditCredentialsOAuth } from '@squib/db'
 import logger from '@squib/logger'
-import { RedditTokens, RedditOAuthConfig } from './types.js'
+import { RedditTokens, RedditOAuthConfig, SubmitMediaParams, RedditMediaAsset } from './types.js'
 import { refreshAccessToken } from './oauth-flow.js'
+
+// Feature flag for media posts (images/videos). Default true; tests may toggle.
+export const REDDIT_MEDIA_POSTS_ENABLED = process.env.REDDIT_MEDIA_POSTS_ENABLED
+  ? process.env.REDDIT_MEDIA_POSTS_ENABLED === 'true'
+  : true
 
 export class RedditOAuthClient {
   private credentials: RedditCredentialsOAuth
@@ -42,8 +47,22 @@ export class RedditOAuthClient {
         username: this.credentials.username 
       })
 
+      const clientId = process.env.REDDIT_CLIENT_ID
+      if (!clientId) {
+        const error = new Error('REDDIT_CLIENT_ID is not set')
+        logger.error('Reddit OAuth refresh misconfiguration', {
+          area: 'reddit',
+          event: 'oauth_refresh_missing_client_id',
+          credentialsId: this.credentialsId,
+        })
+        if (this.onAuthFailure) {
+          await this.onAuthFailure(error)
+        }
+        throw error
+      }
+
       const tokens = await refreshAccessToken(
-        process.env.REDDIT_CLIENT_ID!,
+        clientId,
         this.clientSecret,
         this.credentials.oauthData.refreshToken
       )
@@ -63,8 +82,10 @@ export class RedditOAuthClient {
       return tokens.accessToken
     } catch (error) {
       logger.error('Failed to refresh Reddit access token', { 
-        error,
-        credentialsId: this.credentialsId 
+        area: 'reddit',
+        event: 'oauth_refresh_failed',
+        credentialsId: this.credentialsId,
+        reason: error instanceof Error ? error.message : String(error),
       })
       
       if (this.onAuthFailure) {
@@ -189,5 +210,120 @@ export class RedditOAuthClient {
       id: fullname,
       dir: direction.toString()
     })
+  }
+
+  // Media post submission workflow
+  async submitMediaPost(params: SubmitMediaParams): Promise<any> {
+    if (!REDDIT_MEDIA_POSTS_ENABLED) {
+      throw new Error('Reddit media posts are disabled by feature flag')
+    }
+
+    const accessToken = await this.getValidAccessToken()
+
+    // If externalUrl is provided and no bytes, fallback to link post submit
+    if (params.externalUrl && !params.bytes) {
+      return this.submitPost(params.subreddit, params.title, undefined, params.externalUrl)
+    }
+
+    let asset: RedditMediaAsset | undefined
+    let uploadUrl: string | undefined
+
+    // Step 1: request upload slot
+    const requestAsset = async () => {
+      const res = await fetch('https://oauth.reddit.com/api/media/asset.json', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'User-Agent': this.userAgent,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ filepath: params.title, mimetype: params.mimeType })
+      })
+      if (!res.ok) {
+        const text = await res.text()
+        logger.error('Reddit media asset request failed', { area: 'reddit', event: 'media_asset_request_failed', status: res.status, error: text })
+        throw new Error('Failed to request media asset')
+      }
+      const data = await res.json()
+      uploadUrl = data.args?.upload_url || data.uploadUrl
+      asset = { id: data.asset?.id || data.asset, state: 'new', kind: params.mimeType.startsWith('video/') ? 'video' : 'image' }
+    }
+
+    // Step 2: upload to S3-style URL
+    const uploadAsset = async () => {
+      if (!uploadUrl || !params.bytes) return
+      const res = await fetch(uploadUrl, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': params.mimeType,
+          'Content-Length': params.bytes.byteLength.toString(),
+        },
+        body: params.bytes
+      })
+      if (!res.ok && res.status !== 200) {
+        const text = await res.text().catch(() => '')
+        logger.error('Reddit media upload failed', { area: 'reddit', event: 'media_upload_failed', status: res.status, error: text })
+        throw new Error('Failed to upload media bytes')
+      }
+    }
+
+    // Step 3: submit referencing asset id
+    const submitWithAsset = async () => {
+      const form: any = {
+        sr: params.subreddit,
+        title: params.title,
+        kind: 'link',
+        api_type: 'json'
+      }
+      if (asset?.id) {
+        form.kind = 'image'
+        form.media_asset_id = asset.id
+      }
+      return this.post('/api/submit', form)
+    }
+
+    // Step 4: poll asset until ready
+    const pollReady = async () => {
+      if (!asset?.id) return
+      const maxAttempts = 10
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        const res = await fetch(`https://oauth.reddit.com/api/media/asset.json?asset=${asset.id}`, {
+          headers: { Authorization: `Bearer ${accessToken}`, 'User-Agent': this.userAgent }
+        })
+        if (res.ok) {
+          const data = await res.json()
+          const state = data.asset?.state || data.state
+          if (state === 'ready') return
+        }
+        const backoffMs = (1000 + Math.floor(Math.random() * 2000)) * attempt
+        logger.info('Polling media asset not ready', { area: 'reddit', event: 'media_poll_retry', assetId: asset.id, attempt, backoffMs })
+        await new Promise((r) => setTimeout(r, backoffMs))
+      }
+      throw new Error('Media asset not ready after polling')
+    }
+
+    // Execute with retries on transient errors
+    const withRetry = async <T>(fn: () => Promise<T>) => {
+      const maxAttempts = 3
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+          return await fn()
+        } catch (error: any) {
+          const retriable = /^(409|429|5\d\d)/.test(error?.status || '') || true
+          const backoffMs = Math.min(30000, 500 * Math.pow(2, attempt)) + Math.floor(Math.random() * 200)
+          logger.warn('Reddit media step failed, retrying', { area: 'reddit', event: 'media_retry', attempt, backoffMs, error: error?.message })
+          if (attempt === maxAttempts || !retriable) throw error
+          await new Promise((r) => setTimeout(r, backoffMs))
+        }
+      }
+      throw new Error('unreachable')
+    }
+
+    await withRetry(requestAsset)
+    if (params.bytes) {
+      await withRetry(uploadAsset)
+      await withRetry(pollReady)
+    }
+    return withRetry(submitWithAsset)
   }
 }

@@ -23,7 +23,7 @@ export async function GET(request: NextRequest) {
 
     // Handle OAuth error
     if (error) {
-      logger.error('Reddit OAuth error:', { error })
+      logger.error('Reddit OAuth error', { area: 'reddit', event: 'oauth_callback_error', reason: error })
       const response = NextResponse.redirect(new URL(`${returnUrl}?status=error&reason=oauth_denied`, request.url))
       // Clear cookies on error
       response.cookies.delete('reddit_oauth_state')
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
 
     // Validate required parameters
     if (!code || !state) {
-      logger.error('Missing code or state parameter')
+      logger.error('Missing code or state parameter', { area: 'reddit', event: 'oauth_callback_invalid_params' })
       const response = NextResponse.redirect(new URL(`${returnUrl}?status=error&reason=invalid_callback`, request.url))
       // Clear cookies on error
       response.cookies.delete('reddit_oauth_state')
@@ -48,14 +48,14 @@ export async function GET(request: NextRequest) {
     // Get current user
     const { data: { user }, error: userError } = await supabase.auth.getUser()
     if (userError || !user) {
-      logger.error('User not authenticated:', { error: userError })
-      return NextResponse.redirect(new URL('/accounts/sign-in?status=error&reason=authentication_required', request.url))
+      logger.error('User not authenticated', { area: 'reddit', event: 'oauth_callback_no_user' })
+      return NextResponse.json({ error: 'authentication_required' }, { status: 401 })
     }
 
     // Verify state parameter from cookies
     const storedState = request.cookies.get('reddit_oauth_state')?.value
     if (state !== storedState) {
-      logger.error('Invalid state parameter')
+      logger.error('Invalid state parameter', { area: 'reddit', event: 'oauth_callback_state_mismatch' })
       const response = NextResponse.redirect(new URL(`${returnUrl}?status=error&reason=invalid_state`, request.url))
       response.cookies.delete('reddit_oauth_state')
       response.cookies.delete('reddit_oauth_credentials_id')
@@ -78,16 +78,12 @@ export async function GET(request: NextRequest) {
     const redirectUri = process.env.REDDIT_REDIRECT_URI || inferred
     
     if (!clientId || !clientSecret) {
-      throw new Error('Reddit OAuth configuration missing')
+      logger.error('Reddit OAuth configuration missing', { area: 'reddit', event: 'oauth_callback_missing_env' })
+      return NextResponse.json({ error: 'OAuth misconfigured' }, { status: 500 })
     }
 
     // Exchange code for tokens
-    const tokens = await exchangeCodeForTokens(
-      clientId,
-      clientSecret,
-      redirectUri,
-      code
-    )
+    const tokens = await exchangeCodeForTokens(clientId, clientSecret, redirectUri, code)
 
     // Get user info from Reddit
     const userInfo = await getUserInfo(tokens.accessToken)
@@ -109,7 +105,7 @@ export async function GET(request: NextRequest) {
     const { data: newCredentials, error: saveError } = await updateRedditOAuthCredentials(credentialsData, credentialsId)
     
     if (saveError || !newCredentials) {
-      logger.error('Failed to save Reddit OAuth credentials:', { error: saveError })
+      logger.error('Failed to save Reddit OAuth credentials', { area: 'reddit', event: 'oauth_callback_save_failed', reason: saveError })
       const response = NextResponse.redirect(new URL(`${returnUrl}?status=error&reason=save_failed`, request.url))
       response.cookies.delete('reddit_oauth_state')
       response.cookies.delete('reddit_oauth_credentials_id')
@@ -129,9 +125,9 @@ export async function GET(request: NextRequest) {
           })
           .where(eq(agentsTable.credentialsId, credentialsId))
         
-        logger.info('Cleared agent status reason for Reddit re-authentication', { credentialsId })
+        logger.info('Cleared agent status reason for Reddit re-authentication', { area: 'reddit', event: 'oauth_callback_cleared_status', credentialsId })
       } catch (error) {
-        logger.error('Failed to clear agent status reason:', { error })
+        logger.error('Failed to clear agent status reason', { area: 'reddit', event: 'oauth_callback_clear_status_failed', reason: error instanceof Error ? error.message : String(error) })
         // Don't fail the whole flow if this fails, just log it
       }
     }
@@ -144,6 +140,8 @@ export async function GET(request: NextRequest) {
     response.cookies.delete('reddit_oauth_migration')
 
     logger.info('Reddit OAuth callback successful', {
+      area: 'reddit',
+      event: 'oauth_callback_success',
       username: userInfo.name,
       credentialsId: newCredentials.id,
       isMigration
@@ -152,7 +150,7 @@ export async function GET(request: NextRequest) {
     return response
 
   } catch (error) {
-    logger.error('Reddit OAuth callback error:', { error })
+    logger.error('Reddit OAuth callback error', { area: 'reddit', event: 'oauth_callback_error_unhandled', reason: error instanceof Error ? error.message : String(error) })
     // Get return URL from cookies for error case
     const returnUrl = request.cookies.get('reddit_oauth_return_url')?.value || '/dashboard/settings/platforms'
     

@@ -72,6 +72,8 @@ export async function exchangeCodeForTokens(
     if (!response.ok) {
       const errorText = await response.text()
       logger.error('Reddit token exchange failed', {
+        area: 'reddit',
+        event: 'oauth_token_exchange_failed',
         status: response.status,
         error: errorText
       })
@@ -89,7 +91,7 @@ export async function exchangeCodeForTokens(
     const data = await response.json()
     
     if (data.error) {
-      logger.error('Reddit token exchange error', { error: data.error })
+      logger.error('Reddit token exchange error', { area: 'reddit', event: 'oauth_token_exchange_error', reason: data.error })
       throw new Error(sanitizeErrorResponse(data))
     }
 
@@ -104,7 +106,7 @@ export async function exchangeCodeForTokens(
       tokenType: data.token_type
     }
   } catch (error) {
-    logger.error('Reddit OAuth token exchange error', { error })
+    logger.error('Reddit OAuth token exchange error', { area: 'reddit', event: 'oauth_token_exchange_throw', reason: error instanceof Error ? error.message : String(error) })
     if (error instanceof Error) {
       throw error
     }
@@ -136,6 +138,8 @@ export async function refreshAccessToken(
     if (!response.ok) {
       const errorText = await response.text()
       logger.error('Reddit token refresh failed', {
+        area: 'reddit',
+        event: 'oauth_token_refresh_failed',
         status: response.status,
         error: errorText
       })
@@ -153,7 +157,7 @@ export async function refreshAccessToken(
     const data = await response.json()
     
     if (data.error) {
-      logger.error('Reddit token refresh error', { error: data.error })
+      logger.error('Reddit token refresh error', { area: 'reddit', event: 'oauth_token_refresh_error', reason: data.error })
       throw new Error(sanitizeErrorResponse(data))
     }
 
@@ -168,7 +172,7 @@ export async function refreshAccessToken(
       tokenType: data.token_type
     }
   } catch (error) {
-    logger.error('Reddit OAuth token refresh error', { error })
+    logger.error('Reddit OAuth token refresh error', { area: 'reddit', event: 'oauth_token_refresh_throw', reason: error instanceof Error ? error.message : String(error) })
     if (error instanceof Error) {
       throw error
     }
@@ -188,6 +192,8 @@ export async function getUserInfo(accessToken: string): Promise<RedditUserInfo> 
     if (!response.ok) {
       const errorText = await response.text()
       logger.error('Reddit user info fetch failed', {
+        area: 'reddit',
+        event: 'oauth_me_failed',
         status: response.status,
         error: errorText
       })
@@ -214,7 +220,7 @@ export async function getUserInfo(accessToken: string): Promise<RedditUserInfo> 
       } : undefined
     }
   } catch (error) {
-    logger.error('Reddit user info error', { error })
+    logger.error('Reddit user info error', { area: 'reddit', event: 'oauth_me_throw', reason: error instanceof Error ? error.message : String(error) })
     if (error instanceof Error) {
       throw error
     }

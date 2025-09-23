@@ -26,7 +26,11 @@ export async function POST(request: NextRequest) {
     const redirectUri = process.env.REDDIT_REDIRECT_URI || inferred
     
     if (!clientId) {
-      throw new Error('Reddit OAuth configuration missing')
+      logger.error('[POST /api/auth/reddit/oauth] Missing client id', {
+        area: 'reddit',
+        event: 'oauth_begin_missing_client_id',
+      })
+      return NextResponse.json({ error: 'OAuth misconfigured' }, { status: 500 })
     }
 
     // Generate state for CSRF protection
@@ -83,6 +87,8 @@ export async function POST(request: NextRequest) {
     }
 
     logger.info('[POST /api/auth/reddit/oauth] OAuth flow initiated', {
+      area: 'reddit',
+      event: 'oauth_begin',
       scopes: REQUIRED_SCOPES,
       hasCredentialsId: !!credentialsId,
       hasMigration: !!migration,
@@ -92,7 +98,11 @@ export async function POST(request: NextRequest) {
     return response
 
   } catch (error) {
-    logger.error('[POST /api/auth/reddit/oauth] OAuth initiation error', { error })
+    logger.error('[POST /api/auth/reddit/oauth] OAuth initiation error', {
+      area: 'reddit',
+      event: 'oauth_begin_error',
+      reason: error instanceof Error ? error.message : String(error),
+    })
     return NextResponse.json(
       { error: 'Failed to initiate OAuth flow' },
       { status: 500 }

@@ -27,6 +27,8 @@ export class RedditFetchClient {
   async start(): Promise<void> {
     if (this.isRunning) {
       logger.warn("Reddit fetch client already running", {
+        area: 'reddit',
+        event: 'fetch_start_duplicate',
         agentId: this.agentData.id,
       })
       return
@@ -34,6 +36,8 @@ export class RedditFetchClient {
 
     this.isRunning = true
     logger.info("Starting Reddit fetch client", {
+      area: 'reddit',
+      event: 'fetch_start',
       agentId: this.agentData.id,
       targetSubreddits: this.agentData.settings.settings.targetSubreddits,
     })
@@ -50,6 +54,8 @@ export class RedditFetchClient {
     }
 
     logger.info("Reddit fetch client stopped", {
+      area: 'reddit',
+      event: 'fetch_stop',
       agentId: this.agentData.id,
     })
   }
@@ -79,6 +85,8 @@ export class RedditFetchClient {
         await this.fetchTargetSubreddits()
       } catch (error) {
         logger.error("Error in Reddit fetch loop", {
+          area: 'reddit',
+          event: 'fetch_tick_error',
           agentId: this.agentData.id,
           error: error instanceof Error ? error.message : String(error),
         })
@@ -86,6 +94,8 @@ export class RedditFetchClient {
     }, fetchIntervalMs)
 
     logger.info("Reddit fetch loop configured", {
+      area: 'reddit',
+      event: 'fetch_configured',
       agentId: this.agentData.id,
       engagementLevel,
       fetchIntervalMs,
@@ -96,6 +106,8 @@ export class RedditFetchClient {
     // Initial fetch
     this.fetchTargetSubreddits().catch(error => {
       logger.error("Error in initial Reddit fetch", {
+        area: 'reddit',
+        event: 'fetch_initial_error',
         agentId: this.agentData.id,
         error: error instanceof Error ? error.message : String(error),
       })
@@ -105,6 +117,8 @@ export class RedditFetchClient {
   private async fetchTargetSubreddits(): Promise<void> {
     if (!this.apiClient) {
       logger.warn("Reddit API client not initialized", {
+        area: 'reddit',
+        event: 'fetch_missing_api_client',
         agentId: this.agentData.id,
       })
       return
@@ -115,6 +129,8 @@ export class RedditFetchClient {
     for (const subreddit of targetSubreddits) {
       try {
         logger.info("Fetching subreddit content", {
+          area: 'reddit',
+          event: 'fetch_subreddit_begin',
           agentId: this.agentData.id,
           subreddit,
         })
@@ -126,6 +142,8 @@ export class RedditFetchClient {
         const posts = await this.getSubredditPosts(subreddit, 'hot', 25)
 
         logger.info("Fetched subreddit content", {
+          area: 'reddit',
+          event: 'fetch_subreddit_success',
           agentId: this.agentData.id,
           subreddit,
           postCount: posts.posts.length,
@@ -142,6 +160,8 @@ export class RedditFetchClient {
         }
       } catch (error) {
         logger.error("Failed to fetch subreddit", {
+          area: 'reddit',
+          event: 'fetch_subreddit_failed',
           agentId: this.agentData.id,
           subreddit,
           error: error instanceof Error ? error.message : String(error),
@@ -164,6 +184,8 @@ export class RedditFetchClient {
         info.rules = rules
       } catch (error) {
         logger.warn("Failed to fetch subreddit rules", {
+          area: 'reddit',
+          event: 'fetch_rules_failed',
           agentId: this.agentData.id,
           subreddit,
           error: error instanceof Error ? error.message : String(error),
@@ -173,6 +195,8 @@ export class RedditFetchClient {
       return info
     } catch (error) {
       logger.error("Failed to get subreddit info", {
+        area: 'reddit',
+        event: 'fetch_info_failed',
         agentId: this.agentData.id,
         subreddit,
         error: error instanceof Error ? error.message : String(error),
@@ -195,6 +219,8 @@ export class RedditFetchClient {
       const result = await this.apiClient.getSubredditFeed(subreddit, sort, limit, after)
       
       logger.info("Fetched subreddit posts", {
+        area: 'reddit',
+        event: 'fetch_posts_success',
         agentId: this.agentData.id,
         subreddit,
         sort,
@@ -205,6 +231,8 @@ export class RedditFetchClient {
       return result
     } catch (error) {
       logger.error("Failed to get subreddit posts", {
+        area: 'reddit',
+        event: 'fetch_posts_failed',
         agentId: this.agentData.id,
         subreddit,
         sort,
@@ -227,6 +255,8 @@ export class RedditFetchClient {
       const comments = await this.apiClient.getPostComments(subreddit, postId, limit)
       
       logger.info("Fetched post comments", {
+        area: 'reddit',
+        event: 'fetch_comments_success',
         agentId: this.agentData.id,
         subreddit,
         postId,
@@ -236,6 +266,8 @@ export class RedditFetchClient {
       return comments
     } catch (error) {
       logger.error("Failed to get post comments", {
+        area: 'reddit',
+        event: 'fetch_comments_failed',
         agentId: this.agentData.id,
         subreddit,
         postId,
@@ -254,6 +286,8 @@ export class RedditFetchClient {
       const results = await this.apiClient.searchSubreddits(query, limit)
       
       logger.info("Searched subreddits", {
+        area: 'reddit',
+        event: 'search_subreddits_success',
         agentId: this.agentData.id,
         query,
         resultCount: results.length,
@@ -262,6 +296,8 @@ export class RedditFetchClient {
       return results
     } catch (error) {
       logger.error("Failed to search subreddits", {
+        area: 'reddit',
+        event: 'search_subreddits_failed',
         agentId: this.agentData.id,
         query,
         error: error instanceof Error ? error.message : String(error),

@@ -71,6 +71,21 @@ export interface RedditComment {
   permalink: string
 }
 
+// Media upload workflow types
+export type RedditMediaAsset = {
+  id: string
+  state: 'new' | 'uploading' | 'ready' | 'failed'
+  kind: 'image' | 'video'
+}
+
+export type SubmitMediaParams = {
+  subreddit: string
+  title: string
+  mimeType: string
+  bytes?: Uint8Array
+  externalUrl?: string
+}
+
 export interface SubredditRule {
   kind: string
   description: string
