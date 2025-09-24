@@ -169,6 +169,12 @@ export const {
 
   // Linkedin
   linkedinProfilesTable,
+  
+  // Lead Magnet / Brand Audit
+  brandAuditsTable,
+  brandAuditAnalyticsTable,
+  brandAuditStatusEnum,
+  brandAuditPlatformEnum,
 
   // Leads
   leadsTable,
@@ -238,6 +244,7 @@ export type { AgentError } from "./schema/errors/errors-schema"
 
 export type { DailyReport, NewDailyReport } from "./schema/reports/daily-reports-schema"
 
+export type { BrandAudit, NewBrandAudit } from "./schema/lead-magnet/brand-audit-schema"
 export type { FrequencyConfig } from "./schema/scheduling/scheduling-schema"
 
 export type { PooledTweet, RateLimitInfo } from "./schema/timeline/timeline-pool-schema"

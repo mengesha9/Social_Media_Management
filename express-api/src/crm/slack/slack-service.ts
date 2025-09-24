@@ -170,20 +170,12 @@ export class SlackService {
       }>;
     }
   ): Promise<SlackSendResult> {
-    const priorityEmoji = {
-      low: ":information_source:",
-      medium: ":warning:",
-      high: ":rotating_light:",
-    };
-
-    const emoji = priorityEmoji[options?.priority || "medium"];
-
     const blocks: SlackBlock[] = [
       {
         type: "header",
         text: {
           type: "plain_text",
-          text: `${emoji} ${title}`,
+          text: `${title}`,
           emoji: true,
         },
       },

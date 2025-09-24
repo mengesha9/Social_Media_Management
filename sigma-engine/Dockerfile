@@ -12,6 +12,8 @@ COPY pnpm-lock.yaml package.json pnpm-workspace.yaml tsconfig.json ./
 # Copy workspace packages that sigma-engine depends on
 COPY packages/db ./packages/db/
 COPY packages/encryption ./packages/encryption/
+# Ensure the full controller package is available (tsconfig, src, package.json)
+COPY packages/promptlayer-controller ./packages/promptlayer-controller/
 COPY packages/llm ./packages/llm/
 COPY packages/logger ./packages/logger/
 COPY packages/twitter-oauth ./packages/twitter-oauth/

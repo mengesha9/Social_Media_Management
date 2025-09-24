@@ -1,0 +1,20 @@
+{
+  "name": "@squib/promptlayer-controller",
+  "version": "0.1.0",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "type": "module",
+  "scripts": {
+    "build": "tsc && tsc-alias"
+  },
+  "dependencies": {
+    "promptlayer": "^1.0.46"
+  },
+  "devDependencies": {
+    "tsc-alias": "^1.8.16",
+    "typescript": "^5.3.3",
+    "@types/node": "^20.11.19"
+  }
+}
+
+
