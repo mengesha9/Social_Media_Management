@@ -46,12 +46,7 @@ export class RedditClient extends PlatformClient {
 
     // OAuth client will be initialized in start() method
     this.fetchClient = new RedditFetchClient(agentData, runtime, this.proxyConfig)
-    this.interactionClient = new RedditInteractionClient(
-      agentData,
-      runtime,
-      this.fetchClient,
-      this.proxyConfig,
-    )
+    this.interactionClient = new RedditInteractionClient(agentData, runtime, this.fetchClient, this.proxyConfig)
     // Post client will be created after OAuth client is initialized
   }
 
@@ -425,7 +420,7 @@ export class RedditClient extends PlatformClient {
     try {
       const result = await this.interactionClient.postComment(
         actionData.parentId,
-        actionData.text
+        actionData.content
       )
 
       logger.info("Reddit comment created successfully", {
@@ -579,10 +574,9 @@ export class RedditClient extends PlatformClient {
         // Try multiple fields to find the parent fullname
         const parentFullname = commentData.parentId?.startsWith('t') 
           ? commentData.parentId  // Already a fullname
-          : commentData.parentPost?.name 
-          || `t3_${commentData.parentId}`
+          : (commentData.parentPost?.id ? `t3_${commentData.parentPost.id}` : `t3_${commentData.parentId}`)
         
-        const commentText = commentData.text || commentData.content || ''
+        const commentText = commentData.content || ''
         
         logger.info("Executing Reddit comment", {
           agentId: this.agentData.id,
@@ -615,11 +609,11 @@ export class RedditClient extends PlatformClient {
       case 'upvote':
         const upvoteData = actionData as RedditUpvoteData
         // Try multiple fields to find the target fullname
-        const upvoteFullname = upvoteData.targetFullname 
-          || (upvoteData.targetId?.startsWith('t')
+        const upvoteFullname = (upvoteData.targetId?.startsWith('t')
             ? upvoteData.targetId
-            : upvoteData.targetPost?.name 
-            || `t3_${upvoteData.targetId}`)
+            : (upvoteData.targetType === 'comment'
+                ? (upvoteData.targetComment?.id ? `t1_${upvoteData.targetComment.id}` : `t1_${upvoteData.targetId}`)
+                : (upvoteData.targetPost?.id ? `t3_${upvoteData.targetPost.id}` : `t3_${upvoteData.targetId}`)))
         
         logger.info("Executing Reddit upvote", {
           agentId: this.agentData.id,
@@ -633,11 +627,11 @@ export class RedditClient extends PlatformClient {
       case 'downvote':
         const downvoteData = actionData as RedditDownvoteData
         // Try multiple fields to find the target fullname
-        const downvoteFullname = downvoteData.targetFullname 
-          || (downvoteData.targetId?.startsWith('t')
+        const downvoteFullname = (downvoteData.targetId?.startsWith('t')
             ? downvoteData.targetId
-            : downvoteData.targetPost?.name 
-            || `t3_${downvoteData.targetId}`)
+            : (downvoteData.targetType === 'comment'
+                ? (downvoteData.targetComment?.id ? `t1_${downvoteData.targetComment.id}` : `t1_${downvoteData.targetId}`)
+                : (downvoteData.targetPost?.id ? `t3_${downvoteData.targetPost.id}` : `t3_${downvoteData.targetId}`)))
         
         logger.info("Executing Reddit downvote", {
           agentId: this.agentData.id,

@@ -167,7 +167,8 @@ export class SigmaRuntime {
 
   async approveAction(action: InferSelectModel<typeof actionsTable>) {
     try {
-      switch (action.data.client) {
+      const actionClient = (action as any)?.data?.client
+      switch (actionClient) {
         case "twitter":
           const twitterClient = this.platformClient as TwitterClient
           await twitterClient.approveAction(action)
@@ -181,14 +182,14 @@ export class SigmaRuntime {
           await redditClient.approveAction(action)
           break
         default:
-          throw new Error(`Unsupported action client: ${action.data?.client}`)
+          throw new Error(`Unsupported action client: ${actionClient}`)
       }
       
       logger.info("Action approved successfully", {
         context: "SigmaRuntime.approveAction",
         actionId: action.id,
         actionType: action.type,
-        actionClient: action.data?.client,
+        actionClient: actionClient,
         agentId: this.agentData.id,
         timestamp: new Date().toISOString()
       })
@@ -199,7 +200,7 @@ export class SigmaRuntime {
         userId: this.agentData.userId,
         actionId: action.id,
         actionType: action.type,
-        actionClient: action.data?.client,
+        actionClient: (action as any)?.data?.client,
         actionStatus: action.status,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,

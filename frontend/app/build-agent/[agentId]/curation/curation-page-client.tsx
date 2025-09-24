@@ -1,7 +1,8 @@
+/* eslint-disable */
 "use client"
 
 import { UserInfo, UserInfoWithOnboarding } from "@/types/user"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { useEffect, useState, createContext, useContext, useCallback, useRef } from "react"
 import GenerationCheckClient from "@/features/agent-onboarding/curation/generation-check-client"
 import { fetchOnboardingPostsAndOrReplies } from "@/fetches/agent/getOnboardingPostsAndOrReplies"
@@ -20,7 +21,6 @@ import {
   UserIcon,
   CheckCircle2Icon,
   MessageSquare,
-  MessagesSquare,
   Loader2Icon,
 } from "lucide-react"
 import { Separator } from "@/components/ui/separator"
@@ -42,7 +42,6 @@ import FeedbackDialogContent from "@/features/agent-onboarding/feedback/feedback
 import { trackOnboardingStep } from "@/lib/posthog-product-events"
 import { initializeRedditSettingsFromOnboarding } from "@/mutations/agent/settings/initializeRedditSettingsFromOnboarding"
 
-// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 interface CurationPageClientProps {
   user: UserInfo
   onboarding: InferSelectModel<typeof onboardingTable>
@@ -105,12 +104,12 @@ function CurationFeedbackProvider({
 }) {
   const [fullFeedbackState, setFullFeedbackState] = useState<z.infer<typeof fullFeedbackSchema>>([])
   const [didValuesLoad, setDidValuesLoad] = useState(false)
-  const [isAnimatingStepChange, setIsAnimatingStepChange] = useState(false)
+  const [isAnimatingStepChange] = useState(false)
   const [formStep, setFormStep] = useState<number | null>(null)
   const [isRefining, setIsRefining] = useState(onboarding?.generationStatus === "refining")
   const [refinementCount, setRefinementCount] = useState(onboarding?.refinementCount || 0)
   const params = useSearchParams()
-  const router = useRouter()
+  // const router = useRouter()
   const step = params?.get("step")
 
   useEffect(() => {

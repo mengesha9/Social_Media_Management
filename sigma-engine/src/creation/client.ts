@@ -830,7 +830,7 @@ export class CreationClient {
       await this.updateProgress("createExamplePosts", "createExamplePosts", 0.1)
 
       const postGenerationService = new CreationPostGenerationService()
-      const platform = this.onboarding.platform || "twitter"
+      const platform = (this.onboarding.platform as "twitter" | "linkedin" | undefined) || "twitter"
       const postCount = platform === "twitter" ? 12 : 3
 
       logger.info(

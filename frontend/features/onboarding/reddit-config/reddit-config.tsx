@@ -13,19 +13,25 @@ import { useState } from "react"
 import { toast } from "sonner"
 import saveRedditConfig from "@/mutations/onboarding/saveRedditConfig"
 
-const schema = z.object({
-  targetSubreddits: z
-    .string()
-    .transform((v) => v.split(",").map((s) => s.trim()).filter(Boolean))
-    .pipe(z.array(z.string()).min(1, "At least one subreddit")),
+// UI form schema (raw input)
+const formSchema = z.object({
+  targetSubreddits: z.string(),
+  engagementLevel: z.enum(["low", "medium", "high"]),
+  avoidNSFW: z.boolean(),
+})
+
+// Payload schema (transformed for backend)
+const payloadSchema = z.object({
+  targetSubreddits: z.array(z.string()).min(1, "At least one subreddit"),
   engagementLevel: z.enum(["low", "medium", "high"]),
   avoidNSFW: z.boolean().default(true),
 })
 
 export default function RedditConfig({ agentId }: { agentId: string }) {
   const [saving, setSaving] = useState(false)
-  const form = useForm<z.infer<typeof schema>>({
-    resolver: zodResolver(schema),
+  // Use input type for form values; transform on submit
+  const form = useForm<z.infer<typeof formSchema>>({
+    resolver: zodResolver(formSchema),
     defaultValues: {
       targetSubreddits: "technology, programming",
       engagementLevel: "medium",
@@ -33,7 +39,14 @@ export default function RedditConfig({ agentId }: { agentId: string }) {
     },
   })
 
-  const onSubmit = async (values: z.infer<typeof schema>) => {
+  const onSubmit = async (rawValues: z.infer<typeof formSchema>) => {
+    const values = payloadSchema.parse({
+      ...rawValues,
+      targetSubreddits: rawValues.targetSubreddits
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    })
     setSaving(true)
     const { error } = await saveRedditConfig(agentId, values)
     setSaving(false)
@@ -59,7 +72,7 @@ export default function RedditConfig({ agentId }: { agentId: string }) {
             <FormItem>
               <FormLabel>Target subreddits (comma-separated)</FormLabel>
               <FormControl>
-                <Input placeholder="AskReddit, technology, programming" value={field.value as any} onChange={field.onChange} />
+                <Input placeholder="AskReddit, technology, programming" value={field.value} onChange={field.onChange} />
               </FormControl>
               <FormMessage />
             </FormItem>

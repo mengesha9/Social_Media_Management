@@ -1,6 +1,6 @@
 "use server"
 
-import { db, credentialsTable, oauthTokensTable, agentsTable, eq } from "@squib/db"
+import { db, credentialsTable, oauthTokensTable, agentsTable, eq, desc } from "@squib/db"
 import logger from "@squib/logger"
 
 type RedditConnectionStatus =
@@ -42,7 +42,7 @@ export async function getRedditConnectionStatus(agentId: string): Promise<{
       .select()
       .from(oauthTokensTable)
       .where(eq(oauthTokensTable.credentialsId, credentialsId))
-      .orderBy((t, { desc }) => [desc(t.createdAt)])
+      .orderBy(desc(oauthTokensTable.createdAt))
       .limit(1)
 
     if (tokens.length === 0) {

@@ -49,7 +49,7 @@ export class RedditInteractionClient {
 
   constructor(
     agentData: FullRedditAgent,
-    runtime?: any,
+    runtime: any | undefined,
     fetchClient: RedditFetchClient,
     proxyConfig?: AgentProxyConfig
   ) {
@@ -546,7 +546,7 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
             // Auto mode - execute immediately
             await this.postComment(post.name, decision.responseContent)
             // Store the action in database for tracking
-            await db.insert(actionsTable).values({
+          await db.insert(actionsTable).values({
               agentId: this.agentData.id,
               client: 'reddit' as const,
               type: 'comment',
@@ -555,9 +555,8 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
                 client: 'reddit',
                 type: 'comment',
                 subreddit: post.subreddit,
-                parentId: post.name,
-                text: decision.responseContent,
-                content: decision.responseContent,
+              parentId: post.name,
+              content: decision.responseContent,
               },
               createdAt: new Date(),
             })
@@ -611,8 +610,6 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
               type: 'upvote',
               subreddit: post.subreddit,
               targetId: post.name,
-              targetFullname: post.name,
-              direction: 1,
               targetType: 'post' as const,
             },
             createdAt: new Date(),
@@ -649,8 +646,6 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
               type: 'downvote',
               subreddit: post.subreddit,
               targetId: post.name,
-              targetFullname: post.name,
-              direction: -1,
               targetType: 'post' as const,
             },
             createdAt: new Date(),
@@ -668,7 +663,7 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
       }
 
       // Store engagement in memory
-      if (this.runtime && decision.engagementType !== 'skip') {
+      if (this.runtime && (decision.engagementType === 'comment' || decision.engagementType === 'upvote' || decision.engagementType === 'downvote')) {
         await this.storeEngagementMemory(post, decision)
       }
       
@@ -702,31 +697,17 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
 
   private async storeEngagementMemory(post: any, decision: RedditEngagementDecision): Promise<void> {
     try {
-      // Create properly typed content object
-      const memoryContent = {
-        text: `${decision.engagementType} on Reddit post: ${post.title}`,
-        source: 'reddit',
-        metadata: {
-          type: 'reddit_engagement',
-          postId: post.id,
-          postTitle: post.title,
-          subreddit: post.subreddit,
-          engagementType: decision.engagementType,
-          response: decision.responseContent || '',
-          reason: decision.reason,
-          postAuthor: post.author,
-          postScore: post.score,
-          timestamp: new Date().toISOString(),
-        },
-      }
-      
       await db.insert(memoriesTable).values({
         agentId: this.agentData.id,
-        roomId: `reddit_${post.subreddit}`,
-        userId: `reddit_${post.author}`,
-        content: memoryContent,
+        action: 'interaction',
+        platform: 'reddit',
+        content: `Reddit ${decision.engagementType} on r/${post.subreddit}: ${post.title}`,
         embedding: null,
-        unique: false,
+        tags: [
+          'reddit',
+          `engagement:${decision.engagementType}`,
+          `subreddit:${post.subreddit}`,
+        ],
         createdAt: new Date(),
       })
     } catch (error) {
@@ -752,62 +733,48 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
           type: 'comment' as const,
           subreddit: post.subreddit,
           parentId: post.name, // Use fullname (e.g., t3_abc123) for API calls
-          text: decision.responseContent || '',
           content: decision.responseContent || '',
           parentPost: {
             id: post.id,
-            name: post.name,
             title: post.title,
+            content: post.selftext || '',
             subreddit: post.subreddit,
             author: post.author,
-            permalink: post.permalink,
-            url: `https://reddit.com${post.permalink}`,
-            selftext: post.selftext || '',
             score: post.score || 0,
-            num_comments: post.numComments || 0,
-            created_utc: post.createdUtc || Date.now() / 1000,
+            numComments: post.numComments || 0,
+            url: `https://reddit.com${post.permalink}`,
           },
         } : decision.engagementType === 'upvote' ? {
           client: 'reddit',
           type: 'upvote' as const,
           subreddit: post.subreddit,
           targetId: post.name, // Use fullname for API calls
-          targetFullname: post.name, // Explicitly add fullname
-          direction: 1,
           targetType: 'post' as const,
           targetPost: {
             id: post.id,
-            name: post.name,
             title: post.title,
+            content: post.selftext || '',
             subreddit: post.subreddit,
             author: post.author,
-            permalink: post.permalink,
-            url: `https://reddit.com${post.permalink}`,
-            selftext: post.selftext || '',
             score: post.score || 0,
-            num_comments: post.numComments || 0,
-            created_utc: post.createdUtc || Date.now() / 1000,
+            numComments: post.numComments || 0,
+            url: `https://reddit.com${post.permalink}`,
           },
         } : {
           client: 'reddit',
           type: 'downvote' as const,
           subreddit: post.subreddit,
           targetId: post.name, // Use fullname for API calls
-          targetFullname: post.name,
-          direction: -1,
           targetType: 'post' as const,
           targetPost: {
             id: post.id,
-            name: post.name,
             title: post.title,
+            content: post.selftext || '',
             subreddit: post.subreddit,
             author: post.author,
-            permalink: post.permalink,
-            url: `https://reddit.com${post.permalink}`,
-            selftext: post.selftext || '',
             score: post.score || 0,
-            num_comments: post.numComments || 0,
-            created_utc: post.createdUtc || Date.now() / 1000,
+            numComments: post.numComments || 0,
+            url: `https://reddit.com${post.permalink}`,
           },
         },
         createdAt: new Date(),
@@ -841,7 +808,6 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
             platform: 'reddit',
             content: JSON.stringify(memoryContent),
             embedding: null,
-            unique: false,
             createdAt: new Date(),
           })
           .returning({ id: memoriesTable.id })
