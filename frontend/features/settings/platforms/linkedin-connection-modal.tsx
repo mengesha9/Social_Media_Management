@@ -79,7 +79,9 @@ export function LinkedInConnectionModal({
                 <div className="rounded-lg border p-4">
                   <p className="text-sm font-medium">Connected Account:</p>
                   <p className="text-muted-foreground mt-1 text-sm">
-                    {linkedInCredential.data.email}
+                    {linkedInCredential.client === "linkedin" && 'email' in linkedInCredential.data 
+                      ? linkedInCredential.data.email 
+                      : 'LinkedIn Account Connected'}
                   </p>
                 </div>
               )}

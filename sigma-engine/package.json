@@ -17,6 +17,7 @@
     "@squib/encryption": "workspace:*",
     "@squib/llm": "workspace:*",
     "@squib/logger": "workspace:*",
+    "@squib/reddit-oauth": "workspace:*",
     "@sigma/promptlayer-integration": "workspace:*",
     "@squib/promptlayer-controller": "workspace:*",
     "@squib/twitter-oauth": "workspace:*",

@@ -26,9 +26,9 @@ interface OverviewDataViewInnerProps {
     title: string
     startTime: Date
     endTime: Date
-    type: "post" | "reply" | "quote" | "repost" | "like" | "sync" | "report" | "task"
+    type: "post" | "reply" | "quote" | "repost" | "like" | "comment" | "upvote" | "downvote" | "sync" | "report" | "task"
     agentId?: string
-    platform?: "twitter" | "instagram" | "linkedin"
+    platform?: "twitter" | "instagram" | "linkedin" | "reddit"
   }>
   children?: React.ReactNode
 }

@@ -49,9 +49,9 @@ export default function ReferencesResearch({
           <Button
             variant="outline"
             onClick={() => {
-              // For Twitter, go back to voice step (2) since post length step (3) is skipped
+              // For Twitter and Reddit, go back to voice step (2) since post length step (3) is skipped
               // For LinkedIn, go back to post length step (3)
-              const previousStep = platform === "twitter" ? 2 : 3
+              const previousStep = platform === "twitter" || platform === "reddit" ? 2 : 3
               handleSetFormStep(previousStep)
             }}
             disabled={uploadingFiles.length > 0}
@@ -268,9 +268,9 @@ export default function ReferencesResearch({
         <Button
           variant="outline"
           onClick={() => {
-            // For Twitter, go back to voice step (2) since post length step (3) is skipped
+            // For Twitter and Reddit, go back to voice step (2) since post length step (3) is skipped
             // For LinkedIn, go back to post length step (3)
-            const previousStep = platform === "twitter" ? 2 : 3
+            const previousStep = platform === "twitter" || platform === "reddit" ? 2 : 3
             handleSetFormStep(previousStep)
           }}
           disabled={uploadingFiles.length > 0}

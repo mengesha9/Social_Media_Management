@@ -8,7 +8,7 @@ interface EmptyStateProps {
   userId: string
   agentId: string
   agentName?: string
-  agentClient: "X" | "LinkedIn"
+  agentClient: "X" | "LinkedIn" | "Reddit"
   isAgentRunning?: boolean
 }
 

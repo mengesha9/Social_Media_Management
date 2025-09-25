@@ -16,9 +16,9 @@ interface CalendarEvent {
   title: string
   startTime: Date
   endTime: Date
-  type: "post" | "reply" | "quote" | "repost" | "like" | "sync" | "report" | "task"
+  type: "post" | "quote" | "reply" | "like" | "repost" | "comment" | "upvote" | "downvote" | "sync" | "report" | "task"
   agentId?: string
-  platform?: "twitter" | "instagram" | "linkedin"
+  platform?: "twitter" | "instagram" | "linkedin" | "reddit"
 }
 
 interface CalendarViewCardProps {
@@ -38,10 +38,14 @@ function MobileEventItem({ event, onEventUpdate }: { event: CalendarEvent; onEve
         return "bg-purple-500/20 text-purple-600 dark:text-purple-400 border-purple-500/40"
       case "reply":
       case "quote":
+      case "comment":
         return "bg-blue-500/20 text-blue-600 dark:text-blue-400 border-blue-500/40"
       case "repost":
       case "like":
+      case "upvote":
         return "bg-green-500/20 text-green-600 dark:text-green-400 border-green-500/40"
+      case "downvote":
+        return "bg-red-500/20 text-red-600 dark:text-red-400 border-red-500/40"
       case "sync":
         return "bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 border-yellow-500/40"
       case "report":
@@ -138,10 +142,14 @@ function CalendarEventItem({ event, onEventUpdate, index = 0 }: { event: Calenda
         return "bg-purple-500/20 text-purple-600 dark:text-purple-400 hover:bg-purple-500/30 border-purple-500/40"
       case "reply":
       case "quote":
+      case "comment":
         return "bg-blue-500/20 text-blue-600 dark:text-blue-400 hover:bg-blue-500/30 border-blue-500/40"
       case "repost":
       case "like":
+      case "upvote":
         return "bg-green-500/20 text-green-600 dark:text-green-400 hover:bg-green-500/30 border-green-500/40"
+      case "downvote":
+        return "bg-red-500/20 text-red-600 dark:text-red-400 hover:bg-red-500/30 border-red-500/40"
       case "sync":
         return "bg-yellow-500/20 text-yellow-600 dark:text-yellow-400 hover:bg-yellow-500/30 border-yellow-500/40"
       case "report":

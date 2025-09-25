@@ -135,7 +135,9 @@ export default function RelinkCredentialsDialog({
                           <UserIcon className="h-4 w-4" />
                           {dataClient === "twitter" 
                             ? `@${credential.data.username}` 
-                            : credential.data.name
+                            : dataClient === "reddit"
+                            ? `u/${(credential.data as any).username}`
+                            : (credential.data as any).name
                           }
                         </span>
                         {credential.lastError && (
@@ -146,7 +148,7 @@ export default function RelinkCredentialsDialog({
                       </div>
                       <span className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                         <MailIcon className="h-3 w-3" />
-                        {credential.data.email}
+                        {(credential.data as any).email || "N/A"}
                       </span>
                     </div>
                   </div>

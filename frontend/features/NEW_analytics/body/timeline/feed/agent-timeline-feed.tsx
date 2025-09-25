@@ -5,8 +5,9 @@ import FeedItem from "./feed-item-twitter"
 import { Loader2Icon } from "lucide-react"
 import ActionOverview from "./timeline-overview"
 import FeedItemLinkedin from "./feed-item-linkedin"
+import FeedItemReddit from "./feed-item-reddit"
 import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
-import { actionsTable, InferSelectModel, LinkedInActionData, TwitterActionData } from "@squib/db"
+import { actionsTable, InferSelectModel, type LinkedInActionData, type TwitterActionData, type RedditActionData } from "@squib/db"
 import ActionsEmptyState from "./empty-state"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import CreateOneOffPost from "../../create/create-one-off-post"
@@ -48,7 +49,7 @@ export default function AgentTimelineFeed() {
           agentId={agentData.id}
           agentName={agentData.name}
           isAgentRunning={isAgentRunning}
-          agentClient={agentData.client === "twitter" ? "X" : "LinkedIn"}
+          agentClient={agentData.client === "twitter" ? "X" : agentData.client === "linkedin" ? "LinkedIn" : "Reddit"}
         />
       )}
     </div>
@@ -124,13 +125,13 @@ const ActionList = () => {
               }
             }
             isFocused={focusedIndex === index}
-            registerRef={registerItemRef}
+            registerRef={(actionId, element) => registerItemRef(actionId, element)}
             isApproveModalOpen={isApproveModalOpen === action.id}
             setIsApproveModalOpen={setIsApproveModalOpen}
             isRejecting={isRejectingItem === action.id}
             setIsRejecting={setIsRejectingItem}
           />
-        ) : (
+        ) : action.client === "linkedin" ? (
           <FeedItemLinkedin
             key={action.id}
             action={
@@ -140,7 +141,23 @@ const ActionList = () => {
               }
             }
             isFocused={focusedIndex === index}
-            registerRef={registerItemRef}
+            registerRef={(actionId, element) => registerItemRef(actionId, element)}
+            isApproveModalOpen={isApproveModalOpen === action.id}
+            setIsApproveModalOpen={setIsApproveModalOpen}
+            isRejecting={isRejectingItem === action.id}
+            setIsRejecting={setIsRejectingItem}
+          />
+        ) : (
+          <FeedItemReddit
+            key={action.id}
+            action={
+              action as InferSelectModel<typeof actionsTable> & {
+                data: RedditActionData
+                isNew?: boolean
+              }
+            }
+            isFocused={focusedIndex === index}
+            registerRef={(actionId, element) => registerItemRef(actionId, element)}
             isApproveModalOpen={isApproveModalOpen === action.id}
             setIsApproveModalOpen={setIsApproveModalOpen}
             isRejecting={isRejectingItem === action.id}

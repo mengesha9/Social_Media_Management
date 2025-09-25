@@ -28,6 +28,9 @@ const requiredEnvVars = [
   "SLACK_CRM_WEBHOOK_URL",
   "SLACK_WEBHOOK_URL",
   "LINKEDIN_CLIENT_SECRET",
+  // Reddit OAuth (fail fast if missing)
+  "REDDIT_CLIENT_ID",
+  "REDDIT_CLIENT_SECRET",
   "NEXT_PUBLIC_LINKEDIN_CLIENT_ID",
   "NEXT_PUBLIC_STRIPE_PK",
   "STRIPE_SK",
