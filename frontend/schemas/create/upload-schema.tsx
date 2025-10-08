@@ -68,4 +68,5 @@ export const createOneOffPostSchema = z.object({
       },
       { message: "Duplicate images are not allowed" },
     ),
+  subreddit: z.string().optional(), // For Reddit: specific subreddit or "auto" for AI selection
 })

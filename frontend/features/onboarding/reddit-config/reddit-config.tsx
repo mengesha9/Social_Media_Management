@@ -9,9 +9,11 @@ import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { toast } from "sonner"
 import saveRedditConfig from "@/mutations/onboarding/saveRedditConfig"
+import { Sparkles, Plus } from "lucide-react"
+import { Badge } from "@/components/ui/badge"
 
 // UI form schema (raw input)
 const formSchema = z.object({
@@ -29,6 +31,9 @@ const payloadSchema = z.object({
 
 export default function RedditConfig({ agentId }: { agentId: string }) {
   const [saving, setSaving] = useState(false)
+  const [suggestions, setSuggestions] = useState<string[]>([])
+  const [loadingSuggestions, setLoadingSuggestions] = useState(true)
+  
   // Use input type for form values; transform on submit
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -38,6 +43,45 @@ export default function RedditConfig({ agentId }: { agentId: string }) {
       avoidNSFW: true,
     },
   })
+
+  // Load personalized suggestions on mount
+  useEffect(() => {
+    const loadSuggestions = async () => {
+      setLoadingSuggestions(true)
+      try {
+        const response = await fetch(`/api/agents/${agentId}/suggested-subreddits`)
+        if (response.ok) {
+          const data = await response.json()
+          if (data.subreddits) {
+            setSuggestions(data.subreddits)
+          }
+        }
+      } catch (error) {
+        console.error("Failed to load suggestions:", error)
+      } finally {
+        setLoadingSuggestions(false)
+      }
+    }
+    loadSuggestions()
+  }, [agentId])
+
+  const addSubreddit = (subreddit: string) => {
+    const current = form.getValues("targetSubreddits")
+    const currentList = current.split(",").map(s => s.trim()).filter(Boolean)
+    
+    // Don't add if already exists
+    if (currentList.includes(subreddit)) {
+      toast.info(`r/${subreddit} is already in your list`)
+      return
+    }
+    
+    const newValue = currentList.length > 0 
+      ? `${current.trim()}, ${subreddit}`
+      : subreddit
+    
+    form.setValue("targetSubreddits", newValue)
+    toast.success(`Added r/${subreddit}`)
+  }
 
   const onSubmit = async (rawValues: z.infer<typeof formSchema>) => {
     const values = payloadSchema.parse({
@@ -78,6 +122,41 @@ export default function RedditConfig({ agentId }: { agentId: string }) {
             </FormItem>
           )}
         />
+
+        {/* Personalized Suggestions */}
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <Sparkles className="size-4 text-primary" />
+            <h4 className="text-sm font-medium">Suggested for You</h4>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Based on your expertise and interests
+          </p>
+          
+          {loadingSuggestions ? (
+            <div className="flex flex-wrap gap-2">
+              {[1, 2, 3, 4, 5, 6].map((i) => (
+                <div key={i} className="h-7 w-24 bg-muted animate-pulse rounded-full" />
+              ))}
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {suggestions.map((subreddit) => (
+                <Badge
+                  key={subreddit}
+                  variant="secondary"
+                  className="cursor-pointer hover:bg-primary hover:text-primary-foreground transition-colors"
+                  onClick={() => addSubreddit(subreddit)}
+                >
+                  <Plus className="size-3 mr-1" />
+                  r/{subreddit}
+                </Badge>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <Separator />
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <FormField
             control={form.control}

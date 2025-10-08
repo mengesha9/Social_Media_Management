@@ -25,7 +25,7 @@ export interface PostGenerationResult {
   thought: string
   topic: string
   selectedAdjective: string
-  platform: "twitter" | "linkedin"
+  platform: "twitter" | "linkedin" | "reddit"
   memoryId?: string
   imageData?: Array<{ url: string; summary: ImageSummary; imageId: string }>
 }
@@ -44,7 +44,7 @@ export class CreationPostGenerationService {
     characterFile: CharacterFile,
     agentId: string,
     count: number = 12,
-    platform: "twitter" | "linkedin" = "twitter",
+    platform: "twitter" | "linkedin" | "reddit" = "twitter",
     progressCallback?: (progress: number) => Promise<void>,
   ): Promise<PostGenerationResult[]> {
     try {
@@ -114,7 +114,7 @@ export class CreationPostGenerationService {
   private async generateSinglePost(
     characterFile: CharacterFile,
     agentId: string,
-    platform: "twitter" | "linkedin",
+    platform: "twitter" | "linkedin" | "reddit",
     characterId?: string,
     userId?: string,
   ): Promise<PostGenerationResult> {
@@ -149,8 +149,8 @@ export class CreationPostGenerationService {
     })
 
     // Set length constraints based on platform
-    const maxLength = platform === "twitter" ? 280 : 3000
-    const minLength = platform === "twitter" ? 60 : 150
+    const maxLength = platform === "twitter" ? 280 : platform === "reddit" ? 300 : 3000
+    const minLength = platform === "twitter" ? 60 : platform === "reddit" ? 150 : 150
 
     // Build prompt
     const prompt = this.buildPostGenerationPrompt(
@@ -208,7 +208,7 @@ export class CreationPostGenerationService {
     characterFile: CharacterFile,
     selectedTopic: string,
     selectedAdjective: string,
-    platform: "twitter" | "linkedin",
+    platform: "twitter" | "linkedin" | "reddit",
     minLength: number,
     maxLength: number,
     categorizedMemories: any,
@@ -264,9 +264,21 @@ Create a ${platform} post about "${selectedTopic}" with a ${selectedAdjective} t
 - Write in the character's authentic voice
 - Length: ${minLength}-${maxLength} characters
 - Be engaging and true to the character
-- ${platform === "linkedin" ? "Professional tone appropriate for LinkedIn" : "Casual and engaging for Twitter"}
+- ${platform === "linkedin" 
+    ? "Professional tone appropriate for LinkedIn" 
+    : platform === "reddit"
+    ? "Casual Reddit style: authentic community member tone, NO hashtags, NO emojis, conversational like you're talking to real people"
+    : "Casual and engaging for Twitter"}
 - First think about what you want to communicate, then write the post
 - DO NOT copy the example posts
+${platform === "reddit" ? `
+- Reddit-specific rules:
+  * Write like a human community member, not an influencer
+  * No marketing language or calls to action
+  * Use natural contractions and casual phrasing
+  * No asterisks, hyphens in unusual places, or formal bullet points
+  * Focus on sharing genuine thoughts or experiences
+  * Keep it conversational - imagine replying to a friend` : ""}
 </requirements>
 
 Respond with your thought process and the final post.`
@@ -281,7 +293,7 @@ Respond with your thought process and the final post.`
     thought: string,
     topic: string,
     adjective: string,
-    platform: "twitter" | "linkedin",
+    platform: "twitter" | "linkedin" | "reddit",
     characterId?: string,
     userId?: string,
   ): Promise<string> {

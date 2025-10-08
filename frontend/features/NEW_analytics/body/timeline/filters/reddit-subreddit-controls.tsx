@@ -56,23 +56,47 @@ export const RedditSubredditControls: React.FC<RedditSubredditControlsProps> = (
   const [searchQuery, setSearchQuery] = useState("")
   const [newSubreddit, setNewSubreddit] = useState("")
   const [isUpdating, setIsUpdating] = useState(false)
-  const [popularSubreddits] = useState([
-    "programming", "technology", "webdev", "javascript", 
-    "python", "machinelearning", "datascience", "coding",
-    "startups", "entrepreneur", "business", "marketing"
-  ])
+  const [suggestedSubreddits, setSuggestedSubreddits] = useState<string[]>([])
+  const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false)
 
-  // Update local state when agent data changes
   useEffect(() => {
     if (settings.targetSubreddits) {
       setTargetSubreddits(settings.targetSubreddits)
     }
-    // Load saved sort preference if we add it to settings later
     const savedSort = (settings as any).preferredSort
     if (savedSort) {
       setSortBy(savedSort)
     }
   }, [settings])
+
+  useEffect(() => {
+    const fetchSuggestions = async () => {
+      if (!agentData.id) return
+      
+      setIsLoadingSuggestions(true)
+      try {
+        const response = await fetch(`/api/agents/${agentData.id}/suggested-subreddits`)
+        if (response.ok) {
+          const data = await response.json()
+          setSuggestedSubreddits(data.subreddits || [])
+        } else {
+          setSuggestedSubreddits([
+            "AskReddit", "technology", "programming", "entrepreneur", 
+            "business", "productivity", "startups", "webdev"
+          ])
+        }
+      } catch (error) {
+        setSuggestedSubreddits([
+          "AskReddit", "technology", "programming", "entrepreneur", 
+          "business", "productivity", "startups", "webdev"
+        ])
+      } finally {
+        setIsLoadingSuggestions(false)
+      }
+    }
+
+    fetchSuggestions()
+  }, [agentData.id])
 
   const handleAddSubreddit = async (subreddit: string) => {
     const cleanSubreddit = subreddit.replace(/^r\//, "").trim()
@@ -99,7 +123,6 @@ export const RedditSubredditControls: React.FC<RedditSubredditControlsProps> = (
     setTargetSubreddits(updatedSubreddits)
     setNewSubreddit("")
     
-    // Update in database
     await updateSettings({ targetSubreddits: updatedSubreddits })
   }
 
@@ -107,14 +130,12 @@ export const RedditSubredditControls: React.FC<RedditSubredditControlsProps> = (
     const updatedSubreddits = targetSubreddits.filter(s => s !== subreddit)
     setTargetSubreddits(updatedSubreddits)
     
-    // Update in database
     await updateSettings({ targetSubreddits: updatedSubreddits })
   }
 
   const handleSortChange = async (newSort: RedditSortOption) => {
     setSortBy(newSort)
     
-    // Store sort preference (we'll extend the settings type later)
     await updateSettings({ preferredSort: newSort } as any)
     
     toast({
@@ -139,7 +160,6 @@ export const RedditSubredditControls: React.FC<RedditSubredditControlsProps> = (
           variant: "destructive"
         })
       } else {
-        // Update local state
         setAgentData((prev) => ({
           ...prev,
           settings: {
@@ -167,32 +187,14 @@ export const RedditSubredditControls: React.FC<RedditSubredditControlsProps> = (
     }
   }
 
-  const filteredPopularSubreddits = popularSubreddits.filter(
+  const filteredSuggestedSubreddits = suggestedSubreddits.filter(
     sub => 
       !targetSubreddits.includes(sub) &&
       sub.toLowerCase().includes(searchQuery.toLowerCase())
   )
 
-  const getSortIcon = (sort: RedditSortOption) => {
-    switch (sort) {
-      case "hot":
-        return <TrendingUpIcon className="size-3" />
-      case "new":
-        return <SparklesIcon className="size-3" />
-      case "rising":
-        return <ClockIcon className="size-3" />
-      case "top":
-        return <AwardIcon className="size-3" />
-      case "controversial":
-        return <HashIcon className="size-3" />
-      default:
-        return <FilterIcon className="size-3" />
-    }
-  }
-
   return (
     <div className={`space-y-3 ${className}`}>
-      {/* Sort Selector */}
       <div className="flex items-center gap-2">
         <Label className="text-xs text-muted-foreground min-w-[60px]">
           Sort by:
@@ -236,14 +238,12 @@ export const RedditSubredditControls: React.FC<RedditSubredditControlsProps> = (
         </Select>
       </div>
 
-      {/* Subreddit Manager */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <Label className="text-xs text-muted-foreground">
             Target Subreddits ({targetSubreddits.length})
           </Label>
           
-          {/* Quick Add Popover */}
           <Popover>
             <PopoverTrigger asChild>
               <Button 
@@ -267,20 +267,30 @@ export const RedditSubredditControls: React.FC<RedditSubredditControlsProps> = (
                 <ScrollArea className="h-48">
                   <div className="space-y-1">
                     <p className="text-xs text-muted-foreground px-1 py-1">
-                      Popular Subreddits
+                      {isLoadingSuggestions ? "Loading suggestions..." : "Suggested for You"}
                     </p>
-                    {filteredPopularSubreddits.map(sub => (
-                      <Button
-                        key={sub}
-                        variant="ghost"
-                        size="sm"
-                        className="w-full justify-between h-7 px-2"
-                        onClick={() => handleAddSubreddit(sub)}
-                      >
-                        <span className="text-xs">r/{sub}</span>
-                        <PlusIcon className="size-3" />
-                      </Button>
-                    ))}
+                    {isLoadingSuggestions ? (
+                      <div className="flex items-center justify-center py-4">
+                        <div className="animate-spin size-4 border-2 border-primary border-t-transparent rounded-full" />
+                      </div>
+                    ) : filteredSuggestedSubreddits.length === 0 ? (
+                      <p className="text-xs text-muted-foreground px-1 py-2">
+                        {searchQuery ? "No matching subreddits" : "No suggestions available"}
+                      </p>
+                    ) : (
+                      filteredSuggestedSubreddits.map(sub => (
+                        <Button
+                          key={sub}
+                          variant="ghost"
+                          size="sm"
+                          className="w-full justify-between h-7 px-2"
+                          onClick={() => handleAddSubreddit(sub)}
+                        >
+                          <span className="text-xs">r/{sub}</span>
+                          <PlusIcon className="size-3" />
+                        </Button>
+                      ))
+                    )}
                   </div>
                 </ScrollArea>
               </div>
@@ -288,7 +298,6 @@ export const RedditSubredditControls: React.FC<RedditSubredditControlsProps> = (
           </Popover>
         </div>
 
-        {/* Current Subreddits */}
         <div className="flex flex-wrap gap-1.5 min-h-[32px] p-2 bg-muted/30 rounded-md">
           {targetSubreddits.length === 0 ? (
             <span className="text-xs text-muted-foreground">
@@ -316,7 +325,6 @@ export const RedditSubredditControls: React.FC<RedditSubredditControlsProps> = (
           )}
         </div>
 
-        {/* Add Custom Subreddit */}
         <div className="flex gap-1.5">
           <Input
             placeholder="Add subreddit (e.g., technology)"
@@ -342,7 +350,6 @@ export const RedditSubredditControls: React.FC<RedditSubredditControlsProps> = (
         </div>
       </div>
 
-      {/* NSFW Filter */}
       <div className="flex items-center justify-between p-2 bg-muted/30 rounded-md">
         <Label className="text-xs">Avoid NSFW Content</Label>
         <Button
@@ -360,7 +367,6 @@ export const RedditSubredditControls: React.FC<RedditSubredditControlsProps> = (
         </Button>
       </div>
 
-      {/* Engagement Level */}
       <div className="flex items-center justify-between p-2 bg-muted/30 rounded-md">
         <Label className="text-xs">Engagement Level</Label>
         <div className="flex gap-1">
@@ -385,3 +391,4 @@ export const RedditSubredditControls: React.FC<RedditSubredditControlsProps> = (
     </div>
   )
 }
+

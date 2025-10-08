@@ -120,13 +120,23 @@ export class RedditOAuthClient {
           error: errorText
         })
 
-        // Check for authentication errors
-        if (response.status === 401 || response.status === 403) {
+        // Authentication handling
+        if (response.status === 401) {
           const error = new Error('Reddit authentication failed')
           if (this.onAuthFailure) {
             await this.onAuthFailure(error)
           }
           throw error
+        }
+
+        // 403 can be due to insufficient scope or endpoint restrictions; do not hard-stop the engine
+        if (response.status === 403) {
+          // If the payload suggests token/scope problems, surface a clearer message without onAuthFailure
+          if (/insufficient_scope|invalid_token/i.test(errorText)) {
+            throw new Error(`Reddit API forbidden: ${errorText}`)
+          }
+          // Otherwise treat as permission/feature restriction; let callers handle gracefully
+          throw new Error(`Reddit API forbidden: ${errorText}`)
         }
 
         throw new Error(`Reddit API error: ${response.status} ${errorText}`)
@@ -172,6 +182,60 @@ export class RedditOAuthClient {
     return this.get(`/r/${subreddit}/about/rules`)
   }
 
+  async getPostRequirements(subreddit: string) {
+    // Returns structured post requirements (flair required, body rules, etc.) if available
+    return this.get(`/r/${subreddit}/about/postrequirements`)
+  }
+
+  /**
+   * Fetches available post flairs for a subreddit using cascading fallback strategy
+   * Returns { flairs: array, source: string } or throws with helpful error
+   */
+  async getFlairOptions(subreddit: string): Promise<{ flairs: any[], source: string }> {
+    // Strategy 1: Try v2 endpoint (most complete, modern)
+    try {
+      const result = await this.get(`/r/${subreddit}/api/link_flair_v2`)
+      if (Array.isArray(result) && result.length > 0) {
+        return { flairs: result, source: 'link_flair_v2' }
+      }
+    } catch (error) {
+      // Log but continue to fallbacks
+      console.log(`[Reddit] link_flair_v2 failed for r/${subreddit}:`, error instanceof Error ? error.message : String(error))
+    }
+
+    // Strategy 2: Try v1 endpoint (older, might have different permissions)
+    try {
+      const result = await this.get(`/r/${subreddit}/api/link_flair`)
+      if (Array.isArray(result) && result.length > 0) {
+        return { flairs: result, source: 'link_flair_v1' }
+      }
+    } catch (error) {
+      console.log(`[Reddit] link_flair_v1 failed for r/${subreddit}:`, error instanceof Error ? error.message : String(error))
+    }
+
+    // Strategy 3: Check subreddit about to at least determine if flair is required
+    try {
+      const about = await this.getSubreddit(subreddit)
+      const linkFlairEnabled = about?.data?.link_flair_enabled || about?.link_flair_enabled
+      
+      if (linkFlairEnabled) {
+        // Flair is enabled but we can't fetch the list
+        throw new Error('FLAIR_FETCH_FORBIDDEN')
+      } else {
+        // Flair not enabled, return empty array
+        return { flairs: [], source: 'subreddit_about' }
+      }
+    } catch (error) {
+      if (error instanceof Error && error.message === 'FLAIR_FETCH_FORBIDDEN') {
+        throw error
+      }
+      console.log(`[Reddit] subreddit about failed for r/${subreddit}:`, error instanceof Error ? error.message : String(error))
+    }
+
+    // All strategies failed - throw with helpful message
+    throw new Error('FLAIR_FETCH_FAILED')
+  }
+
   async getSubredditPosts(subreddit: string, sort: string = 'hot', limit: number = 25) {
     return this.get(`/r/${subreddit}/${sort}`, { 
       limit: limit.toString(),
@@ -179,7 +243,7 @@ export class RedditOAuthClient {
     })
   }
 
-  async submitPost(subreddit: string, title: string, text?: string, url?: string) {
+  async submitPost(subreddit: string, title: string, text?: string, url?: string, flair?: { flairId?: string; flairText?: string }) {
     const params: any = {
       sr: subreddit,
       title: title,
@@ -192,6 +256,13 @@ export class RedditOAuthClient {
     } else if (url) {
       params.kind = 'link'
       params.url = url
+    }
+
+    if (flair?.flairId) {
+      params.flair_id = flair.flairId
+    }
+    if (flair?.flairText) {
+      params.flair_text = flair.flairText
     }
 
     return this.post('/api/submit', params)
@@ -258,7 +329,8 @@ export class RedditOAuthClient {
           'Content-Type': params.mimeType,
           'Content-Length': params.bytes.byteLength.toString(),
         },
-        body: params.bytes
+        // Ensure BodyInit type compatibility across runtimes
+        body: (params.bytes as unknown as ArrayBuffer)
       })
       if (!res.ok && res.status !== 200) {
         const text = await res.text().catch(() => '')

@@ -32,6 +32,29 @@ export const CONFIG = {
       quote: 5, // Reduced from 7 for more consistent actions
     },
   },
+  reddit: {
+    createInitialPost: false,
+    
+    // Daily rate limits (hard caps)
+    dailyLimits: {
+      maxPostsPerDay: 3,
+      maxCommentsPerDay: 5,
+      maxUpvotesPerDay: 10,
+    },
+    
+    // Weekly rate limits (softer caps for distribution)
+    weeklyLimits: {
+      maxPostsPerWeek: 21,      // 3 per day × 7 days
+      maxCommentsPerWeek: 35,   // 5 per day × 7 days  
+      maxUpvotesPerWeek: 70,    // 10 per day × 7 days
+    },
+    
+    // Engagement thresholds
+    actionThresholds: {
+      comment: 5,  // Minimum score to consider commenting
+      upvote: 3,   // Minimum score to consider upvoting
+    },
+  },
   memory: {
     // Enable/disable temporal learning system
     temporalLearningEnabled: true,

@@ -25,6 +25,7 @@ export type OptionsParams = {
   // Optional convenience: pass agentId here for PromptLayer enrichment
   agentId?: string
   tracking?: {
+    agentId?: string
     flowId?: string
     flowType?: "single-step" | "multi-step" | "agent-workflow" | "chain"
     step?: number

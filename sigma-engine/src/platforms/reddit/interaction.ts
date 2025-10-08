@@ -14,10 +14,16 @@ interface RateLimitInfo {
   limit: number
 }
 
+interface DailyRateLimitInfo {
+  dailyCount: number
+  dailyResetAt: Date
+  dailyLimit: number
+}
+
 interface ActionRateLimits {
-  comment: RateLimitInfo
-  upvote: RateLimitInfo
-  downvote: RateLimitInfo
+  comment: RateLimitInfo & DailyRateLimitInfo
+  upvote: RateLimitInfo & DailyRateLimitInfo
+  downvote: RateLimitInfo & DailyRateLimitInfo
 }
 
 export class RedditInteractionClient {
@@ -30,11 +36,32 @@ export class RedditInteractionClient {
   private engagementInterval?: NodeJS.Timeout
   private credentials: RedditCredentialsOAuth
   
-  // Rate limiting tracking
+  // Rate limiting tracking (both daily and weekly)
   private rateLimits: ActionRateLimits = {
-    comment: { count: 0, limit: 0, resetAt: new Date() },
-    upvote: { count: 0, limit: 0, resetAt: new Date() },
-    downvote: { count: 0, limit: 0, resetAt: new Date() },
+    comment: { 
+      count: 0, 
+      limit: 0, 
+      resetAt: new Date(),
+      dailyCount: 0,
+      dailyLimit: 0,
+      dailyResetAt: new Date()
+    },
+    upvote: { 
+      count: 0, 
+      limit: 0, 
+      resetAt: new Date(),
+      dailyCount: 0,
+      dailyLimit: 0,
+      dailyResetAt: new Date()
+    },
+    downvote: { 
+      count: 0, 
+      limit: 0, 
+      resetAt: new Date(),
+      dailyCount: 0,
+      dailyLimit: 0,
+      dailyResetAt: new Date()
+    },
   }
   
   // Track last action times for spacing
@@ -144,11 +171,13 @@ export class RedditInteractionClient {
   private async initializeRateLimitsFromDatabase(): Promise<void> {
     const settings = this.agentData.settings.settings
     const now = new Date()
+    const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000)
     const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+    const dayFromNow = new Date(now.getTime() + 24 * 60 * 60 * 1000)
     const weekFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
     
     // Count actions from the past week
-    const recentActions = await db
+    const weeklyActions = await db
       .select({
         type: actionsTable.type,
         count: sql<number>`count(*)::int`
@@ -163,41 +192,86 @@ export class RedditInteractionClient {
       )
       .groupBy(actionsTable.type)
     
-    // Initialize with actual counts
-    const commentCount = recentActions.find(a => a.type === 'comment')?.count || 0
-    const upvoteCount = recentActions.find(a => a.type === 'upvote')?.count || 0
-    const downvoteCount = recentActions.find(a => a.type === 'downvote')?.count || 0
+    // Count actions from the past day
+    const dailyActions = await db
+      .select({
+        type: actionsTable.type,
+        count: sql<number>`count(*)::int`
+      })
+      .from(actionsTable)
+      .where(
+        and(
+          eq(actionsTable.agentId, this.agentData.id),
+          eq(actionsTable.client, 'reddit'),
+          gte(actionsTable.createdAt, dayAgo)
+        )
+      )
+      .groupBy(actionsTable.type)
     
-    // Set weekly limits with current counts
+    // Initialize with actual counts
+    const weeklyCommentCount = weeklyActions.find(a => a.type === 'comment')?.count || 0
+    const weeklyUpvoteCount = weeklyActions.find(a => a.type === 'upvote')?.count || 0
+    const weeklyDownvoteCount = weeklyActions.find(a => a.type === 'downvote')?.count || 0
+    
+    const dailyCommentCount = dailyActions.find(a => a.type === 'comment')?.count || 0
+    const dailyUpvoteCount = dailyActions.find(a => a.type === 'upvote')?.count || 0
+    const dailyDownvoteCount = dailyActions.find(a => a.type === 'downvote')?.count || 0
+    
+    // Set limits with current counts
     this.rateLimits.comment = {
-      count: commentCount,
+      count: weeklyCommentCount,
       limit: settings.maxCommentsPerWeek,
       resetAt: weekFromNow,
+      dailyCount: dailyCommentCount,
+      dailyLimit: settings.maxCommentsPerDay,
+      dailyResetAt: dayFromNow,
     }
     this.rateLimits.upvote = {
-      count: upvoteCount,
+      count: weeklyUpvoteCount,
       limit: settings.maxUpvotesPerWeek,
       resetAt: weekFromNow,
+      dailyCount: dailyUpvoteCount,
+      dailyLimit: settings.maxUpvotesPerDay,
+      dailyResetAt: dayFromNow,
     }
     this.rateLimits.downvote = {
-      count: downvoteCount,
+      count: weeklyDownvoteCount,
       limit: Math.floor(settings.maxUpvotesPerWeek * 0.1), // 10% of upvotes for downvotes
       resetAt: weekFromNow,
+      dailyCount: dailyDownvoteCount,
+      dailyLimit: Math.floor(settings.maxUpvotesPerDay * 0.1), // 10% of daily upvotes for downvotes
+      dailyResetAt: dayFromNow,
     }
     
     // Warn if already over limits
-    if (commentCount > settings.maxCommentsPerWeek) {
-      logger.warn("Reddit agent already exceeded comment limit", {
+    if (dailyCommentCount >= settings.maxCommentsPerDay) {
+      logger.warn("Reddit agent already exceeded daily comment limit", {
         agentId: this.agentData.id,
-        current: commentCount,
+        current: dailyCommentCount,
+        limit: settings.maxCommentsPerDay,
+        resetAt: dayFromNow
+      })
+    }
+    if (weeklyCommentCount >= settings.maxCommentsPerWeek) {
+      logger.warn("Reddit agent already exceeded weekly comment limit", {
+        agentId: this.agentData.id,
+        current: weeklyCommentCount,
         limit: settings.maxCommentsPerWeek,
         resetAt: weekFromNow
       })
     }
-    if (upvoteCount > settings.maxUpvotesPerWeek) {
-      logger.warn("Reddit agent already exceeded upvote limit", {
+    if (dailyUpvoteCount >= settings.maxUpvotesPerDay) {
+      logger.warn("Reddit agent already exceeded daily upvote limit", {
         agentId: this.agentData.id,
-        current: upvoteCount,
+        current: dailyUpvoteCount,
+        limit: settings.maxUpvotesPerDay,
+        resetAt: dayFromNow
+      })
+    }
+    if (weeklyUpvoteCount >= settings.maxUpvotesPerWeek) {
+      logger.warn("Reddit agent already exceeded weekly upvote limit", {
+        agentId: this.agentData.id,
+        current: weeklyUpvoteCount,
         limit: settings.maxUpvotesPerWeek,
         resetAt: weekFromNow
       })
@@ -205,17 +279,21 @@ export class RedditInteractionClient {
     
     logger.info("Initialized Reddit rate limits from database", {
       agentId: this.agentData.id,
-      commentCount,
-      upvoteCount,
-      downvoteCount,
-      limits: {
-        comments: settings.maxCommentsPerWeek,
-        upvotes: settings.maxUpvotesPerWeek,
-        downvotes: Math.floor(settings.maxUpvotesPerWeek * 0.1)
+      daily: {
+        comments: `${dailyCommentCount}/${settings.maxCommentsPerDay}`,
+        upvotes: `${dailyUpvoteCount}/${settings.maxUpvotesPerDay}`,
+        downvotes: `${dailyDownvoteCount}/${Math.floor(settings.maxUpvotesPerDay * 0.1)}`
+      },
+      weekly: {
+        comments: `${weeklyCommentCount}/${settings.maxCommentsPerWeek}`,
+        upvotes: `${weeklyUpvoteCount}/${settings.maxUpvotesPerWeek}`,
+        downvotes: `${weeklyDownvoteCount}/${Math.floor(settings.maxUpvotesPerWeek * 0.1)}`
       },
       overLimit: {
-        comments: commentCount > settings.maxCommentsPerWeek,
-        upvotes: upvoteCount > settings.maxUpvotesPerWeek
+        dailyComments: dailyCommentCount >= settings.maxCommentsPerDay,
+        weeklyComments: weeklyCommentCount >= settings.maxCommentsPerWeek,
+        dailyUpvotes: dailyUpvoteCount >= settings.maxUpvotesPerDay,
+        weeklyUpvotes: weeklyUpvoteCount >= settings.maxUpvotesPerWeek
       }
     })
   }
@@ -418,13 +496,75 @@ export class RedditInteractionClient {
       }
     }
 
-    // Build character context from bio and lore (like Twitter/LinkedIn agents do)
+    // Build comprehensive character context using ALL available fields
     const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
     const loreText = character.lore?.join(" ") || ""
-    const characterContext = `${bioText} ${loreText}`.trim()
+    const knowledgeText = character.knowledge?.join(", ") || ""
+    const adjectivesText = character.adjectives?.join(", ") || ""
+    const styleAll = character.style?.all?.join(", ") || ""
+    const stylePost = character.style?.post?.join(", ") || ""
+    
+    // Filter out LinkedIn/platform-specific mentions from system text for Reddit
+    let systemText = character.system || ""
+    if (systemText) {
+      // Remove LinkedIn-specific references and replace with Reddit context
+      systemText = systemText
+        .replace(/Your primary platform is LinkedIn/gi, 'You post on Reddit')
+        .replace(/When engaging on LinkedIn/gi, 'When commenting on Reddit')
+        .replace(/LinkedIn/g, 'Reddit')
+        .replace(/professional\s+brand/gi, 'authentic voice')
+        .replace(/Use proper professional language without hashtags or emojis/gi, 'Use casual Reddit style without hashtags or emojis')
+    }
+    
+    // Build structured character context
+    const characterContext = `
+${systemText ? `System: ${systemText}` : ''}
+
+Bio: ${bioText}
+
+${loreText ? `Background/Lore: ${loreText}` : ''}
+
+${adjectivesText ? `Personality traits: ${adjectivesText}` : ''}
+
+${knowledgeText ? `Knowledge areas: ${knowledgeText}` : ''}
+
+${styleAll || stylePost ? `Writing style: ${stylePost || styleAll}` : ''}
+`.trim()
 
     // Use LLM to analyze if we should engage
-    const prompt = `You are ${character.name}, a Reddit user with the following persona:
+    const prompt = `
+<CRITICAL_RULES>
+You are a human Reddit community member, never speak like an AI or influencer.
+Your responses must be natural, casual, and conversational.
+You will never invite the user to engage or ask for their thoughts.
+Each comment must be unique and authentic.
+Talk like a real person having a conversation, not writing an essay or blog post.
+
+HUMAN REDDIT WRITING RULES:
+- Use contractions naturally (you're, it's, I've, that's, don't)
+- Vary sentence lengths - mix short punchy lines with longer ones
+- Add occasional one-line sentences for emphasis
+- Use "I" sparingly but authentically when sharing perspective
+- Show your viewpoint without being preachy or authoritative
+- Don't be perfectly polished - slight casual asides are fine
+- Balance confidence with curiosity ("Not sure if this is obvious, but...")
+- Add subtle emotion where natural ("surprised how much," "pretty neat," "honestly")
+- Use parentheses for side thoughts occasionally (like this)
+- Mirror the subreddit's natural tone - read like a community member
+
+NEVER DO:
+- Em dashes, hyphens in unusual places, semicolons, asterisks, colons
+- First-person narrative starts like "Just tried," "In my journey from X to Y"
+- Phrases like "pro tip," "game-changing," "here's the thing," "let's talk about"
+- Ask for opinions directly ("What do you think?" "Agree?" "Anyone else?")
+- Corporate/marketing language ("significant implications," "optimize," "leverage")
+- Big grammar words, emojis, hashtags, or bullet lists
+- Inviting engagement explicitly ("Would love to hear your thoughts")
+- Sounding like a scientific essay, business presentation, or LinkedIn post
+</CRITICAL_RULES>
+
+You are ${character.name}. Here is your complete persona:
+
 ${characterContext}
 
 You are browsing r/${context.subreddit} and found this post:
@@ -434,7 +574,14 @@ URL: ${context.postUrl || 'Text post'}
 Score: ${context.postScore}
 Comments: ${context.commentCount}
 
-Based on your persona and expertise, decide how to engage with this post.
+CRITICAL RULES - STAY ON BRAND:
+- Use ONLY information from the persona above (bio, lore, knowledge, personality traits, writing style)
+- Match the personality traits and writing style specified EXACTLY
+- DO NOT invent backstories, personal details, anecdotes, or experiences not in the persona
+- DO NOT add fabricated details unless explicitly stated in your persona
+- Stay general and focus on your expertise areas
+- If you lack specific details, keep the comment conceptual and topic-focused
+- Follow the writing style guidelines if provided
 
 IMPORTANT ENGAGEMENT GUIDELINES:
 - UPVOTE (70% of engagements): Quality content that aligns with your interests, even if you don't have anything to add
@@ -447,6 +594,13 @@ Consider:
 2. Do you have UNIQUE expert knowledge to add? → Consider COMMENT
 3. Is the content high quality and on-topic? → UPVOTE
 4. Would a comment genuinely help the discussion? → COMMENT if yes, UPVOTE if no
+
+If you decide to COMMENT:
+- Write 50-200 characters max
+- Be casual and conversational like talking to a friend
+- Add genuine value through your expertise
+- Match your personality and style EXACTLY as described
+- Write like a real Reddit community member, not a content creator
 
 Remember: Most Reddit users vote much more than they comment. Be selective with comments.`
 
@@ -463,6 +617,12 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
         apiKey: process.env.ANTHROPIC_API_KEY!,
         maxTokens: 500,
         zodSchema: responseSchema,
+        tracking: {
+          agentId: this.agentData.id,
+          userId: this.agentData.userId ?? undefined,
+          flowType: "agent-workflow",
+          tags: ["sigma-engine", "channel:reddit", "operation:interact"],
+        },
       })
 
       if (!response) {
@@ -520,13 +680,22 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
               return false
             }
             
-            // Check if we've hit the weekly limit
-            if (this.rateLimits.comment.count >= this.rateLimits.comment.limit) {
-              logger.info("Comment limit reached for the week", {
+            // Check if we've hit the daily or weekly limit
+            if (this.rateLimits.comment.dailyCount >= this.rateLimits.comment.dailyLimit) {
+              logger.info("Comment daily limit reached", {
                 agentId: this.agentData.id,
-                current: this.rateLimits.comment.count,
-                limit: this.rateLimits.comment.limit,
-                resetAt: this.rateLimits.comment.resetAt,
+                dailyCurrent: this.rateLimits.comment.dailyCount,
+                dailyLimit: this.rateLimits.comment.dailyLimit,
+                dailyResetAt: this.rateLimits.comment.dailyResetAt,
+              })
+              return false
+            }
+            if (this.rateLimits.comment.count >= this.rateLimits.comment.limit) {
+              logger.info("Comment weekly limit reached", {
+                agentId: this.agentData.id,
+                weeklyCurrent: this.rateLimits.comment.count,
+                weeklyLimit: this.rateLimits.comment.limit,
+                weeklyResetAt: this.rateLimits.comment.resetAt,
               })
               return false
             }
@@ -575,13 +744,22 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
             return false
           }
           
-          // Check if we've hit the weekly limit
-          if (this.rateLimits.upvote.count >= this.rateLimits.upvote.limit) {
-            logger.info("Upvote limit reached for the week", {
+          // Check if we've hit the daily or weekly limit
+          if (this.rateLimits.upvote.dailyCount >= this.rateLimits.upvote.dailyLimit) {
+            logger.info("Upvote daily limit reached", {
               agentId: this.agentData.id,
-              current: this.rateLimits.upvote.count,
-              limit: this.rateLimits.upvote.limit,
-              resetAt: this.rateLimits.upvote.resetAt,
+              dailyCurrent: this.rateLimits.upvote.dailyCount,
+              dailyLimit: this.rateLimits.upvote.dailyLimit,
+              dailyResetAt: this.rateLimits.upvote.dailyResetAt,
+            })
+            return false
+          }
+          if (this.rateLimits.upvote.count >= this.rateLimits.upvote.limit) {
+            logger.info("Upvote weekly limit reached", {
+              agentId: this.agentData.id,
+              weeklyCurrent: this.rateLimits.upvote.count,
+              weeklyLimit: this.rateLimits.upvote.limit,
+              weeklyResetAt: this.rateLimits.upvote.resetAt,
             })
             return false
           }
@@ -623,13 +801,22 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
           break
 
         case 'downvote':
-          // Check if we've hit the weekly limit
-          if (this.rateLimits.downvote.count >= this.rateLimits.downvote.limit) {
-            logger.info("Downvote limit reached for the week", {
+          // Check if we've hit the daily or weekly limit
+          if (this.rateLimits.downvote.dailyCount >= this.rateLimits.downvote.dailyLimit) {
+            logger.info("Downvote daily limit reached", {
               agentId: this.agentData.id,
-              current: this.rateLimits.downvote.count,
-              limit: this.rateLimits.downvote.limit,
-              resetAt: this.rateLimits.downvote.resetAt,
+              dailyCurrent: this.rateLimits.downvote.dailyCount,
+              dailyLimit: this.rateLimits.downvote.dailyLimit,
+              dailyResetAt: this.rateLimits.downvote.dailyResetAt,
+            })
+            return false
+          }
+          if (this.rateLimits.downvote.count >= this.rateLimits.downvote.limit) {
+            logger.info("Downvote weekly limit reached", {
+              agentId: this.agentData.id,
+              weeklyCurrent: this.rateLimits.downvote.count,
+              weeklyLimit: this.rateLimits.downvote.limit,
+              weeklyResetAt: this.rateLimits.downvote.resetAt,
             })
             return false
           }
@@ -841,9 +1028,17 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
   private updateRateLimits(): void {
     const now = new Date()
     
-    // Reset weekly limits if needed
+    // Reset daily and weekly limits if needed
     Object.keys(this.rateLimits).forEach(actionType => {
       const limit = this.rateLimits[actionType as keyof ActionRateLimits]
+      
+      // Reset daily limits
+      if (now > limit.dailyResetAt) {
+        limit.dailyCount = 0
+        limit.dailyResetAt = new Date(now.getTime() + 24 * 60 * 60 * 1000)
+      }
+      
+      // Reset weekly limits
       if (now > limit.resetAt) {
         limit.count = 0
         limit.resetAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
@@ -854,15 +1049,23 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
   private isRateLimited(): boolean {
     const settings = this.agentData.settings.settings
     
-    // Check if any action type has hit its limit
-    if (settings.commentBehavior !== 'disabled' && 
-        this.rateLimits.comment.count >= this.rateLimits.comment.limit) {
-      return true
+    // Check if any action type has hit its daily or weekly limit
+    if (settings.commentBehavior !== 'disabled') {
+      if (this.rateLimits.comment.dailyCount >= this.rateLimits.comment.dailyLimit) {
+        return true
+      }
+      if (this.rateLimits.comment.count >= this.rateLimits.comment.limit) {
+        return true
+      }
     }
     
-    if (settings.upvoteBehavior !== 'disabled' && 
-        this.rateLimits.upvote.count >= this.rateLimits.upvote.limit) {
-      return true
+    if (settings.upvoteBehavior !== 'disabled') {
+      if (this.rateLimits.upvote.dailyCount >= this.rateLimits.upvote.dailyLimit) {
+        return true
+      }
+      if (this.rateLimits.upvote.count >= this.rateLimits.upvote.limit) {
+        return true
+      }
     }
     
     return false
@@ -872,13 +1075,15 @@ Remember: Most Reddit users vote much more than they comment. Be selective with 
     const limit = this.rateLimits[actionType as keyof ActionRateLimits]
     if (!limit) return false
     
-    return limit.count >= limit.limit
+    // Check both daily and weekly limits
+    return limit.dailyCount >= limit.dailyLimit || limit.count >= limit.limit
   }
   
   private incrementRateLimit(actionType: string): void {
     const limit = this.rateLimits[actionType as keyof ActionRateLimits]
     if (limit) {
       limit.count++
+      limit.dailyCount++
       this.lastActionTimestamps[actionType] = new Date()
     }
   }

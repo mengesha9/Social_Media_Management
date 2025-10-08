@@ -30,6 +30,7 @@ import processOnboardingFeedback, { FeedbackRow } from "./onboarding/process-fee
 import { getAgentProxyConfig } from "./utils/getAgentProxy"
 import communityRouter from "./routes/community-routes"
 import oauthRouter from "./routes/oauth-routes"
+import redditRouter from "./routes/reddit-routes"
 
 /**
  * TODO:
@@ -161,6 +162,7 @@ app.post("/create-post", async (req, res) => {
       generateVariations = false,
       analyzeImages = false,
       actionId,
+      subreddit,
     } = req.body
 
     if (!agentId) {
@@ -181,15 +183,16 @@ app.post("/create-post", async (req, res) => {
       generateVariations,
       analyzeImages,
       actionId,
+      subreddit,
     )
 
     // If variations were requested and generated, include them in the response
-    if (generateVariations && result && result.variations) {
+    if (generateVariations && result && typeof result === 'object' && 'variations' in result && result.variations) {
       return res.status(200).json({
         success: true,
         post: {
-          actionId: result.actionId,
-          content: result.post,
+          actionId: (result as any).actionId,
+          content: (result as any).post,
           variations: result.variations,
         },
       })
@@ -366,6 +369,36 @@ app.post("/actions/approve/:id", async (req, res) => {
       }
 
       logger.info(`Successfully started agent ${action.agentId} for action approval`)
+    }
+
+    // Allow optional overrides from request body (e.g., Reddit flair)
+    try {
+      const body = req.body || {}
+      const flairId = body?.flairId as string | undefined
+      const flairText = body?.flairText as string | undefined
+      const overrideUrl = body?.url as string | undefined
+      if ((flairId || flairText || overrideUrl) && action?.client === "reddit" && action?.type === "post") {
+        const mergedData = {
+          ...(action.data || {}),
+          flairId: flairId ?? (action.data?.flairId as string | undefined),
+          flairText: flairText ?? (action.data?.flairText as string | undefined),
+          url: overrideUrl ?? (action.data?.url as string | undefined),
+          // If a URL is provided for a subreddit that may require link posts, hint postType
+          postType: overrideUrl ? 'link' : (action.data?.postType || 'text'),
+        }
+        await db
+          .update(actionsTable)
+          .set({ data: mergedData })
+          .where(eq(actionsTable.id, id))
+
+        // Reload action with merged data
+        action = await db.query.actionsTable.findFirst({ where: eq(actionsTable.id, id) })
+      }
+    } catch (mergeErr) {
+      logger.warn("Failed to merge optional approval overrides", {
+        actionId: id,
+        error: mergeErr instanceof Error ? mergeErr.message : String(mergeErr),
+      })
     }
 
     // Execute the approved action
@@ -1552,6 +1585,9 @@ app.use("/community", communityRouter)
 
 // OAuth validation routes
 app.use("/oauth", oauthRouter)
+
+// Reddit routes
+app.use("/reddit", redditRouter)
 
 // Reports routes - DISABLED
 // app.use("/reports", reportsRouter)

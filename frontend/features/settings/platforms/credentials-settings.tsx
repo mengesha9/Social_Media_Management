@@ -130,7 +130,7 @@ export default function CredentialsSettings({
     try {
       // Check if user already has Reddit credentials
       if (hasRedditCredentials) {
-        toast.error("You already have a Reddit account connected")
+        toast.error("You already have a Reddit account connected. Reddit only allows one account per user.")
         return
       }
 
@@ -141,7 +141,8 @@ export default function CredentialsSettings({
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          returnUrl: "/dashboard/settings/platforms"
+          returnUrl: "/dashboard/settings/platforms",
+          credentialsId: undefined
         })
       })
       
@@ -247,9 +248,12 @@ export default function CredentialsSettings({
               <LinkedinIcon className="h-4 w-4" />
               LinkedIn
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={handleRedditOAuth}>
+            <DropdownMenuItem 
+              onClick={handleRedditOAuth}
+              disabled={hasRedditCredentials}
+            >
               <RedditIcon className="h-4 w-4" />
-              Reddit
+              Reddit {hasRedditCredentials && "(1 account limit)"}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

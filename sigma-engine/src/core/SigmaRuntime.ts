@@ -77,9 +77,10 @@ export class SigmaRuntime {
     generateVariations: boolean = false,
     analyzeImages: boolean = false,
     actionId?: string,
+    subreddit?: string,
   ) {
     try {
-      const client = this.platformClient as TwitterClient | LinkedInClient
+      const client = this.platformClient as TwitterClient | LinkedInClient | RedditClient
 
       let post
       if (client instanceof TwitterClient) {
@@ -95,6 +96,8 @@ export class SigmaRuntime {
         )
       } else if (client instanceof LinkedInClient) {
         post = await client.manualCreatePost(context, imageIds, analyzeImages)
+      } else if (client instanceof RedditClient) {
+        post = await client.manualCreatePost(context, imageIds, analyzeImages, subreddit)
       } else {
         throw new Error(`Unsupported platform client: ${client}`)
       }

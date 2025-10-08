@@ -9,6 +9,7 @@ import { motion } from "framer-motion"
 import FeedItemFooter from "./feed-item-footer"
 import { FeedItemHeader, FeedItemRejected, FeedItemScheduled } from "./feed-item-parts"
 import FeedItemContentWithVariationsReddit from "./feed-item-content-with-variations-reddit"
+import { FeedItemRedditFailed } from "./feed-item-reddit-failed"
 
 
 const getApprovedContent = (
@@ -31,7 +32,8 @@ const getApprovedContent = (
       originalContent = actionData.responseContent
     }
   } else if (actionData.type === "post") {
-    originalContent = actionData.content || ""
+    const raw = actionData.content
+    originalContent = typeof raw === "string" ? raw : raw?.text || ""
   }
 
   // If action is approved and has a selected variation, use that variation's content
@@ -85,6 +87,12 @@ export default function FeedItemReddit({
         action={action}
       />
     )
+  if (action.status === "failed")
+    return (
+      <FeedItemRedditFailed
+        action={action}
+      />
+    )
 
   // Extract content from various possible locations (support old and new structures)
   const extractContent = () => {
@@ -103,7 +111,8 @@ export default function FeedItemReddit({
     })
     
     if (data.type === "comment") {
-      const content = data.content || data.responseContent || ""
+      const raw = (data.content ?? data.responseContent) as any
+      const content = typeof raw === "string" ? raw : raw?.text || ""
       console.log('[Reddit] Comment content:', {
         actionId: action.id,
         hasContent: !!data.content,
@@ -113,7 +122,8 @@ export default function FeedItemReddit({
       })
       return content
     } else if (data.type === "post") {
-      return data.content || ""
+      const raw = data.content as any
+      return typeof raw === "string" ? raw : raw?.text || ""
     }
     return ""
   }

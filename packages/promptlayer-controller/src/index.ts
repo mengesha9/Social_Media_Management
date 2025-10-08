@@ -48,14 +48,13 @@ export function initPromptLayerController(init: PLInit) {
     }) {
       const { user, agent } = await init.resolveContext({ userId: args.userId, agentId: args.agentId })
 
-      // Derive platform in three ways (priority order):
-      // 1) channel:* tag, 2) agent.platform, 3) input-provided tracking metadata (prompt variables)
+      // Derive platform from channel:* tag only (explicit wins)
       const existingTags = (args.tracking?.tags ?? []).filter(Boolean)
       const tagPlatform = existingTags
         .map((t) => (t || "").toLowerCase())
         .find((t) => t.startsWith("channel:"))
         ?.split(":")[1]
-      const derivedPlatform = tagPlatform || (agent?.platform as string | undefined)
+      const derivedPlatform = tagPlatform
 
       const tags = [
         ...(init.defaultTags ?? []),
@@ -106,17 +105,13 @@ export function initPromptLayerController(init: PLInit) {
     }): Promise<{ response: T; plRequestId?: string }> {
       const { user, agent } = await init.resolveContext({ userId: args.userId, agentId: args.agentId })
 
-      // Derive platform in three ways (priority):
-      // 1) channel:* tag  2) agent.platform  3) inputVariables.platform
+      // Derive platform from channel:* tag only (explicit wins, prevents bleed-over)
       const providedTags = (args.tracking?.tags ?? []).filter(Boolean)
       const tagPlatform = providedTags
         .map((t) => (t || "").toLowerCase())
         .find((t) => t.startsWith("channel:"))
         ?.split(":")[1]
-      const inputPlatform = (args.input?.inputVariables?.platform || args.input?.inputVariables?.client || "")
-        .toString()
-        .toLowerCase()
-      const platform = (tagPlatform || agent?.platform || inputPlatform || "").toString().toLowerCase()
+      const platform = tagPlatform || ""
 
       const hasChannelTag = providedTags.some((t) => (t || "").toLowerCase().startsWith("channel:"))
       const channelTagToAdd = !hasChannelTag && platform ? [`channel:${platform}`] : []
