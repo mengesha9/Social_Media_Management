@@ -99,32 +99,23 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
         const retryData = await retryRes.json()
         
         // Update UI with new action data (includes generated title and proper post type)
+        // Convert date strings to Date objects
+        const updatedAction = {
+          ...retryData.action,
+          createdAt: new Date(retryData.action.createdAt),
+          updatedAt: new Date(retryData.action.updatedAt),
+          postAt: retryData.action.postAt ? new Date(retryData.action.postAt) : null,
+        }
+        
         setActions((prev) =>
           prev.map((a) =>
-            a.id === action.id ? retryData.action : a
+            a.id === action.id ? updatedAction : a
           )
         )
 
         toast({
           title: "Post Updated",
-          description: "Title generated from article. Approving now...",
-        })
-
-        // Small delay to show the updated content in UI
-        await new Promise(resolve => setTimeout(resolve, 500))
-
-        // Now approve the updated action
-        const approveRes = await fetchWithAuthClient(AGENT_ACTION_APPROVE_URL(action.id), {
-          method: "POST",
-        })
-
-        if (!approveRes.ok) {
-          throw new Error("Failed to approve updated action")
-        }
-
-        toast({
-          title: "Success",
-          description: "Post approved and will be published shortly.",
+          description: "Title generated from article. Review and approve when ready.",
         })
 
         return

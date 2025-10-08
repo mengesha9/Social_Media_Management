@@ -149,6 +149,10 @@ func main() {
 	userAuth.HandleFunc("/sigma-engine/leads/enrich", elizaHandler.EnrichLead).Methods("POST")
 	userAuth.HandleFunc("/sigma-engine/leads/status/{leadId}", elizaHandler.GetLeadStatus).Methods("GET")
 
+	// Sigma Engine Reddit endpoints
+	userAuth.HandleFunc("/sigma-engine/reddit/generate-post-title", elizaHandler.GenerateRedditPostTitle).Methods("POST")
+	userAuth.HandleFunc("/sigma-engine/reddit/generate-subreddit-suggestions", elizaHandler.GenerateSubredditSuggestions).Methods("POST")
+
 	// Digital Twin Sales Intelligence endpoints
 	userAuth.HandleFunc("/sigma-engine/leads/{leadId}/sales-profile", elizaHandler.GetLeadSalesProfile).Methods("GET")
 	userAuth.HandleFunc("/sigma-engine/leads/{leadId}/search-memories", elizaHandler.SearchLeadMemories).Methods("POST")

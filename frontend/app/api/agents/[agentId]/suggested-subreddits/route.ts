@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { db, eq, onboardingTable } from "@squib/db"
 import logger from "@squib/logger"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { createClient } from "@/lib/supabase/server"
 
 export async function GET(
   request: NextRequest,
@@ -9,6 +10,16 @@ export async function GET(
 ) {
   try {
     const { agentId } = await params
+
+    // Get Supabase session for authentication
+    const supabase = await createClient()
+    const {
+      data: { session },
+    } = await supabase.auth.getSession()
+
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
 
     // Verify user authentication
     const { data: userData, error: userError } = await getUserInfo()
@@ -30,12 +41,24 @@ export async function GET(
       return NextResponse.json({ error: "Forbidden" }, { status: 403 })
     }
 
-    // Call sigma-engine to generate suggestions
-    const sigmaResponse = await fetch(`${process.env.SIGMA_ENGINE_URL}/reddit/generate-subreddit-suggestions`, {
+    // Call sigma-engine to generate suggestions (via Go API)
+    const agentApiUrl = process.env.NEXT_PUBLIC_GO_API_URL
+    if (!agentApiUrl) {
+      logger.error("Missing GO_API_URL configuration", {
+        route: "/api/agents/[agentId]/suggested-subreddits",
+        method: "GET",
+        agentId,
+      })
+      return NextResponse.json({ 
+        subreddits: ["AskReddit", "technology", "programming", "entrepreneur", "business", "productivity"] 
+      })
+    }
+
+    const sigmaResponse = await fetch(`${agentApiUrl}/sigma-engine/reddit/generate-subreddit-suggestions`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Sigma-Secret": process.env.SIGMA_SECRET!,
+        "Authorization": `Bearer ${session.access_token}`,
       },
       body: JSON.stringify({ agentId }),
     })
