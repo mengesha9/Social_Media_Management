@@ -1359,3 +1359,69 @@ func (s *ElizaService) SearchLeadMemories(leadID string, requestBody []byte, use
 
 	return responseBody, nil
 }
+
+// GenerateRedditPostTitle generates a personable Reddit title from an article URL
+func (s *ElizaService) GenerateRedditPostTitle(requestBody []byte) ([]byte, error) {
+	url := fmt.Sprintf("%s/reddit/generate-post-title", s.elizaApiUrl)
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(requestBody))
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{
+		Timeout: 15 * time.Second, // Allow time for article fetch and LLM call
+	}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+// GenerateSubredditSuggestions generates personalized subreddit suggestions
+func (s *ElizaService) GenerateSubredditSuggestions(requestBody []byte) ([]byte, error) {
+	url := fmt.Sprintf("%s/reddit/generate-subreddit-suggestions", s.elizaApiUrl)
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(requestBody))
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{
+		Timeout: 30 * time.Second, // Allow time for LLM call
+	}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}

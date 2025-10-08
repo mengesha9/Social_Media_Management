@@ -22,6 +22,7 @@ interface PersonaContext {
   topics: string[]
   industry?: string
   background?: string
+  subredditIndustry?: string
 }
 
 /**
@@ -81,6 +82,237 @@ async function fetchFromNewsAPI(
     })
     return []
   }
+}
+
+/**
+ * Map industries to relevant RSS feeds with direct URLs
+ */
+const INDUSTRY_RSS_FEEDS: Record<string, string[]> = {
+  health: [
+    "https://rss.nytimes.com/services/xml/rss/nyt/Health.xml",
+    "https://feeds.bbci.co.uk/news/health/rss.xml",
+    "https://www.sciencedaily.com/rss/health_medicine.xml",
+  ],
+  technology: [
+    "https://feeds.arstechnica.com/arstechnica/index",
+    "https://www.theverge.com/rss/index.xml",
+    "https://techcrunch.com/feed/",
+  ],
+  business: [
+    "https://feeds.bloomberg.com/markets/news.rss",
+    "https://feeds.reuters.com/reuters/businessNews",
+    "https://rss.nytimes.com/services/xml/rss/nyt/Business.xml",
+  ],
+  finance: [
+    "https://feeds.reuters.com/reuters/businessNews",
+    "https://www.ft.com/?format=rss",
+    "https://rss.nytimes.com/services/xml/rss/nyt/Economy.xml",
+  ],
+  science: [
+    "https://www.sciencedaily.com/rss/all.xml",
+    "https://feeds.nature.com/nature/rss/current",
+    "https://rss.nytimes.com/services/xml/rss/nyt/Science.xml",
+  ],
+}
+
+/**
+ * Simple RSS content source - uses direct URL RSS feeds
+ * Strategy: Industry-matched feeds with clean URLs, let AI filter
+ */
+async function fetchFromRSS(
+  subredditIndustry: string,
+  limit: number = 15
+): Promise<ContentSource[]> {
+  try {
+    // Determine which feed category to use based on industry
+    const industryKey = subredditIndustry.toLowerCase()
+    let feedUrls: string[] = []
+    
+    if (industryKey.includes("health") || industryKey.includes("wellness") || industryKey.includes("medical")) {
+      feedUrls = INDUSTRY_RSS_FEEDS.health
+    } else if (industryKey.includes("tech") || industryKey.includes("software") || industryKey.includes("programming")) {
+      feedUrls = INDUSTRY_RSS_FEEDS.technology
+    } else if (industryKey.includes("business") || industryKey.includes("entrepreneur")) {
+      feedUrls = INDUSTRY_RSS_FEEDS.business
+    } else if (industryKey.includes("finance") || industryKey.includes("invest") || industryKey.includes("trading")) {
+      feedUrls = INDUSTRY_RSS_FEEDS.finance
+    } else if (industryKey.includes("science")) {
+      feedUrls = INDUSTRY_RSS_FEEDS.science
+    } else {
+      // Default to health feeds as general fallback
+      feedUrls = INDUSTRY_RSS_FEEDS.health
+    }
+    
+    logger.info("Fetching RSS content from industry-matched feeds", {
+      industry: subredditIndustry,
+      feedCount: feedUrls.length,
+    })
+
+    // Try feeds in order until we get results
+    for (const feedUrl of feedUrls) {
+      try {
+        const response = await fetch(feedUrl, {
+          signal: AbortSignal.timeout(5000),
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+            'Accept': 'application/rss+xml, application/xml, text/xml, */*',
+          },
+        })
+
+        if (!response.ok) {
+          logger.warn(`RSS feed returned ${response.status}`, { feedUrl })
+          continue
+        }
+
+        const xmlText = await response.text()
+        const items: ContentSource[] = []
+        
+        // Parse RSS feed items
+        const itemMatches = Array.from(xmlText.matchAll(/<item>([\s\S]*?)<\/item>/g))
+        
+        for (const match of itemMatches) {
+          const itemXml = match[1]
+          
+          const title = itemXml.match(/<title><!\[CDATA\[(.*?)\]\]><\/title>/)?.[1] ||
+                        itemXml.match(/<title>(.*?)<\/title>/)?.[1]
+          
+          const url = itemXml.match(/<link><!\[CDATA\[(.*?)\]\]><\/link>/)?.[1] ||
+                      itemXml.match(/<link>(.*?)<\/link>/)?.[1] ||
+                      itemXml.match(/<guid[^>]*>(https?:\/\/[^<]+)<\/guid>/)?.[1]
+          
+          const pubDate = itemXml.match(/<pubDate>(.*?)<\/pubDate>/)?.[1]
+          
+          const description = itemXml.match(/<description><!\[CDATA\[(.*?)\]\]><\/description>/)?.[1] ||
+                             itemXml.match(/<description>(.*?)<\/description>/)?.[1]
+          
+          if (title && url) {
+            // Filter out Reddit
+            if (url.toLowerCase().includes("reddit.com") || url.toLowerCase().includes("redd.it")) {
+              continue
+            }
+            
+            try {
+              const domain = new URL(url).hostname.replace(/^www\./, "")
+              items.push({
+                url,
+                title: title.trim(),
+                summary: description || title,
+                score: 75,
+                domain,
+                publishedAt: pubDate,
+              })
+            } catch {
+              continue
+            }
+          }
+          
+          if (items.length >= limit) break
+        }
+
+        if (items.length > 0) {
+          logger.info("Fetched RSS content with direct URLs", {
+            source: feedUrl,
+            count: items.length,
+          })
+          return items
+        }
+      } catch (error) {
+        logger.warn("Failed to fetch from RSS feed", {
+          feedUrl,
+          error: error instanceof Error ? error.message : String(error),
+        })
+        continue
+      }
+    }
+
+    // If all primary feeds failed, try generic fallback
+    logger.warn("All industry feeds failed, trying generic fallback")
+    return await fetchFromGenericRSS(limit)
+  } catch (error) {
+    logger.error("Failed to fetch from RSS", {
+      error: error instanceof Error ? error.message : String(error),
+    })
+    return await fetchFromGenericRSS(limit)
+  }
+}
+
+/**
+ * Fallback to generic health/news RSS feeds
+ * Uses multiple sources for reliability
+ */
+async function fetchFromGenericRSS(limit: number = 15): Promise<ContentSource[]> {
+  // Try multiple fallback sources
+  const sources = [
+    "https://rss.nytimes.com/services/xml/rss/nyt/Health.xml",
+    "https://feeds.bbci.co.uk/news/health/rss.xml",
+    "https://www.sciencedaily.com/rss/health_medicine.xml",
+  ]
+  
+  for (const feedUrl of sources) {
+    try {
+      const response = await fetch(feedUrl, {
+        signal: AbortSignal.timeout(5000),
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+          'Accept': 'application/rss+xml, application/xml, text/xml',
+        },
+      })
+
+      if (!response.ok) {
+        continue
+      }
+
+      const xmlText = await response.text()
+      const items: ContentSource[] = []
+      const itemMatches = xmlText.matchAll(/<item>([\s\S]*?)<\/item>/g)
+      
+      for (const match of itemMatches) {
+        const itemXml = match[1]
+        const title = itemXml.match(/<title><!\[CDATA\[(.*?)\]\]><\/title>/)?.[1] ||
+                      itemXml.match(/<title>(.*?)<\/title>/)?.[1]
+        const url = itemXml.match(/<link>(.*?)<\/link>/)?.[1] ||
+                    itemXml.match(/<guid[^>]*>(.*?)<\/guid>/)?.[1]
+        const pubDate = itemXml.match(/<pubDate>(.*?)<\/pubDate>/)?.[1]
+        const description = itemXml.match(/<description><!\[CDATA\[(.*?)\]\]><\/description>/)?.[1] ||
+                           itemXml.match(/<description>(.*?)<\/description>/)?.[1]
+        
+        if (title && url && !url.includes("reddit")) {
+          try {
+            const domain = new URL(url).hostname.replace(/^www\./, "")
+            items.push({
+              url,
+              title,
+              summary: description || title,
+              score: 60,
+              domain,
+              publishedAt: pubDate,
+            })
+          } catch {
+            continue
+          }
+        }
+        
+        if (items.length >= limit) break
+      }
+
+      if (items.length > 0) {
+        logger.info("Fetched fallback RSS content", {
+          source: feedUrl,
+          count: items.length,
+        })
+        return items
+      }
+    } catch (error) {
+      logger.warn("Failed to fetch from fallback source", {
+        source: feedUrl,
+        error: error instanceof Error ? error.message : String(error),
+      })
+      continue
+    }
+  }
+
+  logger.error("All fallback RSS sources failed")
+  return []
 }
 
 /**
@@ -180,19 +412,23 @@ async function selectRelevantContent(
 Bio: ${persona.bio}
 Areas of expertise: ${persona.knowledge.join(", ")}
 Topics of interest: ${persona.topics.join(", ")}
-${persona.industry ? `Industry: ${persona.industry}` : ""}
+${persona.industry ? `Agent's Industry: ${persona.industry}` : ""}
 ${persona.background ? `Background: ${persona.background}` : ""}
+
+Target subreddit: r/${subreddit}
+${persona.subredditIndustry ? `Subreddit Focus: ${persona.subredditIndustry}` : ""}
 
 Available articles:
 ${sourceTitles}
 
-Target subreddit: r/${subreddit}
+CRITICAL SELECTION CRITERIA:
+1. The article MUST be highly relevant to BOTH the agent's industry/expertise AND the subreddit's focus area
+2. Prioritize articles that bridge the agent's expertise with the subreddit's topic
+3. Avoid generic tech articles unless the subreddit is specifically tech-focused
+4. Ensure the article provides genuine value to r/${subreddit} community members
+5. The article should match the agent's professional voice and perspective
 
-Select the ${count} most relevant article numbers (1-${sources.length}) that:
-1. Match the agent's expertise and interests
-2. Would provide value to r/${subreddit} community
-3. Are timely and high-quality
-4. Fit the agent's voice and perspective
+Select the ${count} most relevant article numbers (1-${sources.length}) that best match BOTH the agent's profile AND the subreddit's focus.
 
 Return ONLY a JSON array of ${count} numbers, ordered by relevance (most relevant first).`
 
@@ -257,24 +493,36 @@ export async function discoverContent(
   usedLinks: string[] = []
 ): Promise<ContentSource[]> {
   try {
-    // Extract keywords from persona for NewsAPI
-    const keywords = [...persona.knowledge, ...persona.topics].slice(0, 5)
+    // Build simple keywords for NewsAPI (only used if API key is configured)
+    // RSS uses subredditIndustry directly for simplicity
+    const keywords = [
+      persona.subredditIndustry,
+      persona.industry,
+      ...persona.topics.slice(0, 2)
+    ].filter((k): k is string => Boolean(k)).slice(0, 5)
 
     logger.info("Starting content discovery", {
       agentId,
       subreddit,
-      keywords: keywords.join(", "),
+      agentIndustry: persona.industry,
+      subredditIndustry: persona.subredditIndustry,
       usedLinksCount: usedLinks.length,
     })
 
     // Fetch from multiple sources in parallel
-    const [newsApiResults, hackerNewsResults] = await Promise.all([
-      fetchFromNewsAPI(keywords, 20), // Fetch more to account for filtering
-      fetchFromHackerNews(20),
+    // Only use HackerNews if subreddit is tech-focused
+    const isTechSubreddit = persona.subredditIndustry?.toLowerCase().includes("tech") || 
+                            persona.subredditIndustry?.toLowerCase().includes("software") ||
+                            persona.subredditIndustry?.toLowerCase().includes("programming")
+    
+    const [newsApiResults, hackerNewsResults, rssResults] = await Promise.all([
+      fetchFromNewsAPI(keywords, 20), // Fetch more to account for filtering (only if API key configured)
+      isTechSubreddit ? fetchFromHackerNews(20) : Promise.resolve([]),
+      fetchFromRSS(persona.subredditIndustry || "news", 15), // Simple RSS with industry focus
     ])
 
     // Combine and deduplicate by URL
-    const allSources = [...newsApiResults, ...hackerNewsResults]
+    const allSources = [...newsApiResults, ...hackerNewsResults, ...rssResults]
     const uniqueSources = Array.from(
       new Map(allSources.map((source) => [source.url, source])).values()
     )
@@ -287,6 +535,7 @@ export async function discoverContent(
       agentId,
       newsApiCount: newsApiResults.length,
       hackerNewsCount: hackerNewsResults.length,
+      rssCount: rssResults.length,
       totalUnique: uniqueSources.length,
       filteredUsedLinks: uniqueSources.length - freshSources.length,
       freshSources: freshSources.length,

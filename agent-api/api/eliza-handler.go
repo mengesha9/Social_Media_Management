@@ -893,3 +893,43 @@ func (h *ElizaHandler) GenerateQuoteVariations(w http.ResponseWriter, r *http.Re
 	w.Header().Set("Content-Type", "application/json")
 	w.Write(response)
 }
+
+// GenerateRedditPostTitle generates a personable Reddit title from an article URL
+func (h *ElizaHandler) GenerateRedditPostTitle(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		log.Printf("Failed to read request body: %v", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	response, err := h.elizaService.GenerateRedditPostTitle(body)
+	if err != nil {
+		log.Printf("Failed to generate Reddit post title: %v", err)
+		http.Error(w, "Failed to generate Reddit post title", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+// GenerateSubredditSuggestions generates personalized subreddit suggestions for an agent
+func (h *ElizaHandler) GenerateSubredditSuggestions(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		log.Printf("Failed to read request body: %v", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	response, err := h.elizaService.GenerateSubredditSuggestions(body)
+	if err != nil {
+		log.Printf("Failed to generate subreddit suggestions: %v", err)
+		http.Error(w, "Failed to generate subreddit suggestions", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}

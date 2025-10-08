@@ -681,6 +681,9 @@ export class RedditClient extends PlatformClient {
           chosenContent = (postData as any).content.text
         }
 
+        // Extract imageIds if present
+        const imageIds = (postData as any).imageIds as string[] | undefined
+
         // Prepare, refine, and create the post; include flair selection when available
         // prepareAndCreatePost will throw structured errors for user-actionable failures (flair, link)
         // or throw generic errors for other failures
@@ -691,6 +694,7 @@ export class RedditClient extends PlatformClient {
           url: postData.url,
           flairId: (postData as any).flairId,
           flairText: (postData as any).flairText,
+          imageIds: imageIds,
         })
 
         // If we get here, post succeeded - extract result data

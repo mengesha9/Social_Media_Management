@@ -51,7 +51,7 @@ export const RedditAgentBehaviorFormCompact = () => {
       commentBehavior: settings?.commentBehavior || "approval",
       maxCommentsPerWeek: settings?.maxCommentsPerWeek || 21,
       upvoteBehavior: settings?.upvoteBehavior || "approval",
-      maxUpvotesPerWeek: settings?.maxUpvotesPerWeek || 100,
+      maxUpvotesPerWeek: settings?.maxUpvotesPerWeek || 70,
       communityUpvoteEnabled: (settings as any)?.communityUpvoteEnabled || false,
       communityEngagementRate: (settings as any)?.communityEngagementRate || 0.3,
       communityDelayMinMinutes: (settings as any)?.communityDelayMinMinutes || 2,
@@ -175,7 +175,7 @@ const CompactSettingsItem = ({
   disabled = false,
 }: CompactSettingsItemProps) => {
   const maxValue = sliderName === "maxPostsPerWeek" ? 21 :
-                   sliderName === "maxCommentsPerWeek" ? 50 : 100
+                   sliderName === "maxCommentsPerWeek" ? 35 : 70
                    
   return (
     <AccordionItem value={name} className="border rounded-lg">

@@ -3,6 +3,7 @@ import { actionsTable, db, eq, agentsTable } from "@squib/db"
 import logger from "@squib/logger"
 import { NextRequest, NextResponse } from "next/server"
 import { markLinkAsUsed } from "@/lib/reddit/link-tracker"
+import { createClient } from "@/lib/supabase/server"
 
 /**
  * Retry endpoint for failed Reddit actions with user-selected link
@@ -14,6 +15,16 @@ export async function POST(
 ) {
   try {
     const { actionId } = await params
+
+    // Get Supabase session for authentication
+    const supabase = await createClient()
+    const {
+      data: { session },
+    } = await supabase.auth.getSession()
+
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    }
 
     const { data: user, error: userError } = await getUserInfo()
     if (userError || !user) {
@@ -53,42 +64,67 @@ export async function POST(
 
     const actionData = action.data as any
 
-    // Call sigma-engine to generate Reddit title from URL
+    // Call sigma-engine to generate Reddit title from URL (via Go API)
     let redditTitle = "Interesting article worth checking out"
     
-    try {
-      const sigmaResponse = await fetch(`${process.env.SIGMA_ENGINE_URL}/reddit/generate-post-title`, {
+    const agentApiUrl = process.env.NEXT_PUBLIC_GO_API_URL
+    if (!agentApiUrl) {
+      logger.error("Missing GO_API_URL configuration", {
+        route: "/api/actions/[actionId]/retry",
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-Sigma-Secret": process.env.SIGMA_SECRET!,
-        },
-        body: JSON.stringify({ 
-          url,
-          subreddit: actionData.subreddit,
-        }),
+        actionId,
       })
-
-      if (sigmaResponse.ok) {
-        const data = await sigmaResponse.json()
-        redditTitle = data.title
-        
-        logger.info("Generated personable Reddit title via sigma-engine", {
-          actionId,
-          redditTitle,
-          subreddit: actionData.subreddit,
+      // Continue with fallback title
+    }
+    
+    logger.info("Attempting to generate Reddit title from article", {
+      actionId,
+      url,
+      subreddit: actionData.subreddit,
+    })
+    
+    if (agentApiUrl) {
+      try {
+        const sigmaResponse = await fetch(`${agentApiUrl}/sigma-engine/reddit/generate-post-title`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({ 
+            url,
+            subreddit: actionData.subreddit,
+          }),
         })
-      } else {
-        logger.warn("Sigma-engine failed to generate title, using fallback", {
+
+        if (sigmaResponse.ok) {
+          const data = await sigmaResponse.json()
+          redditTitle = data.title
+          
+          logger.info("Generated personable Reddit title via sigma-engine", {
+            actionId,
+            redditTitle,
+            subreddit: actionData.subreddit,
+            url,
+          })
+        } else {
+          const errorText = await sigmaResponse.text()
+          logger.warn("Sigma-engine failed to generate title, using fallback", {
+            actionId,
+            status: sigmaResponse.status,
+            statusText: sigmaResponse.statusText,
+            errorResponse: errorText,
+            url,
+          })
+        }
+      } catch (error) {
+        logger.error("Failed to call sigma-engine for title generation", {
           actionId,
-          status: sigmaResponse.status,
+          url,
+          error: error instanceof Error ? error.message : String(error),
+          stack: error instanceof Error ? error.stack : undefined,
         })
       }
-    } catch (error) {
-      logger.error("Failed to call sigma-engine for title generation", {
-        actionId,
-        error: error instanceof Error ? error.message : String(error),
-      })
     }
 
     // Mark this link as used to prevent reusing it
@@ -132,6 +168,8 @@ export async function POST(
         ...action,
         status: "pending",
         data: updatedData,
+        createdAt: action.createdAt.toISOString(),
+        updatedAt: new Date().toISOString(),
       },
     })
   } catch (error) {

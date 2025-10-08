@@ -2,12 +2,13 @@ import logger from "@squib/logger"
 import { FullRedditAgent } from "../../types/agent"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { RedditOAuthClient } from "@squib/reddit-oauth"
-import { RedditCredentialsOAuth, actionsTable, db, eq, and, gte, sql, memoriesTable } from "@squib/db"
+import { RedditCredentialsOAuth, actionsTable, db, eq, and, gte, sql, memoriesTable, onboardingTable, userMediaTable, InferSelectModel } from "@squib/db"
 import { RedditPostDecision } from "./types"
 import callLLM from "@squib/llm"
 import { z } from "zod"
 import { discoverContent } from "./content-discovery"
 import { SubredditRequirementsService } from "./subreddit-requirements"
+import { getSupabase } from "../../utils/getSupabase"
 
 export class RedditPostClient {
   private agentData: FullRedditAgent
@@ -323,28 +324,144 @@ Return ONLY the subreddit name (without r/ prefix) as a single word.`
   }
 
   /**
+   * Analyze a subreddit to determine its primary industry/sector focus
+   * Uses AI to understand what the subreddit is about
+   */
+  private async analyzeSubredditIndustry(subreddit: string): Promise<string> {
+    try {
+      const prompt = `Analyze the subreddit r/${subreddit} and determine its primary industry, sector, or topic focus.
+
+Examples:
+- r/technology → "Technology and Software"
+- r/fitness → "Health and Fitness"
+- r/entrepreneurs → "Business and Entrepreneurship"
+- r/marketing → "Marketing and Advertising"
+- r/investing → "Finance and Investment"
+- r/gamedev → "Game Development"
+- r/cooking → "Culinary Arts and Food"
+
+For r/${subreddit}, what is the primary industry, sector, or topic focus?
+
+Provide a concise 2-4 word description of the subreddit's focus area.`
+
+      const response = await callLLM(prompt, {
+        provider: "anthropic",
+        modelSize: "small",
+        maxTokens: 30,
+        temperature: 0.2,
+        apiKey: process.env.ANTHROPIC_API_KEY || "",
+        zodSchema: z.object({
+          industry: z.string(),
+        }),
+        tracking: {
+          agentId: this.agentData.id,
+          userId: this.agentData.userId || undefined,
+          tags: ["sigma-engine", "channel:reddit", "operation:subreddit-analysis"],
+        },
+      }) as { industry: string } | null
+
+      const industry = response?.industry || "General Interest"
+      
+      logger.info("Analyzed subreddit industry", {
+        agentId: this.agentData.id,
+        subreddit,
+        detectedIndustry: industry,
+      })
+
+      return industry
+    } catch (error) {
+      logger.error("Failed to analyze subreddit industry", {
+        agentId: this.agentData.id,
+        subreddit,
+        error: error instanceof Error ? error.message : String(error),
+      })
+      return "General Interest"
+    }
+  }
+
+  /**
+   * Get enhanced persona context by combining character data with onboarding data
+   * Extracts industry/background from multiple sources for better personalization
+   */
+  private async getEnhancedPersonaContext(subreddit: string): Promise<{
+    bio: string
+    knowledge: string[]
+    topics: string[]
+    industry: string
+    background: string
+    subredditIndustry: string
+  }> {
+    const character = this.agentData.character
+    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
+
+    // Fetch onboarding data for industry/background
+    let onboardingIndustry = ""
+    let onboardingBackground = ""
+    
+    try {
+      const onboarding = await db.query.onboardingTable.findFirst({
+        where: eq(onboardingTable.agentId, this.agentData.id),
+      })
+
+      if (onboarding) {
+        onboardingIndustry = onboarding.industry || ""
+        onboardingBackground = onboarding.background || ""
+        
+        logger.debug("Fetched onboarding data for persona context", {
+          agentId: this.agentData.id,
+          hasIndustry: !!onboardingIndustry,
+          hasBackground: !!onboardingBackground,
+        })
+      }
+    } catch (error) {
+      logger.warn("Failed to fetch onboarding data for persona context", {
+        agentId: this.agentData.id,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
+
+    // Extract industry hints from character knowledge if onboarding industry is missing
+    let derivedIndustry = onboardingIndustry
+    if (!derivedIndustry && character.knowledge && character.knowledge.length > 0) {
+      // Use the first few knowledge items as industry indicators
+      derivedIndustry = character.knowledge.slice(0, 3).join(", ")
+    }
+
+    // Analyze the subreddit's industry/sector
+    const subredditIndustry = await this.analyzeSubredditIndustry(subreddit)
+
+    return {
+      bio: bioText,
+      knowledge: character.knowledge || [],
+      topics: character.topics || [],
+      industry: derivedIndustry || "Technology", // Fallback to tech if nothing found
+      background: onboardingBackground || bioText, // Use bio as fallback for background
+      subredditIndustry,
+    }
+  }
+
+  /**
    * Fetch recent relevant links from external sources (for link-required subreddits)
    * Uses multi-source content discovery with AI personalization
    */
   private async fetchRecentRelevantLinks(subreddit: string, postTitle: string): Promise<Array<{ url: string; title: string; summary: string; score: number }>> {
     try {
-      const character = this.agentData.character
-      const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
-      
-      // Build persona context for content discovery
-      const persona = {
-        bio: bioText,
-        knowledge: character.knowledge || [],
-        topics: character.topics || [],
-        // industry and background might not exist on character type
-        industry: undefined as string | undefined,
-        background: undefined as string | undefined,
-      }
+      // Get enhanced persona context with industry, background, and subreddit analysis
+      const persona = await this.getEnhancedPersonaContext(subreddit)
+
+      logger.info("Using enhanced persona context for link discovery", {
+        agentId: this.agentData.id,
+        subreddit,
+        agentIndustry: persona.industry,
+        subredditIndustry: persona.subredditIndustry,
+        hasBackground: !!persona.background,
+        knowledgeAreas: persona.knowledge.length,
+      })
 
       // Get used links from cache to filter them out
       const usedLinks = await this.getUsedLinks()
 
-      // Use the new multi-source content discovery service
+      // Use the new multi-source content discovery service with enhanced context
       const sources = await discoverContent(
         persona,
         subreddit,
@@ -1036,13 +1153,160 @@ Output: title and content; if referencing an external resource, include url. Als
     }
   }
 
+  /**
+   * Fetch image data from Supabase storage
+   */
+  private async fetchImageFromSupabase(imageId: string): Promise<{ bytes: Uint8Array; mimeType: string } | null> {
+    try {
+      // Fetch image metadata from database
+      const image = await db.query.userMediaTable.findFirst({
+        where: eq(userMediaTable.id, imageId),
+      })
+
+      if (!image) {
+        logger.warn("Image not found in database", {
+          agentId: this.agentData.id,
+          imageId,
+        })
+        return null
+      }
+
+      logger.info("Fetching image from Supabase storage", {
+        agentId: this.agentData.id,
+        imageId,
+        path: image.path,
+        mimeType: image.mimeType,
+      })
+
+      // Download image from Supabase storage
+      const supabase = getSupabase()
+      const { data, error } = await supabase.storage
+        .from("user-media")
+        .download(image.path)
+
+      if (error || !data) {
+        logger.error("Failed to download image from Supabase", {
+          agentId: this.agentData.id,
+          imageId,
+          path: image.path,
+          error: error?.message,
+        })
+        return null
+      }
+
+      // Convert blob to Uint8Array
+      const arrayBuffer = await data.arrayBuffer()
+      const bytes = new Uint8Array(arrayBuffer)
+
+      logger.info("Successfully fetched image from Supabase", {
+        agentId: this.agentData.id,
+        imageId,
+        sizeBytes: bytes.length,
+        mimeType: image.mimeType || 'image/jpeg',
+      })
+
+      return {
+        bytes,
+        mimeType: image.mimeType || 'image/jpeg',
+      }
+    } catch (error) {
+      logger.error("Error fetching image from Supabase", {
+        agentId: this.agentData.id,
+        imageId,
+        error: error instanceof Error ? error.message : String(error),
+      })
+      return null
+    }
+  }
+
+  /**
+   * Get public URL for image (fallback method if direct upload fails)
+   */
+  private async getImagePublicUrl(imageId: string): Promise<string | null> {
+    try {
+      const image = await db.query.userMediaTable.findFirst({
+        where: eq(userMediaTable.id, imageId),
+      })
+
+      if (!image) {
+        return null
+      }
+
+      const supabase = getSupabase()
+      const { data } = await supabase.storage
+        .from("user-media")
+        .createSignedUrl(image.path, 86400) // 24 hours
+
+      return data?.signedUrl || null
+    } catch (error) {
+      logger.error("Failed to get image public URL", {
+        agentId: this.agentData.id,
+        imageId,
+        error: error instanceof Error ? error.message : String(error),
+      })
+      return null
+    }
+  }
+
   async createPost(
     subreddit: string,
     title: string,
     text?: string,
     url?: string,
-    flair?: { flairId?: string; flairText?: string }
+    flair?: { flairId?: string; flairText?: string },
+    imageIds?: string[]
   ): Promise<any> {
+    // Handle image posts
+    if (imageIds && imageIds.length > 0) {
+      logger.info("Creating Reddit post with images", {
+        agentId: this.agentData.id,
+        subreddit,
+        imageCount: imageIds.length,
+        title,
+      })
+
+      // Reddit only supports one image per post for now
+      const imageId = imageIds[0]
+      const imageData = await this.fetchImageFromSupabase(imageId)
+
+      if (!imageData) {
+        logger.warn("Failed to fetch image, falling back to text/link post", {
+          agentId: this.agentData.id,
+          imageId,
+        })
+        return await this.oauthClient.submitPost(subreddit, title, text, url, flair)
+      }
+
+      try {
+        // Use Reddit's media post API
+        return await this.oauthClient.submitMediaPost({
+          subreddit,
+          title,
+          bytes: imageData.bytes,
+          mimeType: imageData.mimeType,
+        })
+      } catch (error) {
+        logger.error("Failed to submit media post, trying fallback", {
+          agentId: this.agentData.id,
+          error: error instanceof Error ? error.message : String(error),
+        })
+
+        // Fallback: try with public URL if available
+        const imageUrl = await this.getImagePublicUrl(imageId)
+        if (imageUrl) {
+          logger.info("Using image URL fallback", {
+            agentId: this.agentData.id,
+            imageUrl,
+          })
+          return await this.oauthClient.submitPost(subreddit, title, text, imageUrl, flair)
+        }
+
+        // Last resort: post without image
+        return await this.oauthClient.submitPost(subreddit, title, text, url, flair)
+      }
+    }
+
+    // Regular text or link post
     return await this.oauthClient.submitPost(subreddit, title, text, url, flair)
   }
 
@@ -1056,6 +1320,7 @@ Output: title and content; if referencing an external resource, include url. Als
     url?: string
     flairId?: string
     flairText?: string
+    imageIds?: string[]
   }): Promise<any> {
     return this.prepareAndCreatePost(params)
   }
@@ -1071,6 +1336,7 @@ Output: title and content; if referencing an external resource, include url. Als
     url?: string
     flairId?: string
     flairText?: string
+    imageIds?: string[]
   }): Promise<any> {
     const { subreddit } = params
 
@@ -1095,7 +1361,7 @@ Output: title and content; if referencing an external resource, include url. Als
     // Otherwise, prefer text posts with content (URL can be in the body)
     if ((!allowsSelf || !allowsBody) && params.url && !params.content) {
       // No content to share, post as link only
-      return this.createPost(subreddit, params.title, undefined, params.url, { flairId: params.flairId, flairText: params.flairText })
+      return this.createPost(subreddit, params.title, undefined, params.url, { flairId: params.flairId, flairText: params.flairText }, params.imageIds)
     }
 
     // Automatically fetch and select flair ONLY if required by subreddit
@@ -1157,6 +1423,7 @@ Output: title and content; if referencing an external resource, include url. Als
       refinedContent ?? initialText,
       params.url,
       flairChoice,
+      params.imageIds,
     )
 
     // Check for common validation errors and retry once with adjustments
@@ -1286,6 +1553,7 @@ Output: title and content; if referencing an external resource, include url. Als
             undefined,
             params.url,
             flairChoice,
+            params.imageIds,
           )
           return result
         } else {
@@ -1329,6 +1597,7 @@ Output: title and content; if referencing an external resource, include url. Als
               undefined, // No content for link posts
               randomLink.url,
               flairChoice,
+              params.imageIds,
             )
             
             logger.info("Auto-retry succeeded with link post", {
@@ -1365,6 +1634,7 @@ Output: title and content; if referencing an external resource, include url. Als
         adjustedContent ?? initialText,
         params.url,
         flairChoice,
+        params.imageIds,
       )
     }
 

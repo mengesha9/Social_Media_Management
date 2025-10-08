@@ -18,6 +18,7 @@ import { EditableText } from "@/components/custom/editable-text"
 import { generateVariations } from "@/mutations/agent/generateVariations"
 import { toast } from "@/utils/toast"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
+import { updateRedditPostTitle } from "@/mutations/agent/updateRedditPostTitle"
 
 
 export default function FeedItemContentWithVariationsReddit({
@@ -367,8 +368,45 @@ export default function FeedItemContentWithVariationsReddit({
             </div>
           </div>
           
-          {redditData.title && (
-            <h3 className="font-semibold text-base">{redditData.title}</h3>
+          {action.type === "post" && (
+            <EditableText
+              value={redditData.title || ""}
+              placeholder="Click to edit title..."
+              onSave={async (newTitle) => {
+                const { data, error } = await updateRedditPostTitle(action.id, newTitle)
+                if (error || !data) {
+                  toast({
+                    title: "Error",
+                    description: error || "Failed to update title",
+                    variant: "destructive",
+                  })
+                  throw new Error(error || "Failed to update title")
+                }
+
+                // Update local state to reflect the changes
+                setActions((prev) => {
+                  const newActions = [...prev]
+                  const index = newActions.findIndex((a) => a.id === action.id)
+                  if (index !== -1) {
+                    const currentAction = newActions[index]
+                    const updatedData = { ...currentAction.data } as any
+                    updatedData.title = newTitle
+                    newActions[index] = {
+                      ...currentAction,
+                      data: updatedData,
+                    }
+                  }
+                  return newActions
+                })
+
+                toast({
+                  title: "Title updated",
+                  description: "The post title has been updated successfully.",
+                })
+              }}
+              className="font-semibold text-base"
+              disabled={action.status === "approved"}
+            />
           )}
           
           {/* Show link URL for link posts */}

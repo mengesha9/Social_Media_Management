@@ -129,16 +129,39 @@ router.post("/generate-post-title", async (req: Request, res: Response) => {
     
     try {
       const articleResponse = await fetch(url, {
-        signal: AbortSignal.timeout(5000),
+        signal: AbortSignal.timeout(10000), // Increased timeout to 10 seconds
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+          'Accept-Language': 'en-US,en;q=0.9',
+          'Accept-Encoding': 'gzip, deflate, br',
+          'Cache-Control': 'no-cache',
+          'Pragma': 'no-cache',
+        },
       })
       
       if (articleResponse.ok) {
         const html = await articleResponse.text()
         
-        // Extract title from HTML
-        const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i)
+        logger.debug("Successfully fetched article HTML", {
+          url,
+          htmlLength: html.length,
+          statusCode: articleResponse.status,
+        })
+        
+        // Extract title from HTML (try multiple methods)
+        // Method 1: Standard <title> tag
+        let titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i)
         if (titleMatch) {
           articleTitle = titleMatch[1].replace(/\s+/g, ' ').trim()
+        }
+        
+        // Method 2: og:title meta tag (often cleaner)
+        if (!articleTitle) {
+          const ogTitleMatch = html.match(/<meta\s+(?:property|name)=["']og:title["']\s+content=["']([^"']+)["']/i)
+          if (ogTitleMatch) {
+            articleTitle = ogTitleMatch[1].replace(/\s+/g, ' ').trim()
+          }
         }
         
         // Try to extract meta description for context
@@ -146,11 +169,25 @@ router.post("/generate-post-title", async (req: Request, res: Response) => {
         if (descMatch) {
           articleDescription = descMatch[1].replace(/\s+/g, ' ').trim()
         }
+        
+        logger.info("Extracted article metadata", {
+          url,
+          hasTitle: !!articleTitle,
+          hasDescription: !!articleDescription,
+          titleLength: articleTitle.length,
+        })
+      } else {
+        logger.warn("Article fetch returned non-OK status", {
+          url,
+          status: articleResponse.status,
+          statusText: articleResponse.statusText,
+        })
       }
     } catch (error) {
       logger.warn("Failed to fetch article for title extraction", {
         url,
         error: error instanceof Error ? error.message : String(error),
+        errorType: error instanceof Error ? error.constructor.name : typeof error,
       })
     }
 
@@ -173,21 +210,22 @@ router.post("/generate-post-title", async (req: Request, res: Response) => {
 Article title: "${cleanTitle}"
 
 Requirements:
-- Keep it conversational and natural (like you're sharing with friends)
-- Don't use overused phrases repeatedly
-- Slightly reference what the article is about
+- Keep it conversational and natural (like sharing something you discovered)
+- Frame it as if you just read/found this article and are sharing it
+- Use language that implies reaction or discovery, not authorship
 - Keep it concise (under 100 characters is ideal)
 - Don't be clickbaity or use excessive punctuation
 - Sound authentic, not formulaic
 
 Examples of good casual styles:
 "This breakdown of X really clicked for me"
-"Interesting take on Y"  
-"Never thought about Z this way"
-"Good read on X"
-"This article on Y is worth checking out"
+"Interesting perspective on Y"  
+"Never thought about Z this way before"
+"Good read on the state of X"
+"Found this deep dive into Y pretty insightful"
+"This piece on Z made me rethink things"
 
-Generate ONE natural, conversational title. Return ONLY the title, no quotes or extra text.`
+Generate ONE natural, conversational title that sounds like you're sharing something you read. Return ONLY the title, no quotes or extra text.`
 
     const titleSchema = z.object({
       title: z.string().min(10).max(200),
