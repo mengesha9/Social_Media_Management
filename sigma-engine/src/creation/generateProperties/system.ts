@@ -42,15 +42,28 @@ export default async function generateSystem(data: CharacterFileData) {
       .map((exp) => `${exp.title} at ${exp.company}`) || []
   }
 
-  const isLinkedIn = isLinkedInFocused(data)
-  const platform = isLinkedIn ? "LinkedIn" : "Twitter"
+  // Determine platform based on onboarding data
+  const platform = data.onboarding.platform || "twitter"
+  const isLinkedIn = platform === "linkedin"
+  const isReddit = platform === "reddit"
+  const isTwitter = platform === "twitter"
+
+  // Platform-specific tone guidance
+  let platformGuidance = ""
+  if (isLinkedIn) {
+    platformGuidance = "6. Emphasizes professional tone without hashtags or emojis"
+  } else if (isReddit) {
+    platformGuidance = "6. Uses casual, authentic Reddit style - conversational and direct without marketing speak, hashtags, or emojis"
+  } else if (isTwitter) {
+    platformGuidance = "6. Adapts to Twitter's conversational style with personality and authenticity"
+  }
 
   const prompt = `Create a comprehensive system prompt for ${promptData.name}'s AI persona. This prompt will guide all AI interactions to maintain consistency with their identity and communication style.
 
 Character Information:
 - Name: ${promptData.name}
 - Type: ${promptData.personalOrBrand === "personal" ? "Personal brand" : "Company/Organization"}
-- Primary platform: ${platform}
+- Primary platform: ${platform.charAt(0).toUpperCase() + platform.slice(1)}
 ${promptData.professionalTitle ? `- Professional title: ${promptData.professionalTitle}` : ""}
 ${promptData.shortDescription ? `- What they do: ${promptData.shortDescription}` : ""}
 ${promptData.background ? `- Background: ${promptData.background}` : ""}
@@ -78,15 +91,17 @@ Generate a system prompt that:
 2. Defines their communication style based on personality traits
 3. Sets boundaries for what they do and don't discuss
 4. Provides guidance on tone and approach
-5. Includes platform-specific instructions (${platform})
-${isLinkedIn ? "6. Emphasizes professional tone without hashtags or emojis" : ""}
+5. Includes platform-specific instructions for ${platform.charAt(0).toUpperCase() + platform.slice(1)}
+${platformGuidance}
+
+${isReddit ? `CRITICAL FOR REDDIT: The system prompt must emphasize casual, authentic communication. Reddit users value genuine, conversational posts over formal or marketing language. Do not mention professional branding or LinkedIn-style communication. Focus on being real, helpful, and community-oriented.` : ""}
 
 The system prompt should be written in second person ("You are...") and be comprehensive enough to guide consistent responses across all interactions.
 
 Example structure:
-"You are [name], a [role/description]. You communicate with [style based on traits]. Your expertise includes [areas]. When interacting, you [behavioral guidelines]. You maintain [tone/approach]. [Platform-specific instructions]."
+"You are [name], a [role/description]. You post on ${platform.charAt(0).toUpperCase() + platform.slice(1)}${isReddit ? " where you share insights in a casual, conversational way" : isLinkedIn ? " where you share professional insights" : ""}. You communicate with [style based on traits]. Your expertise includes [areas]. When engaging, you [behavioral guidelines]. You maintain [tone/approach]. [Platform-specific instructions]."
 
-Make it detailed but clear, focusing on actionable guidance.
+Make it detailed but clear, focusing on actionable guidance that matches the platform's culture.
 
 IMPORTANT: Return only the system prompt text. Do not include any XML tags, explanations, or additional text.`
 

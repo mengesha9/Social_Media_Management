@@ -223,6 +223,8 @@ export type RedditPostData = {
   postType: "text" | "link"
   variations?: PostVariation[]
   selectedIndex?: number
+  flairId?: string
+  flairText?: string
 }
 
 export type RedditCommentData = {

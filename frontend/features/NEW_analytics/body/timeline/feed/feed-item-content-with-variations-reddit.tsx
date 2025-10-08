@@ -371,8 +371,23 @@ export default function FeedItemContentWithVariationsReddit({
             <h3 className="font-semibold text-base">{redditData.title}</h3>
           )}
           
+          {/* Show link URL for link posts */}
+          {redditData.postType === "link" && postUrl && (
+            <a
+              href={postUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline text-sm break-all"
+            >
+              {postUrl}
+            </a>
+          )}
+          
+          {/* Only show editable content for text/self posts or if there's actual content */}
+          {(redditData.postType !== "link" || (displayContent || actualContent)) && (
           <EditableText
             value={displayContent || actualContent}
+            placeholder={redditData.postType === "link" ? "Link posts don't have body text" : "Click to edit..."}
             onSave={async (newValue) => {
               const { data, error } = await updateActionContent(
                 action.id,
@@ -424,10 +439,12 @@ export default function FeedItemContentWithVariationsReddit({
               })
             }}
             className="w-full text-sm break-words whitespace-pre-wrap"
-            disabled={action.status === "approved"}
+            disabled={action.status === "approved" || redditData.postType === "link"}
           />
+          )}
           
-          {postUrl && (
+          {/* View on Reddit link for non-link posts or approved posts */}
+          {postUrl && redditData.postType !== "link" && (
             <a
               href={postUrl}
               target="_blank"

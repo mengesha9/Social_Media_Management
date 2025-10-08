@@ -4,6 +4,7 @@ import { agentSettingsTable, db, eq } from "@squib/db"
 import { z } from "zod"
 import { redditAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
 import { createClient } from "@/lib/supabase/server"
+import logger from "@squib/logger"
 
 type UpdateRedditAgentBehaviorInput = z.infer<typeof redditAgentBehaviorSchema>
 
@@ -36,12 +37,15 @@ export default async function updateRedditAgentBehavior(
 
     const updatedSettings = {
       ...currentSettings,
-      // Behavior settings
+      // Behavior settings with daily and weekly limits
       postBehavior: input.postBehavior ?? currentSettings.postBehavior,
+      maxPostsPerDay: input.maxPostsPerDay ?? currentSettings.maxPostsPerDay,
       maxPostsPerWeek: input.maxPostsPerWeek ?? currentSettings.maxPostsPerWeek,
       commentBehavior: input.commentBehavior ?? currentSettings.commentBehavior,
+      maxCommentsPerDay: input.maxCommentsPerDay ?? currentSettings.maxCommentsPerDay,
       maxCommentsPerWeek: input.maxCommentsPerWeek ?? currentSettings.maxCommentsPerWeek,
       upvoteBehavior: input.upvoteBehavior ?? currentSettings.upvoteBehavior,
+      maxUpvotesPerDay: input.maxUpvotesPerDay ?? currentSettings.maxUpvotesPerDay,
       maxUpvotesPerWeek: input.maxUpvotesPerWeek ?? currentSettings.maxUpvotesPerWeek,
       
       // Discovery settings
@@ -67,7 +71,11 @@ export default async function updateRedditAgentBehavior(
 
     return { success: true }
   } catch (error: any) {
-    console.error("Error updating Reddit agent behavior:", error)
+    logger.error("Error updating Reddit agent behavior", {
+      agentId,
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+    })
     return { error: error.message || "Failed to update Reddit agent behavior" }
   }
 }

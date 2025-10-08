@@ -534,23 +534,94 @@ export class RedditClient extends PlatformClient {
         actionId: action.id,
         actionType: action.type,
       })
-    } catch (error) {
+    } catch (error: any) {
       logger.error("Failed to execute approved Reddit action", {
         agentId: this.agentData.id,
         actionId: action.id,
         actionType: action.type,
         error: error instanceof Error ? error.message : String(error),
+        errorCode: error.code,
       })
 
-      // Mark action as failed
+      // Check if error is a structured error with code property (FLAIR_REQUIRED, LINK_REQUIRED)
+      let updatedData = action.data
+      
+      if (error.code === 'FLAIR_REQUIRED' || error.code === 'LINK_REQUIRED') {
+        // This is a structured error from post.ts - enrich action data
+        updatedData = {
+          ...action.data,
+          errorCode: error.code,
+          errorMessage: error.userMessage,
+          availableFlairs: error.availableFlairs || [],
+          suggestedLinks: error.suggestedLinks || [],
+          requiresUserInput: true,
+        } as any
+        
+        logger.info("Saved structured error data for user retry", {
+          agentId: this.agentData.id,
+          actionId: action.id,
+          errorCode: error.code,
+          hasFlairs: !!(error.availableFlairs?.length),
+          hasSuggestedLinks: !!(error.suggestedLinks?.length),
+        })
+      }
+
+      // Mark action as failed with enriched data
       await db
         .update(actionsTable)
         .set({ 
           status: 'failed',
+          data: updatedData,
           updatedAt: new Date()
         })
         .where(eq(actionsTable.id, action.id))
       
+      throw error
+    }
+  }
+
+  /**
+   * Manually create a post (used for one-off posts from UI)
+   */
+  async manualCreatePost(
+    context?: string,
+    imageIds?: string[],
+    analyzeImages?: boolean,
+    subreddit?: string
+  ): Promise<InferSelectModel<typeof actionsTable>> {
+    try {
+      // Generate post content from context
+      const generatedPost = await this.postClient.generatePost(context, imageIds, analyzeImages, subreddit)
+      
+      // Create the action
+      const [action] = await db
+        .insert(actionsTable)
+        .values({
+          agentId: this.agentData.id,
+          client: "reddit",
+          type: "post",
+          status: "pending",
+          data: generatedPost,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .returning()
+      
+      logger.info("Manual Reddit post created", {
+        agentId: this.agentData.id,
+        actionId: action.id,
+        subreddit: generatedPost.subreddit,
+        hasImages: !!(imageIds && imageIds.length > 0),
+        userSelectedSubreddit: subreddit,
+      })
+      
+      return action
+    } catch (error) {
+      logger.error("Failed to create manual Reddit post", {
+        agentId: this.agentData.id,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      })
       throw error
     }
   }
@@ -598,12 +669,42 @@ export class RedditClient extends PlatformClient {
           hasUrl: !!postData.url,
         })
         
-        await this.postClient.createPost(
-          postData.subreddit,
-          postData.title,
-          postData.content || undefined,
-          postData.url || undefined
-        )
+        // Choose content: honor selected variation if present; otherwise use content text/string
+        let chosenContent: string | undefined
+        const selectedIndex = (postData as any).selectedIndex ?? 0
+        const variations = (postData as any).variations as Array<{ content: string }> | undefined
+        if (variations && variations[selectedIndex] && variations[selectedIndex].content) {
+          chosenContent = variations[selectedIndex].content
+        } else if (typeof (postData as any).content === 'string') {
+          chosenContent = (postData as any).content
+        } else if ((postData as any).content?.text) {
+          chosenContent = (postData as any).content.text
+        }
+
+        // Prepare, refine, and create the post; include flair selection when available
+        // prepareAndCreatePost will throw structured errors for user-actionable failures (flair, link)
+        // or throw generic errors for other failures
+        const postResult = await this.postClient.createPostWithRefinement({
+          subreddit: postData.subreddit,
+          title: postData.title,
+          content: chosenContent,
+          url: postData.url,
+          flairId: (postData as any).flairId,
+          flairText: (postData as any).flairText,
+        })
+
+        // If we get here, post succeeded - extract result data
+        const postDataRoot = postResult?.json?.data || postResult?.data || {}
+        const createdPostName: string | undefined = postDataRoot?.name || postDataRoot?.id
+        const createdPostUrl: string | undefined = postDataRoot?.url || postResult?.url
+
+        logger.info("Reddit post created successfully", {
+          agentId: this.agentData.id,
+          subreddit: postData.subreddit,
+          title: postData.title,
+          postId: createdPostName,
+          url: createdPostUrl,
+        })
         break
 
       case 'upvote':

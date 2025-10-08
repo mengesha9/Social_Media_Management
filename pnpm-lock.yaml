@@ -98,7 +98,7 @@ importers:
         version: 5.2.0
       openai:
         specifier: ^5.3.0
-        version: 5.10.1(ws@8.18.2)(zod@3.25.76)
+        version: 5.10.1(ws@8.18.3)(zod@3.25.76)
       pdf-parse:
         specifier: ^1.1.1
         version: 1.1.1
@@ -269,6 +269,9 @@ importers:
       '@squib/encryption':
         specifier: workspace:*
         version: link:../packages/encryption
+      '@squib/llm':
+        specifier: workspace:*
+        version: link:../packages/llm
       '@squib/logger':
         specifier: workspace:*
         version: link:../packages/logger
@@ -7844,6 +7847,7 @@ packages:
   puppeteer@24.14.0:
     resolution: {integrity: sha512-GB7suRDkp9pUnxpNGAORICQCtw11KFbg6U2iJXVTflzJLK5D1qzq8xOOmLgN/QnDBpDMdpn96ri52XkuN83Giw==}
     engines: {node: '>=18'}
+    deprecated: < 24.15.0 is no longer supported
     hasBin: true
 
   pure-rand@6.1.0:
@@ -16844,11 +16848,6 @@ snapshots:
   onetime@5.1.2:
     dependencies:
       mimic-fn: 2.1.0
-
-  openai@5.10.1(ws@8.18.2)(zod@3.25.76):
-    optionalDependencies:
-      ws: 8.18.2
-      zod: 3.25.76
 
   openai@5.10.1(ws@8.18.3)(zod@3.25.76):
     optionalDependencies:

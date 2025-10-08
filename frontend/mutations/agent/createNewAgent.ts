@@ -64,9 +64,12 @@ export default async function createNewAgent(client: "twitter" | "linkedin" | "r
             postBehavior: "approval",
             commentBehavior: "approval" as "auto" | "approval" | "disabled",
             upvoteBehavior: "approval" as "auto" | "approval" | "disabled",
-            maxPostsPerWeek: 7,
-            maxCommentsPerWeek: 21,
-            maxUpvotesPerWeek: 100,
+            maxPostsPerDay: 3,
+            maxPostsPerWeek: 21,
+            maxCommentsPerDay: 5,
+            maxCommentsPerWeek: 35,
+            maxUpvotesPerDay: 10,
+            maxUpvotesPerWeek: 70,
             targetSubreddits: ["AskReddit", "technology", "programming"], // Default subreddits
             karmaTargets: {
               beginner: ["AskReddit", "CasualConversation"],

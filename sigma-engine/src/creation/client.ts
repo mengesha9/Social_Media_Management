@@ -618,6 +618,11 @@ export class CreationClient {
       // Generate initial posts for user feedback
       await this.generateInitialPosts(characterFile)
 
+      // Generate Reddit-specific settings if this is a Reddit agent
+      if ((this.onboarding.platform as string) === "reddit") {
+        await this.generateRedditSettings(characterFile)
+      }
+
       logger.info(`[CreationClient] Character file generation complete for ${this.onboarding.name}`)
 
       // Ensure all progress items are marked as complete
@@ -830,8 +835,9 @@ export class CreationClient {
       await this.updateProgress("createExamplePosts", "createExamplePosts", 0.1)
 
       const postGenerationService = new CreationPostGenerationService()
-      const platform = (this.onboarding.platform as "twitter" | "linkedin" | undefined) || "twitter"
-      const postCount = platform === "twitter" ? 12 : 3
+      const platform = (this.onboarding.platform as "twitter" | "linkedin" | "reddit" | undefined) || "twitter"
+      // Reddit and Twitter get 12 example posts, LinkedIn gets 3
+      const postCount = platform === "linkedin" ? 3 : 12
 
       logger.info(
         `[CreationClient] Generating ${postCount} initial ${platform} posts for user feedback`,
@@ -874,6 +880,95 @@ export class CreationClient {
     } catch (error) {
       logger.error("[CreationClient] Failed to generate initial posts:", error)
       // Don't throw - post generation failure shouldn't fail the entire character creation
+    }
+  }
+
+  // Generate Reddit-specific settings (target subreddits)
+  private async generateRedditSettings(characterFile: CharacterFile): Promise<void> {
+    if (this.didTimeout) {
+      return
+    }
+    try {
+      logger.info("[CreationClient] Generating Reddit target subreddits based on persona")
+
+      const bioText = Array.isArray(characterFile.bio) ? characterFile.bio.join(" ") : characterFile.bio || ""
+      const topicsText = characterFile.topics?.join(", ") || ""
+      const knowledgeText = characterFile.knowledge?.join(", ") || ""
+      const background = this.onboarding.background || ""
+      const industry = this.onboarding.industry || ""
+      const shortDescription = this.onboarding.shortDescription || ""
+
+      const prompt = `You are helping select the best target subreddits for a Reddit agent based on their persona and expertise.
+
+<agent_persona>
+Name: ${this.onboarding.name}
+Industry: ${industry}
+Background: ${background}
+Description: ${shortDescription}
+Bio: ${bioText}
+Topics of Interest: ${topicsText}
+Knowledge Areas: ${knowledgeText}
+</agent_persona>
+
+Based on this persona, suggest 5-8 highly relevant subreddits where this agent would:
+1. Have genuine expertise to contribute
+2. Find an engaged audience
+3. Fit naturally into the community
+
+CRITICAL RULES:
+- Choose active, established subreddits (avoid niche or dead communities)
+- Mix broader communities (100k+ members) with specialized ones (10k-100k members)
+- Ensure subreddits match the agent's knowledge and voice
+- Avoid controversial or polarizing communities
+- Return subreddit names WITHOUT the "r/" prefix
+
+Return ONLY the subreddit names as a JSON array.`
+
+      const subredditSchema = z.object({
+        subreddits: z.array(z.string()).min(5).max(8),
+      })
+
+      const response = await callLLM<z.infer<typeof subredditSchema>>(prompt, {
+        apiKey: process.env.ANTHROPIC_API_KEY!,
+        provider: "anthropic",
+        modelSize: "medium",
+        maxTokens: 500,
+        temperature: 0.7,
+        zodSchema: subredditSchema,
+      })
+
+      if (!response || !response.subreddits || response.subreddits.length === 0) {
+        logger.warn("[CreationClient] LLM failed to generate subreddits, using defaults")
+        return
+      }
+
+      // Update onboarding with generated subreddits
+      const existingInfo = this.onboarding.additionalReferencesInfo 
+        ? JSON.parse(this.onboarding.additionalReferencesInfo) 
+        : {}
+      
+      const updatedInfo = {
+        ...existingInfo,
+        targetSubreddits: response.subreddits,
+        engagementLevel: existingInfo.engagementLevel || "medium",
+        avoidNSFW: existingInfo.avoidNSFW ?? true,
+        preferredSort: "hot",
+      }
+
+      await db
+        .update(onboardingTable)
+        .set({
+          additionalReferencesInfo: JSON.stringify(updatedInfo),
+          updatedAt: new Date(),
+        })
+        .where(eq(onboardingTable.id, this.onboarding.id))
+
+      logger.info("[CreationClient] Generated and saved Reddit target subreddits", {
+        subreddits: response.subreddits,
+      })
+    } catch (error) {
+      logger.error("[CreationClient] Failed to generate Reddit settings:", error)
+      // Don't throw - Reddit settings failure shouldn't fail the entire character creation
     }
   }
 

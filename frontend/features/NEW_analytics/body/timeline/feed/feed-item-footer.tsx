@@ -62,12 +62,17 @@ export default function FeedItemFooter({
   // Check if action has variations
   const hasVariations = (actionData as any).variations && (actionData as any).variations.length > 1
   
-  // Check if original post data is missing for reply/quote actions
+  // Check if original post data is missing for reply/quote/comment actions
   const isOriginalPostMissing = 
-    (action.type === "reply" && !(actionData as TwitterReplyData).replyingTo) ||
-    (action.type === "quote" && !(actionData as TwitterQuoteData).quotedTweet) ||
-    (action.type === "repost" && !(actionData as any).repostedTweet) ||
-    (action.type === "like" && !(actionData as any).likedTweet)
+    // Twitter checks
+    (action.client === "twitter" && action.type === "reply" && !(actionData as TwitterReplyData).replyingTo) ||
+    (action.client === "twitter" && action.type === "quote" && !(actionData as TwitterQuoteData).quotedTweet) ||
+    (action.client === "twitter" && action.type === "repost" && !(actionData as any).repostedTweet) ||
+    (action.client === "twitter" && action.type === "like" && !(actionData as any).likedTweet) ||
+    // Reddit checks
+    (action.client === "reddit" && action.type === "comment" && !(actionData as any).parentPost) ||
+    (action.client === "reddit" && action.type === "upvote" && !(actionData as any).targetPost && !(actionData as any).targetComment) ||
+    (action.client === "reddit" && action.type === "downvote" && !(actionData as any).targetPost && !(actionData as any).targetComment)
 
   // Reset rejecting state when action status changes to rejected
   useEffect(() => {
@@ -283,6 +288,7 @@ const ApproveDialog = ({
     return now
   })
 
+
   const handleApprove = async () => {
     // Check if agent needs OAuth re-authentication
     const agentStatusData = agentStatus?.find(a => a.id === action.agentId)
@@ -363,14 +369,38 @@ const ApproveDialog = ({
         }
       }
     } catch (error) {
-      // Revert the optimistic update on error
-      setActions((prev) => 
-        prev.map((a) => 
-          a.id === action.id 
-            ? { ...a, status: "pending" as const, postAt: null }
-            : a
+      // Don't revert immediately - first check if backend set it to "failed" with retry data
+      // Refetch the action to get its true status
+      try {
+        const actionRes = await fetchWithAuthClient(`/api/actions/${action.id}`)
+        if (actionRes.ok) {
+          const actionData = await actionRes.json()
+          if (actionData.action) {
+            // Update with the actual status from backend (might be "failed" with retry data)
+            setActions((prev) => 
+              prev.map((a) => 
+                a.id === action.id 
+                  ? actionData.action
+                  : a
+              )
+            )
+            
+            // If it's failed, don't show generic error toast - the failed UI will handle it
+            if (actionData.action.status === "failed") {
+              return
+            }
+          }
+        }
+      } catch (refetchError) {
+        // If refetch fails, revert to pending
+        setActions((prev) => 
+          prev.map((a) => 
+            a.id === action.id 
+              ? { ...a, status: "pending" as const, postAt: null }
+              : a
+          )
         )
-      )
+      }
       
       // Check for OAuth re-authentication errors
       if (error instanceof Error && error.message.includes("OAuth re-authentication required")) {

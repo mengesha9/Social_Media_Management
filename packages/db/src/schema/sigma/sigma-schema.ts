@@ -168,8 +168,11 @@ export type RedditAgentSettings = {
   postBehavior: BehaviorEnum
   commentBehavior: BehaviorEnum
   upvoteBehavior: BehaviorEnum
+  maxPostsPerDay: number
   maxPostsPerWeek: number
+  maxCommentsPerDay: number
   maxCommentsPerWeek: number
+  maxUpvotesPerDay: number
   maxUpvotesPerWeek: number
   targetSubreddits: string[]
   karmaTargets: {

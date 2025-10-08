@@ -4,7 +4,7 @@ import { Memory } from "./types"
 /**
  * Platform types supported by the memory system
  */
-export type PlatformType = "twitter" | "linkedin" | "document"
+export type PlatformType = "twitter" | "linkedin" | "reddit" | "document"
 
 /**
  * Base context for memory retrieval

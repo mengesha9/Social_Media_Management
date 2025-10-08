@@ -662,13 +662,10 @@ export class LinkedInPostClient {
             maxTimeout: 60000,
             zodSchema: postSchema,
             tracking: {
+              agentId: this.agentData.id,
+              userId: this.agentData.userId ?? undefined,
               flowType: "agent-workflow",
-              tags: ["sigma-engine"],
-              metadata: {
-                platform: "linkedin",
-                operation: "compose",
-              },
-              userId: this.agentData.userId || this.agentData.id,
+              tags: ["sigma-engine", "channel:linkedin", "operation:compose"],
             },
           })
 

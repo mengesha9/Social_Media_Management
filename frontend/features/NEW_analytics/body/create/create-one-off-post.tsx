@@ -45,6 +45,14 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { RedditAgentSettings } from "@squib/db"
 
 // Image upload constants
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
@@ -81,11 +89,21 @@ const formatFileName = (name: string, cutoff: number = 25) => {
 }
 
 export default function CreateOneOffPost() {
+  const { agentData } = useAgentAnalytics()
+  const { agentStatus } = useAgentStatus()
+  
+  // Get target subreddits for Reddit agents
+  const targetSubreddits = 
+    agentData?.client === "reddit" 
+      ? (agentData.settings?.settings as RedditAgentSettings)?.targetSubreddits || []
+      : []
+  
   const form = useForm<z.infer<typeof createOneOffPostSchema>>({
     resolver: zodResolver(createOneOffPostSchema),
     defaultValues: {
       text: "",
       images: [],
+      subreddit: agentData?.client === "reddit" ? "auto" : undefined,
     },
   })
   const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -93,8 +111,6 @@ export default function CreateOneOffPost() {
   const [openValue, setOpenValue] = useState<string[]>([])
   const [generateVariations, setGenerateVariations] = useState(false)
   const [mediaUsage, setMediaUsage] = useState<"attach" | "analyze" | "both">("both")
-  const { agentData } = useAgentAnalytics()
-  const { agentStatus } = useAgentStatus()
 
   // Get the appropriate accepted image types based on client
   const acceptedImageTypes =
@@ -369,6 +385,41 @@ export default function CreateOneOffPost() {
                     </FormItem>
                   )}
                 />
+                {agentData?.client === "reddit" && targetSubreddits.length > 0 && (
+                  <FormField
+                    control={form.control}
+                    name="subreddit"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Target Subreddit</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value || "auto"}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="w-full">
+                              <SelectValue placeholder="Select subreddit" />
+                            </SelectTrigger>
+                          </FormControl>
+                          <SelectContent>
+                            <SelectItem value="auto">
+                              <span className="flex items-center gap-2">
+                                <Sparkles className="size-4" />
+                                AI Auto-Select (based on content)
+                              </span>
+                            </SelectItem>
+                            {targetSubreddits.map((subreddit) => (
+                              <SelectItem key={subreddit} value={subreddit}>
+                                r/{subreddit}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
                 <FormField
                   control={form.control}
                   name="images"

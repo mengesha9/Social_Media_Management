@@ -53,6 +53,7 @@
     "@sentry/nextjs": "^9.30.0",
     "@squib/db": "workspace:*",
     "@squib/encryption": "workspace:*",
+    "@squib/llm": "workspace:*",
     "@squib/logger": "workspace:*",
     "@squib/reddit-oauth": "workspace:*",
     "@squib/twitter-oauth": "workspace:*",

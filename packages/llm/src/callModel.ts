@@ -173,14 +173,10 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
                   provider: "openai",
                   model: modelMap.openai[options.modelSize],
                   input: {
-                    inputVariables: {
-                      ...(options.tracking?.promptInputVariables || {}),
-                      platform: (options.tracking as any)?.metadata?.platform || (options as any)?.platform,
-                      client: (options.tracking as any)?.metadata?.platform || (options as any)?.platform,
-                    },
+                    inputVariables: options.tracking?.promptInputVariables || {},
                   },
                   userId: options.tracking?.userId,
-                  agentId: (options as any).agentId,
+                  agentId: options.tracking?.agentId,
                   tracking: {
                     tags: options.tracking?.tags,
                     flow: {

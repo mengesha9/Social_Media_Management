@@ -126,6 +126,16 @@ Create a post that:
 1. Embodies the "${selectedAdjective}" adjective
 2. Relates to the topic "${selectedTopic}"
 3. Matches the character's style and voice
+${agentData.client === "reddit" ? `
+4. REDDIT-SPECIFIC REQUIREMENTS:
+   - Write like an authentic community member, NOT an influencer
+   - NO hashtags or emojis
+   - Use natural, conversational language with contractions
+   - No marketing language or calls to action
+   - No asterisks, bullet points, or formal formatting
+   - Keep it casual like you're talking to a friend
+   - Share genuine thoughts or experiences, not promotional content
+   - Length: 150-300 characters max` : ""}
 
 Also provide:
 - An image prompt that would accompany this post (optional)

@@ -412,13 +412,10 @@ export class TwitterPostClient {
             temperature: 0.8,
             zodSchema: postSchema,
             tracking: {
+              agentId: this.agentData.id,
+              userId: this.agentData.userId ?? undefined,
               flowType: "agent-workflow",
-              tags: ["sigma-engine"],
-              metadata: {
-                platform: "twitter",
-                operation: "compose",
-              },
-              userId: this.agentData.userId || this.agentData.id,
+              tags: ["sigma-engine", "channel:twitter", "operation:compose"],
             },
           })
 

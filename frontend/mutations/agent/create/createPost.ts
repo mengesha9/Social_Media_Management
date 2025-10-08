@@ -56,6 +56,7 @@ export async function createPost(data: z.infer<typeof createOneOffPostSchema>, a
     images.map((image) => image.id),
     generateVariations,
     analyzeImages,
+    validatedData.data.subreddit,
   )
 
   return {
@@ -71,6 +72,7 @@ const startPostCreationJob = async (
   uploadedImageIds: string[],
   generateVariations: boolean = false,
   analyzeImages: boolean = false,
+  subreddit?: string,
 ) => {
   if (uploadedImageIds.length !== 0 && analyzeImages) {
     const res = await fetchWithAuthServer(AGENT_GENERATE_IMAGE_SUMMARY_URL, {
@@ -94,6 +96,7 @@ const startPostCreationJob = async (
       imageIds: uploadedImageIds,
       generateVariations: generateVariations,
       analyzeImages: analyzeImages,
+      subreddit: subreddit,
     }),
   })
 
