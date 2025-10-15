@@ -420,94 +420,95 @@ export default function CreateOneOffPost() {
                     )}
                   />
                 )}
-                <FormField
-                  control={form.control}
-                  name="images"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="mb-2 text-sm font-medium">
-                        Attachments (Optional)
-                      </FormLabel>
-                      <div className="flex flex-col gap-4 md:grid md:grid-cols-3 md:gap-2">
-                        <div className="flex flex-col gap-2">
-                          <FormControl className="flex-grow">
-                            <div
-                              {...getRootProps()}
-                              className={`flex min-h-[120px] flex-grow cursor-pointer items-center rounded-lg border-2 border-dashed p-4 text-center transition-colors ${
-                                isDragActive
-                                  ? "border-primary bg-primary/5"
-                                  : "border-muted-foreground/25 hover:border-primary/50"
-                              }`}
-                            >
-                              <input {...getInputProps()} />
-                              <div className="flex w-full flex-col items-center gap-2">
-                                <ImagePlusIcon className="text-muted-foreground size-6" />
-                                <p className="text-muted-foreground text-center text-sm">
-                                  {isDragActive
-                                    ? "Drop the images here"
-                                    : "Add images to your post"}
-                                </p>
-                                <p className="text-muted-foreground text-center text-xs">
-                                  Accepted formats:{" "}
-                                  {agentData?.client === "linkedin"
-                                    ? "PNG, JPEG"
-                                    : "PNG, JPEG, GIF, WebP"}{" "}
-                                  (max {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB)
-                                </p>
+                {agentData?.client !== "reddit" && (
+                  <FormField
+                    control={form.control}
+                    name="images"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="mb-2 text-sm font-medium">
+                          Attachments (Optional)
+                        </FormLabel>
+                        <div className="flex flex-col gap-4 md:grid md:grid-cols-3 md:gap-2">
+                          <div className="flex flex-col gap-2">
+                            <FormControl className="flex-grow">
+                              <div
+                                {...getRootProps()}
+                                className={`flex min-h-[120px] flex-grow cursor-pointer items-center rounded-lg border-2 border-dashed p-4 text-center transition-colors ${
+                                  isDragActive
+                                    ? "border-primary bg-primary/5"
+                                    : "border-muted-foreground/25 hover:border-primary/50"
+                                }`}
+                              >
+                                <input {...getInputProps()} />
+                                <div className="flex w-full flex-col items-center gap-2">
+                                  <ImagePlusIcon className="text-muted-foreground size-6" />
+                                  <p className="text-muted-foreground text-center text-sm">
+                                    {isDragActive
+                                      ? "Drop the images here"
+                                      : "Add images to your post"}
+                                  </p>
+                                  <p className="text-muted-foreground text-center text-xs">
+                                    Accepted formats:{" "}
+                                    {agentData?.client === "linkedin"
+                                      ? "PNG, JPEG"
+                                      : "PNG, JPEG, GIF, WebP"}{" "}
+                                    (max {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB)
+                                  </p>
+                                </div>
                               </div>
-                            </div>
-                          </FormControl>
-                          <GetFromKnowledgeDialog
-                            selectedImages={field.value.map((image) => image.name)}
-                            addImage={(image) => {
-                              field.onChange([...field.value, image])
-                            }}
-                          />
+                            </FormControl>
+                            <GetFromKnowledgeDialog
+                              selectedImages={field.value.map((image) => image.name)}
+                              addImage={(image) => {
+                                field.onChange([...field.value, image])
+                              }}
+                            />
+                          </div>
+                          <div className="flex flex-col gap-2 md:contents">
+                            {[0, 1].map((slotIdx) => {
+                              if (field.value[slotIdx]) {
+                                const image = field.value[slotIdx]
+                                const fileName = image.name
+                                const fileSize = image.size
+                                const url =
+                                  image instanceof File
+                                    ? URL.createObjectURL(image)
+                                    : image.signedUrl!
+                                return (
+                                  <FilePreview
+                                    key={`${fileName}_${slotIdx}`}
+                                    name={fileName}
+                                    filePath={url}
+                                    fileSize={formatFileSize(fileSize)}
+                                    onRemove={async () => {
+                                      const updatedImages = field.value.filter(
+                                        (_, i) => i !== slotIdx,
+                                      )
+                                      field.onChange(updatedImages)
+                                    }}
+                                  />
+                                )
+                              } else {
+                                return (
+                                  <div
+                                    key={`placeholder_${slotIdx}`}
+                                    className="border-muted-foreground/25 flex min-h-[100px] w-full flex-col items-center justify-center rounded-lg border border-dashed p-4 text-center opacity-60 md:min-w-[80px]"
+                                    aria-disabled="true"
+                                  ></div>
+                                )
+                              }
+                            })}
+                          </div>
                         </div>
-                        <div className="flex flex-col gap-2 md:contents">
-                          {[0, 1].map((slotIdx) => {
-                            if (field.value[slotIdx]) {
-                              const image = field.value[slotIdx]
-                              const fileName = image.name
-                              const fileSize = image.size
-                              const url =
-                                image instanceof File
-                                  ? URL.createObjectURL(image)
-                                  : image.signedUrl!
-                              return (
-                                <FilePreview
-                                  key={`${fileName}_${slotIdx}`}
-                                  name={fileName}
-                                  filePath={url}
-                                  fileSize={formatFileSize(fileSize)}
-                                  onRemove={async () => {
-                                    const updatedImages = field.value.filter(
-                                      (_, i) => i !== slotIdx,
-                                    )
-                                    field.onChange(updatedImages)
-                                  }}
-                                />
-                              )
-                            } else {
-                              // Render dashed outline placeholder
-                              return (
-                                <div
-                                  key={`placeholder_${slotIdx}`}
-                                  className="border-muted-foreground/25 flex min-h-[100px] w-full flex-col items-center justify-center rounded-lg border border-dashed p-4 text-center opacity-60 md:min-w-[80px]"
-                                  aria-disabled="true"
-                                ></div>
-                              )
-                            }
-                          })}
-                        </div>
-                      </div>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
 
                 {/* Media Usage Options - Only show when images are present */}
-                {form.watch("images").length > 0 && (
+                {agentData?.client !== "reddit" && form.watch("images").length > 0 && (
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
                       <ImagePlusIcon className="size-4" />
@@ -582,30 +583,32 @@ export default function CreateOneOffPost() {
                   </div>
                 )}
 
-                {/* Variation Generation Option */}
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="generateVariations"
-                    checked={generateVariations}
-                    onCheckedChange={(checked) => setGenerateVariations(checked === true)}
-                  />
-                  <Label
-                    htmlFor="generateVariations"
-                    className="text-sm leading-none font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                  >
-                    Generate variations
-                  </Label>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Info className="text-muted-foreground h-4 w-4 cursor-help" />
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>
-                        Generate 4 alternative versions of your post using additional AI processing
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
-                </div>
+                {/* Variation Generation Option - Not available for Reddit */}
+                {agentData?.client !== "reddit" && (
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="generateVariations"
+                      checked={generateVariations}
+                      onCheckedChange={(checked) => setGenerateVariations(checked === true)}
+                    />
+                    <Label
+                      htmlFor="generateVariations"
+                      className="text-sm leading-none font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
+                      Generate variations
+                    </Label>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Info className="text-muted-foreground h-4 w-4 cursor-help" />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>
+                          Generate 4 alternative versions of your post using additional AI processing
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                )}
 
                 <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
                   <Button
