@@ -751,9 +751,9 @@ Create a Reddit post for r/${subreddit}. Return ONLY valid JSON (no markdown):
 Rules:
 - Title: No dashes, colons, or semicolons. Natural and casual.
 - Content: 200-300 characters, casual Reddit style, no hashtags/emojis
-- Write like a human community member
-- Use the provided context as the basis for the post
-${imageIds && imageIds.length > 0 ? '- Images will be attached separately' : ''}`
+      - Write like a human community member
+      - Use the provided context as the basis for the post
+      `
 
     const response = await callLLM(prompt, {
       provider: "anthropic",
@@ -785,7 +785,6 @@ ${imageIds && imageIds.length > 0 ? '- Images will be attached separately' : ''}
       content: response.content,
       postType: response.postType,
       subreddit: response.subreddit,
-      ...(imageIds && imageIds.length > 0 ? { imageIds } : {}),
     }
   }
 
@@ -1256,57 +1255,7 @@ Output: title and content; if referencing an external resource, include url. Als
     flair?: { flairId?: string; flairText?: string },
     imageIds?: string[]
   ): Promise<any> {
-    // Handle image posts
-    if (imageIds && imageIds.length > 0) {
-      logger.info("Creating Reddit post with images", {
-        agentId: this.agentData.id,
-        subreddit,
-        imageCount: imageIds.length,
-        title,
-      })
-
-      // Reddit only supports one image per post for now
-      const imageId = imageIds[0]
-      const imageData = await this.fetchImageFromSupabase(imageId)
-
-      if (!imageData) {
-        logger.warn("Failed to fetch image, falling back to text/link post", {
-          agentId: this.agentData.id,
-          imageId,
-        })
-        return await this.oauthClient.submitPost(subreddit, title, text, url, flair)
-      }
-
-      try {
-        // Use Reddit's media post API
-        return await this.oauthClient.submitMediaPost({
-          subreddit,
-          title,
-          bytes: imageData.bytes,
-          mimeType: imageData.mimeType,
-        })
-      } catch (error) {
-        logger.error("Failed to submit media post, trying fallback", {
-          agentId: this.agentData.id,
-          error: error instanceof Error ? error.message : String(error),
-        })
-
-        // Fallback: try with public URL if available
-        const imageUrl = await this.getImagePublicUrl(imageId)
-        if (imageUrl) {
-          logger.info("Using image URL fallback", {
-            agentId: this.agentData.id,
-            imageUrl,
-          })
-          return await this.oauthClient.submitPost(subreddit, title, text, imageUrl, flair)
-        }
-
-        // Last resort: post without image
-        return await this.oauthClient.submitPost(subreddit, title, text, url, flair)
-      }
-    }
-
-    // Regular text or link post
+    // Images are not supported: always submit as text/link post
     return await this.oauthClient.submitPost(subreddit, title, text, url, flair)
   }
 
@@ -1591,13 +1540,12 @@ Output: title and content; if referencing an external resource, include url. Als
             await this.markLinkAsUsed(randomLink.url)
             
             // Retry with the generated link post
-            result = await this.createPost(
+          result = await this.createPost(
               subreddit,
               personableTitle,
               undefined, // No content for link posts
               randomLink.url,
-              flairChoice,
-              params.imageIds,
+            flairChoice,
             )
             
             logger.info("Auto-retry succeeded with link post", {
@@ -1634,7 +1582,6 @@ Output: title and content; if referencing an external resource, include url. Als
         adjustedContent ?? initialText,
         params.url,
         flairChoice,
-        params.imageIds,
       )
     }
 

@@ -56,9 +56,8 @@ export default function FeedItemContentWithVariationsReddit({
   const displayContent = localVariations[selectedIndex]?.content || content || ""
   const hasVariations = localVariations.length > 1 // More than just the original
   
-  // Enable variations only for posts and comments
-  const canHaveVariations = action.type === "post" || (action.type as string) === "comment"
-  const shouldShowVariations = canHaveVariations && action.status !== "approved"
+  // Variations are not supported for Reddit
+  const shouldShowVariations = false
 
   // Update local variations when props change
   React.useEffect(() => {

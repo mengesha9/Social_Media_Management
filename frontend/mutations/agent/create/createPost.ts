@@ -49,13 +49,16 @@ export async function createPost(data: z.infer<typeof createOneOffPostSchema>, a
     }
   }
 
+  // For Reddit, strip images and disable analyzeImages
+  const isReddit = foundAgent.client === "reddit"
+
   startPostCreationJob(
     agentId,
     userData.id,
     validatedData.data.text,
-    images.map((image) => image.id),
+    isReddit ? [] : images.map((image) => image.id),
     generateVariations,
-    analyzeImages,
+    isReddit ? false : analyzeImages,
     validatedData.data.subreddit,
   )
 
