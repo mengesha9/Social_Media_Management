@@ -223,6 +223,9 @@ Return the complete updated character file with all fields.`
       system: updatedCharacterResult.system,
       feedbackApplied: [...character.feedbackApplied, updatedCharacterResult.summary],
       previousId: character.id,
+      // Preserve length constraints from original character
+      postLengthConstraints: character.postLengthConstraints,
+      replyLengthConstraints: character.replyLengthConstraints,
     }
 
     // Create new character version in database

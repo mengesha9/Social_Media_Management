@@ -174,22 +174,48 @@ export type LinkedInPostData = {
 
 export type LinkedInPost = {
   id: string
-  text: string
-  author?: {
-    id: string
-    username?: string
-  }
+  content: string
+  authorId: string
+  authorName: string
+  authorTitle: string
+  postedAt: Date
 }
 
 export type LinkedInLikeData = {
   type: "like"
-  likedPost: LinkedInPost
+  postId: string
+  post: LinkedInPost
+  reasoning: string
   url?: string
   posted?: LinkedInSuccessData
   isCommunityEngagement?: boolean
 }
 
-export type LinkedInActionData = LinkedInPostData | LinkedInLikeData
+export type LinkedInReplyData = {
+  selectedIndex: number
+  type: "reply"
+  content: string
+  postId: string
+  post: LinkedInPost
+  reasoning: string
+  posted?: LinkedInSuccessData
+  variations: PostVariation[]
+  originalVersion?: PostVariation
+  thought?: string
+  url?: string
+}
+
+export type LinkedInRepostData = {
+  type: "repost" 
+  postId: string
+  post: LinkedInPost
+  reasoning: string
+  posted?: LinkedInSuccessData
+  commentary?: string
+  url?: string
+}
+
+export type LinkedInActionData = LinkedInPostData | LinkedInLikeData | LinkedInReplyData | LinkedInRepostData
 
 export type LinkedInAction = {
   client: "linkedin"

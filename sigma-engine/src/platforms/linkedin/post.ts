@@ -30,6 +30,7 @@ import { ANTHROPIC_KEY } from "../../index"
 import { CONFIG } from "sigma-engine/src/config"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
 import { getSupabase } from "../../utils/getSupabase"
+import { buildEnhancedPostGenerationPromptV3 } from "./postGenerationPromptV3"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
@@ -597,9 +598,20 @@ export class LinkedInPostClient {
         useAllTopicsAndAdjectives = true
       }
 
-      // LinkedIn posts can be longer than Twitter
-      const maxLength = 3000
-      const minLength = 150
+      // Get length constraints from character's post length preferences
+      // Use character's post length constraints if available, otherwise use defaults
+      logger.debug(
+        `Character postLengthConstraints from DB:`,
+        JSON.stringify(character.postLengthConstraints),
+      )
+      
+      const postLengthConstraints = character.postLengthConstraints || { min: 150, max: 3000 }
+      const minLength = postLengthConstraints.min
+      const maxLength = postLengthConstraints.max
+      
+      logger.info(
+        `Using post length constraints for LinkedIn: min=${minLength}, max=${maxLength} (character has constraints: ${!!character.postLengthConstraints})`,
+      )
 
       const postSchema = z.object({
         post: z.string(),
@@ -641,16 +653,17 @@ export class LinkedInPostClient {
       while (retryCount < maxRetries && !success) {
         try {
           // Create enhanced prompt with structured memory context
-          const prompt = await this.buildEnhancedPostGenerationPromptV2(
+          const prompt = await buildEnhancedPostGenerationPromptV3({
             character,
             selectedTopic,
             selectedAdjective,
             useAllTopicsAndAdjectives,
-            userContent?.content,
+            userContent: userContent?.content,
             minLength,
             maxLength,
             imageContext,
-          )
+            agentData: this.agentData,
+          })
 
           // Generate post using LLM
           const response = await callLLM<z.infer<typeof postSchema>>(prompt, {
@@ -679,18 +692,58 @@ export class LinkedInPostClient {
           rulesApplied = response.rulesApplied || []
           avoidedPatterns = response.avoidedPatterns || []
 
-          // Validate post length
-          if (generatedPost.length >= minLength && generatedPost.length <= maxLength) {
+          // Validate post length with 20% tolerance to account for natural variation
+          const tolerance = 0.2
+          const minWithTolerance = minLength * (1 - tolerance)
+          const maxWithTolerance = maxLength * (1 + tolerance)
+          
+          if (generatedPost.length >= minWithTolerance && generatedPost.length <= maxWithTolerance) {
             success = true
+            // Log if outside strict bounds but within tolerance
+            if (generatedPost.length < minLength || generatedPost.length > maxLength) {
+              logger.info(
+                `Post length ${generatedPost.length} is within tolerance but outside strict bounds (${minLength}-${maxLength})`,
+              )
+            }
             break // Success!
           } else {
+            // Post is outside acceptable range - try to adjust it
+            logger.info(
+              `Post length ${generatedPost.length} is outside range. Attempting to adjust to ${minLength}-${maxLength} characters`,
+            )
+            
+            try {
+              const adjustedPost = await this.adjustPostLength(
+                generatedPost,
+                generatedPost.length,
+                minLength,
+                maxLength,
+                character,
+              )
+              
+              if (adjustedPost && adjustedPost.length >= minWithTolerance && adjustedPost.length <= maxWithTolerance) {
+                generatedPost = adjustedPost
+                success = true
+                logger.info(
+                  `Successfully adjusted post length from ${response.post.trim().length} to ${adjustedPost.length} characters`,
+                )
+                break // Success after adjustment!
+              } else {
+                logger.warn(
+                  `Adjustment did not produce valid length (${adjustedPost?.length || 0} chars). Will retry generation.`,
+                )
+              }
+            } catch (adjustError) {
+              logger.warn(`Failed to adjust post length:`, adjustError)
+            }
+            
             retryCount++
             logger.warn(
-              `Post length validation failed (${generatedPost.length} chars). Retry ${retryCount}/${maxRetries}`,
+              `Post length validation failed (${generatedPost.length} chars). Target: ${minLength}-${maxLength} (with tolerance: ${minWithTolerance}-${maxWithTolerance}). Retry ${retryCount}/${maxRetries}`,
             )
             if (retryCount >= maxRetries) {
               throw new Error(
-                `Failed to generate post within length constraints after ${maxRetries} attempts. Last attempt: ${generatedPost.length} characters (min: ${minLength}, max: ${maxLength})`,
+                `Failed to generate post within length constraints after ${maxRetries} attempts. Last attempt: ${generatedPost.length} characters (target: ${minLength}-${maxLength})`,
               )
             }
           }
@@ -756,7 +809,9 @@ export class LinkedInPostClient {
           logger.warn("Failed to generate variations, continuing with original post only:", error)
         }
       } else {
-        logger.debug("📝 Skipping variation generation for LinkedIn (not requested) - saving 8k tokens")
+        logger.debug(
+          "📝 Skipping variation generation for LinkedIn (not requested) - saving 8k tokens",
+        )
       }
 
       let memoryId = ""
@@ -1387,6 +1442,93 @@ Respond with your post, thought process, and metadata about rules applied and pa
       logger.error("Failed to get available images:", error)
       return []
     }
+  }
+
+  /**
+   * Adjust post length to fit within user's preferred constraints
+   */
+  private async adjustPostLength(
+    originalPost: string,
+    currentLength: number,
+    minLength: number,
+    maxLength: number,
+    character: InferSelectModel<typeof charactersTable>,
+  ): Promise<string> {
+    const targetLength = Math.floor((minLength + maxLength) / 2)
+    const action = currentLength > maxLength ? "shorten" : "lengthen"
+    
+    logger.info(
+      `Attempting to ${action} post from ${currentLength} to approximately ${targetLength} characters (range: ${minLength}-${maxLength})`,
+    )
+
+    const adjustmentPrompt = `You are editing a LinkedIn post to fit the user's preferred post length.
+
+<original_post>
+${originalPost}
+</original_post>
+
+<task>
+The original post is ${currentLength} characters long, but the user prefers posts to be between ${minLength} and ${maxLength} characters.
+
+${
+  currentLength > maxLength
+    ? `You need to SHORTEN this post to approximately ${targetLength} characters (between ${minLength}-${maxLength} characters).
+
+Guidelines for shortening:
+- Remove less critical details while keeping the core message
+- Maintain the post's professional tone and voice
+- Keep the most important insights and value
+- Ensure it remains coherent and complete
+- DO NOT use hashtags or emojis
+- The shortened version should feel natural, not abrupt`
+    : `You need to EXPAND this post to approximately ${targetLength} characters (between ${minLength}-${maxLength} characters).
+
+Guidelines for expanding:
+- Add relevant details, examples, or insights
+- Maintain the post's professional tone and voice
+- Don't add fluff - only add meaningful content
+- Ensure additions feel natural and valuable
+- DO NOT use hashtags or emojis
+- The expanded version should flow naturally`
+}
+</task>
+
+<character_context>
+Writing style: ${character.style?.post?.join(", ") || "professional"}
+</character_context>
+
+Respond with ONLY the adjusted post text. Do not include any explanations, meta-commentary, or formatting markers.`
+
+    const adjustmentSchema = z.object({
+      adjustedPost: z.string(),
+    })
+
+    const response = await callLLM<z.infer<typeof adjustmentSchema>>(adjustmentPrompt, {
+      apiKey: ANTHROPIC_KEY,
+      provider: "anthropic",
+      modelSize: "large",
+      maxTokens: 2000,
+      temperature: 0.7,
+      maxTimeout: 30000,
+      zodSchema: adjustmentSchema,
+      tracking: {
+        flowType: "agent-workflow",
+        tags: ["sigma-engine", "post-adjustment"],
+        metadata: {
+          platform: "linkedin",
+          operation: "adjust-length",
+          originalLength: currentLength.toString(),
+          targetLength: targetLength.toString(),
+        },
+        userId: this.agentData.userId || this.agentData.id,
+      },
+    })
+
+    if (!response || !response.adjustedPost) {
+      throw new Error("Failed to adjust post length")
+    }
+
+    return response.adjustedPost.trim()
   }
 
   /**

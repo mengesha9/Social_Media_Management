@@ -32,7 +32,8 @@ export function LinkedInReauthenticationModal({
   }
 
   const redirectUri = `${redirectUrl}/api/linkedin/callback`
-  const scope = "openid profile w_member_social email"
+  const scope =
+    "r_organization_social_feed r_organization_social r_organization_followers r_1st_connections_size r_member_postAnalytics w_organization_social r_basicprofile w_member_social_feed w_organization_social_feed w_member_social r_member_profileAnalytics"
 
   const createLinkedinAuthUrl = () => {
     const state = JSON.stringify({ action: "update", credentialId })
@@ -48,7 +49,8 @@ export function LinkedInReauthenticationModal({
             Reauthenticate LinkedIn Account
           </DialogTitle>
           <DialogDescription>
-            LinkedIn requires reauthentication every 60 days. Follow these steps to maintain access to your account:
+            LinkedIn requires reauthentication every 60 days. Follow these steps to maintain access
+            to your account:
           </DialogDescription>
         </DialogHeader>
 
@@ -92,9 +94,7 @@ export function LinkedInReauthenticationModal({
                 3
               </div>
               <div className="space-y-1">
-                <p className="text-sm font-medium">
-                  Click the button below to reauthenticate
-                </p>
+                <p className="text-sm font-medium">Click the button below to reauthenticate</p>
                 <p className="text-muted-foreground text-sm">
                   This will refresh your LinkedIn connection for another 60 days
                 </p>

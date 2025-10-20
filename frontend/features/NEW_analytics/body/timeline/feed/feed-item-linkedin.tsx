@@ -1,5 +1,18 @@
-import { actionsTable, InferSelectModel, LinkedInActionData } from "@squib/db"
-import { MessageSquarePlusIcon } from "lucide-react"
+import { 
+  actionsTable, 
+  InferSelectModel, 
+  LinkedInActionData, 
+  LinkedInPostData,
+  LinkedInReplyData,
+  LinkedInRepostData,
+  PostVariation
+} from "@squib/db"
+import { 
+  HeartIcon,
+  MessageSquarePlusIcon,
+  MessagesSquareIcon,
+  RepeatIcon
+} from "lucide-react"
 import React from "react"
 import { FeedItemHeader, FeedItemRejected, FeedItemScheduled } from "./feed-item-parts"
 import FeedItemFooter from "./feed-item-footer"
@@ -9,6 +22,35 @@ import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 
 const getContentText = (content: any): string => 
   typeof content === 'string' ? content : content?.text || ''
+
+const getApprovedContent = (
+  action: InferSelectModel<typeof actionsTable> & { data: LinkedInActionData },
+): string => {
+  // Only posts and replies have content that can have variations
+  if (action.data.type !== "post" && action.data.type !== "reply") {
+    return ""
+  }
+
+  const actionData = action.data as LinkedInPostData | LinkedInReplyData
+  const originalContent = action.data.type === "post" 
+    ? getContentText(actionData.content) 
+    : (actionData as LinkedInReplyData).content
+
+  // If action is approved and has a selected variation, use that variation's content
+  const selectedIndex = (actionData as any).selectedIndex ?? 0
+  if (
+    action.status === "approved" &&
+    actionData.variations &&
+    actionData.variations[selectedIndex]
+  ) {
+    const variation = actionData.variations[selectedIndex] as PostVariation
+    if (variation && variation.content) {
+      return variation.content
+    }
+  }
+
+  return originalContent
+}
 
 export default function FeedItemLinkedin({
   action,
@@ -59,16 +101,60 @@ export default function FeedItemLinkedin({
     const fallbackData: LinkedInActionData & { client: "linkedin" } = {
       ...(actionData && typeof actionData === 'object' ? actionData : {}),
       client: "linkedin",
-      type: action.type as "post",
-      content: { 
-        type: "text", 
-        text: typeof actionData === 'string' ? actionData : 
-              (actionData as any)?.content?.text || 
-              (actionData as any)?.text || 
-              "[Content unavailable]" 
-      },
-      selectedIndex: 0,
-      variations: []
+      type: action.type as any,
+      ...(action.type === "post" ? {
+        content: { 
+          type: "text", 
+          text: typeof actionData === 'string' ? actionData : 
+                (actionData as any)?.content?.text || 
+                (actionData as any)?.text || 
+                "[Content unavailable]" 
+        },
+        selectedIndex: 0,
+        variations: []
+      } : action.type === "reply" ? {
+        content: typeof actionData === 'string' ? actionData : 
+                 (actionData as any)?.content || 
+                 "[Reply content unavailable]",
+        selectedIndex: 0,
+        variations: [],
+        postId: "unknown",
+        post: { 
+          id: "unknown", 
+          content: "[Original post unavailable]",
+          authorId: "unknown",
+          authorName: "Unknown Author",
+          authorTitle: "Unknown Title",
+          postedAt: new Date()
+        },
+        reasoning: "Data recovery fallback"
+      } : action.type === "like" ? {
+        postId: "unknown",
+        post: { 
+          id: "unknown", 
+          content: "[Liked post unavailable]",
+          authorId: "unknown", 
+          authorName: "Unknown Author",
+          authorTitle: "Unknown Title",
+          postedAt: new Date()
+        },
+        reasoning: "Data recovery fallback"
+      } : action.type === "repost" ? {
+        postId: "unknown",
+        post: { 
+          id: "unknown", 
+          content: "[Reposted content unavailable]",
+          authorId: "unknown",
+          authorName: "Unknown Author", 
+          authorTitle: "Unknown Title",
+          postedAt: new Date()
+        },
+        reasoning: "Data recovery fallback"
+      } : {
+        content: { type: "text", text: "[Content unavailable]" },
+        selectedIndex: 0,
+        variations: []
+      })
     }
     
     // Use the fallback data instead
@@ -84,6 +170,9 @@ export default function FeedItemLinkedin({
         <div className="flex h-full flex-col items-center gap-2 pb-4">
           <div className="bg-background-secondary text-muted-foreground group-hover:text-foreground rounded border p-1.5">
             {recoveredData.type === "post" && <MessageSquarePlusIcon className="size-5" />}
+            {recoveredData.type === "reply" && <MessagesSquareIcon className="size-5" />}
+            {recoveredData.type === "like" && <HeartIcon className="size-5" />}
+            {recoveredData.type === "repost" && <RepeatIcon className="size-5" />}
           </div>
           <div className="bg-muted-foreground/30 h-3/4 w-0.5 flex-grow rounded-full" />
         </div>
@@ -123,26 +212,30 @@ export default function FeedItemLinkedin({
       <div className="flex h-full flex-col items-center gap-2 pb-4">
         <div className="bg-background-secondary text-muted-foreground group-hover:text-foreground rounded border p-1.5">
           {actionData.type === "post" && <MessageSquarePlusIcon className="size-5" />}
+          {actionData.type === "reply" && <MessagesSquareIcon className="size-5" />}
+          {actionData.type === "like" && <HeartIcon className="size-5" />}
+          {actionData.type === "repost" && <RepeatIcon className="size-5" />}
         </div>
         <div className="bg-muted-foreground/30 h-3/4 w-0.5 flex-grow rounded-full" />
       </div>
       <div className="flex flex-grow flex-col gap-2">
-        {actionData.type === "post" && ('variations' in actionData && actionData.variations) ? (
+        {actionData.type === "post" ||
+        actionData.type === "reply" ? (
           <>
             <FeedItemContentWithVariationsLinkedIn
               agentName={agentData.name}
               action={action}
-              content={getContentText(actionData.content)}
+              content={getApprovedContent(action)}
             />
             {action.status === "pending" && (
-            <FeedItemFooter 
-              action={action}
-              isApproveModalOpen={isApproveModalOpen}
-              setIsApproveModalOpen={setIsApproveModalOpen}
-              isRejecting={isRejecting}
-              setIsRejecting={setIsRejecting}
-            />
-          )}
+              <FeedItemFooter 
+                action={action}
+                isApproveModalOpen={isApproveModalOpen}
+                setIsApproveModalOpen={setIsApproveModalOpen}
+                isRejecting={isRejecting}
+                setIsRejecting={setIsRejecting}
+              />
+            )}
             {action.status === "rejected" && (
               <FeedItemRejected rejectionReason={action.rejectionReason} />
             )}
@@ -153,14 +246,14 @@ export default function FeedItemLinkedin({
             <FeedItemHeader agentName={agentData.name} action={action} />
             <FeedItemContent action={action} />
             {action.status === "pending" && (
-            <FeedItemFooter 
-              action={action}
-              isApproveModalOpen={isApproveModalOpen}
-              setIsApproveModalOpen={setIsApproveModalOpen}
-              isRejecting={isRejecting}
-              setIsRejecting={setIsRejecting}
-            />
-          )}
+              <FeedItemFooter 
+                action={action}
+                isApproveModalOpen={isApproveModalOpen}
+                setIsApproveModalOpen={setIsApproveModalOpen}
+                isRejecting={isRejecting}
+                setIsRejecting={setIsRejecting}
+              />
+            )}
             {action.status === "rejected" && (
               <FeedItemRejected rejectionReason={action.rejectionReason} />
             )}

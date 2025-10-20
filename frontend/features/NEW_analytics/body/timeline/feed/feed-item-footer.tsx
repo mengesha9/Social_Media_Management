@@ -16,7 +16,17 @@ import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { toast } from "@/utils/toast"
-import { actionsTable, InferSelectModel, TwitterPostData, TwitterReplyData, TwitterQuoteData } from "@squib/db"
+import {
+  actionsTable,
+  InferSelectModel,
+  TwitterPostData,
+  TwitterReplyData,
+  TwitterQuoteData,
+  LinkedInReplyData,
+  LinkedInPostData,
+  LinkedInLikeData,
+  LinkedInRepostData,
+} from "@squib/db"
 import { trackError } from "@/lib/posthog-events"
 import { trackContentInteraction } from "@/lib/posthog-product-events"
 import { format } from "date-fns"
@@ -41,38 +51,83 @@ export default function FeedItemFooter({
   const [isLoading, setIsLoading] = useState(false)
   const rejectionRef = useRef<HTMLInputElement>(null)
   const { agentStatus } = useAgentStatus()
-  
+
   // Use provided state or fallback to local state
   const [localIsOpen, setLocalIsOpen] = useState(false)
   const [localIsRejecting, setLocalIsRejecting] = useState(false)
-  
+
   const isOpen = isApproveModalOpen ?? localIsOpen
-  const setIsOpen = setIsApproveModalOpen 
+  const setIsOpen = setIsApproveModalOpen
     ? (open: boolean) => setIsApproveModalOpen(open ? action.id : null)
     : setLocalIsOpen
-    
+
   const isRejectingState = isRejecting ?? localIsRejecting
-  const setIsRejectingState = setIsRejecting 
+  const setIsRejectingState = setIsRejecting
     ? (rejecting: boolean) => setIsRejecting(rejecting ? action.id : null)
     : setLocalIsRejecting
 
   const status = agentStatus?.find((status) => status.id === action.agentId)?.status || "starting"
-  const actionData = action.data as TwitterPostData | TwitterReplyData | TwitterQuoteData
-  
+  const actionData = action.data as
+    | TwitterPostData
+    | TwitterReplyData
+    | TwitterQuoteData
+    | LinkedInPostData
+    | LinkedInReplyData
+    | LinkedInLikeData
+    | LinkedInRepostData
+
   // Check if action has variations
   const hasVariations = (actionData as any).variations && (actionData as any).variations.length > 1
-  
-  // Check if original post data is missing for reply/quote/comment actions
-  const isOriginalPostMissing = 
-    // Twitter checks
-    (action.client === "twitter" && action.type === "reply" && !(actionData as TwitterReplyData).replyingTo) ||
-    (action.client === "twitter" && action.type === "quote" && !(actionData as TwitterQuoteData).quotedTweet) ||
-    (action.client === "twitter" && action.type === "repost" && !(actionData as any).repostedTweet) ||
-    (action.client === "twitter" && action.type === "like" && !(actionData as any).likedTweet) ||
-    // Reddit checks
-    (action.client === "reddit" && action.type === "comment" && !(actionData as any).parentPost) ||
-    (action.client === "reddit" && action.type === "upvote" && !(actionData as any).targetPost && !(actionData as any).targetComment) ||
-    (action.client === "reddit" && action.type === "downvote" && !(actionData as any).targetPost && !(actionData as any).targetComment)
+
+  // Check if original post data is missing or too old for reply/quote actions
+  // For LinkedIn replies, only show warning if post is > 1 month old
+  const isOriginalPostMissing = (() => {
+    if (action.client === "linkedin" && action.type === "reply") {
+      const linkedInReplyData = actionData as LinkedInReplyData
+      if (!linkedInReplyData.post) return true
+
+      // Check if post is more than 1 month old
+      // Handle both Date objects and ISO string formats (from JSONB)
+      const postedAtValue = linkedInReplyData.post.postedAt
+      const postDate =
+        typeof postedAtValue === "string"
+          ? new Date(postedAtValue)
+          : postedAtValue instanceof Date
+            ? postedAtValue
+            : new Date(postedAtValue as any)
+
+      const now = new Date()
+      const oneMonthAgo = new Date(now)
+      oneMonthAgo.setMonth(now.getMonth() - 1)
+
+      // Check if date is valid and older than 1 month
+      if (isNaN(postDate.getTime())) {
+        console.error("Invalid date for LinkedIn post:", postedAtValue)
+        return false // Don't show warning if we can't parse the date
+      }
+
+      // Debug logging to help diagnose issues
+      console.log("LinkedIn Reply Warning Check:", {
+        rawPostedAt: postedAtValue,
+        postedAtType: typeof postedAtValue,
+        postDate: postDate.toISOString(),
+        oneMonthAgo: oneMonthAgo.toISOString(),
+        isOlderThanMonth: postDate < oneMonthAgo,
+        postIsValid: !isNaN(postDate.getTime()),
+        actionId: action.id,
+      })
+
+      return postDate < oneMonthAgo
+    }
+
+    // For Twitter and other clients, use existing logic
+    return (
+      (action.type === "reply" && !(actionData as TwitterReplyData).replyingTo) ||
+      (action.type === "quote" && !(actionData as TwitterQuoteData).quotedTweet) ||
+      (action.type === "repost" && !(actionData as any).repostedTweet) ||
+      (action.type === "like" && !(actionData as any).likedTweet)
+    )
+  })()
 
   // Reset rejecting state when action status changes to rejected
   useEffect(() => {
@@ -83,23 +138,23 @@ export default function FeedItemFooter({
 
   const handleReject = async () => {
     const rejectionReason = rejectionRef.current?.value || undefined
-    
+
     // Track content rejection
     trackContentInteraction(
-      'rejected',
-      actionData.type === 'post' ? 'post' : actionData.type === 'reply' ? 'reply' : 'quote',
-      action.agentId
+      "rejected",
+      actionData.type === "post" ? "post" : actionData.type === "reply" ? "reply" : "quote",
+      action.agentId,
     )
-    
+
     // Optimistically update the UI immediately
-    setActions((prev) => 
-      prev.map((a) => 
-        a.id === action.id 
+    setActions((prev) =>
+      prev.map((a) =>
+        a.id === action.id
           ? { ...a, status: "rejected" as const, rejectionReason: rejectionReason || null }
-          : a
-      )
+          : a,
+      ),
     )
-    
+
     setIsLoading(true)
     try {
       const res = await fetchWithAuthClient(AGENT_ACTION_REJECT_URL(action.id), {
@@ -113,14 +168,12 @@ export default function FeedItemFooter({
       }
     } catch (error) {
       // Revert the optimistic update on error
-      setActions((prev) => 
-        prev.map((a) => 
-          a.id === action.id 
-            ? { ...a, status: "pending" as const, rejectionReason: null }
-            : a
-        )
+      setActions((prev) =>
+        prev.map((a) =>
+          a.id === action.id ? { ...a, status: "pending" as const, rejectionReason: null } : a,
+        ),
       )
-      trackError('content_rejection_failed', 'Failed to reject content', {
+      trackError("content_rejection_failed", "Failed to reject content", {
         agent_id: action.agentId,
         action_id: action.id,
       })
@@ -161,7 +214,6 @@ export default function FeedItemFooter({
             <p>This agent is not running. Please start the agent to reject actions.</p>
           </TooltipContent>
         </Tooltip>
-
       </div>
     )
   }
@@ -170,9 +222,10 @@ export default function FeedItemFooter({
     return (
       <>
         {isOriginalPostMissing && (
-          <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800/50 rounded-md p-2 mb-2">
-            <p className="text-yellow-800 dark:text-yellow-200 text-xs">
-              ⚠️ Warning: The original post may no longer be available. This action might fail when approved.
+          <div className="mb-2 rounded-md border border-yellow-200 bg-yellow-50 p-2 dark:border-yellow-800/50 dark:bg-yellow-900/20">
+            <p className="text-xs text-yellow-800 dark:text-yellow-200">
+              ⚠️ Warning: The original post may no longer be available. This action might fail when
+              approved.
             </p>
           </div>
         )}
@@ -185,7 +238,7 @@ export default function FeedItemFooter({
             className="bg-background-secondary w-full"
           />
         )}
-        <div className="flex justify-between items-center">
+        <div className="flex items-center justify-between">
           <div className="flex gap-2">
             {isRejectingState ? (
               <Button variant="destructive" loading={isLoading} onClick={handleReject} size="sm">
@@ -218,7 +271,6 @@ export default function FeedItemFooter({
             >
               {isRejectingState ? "Cancel" : "Reject"}
             </Button>
-
           </div>
           <div className="hidden md:block">
             <TooltipProvider>
@@ -259,7 +311,6 @@ export default function FeedItemFooter({
   }
 }
 
-
 const formatTime = (date: Date) => {
   const pad = (n: number) => n.toString().padStart(2, "0")
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`
@@ -274,7 +325,14 @@ const ApproveDialog = ({
 }: {
   isLoading: boolean
   action: InferSelectModel<typeof actionsTable>
-  actionData: TwitterPostData | TwitterReplyData | TwitterQuoteData
+  actionData:
+    | TwitterPostData
+    | TwitterReplyData
+    | TwitterQuoteData
+    | LinkedInPostData
+    | LinkedInReplyData
+    | LinkedInLikeData
+    | LinkedInRepostData
   setIsLoading: (isLoading: boolean) => void
   setIsOpen: (isOpen: boolean) => void
 }) => {
@@ -288,47 +346,46 @@ const ApproveDialog = ({
     return now
   })
 
-
   const handleApprove = async () => {
     // Check if agent needs OAuth re-authentication
-    const agentStatusData = agentStatus?.find(a => a.id === action.agentId)
+    const agentStatusData = agentStatus?.find((a) => a.id === action.agentId)
     if (agentStatusData?.statusReason?.includes("OAuth re-authentication required")) {
       toast({
         title: "Re-authentication Required",
         description: "Please re-authenticate your X account before approving actions.",
-        variant: "destructive"
+        variant: "destructive",
       })
       return
     }
-    
+
     // Track content approval
     trackContentInteraction(
-      'approved',
-      actionData.type === 'post' ? 'post' : actionData.type === 'reply' ? 'reply' : 'quote',
-      action.agentId
+      "approved",
+      actionData.type === "post" ? "post" : actionData.type === "reply" ? "reply" : "quote",
+      action.agentId,
     )
-    
+
     // Optimistically update the UI immediately
     // For "instant" mode, set to "approved"; for "auto" and "schedule", set to "scheduled"
     const newStatus = scheduleMode === "instant" ? "approved" : "scheduled"
     // Only set postAt for manual schedule mode; auto mode will get the date from backend
     const newPostAt = scheduleMode === "schedule" ? postDate : null
-    
-    setActions((prev) => 
-      prev.map((a) => 
-        a.id === action.id 
-          ? { 
-              ...a, 
+
+    setActions((prev) =>
+      prev.map((a) =>
+        a.id === action.id
+          ? {
+              ...a,
               status: newStatus as "approved" | "scheduled",
-              postAt: newPostAt
+              postAt: newPostAt,
             }
-          : a
-      )
+          : a,
+      ),
     )
-    
+
     setIsLoading(true)
     setIsOpen(false) // Close the dialog immediately for better UX
-    
+
     try {
       const res = await fetchWithAuthClient(AGENT_ACTION_APPROVE_URL(action.id), {
         method: "POST",
@@ -349,19 +406,15 @@ const ApproveDialog = ({
         }
         throw new Error(errorMessage)
       }
-      
+
       // For scheduled actions, try to get the scheduled time from response
       if (scheduleMode !== "instant") {
         try {
           const data = await res.json()
           if (data && data.postAt) {
             // Update with the actual scheduled time from backend
-            setActions((prev) => 
-              prev.map((a) => 
-                a.id === action.id 
-                  ? { ...a, postAt: new Date(data.postAt) }
-                  : a
-              )
+            setActions((prev) =>
+              prev.map((a) => (a.id === action.id ? { ...a, postAt: new Date(data.postAt) } : a)),
             )
           }
         } catch (e) {
@@ -377,14 +430,8 @@ const ApproveDialog = ({
           const actionData = await actionRes.json()
           if (actionData.action) {
             // Update with the actual status from backend (might be "failed" with retry data)
-            setActions((prev) => 
-              prev.map((a) => 
-                a.id === action.id 
-                  ? actionData.action
-                  : a
-              )
-            )
-            
+            setActions((prev) => prev.map((a) => (a.id === action.id ? actionData.action : a)))
+
             // If it's failed, don't show generic error toast - the failed UI will handle it
             if (actionData.action.status === "failed") {
               return
@@ -393,25 +440,23 @@ const ApproveDialog = ({
         }
       } catch (refetchError) {
         // If refetch fails, revert to pending
-        setActions((prev) => 
-          prev.map((a) => 
-            a.id === action.id 
-              ? { ...a, status: "pending" as const, postAt: null }
-              : a
-          )
+        setActions((prev) =>
+          prev.map((a) =>
+            a.id === action.id ? { ...a, status: "pending" as const, postAt: null } : a,
+          ),
         )
       }
-      
+
       // Check for OAuth re-authentication errors
       if (error instanceof Error && error.message.includes("OAuth re-authentication required")) {
         // Find agent credentials for OAuth flow
-        const agentStatusData = agentStatus?.find(a => a.id === action.agentId)
+        const agentStatusData = agentStatus?.find((a) => a.id === action.agentId)
         toast({
           title: "Re-authentication Required",
           description: "Your X account credentials have expired. Redirecting to re-authenticate...",
           variant: "destructive",
         })
-        
+
         // Redirect to OAuth flow if we have credentials info
         // Note: This would need to be implemented based on how credentials are stored
         setTimeout(() => {
@@ -419,32 +464,35 @@ const ApproveDialog = ({
         }, 1500)
         return
       }
-      
+
       // Check if this is a deleted/unavailable post error
       let errorMessage = "Check the agent's logs for more information"
       let errorTitle = "Failed to approve action"
-      
-      if (error instanceof Error || (error && typeof error === 'object' && 'message' in error)) {
+
+      if (error instanceof Error || (error && typeof error === "object" && "message" in error)) {
         const errorMsg = error instanceof Error ? error.message : String(error.message || error)
-        
-        if (errorMsg.includes('deleted or not visible') || 
-            errorMsg.includes('You attempted to reply to a Tweet that is deleted') ||
-            errorMsg.includes('Create tweet failed: 403') ||
-            errorMsg.toLowerCase().includes('tweet that is deleted')) {
+
+        if (
+          errorMsg.includes("deleted or not visible") ||
+          errorMsg.includes("You attempted to reply to a Tweet that is deleted") ||
+          errorMsg.includes("Create tweet failed: 403") ||
+          errorMsg.toLowerCase().includes("tweet that is deleted")
+        ) {
           errorTitle = "Post no longer available"
-          errorMessage = action.type === 'reply' 
-            ? "The original post has been deleted or is no longer visible. Your reply cannot be posted."
-            : action.type === 'quote'
-            ? "The original post has been deleted or is no longer visible. Your quote cannot be posted."
-            : action.type === 'repost'
-            ? "The original post has been deleted or is no longer visible. It cannot be reposted."
-            : action.type === 'like'
-            ? "The original post has been deleted or is no longer visible. It cannot be liked."
-            : "The original post has been deleted or is no longer visible. This action cannot be completed."
+          errorMessage =
+            action.type === "reply"
+              ? "The original post has been deleted or is no longer visible. Your reply cannot be posted."
+              : action.type === "quote"
+                ? "The original post has been deleted or is no longer visible. Your quote cannot be posted."
+                : action.type === "repost"
+                  ? "The original post has been deleted or is no longer visible. It cannot be reposted."
+                  : action.type === "like"
+                    ? "The original post has been deleted or is no longer visible. It cannot be liked."
+                    : "The original post has been deleted or is no longer visible. This action cannot be completed."
         }
       }
-      
-      trackError('content_approval_failed', 'Failed to approve content', {
+
+      trackError("content_approval_failed", "Failed to approve content", {
         agent_id: action.agentId,
         action_id: action.id,
       })

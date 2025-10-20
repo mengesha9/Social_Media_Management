@@ -49,6 +49,7 @@ export default function FeedItemContent({
   if (action.data.client === "linkedin") {
     // Handle LinkedIn likes separately since they don't have content
     if (action.data.type === "like") {
+      const likedPost = action.data.post
       return (
         <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
           <div className="flex items-center gap-2">
@@ -57,11 +58,173 @@ export default function FeedItemContent({
             </div>
             <span className="text-muted-foreground">Liked a post</span>
           </div>
-          {action.data.likedPost && (
-            <div className="text-sm text-muted-foreground">
-              {action.data.likedPost.text}
+          
+          {/* Display the original LinkedIn post */}
+          {likedPost && (
+            <div className="border-l-2 border-muted pl-3">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="bg-muted text-muted-foreground flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold">
+                  {likedPost.authorName.charAt(0)}
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-sm font-medium">{likedPost.authorName}</span>
+                  <span className="text-xs text-muted-foreground">{likedPost.authorTitle}</span>
+                </div>
+              </div>
+              <div className="text-sm text-foreground whitespace-pre-wrap">
+                {likedPost.content}
+              </div>
+              <div className="text-xs text-muted-foreground mt-1">
+                {new Date(likedPost.postedAt).toLocaleDateString()}
+              </div>
             </div>
           )}
+          
+          {/* Display reasoning */}
+          {action.data.reasoning && (
+            <div className="text-xs text-muted-foreground bg-muted/30 p-2 rounded">
+              <strong>AI Reasoning:</strong> {action.data.reasoning}
+            </div>
+          )}
+
+          {action.data.url ? (
+            <a
+              href={action.data.url}
+              target="_blank"
+              className="text-muted-foreground hover:text-foreground group/arrow flex items-center gap-1 text-xs"
+            >
+              View on LinkedIn
+              <HoverArrow overrideGroupName />
+            </a>
+          ) : undefined}
+        </div>
+      )
+    }
+
+    // Handle LinkedIn replies
+    if (action.data.type === "reply") {
+      const originalPost = action.data.post
+      return (
+        <div className="flex flex-col gap-2">
+          {/* Display the original LinkedIn post being replied to */}
+          {originalPost && (
+            <div className="bg-background-secondary rounded-md border p-3">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="bg-muted text-muted-foreground flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold">
+                  {originalPost.authorName.charAt(0)}
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-sm font-medium">{originalPost.authorName}</span>
+                  <span className="text-xs text-muted-foreground">{originalPost.authorTitle}</span>
+                </div>
+              </div>
+              <div className="text-sm text-foreground whitespace-pre-wrap">
+                {originalPost.content}
+              </div>
+              <div className="text-xs text-muted-foreground mt-1">
+                {new Date(originalPost.postedAt).toLocaleDateString()}
+              </div>
+            </div>
+          )}
+          
+          <span className="text-muted-foreground text-xs">And replied with</span>
+          
+          {/* Display the reply content */}
+          <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+            {(agentData.credentials?.data as LinkedInCredentials)?.name ? (
+              <div className="flex w-fit items-center gap-2 text-sm">
+                <div className="bg-muted text-muted-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+                  {(agentData.credentials?.data as LinkedInCredentials).picture ? (
+                    <img
+                      src={(agentData.credentials?.data as LinkedInCredentials).picture}
+                      className="h-8 w-8 rounded-full object-cover"
+                      alt={(agentData.credentials?.data as LinkedInCredentials).name}
+                    />
+                  ) : (
+                    (agentData.credentials?.data as LinkedInCredentials).name.charAt(0)
+                  )}
+                </div>
+                <span className="text-muted-foreground">
+                  {(agentData.credentials?.data as LinkedInCredentials).name}
+                </span>
+              </div>
+            ) : null}
+            
+            <div className="text-sm whitespace-pre-wrap">
+              {action.data.content}
+            </div>
+            
+            {/* Display reasoning */}
+            {action.data.reasoning && (
+              <div className="text-xs text-muted-foreground bg-muted/30 p-2 rounded">
+                <strong>AI Reasoning:</strong> {action.data.reasoning}
+              </div>
+            )}
+
+            {action.data.url ? (
+              <a
+                href={action.data.url}
+                target="_blank"
+                className="text-muted-foreground hover:text-foreground group/arrow flex items-center gap-1 text-xs"
+              >
+                View on LinkedIn
+                <HoverArrow overrideGroupName />
+              </a>
+            ) : undefined}
+          </div>
+        </div>
+      )
+    }
+
+    // Handle LinkedIn reposts
+    if (action.data.type === "repost") {
+      const repostedPost = action.data.post
+      return (
+        <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+          <div className="flex items-center gap-2">
+            <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+              <RepeatIcon className="size-4" />
+            </div>
+            <span className="text-muted-foreground">Reposted</span>
+          </div>
+          
+          {/* Display the original LinkedIn post */}
+          {repostedPost && (
+            <div className="border-l-2 border-muted pl-3">
+              <div className="flex items-center gap-2 mb-2">
+                <div className="bg-muted text-muted-foreground flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold">
+                  {repostedPost.authorName.charAt(0)}
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-sm font-medium">{repostedPost.authorName}</span>
+                  <span className="text-xs text-muted-foreground">{repostedPost.authorTitle}</span>
+                </div>
+              </div>
+              <div className="text-sm text-foreground whitespace-pre-wrap">
+                {repostedPost.content}
+              </div>
+              <div className="text-xs text-muted-foreground mt-1">
+                {new Date(repostedPost.postedAt).toLocaleDateString()}
+              </div>
+            </div>
+          )}
+          
+          {/* Display commentary if provided */}
+          {action.data.commentary && (
+            <div className="border-l-2 border-primary pl-3">
+              <div className="text-sm text-foreground whitespace-pre-wrap">
+                {action.data.commentary}
+              </div>
+            </div>
+          )}
+          
+          {/* Display reasoning */}
+          {action.data.reasoning && (
+            <div className="text-xs text-muted-foreground bg-muted/30 p-2 rounded">
+              <strong>AI Reasoning:</strong> {action.data.reasoning}
+            </div>
+          )}
+
           {action.data.url ? (
             <a
               href={action.data.url}

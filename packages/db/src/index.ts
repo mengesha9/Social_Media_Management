@@ -151,6 +151,10 @@ export const {
   imageUploadsTable,
   documentUploadsTable,
 
+  // Linkedin Dumps
+  linkedinPostDumpTable,
+  linkedinAuthorDumpTable,
+
   // Support
   supportTable,
 
@@ -169,7 +173,7 @@ export const {
 
   // Linkedin
   linkedinProfilesTable,
-  
+
   // Lead Magnet / Brand Audit
   brandAuditsTable,
   brandAuditAnalyticsTable,
@@ -208,10 +212,11 @@ export type {
 } from "./schema/crm/meeting-assignment-schema"
 
 export type {
-  ContactLink,
-  NewContactLink,
-  ContactType,
-} from "./schema/crm/contact-links-schema"
+  LinkedinAuthorExperience,
+  LinkedinAuthorEducation,
+} from "./schema/dumps/linkedin-dump-schema"
+
+export type { ContactLink, NewContactLink, ContactType } from "./schema/crm/contact-links-schema"
 
 export type {
   AgentCredentials,

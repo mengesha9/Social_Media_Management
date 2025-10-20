@@ -59,9 +59,11 @@ export type LinkedInCredentials = {
   email: string
   linkedinId: string
   idToken: string
+  refreshToken: string
+  refreshTokenExpiresAt: Date
   accessToken: string
   expiresAt: Date
-  tokenType: string
+  tokenType?: string
   scope: string
 }
 
@@ -127,7 +129,7 @@ export type TwitterAgentSettings = {
   canPostImages: boolean
 
   timelines: TimelineOption[]
-  
+
   // Community engagement settings (Pro feature)
   communityLikeEnabled?: boolean
   communityEngagementRate?: number // 0.1 to 0.5 (10% to 50%)
@@ -155,7 +157,7 @@ export type LinkedinAgentSettings = {
   maxRepliesPerWeek: number
   maxReactionsPerWeek: number
   canPostImages: boolean
-  
+
   // Community engagement settings (Pro feature)
   communityLikeEnabled?: boolean
   communityEngagementRate?: number // 0.1 to 0.5 (10% to 50%)
@@ -321,9 +323,11 @@ export const oauthTokensRelations = relations(oauthTokensTable, ({ one }) => ({
 
 export const quotaUsageTable = agentSchema.table("quota_usage", {
   id: uuid("id").primaryKey().defaultRandom().notNull(),
-  credentialsId: uuid("credentials_id").references(() => credentialsTable.id, {
-    onDelete: "cascade",
-  }).notNull(),
+  credentialsId: uuid("credentials_id")
+    .references(() => credentialsTable.id, {
+      onDelete: "cascade",
+    })
+    .notNull(),
   monthlyReads: integer("monthly_reads").default(0).notNull(),
   monthlyWrites: integer("monthly_writes").default(0).notNull(),
   intervalTweets: integer("interval_tweets").default(0).notNull(),

@@ -47,6 +47,10 @@ export default async function updateLinkedinAgentBehavior(
           ...agentSettings.settings.settings,
           postBehavior: validatedBehavior.data.postBehavior,
           maxPostsPerWeek: validatedBehavior.data.maxPostsPerWeek,
+          replyBehavior: validatedBehavior.data.replyBehavior,
+          maxRepliesPerWeek: validatedBehavior.data.maxRepliesPerWeek,
+          reactionBehavior: validatedBehavior.data.reactionBehavior,
+          maxReactionsPerWeek: validatedBehavior.data.maxReactionsPerWeek,
           // Community engagement settings (Pro feature)
           communityLikeEnabled: validatedBehavior.data.communityLikeEnabled,
           communityEngagementRate: validatedBehavior.data.communityEngagementRate,

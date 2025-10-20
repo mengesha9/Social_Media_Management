@@ -44,9 +44,12 @@ export default async function generatePostExamples(data: CharacterFileData) {
 
   const isLinkedIn = isLinkedInFocused(data)
   const platform = isLinkedIn ? "LinkedIn" : "Twitter"
-  const characterCount = isLinkedIn 
-    ? "200-500 characters" 
-    : `${promptData.typicalPostLength[0] * 4}-${promptData.typicalPostLength[1] * 4} characters`
+  
+  // Use user's preferred post length for both platforms
+  // Note: typicalPostLength is stored in WORDS, convert to CHARACTERS (1 word ≈ 5 chars)
+  const minLength = Math.min(promptData.typicalPostLength[0] * 5, 3000)
+  const maxLength = Math.min(promptData.typicalPostLength[1] * 5, 3000)
+  const characterCount = `${minLength}-${maxLength} characters`
 
   const prompt = `Generate example ${platform} posts for ${promptData.name}'s AI persona. These should capture their voice, style, and typical content.
 

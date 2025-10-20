@@ -148,9 +148,18 @@ export class CreationPostGenerationService {
       thought: z.string(),
     })
 
-    // Set length constraints based on platform
-    const maxLength = platform === "twitter" ? 280 : platform === "reddit" ? 300 : 3000
-    const minLength = platform === "twitter" ? 60 : platform === "reddit" ? 150 : 150
+    // Get length constraints from character file
+    // Use character's post length constraints if available, otherwise use defaults
+    const postLengthConstraints = characterFile.postLengthConstraints || {
+      min: platform === "twitter" ? 60 : 150,
+      max: platform === "twitter" ? 280 : 3000,
+    }
+    const minLength = postLengthConstraints.min
+    const maxLength = postLengthConstraints.max
+
+    logger.info(
+      `[CreationPostGenerationService] Using post length constraints for ${platform} example posts: min=${minLength}, max=${maxLength} (from character: ${!!characterFile.postLengthConstraints})`,
+    )
 
     // Build prompt
     const prompt = this.buildPostGenerationPrompt(
@@ -178,10 +187,23 @@ export class CreationPostGenerationService {
       throw new Error("Invalid response from LLM")
     }
 
+    const postContent = response.post.trim()
+
+    // Validate post length is within constraints (with 20% tolerance)
+    const tolerance = 0.2
+    const minWithTolerance = minLength * (1 - tolerance)
+    const maxWithTolerance = maxLength * (1 + tolerance)
+
+    if (postContent.length < minWithTolerance || postContent.length > maxWithTolerance) {
+      logger.warn(
+        `Generated post length (${postContent.length}) outside acceptable range (${minWithTolerance}-${maxWithTolerance}) for ${platform}. Target: ${minLength}-${maxLength}`,
+      )
+    }
+
     // Create memory for the generated post
     const memoryId = await this.createPostMemory(
       agentId,
-      response.post,
+      postContent,
       response.thought,
       selectedTopic,
       selectedAdjective,
@@ -192,7 +214,7 @@ export class CreationPostGenerationService {
 
     return {
       id: randomUUID(),
-      post: response.post.trim(),
+      post: postContent,
       thought: response.thought.trim(),
       topic: selectedTopic,
       selectedAdjective,
@@ -264,21 +286,27 @@ Create a ${platform} post about "${selectedTopic}" with a ${selectedAdjective} t
 - Write in the character's authentic voice
 - Length: ${minLength}-${maxLength} characters
 - Be engaging and true to the character
-- ${platform === "linkedin" 
-    ? "Professional tone appropriate for LinkedIn" 
-    : platform === "reddit"
-    ? "Casual Reddit style: authentic community member tone, NO hashtags, NO emojis, conversational like you're talking to real people"
-    : "Casual and engaging for Twitter"}
+- ${
+      platform === "linkedin"
+        ? "Professional tone appropriate for LinkedIn"
+        : platform === "reddit"
+          ? "Casual Reddit style: authentic community member tone, NO hashtags, NO emojis, conversational like you're talking to real people"
+          : "Casual and engaging for Twitter"
+    }
 - First think about what you want to communicate, then write the post
 - DO NOT copy the example posts
-${platform === "reddit" ? `
+${
+  platform === "reddit"
+    ? `
 - Reddit-specific rules:
   * Write like a human community member, not an influencer
   * No marketing language or calls to action
   * Use natural contractions and casual phrasing
   * No asterisks, hyphens in unusual places, or formal bullet points
   * Focus on sharing genuine thoughts or experiences
-  * Keep it conversational - imagine replying to a friend` : ""}
+  * Keep it conversational - imagine replying to a friend`
+    : ""
+}
 </requirements>
 
 Respond with your thought process and the final post.`

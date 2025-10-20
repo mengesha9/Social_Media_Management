@@ -49,6 +49,8 @@ export type CharacterFile = {
     post: string[] // the users style of writing when posting
   }
   adjectives: string[] // adjectives that describe the user and their writing
+  postLengthConstraints?: { min: number; max: number } // post length preferences
+  replyLengthConstraints?: { min: number; max: number } // reply length preferences
 }
 
 export type CharacterFileData = {
@@ -442,6 +444,35 @@ export class CreationClient {
       )
       logger.info(`- Adjectives: ${adjectives.length} adjectives`)
 
+      // Get length constraints from onboarding data for character file
+      // Note: Onboarding stores WORDS, but we need CHARACTERS (1 word ≈ 5 chars)
+      logger.info(
+        `[CreationClient] DEBUG - onboarding.typicalPostLength:`,
+        JSON.stringify(this.onboarding.typicalPostLength),
+      )
+      logger.info(
+        `[CreationClient] DEBUG - onboarding object keys:`,
+        Object.keys(this.onboarding).join(", "),
+      )
+      
+      const postLengthConstraints = this.onboarding.typicalPostLength
+        ? { 
+            min: Math.min(this.onboarding.typicalPostLength[0] * 5, 3000), 
+            max: Math.min(this.onboarding.typicalPostLength[1] * 5, 3000) 
+          }
+        : { min: 24, max: 280 }
+      
+      const replyLengthConstraints = this.onboarding.typicalReplyLength
+        ? { 
+            min: Math.min(this.onboarding.typicalReplyLength[0] * 5, 3000), 
+            max: Math.min(this.onboarding.typicalReplyLength[1] * 5, 3000) 
+          }
+        : { min: 24, max: 280 }
+
+      logger.info(
+        `[CreationClient] Post length constraints: ${postLengthConstraints.min}-${postLengthConstraints.max} characters (from ${this.onboarding.typicalPostLength?.[0] || 'default'}-${this.onboarding.typicalPostLength?.[1] || 'default'} words)`,
+      )
+
       let characterFile: CharacterFile = {
         system,
         bio,
@@ -452,6 +483,8 @@ export class CreationClient {
         topics,
         style,
         adjectives,
+        postLengthConstraints,
+        replyLengthConstraints,
       }
 
       logger.info(
@@ -576,6 +609,19 @@ export class CreationClient {
         // Continue with character creation
       }
 
+      logger.info(
+        `[CreationClient] DEBUG - About to insert character with postLengthConstraints:`,
+        JSON.stringify(characterFile.postLengthConstraints),
+      )
+      logger.info(
+        `[CreationClient] DEBUG - characterFile.postLengthConstraints type:`,
+        typeof characterFile.postLengthConstraints,
+      )
+      logger.info(
+        `[CreationClient] DEBUG - characterFile.postLengthConstraints value:`,
+        characterFile.postLengthConstraints,
+      )
+
       const [characterRow] = await db
         .insert(charactersTable)
         .values({
@@ -591,9 +637,15 @@ export class CreationClient {
           adjectives: characterFile.adjectives,
           userId: this.onboarding.userId,
           agentId: this.onboarding.agentId,
+          postLengthConstraints: characterFile.postLengthConstraints,
+          replyLengthConstraints: characterFile.replyLengthConstraints,
           createdAt: new Date(),
         })
         .returning({ id: charactersTable.id })
+      
+      logger.info(
+        `[CreationClient] DEBUG - Character inserted with ID: ${characterRow.id}`,
+      )
 
       if (!characterRow) {
         throw new Error("Failed to save character to database")

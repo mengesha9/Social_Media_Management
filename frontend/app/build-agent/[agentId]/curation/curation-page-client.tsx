@@ -385,8 +385,8 @@ function CurationFeedbackUI() {
   }
 
   const SidebarContent = () => (
-    <div className="flex h-full flex-col justify-between gap-2 sm:-mt-6 md:-mt-16">
-      <div className="flex flex-col gap-2 mt-2">
+    <div className="flex h-full flex-col gap-2 sm:-mt-6 md:-mt-16">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto mt-2">
         <Link
           href="/dashboard/overview"
           onClick={() => setIsDrawerOpen(false)}
@@ -402,7 +402,7 @@ function CurationFeedbackUI() {
         <CurationFeedbackMenu setIsDrawerOpen={setIsDrawerOpen} />
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-shrink-0 flex-col gap-2">
         <CurationFeedbackProgress />
       </div>
     </div>
@@ -511,8 +511,8 @@ function CurationRefinementLoader() {
   }, [onboarding.agentId])
 
   const SidebarContent = () => (
-    <div className="flex h-full flex-col justify-between gap-2 sm:-mt-6 md:-mt-16">
-      <div className="flex flex-col gap-2 mt-2">
+    <div className="flex h-full flex-col gap-2 sm:-mt-6 md:-mt-16">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto mt-2">
         <Link
           href="/dashboard/overview"
           onClick={() => setIsDrawerOpen(false)}
@@ -528,7 +528,7 @@ function CurationRefinementLoader() {
         <CurationFeedbackMenu setIsDrawerOpen={setIsDrawerOpen} />
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-shrink-0 flex-col gap-2">
         <CurationFeedbackProgress />
       </div>
     </div>

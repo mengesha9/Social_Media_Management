@@ -203,6 +203,8 @@ function removeIdentifiedRedundancies(
       post: [...characterFile.style.post],
     },
     adjectives: [...characterFile.adjectives],
+    postLengthConstraints: characterFile.postLengthConstraints,
+    replyLengthConstraints: characterFile.replyLengthConstraints,
   }
 
   for (const redundantItem of analysis.redundantItems) {

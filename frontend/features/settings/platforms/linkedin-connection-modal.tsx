@@ -33,7 +33,8 @@ export function LinkedInConnectionModal({
   }
 
   const redirectUri = `${redirectUrl}/api/linkedin/callback`
-  const scope = "openid profile w_member_social email"
+  const scope =
+    "r_organization_social_feed r_organization_social r_organization_followers r_1st_connections_size r_basicprofile r_member_postAnalytics w_organization_social w_member_social_feed w_organization_social_feed w_member_social r_member_profileAnalytics"
 
   const createLinkedinAuthUrl = (action: "add" | "update", credentialId?: string) => {
     const state = JSON.stringify({ action, credentialId })

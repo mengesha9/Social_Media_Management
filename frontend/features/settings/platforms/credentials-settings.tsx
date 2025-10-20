@@ -81,7 +81,8 @@ export default function CredentialsSettings({
   }
 
   const redirectUri = `${redirectUrl}/api/linkedin/callback`
-  const scope = "openid profile w_member_social email"
+  const scope =
+    "r_organization_social_feed r_organization_social r_organization_followers r_1st_connections_size r_basicprofile r_member_postAnalytics w_organization_social w_member_social_feed w_organization_social_feed w_member_social r_member_profileAnalytics"
   const createLinkedinAuthUrl = (action: "add" | "update", credentialId?: string) => {
     const state = JSON.stringify({ action, credentialId })
     return `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(state)}`
@@ -319,7 +320,10 @@ export default function CredentialsSettings({
         <div className="space-y-4">
           {filteredCredentials.map((credential) => {
             const connectedAgents = hasAgents
-              ? user.agents.filter((agent: InferSelectModel<typeof agentsTable>) => agent.credentialsId === credential.id)
+              ? user.agents.filter(
+                  (agent: InferSelectModel<typeof agentsTable>) =>
+                    agent.credentialsId === credential.id,
+                )
               : []
             const activeAgent = connectedAgents.find(
               (agent) => agentStatus?.find((s) => s.id === agent.id)?.status === "running",
@@ -413,7 +417,10 @@ export default function CredentialsSettings({
                     {hasAgents && (
                       <AgentCredentialSelector
                         credential={credential}
-                        agents={user.agents.filter((agent: InferSelectModel<typeof agentsTable>) => agent.client === credential.client)}
+                        agents={user.agents.filter(
+                          (agent: InferSelectModel<typeof agentsTable>) =>
+                            agent.client === credential.client,
+                        )}
                         connectedAgents={connectedAgents}
                         onAgentUpdate={async () => {
                           router.refresh()
@@ -423,23 +430,23 @@ export default function CredentialsSettings({
                     )}
 
                     {/* Start/Stop Button */}
-                    {agentForButton && (
-                      <StartStopButton agent={agentForButton} size="sm" />
-                    )}
+                    {agentForButton && <StartStopButton agent={agentForButton} size="sm" />}
 
                     {/* View Button */}
                     {connectedAgents.length > 0 && !connectedAgents[0].isDraft && (
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => router.push(`/dashboard/agents/${connectedAgents[0].id}/analytics`)}
+                        onClick={() =>
+                          router.push(`/dashboard/agents/${connectedAgents[0].id}/analytics`)
+                        }
                         className="h-9 min-w-[80px]"
                       >
-                        <Eye className="h-3.5 w-3.5 mr-1" />
+                        <Eye className="mr-1 h-3.5 w-3.5" />
                         View
                       </Button>
                     )}
-                    
+
                     {/* Reauthenticate Button */}
                     {credential.client === "linkedin" && (
                       <Button
@@ -457,7 +464,7 @@ export default function CredentialsSettings({
                         Reauthenticate
                       </Button>
                     )}
-                    
+
                     {/* Delete Button */}
                     <DeleteCredentialDialog
                       credId={credential.id}

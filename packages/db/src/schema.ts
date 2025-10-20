@@ -7,6 +7,7 @@ export * from "./schema/actions/action-schema"
 export * from "./schema/admin-dashboard/fireflies-schema"
 export * from "./schema/admin-dashboard/fireflies-relations"
 
+export * from "./schema/dumps/linkedin-dump-schema"
 
 export * from "./schema/character/character-relations"
 export * from "./schema/character/character-schema"

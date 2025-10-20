@@ -738,19 +738,32 @@ export default function FeedItemContentWithVariationsLinkedIn({
       {action.type === "post" ? (
         // Post layout
         <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
-          {(actionData as LinkedInAction)?.url ? (
-            <a
-              href={(actionData as LinkedInAction)?.url}
-              target="_blank"
-              className="group/arrow flex w-fit items-center gap-2 text-sm"
-            >
-              <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-                <ExternalLinkIcon className="size-4" />
+          {agentData.credentials ? (
+            (actionData as LinkedInAction)?.url ? (
+              <a
+                href={(actionData as LinkedInAction)?.url}
+                target="_blank"
+                className="group/arrow flex w-fit items-center gap-2 text-sm"
+              >
+                <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+                  <ExternalLinkIcon className="size-4" />
+                </div>
+                <span className="text-muted-foreground">
+                  {(agentData.credentials?.data as LinkedInCredentials).name}
+                </span>
+              </a>
+            ) : (
+              <div className="flex w-fit items-center gap-2 text-sm">
+                <div className="bg-muted text-muted-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+                  {(agentData.credentials?.data as LinkedInCredentials).name?.charAt(0) || (
+                    <UserIcon className="size-4" />
+                  )}
+                </div>
+                <span className="text-muted-foreground">
+                  {(agentData.credentials?.data as LinkedInCredentials).name}
+                </span>
               </div>
-              <span className="text-muted-foreground">
-                {agentData.credentials?.data ? (agentData.credentials.data as LinkedInCredentials).name : 'LinkedIn User'}
-              </span>
-            </a>
+            )
           ) : (
             <Link
               href="/dashboard/settings/platforms"
@@ -916,6 +929,48 @@ export default function FeedItemContentWithVariationsLinkedIn({
           {/* Original tweet being replied to or quoted */}
           <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
             {(() => {
+              // Handle LinkedIn replies differently from Twitter
+              if (action.client === "linkedin" && action.type === "reply") {
+                const linkedInPost = (action.data as LinkedInAction & { type: "reply" }).post
+
+                if (!linkedInPost) {
+                  return (
+                    <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+                      <p className="text-muted-foreground text-sm">
+                        ⚠️ The original LinkedIn post is no longer available. It may have been
+                        deleted or made private.
+                      </p>
+                      <p className="text-muted-foreground text-xs">
+                        This reply action cannot be completed.
+                      </p>
+                    </div>
+                  )
+                }
+
+                return (
+                  <>
+                    <div className="mb-2 flex items-center gap-2">
+                      <div className="bg-muted text-muted-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+                        {linkedInPost.authorName.charAt(0)}
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-sm font-medium">{linkedInPost.authorName}</span>
+                        <span className="text-muted-foreground text-xs">
+                          {linkedInPost.authorTitle}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-foreground mb-2 text-sm whitespace-pre-wrap">
+                      {linkedInPost.content}
+                    </div>
+                    <div className="text-muted-foreground text-xs">
+                      {new Date(linkedInPost.postedAt).toLocaleDateString()}
+                    </div>
+                  </>
+                )
+              }
+
+              // Handle Twitter data for backwards compatibility
               const tweetData =
                 action.type === "quote"
                   ? (action.data as TwitterAction & { type: "quote" }).quotedTweet

@@ -35,5 +35,13 @@ export const charactersTable = pgTable("characters", {
     }>()
     .notNull()
     .default({ all: [], chat: [], post: [] }),
+  postLengthConstraints: jsonb("post_length_constraints")
+    .$type<{ min: number; max: number }>()
+    .notNull()
+    .default({ min: 24, max: 280 }),
+  replyLengthConstraints: jsonb("reply_length_constraints")
+    .$type<{ min: number; max: number }>()
+    .notNull()
+    .default({ min: 24, max: 280 }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 })

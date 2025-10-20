@@ -4,12 +4,28 @@ import { CONFIG } from "../../config"
 import fs from "fs"
 
 /**
+ * Ensures a LinkedIn post ID is in the correct URN format
+ * Preserves existing URN format if already present, otherwise defaults to ugcPost format
+ * which is more commonly used for social actions like comments and reactions
+ */
+function ensureLinkedInUrn(postId: string): string {
+  // If it's already a URN, return as-is
+  if (postId.startsWith("urn:li:")) {
+    return postId
+  }
+
+  // Default to ugcPost format for social actions (comments, reactions, etc.)
+  // This is the format that LinkedIn's social action APIs typically expect
+  return `urn:li:ugcPost:${postId}`
+}
+
+/**
  * Check if a URL points to a video file based on extension
  */
 function isVideoUrl(url: string): boolean {
-  const videoExtensions = ['.mp4']
+  const videoExtensions = [".mp4"]
   const urlLower = url.toLowerCase()
-  return videoExtensions.some(ext => urlLower.includes(ext))
+  return videoExtensions.some((ext) => urlLower.includes(ext))
 }
 
 export async function sendLinkedInTextPost(content: string, personSub: string, token: string) {
@@ -33,10 +49,10 @@ export async function sendLinkedInTextPost(content: string, personSub: string, t
       distribution: {
         feedDistribution: "MAIN_FEED",
         targetEntities: [],
-        thirdPartyDistributionChannels: []
+        thirdPartyDistributionChannels: [],
       },
       lifecycleState: "PUBLISHED",
-      isReshareDisabledByAuthor: false
+      isReshareDisabledByAuthor: false,
     }
 
     const response = await fetch("https://api.linkedin.com/rest/posts", {
@@ -44,7 +60,7 @@ export async function sendLinkedInTextPost(content: string, personSub: string, t
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
-        "LinkedIn-Version": "202507",
+        "LinkedIn-Version": "202509",
         "X-Restli-Protocol-Version": "2.0.0",
       },
       body: JSON.stringify(postPayload),
@@ -53,13 +69,17 @@ export async function sendLinkedInTextPost(content: string, personSub: string, t
       const errorBody = await response.text()
       throw new Error(`LinkedIn API error ${response.status}: ${errorBody}`)
     }
-    
+
     // The Posts API returns the post ID in the X-RestLi-Id header as a URN
-    const postId = response.headers.get('X-RestLi-Id') || response.headers.get('x-restli-id') || response.headers.get('x-linkedin-id') || `linkedin_${Date.now()}`
-    
+    const postId =
+      response.headers.get("X-RestLi-Id") ||
+      response.headers.get("x-restli-id") ||
+      response.headers.get("x-linkedin-id") ||
+      `linkedin_${Date.now()}`
+
     // Posts API returns URNs in format: urn:li:share:ID or urn:li:ugcPost:ID
     // LinkedIn post URLs use the format: https://www.linkedin.com/feed/update/POST_URN
-    const postUrl = postId.includes('urn:li:') 
+    const postUrl = postId.includes("urn:li:")
       ? `https://www.linkedin.com/feed/update/${postId}`
       : `https://linkedin.com/posts/${personSub}_${postId}`
 
@@ -87,24 +107,27 @@ export async function draftLinkedInPost(postId: string, token: string) {
   try {
     const updatePayload = {
       patch: {
-        "$set": {
-          lifecycleState: "DRAFT"
-        }
-      }
+        $set: {
+          lifecycleState: "DRAFT",
+        },
+      },
     }
 
     // Update the post to DRAFT state using the new Posts API
-    const response = await fetch(`https://api.linkedin.com/rest/posts/${encodeURIComponent(postId)}`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        "LinkedIn-Version": "202507",
-        "X-Restli-Protocol-Version": "2.0.0",
-        "X-HTTP-Method-Override": "PARTIAL_UPDATE"
+    const response = await fetch(
+      `https://api.linkedin.com/rest/posts/${encodeURIComponent(postId)}`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+          "LinkedIn-Version": "202509",
+          "X-Restli-Protocol-Version": "2.0.0",
+          "X-HTTP-Method-Override": "PARTIAL_UPDATE",
+        },
+        body: JSON.stringify(updatePayload),
       },
-      body: JSON.stringify(updatePayload),
-    })
+    )
 
     if (!response.ok) {
       const errorBody = await response.text()
@@ -343,15 +366,19 @@ async function uploadVideoToLinkedIn(
     // Validate video size (LinkedIn max is 500MB for standard uploads, 5GB for special cases)
     const maxVideoSize = 500 * 1024 * 1024 // 500MB in bytes
     const absoluteMaxSize = 5 * 1024 * 1024 * 1024 // 5GB absolute max
-    
+
     if (fileSizeBytes > absoluteMaxSize) {
-      throw new Error(`Video file too large: ${(fileSizeBytes / (1024 * 1024)).toFixed(2)}MB (max: ${(absoluteMaxSize / (1024 * 1024)).toFixed(0)}MB)`)
+      throw new Error(
+        `Video file too large: ${(fileSizeBytes / (1024 * 1024)).toFixed(2)}MB (max: ${(absoluteMaxSize / (1024 * 1024)).toFixed(0)}MB)`,
+      )
     }
-    
+
     if (fileSizeBytes > maxVideoSize) {
-      logger.warn(`Video size ${(fileSizeBytes / (1024 * 1024)).toFixed(2)}MB exceeds recommended limit of 500MB`)
+      logger.warn(
+        `Video size ${(fileSizeBytes / (1024 * 1024)).toFixed(2)}MB exceeds recommended limit of 500MB`,
+      )
     }
-    
+
     // Validate minimum size
     const minVideoSize = 75 * 1024 // 75KB minimum
     if (fileSizeBytes < minVideoSize) {
@@ -375,7 +402,7 @@ async function uploadVideoToLinkedIn(
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
-          "LinkedIn-Version": "202507",
+          "LinkedIn-Version": "202509",
           "X-Restli-Protocol-Version": "2.0.0",
         },
         body: JSON.stringify(initializePayload),
@@ -384,8 +411,12 @@ async function uploadVideoToLinkedIn(
 
     if (!initializeResponse.ok) {
       const errorBody = await initializeResponse.text()
-      logger.error(`LinkedIn initialize video upload error ${initializeResponse.status}: ${errorBody},${personSub},${videoUrl}`)
-      throw new Error(`LinkedIn initialize video upload error ${initializeResponse.status}: ${errorBody}`)
+      logger.error(
+        `LinkedIn initialize video upload error ${initializeResponse.status}: ${errorBody},${personSub},${videoUrl}`,
+      )
+      throw new Error(
+        `LinkedIn initialize video upload error ${initializeResponse.status}: ${errorBody}`,
+      )
     }
 
     const initializeData = await initializeResponse.json()
@@ -395,16 +426,16 @@ async function uploadVideoToLinkedIn(
 
     // Step 3: Upload video parts according to instructions
     const uploadedPartIds: string[] = []
-    
+
     for (const instruction of uploadInstructions) {
       const { uploadUrl, firstByte, lastByte } = instruction
-      
+
       // Extract the chunk from the video data
       const chunkSize = lastByte - firstByte + 1
       const chunk = videoData.slice(firstByte, lastByte + 1)
-      
+
       logger.info(`Uploading video chunk: bytes ${firstByte}-${lastByte} (${chunkSize} bytes)`)
-      
+
       const uploadResponse = await fetch(uploadUrl, {
         method: "PUT",
         headers: {
@@ -446,7 +477,7 @@ async function uploadVideoToLinkedIn(
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
-          "LinkedIn-Version": "202507",
+          "LinkedIn-Version": "202509",
           "X-Restli-Protocol-Version": "2.0.0",
         },
         body: JSON.stringify(finalizePayload),
@@ -455,19 +486,21 @@ async function uploadVideoToLinkedIn(
 
     if (!finalizeResponse.ok) {
       const errorBody = await finalizeResponse.text()
-      throw new Error(`LinkedIn finalize video upload error ${finalizeResponse.status}: ${errorBody}`)
+      throw new Error(
+        `LinkedIn finalize video upload error ${finalizeResponse.status}: ${errorBody}`,
+      )
     }
 
     logger.info(`LinkedIn video uploaded and finalized successfully: ${videoUrn}`)
-    
+
     // Step 5: Poll for video processing status (with timeout)
     const maxPollingTime = 30000 // 30 seconds max
     const pollInterval = 3000 // Check every 3 seconds
     const startTime = Date.now()
-    
+
     while (Date.now() - startTime < maxPollingTime) {
-      await new Promise(resolve => setTimeout(resolve, pollInterval))
-      
+      await new Promise((resolve) => setTimeout(resolve, pollInterval))
+
       try {
         const statusResponse = await fetch(
           `https://api.linkedin.com/rest/videos/${encodeURIComponent(videoUrn)}`,
@@ -475,7 +508,7 @@ async function uploadVideoToLinkedIn(
             method: "GET",
             headers: {
               Authorization: `Bearer ${token}`,
-              "LinkedIn-Version": "202507",
+              "LinkedIn-Version": "202509",
               "X-Restli-Protocol-Version": "2.0.0",
             },
           },
@@ -484,13 +517,15 @@ async function uploadVideoToLinkedIn(
         if (statusResponse.ok) {
           const statusData = await statusResponse.json()
           logger.info(`Video status: ${statusData.status}`)
-          
+
           // Check if video is ready
           if (statusData.status === "AVAILABLE") {
             logger.info("Video is ready for posting")
             break
           } else if (statusData.status === "PROCESSING_FAILED") {
-            throw new Error(`Video processing failed: ${statusData.processingFailureReason || 'Unknown reason'}`)
+            throw new Error(
+              `Video processing failed: ${statusData.processingFailureReason || "Unknown reason"}`,
+            )
           }
           // If still processing, continue polling
         }
@@ -536,7 +571,7 @@ async function uploadImageToLinkedIn(
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
-          "LinkedIn-Version": "202507",
+          "LinkedIn-Version": "202509",
           "X-Restli-Protocol-Version": "2.0.0",
         },
         body: JSON.stringify(initializePayload),
@@ -545,7 +580,9 @@ async function uploadImageToLinkedIn(
 
     if (!initializeResponse.ok) {
       const errorBody = await initializeResponse.text()
-      throw new Error(`LinkedIn initialize image upload error ${initializeResponse.status}: ${errorBody}`)
+      throw new Error(
+        `LinkedIn initialize image upload error ${initializeResponse.status}: ${errorBody}`,
+      )
     }
 
     const initializeData = await initializeResponse.json()
@@ -579,15 +616,15 @@ async function uploadImageToLinkedIn(
     }
 
     logger.info(`LinkedIn image uploaded successfully: ${imageUrn}`)
-    
+
     // Step 4: Poll for image processing status (optional but recommended)
     const maxPollingTime = 10000 // 10 seconds max for images
     const pollInterval = 1000 // Check every 1 second
     const startTime = Date.now()
-    
+
     while (Date.now() - startTime < maxPollingTime) {
-      await new Promise(resolve => setTimeout(resolve, pollInterval))
-      
+      await new Promise((resolve) => setTimeout(resolve, pollInterval))
+
       try {
         const statusResponse = await fetch(
           `https://api.linkedin.com/rest/images/${encodeURIComponent(imageUrn)}`,
@@ -595,7 +632,7 @@ async function uploadImageToLinkedIn(
             method: "GET",
             headers: {
               Authorization: `Bearer ${token}`,
-              "LinkedIn-Version": "202507",
+              "LinkedIn-Version": "202509",
               "X-Restli-Protocol-Version": "2.0.0",
             },
           },
@@ -603,7 +640,7 @@ async function uploadImageToLinkedIn(
 
         if (statusResponse.ok) {
           const statusData = await statusResponse.json()
-          
+
           if (statusData.status === "AVAILABLE") {
             logger.info("Image is ready for posting")
             break
@@ -669,25 +706,38 @@ export async function sendLinkedInPostWithVideos(
       videoUrn = await uploadVideoToLinkedIn(videoUrls[0], personSub, token)
     } catch (error: any) {
       logger.error(`Failed to upload video ${videoUrls[0]}:`, error)
-      
+
       // Provide specific error messages based on the failure
       if (error.message?.includes("too large")) {
-        throw new Error("Video file is too large. LinkedIn videos must be under 5GB. Please compress your video and try again.")
-      } else if (error.message?.includes("processing failed") || error.message?.includes("PROCESSING_FAILED")) {
-        throw new Error("LinkedIn was unable to process your video. Please ensure it's in MP4 format and between 3 seconds and 30 minutes long.")
+        throw new Error(
+          "Video file is too large. LinkedIn videos must be under 5GB. Please compress your video and try again.",
+        )
+      } else if (
+        error.message?.includes("processing failed") ||
+        error.message?.includes("PROCESSING_FAILED")
+      ) {
+        throw new Error(
+          "LinkedIn was unable to process your video. Please ensure it's in MP4 format and between 3 seconds and 30 minutes long.",
+        )
       } else if (error.message?.includes("401") || error.message?.includes("403")) {
-        throw new Error("Authentication error while uploading video. Please reconnect your LinkedIn account.")
+        throw new Error(
+          "Authentication error while uploading video. Please reconnect your LinkedIn account.",
+        )
       } else if (error.message?.includes("timeout")) {
-        throw new Error("Video upload timed out. Please check your internet connection and try again.")
+        throw new Error(
+          "Video upload timed out. Please check your internet connection and try again.",
+        )
       }
-      
+
       // Generic error for unknown issues
-      throw new Error("Failed to upload video to LinkedIn. Our team has been notified and will investigate. You can try again later or post without media.")
+      throw new Error(
+        "Failed to upload video to LinkedIn. Our team has been notified and will investigate. You can try again later or post without media.",
+      )
     }
 
     // Wait for video to be ready before creating post
     // Note: The video must be AVAILABLE status before we can post it
-    
+
     // Create post with video using the new Posts API (Content API)
     const postPayload = {
       author: urn,
@@ -696,16 +746,16 @@ export async function sendLinkedInPostWithVideos(
       distribution: {
         feedDistribution: "MAIN_FEED",
         targetEntities: [],
-        thirdPartyDistributionChannels: []
+        thirdPartyDistributionChannels: [],
       },
       content: {
         media: {
           title: "Video Post",
-          id: videoUrn
-        }
+          id: videoUrn,
+        },
       },
       lifecycleState: "PUBLISHED",
-      isReshareDisabledByAuthor: false
+      isReshareDisabledByAuthor: false,
     }
 
     const response = await fetch("https://api.linkedin.com/rest/posts", {
@@ -713,7 +763,7 @@ export async function sendLinkedInPostWithVideos(
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
-        "LinkedIn-Version": "202507",
+        "LinkedIn-Version": "202509",
         "X-Restli-Protocol-Version": "2.0.0",
       },
       body: JSON.stringify(postPayload),
@@ -725,10 +775,13 @@ export async function sendLinkedInPostWithVideos(
     }
 
     // LinkedIn returns the post ID in the X-RestLi-Id header
-    const postId = response.headers.get('X-RestLi-Id') || response.headers.get('x-restli-id') || `linkedin_${Date.now()}`
-    
+    const postId =
+      response.headers.get("X-RestLi-Id") ||
+      response.headers.get("x-restli-id") ||
+      `linkedin_${Date.now()}`
+
     // LinkedIn post URLs use the format: https://www.linkedin.com/feed/update/urn:li:share:SHARE_ID
-    const postUrl = postId.includes('urn:li:share:') 
+    const postUrl = postId.includes("urn:li:share:")
       ? `https://www.linkedin.com/feed/update/${postId}`
       : `https://linkedin.com/posts/${personSub}_${postId}`
 
@@ -788,12 +841,12 @@ export async function sendLinkedInPostWithImages(
     }
 
     // Check if any URLs are videos
-    const hasVideo = imageUrls.some(url => isVideoUrl(url))
-    
+    const hasVideo = imageUrls.some((url) => isVideoUrl(url))
+
     if (hasVideo) {
       // If we have a video, use the video upload function
       // Note: LinkedIn only supports one video per post
-      const videoUrls = imageUrls.filter(url => isVideoUrl(url))
+      const videoUrls = imageUrls.filter((url) => isVideoUrl(url))
       logger.info(`Detected video in media URLs, switching to video post handler`)
       return sendLinkedInPostWithVideos(textContent, personSub, token, videoUrls)
     }
@@ -814,7 +867,9 @@ export async function sendLinkedInPostWithImages(
 
     if (assetUrns.length === 0) {
       logger.error("Failed to upload any images to LinkedIn")
-      throw new Error("Failed to upload media to LinkedIn. Our team has been notified and will investigate. You can try again later or post without media.")
+      throw new Error(
+        "Failed to upload media to LinkedIn. Our team has been notified and will investigate. You can try again later or post without media.",
+      )
     }
 
     // Create post with images using the new Posts API
@@ -826,22 +881,25 @@ export async function sendLinkedInPostWithImages(
       distribution: {
         feedDistribution: "MAIN_FEED",
         targetEntities: [],
-        thirdPartyDistributionChannels: []
+        thirdPartyDistributionChannels: [],
       },
-      content: assetUrns.length > 1 ? {
-        multiImage: {
-          images: assetUrns.map((assetUrn) => ({
-            id: assetUrn
-          }))
-        }
-      } : {
-        media: {
-          title: "Image Post",
-          id: assetUrns[0]
-        }
-      },
+      content:
+        assetUrns.length > 1
+          ? {
+              multiImage: {
+                images: assetUrns.map((assetUrn) => ({
+                  id: assetUrn,
+                })),
+              },
+            }
+          : {
+              media: {
+                title: "Image Post",
+                id: assetUrns[0],
+              },
+            },
       lifecycleState: "PUBLISHED",
-      isReshareDisabledByAuthor: false
+      isReshareDisabledByAuthor: false,
     }
 
     const response = await fetch("https://api.linkedin.com/rest/posts", {
@@ -849,7 +907,7 @@ export async function sendLinkedInPostWithImages(
       headers: {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
-        "LinkedIn-Version": "202507",
+        "LinkedIn-Version": "202509",
         "X-Restli-Protocol-Version": "2.0.0",
       },
       body: JSON.stringify(postPayload),
@@ -861,10 +919,13 @@ export async function sendLinkedInPostWithImages(
     }
 
     // LinkedIn returns the post ID in the X-RestLi-Id header
-    const postId = response.headers.get('X-RestLi-Id') || response.headers.get('x-restli-id') || `linkedin_${Date.now()}`
-    
+    const postId =
+      response.headers.get("X-RestLi-Id") ||
+      response.headers.get("x-restli-id") ||
+      `linkedin_${Date.now()}`
+
     // LinkedIn post URLs use the format: https://www.linkedin.com/feed/update/urn:li:share:SHARE_ID
-    const postUrl = postId.includes('urn:li:share:') 
+    const postUrl = postId.includes("urn:li:share:")
       ? `https://www.linkedin.com/feed/update/${postId}`
       : `https://linkedin.com/posts/${personSub}_${postId}`
 
@@ -888,6 +949,317 @@ export async function sendLinkedInPostWithImages(
     return post
   } catch (error) {
     logger.error("Failed to create LinkedIn post with images:", error)
+    throw error
+  }
+}
+
+/**
+ * Send a reaction (like) to a LinkedIn post using the Reactions API
+ * @param postId - The post ID or URN to react to
+ * @param personSub - LinkedIn person sub (user ID)
+ * @param token - LinkedIn access token
+ * @param reactionType - Type of reaction (defaults to LIKE)
+ * @returns Success status
+ */
+export async function sendLinkedInReaction(
+  postId: string,
+  personSub: string,
+  token: string,
+  reactionType:
+    | "LIKE"
+    | "PRAISE"
+    | "EMPATHY"
+    | "INTEREST"
+    | "APPRECIATION"
+    | "ENTERTAINMENT" = "LIKE",
+): Promise<boolean> {
+  try {
+    logger.info(
+      `Sending LinkedIn ${reactionType} reaction to post ${postId} with personSub ${personSub}`,
+    )
+
+    // Ensure the postId is in the correct URN format
+    const rootUrn = ensureLinkedInUrn(postId)
+    const actorUrn = `urn:li:person:${personSub}`
+
+    logger.info(`Using rootUrn ${rootUrn} and actorUrn ${actorUrn}`)
+
+    const reactionPayload = {
+      root: rootUrn,
+      reactionType: reactionType,
+    }
+
+    const response = await fetch(
+      `https://api.linkedin.com/v2/reactions?actor=${encodeURIComponent(actorUrn)}`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+          "X-Restli-Protocol-Version": "2.0.0",
+        },
+        body: JSON.stringify(reactionPayload),
+      },
+    )
+
+    if (!response.ok) {
+      const errorBody = await response.text()
+      logger.error(`LinkedIn Reactions API error ${response.status}:`, errorBody)
+      throw new Error(`LinkedIn API error ${response.status}: ${errorBody}`)
+    }
+
+    logger.info(`Successfully sent ${reactionType} reaction to LinkedIn post: ${rootUrn}`)
+    return true
+  } catch (error) {
+    logger.error("Failed to send LinkedIn reaction:", error)
+    throw error
+  }
+}
+
+/**
+ * Remove a reaction from a LinkedIn post using the Reactions API
+ * @param postId - The post ID or URN to remove reaction from
+ * @param personSub - LinkedIn person sub (user ID)
+ * @param token - LinkedIn access token
+ * @returns Success status
+ */
+export async function removeLinkedInReaction(
+  postId: string,
+  personSub: string,
+  token: string,
+): Promise<boolean> {
+  try {
+    logger.info(`Removing LinkedIn reaction from post ${postId}`)
+
+    // Ensure the postId is in the correct URN format
+    const rootUrn = ensureLinkedInUrn(postId)
+    const actorUrn = `urn:li:person:${personSub}`
+
+    const response = await fetch(
+      `https://api.linkedin.com/v2/reactions/(actor:${encodeURIComponent(actorUrn)},entity:${encodeURIComponent(rootUrn)})`,
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "X-Restli-Protocol-Version": "2.0.0",
+        },
+      },
+    )
+
+    if (!response.ok && response.status !== 404) {
+      const errorBody = await response.text()
+      logger.error(`LinkedIn Reactions DELETE API error ${response.status}:`, errorBody)
+      throw new Error(`LinkedIn API error ${response.status}: ${errorBody}`)
+    }
+
+    logger.info(`Successfully removed reaction from LinkedIn post: ${rootUrn}`)
+    return true
+  } catch (error) {
+    logger.error("Failed to remove LinkedIn reaction:", error)
+    throw error
+  }
+}
+
+/**
+ * Send a comment/reply to a LinkedIn post using the REST API
+ * @param postId - The post ID or URN to comment on
+ * @param content - The comment text
+ * @param personSub - LinkedIn person sub (user ID)
+ * @param token - LinkedIn access token
+ * @param parentCommentId - Optional parent comment ID for nested replies
+ * @returns The created comment data
+ */
+export async function sendLinkedInComment(
+  postId: string,
+  content: string,
+  personSub: string,
+  token: string,
+  parentCommentId?: string,
+): Promise<{
+  id: string
+  text: string
+  createdAt: Date
+  url?: string
+}> {
+  try {
+    logger.info(`Sending LinkedIn comment to post ${postId}`)
+
+    // Ensure the postId is in the correct URN format
+    const objectUrn = ensureLinkedInUrn(postId)
+    const actorUrn = `urn:li:person:${personSub}`
+
+    // Updated payload structure for modern LinkedIn API
+    const commentPayload: any = {
+      actor: actorUrn,
+      object: objectUrn,
+      message: {
+        text: content,
+      },
+    }
+
+    // Add parent comment if this is a reply
+    if (parentCommentId) {
+      commentPayload.parentComment = parentCommentId
+    }
+
+    // Try the modern REST API first - this is the recommended approach for UGC Posts
+    let response = await fetch(
+      `https://api.linkedin.com/rest/socialActions/${encodeURIComponent(objectUrn)}/comments`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+          "LinkedIn-Version": "202409",
+          "X-Restli-Protocol-Version": "2.0.0",
+        },
+        body: JSON.stringify(commentPayload),
+      },
+    )
+
+    // If the REST API fails with UserGeneratedContent error, try the legacy v2 API with shares URN format
+    if (!response.ok) {
+      const errorBody = await response.text()
+      logger.warn(`LinkedIn REST API failed with: ${response.status} ${errorBody}`)
+
+      // Convert ugcPost URN to share URN format for legacy API compatibility
+      const shareUrn = objectUrn.replace("urn:li:ugcPost:", "urn:li:activity:")
+      logger.info(`Retrying with legacy API using share URN: ${shareUrn}`)
+
+      const legacyPayload: any = {
+        actor: actorUrn,
+        object: shareUrn,
+        message: {
+          text: content,
+        },
+      }
+
+      if (parentCommentId) {
+        legacyPayload.parentComment = parentCommentId
+      }
+
+      response = await fetch(
+        `https://api.linkedin.com/v2/socialActions/${encodeURIComponent(shareUrn)}/comments`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+            "X-Restli-Protocol-Version": "2.0.0",
+          },
+          body: JSON.stringify(legacyPayload),
+        },
+      )
+    }
+
+    if (!response.ok) {
+      const errorBody = await response.text()
+      logger.error(`LinkedIn Comments API error ${response.status}:`, errorBody)
+      throw new Error(`LinkedIn API error ${response.status}: ${errorBody}`)
+    }
+
+    // The comment ID is returned in the X-RestLi-Id header
+    const commentId =
+      response.headers.get("X-RestLi-Id") ||
+      response.headers.get("x-restli-id") ||
+      `comment_${Date.now()}`
+
+    const commentData = {
+      id: commentId,
+      text: content,
+      createdAt: new Date(),
+      url: `https://www.linkedin.com/feed/update/${objectUrn}`, // LinkedIn comment URL format
+    }
+
+    logger.info(`Successfully posted LinkedIn comment: ${commentId}`)
+    return commentData
+  } catch (error) {
+    logger.error("Failed to send LinkedIn comment:", error)
+    throw error
+  }
+}
+
+/**
+ * Create a reshare (repost) of a LinkedIn post using the Posts API
+ * @param postId - The post ID or URN to reshare
+ * @param personSub - LinkedIn person sub (user ID)
+ * @param token - LinkedIn access token
+ * @param commentary - Optional commentary to add to the reshare
+ * @returns The created reshare post data
+ */
+export async function sendLinkedInReshare(
+  postId: string,
+  personSub: string,
+  token: string,
+  commentary?: string,
+): Promise<{
+  id: string
+  text: string
+  createdAt: Date
+  url: string
+}> {
+  try {
+    logger.info(`Creating LinkedIn reshare of post ${postId}`)
+
+    // Ensure the postId is in the correct URN format
+    const parentUrn = ensureLinkedInUrn(postId)
+    const authorUrn = `urn:li:person:${personSub}`
+
+    const resharePayload = {
+      author: authorUrn,
+      commentary: commentary || "",
+      visibility: "PUBLIC",
+      distribution: {
+        feedDistribution: "MAIN_FEED",
+        targetEntities: [],
+        thirdPartyDistributionChannels: [],
+      },
+      lifecycleState: "PUBLISHED",
+      isReshareDisabledByAuthor: false,
+      reshareContext: {
+        parent: parentUrn,
+      },
+    }
+
+    const response = await fetch("https://api.linkedin.com/rest/posts", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        "LinkedIn-Version": "202509",
+        "X-Restli-Protocol-Version": "2.0.0",
+      },
+      body: JSON.stringify(resharePayload),
+    })
+
+    if (!response.ok) {
+      const errorBody = await response.text()
+      logger.error(`LinkedIn Posts API error ${response.status}:`, errorBody)
+      throw new Error(`LinkedIn API error ${response.status}: ${errorBody}`)
+    }
+
+    // The post ID is returned in the X-RestLi-Id header
+    const reshareId =
+      response.headers.get("X-RestLi-Id") ||
+      response.headers.get("x-restli-id") ||
+      `reshare_${Date.now()}`
+
+    // LinkedIn post URLs use the format: https://www.linkedin.com/feed/update/POST_URN
+    const postUrl = reshareId.includes("urn:li:")
+      ? `https://www.linkedin.com/feed/update/${reshareId}`
+      : `https://linkedin.com/posts/${personSub}_${reshareId}`
+
+    const reshareData = {
+      id: reshareId,
+      text: commentary || `Reshared ${parentUrn}`,
+      createdAt: new Date(),
+      url: postUrl,
+    }
+
+    logger.info(`Successfully created LinkedIn reshare: ${reshareId}`)
+    return reshareData
+  } catch (error) {
+    logger.error("Failed to create LinkedIn reshare:", error)
     throw error
   }
 }

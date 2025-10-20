@@ -36,6 +36,12 @@ const linkedinPostBehaviorEnum = z.enum(["auto", "approval", "disabled", "draft"
 export const linkedinAgentBehaviorSchema = z.object({
   postBehavior: linkedinPostBehaviorEnum,
   maxPostsPerWeek: z.number().min(1).max(7),
+
+  replyBehavior: behaviorEnum,
+  maxRepliesPerWeek: z.number().min(1).max(21),
+
+  reactionBehavior: behaviorEnum,
+  maxReactionsPerWeek: z.number().min(1).max(70),
   
   // Community engagement settings (Pro feature)
   communityLikeEnabled: z.boolean().default(false).optional(),
