@@ -36,6 +36,7 @@ import { ANTHROPIC_KEY } from "../../index"
 import { CONFIG } from "../../config"
 import { TwitterFetchClient } from "./fetch"
 import { NotificationService } from "../../services/notification-service"
+import { buildEnhancedReplyGenerationPromptV3 } from "./replyGenerationPromptV3"
 
 type ActionType = "like" | "reply" | "repost" | "quote"
 
@@ -1174,168 +1175,32 @@ Be authentic to your character. Quality over quantity.
     thought: string
   }> {
     try {
-      // Enhanced memory integration like post system
-      let memorySections: string[] = []
-      if (this.memoryAdapter) {
-        // Get recent replies to avoid repetition
-        const recentReplies = await this.memoryAdapter.searchMemories({
-          agentId: this.agentData.id,
-          action: "reply",
-          limit: 5,
-          orderBy: "recency",
-        })
-
-        // Get rejected replies to learn from feedback
-        const rejectedReplies = await this.memoryAdapter.searchMemories({
-          agentId: this.agentData.id,
-          action: "reply",
-          limit: 10,
-          orderBy: "recency",
-          status: "rejected",
-        })
-
-        // Get relevant replies for this type of conversation
-        const relevantReplies = await this.memoryAdapter.searchMemories({
-          agentId: this.agentData.id,
-          action: "reply",
-          limit: 5,
-          orderBy: "relevance",
-          query: `Reply to tweet about: ${tweet.text?.substring(0, 100)}`,
-        })
-
-        if (recentReplies.memories.length > 0) {
-          memorySections.push(`Do not repeat content from recent replies:
-          <recent_replies>
-          ${recentReplies.memories.map((memory) => `<reply>${memory.content}</reply>`).join("\n")}
-          </recent_replies>`)
-        }
-
-        if (rejectedReplies.memories.length > 0) {
-          memorySections.push(`These replies were rejected by the user. Learn from the feedback to avoid more rejections:
-          <rejected_replies>
-          ${rejectedReplies.memories.map((memory) => `<reply>${memory.content}${memory.feedback?.reason ? ` Feedback: "${memory.feedback.reason}"` : ""}</reply>`).join("\n")}
-          </rejected_replies>`)
-        }
-
-        if (relevantReplies.memories.length > 0) {
-          memorySections.push(`These replies are relevant to similar conversations. Use them to understand preferred reply style, but make your response unique:
-          <relevant_replies>
-          ${relevantReplies.memories.map((memory) => `<reply>${memory.content}</reply>`).join("\n")}
-          </relevant_replies>`)
-        }
-
-        // Get relevant document knowledge for reply context
-        const relevantDocumentKnowledge = await this.memoryAdapter.searchMemories({
-          agentId: this.agentData.id,
-          action: "knowledge",
-          platform: "document",
-          limit: 2, // Keep it light for replies - only 2 most relevant chunks
-          orderBy: "relevance",
-          query: `Reply context: ${tweet.text?.substring(0, 150)}`,
-        })
-
-        if (relevantDocumentKnowledge.memories.length > 0) {
-          const docKnowledge = relevantDocumentKnowledge.memories
-            .map((memory) => {
-              const importanceTag =
-                memory.tags?.find((tag) => tag.startsWith("importance:"))?.split(":")[1] || "medium"
-              const sourceTag =
-                memory.tags?.find((tag) => tag.startsWith("source:"))?.split(":")[1] || "document"
-              return `[${importanceTag.toUpperCase()}] ${memory.content} (Source: ${sourceTag})`
-            })
-            .join("\n")
-
-          memorySections.push(`You may reference relevant knowledge from your uploaded documents if it naturally fits the conversation. Keep it conversational and natural:
-          <document_knowledge>
-          ${docKnowledge}
-          </document_knowledge>`)
-        }
-      }
-
-      const contextText =
-        contextMemories.length > 0
-          ? contextMemories.map((m) => `- ${m.content}`).join("\n")
-          : "No relevant previous context"
-
-      const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
-      const loreText = character.lore?.join(" ") || ""
-
-      // Use chat style for replies (more conversational)
-      const styleAll = character.style?.all?.join(", ") || ""
-      const styleChat = character.style?.chat?.join(", ") || ""
-      const styleText = `${styleAll} ${styleChat}`.trim()
-
       // Conservative length constraints - replies should be shorter and more focused
       const maxLength = Math.min(character.replyLengthConstraints?.max || 280, 200) // Cap at 200 chars
       const minLength = 10 // Minimum meaningful reply
 
-      const prompt = `You are ${character.name}, crafting a thoughtful reply to this tweet. Keep it concise and valuable.
+      // Extract topic context from the tweet
+      const tweetText = tweet.text || ""
+      const topicContext = {
+        topic: tweetText.substring(0, 100), // Use first 100 chars as topic
+        reasoning: `Replying to @${tweet.username}'s tweet`,
+        keywords: tweetText.split(" ").filter((word) => word.length > 4).slice(0, 5), // Extract 5 keywords
+      }
 
-<character>
-<name>${character.name}</name>
-<bio>${bioText}</bio>
-<lore>${loreText}</lore>
-<topics>${character.topics?.join(", ") || ""}</topics>
-<style>${styleText}</style>
-<adjectives>${character.adjectives?.join(", ") || ""}</adjectives>
-<style_guidelines>${styleText}</style_guidelines>
-<reply_examples>${
-        character.messageExamples
-          ?.flat()
-          .filter((ex: any) => ex.content?.text)
-          .slice(0, 3)
-          .map((ex: any) => ex.content.text)
-          .join("\n") || ""
-      }</reply_examples>
-</character>
-
-<original_tweet>
-@${tweet.username}: "${tweet.text}"
-</original_tweet>
-
-<context>
-${contextText}
-</context>
-
-${memorySections.length > 0 ? `<memories>\n${memorySections.join("\n")}\n</memories>` : ""}
-
-<task>
-Write a thoughtful reply that:
-- Adds value to the conversation
-- Reflects your expertise and perspective  
-- Matches your communication style from the guidelines above
-- Is CONCISE and engaging must be between (${minLength} and 25% below the max length of: ${maxLength} characters - Twitter replies should be short!)
-- Feels natural and authentic to your character
-- CRITICAL: Follow style guidelines and avoid patterns from rejected replies
-- CRITICAL: Do not repeat or closely paraphrase recent replies listed above
-- Be helpful, insightful, funny, bland, short, or thought-provoking without being verbose
-
-IMPORTANT: Keep replies SHORT and impactful. Long replies get ignored on Twitter.
-Be human - talk however you want - be short tho
-
-STYLE REQUIREMENTS:
-• SHOULD use clear, simple language.
-• SHOULD be spartan and informative.
-• SHOULD use short, impactful sentences.
-• SHOULD use active voice; avoid passive voice.
-• SHOULD use bullet point lists in social media posts.
-• SHOULD use data and examples to support claims when possible.
-• SHOULD use "you" and "your" to directly address the reader.
-• AVOID using em dashes (—) anywhere in your response. Use only commas, periods, or other standard punctuation. If you need to connect ideas, use a period or a semicolon, but never an em dash.
-• AVOID constructions like "...not just this, but also this".
-• AVOID metaphors and clichés.
-• AVOID generalizations.
-• AVOID common setup language in any sentence, including: in conclusion, in closing, etc.
-• AVOID output warnings or notes, just the output requested.
-• AVOID unnecessary adjectives and adverbs.
-• AVOID hashtags.
-• AVOID semicolons.
-• AVOID markdown.
-• AVOID asterisks.
-• AVOID these words: "can, may, just, that, very, really, literally, actually, certainly, probably, basically, could, maybe, delve, embark, enlightening, esteemed, shed light, craft, crafting, imagine, realm, game-changer, unlock, discover, skyrocket, abyss, not alone, in a world where, revolutionize, disruptive, utilize, utilizing, dive deep, tapestry, illuminate, unveil, pivotal, intricate, elucidate, hence, furthermore, realm, however, harness, exciting, groundbreaking, cutting-edge, remarkable, it, remains to be seen, glimpse into, navigating, landscape, stark, testament, in summary, in conclusion, moreover, boost, skyrocketing, opened up, powerful, inquiries, ever-evolving
-
-Most responses should be 1-2 sentences max. Sound human and don't use dashes or you will fail the game. Have a personality and talk like people do on Twitter.
-</task>`
+      // Use V3 reply generation system
+      const prompt = await buildEnhancedReplyGenerationPromptV3({
+        character,
+        agentData: this.agentData,
+        originalTweet: {
+          authorName: tweet.username || "Unknown",
+          authorHandle: tweet.username || "unknown",
+          content: tweetText,
+          timestamp: typeof tweet.timestamp === "number" ? new Date(tweet.timestamp) : (tweet.timestamp || new Date()),
+        },
+        topicContext,
+        minLength,
+        maxLength,
+      })
 
       const response = await callLLM<z.infer<typeof replyGenerationSchema>>(prompt, {
         apiKey: ANTHROPIC_KEY,
@@ -1344,6 +1209,12 @@ Most responses should be 1-2 sentences max. Sound human and don't use dashes or 
         maxTokens: 600, // Reduced from 800 to encourage shorter responses
         temperature: 0.8,
         zodSchema: replyGenerationSchema,
+        tracking: {
+          agentId: this.agentData.id,
+          userId: this.agentData.userId ?? undefined,
+          flowType: "agent-workflow",
+          tags: ["sigma-engine", "channel:twitter", "operation:reply"],
+        },
       })
 
       const reply = response?.reply || "Thanks for sharing this!"

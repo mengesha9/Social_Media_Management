@@ -32,6 +32,7 @@ import { TwitterOAuthClient } from "@squib/twitter-oauth"
 import { DatabaseScheduler } from "../../scheduling/DatabaseScheduler"
 import { NotificationService } from "../../services/notification-service"
 import { FullTwitterAgent } from "../../types/agent"
+import { buildEnhancedPostGenerationPromptV3 } from "./postGenerationPromptV3"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
@@ -390,17 +391,18 @@ export class TwitterPostClient {
       // First generate the original post
       while (retryCount < maxRetries && !success) {
         try {
-          // Create enhanced prompt with structured memory context
-          const prompt = await this.buildEnhancedPostGenerationPromptV2(
+          // Create enhanced prompt with structured memory context using V3 system
+          const prompt = await buildEnhancedPostGenerationPromptV3({
             character,
             selectedTopic,
             selectedAdjective,
             useAllTopicsAndAdjectives,
-            userContent?.content,
+            agentData: this.agentData,
+            userContent: userContent?.content,
             minLength,
             maxLength,
             imageContext,
-          )
+          })
 
           // Generate post using LLM
           const response = await callLLM<z.infer<typeof postSchema>>(prompt, {
