@@ -126,13 +126,12 @@ export default function SectionCarouselProgressive() {
   const currentItem = carouselItems[activeIndex]
 
   return (
-    <section 
-      ref={containerRef} 
-      className="w-full flex justify-center px-4 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-4 sm:pb-6 lg:pt-8 lg:pb-8"
+    <section
+      ref={containerRef}
+      className="w-full flex justify-center px-0 sm:px-6 lg:px-8 pt-2 sm:pt-4 pb-4 sm:pb-6 lg:pt-8 lg:pb-8"
     >
       <div className="w-full max-w-7xl flex flex-col items-center">
-        <div className="flex flex-col w-full">
-          
+        <div className="flex flex-col w-full px-4 sm:px-0">
           {/* Carousel images - appears first */}
           <div className="relative w-full" role="region" aria-roledescription="carousel">
             <div className="relative">
@@ -142,26 +141,25 @@ export default function SectionCarouselProgressive() {
                   <div className="w-full h-[200px] sm:h-[350px] md:h-[462px] rounded-xl bg-muted animate-pulse" />
                 </div>
               )}
-              
-              <div className={`overflow-hidden transition-opacity duration-700 ${
+              <div className={`overflow-hidden rounded-xl transition-opacity duration-700 ${
                 imagesLoaded ? 'opacity-100' : 'opacity-0'
               }`}>
-                <div 
+                <div
                   className="flex transition-transform duration-300 ease-out"
-                  style={{ 
+                  style={{
                     transform: `translateX(-${activeIndex * 100}%)`,
                     willChange: 'transform'
                   }}
                 >
                   {carouselItems.map((item, index) => (
-                    <div 
-                      key={item.id} 
-                      className="min-w-full shrink-0"
-                      role="group" 
+                    <div
+                      key={item.id}
+                      className="min-w-full shrink-0 grow-0 basis-full"
+                      role="group"
                       aria-roledescription="slide"
                     >
                       <div className="relative h-full p-0 flex flex-col items-center gap-0">
-                        <div className="relative flex shadow-xl border w-full rounded-xl overflow-hidden h-[200px] sm:h-[350px] md:h-[462px]">
+                        <div className="relative flex shadow-xl border w-full overflow-hidden h-[200px] sm:h-[350px] md:h-[462px]">
                           {imagesLoaded && (
                             <Image
                               alt={item.heading}
@@ -211,20 +209,20 @@ export default function SectionCarouselProgressive() {
             style={{ transitionDelay: '200ms' }}
           >
             <div className="overflow-hidden">
-              <div 
+              <div
                 className="flex transition-transform duration-300 ease-out"
-                style={{ 
+                style={{
                   transform: `translateX(-${activeIndex * 100}%)`,
                   willChange: 'transform'
                 }}
               >
                 {carouselItems.map((item) => (
-                  <div key={item.id} className="min-w-full shrink-0">
-                    <div className="flex flex-col space-y-3 sm:space-y-4 md:space-y-6 text-balance max-w-screen-md text-center mx-auto">
-                      <h2 className="text-xl sm:text-2xl md:text-4xl font-medium tracking-tight px-2 sm:px-0">
+                  <div key={item.id} className="min-w-full shrink-0 grow-0 basis-full">
+                    <div className="flex flex-col space-y-3 sm:space-y-4 md:space-y-6 text-balance max-w-screen-md text-center mx-auto px-2 sm:px-4">
+                      <h2 className="text-xl sm:text-2xl md:text-4xl font-medium tracking-tight">
                         {item.heading}
                       </h2>
-                      <p className="text-muted-foreground text-center text-sm sm:text-base md:text-lg px-2 sm:px-0">
+                      <p className="text-muted-foreground text-center text-sm sm:text-base md:text-lg">
                         {item.description}
                       </p>
                     </div>
