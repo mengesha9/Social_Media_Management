@@ -336,9 +336,9 @@ export class LinkedInInteractionClient {
           if (totalPostsProcessed >= this.MAX_ACTIONS_PER_PROCESSING) break
 
           // Skip if we've already processed this post recently
-          const existingDecision = await this.getExistingDecision(post.id)
+          const existingDecision = await this.getExistingDecision(post.postId)
           if (existingDecision) {
-            logger.debug(`Skipping LinkedIn post ${post.id} - already processed`)
+            logger.debug(`Skipping LinkedIn post ${post.postId} - already processed`)
             continue
           }
 
@@ -643,14 +643,14 @@ Focus on topics that would lead to meaningful professional discussions, not gene
       )
 
       if (!actionScores.shouldEngage) {
-        logger.debug(`AI decided not to engage with LinkedIn post ${post.id}`)
-        await this.storeDecision(post.id, "none", 0, "AI decided not to engage")
+        logger.debug(`AI decided not to engage with LinkedIn post ${post.postId}`)
+        await this.storeDecision(post.postId, "none", 0, "AI decided not to engage")
         return
       }
 
       const bestAction = actionScores.bestAction
       if (bestAction.type === "none") {
-        await this.storeDecision(post.id, "none", bestAction.score, bestAction.reasoning)
+        await this.storeDecision(post.postId, "none", bestAction.score, bestAction.reasoning)
         return
       }
 
@@ -666,7 +666,7 @@ Focus on topics that would lead to meaningful professional discussions, not gene
         let thought = ""
 
         if (bestAction.type === "reply") {
-          logger.info(`= Generating comment content for LinkedIn post ${post.id}`)
+          logger.info(`= Generating comment content for LinkedIn post ${post.postId}`)
 
           const replyResult = await this.generateReply(
             post,
@@ -684,9 +684,9 @@ Focus on topics that would lead to meaningful professional discussions, not gene
 
         // Store decision and queue action
         const memoryId = await this.storeActionDecisionMemory({
-          id: `${post.id}_${bestAction.type}_${Date.now()}`,
+          id: `${post.postId}_${bestAction.type}_${Date.now()}`,
           type: bestAction.type as ActionType,
-          postId: post.id,
+          postId: post.postId,
           score: bestAction.score,
           reasoning: bestAction.reasoning,
           content,
@@ -699,9 +699,9 @@ Focus on topics that would lead to meaningful professional discussions, not gene
         })
 
         await this.queueAction({
-          id: `${post.id}_${bestAction.type}_${Date.now()}`,
+          id: `${post.postId}_${bestAction.type}_${Date.now()}`,
           type: bestAction.type as ActionType,
-          postId: post.id,
+          postId: post.postId,
           score: bestAction.score,
           reasoning: bestAction.reasoning,
           content,
@@ -714,17 +714,17 @@ Focus on topics that would lead to meaningful professional discussions, not gene
           memoryId: memoryId || undefined,
         })
 
-        await this.storeDecision(post.id, bestAction.type, bestAction.score, bestAction.reasoning)
+        await this.storeDecision(post.postId, bestAction.type, bestAction.score, bestAction.reasoning)
       } else {
         const reason = !canPerformAction
           ? `Rate limit exceeded for ${bestAction.type}`
           : `Score ${bestAction.score} below threshold ${threshold}`
 
-        logger.info(`L Skipping ${bestAction.type} for LinkedIn post ${post.id}: ${reason}`)
-        await this.storeDecision(post.id, bestAction.type, bestAction.score, reason)
+        logger.info(`L Skipping ${bestAction.type} for LinkedIn post ${post.postId}: ${reason}`)
+        await this.storeDecision(post.postId, bestAction.type, bestAction.score, reason)
       }
     } catch (error) {
-      logger.error(`Failed to process LinkedIn post ${post.id} for actions:`, error)
+      logger.error(`Failed to process LinkedIn post ${post.postId} for actions:`, error)
     }
   }
 
@@ -1172,6 +1172,7 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
         reasoning: action.reasoning,
         post: {
           id: action.post.id,
+          postId: action.post.postId,
           content: action.post.content,
           authorName: action.post.authorName,
           authorTitle: action.post.authorTitle,
