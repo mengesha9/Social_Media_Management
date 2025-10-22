@@ -167,6 +167,22 @@ const ThemeSwitcher = () => {
 }
 
 const LandingFooter = memo(() => {
+  const handleScrollToSection = (e: React.MouseEvent<HTMLAnchorElement>, sectionId: string) => {
+    if (window.location.pathname === '/') {
+      e.preventDefault()
+      const element = document.getElementById(sectionId)
+      if (element) {
+        const offset = 80 // Account for fixed navbar height
+        const elementPosition = element.getBoundingClientRect().top
+        const offsetPosition = elementPosition + window.scrollY - offset
+        window.scrollTo({
+          top: offsetPosition,
+          behavior: 'smooth'
+        })
+      }
+    }
+  }
+
   return (
     <footer className="bg-background-secondary">
       <nav aria-label="Footer">
@@ -181,7 +197,6 @@ const LandingFooter = memo(() => {
           <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
             {/* Mobile order: Company, Resources, Social, Products */}
             {/* Desktop order: Products, Resources, Company, Social, Logo */}
-            
             {/* Company - First on mobile, third on desktop */}
             <div className="order-1 md:order-3">
               <h2 className="text-sm font-semibold text-foreground mb-4">Company</h2>
@@ -247,6 +262,11 @@ const LandingFooter = memo(() => {
                   <li key={item.label}>
                     <Link
                       href={item.href}
+                      onClick={(e) => {
+                        if (item.label === "Features") {
+                          handleScrollToSection(e, "features")
+                        }
+                      }}
                       className="text-sm text-muted-foreground hover:text-foreground transition-colors"
                     >
                       {item.label}

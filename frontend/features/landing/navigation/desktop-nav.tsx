@@ -66,7 +66,6 @@ const DesktopNav = memo(function DesktopNav() {
                     const offset = 80 // Account for fixed navbar height
                     const elementPosition = element.getBoundingClientRect().top
                     const offsetPosition = elementPosition + window.scrollY - offset
-                    
                     window.scrollTo({
                       top: offsetPosition,
                       behavior: 'smooth'
@@ -78,15 +77,14 @@ const DesktopNav = memo(function DesktopNav() {
               </Link>
             </li>
             <li>
-              <Link href="/#features" className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white text-sm font-medium transition-colors" onClick={(e) => {
+              <Link href="/#timeline" className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white text-sm font-medium transition-colors" onClick={(e) => {
                 if (window.location.pathname === '/') {
                   e.preventDefault()
-                  const element = document.getElementById('features')
+                  const element = document.getElementById('timeline')
                   if (element) {
                     const offset = 80 // Account for fixed navbar height
                     const elementPosition = element.getBoundingClientRect().top
                     const offsetPosition = elementPosition + window.scrollY - offset
-                    
                     window.scrollTo({
                       top: offsetPosition,
                       behavior: 'smooth'
@@ -95,6 +93,11 @@ const DesktopNav = memo(function DesktopNav() {
                 }
               }}>
                 Solution
+              </Link>
+            </li>
+            <li>
+              <Link href="/pricing" className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white text-sm font-medium transition-colors">
+                Pricing
               </Link>
             </li>
             <li>
