@@ -7,6 +7,7 @@ import { RedditCredentialsOAuth, memoriesTable, actionsTable, db, eq, and, gte, 
 import { RedditEngagementContext, RedditEngagementDecision } from "./types"
 import callLLM from "@squib/llm"
 import { z } from "zod"
+import { buildEnhancedReplyGenerationPromptV3 } from "./replyGenerationPromptV3"
 
 interface RateLimitInfo {
   count: number
@@ -496,145 +497,99 @@ export class RedditInteractionClient {
       }
     }
 
-    // Build comprehensive character context using ALL available fields
-    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
-    const loreText = character.lore?.join(" ") || ""
-    const knowledgeText = character.knowledge?.join(", ") || ""
-    const adjectivesText = character.adjectives?.join(", ") || ""
-    const styleAll = character.style?.all?.join(", ") || ""
-    const stylePost = character.style?.post?.join(", ") || ""
-    
-    // Filter out LinkedIn/platform-specific mentions from system text for Reddit
-    let systemText = character.system || ""
-    if (systemText) {
-      // Remove LinkedIn-specific references and replace with Reddit context
-      systemText = systemText
-        .replace(/Your primary platform is LinkedIn/gi, 'You post on Reddit')
-        .replace(/When engaging on LinkedIn/gi, 'When commenting on Reddit')
-        .replace(/LinkedIn/g, 'Reddit')
-        .replace(/professional\s+brand/gi, 'authentic voice')
-        .replace(/Use proper professional language without hashtags or emojis/gi, 'Use casual Reddit style without hashtags or emojis')
-    }
-    
-    // Build structured character context
-    const characterContext = `
-${systemText ? `System: ${systemText}` : ''}
+    // First, do a quick analysis to determine if we should engage at all and what type
+    const quickAnalysisPrompt = `You are ${character.name}, browsing r/${context.subreddit}.
 
-Bio: ${bioText}
-
-${loreText ? `Background/Lore: ${loreText}` : ''}
-
-${adjectivesText ? `Personality traits: ${adjectivesText}` : ''}
-
-${knowledgeText ? `Knowledge areas: ${knowledgeText}` : ''}
-
-${styleAll || stylePost ? `Writing style: ${stylePost || styleAll}` : ''}
-`.trim()
-
-    // Use LLM to analyze if we should engage
-    const prompt = `
-<CRITICAL_RULES>
-You are a human Reddit community member, never speak like an AI or influencer.
-Your responses must be natural, casual, and conversational.
-You will never invite the user to engage or ask for their thoughts.
-Each comment must be unique and authentic.
-Talk like a real person having a conversation, not writing an essay or blog post.
-
-HUMAN REDDIT WRITING RULES:
-- Use contractions naturally (you're, it's, I've, that's, don't)
-- Vary sentence lengths - mix short punchy lines with longer ones
-- Add occasional one-line sentences for emphasis
-- Use "I" sparingly but authentically when sharing perspective
-- Show your viewpoint without being preachy or authoritative
-- Don't be perfectly polished - slight casual asides are fine
-- Balance confidence with curiosity ("Not sure if this is obvious, but...")
-- Add subtle emotion where natural ("surprised how much," "pretty neat," "honestly")
-- Use parentheses for side thoughts occasionally (like this)
-- Mirror the subreddit's natural tone - read like a community member
-
-NEVER DO:
-- Em dashes, hyphens in unusual places, semicolons, asterisks, colons
-- First-person narrative starts like "Just tried," "In my journey from X to Y"
-- Phrases like "pro tip," "game-changing," "here's the thing," "let's talk about"
-- Ask for opinions directly ("What do you think?" "Agree?" "Anyone else?")
-- Corporate/marketing language ("significant implications," "optimize," "leverage")
-- Big grammar words, emojis, hashtags, or bullet lists
-- Inviting engagement explicitly ("Would love to hear your thoughts")
-- Sounding like a scientific essay, business presentation, or LinkedIn post
-</CRITICAL_RULES>
-
-You are ${character.name}. Here is your complete persona:
-
-${characterContext}
-
-You are browsing r/${context.subreddit} and found this post:
+Post:
 Title: ${context.postTitle}
 Content: ${context.postContent || 'Link post'}
-URL: ${context.postUrl || 'Text post'}
 Score: ${context.postScore}
-Comments: ${context.commentCount}
 
-CRITICAL RULES - STAY ON BRAND:
-- Use ONLY information from the persona above (bio, lore, knowledge, personality traits, writing style)
-- Match the personality traits and writing style specified EXACTLY
-- DO NOT invent backstories, personal details, anecdotes, or experiences not in the persona
-- DO NOT add fabricated details unless explicitly stated in your persona
-- Stay general and focus on your expertise areas
-- If you lack specific details, keep the comment conceptual and topic-focused
-- Follow the writing style guidelines if provided
+Your interests: ${character.topics?.join(", ") || "general"}
 
-IMPORTANT ENGAGEMENT GUIDELINES:
-- UPVOTE (70% of engagements): Quality content that aligns with your interests, even if you don't have anything to add
-- COMMENT (25% of engagements): ONLY when you have substantial, unique insight that adds significant value
-- DOWNVOTE (3% of engagements): Only for clearly off-topic or low-quality content
-- SKIP (2% of engagements): Content completely outside your domain
+ENGAGEMENT GUIDELINES:
+- UPVOTE (70%): Quality content that aligns with your interests, even if you don't have anything to add
+- COMMENT (25%): ONLY when you have substantial, unique insight that adds significant value
+- DOWNVOTE (3%): Only for clearly off-topic or low-quality content
+- SKIP (2%): Content completely outside your domain
 
-Consider:
+Decide quickly:
 1. Does this align with your interests? → Usually UPVOTE
 2. Do you have UNIQUE expert knowledge to add? → Consider COMMENT
 3. Is the content high quality and on-topic? → UPVOTE
-4. Would a comment genuinely help the discussion? → COMMENT if yes, UPVOTE if no
+4. Would a comment genuinely help the discussion? → COMMENT if yes, UPVOTE if no`
 
-If you decide to COMMENT:
-- Write 50-200 characters max
-- Be casual and conversational like talking to a friend
-- Add genuine value through your expertise
-- Match your personality and style EXACTLY as described
-- Write like a real Reddit community member, not a content creator
-
-Remember: Most Reddit users vote much more than they comment. Be selective with comments.`
-
-    const responseSchema = z.object({
+    const quickSchema = z.object({
       shouldEngage: z.boolean(),
       engagementType: z.enum(['comment', 'upvote', 'downvote', 'skip']),
       reason: z.string(),
       confidence: z.number().min(0).max(1),
-      responseContent: z.string().optional(),
     })
 
     try {
-      const response = await callLLM<z.infer<typeof responseSchema>>(prompt, {
+      const quickResponse = await callLLM<z.infer<typeof quickSchema>>(quickAnalysisPrompt, {
         apiKey: process.env.ANTHROPIC_API_KEY!,
-        maxTokens: 500,
-        zodSchema: responseSchema,
+        maxTokens: 200,
+        zodSchema: quickSchema,
         tracking: {
           agentId: this.agentData.id,
           userId: this.agentData.userId ?? undefined,
           flowType: "agent-workflow",
-          tags: ["sigma-engine", "channel:reddit", "operation:interact"],
+          tags: ["sigma-engine", "channel:reddit", "operation:interact", "quick-analysis"],
         },
       })
 
-      if (!response) {
+      if (!quickResponse || !quickResponse.shouldEngage || quickResponse.engagementType !== 'comment') {
+        // If not commenting, return the quick analysis
         return {
-          shouldEngage: false,
-          engagementType: 'skip',
-          reason: 'Failed to analyze engagement opportunity',
-          confidence: 0,
+          shouldEngage: quickResponse?.shouldEngage || false,
+          engagementType: quickResponse?.engagementType || 'skip',
+          reason: quickResponse?.reason || 'No engagement needed',
+          confidence: quickResponse?.confidence || 0,
         }
       }
 
-      return response
+      // If we decided to comment, use V3 to generate the comment
+      const prompt = await buildEnhancedReplyGenerationPromptV3({
+        character,
+        originalPost: {
+          id: context.postId,
+          title: context.postTitle,
+          content: context.postContent || '',
+          author: context.postAuthor,
+          subreddit: context.subreddit,
+          score: context.postScore,
+          numComments: context.commentCount,
+          url: context.postUrl || `https://reddit.com/r/${context.subreddit}`,
+        },
+        agentData: this.agentData,
+        minLength: 50,
+        maxLength: 200,
+      })
+
+      const commentSchema = z.object({
+        responseContent: z.string(),
+      })
+
+      const commentResponse = await callLLM<z.infer<typeof commentSchema>>(prompt, {
+        apiKey: process.env.ANTHROPIC_API_KEY!,
+        maxTokens: 300,
+        zodSchema: commentSchema,
+        tracking: {
+          agentId: this.agentData.id,
+          userId: this.agentData.userId ?? undefined,
+          flowType: "agent-workflow",
+          tags: ["sigma-engine", "channel:reddit", "operation:interact", "v3"],
+        },
+      })
+
+      return {
+        shouldEngage: true,
+        engagementType: 'comment',
+        reason: quickResponse.reason,
+        confidence: quickResponse.confidence,
+        responseContent: commentResponse?.responseContent || undefined,
+      }
     } catch (error) {
       logger.error("Failed to analyze engagement opportunity", {
         agentId: this.agentData.id,
