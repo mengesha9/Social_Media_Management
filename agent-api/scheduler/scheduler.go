@@ -37,7 +37,6 @@ func (s *Scheduler) runScheduler() {
 	s.checkRetentionEmails()
 
 	analyticsTicker := time.NewTicker(24 * time.Hour)
-	firefliesTicker := time.NewTicker(5 * time.Minute)               // every 5 minutes
 	crmTicker := time.NewTicker(5 * time.Minute)                     // every 5 mins
 	hubspotSyncTicker := time.NewTicker(5 * time.Minute)             // every 5 mins
 	trialExpirationTicker := time.NewTicker(1 * time.Hour)           // check hourly for expired trials
@@ -49,7 +48,6 @@ func (s *Scheduler) runScheduler() {
 	communityEngagementTicker := time.NewTicker(5 * time.Minute)   // check every 5 minutes for community engagement
 	// twitterAnalyticsTicker := time.NewTicker(6 * time.Hour)          // update twitter analytics every 6 hours
 	defer analyticsTicker.Stop()
-	defer firefliesTicker.Stop()
 	defer crmTicker.Stop()
 	defer hubspotSyncTicker.Stop()
 	defer trialExpirationTicker.Stop()
@@ -63,8 +61,6 @@ func (s *Scheduler) runScheduler() {
 		select {
 		case <-analyticsTicker.C:
 			s.collectHourlyAnalytics()
-		case <-firefliesTicker.C:
-			s.syncFirefliesData()
 		case <-crmTicker.C:
 			s.triggerCRMTaskCheck()
 		case <-hubspotSyncTicker.C:
@@ -147,39 +143,6 @@ func (s *Scheduler) triggerCRMTaskCheck() {
 		bodyString := string(bodyBytes)
 		log.Printf("⚠️ CRM task check returned status: %d", resp.StatusCode)
 		log.Printf("📝 Response body: %s", bodyString)
-	}
-}
-
-// Sync Fireflies data
-func (s *Scheduler) syncFirefliesData() {
-	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
-	endpoint := "/crm/fireflies/sync"
-	fullUrl := baseUrl + endpoint
-
-	// Sync data from the last 1 day by default for scheduled runs
-	requestBody := strings.NewReader(`{"daysBack": 1}`)
-
-	req, err := http.NewRequest("POST", fullUrl, requestBody)
-	if err != nil {
-		log.Printf("Error creating Fireflies sync request: %v", err)
-		return
-	}
-	req.Header.Set("X-Express-Secret", s.expressSecret)
-	req.Header.Set("Content-Type", "application/json")
-
-	client := &http.Client{Timeout: 10 * time.Minute}
-	resp, err := client.Do(req)
-	if err != nil {
-		log.Printf("Error triggering Fireflies sync: %v", err)
-		return
-	}
-	defer resp.Body.Close()
-
-	bodyBytes, _ := io.ReadAll(resp.Body)
-	bodyString := string(bodyBytes)
-
-	if resp.StatusCode != 200 {
-		log.Printf("❌ Fireflies sync failed with status %d: %s", resp.StatusCode, bodyString)
 	}
 }
 

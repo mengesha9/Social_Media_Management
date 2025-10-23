@@ -1,5 +1,5 @@
 import {
-  FirefliesData,
+  MeetingData,
   ClaudeMeetingAnalysis,
   ClaudeParticipant,
 } from "../prompts/basePrompt";
@@ -293,9 +293,9 @@ class HubSpotService {
     return result;
   }
 
-  // Extracts email addresses from Fireflies meeting data by parsing participant lists and host information,
+  // Extracts email addresses from meeting data by parsing participant lists and host information,
   // returning deduplicated email array.
-  extractEmailsFromFirefliesData(data: FirefliesData): string[] {
+  extractEmailsFromMeetingData(data: MeetingData): string[] {
     const blacklistedDomains = ["@heysquib.com", "@squiblabs.ai"];
     const emails = new Set<string>();
 
@@ -327,11 +327,11 @@ class HubSpotService {
     return Array.from(emails);
   }
 
-  // Creates HubSpot contact objects from email addresses with Fireflies and Claude data enrichment,
+  // Creates HubSpot contact objects from email addresses with meeting and Claude data enrichment,
   // setting lifecycle stages and lead sources.
   createContactFromEmail(
     email: string,
-    firefliesData: FirefliesData,
+    meetingData: MeetingData,
     claudeData: ClaudeMeetingAnalysis | null = null
   ): HubSpotContact {
     // Try to get participant data from Claude analysis first
@@ -378,7 +378,7 @@ class HubSpotService {
         lastname: lastname,
         company: company,
         lifecyclestage: lifecyclestage,
-        // Add custom property for Fireflies source
+        // Add custom property for meeting source
         hs_lead_status: "NEW",
       },
     };
@@ -424,14 +424,14 @@ class HubSpotService {
     return companyName;
   }
 
-  // Formats Fireflies meeting data into structured notes with participant details, meeting summary,
+  // Formats meeting data into structured notes with participant details, meeting summary,
   // and Claude analysis for HubSpot contact records.
-  formatFirefliesDataForNote(
-    data: FirefliesData,
+  formatMeetingDataForNote(
+    data: MeetingData,
     claudeData: ClaudeMeetingAnalysis | null = null
   ): string {
     let noteContent = `
-🎙️ Meeting Activity from Fireflies
+🎙️ Meeting Activity
 
 📅 Meeting: ${data.transcript.title}
 🕐 Date: ${new Date(data.transcript.date).toLocaleDateString()}
@@ -461,15 +461,15 @@ ${claudeData.participants.map((p) => `${p.first_name} ${p.last_name} (${p.email}
     noteContent += `
 
 ---
-Automatically added from Fireflies integration${claudeData ? " with AI analysis" : ""}`;
+Automatically added from meeting integration${claudeData ? " with AI analysis" : ""}`;
 
     return noteContent.trim();
   }
 
-  // Processes complete Fireflies meeting data by creating/updating contacts and companies, adding notes,
+  // Processes complete meeting data by creating/updating contacts and companies, adding notes,
   // and creating follow-up tasks, returning comprehensive processing results.
-  async processFirefliesData(
-    firefliesData: FirefliesData,
+  async processMeetingData(
+    meetingData: MeetingData,
     claudeData: ClaudeMeetingAnalysis | null = null
   ): Promise<{
     success: boolean;
@@ -484,7 +484,7 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
     // Ensure the from_where custom property exists in HubSpot
     await this.ensureFromWhereProperty();
 
-    const emails = this.extractEmailsFromFirefliesData(firefliesData);
+    const emails = this.extractEmailsFromMeetingData(meetingData);
     const processedContacts: string[] = [];
     const processedContactIds: string[] = [];
     const errors: string[] = [];
@@ -514,7 +514,7 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
           // Create new contact with Claude data
           const newContactData = this.createContactFromEmail(
             email,
-            firefliesData,
+            meetingData,
             claudeData
           );
           contact = await this.createContact(newContactData);
@@ -575,9 +575,9 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
           }
         }
 
-        // Add note with Fireflies data (enhanced with Claude analysis)
-        const noteContent = this.formatFirefliesDataForNote(
-          firefliesData,
+        // Add note with meeting data (enhanced with Claude analysis)
+        const noteContent = this.formatMeetingDataForNote(
+          meetingData,
           claudeData
         );
         await this.addNoteToContact(contact.id, noteContent);
@@ -620,7 +620,7 @@ Automatically added from Fireflies integration${claudeData ? " with AI analysis"
         const taskResult = await this.taskService.createTask(
           claudeData.task_recommendation,
           contactIds,
-          firefliesData
+          meetingData
         );
 
         if (taskResult) {

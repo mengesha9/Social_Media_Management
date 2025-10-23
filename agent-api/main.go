@@ -176,7 +176,6 @@ func main() {
 
 	m.HandleFunc("/stripe/webhook", stripeHandler.HandleWebhook).Methods("POST")
 
-	m.HandleFunc("/crm/fireflies/webhook", crmHandler.HandleWebhook).Methods("POST")
 	m.HandleFunc("/cal/webhook", calHandler.HandleWebhook).Methods("POST")
 	m.HandleFunc("/crm/contacts/links/history", crmHandler.HandleLinksHistory).Methods("GET")
 
@@ -192,7 +191,6 @@ func main() {
 		"accept",
 		"origin",
 		"Stripe-Signature",
-		"x-hub-signature",     // fireflies webhook signature
 		"X-Cal-Signature-256", // cal.com webhook signature
 		"access-control-request-method",
 		"access-control-request-headers",

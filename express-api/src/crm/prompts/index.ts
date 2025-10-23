@@ -1,5 +1,5 @@
 export {
-  FirefliesData,
+  MeetingData,
   ClaudeParticipant,
   ClaudeMeetingAnalysis,
   BasePrompt,

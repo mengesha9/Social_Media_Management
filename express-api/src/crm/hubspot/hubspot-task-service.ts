@@ -1,4 +1,4 @@
-import { ClaudeTaskRecommendation, FirefliesData } from "../prompts/basePrompt";
+import { ClaudeTaskRecommendation, MeetingData } from "../prompts/basePrompt";
 import { db, notifiedTasksTable, eq, sql, lt } from "@squib/db";
 import logger from "@squib/logger";
 
@@ -148,7 +148,7 @@ class HubSpotTaskService {
   async createTask(
     taskRecommendation: ClaudeTaskRecommendation,
     contactIds: string[],
-    firefliesData: FirefliesData
+    meetingData: MeetingData
   ): Promise<{ taskId: string; reminderTimestamp: number } | null> {
     try {
       const reminderTimestamp = this.calculateReminderTimestamp(
@@ -158,7 +158,7 @@ class HubSpotTaskService {
       const taskData: HubSpotTask = {
         properties: {
           hs_task_subject: taskRecommendation.title,
-          hs_task_body: this.formatTaskBody(taskRecommendation, firefliesData),
+          hs_task_body: this.formatTaskBody(taskRecommendation, meetingData),
           hs_task_type: this.mapTaskTypeToHubSpot(taskRecommendation.task_type),
           hs_task_priority: this.mapPriorityToHubSpot(
             taskRecommendation.priority
@@ -200,23 +200,23 @@ class HubSpotTaskService {
   // Formats task body content with Claude recommendations and meeting metadata, creating structured task descriptions for HubSpot records.
   private formatTaskBody(
     taskRecommendation: ClaudeTaskRecommendation,
-    firefliesData: FirefliesData
+    meetingData: MeetingData
   ): string {
     const meetingDate = new Date(
-      firefliesData.transcript.date
+      meetingData.transcript.date
     ).toLocaleDateString();
-    const duration = Math.round(firefliesData.transcript.duration / 60); // Convert to minutes
+    const duration = Math.round(meetingData.transcript.duration / 60); // Convert to minutes
 
     return `
 ${taskRecommendation.notes}
 
 ---
 Meeting Context:
-• Meeting: ${firefliesData.transcript.title}
+• Meeting: ${meetingData.transcript.title}
 • Date: ${meetingDate}
 • Duration: ${duration} minutes
-• Participants: ${firefliesData.transcript.participants.join(", ")}
-• Transcript: ${firefliesData.transcript.transcript_url}
+• Participants: ${meetingData.transcript.participants.join(", ")}
+• Transcript: ${meetingData.transcript.transcript_url}
 
 Task Details:
 • Type: ${taskRecommendation.task_type}

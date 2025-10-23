@@ -1,6 +1,6 @@
 import logger from "@squib/logger";
 
-export interface FirefliesData {
+export interface MeetingData {
   transcript: {
     id: string;
     title: string;
@@ -67,9 +67,9 @@ export interface ClaudeMeetingAnalysis {
 }
 
 export abstract class BasePrompt {
-  abstract buildPrompt(data: FirefliesData): string;
+  abstract buildPrompt(data: MeetingData): string;
 
-  protected extractEmailsFromFirefliesData(data: FirefliesData): string[] {
+  protected extractEmailsFromMeetingData(data: MeetingData): string[] {
     const emails = new Set<string>();
 
     // Add host and organizer emails
@@ -95,7 +95,7 @@ export abstract class BasePrompt {
     return Array.from(emails);
   }
 
-  protected formatRawTranscript(data: FirefliesData): string {
+  protected formatRawTranscript(data: MeetingData): string {
     try {
       if (
         !data.transcript.sentences ||

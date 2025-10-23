@@ -34,7 +34,6 @@ const SCHEMA_ROUTES = [
   "./src/schema/leads/leads-schema.ts",
   "./src/schema/leads/leads-relations.ts",
   "./src/schema/onboarding/onboarding-schema.ts",
-  "./src/schema/admin-dashboard/fireflies-schema.ts",
   "./src/schema/tracking/agent-feedback-schema.ts",
   "./src/schema/support/support-schema.ts",
   "./src/schema/errors/errors-schema.ts",

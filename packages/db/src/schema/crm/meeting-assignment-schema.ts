@@ -7,7 +7,7 @@ import {
   unique,
   index,
 } from "drizzle-orm/pg-core";
-import { meetingsTable } from "../admin-dashboard/fireflies-schema";
+import { meetingsTable } from "./crm-schema";
 import { usersTable } from "../user/user-schema";
 import { crmContactsTable } from "./crm-schema";
 

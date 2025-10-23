@@ -1,6 +1,6 @@
 import { relations } from "drizzle-orm";
 import { meetingAssignmentsTable } from "./meeting-assignment-schema";
-import { meetingsTable } from "../admin-dashboard/fireflies-schema";
+import { meetingsTable } from "./crm-schema";
 import { usersTable } from "../user/user-schema";
 import { crmContactsTable } from "./crm-schema";
 
