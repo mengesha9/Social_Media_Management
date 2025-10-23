@@ -21,6 +21,12 @@ export const linkedinAuthorEducationSchema = z.object({
 export const createLinkedinAuthorSchema = z.object({
   name: z.string().min(1, "Author name is required").max(255, "Name is too long"),
   title: z.string().min(1, "Title is required").max(500, "Title is too long"),
+  authorURL: z
+    .string()
+    .optional()
+    .refine((val) => !val || z.string().url().safeParse(val).success, {
+      message: "Please enter a valid URL",
+    }),
   experience: z.array(linkedinAuthorExperienceSchema).default([]).optional(),
   education: z.array(linkedinAuthorEducationSchema).default([]).optional(),
 })

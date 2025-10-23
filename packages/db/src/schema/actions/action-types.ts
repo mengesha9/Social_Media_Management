@@ -178,6 +178,8 @@ export type LinkedInPost = {
   authorId: string
   authorName: string
   authorTitle: string
+  authorUrl?: string
+  postId?: string
   postedAt: Date
 }
 
@@ -206,7 +208,7 @@ export type LinkedInReplyData = {
 }
 
 export type LinkedInRepostData = {
-  type: "repost" 
+  type: "repost"
   postId: string
   post: LinkedInPost
   reasoning: string
@@ -215,7 +217,11 @@ export type LinkedInRepostData = {
   url?: string
 }
 
-export type LinkedInActionData = LinkedInPostData | LinkedInLikeData | LinkedInReplyData | LinkedInRepostData
+export type LinkedInActionData =
+  | LinkedInPostData
+  | LinkedInLikeData
+  | LinkedInReplyData
+  | LinkedInRepostData
 
 export type LinkedInAction = {
   client: "linkedin"
@@ -281,7 +287,11 @@ export type RedditDownvoteData = {
   targetComment?: RedditComment
 }
 
-export type RedditActionData = RedditPostData | RedditCommentData | RedditUpvoteData | RedditDownvoteData
+export type RedditActionData =
+  | RedditPostData
+  | RedditCommentData
+  | RedditUpvoteData
+  | RedditDownvoteData
 
 export type RedditAction = {
   client: "reddit"

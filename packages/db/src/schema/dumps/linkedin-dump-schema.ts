@@ -37,6 +37,7 @@ export const linkedinAuthorDumpTable = pgTable("linkedin_author_dump", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
   name: text("name").notNull(),
   title: text("title").notNull(),
+  authorURL: text("author_url"),
   experience: jsonb("experience").notNull().default([]),
   education: jsonb("education").notNull().default([]),
   embedding: vector("embedding", { dimensions: 1024 }), // embedding for author profile

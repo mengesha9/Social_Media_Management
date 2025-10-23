@@ -10,6 +10,8 @@ import {
   desc,
   eq,
   sql,
+  and,
+  gte,
   linkedinPostDumpTable,
   linkedinAuthorDumpTable,
   InferSelectModel,
@@ -63,6 +65,7 @@ interface LinkedInPost {
   authorId: string
   authorName: string
   authorTitle: string
+  authorUrl?: string
   postedAt: Date
 }
 
@@ -492,6 +495,7 @@ Focus on topics that would lead to meaningful professional discussions, not gene
             authorId: linkedinPostDumpTable.authorId,
             authorName: linkedinAuthorDumpTable.name,
             authorTitle: linkedinAuthorDumpTable.title,
+            authorUrl: linkedinAuthorDumpTable.authorURL,
           })
           .from(linkedinPostDumpTable)
           .innerJoin(
@@ -511,6 +515,7 @@ Focus on topics that would lead to meaningful professional discussions, not gene
           authorId: post.authorId,
           authorName: post.authorName,
           authorTitle: post.authorTitle,
+          authorUrl: post.authorUrl || undefined,
           postedAt: post.postedAt,
         }))
       }
@@ -535,6 +540,7 @@ Focus on topics that would lead to meaningful professional discussions, not gene
           authorId: linkedinPostDumpTable.authorId,
           authorName: linkedinAuthorDumpTable.name,
           authorTitle: linkedinAuthorDumpTable.title,
+          authorUrl: linkedinAuthorDumpTable.authorURL,
           similarity:
             sql<number>`1 - (${linkedinPostDumpTable.embedding} <=> ${JSON.stringify(postQueryEmbedding)})`.as(
               "similarity",
@@ -551,7 +557,10 @@ Focus on topics that would lead to meaningful professional discussions, not gene
           eq(linkedinPostDumpTable.authorId, linkedinAuthorDumpTable.id),
         )
         .where(
-          sql`(1 - (${linkedinPostDumpTable.embedding} <=> ${JSON.stringify(postQueryEmbedding)})) > ${similarityThreshold}`,
+          and(
+            sql`(1 - (${linkedinPostDumpTable.embedding} <=> ${JSON.stringify(postQueryEmbedding)})) > ${similarityThreshold}`,
+            gte(linkedinPostDumpTable.postedAt, new Date(Date.now() - 21 * 24 * 60 * 60 * 1000)), // Last 3 weeks
+          ),
         )
         .orderBy(
           // Order by combination of post similarity and author relevance, with recency as tiebreaker
@@ -590,6 +599,7 @@ Focus on topics that would lead to meaningful professional discussions, not gene
         authorId: post.authorId,
         authorName: post.authorName,
         authorTitle: post.authorTitle,
+        authorUrl: post.authorUrl || undefined,
         postedAt: post.postedAt,
       }))
 
@@ -714,7 +724,12 @@ Focus on topics that would lead to meaningful professional discussions, not gene
           memoryId: memoryId || undefined,
         })
 
-        await this.storeDecision(post.postId, bestAction.type, bestAction.score, bestAction.reasoning)
+        await this.storeDecision(
+          post.postId,
+          bestAction.type,
+          bestAction.score,
+          bestAction.reasoning,
+        )
       } else {
         const reason = !canPerformAction
           ? `Rate limit exceeded for ${bestAction.type}`
@@ -1176,6 +1191,7 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
           content: action.post.content,
           authorName: action.post.authorName,
           authorTitle: action.post.authorTitle,
+          authorUrl: action.post.authorUrl,
           postedAt: action.post.postedAt,
         },
       }

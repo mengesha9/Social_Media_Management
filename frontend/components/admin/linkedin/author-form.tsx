@@ -38,6 +38,7 @@ export function AuthorForm({ onSuccess }: AuthorFormProps) {
     defaultValues: {
       name: "",
       title: "",
+      authorURL: "",
       experience: [],
       education: [],
     },
@@ -141,6 +142,20 @@ export function AuthorForm({ onSuccess }: AuthorFormProps) {
                 )}
               />
             </div>
+
+            <FormField
+              control={form.control}
+              name="authorURL"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Author URL</FormLabel>
+                  <FormControl>
+                    <Input placeholder="https://linkedin.com/in/author-profile" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             <Separator />
 

@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import Link from "next/link"
 import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -12,6 +13,7 @@ interface Author {
   id: string
   name: string
   title: string
+  authorURL?: string
   experience: any[]
   education: any[]
   createdAt: Date
@@ -129,6 +131,18 @@ export function AuthorList({ onRefresh }: AuthorListProps) {
                     <div className="flex-1">
                       <h3 className="text-lg font-semibold">{author.name}</h3>
                       <p className="text-muted-foreground mb-2">{author.title}</p>
+                      {author.authorURL && (
+                        <div className="mb-2">
+                          <Link
+                            href={author.authorURL}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm text-blue-600 underline hover:text-blue-800"
+                          >
+                            View LinkedIn Profile
+                          </Link>
+                        </div>
+                      )}
 
                       <div className="mb-2 flex flex-wrap gap-2">
                         {author.experience.length > 0 && (

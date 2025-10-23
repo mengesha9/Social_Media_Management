@@ -61,6 +61,7 @@ export async function createLinkedInAuthor(input: CreateLinkedinAuthorInput) {
       .values({
         name: validatedInput.name,
         title: validatedInput.title,
+        authorURL: validatedInput.authorURL,
         experience: validatedInput.experience || [],
         education: validatedInput.education || [],
         embedding: embedding,

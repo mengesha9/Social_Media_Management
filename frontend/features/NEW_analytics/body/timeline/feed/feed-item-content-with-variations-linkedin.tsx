@@ -932,7 +932,6 @@ export default function FeedItemContentWithVariationsLinkedIn({
               // Handle LinkedIn replies differently from Twitter
               if (action.client === "linkedin" && action.type === "reply") {
                 const linkedInPost = (action.data as LinkedInAction & { type: "reply" }).post
-
                 if (!linkedInPost) {
                   return (
                     <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
@@ -946,18 +945,47 @@ export default function FeedItemContentWithVariationsLinkedIn({
                     </div>
                   )
                 }
-
                 return (
                   <>
                     <div className="mb-2 flex items-center gap-2">
-                      <div className="bg-muted text-muted-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-                        {linkedInPost.authorName.charAt(0)}
-                      </div>
+                      {linkedInPost.authorUrl ? (
+                        <a
+                          href={linkedInPost.authorUrl}
+                          target="_blank"
+                          className="bg-muted text-muted-foreground hover:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold"
+                        >
+                          {linkedInPost.authorName.charAt(0)}
+                        </a>
+                      ) : (
+                        <div className="bg-muted text-muted-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+                          {linkedInPost.authorName.charAt(0)}
+                        </div>
+                      )}
                       <div className="flex flex-col">
-                        <span className="text-sm font-medium">{linkedInPost.authorName}</span>
+                        {linkedInPost.authorUrl ? (
+                          <a
+                            href={linkedInPost.authorUrl}
+                            target="_blank"
+                            className="text-sm font-medium hover:underline"
+                          >
+                            {linkedInPost.authorName}
+                          </a>
+                        ) : (
+                          <span className="text-sm font-medium">{linkedInPost.authorName}</span>
+                        )}
                         <span className="text-muted-foreground text-xs">
                           {linkedInPost.authorTitle}
                         </span>
+                        {linkedInPost.postId && (
+                          <a
+                            href={`https://www.linkedin.com/feed/update/urn:li:activity:${linkedInPost.postId}`}
+                            target="_blank"
+                            className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+                          >
+                            View on LinkedIn
+                            <HoverArrow overrideGroupName />
+                          </a>
+                        )}
                       </div>
                     </div>
                     <div className="text-foreground mb-2 text-sm whitespace-pre-wrap">
