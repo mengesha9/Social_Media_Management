@@ -9,6 +9,7 @@ import { z } from "zod"
 import { discoverContent } from "./content-discovery"
 import { SubredditRequirementsService } from "./subreddit-requirements"
 import { getSupabase } from "../../utils/getSupabase"
+import { buildEnhancedPostGenerationPromptV3 } from "./postGenerationPromptV3"
 
 export class RedditPostClient {
   private agentData: FullRedditAgent
@@ -713,49 +714,37 @@ Generate ONE natural, conversational title that delves slightly into the article
       subreddit = targetSubreddits[Math.floor(Math.random() * targetSubreddits.length)]
     }
 
-    // Generate post from context
-    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
-    const loreText = character.lore?.join(" ") || ""
-    const knowledgeText = character.knowledge?.join(", ") || ""
-    
-    // Filter out LinkedIn-specific mentions from system text for Reddit
-    let systemText = character.system || ""
-    if (systemText) {
-      systemText = systemText
-        .replace(/Your primary platform is LinkedIn/gi, 'You post on Reddit')
-        .replace(/When engaging on LinkedIn/gi, 'When posting on Reddit')
-        .replace(/LinkedIn/g, 'Reddit')
-        .replace(/professional\s+brand/gi, 'authentic voice')
-        .replace(/Use proper professional language without hashtags or emojis/gi, 'Use casual Reddit style without hashtags or emojis')
-    }
+    // Build V3 prompt with user content
+    const prompt = await buildEnhancedPostGenerationPromptV3({
+      character,
+      selectedTopic: null,
+      selectedAdjective: null,
+      useAllTopicsAndAdjectives: true,
+      agentData: this.agentData,
+      userContent: context,
+      subreddit,
+      minLength: 100,
+      maxLength: 300,
+    })
 
-    const characterContext = `
-${systemText ? `System: ${systemText}` : ''}
-Bio: ${bioText}
-${loreText ? `Background: ${loreText}` : ''}
-${knowledgeText ? `Knowledge: ${knowledgeText}` : ''}
-`.trim()
+    // Add simplified output instruction for manual posts
+    const fullPrompt = `${prompt}
 
-    const prompt = `You are creating a Reddit post based on this context: ${context}
-
-${characterContext}
-
-Create a Reddit post for r/${subreddit}. Return ONLY valid JSON (no markdown):
+Return ONLY valid JSON (no markdown):
 {
-  "title": "engaging title without dashes or colons",
-  "content": "casual 200-300 character post text",
+  "title": "engaging title",
+  "content": "post text",
   "postType": "text",
   "subreddit": "${subreddit}"
 }
 
 Rules:
 - Title: No dashes, colons, or semicolons. Natural and casual.
-- Content: 200-300 characters, casual Reddit style, no hashtags/emojis
-      - Write like a human community member
-      - Use the provided context as the basis for the post
-      `
+- Content: 100-300 characters, casual Reddit style
+- Write like a human community member
+- Use the provided context as the basis for the post`
 
-    const response = await callLLM(prompt, {
+    const response = await callLLM(fullPrompt, {
       provider: "anthropic",
       modelSize: "medium",
       maxTokens: 500,
@@ -770,7 +759,7 @@ Rules:
       tracking: {
         agentId: this.agentData.id,
         userId: this.agentData.userId || undefined,
-        tags: ["sigma-engine", "channel:reddit", "operation:compose", "manual-post"],
+        tags: ["sigma-engine", "channel:reddit", "operation:compose", "manual-post", "v3"],
       },
     }) as { title: string; content: string; postType: "text" | "link"; subreddit: string } | null
 
@@ -809,95 +798,30 @@ Rules:
       source: requirements.source,
     })
 
-    // Build comprehensive character context using ALL available fields
-    const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
-    const loreText = character.lore?.join(" ") || ""
-    const knowledgeText = character.knowledge?.join(", ") || ""
-    const adjectivesText = character.adjectives?.join(", ") || ""
-    const styleAll = character.style?.all?.join(", ") || ""
-    const stylePost = character.style?.post?.join(", ") || ""
-    
-    // Filter out LinkedIn/platform-specific mentions from system text for Reddit
-    let systemText = character.system || ""
-    if (systemText) {
-      // Remove LinkedIn-specific references and replace with Reddit context
-      systemText = systemText
-        .replace(/Your primary platform is LinkedIn/gi, 'You post on Reddit')
-        .replace(/When engaging on LinkedIn/gi, 'When posting on Reddit')
-        .replace(/LinkedIn/g, 'Reddit')
-        .replace(/professional\s+brand/gi, 'authentic voice')
-        .replace(/Use proper professional language without hashtags or emojis/gi, 'Use casual Reddit style without hashtags or emojis')
-    }
-    
-    // Build structured character context
-    const characterContext = `
-${systemText ? `System: ${systemText}` : ''}
+    // Select random topic and adjective for variety (or use all)
+    const selectedTopic = character.topics && character.topics.length > 0
+      ? character.topics[Math.floor(Math.random() * character.topics.length)]
+      : null
+    const selectedAdjective = character.adjectives && character.adjectives.length > 0
+      ? character.adjectives[Math.floor(Math.random() * character.adjectives.length)]
+      : null
 
-Bio: ${bioText}
+    // Build V3 prompt using the modular system
+    const prompt = await buildEnhancedPostGenerationPromptV3({
+      character,
+      selectedTopic,
+      selectedAdjective,
+      useAllTopicsAndAdjectives: false,
+      agentData: this.agentData,
+      subreddit,
+      minLength: 100,
+      maxLength: 300,
+    })
 
-${loreText ? `Background/Lore: ${loreText}` : ''}
+    // Append subreddit requirements to the V3 prompt
+    const fullPrompt = `${prompt}
 
-${adjectivesText ? `Personality traits: ${adjectivesText}` : ''}
-
-${knowledgeText ? `Knowledge areas: ${knowledgeText}` : ''}
-
-${styleAll || stylePost ? `Writing style: ${stylePost || styleAll}` : ''}
-`.trim()
-
-    // Minimal style planning without hardcoded lists: instruct the model to derive style and shape
-    const variationSeed = Math.floor(Math.random() * 1000000).toString()
-    // Read last used style and recent topics from cache to avoid repetition
-    let lastStyle: { styleArchetype?: string; postShape?: string } | undefined
-    let recentTopics: string[] = []
-    try {
-      const last = await this.runtime?.getCache?.(`reddit_last_style_${this.agentData.id}`)
-      if (last) {
-        lastStyle = typeof last === 'string' ? JSON.parse(last) : last
-      }
-      const rt = await this.runtime?.getCache?.(`reddit_recent_topics_${this.agentData.id}`)
-      if (rt) {
-        recentTopics = Array.isArray(rt) ? rt : JSON.parse(rt)
-      }
-    } catch {}
-    const prompt = `
-<CRITICAL_RULES>
-You are a human, you must never speak like an AI.
-Your responses must be between 200-300 characters max.
-You will never invite the user to engage - you just write out your thoughts.
-Talk human, bit casual.
-
-HUMAN WRITING RULES:
-- Use contractions naturally (you're, it's, I've, that's, don't)
-- Vary sentence lengths - mix short punchy lines with longer ones
-- Add occasional one-line sentences for emphasis
-- Use "I" sparingly but authentically ("I noticed," "I've seen," "What worked for me")
-- Show perspective without being preachy or authoritative
-- Don't be perfectly polished - slight redundancy or casual asides are fine
-- Balance confidence with curiosity ("Not sure if this is obvious, but...")
-- Add subtle emotion where natural ("surprised how much," "pretty neat," "honestly")
-- Use parentheses for side thoughts occasionally (like this)
-- Mirror the subreddit's natural tone - read like a community member, not an outsider
-
-NEVER DO:
-- Em dashes, hyphens in titles, semicolons, asterisks, colons
-- First-person narrative starts like "Just streamed," "In my journey from X to Y"
-- Phrases like "pro tip," "game-changing," "here's the thing," "let's talk about"
-- Ask for opinions directly ("What do you think?" "Agree?" "Anyone else?")
-- Perfect symmetrical paragraphs that feel machine-generated
-- Corporate/marketing language ("significant implications," "optimize your workflow," "leverage")
-- Big grammar words, proper punctuations, emojis, or bullet lists
-- Inviting engagement explicitly
-- Sounding like a scientific essay or business presentation
-</CRITICAL_RULES>
-
-You are ${character.name}. Here is your complete persona:
-
-${characterContext}
-
-TASK: Create a post for r/${subreddit} that fits this character and subreddit norms.
-
-Your expertise areas: ${character.topics.join(', ')}
-
+<subreddit_requirements>
 ${requirementsText}
 
 ⚠️ CRITICAL: You MUST follow the subreddit requirements above. Pay special attention to:
@@ -905,33 +829,7 @@ ${requirementsText}
 - Flair requirements (if required, note it in your response)
 - Title and body length restrictions
 - Community rules and guidelines
-
-Avoid repetition:
-- Last used style: ${lastStyle?.styleArchetype || 'none'} / ${lastStyle?.postShape || 'none'}
-- Recent topics: ${recentTopics.join(', ') || 'none'}
-
-STAY ON BRAND:
-- Use ONLY information from the persona above (bio, lore, knowledge, personality traits, writing style)
-- Match the personality traits and writing style specified
-- DO NOT invent backstories, personal details, anecdotes, or experiences not in the persona
-- DO NOT add fabricated details unless explicitly stated in the persona
-- Stay general and focus on the expertise areas, not fake personal history
-- If the persona lacks specific details, keep the post conceptual and topic-focused
-- Start with a bold, succinct statement - not first-person narrative
-- Follow the writing style guidelines if provided
-
-Style Guidance:
-- Infer styleArchetype from personality traits (mentor, analyst, enthusiast, skeptic, etc.)
-- Choose postShape suited to subreddit (question, insight, discussion, link-share, etc.)
-- Use variationSeed=${variationSeed} to vary structure
-- Vary length and sentence rhythm naturally - avoid formulaic patterns
-
-Constraints:
-- Be relevant to r/${subreddit}
-- Provide value (insights, questions, or resources)
-- Match the character's voice, personality, and style EXACTLY as described
-- Encourage constructive discussion through authentic content, not explicit prompts
-- Follow Reddit conventions and community norms
+</subreddit_requirements>
 
 Post Format:
 - ALWAYS prefer postType: "text" with meaningful content
@@ -939,8 +837,7 @@ Post Format:
 - Only use postType: "link" if sharing a resource with no additional commentary
 - Most Reddit posts should have substantive text content, not just links
 
-Output: title and content; if referencing an external resource, include url. Also return the chosenTopic you focused on.
-`
+Output: title and content; if referencing an external resource, include url. Also return the chosenTopic you focused on.`
 
     const responseSchema = z.object({
       shouldPost: z.boolean(),
@@ -957,7 +854,7 @@ Output: title and content; if referencing an external resource, include url. Als
     })
 
     try {
-      const response = await callLLM<z.infer<typeof responseSchema>>(prompt, {
+      const response = await callLLM<z.infer<typeof responseSchema>>(fullPrompt, {
         apiKey: process.env.ANTHROPIC_API_KEY!,
         maxTokens: 1000,
         zodSchema: responseSchema,
@@ -965,7 +862,7 @@ Output: title and content; if referencing an external resource, include url. Als
           agentId: this.agentData.id,
           userId: this.agentData.userId ?? undefined,
           flowType: "agent-workflow",
-          tags: ["sigma-engine", "channel:reddit", "operation:compose"],
+          tags: ["sigma-engine", "channel:reddit", "operation:compose", "v3"],
         },
       })
 
@@ -1019,29 +916,8 @@ Output: title and content; if referencing an external resource, include url. Als
         }
       }
 
-      // Update caches to reduce repetition in future generations
-      try {
-        const nextStyle = {
-          styleArchetype: (response as any).styleArchetype,
-          postShape: (response as any).postShape,
-        }
-        if (this.runtime?.setCache) {
-          await this.runtime.setCache(
-            `reddit_last_style_${this.agentData.id}`,
-            JSON.stringify(nextStyle),
-            new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-          )
-          const topic = (response as any).chosenTopic
-          if (topic) {
-            const updated = [topic, ...recentTopics.filter((t) => t !== topic)].slice(0, 3)
-            await this.runtime.setCache(
-              `reddit_recent_topics_${this.agentData.id}`,
-              JSON.stringify(updated),
-              new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-            )
-          }
-        }
-      } catch {}
+      // Note: Style tracking moved to V3 memory system
+      // No need for manual cache updates as V3 handles memory consolidation
 
       return {
         ...response,
