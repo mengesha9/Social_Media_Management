@@ -1,9 +1,9 @@
-import { BasePrompt, FirefliesData } from "./basePrompt";
+import { BasePrompt, MeetingData } from "./basePrompt";
 
 // TODO: update the prompt to remove Rb2b and make Rb2b <> Slack <> Hubspot integration
 export class DemoPrompt extends BasePrompt {
-  buildPrompt(data: FirefliesData): string {
-    const emails = this.extractEmailsFromFirefliesData(data);
+  buildPrompt(data: MeetingData): string {
+    const emails = this.extractEmailsFromMeetingData(data);
     const rawTranscript = this.formatRawTranscript(data);
 
     return `You are an AI assistant that analyzes DEMO meeting transcripts. This meeting has already been identified as a Demo based on the title.

@@ -101,7 +101,6 @@ export default function ContactFilter({ onContactSelect, selectedContact }: Cont
   const leadSources = [
     { value: "all", label: "All Sources" },
     { value: "cal_booking", label: "Cal.com Booking" },
-    { value: "fireflies_meeting", label: "Fireflies Meeting" },
     { value: "manual", label: "Manual Entry" },
     { value: "import", label: "Import" },
   ]

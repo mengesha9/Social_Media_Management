@@ -1,19 +1,19 @@
-import { db, meetingsTable, firefliesUsersTable, usersTable } from "@squib/db";
-import { eq, or } from "drizzle-orm";
-import { FirefliesData } from "../prompts/basePrompt";
+import { db, meetingsTable, usersTable } from "@squib/db";
+import { eq, or } from "@squib/db";
+import { MeetingData } from "../prompts/basePrompt";
 import logger from "@squib/logger";
 
 export class MeetingStorageService {
   /**
-   * Store or update a meeting from Fireflies data
+   * Store or update a meeting from meeting data
    */
-  async storeMeeting(firefliesData: FirefliesData): Promise<string> {
+  async storeMeeting(meetingData: MeetingData): Promise<string> {
     try {
-      const meetingData = await this.extractMeetingData(firefliesData);
+      const extractedData = await this.extractMeetingData(meetingData);
       
       // Check if meeting already exists
       const existingMeeting = await db.query.meetingsTable.findFirst({
-        where: eq(meetingsTable.meetingId, meetingData.meetingId),
+        where: eq(meetingsTable.meetingId, extractedData.meetingId),
       });
 
       if (existingMeeting) {
@@ -21,21 +21,21 @@ export class MeetingStorageService {
         await db
           .update(meetingsTable)
           .set({
-            ...meetingData,
+            ...extractedData,
             updatedAt: new Date(),
           })
           .where(eq(meetingsTable.id, existingMeeting.id));
         
-        logger.info(`Updated existing meeting ${meetingData.meetingId}`);
+        logger.info(`Updated existing meeting ${extractedData.meetingId}`);
         return existingMeeting.id;
       } else {
         // Create new meeting
         const result = await db
           .insert(meetingsTable)
-          .values(meetingData)
+          .values(extractedData)
           .returning();
         
-        logger.info(`Created new meeting ${meetingData.meetingId}`);
+        logger.info(`Created new meeting ${extractedData.meetingId}`);
         return result[0].id;
       }
     } catch (error) {
@@ -45,10 +45,10 @@ export class MeetingStorageService {
   }
 
   /**
-   * Extract meeting data from Fireflies format
+   * Extract meeting data from meeting format
    */
-  private async extractMeetingData(firefliesData: FirefliesData) {
-    const transcript = firefliesData.transcript;
+  private async extractMeetingData(meetingData: MeetingData) {
+    const transcript = meetingData.transcript;
     
     // Extract participant emails
     let participantEmails: string[] = [];
@@ -89,14 +89,7 @@ export class MeetingStorageService {
         if (user) {
           userId = user.id;
         } else {
-          // If no user found in main table, try the Fireflies users table
-          const firefliesUser = await db.query.firefliesUsersTable.findFirst({
-            where: or(...participantEmails.map(email => eq(firefliesUsersTable.email, email))),
-          });
-          
-          if (firefliesUser) {
-            userId = firefliesUser.userId;
-          }
+          // No user found for this meeting
         }
       } catch (error) {
         logger.warn("Failed to find user ID for meeting participants:", error);
@@ -110,7 +103,7 @@ export class MeetingStorageService {
       meetingLink: transcript.meeting_link || null,
       transcriptUrl: transcript.transcript_url || null,
       duration: transcript.duration || 0,
-      date: new Date(transcript.date).toISOString().split('T')[0], // Convert to date string
+      date: new Date(transcript.date), // Convert to Date object
       participantEmails: participantEmails,
       userId: userId,
     };

@@ -109,12 +109,6 @@ export const {
   onboardingTable,
   agentFeedbackTable,
 
-  // Fireflies Admin Dashboard tables
-  firefliesUsersTable,
-  userConversationsDailyTable,
-  teamAnalyticsDailyTable,
-  meetingsTable,
-
   // Cal.com integration tables
   calBookingsTable,
   calWebhookLogsTable,
@@ -122,6 +116,7 @@ export const {
 
   // Meeting Assignment tables
   meetingAssignmentsTable,
+  meetingsTable,
   assignmentStatusEnum,
   assignmentTypeEnum,
 
