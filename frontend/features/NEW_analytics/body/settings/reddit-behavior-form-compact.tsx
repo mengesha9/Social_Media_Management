@@ -196,12 +196,12 @@ const CompactSettingsItem = ({
             render={({ field }) => (
               <FormItem>
                 <FormControl>
-                  <div className="flex gap-2 p-1 bg-muted/30 rounded-lg">
+                  <div className="grid grid-cols-2 gap-2 p-1 bg-muted/30 rounded-lg">
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className={`flex-1 h-8 text-xs px-2 sm:px-3 transition-[background-color,transform,box-shadow] duration-150 ${
+                      className={`col-span-2 h-8 text-xs px-2 sm:px-3 transition-[background-color,transform,box-shadow] duration-150 ${
                         field.value === "auto" 
                           ? "!bg-foreground !text-background hover:!bg-foreground/90" 
                           : "hover:bg-muted"
@@ -225,7 +225,7 @@ const CompactSettingsItem = ({
                       disabled={disabled}
                     >
                       <CheckCircleIcon className="size-3.5 mr-1.5 hidden sm:inline-block" />
-                      <span>Appr</span>
+                      <span>Approval</span>
                     </Button>
                     <Button
                       type="button"
