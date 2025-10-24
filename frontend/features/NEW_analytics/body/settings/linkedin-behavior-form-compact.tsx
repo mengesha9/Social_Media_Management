@@ -86,7 +86,7 @@ export const LinkedInAgentBehaviorFormCompact = () => {
 
   return (
     <Form {...form}>
-      <form className="flex flex-col gap-3" onSubmit={form.handleSubmit(onSubmit)}>
+      <form className="flex flex-col gap-3 max-h-[calc(100vh-12rem)] overflow-y-auto pr-2" onSubmit={form.handleSubmit(onSubmit)}>
         {isRestrictedPlan && (
           <div className="bg-muted/50 text-muted-foreground rounded-md border p-2 text-xs">
             <a href="/dashboard/settings/subscription" className="text-primary hover:underline">
@@ -140,7 +140,7 @@ export const LinkedInAgentBehaviorFormCompact = () => {
           size="sm"
           disabled={!form.formState.isDirty || isRestrictedPlan}
           loading={form.formState.isSubmitting}
-          className="w-full"
+          className="w-full flex-shrink-0"
         >
           Update behavior
         </Button>
