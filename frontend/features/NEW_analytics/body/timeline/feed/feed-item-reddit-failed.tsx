@@ -26,7 +26,6 @@ export function FeedItemRedditFailed({ action }: { action: InferSelectModel<type
   const suggestedLinks = actionData?.suggestedLinks || []
   const subreddit = actionData?.subreddit
   
-  // Debug: Log the action data to console
   console.log('[FeedItemRedditFailed] Action data:', {
     errorCode,
     errorMessage,

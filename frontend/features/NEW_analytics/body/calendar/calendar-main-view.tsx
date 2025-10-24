@@ -277,8 +277,8 @@ export default function CalendarMainView() {
   
   return (
     <div className="bg-card rounded-lg border h-full flex flex-col">
-      <div className="px-4 py-3 border-b flex items-center justify-between">
-        <div className="flex items-center gap-4">
+      <div className="px-4 py-3 border-b flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-4 w-full sm:w-auto justify-between sm:justify-start">
           <h3 className="font-semibold text-base">
             {viewMode === "week" 
               ? `${format(currentDate, "MMM d")} - ${format(addDays(currentDate, 6), "MMM d, yyyy")}`
@@ -314,7 +314,7 @@ export default function CalendarMainView() {
           </div>
         </div>
         
-        <div className="inline-flex rounded-md shadow-sm">
+        <div className="flex rounded-md shadow-sm justify-start sm:justify-end sm:mb-3 ml-auto">
           <Button
             size="sm"
             variant={viewMode === "week" ? "primary" : "outline"}
@@ -408,7 +408,7 @@ function WeekView({ currentDate, events, currentTime, onEventCancel, onEmptySlot
   return (
     <div className="flex flex-col h-full">
       {/* Day headers */}
-      <div className="hidden md:grid grid-cols-8 gap-0 border-b flex-shrink-0">
+      <div className="grid grid-cols-8 gap-0 border-b flex-shrink-0 lg:grid">
         <div className="w-16"></div>
         {weekDays.map((day) => {
           const isToday = isSameDay(day, new Date())
@@ -430,7 +430,7 @@ function WeekView({ currentDate, events, currentTime, onEventCancel, onEmptySlot
       </div>
       
       {/* Mobile day selector */}
-      <div className="md:hidden border-b p-2 flex-shrink-0">
+      <div className="lg:hidden border-b p-2 flex-shrink-0">
         <div className="flex overflow-x-auto gap-2 pb-2">
           {weekDays.map((day) => {
             const isToday = isSameDay(day, new Date())
@@ -456,7 +456,7 @@ function WeekView({ currentDate, events, currentTime, onEventCancel, onEmptySlot
       </div>
       
       {/* Time slots */}
-      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto min-h-0">
+      <div ref={scrollContainerRef} className="flex-1 overflow-y-auto min-h-0 lg:h-full lg:overflow-y-auto">
         <div className="relative">
           {/* Current time indicator */}
           {weekDays.some(day => isSameDay(day, currentTime)) && (
@@ -483,7 +483,7 @@ function WeekView({ currentDate, events, currentTime, onEventCancel, onEmptySlot
           
           {/* Hour rows */}
           {allHours.map((hour) => (
-            <div key={hour} className="grid grid-cols-8 gap-0 h-[60px] border-t">
+            <div key={hour} className="grid grid-cols-1 lg:grid-cols-8 gap-0 h-auto lg:h-[60px] border-t">
               <div className="w-16 text-xs text-muted-foreground text-right pr-3 pt-2">
                 {formatHour(hour)}
               </div>
