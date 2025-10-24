@@ -205,7 +205,7 @@ const MobileTabSelector = () => {
     }
   }, [])
 
-  const status = agentStatus?.find((status) => status.id === agentData?.id)?.status ?? "stopped"
+  const status = agentStatus?.find((status) => status.id === agentData?.id)?.status ?? "starting"
 
   return (
     <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
