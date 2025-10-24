@@ -503,7 +503,7 @@ export default function AgentTraining() {
 
 
   return (
-    <div className="flex flex-col lg:flex-row gap-6 p-4 sm:p-6 h-[calc(100vh-8rem)]">
+    <div className="flex flex-col lg:flex-row gap-6 p-4 sm:p-6">
       {/* Left Side - Knowledge Base Upload */}
       <div className="flex-1 lg:max-w-[50%] flex flex-col min-h-0">
         <UnifiedFileUpload
