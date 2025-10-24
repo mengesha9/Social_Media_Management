@@ -128,6 +128,7 @@ export default function SecuritySettings() {
                       <div className="max-w-md">
                         <FormControl>
                           <PasswordInput
+                            withBackground
                             {...field}
                             placeholder="Enter current password"
                           />
@@ -152,6 +153,7 @@ export default function SecuritySettings() {
                       <div className="max-w-md">
                         <FormControl>
                           <PasswordInput 
+                            withBackground
                             {...field} 
                             placeholder="Set a new password" 
                           />
@@ -195,6 +197,7 @@ export default function SecuritySettings() {
                       <div className="max-w-md">
                         <FormControl>
                           <PasswordInput
+                            withBackground
                             {...field}
                             placeholder="Re-enter new password"
                           />
