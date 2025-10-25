@@ -20,6 +20,7 @@ import {
   agentMetricsTable,
   desc,
   sql,
+  gte,
 } from "@squib/db"
 import { draftLinkedInPost, sendLinkedInTextPost, sendLinkedInPostWithImages } from "./utils"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
@@ -52,6 +53,17 @@ export class LinkedInPostClient {
   private contextManager: ContextManager | null = null
   private runtime: SigmaRuntime
 
+  // Rate limiting for posts
+  private postRateLimit: {
+    count: number
+    limit: number
+    resetAt: Date
+  } = {
+    count: 0,
+    limit: 0,
+    resetAt: new Date(),
+  }
+
   constructor(agentData: FullLinkedinAgent, runtime: SigmaRuntime) {
     this.agentData = agentData
     this.agentSettings = agentData.settings.settings
@@ -75,6 +87,104 @@ export class LinkedInPostClient {
       logger.error("Failed to initialize memory system:", error)
       // Continue without memory system as fallback
     }
+
+    // Initialize post rate limits from database
+    await this.initializePostRateLimit()
+  }
+
+  /**
+   * Initialize post rate limits from database
+   * Queries existing approved posts this week to track against maxPostsPerWeek
+   */
+  private async initializePostRateLimit(): Promise<void> {
+    const now = new Date()
+    const weekStart = new Date(now)
+    weekStart.setDate(now.getDate() - now.getDay()) // Start of current week (Sunday)
+    weekStart.setHours(0, 0, 0, 0)
+
+    const nextWeek = new Date(weekStart)
+    nextWeek.setDate(weekStart.getDate() + 7)
+
+    try {
+      // Query database for actual post count this week
+      const weeklyPosts = await db
+        .select({
+          count: sql<number>`count(*)::int`,
+        })
+        .from(actionsTable)
+        .where(
+          and(
+            eq(actionsTable.agentId, this.agentData.id),
+            eq(actionsTable.client, "linkedin"),
+            eq(actionsTable.type, "post"),
+            gte(actionsTable.createdAt, weekStart),
+            eq(actionsTable.status, "approved"),
+          ),
+        )
+
+      const currentCount = weeklyPosts[0]?.count || 0
+
+      // Initialize rate limit with actual count from database
+      this.postRateLimit = {
+        count: currentCount,
+        limit: this.agentSettings.maxPostsPerWeek,
+        resetAt: nextWeek,
+      }
+
+      logger.info("LinkedIn post rate limit initialized from database", {
+        agentId: this.agentData.id,
+        weekStart: weekStart.toISOString(),
+        currentCount: `${this.postRateLimit.count}/${this.postRateLimit.limit}`,
+      })
+    } catch (error) {
+      logger.error("Failed to initialize LinkedIn post rate limit:", error)
+      // Initialize with zero count on error
+      this.postRateLimit = {
+        count: 0,
+        limit: this.agentSettings.maxPostsPerWeek,
+        resetAt: nextWeek,
+      }
+    }
+  }
+
+  /**
+   * Check if we can create a post based on weekly limit
+   */
+  private canCreatePost(): boolean {
+    // Reset rate limit if week has rolled over
+    const now = new Date()
+    if (now >= this.postRateLimit.resetAt) {
+      const weekStart = new Date(now)
+      weekStart.setDate(now.getDate() - now.getDay()) // Start of current week (Sunday)
+      weekStart.setHours(0, 0, 0, 0)
+
+      const nextWeek = new Date(weekStart)
+      nextWeek.setDate(weekStart.getDate() + 7) // Next Sunday
+
+      this.postRateLimit.count = 0
+      this.postRateLimit.resetAt = nextWeek
+      logger.info("LinkedIn post rate limit reset for new week")
+    }
+
+    const remainingPosts = this.postRateLimit.limit - this.postRateLimit.count
+
+    if (remainingPosts <= 0) {
+      logger.warn("Weekly LinkedIn post limit reached", {
+        agentId: this.agentData.id,
+        count: this.postRateLimit.count,
+        limit: this.postRateLimit.limit,
+        resetAt: this.postRateLimit.resetAt.toISOString(),
+      })
+      return false
+    }
+
+    logger.debug("LinkedIn post rate limit check passed", {
+      remaining: remainingPosts,
+      count: this.postRateLimit.count,
+      limit: this.postRateLimit.limit,
+    })
+
+    return true
   }
 
   /**
@@ -86,6 +196,17 @@ export class LinkedInPostClient {
       logger.warn("Skipping LinkedIn post - already posting")
       return null
     }
+
+    // Check if we can create a post based on weekly limit
+    if (!this.canCreatePost()) {
+      logger.warn("Cannot create LinkedIn post - weekly limit reached", {
+        agentId: this.agentData.id,
+        count: this.postRateLimit.count,
+        limit: this.postRateLimit.limit,
+      })
+      return null
+    }
+
     this.isPosting = true
 
     try {
@@ -182,6 +303,13 @@ export class LinkedInPostClient {
           })
           .returning({ id: actionsTable.id })
         await this.updateMetrics()
+
+        // Increment the post rate limit counter
+        this.postRateLimit.count++
+        logger.debug("LinkedIn post rate limit updated", {
+          count: this.postRateLimit.count,
+          limit: this.postRateLimit.limit,
+        })
 
         // Update memory to mark as executed
         if (memoryId) {
@@ -1261,6 +1389,19 @@ Respond with your post, thought process, and metadata about rules applied and pa
     logger.info("Starting LinkedIn post client...")
     this.setupPostingInterval()
     logger.info("LinkedIn post client started successfully")
+  }
+
+  /**
+   * Increment the post counter (called after manual approval)
+   * Public method so LinkedInClient can call it after approving a post
+   */
+  incrementPostCounter(): void {
+    this.postRateLimit.count++
+    logger.debug("LinkedIn post rate limit incremented (manual approval)", {
+      agentId: this.agentData.id,
+      count: this.postRateLimit.count,
+      limit: this.postRateLimit.limit,
+    })
   }
 
   /**

@@ -172,131 +172,180 @@ export class RedditInteractionClient {
   private async initializeRateLimitsFromDatabase(): Promise<void> {
     const settings = this.agentData.settings.settings
     const now = new Date()
-    const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000)
-    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
-    const dayFromNow = new Date(now.getTime() + 24 * 60 * 60 * 1000)
-    const weekFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
     
-    // Count actions from the past week
-    const weeklyActions = await db
-      .select({
-        type: actionsTable.type,
-        count: sql<number>`count(*)::int`
-      })
-      .from(actionsTable)
-      .where(
-        and(
-          eq(actionsTable.agentId, this.agentData.id),
-          eq(actionsTable.client, 'reddit'),
-          gte(actionsTable.createdAt, weekAgo)
+    // Calculate calendar week boundaries (consistent with Twitter/LinkedIn)
+    const weekStart = new Date(now)
+    weekStart.setDate(now.getDate() - now.getDay()) // Start of current week (Sunday)
+    weekStart.setHours(0, 0, 0, 0)
+    
+    const nextWeek = new Date(weekStart)
+    nextWeek.setDate(weekStart.getDate() + 7)
+    
+    // Calculate day boundaries
+    const dayStart = new Date(now)
+    dayStart.setHours(0, 0, 0, 0)
+    
+    const nextDay = new Date(dayStart)
+    nextDay.setDate(dayStart.getDate() + 1)
+    
+    try {
+      // Count actions from current week (only approved/executed actions)
+      const weeklyActions = await db
+        .select({
+          type: actionsTable.type,
+          count: sql<number>`count(*)::int`
+        })
+        .from(actionsTable)
+        .where(
+          and(
+            eq(actionsTable.agentId, this.agentData.id),
+            eq(actionsTable.client, 'reddit'),
+            gte(actionsTable.createdAt, weekStart),
+            eq(actionsTable.status, 'approved')
+          )
         )
-      )
-      .groupBy(actionsTable.type)
-    
-    // Count actions from the past day
-    const dailyActions = await db
-      .select({
-        type: actionsTable.type,
-        count: sql<number>`count(*)::int`
-      })
-      .from(actionsTable)
-      .where(
-        and(
-          eq(actionsTable.agentId, this.agentData.id),
-          eq(actionsTable.client, 'reddit'),
-          gte(actionsTable.createdAt, dayAgo)
+        .groupBy(actionsTable.type)
+      
+      // Count actions from today (only approved/executed actions)
+      const dailyActions = await db
+        .select({
+          type: actionsTable.type,
+          count: sql<number>`count(*)::int`
+        })
+        .from(actionsTable)
+        .where(
+          and(
+            eq(actionsTable.agentId, this.agentData.id),
+            eq(actionsTable.client, 'reddit'),
+            gte(actionsTable.createdAt, dayStart),
+            eq(actionsTable.status, 'approved')
+          )
         )
-      )
-      .groupBy(actionsTable.type)
-    
-    // Initialize with actual counts
-    const weeklyCommentCount = weeklyActions.find(a => a.type === 'comment')?.count || 0
-    const weeklyUpvoteCount = weeklyActions.find(a => a.type === 'upvote')?.count || 0
-    const weeklyDownvoteCount = weeklyActions.find(a => a.type === 'downvote')?.count || 0
-    
-    const dailyCommentCount = dailyActions.find(a => a.type === 'comment')?.count || 0
-    const dailyUpvoteCount = dailyActions.find(a => a.type === 'upvote')?.count || 0
-    const dailyDownvoteCount = dailyActions.find(a => a.type === 'downvote')?.count || 0
-    
-    // Set limits with current counts
-    this.rateLimits.comment = {
-      count: weeklyCommentCount,
-      limit: settings.maxCommentsPerWeek,
-      resetAt: weekFromNow,
-      dailyCount: dailyCommentCount,
-      dailyLimit: settings.maxCommentsPerDay,
-      dailyResetAt: dayFromNow,
-    }
-    this.rateLimits.upvote = {
-      count: weeklyUpvoteCount,
-      limit: settings.maxUpvotesPerWeek,
-      resetAt: weekFromNow,
-      dailyCount: dailyUpvoteCount,
-      dailyLimit: settings.maxUpvotesPerDay,
-      dailyResetAt: dayFromNow,
-    }
-    this.rateLimits.downvote = {
-      count: weeklyDownvoteCount,
-      limit: Math.floor(settings.maxUpvotesPerWeek * 0.1), // 10% of upvotes for downvotes
-      resetAt: weekFromNow,
-      dailyCount: dailyDownvoteCount,
-      dailyLimit: Math.floor(settings.maxUpvotesPerDay * 0.1), // 10% of daily upvotes for downvotes
-      dailyResetAt: dayFromNow,
-    }
-    
-    // Warn if already over limits
-    if (dailyCommentCount >= settings.maxCommentsPerDay) {
-      logger.warn("Reddit agent already exceeded daily comment limit", {
-        agentId: this.agentData.id,
-        current: dailyCommentCount,
-        limit: settings.maxCommentsPerDay,
-        resetAt: dayFromNow
-      })
-    }
-    if (weeklyCommentCount >= settings.maxCommentsPerWeek) {
-      logger.warn("Reddit agent already exceeded weekly comment limit", {
-        agentId: this.agentData.id,
-        current: weeklyCommentCount,
+        .groupBy(actionsTable.type)
+      
+      // Initialize with actual counts
+      const weeklyCommentCount = weeklyActions.find(a => a.type === 'comment')?.count || 0
+      const weeklyUpvoteCount = weeklyActions.find(a => a.type === 'upvote')?.count || 0
+      const weeklyDownvoteCount = weeklyActions.find(a => a.type === 'downvote')?.count || 0
+      
+      const dailyCommentCount = dailyActions.find(a => a.type === 'comment')?.count || 0
+      const dailyUpvoteCount = dailyActions.find(a => a.type === 'upvote')?.count || 0
+      const dailyDownvoteCount = dailyActions.find(a => a.type === 'downvote')?.count || 0
+      
+      // Set limits with current counts
+      this.rateLimits.comment = {
+        count: weeklyCommentCount,
         limit: settings.maxCommentsPerWeek,
-        resetAt: weekFromNow
-      })
-    }
-    if (dailyUpvoteCount >= settings.maxUpvotesPerDay) {
-      logger.warn("Reddit agent already exceeded daily upvote limit", {
-        agentId: this.agentData.id,
-        current: dailyUpvoteCount,
-        limit: settings.maxUpvotesPerDay,
-        resetAt: dayFromNow
-      })
-    }
-    if (weeklyUpvoteCount >= settings.maxUpvotesPerWeek) {
-      logger.warn("Reddit agent already exceeded weekly upvote limit", {
-        agentId: this.agentData.id,
-        current: weeklyUpvoteCount,
-        limit: settings.maxUpvotesPerWeek,
-        resetAt: weekFromNow
-      })
-    }
-    
-    logger.info("Initialized Reddit rate limits from database", {
-      agentId: this.agentData.id,
-      daily: {
-        comments: `${dailyCommentCount}/${settings.maxCommentsPerDay}`,
-        upvotes: `${dailyUpvoteCount}/${settings.maxUpvotesPerDay}`,
-        downvotes: `${dailyDownvoteCount}/${Math.floor(settings.maxUpvotesPerDay * 0.1)}`
-      },
-      weekly: {
-        comments: `${weeklyCommentCount}/${settings.maxCommentsPerWeek}`,
-        upvotes: `${weeklyUpvoteCount}/${settings.maxUpvotesPerWeek}`,
-        downvotes: `${weeklyDownvoteCount}/${Math.floor(settings.maxUpvotesPerWeek * 0.1)}`
-      },
-      overLimit: {
-        dailyComments: dailyCommentCount >= settings.maxCommentsPerDay,
-        weeklyComments: weeklyCommentCount >= settings.maxCommentsPerWeek,
-        dailyUpvotes: dailyUpvoteCount >= settings.maxUpvotesPerDay,
-        weeklyUpvotes: weeklyUpvoteCount >= settings.maxUpvotesPerWeek
+        resetAt: nextWeek,
+        dailyCount: dailyCommentCount,
+        dailyLimit: settings.maxCommentsPerDay,
+        dailyResetAt: nextDay,
       }
-    })
+      this.rateLimits.upvote = {
+        count: weeklyUpvoteCount,
+        limit: settings.maxUpvotesPerWeek,
+        resetAt: nextWeek,
+        dailyCount: dailyUpvoteCount,
+        dailyLimit: settings.maxUpvotesPerDay,
+        dailyResetAt: nextDay,
+      }
+      this.rateLimits.downvote = {
+        count: weeklyDownvoteCount,
+        limit: Math.floor(settings.maxUpvotesPerWeek * 0.1), // 10% of upvotes for downvotes
+        resetAt: nextWeek,
+        dailyCount: dailyDownvoteCount,
+        dailyLimit: Math.floor(settings.maxUpvotesPerDay * 0.1), // 10% of daily upvotes for downvotes
+        dailyResetAt: nextDay,
+      }
+      
+      // Warn if already over limits
+      if (dailyCommentCount >= settings.maxCommentsPerDay) {
+        logger.warn("Reddit agent already exceeded daily comment limit", {
+          agentId: this.agentData.id,
+          current: dailyCommentCount,
+          limit: settings.maxCommentsPerDay,
+          resetAt: nextDay
+        })
+      }
+      if (weeklyCommentCount >= settings.maxCommentsPerWeek) {
+        logger.warn("Reddit agent already exceeded weekly comment limit", {
+          agentId: this.agentData.id,
+          current: weeklyCommentCount,
+          limit: settings.maxCommentsPerWeek,
+          resetAt: nextWeek
+        })
+      }
+      if (dailyUpvoteCount >= settings.maxUpvotesPerDay) {
+        logger.warn("Reddit agent already exceeded daily upvote limit", {
+          agentId: this.agentData.id,
+          current: dailyUpvoteCount,
+          limit: settings.maxUpvotesPerDay,
+          resetAt: nextDay
+        })
+      }
+      if (weeklyUpvoteCount >= settings.maxUpvotesPerWeek) {
+        logger.warn("Reddit agent already exceeded weekly upvote limit", {
+          agentId: this.agentData.id,
+          current: weeklyUpvoteCount,
+          limit: settings.maxUpvotesPerWeek,
+          resetAt: nextWeek
+        })
+      }
+      
+      logger.info("Initialized Reddit rate limits from database", {
+        agentId: this.agentData.id,
+        weekStart: weekStart.toISOString(),
+        dayStart: dayStart.toISOString(),
+        daily: {
+          comments: `${dailyCommentCount}/${settings.maxCommentsPerDay}`,
+          upvotes: `${dailyUpvoteCount}/${settings.maxUpvotesPerDay}`,
+          downvotes: `${dailyDownvoteCount}/${Math.floor(settings.maxUpvotesPerDay * 0.1)}`
+        },
+        weekly: {
+          comments: `${weeklyCommentCount}/${settings.maxCommentsPerWeek}`,
+          upvotes: `${weeklyUpvoteCount}/${settings.maxUpvotesPerWeek}`,
+          downvotes: `${weeklyDownvoteCount}/${Math.floor(settings.maxUpvotesPerWeek * 0.1)}`
+        },
+        overLimit: {
+          dailyComments: dailyCommentCount >= settings.maxCommentsPerDay,
+          weeklyComments: weeklyCommentCount >= settings.maxCommentsPerWeek,
+          dailyUpvotes: dailyUpvoteCount >= settings.maxUpvotesPerDay,
+          weeklyUpvotes: weeklyUpvoteCount >= settings.maxUpvotesPerWeek
+        }
+      })
+    } catch (error) {
+      // If database query fails, fall back to starting at 0 (safe fallback)
+      logger.error("Failed to load Reddit rate limits from database, starting at 0", {
+        agentId: this.agentData.id,
+        error: error instanceof Error ? error.message : String(error),
+      })
+      
+      // Set safe defaults
+      this.rateLimits.comment = {
+        count: 0,
+        limit: settings.maxCommentsPerWeek,
+        resetAt: nextWeek,
+        dailyCount: 0,
+        dailyLimit: settings.maxCommentsPerDay,
+        dailyResetAt: nextDay,
+      }
+      this.rateLimits.upvote = {
+        count: 0,
+        limit: settings.maxUpvotesPerWeek,
+        resetAt: nextWeek,
+        dailyCount: 0,
+        dailyLimit: settings.maxUpvotesPerDay,
+        dailyResetAt: nextDay,
+      }
+      this.rateLimits.downvote = {
+        count: 0,
+        limit: Math.floor(settings.maxUpvotesPerWeek * 0.1),
+        resetAt: nextWeek,
+        dailyCount: 0,
+        dailyLimit: Math.floor(settings.maxUpvotesPerDay * 0.1),
+        dailyResetAt: nextDay,
+      }
+    }
   }
   
   private startEngagementLoop(): void {
@@ -987,16 +1036,25 @@ Decide quickly:
     Object.keys(this.rateLimits).forEach(actionType => {
       const limit = this.rateLimits[actionType as keyof ActionRateLimits]
       
-      // Reset daily limits
+      // Reset daily limits using calendar boundaries (midnight to midnight)
       if (now > limit.dailyResetAt) {
         limit.dailyCount = 0
-        limit.dailyResetAt = new Date(now.getTime() + 24 * 60 * 60 * 1000)
+        const dayStart = new Date(now)
+        dayStart.setHours(0, 0, 0, 0)
+        const nextDay = new Date(dayStart)
+        nextDay.setDate(dayStart.getDate() + 1)
+        limit.dailyResetAt = nextDay
       }
       
-      // Reset weekly limits
+      // Reset weekly limits using calendar boundaries (Sunday to Sunday)
       if (now > limit.resetAt) {
         limit.count = 0
-        limit.resetAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000)
+        const weekStart = new Date(now)
+        weekStart.setDate(now.getDate() - now.getDay()) // Start of current week (Sunday)
+        weekStart.setHours(0, 0, 0, 0)
+        const nextWeek = new Date(weekStart)
+        nextWeek.setDate(weekStart.getDate() + 7) // Next Sunday
+        limit.resetAt = nextWeek
       }
     })
   }

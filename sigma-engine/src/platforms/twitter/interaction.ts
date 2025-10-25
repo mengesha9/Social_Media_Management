@@ -16,6 +16,8 @@ import {
   desc,
   eq,
   sql,
+  and,
+  gte,
 } from "@squib/db"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
@@ -245,8 +247,8 @@ export class TwitterInteractionClient {
       // Calculate dynamic processing interval
       this.calculateProcessingInterval()
 
-      // Initialize rate limits from settings
-      this.initializeRateLimits()
+      // Initialize rate limits from settings and database
+      await this.initializeRateLimits()
 
       // Initialize quota buckets
       this.initializeQuotaBuckets()
@@ -383,36 +385,101 @@ export class TwitterInteractionClient {
     )
   }
 
-  private initializeRateLimits(): void {
+  private async initializeRateLimits(): Promise<void> {
     const now = new Date()
     const weekStart = new Date(now)
-    weekStart.setDate(now.getDate() - now.getDay()) // Start of current week
+    weekStart.setDate(now.getDate() - now.getDay()) // Start of current week (Sunday)
     weekStart.setHours(0, 0, 0, 0)
 
     const nextWeek = new Date(weekStart)
     nextWeek.setDate(weekStart.getDate() + 7)
 
-    this.rateLimits = {
-      like: {
-        count: 0,
-        limit: this.settings.maxLikesPerWeek,
-        resetAt: nextWeek,
-      },
-      reply: {
-        count: 0,
-        limit: this.settings.maxRepliesPerWeek,
-        resetAt: nextWeek,
-      },
-      repost: {
-        count: 0,
-        limit: this.settings.maxRepostsPerWeek,
-        resetAt: nextWeek,
-      },
-      quote: {
-        count: 0,
-        limit: this.settings.maxQuotesPerWeek,
-        resetAt: nextWeek,
-      },
+    try {
+      // Query database for actual action counts this week
+      const weeklyActions = await db
+        .select({
+          type: actionsTable.type,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(actionsTable)
+        .where(
+          and(
+            eq(actionsTable.agentId, this.agentData.id),
+            eq(actionsTable.client, "twitter"),
+            gte(actionsTable.createdAt, weekStart),
+            eq(actionsTable.status, "approved"),
+          ),
+        )
+        .groupBy(actionsTable.type)
+
+      // Convert query results to a map for easy lookup
+      const countMap = new Map<string, number>(
+        weeklyActions.map((row) => [row.type, row.count]),
+      )
+
+      // Initialize rate limits with actual counts from database
+      this.rateLimits = {
+        like: {
+          count: countMap.get("like") || 0,
+          limit: this.settings.maxLikesPerWeek,
+          resetAt: nextWeek,
+        },
+        reply: {
+          count: countMap.get("reply") || 0,
+          limit: this.settings.maxRepliesPerWeek,
+          resetAt: nextWeek,
+        },
+        repost: {
+          count: countMap.get("repost") || 0,
+          limit: this.settings.maxRepostsPerWeek,
+          resetAt: nextWeek,
+        },
+        quote: {
+          count: countMap.get("quote") || 0,
+          limit: this.settings.maxQuotesPerWeek,
+          resetAt: nextWeek,
+        },
+      }
+
+      logger.info("Twitter rate limits initialized from database", {
+        agentId: this.agentData.id,
+        weekStart: weekStart.toISOString(),
+        counts: {
+          like: `${this.rateLimits.like.count}/${this.rateLimits.like.limit}`,
+          reply: `${this.rateLimits.reply.count}/${this.rateLimits.reply.limit}`,
+          repost: `${this.rateLimits.repost.count}/${this.rateLimits.repost.limit}`,
+          quote: `${this.rateLimits.quote.count}/${this.rateLimits.quote.limit}`,
+        },
+      })
+    } catch (error) {
+      // If database query fails, fall back to starting at 0 (safe fallback)
+      logger.error("Failed to load rate limits from database, starting at 0", {
+        agentId: this.agentData.id,
+        error: error instanceof Error ? error.message : String(error),
+      })
+
+      this.rateLimits = {
+        like: {
+          count: 0,
+          limit: this.settings.maxLikesPerWeek,
+          resetAt: nextWeek,
+        },
+        reply: {
+          count: 0,
+          limit: this.settings.maxRepliesPerWeek,
+          resetAt: nextWeek,
+        },
+        repost: {
+          count: 0,
+          limit: this.settings.maxRepostsPerWeek,
+          resetAt: nextWeek,
+        },
+        quote: {
+          count: 0,
+          limit: this.settings.maxQuotesPerWeek,
+          resetAt: nextWeek,
+        },
+      }
     }
   }
 
@@ -2893,9 +2960,12 @@ Return your response in this exact JSON format:
         this.rateLimits[actionType].count = 0
 
         // Set next reset to start of next week
-        const nextWeek = new Date(now)
-        nextWeek.setDate(now.getDate() + (7 - now.getDay()))
-        nextWeek.setHours(0, 0, 0, 0)
+        const weekStart = new Date(now)
+        weekStart.setDate(now.getDate() - now.getDay()) // Start of current week (Sunday)
+        weekStart.setHours(0, 0, 0, 0)
+
+        const nextWeek = new Date(weekStart)
+        nextWeek.setDate(weekStart.getDate() + 7) // Next Sunday
         this.rateLimits[actionType].resetAt = nextWeek
       }
     }

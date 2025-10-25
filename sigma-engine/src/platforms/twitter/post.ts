@@ -20,6 +20,7 @@ import {
   TwitterActionData,
   TwitterPostData,
   Action,
+  gte,
 } from "@squib/db"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import callLLM from "@squib/llm"
@@ -61,6 +62,17 @@ export class TwitterPostClient {
   private oauthClient: TwitterOAuthClient
   private notificationService: NotificationService
 
+  // Rate limiting for posts
+  private postRateLimit: {
+    count: number
+    limit: number
+    resetAt: Date
+  } = {
+    count: 0,
+    limit: 0,
+    resetAt: new Date(),
+  }
+
   constructor(
     agentData: FullTwitterAgent,
     runtime: SigmaRuntime,
@@ -89,6 +101,104 @@ export class TwitterPostClient {
       logger.error("Failed to initialize memory system:", error)
       // Continue without memory system as fallback
     }
+
+    // Initialize post rate limits from database
+    await this.initializePostRateLimit()
+  }
+
+  /**
+   * Initialize post rate limits from database
+   * Queries existing approved posts this week to track against maxPostsPerWeek
+   */
+  private async initializePostRateLimit(): Promise<void> {
+    const now = new Date()
+    const weekStart = new Date(now)
+    weekStart.setDate(now.getDate() - now.getDay()) // Start of current week (Sunday)
+    weekStart.setHours(0, 0, 0, 0)
+
+    const nextWeek = new Date(weekStart)
+    nextWeek.setDate(weekStart.getDate() + 7)
+
+    try {
+      // Query database for actual post count this week
+      const weeklyPosts = await db
+        .select({
+          count: sql<number>`count(*)::int`,
+        })
+        .from(actionsTable)
+        .where(
+          and(
+            eq(actionsTable.agentId, this.agentData.id),
+            eq(actionsTable.client, "twitter"),
+            eq(actionsTable.type, "post"),
+            gte(actionsTable.createdAt, weekStart),
+            eq(actionsTable.status, "approved"),
+          ),
+        )
+
+      const currentCount = weeklyPosts[0]?.count || 0
+
+      // Initialize rate limit with actual count from database
+      this.postRateLimit = {
+        count: currentCount,
+        limit: this.agentSettings.maxPostsPerWeek,
+        resetAt: nextWeek,
+      }
+
+      logger.info("Twitter post rate limit initialized from database", {
+        agentId: this.agentData.id,
+        weekStart: weekStart.toISOString(),
+        currentCount: `${this.postRateLimit.count}/${this.postRateLimit.limit}`,
+      })
+    } catch (error) {
+      logger.error("Failed to initialize post rate limit:", error)
+      // Initialize with zero count on error
+      this.postRateLimit = {
+        count: 0,
+        limit: this.agentSettings.maxPostsPerWeek,
+        resetAt: nextWeek,
+      }
+    }
+  }
+
+  /**
+   * Check if we can create a post based on weekly limit
+   */
+  private canCreatePost(): boolean {
+    // Reset rate limit if week has rolled over
+    const now = new Date()
+    if (now >= this.postRateLimit.resetAt) {
+      const weekStart = new Date(now)
+      weekStart.setDate(now.getDate() - now.getDay()) // Start of current week (Sunday)
+      weekStart.setHours(0, 0, 0, 0)
+
+      const nextWeek = new Date(weekStart)
+      nextWeek.setDate(weekStart.getDate() + 7) // Next Sunday
+
+      this.postRateLimit.count = 0
+      this.postRateLimit.resetAt = nextWeek
+      logger.info("Post rate limit reset for new week")
+    }
+
+    const remainingPosts = this.postRateLimit.limit - this.postRateLimit.count
+
+    if (remainingPosts <= 0) {
+      logger.warn("Weekly post limit reached", {
+        agentId: this.agentData.id,
+        count: this.postRateLimit.count,
+        limit: this.postRateLimit.limit,
+        resetAt: this.postRateLimit.resetAt.toISOString(),
+      })
+      return false
+    }
+
+    logger.debug("Post rate limit check passed", {
+      remaining: remainingPosts,
+      count: this.postRateLimit.count,
+      limit: this.postRateLimit.limit,
+    })
+
+    return true
   }
 
   /**
@@ -100,6 +210,17 @@ export class TwitterPostClient {
       logger.warn("Skipping Twitter post - already posting")
       return null
     }
+
+    // Check if we can create a post based on weekly limit
+    if (!this.canCreatePost()) {
+      logger.warn("Cannot create post - weekly limit reached", {
+        agentId: this.agentData.id,
+        count: this.postRateLimit.count,
+        limit: this.postRateLimit.limit,
+      })
+      return null
+    }
+
     this.isPosting = true
 
     try {
@@ -149,6 +270,13 @@ export class TwitterPostClient {
           .returning({ id: actionsTable.id })
 
         await this.updateMetrics(imageData && imageData.length > 0)
+
+        // Increment the post rate limit counter
+        this.postRateLimit.count++
+        logger.debug("Post rate limit updated", {
+          count: this.postRateLimit.count,
+          limit: this.postRateLimit.limit,
+        })
 
         // Update memory to mark as executed
         if (memoryId) {
@@ -1214,6 +1342,19 @@ Create variations that give the user meaningful options to choose from.`
     logger.info("Starting Twitter post client...")
     this.setupPostingInterval()
     logger.info("Twitter post client started successfully")
+  }
+
+  /**
+   * Increment the post counter (called after manual approval)
+   * Public method so TwitterClient can call it after approving a post
+   */
+  incrementPostCounter(): void {
+    this.postRateLimit.count++
+    logger.debug("Post rate limit incremented (manual approval)", {
+      agentId: this.agentData.id,
+      count: this.postRateLimit.count,
+      limit: this.postRateLimit.limit,
+    })
   }
 
   /**

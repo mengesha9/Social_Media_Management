@@ -21,6 +21,17 @@ export class RedditPostClient {
   private credentials: RedditCredentialsOAuth
   private requirementsService: SubredditRequirementsService
 
+  // Rate limiting for posts
+  private postRateLimit: {
+    count: number
+    limit: number
+    resetAt: Date
+  } = {
+    count: 0,
+    limit: 0,
+    resetAt: new Date(),
+  }
+
   constructor(
     agentData: FullRedditAgent,
     oauthClient: RedditOAuthClient,
@@ -51,8 +62,106 @@ export class RedditPostClient {
       maxPostsPerWeek: this.agentData.settings.settings.maxPostsPerWeek,
     })
 
+    // Initialize post rate limits from database
+    await this.initializePostRateLimit()
+
     // Start posting schedule
     this.startPostingSchedule()
+  }
+
+  /**
+   * Initialize post rate limits from database
+   * Queries existing approved posts this week to track against maxPostsPerWeek
+   */
+  private async initializePostRateLimit(): Promise<void> {
+    const now = new Date()
+    const weekStart = new Date(now)
+    weekStart.setDate(now.getDate() - now.getDay()) // Start of current week (Sunday)
+    weekStart.setHours(0, 0, 0, 0)
+
+    const nextWeek = new Date(weekStart)
+    nextWeek.setDate(weekStart.getDate() + 7)
+
+    try {
+      // Query database for actual post count this week
+      const weeklyPosts = await db
+        .select({
+          count: sql<number>`count(*)::int`,
+        })
+        .from(actionsTable)
+        .where(
+          and(
+            eq(actionsTable.agentId, this.agentData.id),
+            eq(actionsTable.client, "reddit"),
+            eq(actionsTable.type, "post"),
+            gte(actionsTable.createdAt, weekStart),
+            eq(actionsTable.status, "approved"),
+          ),
+        )
+
+      const currentCount = weeklyPosts[0]?.count || 0
+
+      // Initialize rate limit with actual count from database
+      this.postRateLimit = {
+        count: currentCount,
+        limit: this.agentData.settings.settings.maxPostsPerWeek,
+        resetAt: nextWeek,
+      }
+
+      logger.info("Reddit post rate limit initialized from database", {
+        agentId: this.agentData.id,
+        weekStart: weekStart.toISOString(),
+        currentCount: `${this.postRateLimit.count}/${this.postRateLimit.limit}`,
+      })
+    } catch (error) {
+      logger.error("Failed to initialize Reddit post rate limit:", error)
+      // Initialize with zero count on error
+      this.postRateLimit = {
+        count: 0,
+        limit: this.agentData.settings.settings.maxPostsPerWeek,
+        resetAt: nextWeek,
+      }
+    }
+  }
+
+  /**
+   * Check if we can create a post based on weekly limit
+   */
+  private canCreatePost(): boolean {
+    // Reset rate limit if week has rolled over
+    const now = new Date()
+    if (now >= this.postRateLimit.resetAt) {
+      const weekStart = new Date(now)
+      weekStart.setDate(now.getDate() - now.getDay()) // Start of current week (Sunday)
+      weekStart.setHours(0, 0, 0, 0)
+
+      const nextWeek = new Date(weekStart)
+      nextWeek.setDate(weekStart.getDate() + 7) // Next Sunday
+
+      this.postRateLimit.count = 0
+      this.postRateLimit.resetAt = nextWeek
+      logger.info("Reddit post rate limit reset for new week")
+    }
+
+    const remainingPosts = this.postRateLimit.limit - this.postRateLimit.count
+
+    if (remainingPosts <= 0) {
+      logger.warn("Weekly Reddit post limit reached", {
+        agentId: this.agentData.id,
+        count: this.postRateLimit.count,
+        limit: this.postRateLimit.limit,
+        resetAt: this.postRateLimit.resetAt.toISOString(),
+      })
+      return false
+    }
+
+    logger.debug("Reddit post rate limit check passed", {
+      remaining: remainingPosts,
+      count: this.postRateLimit.count,
+      limit: this.postRateLimit.limit,
+    })
+
+    return true
   }
 
   async stop(): Promise<void> {
@@ -66,6 +175,19 @@ export class RedditPostClient {
       area: 'reddit',
       event: 'post_stop',
       agentId: this.agentData.id,
+    })
+  }
+
+  /**
+   * Increment the post counter (called after manual approval)
+   * Public method so RedditClient can call it after approving a post
+   */
+  incrementPostCounter(): void {
+    this.postRateLimit.count++
+    logger.debug("Reddit post rate limit incremented (manual approval)", {
+      agentId: this.agentData.id,
+      count: this.postRateLimit.count,
+      limit: this.postRateLimit.limit,
     })
   }
 
@@ -145,7 +267,18 @@ export class RedditPostClient {
       })
       return
     }
-    
+    // Check weekly post limit using cached counter (more efficient)
+    if (!this.canCreatePost()) {
+      logger.info("Weekly post limit reached (cached check)", {
+        area: 'reddit',
+        event: 'post_weekly_limit_reached',
+        agentId: this.agentData.id,
+        count: this.postRateLimit.count,
+        limit: this.postRateLimit.limit,
+      })
+      return
+    }
+
     // Check daily post limit
     const dailyCount = await this.getDailyPostCount()
     if (dailyCount >= settings.maxPostsPerDay) {
@@ -155,19 +288,6 @@ export class RedditPostClient {
         agentId: this.agentData.id,
         dailyCount,
         limit: settings.maxPostsPerDay,
-      })
-      return
-    }
-    
-    // Check weekly post limit
-    const weeklyCount = await this.getWeeklyPostCount()
-    if (weeklyCount >= settings.maxPostsPerWeek) {
-      logger.info("Weekly post limit reached", {
-        area: 'reddit',
-        event: 'post_weekly_limit_reached',
-        agentId: this.agentData.id,
-        weeklyCount,
-        limit: settings.maxPostsPerWeek,
       })
       return
     }
@@ -196,7 +316,7 @@ export class RedditPostClient {
     const now = new Date()
     const dayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000)
     
-    // Query database for actual post count in the last day
+    // Query database for actual approved post count in the last day
     const result = await db
       .select({
         count: sql<number>`count(*)::int`
@@ -207,7 +327,8 @@ export class RedditPostClient {
           eq(actionsTable.agentId, this.agentData.id),
           eq(actionsTable.client, 'reddit'),
           eq(actionsTable.type, 'post'),
-          gte(actionsTable.createdAt, dayAgo)
+          gte(actionsTable.createdAt, dayAgo),
+          eq(actionsTable.status, 'approved')
         )
       )
     
@@ -219,38 +340,6 @@ export class RedditPostClient {
       agentId: this.agentData.id,
       count,
       limit: this.agentData.settings.settings.maxPostsPerDay
-    })
-    
-    return count
-  }
-
-  private async getWeeklyPostCount(): Promise<number> {
-    const now = new Date()
-    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
-    
-    // Query database for actual post count in the last week
-    const result = await db
-      .select({
-        count: sql<number>`count(*)::int`
-      })
-      .from(actionsTable)
-      .where(
-        and(
-          eq(actionsTable.agentId, this.agentData.id),
-          eq(actionsTable.client, 'reddit'),
-          eq(actionsTable.type, 'post'),
-          gte(actionsTable.createdAt, weekAgo)
-        )
-      )
-    
-    const count = result[0]?.count || 0
-    
-    logger.info("Weekly post count from database", {
-      area: 'reddit',
-      event: 'post_weekly_count',
-      agentId: this.agentData.id,
-      count,
-      limit: this.agentData.settings.settings.maxPostsPerWeek
     })
     
     return count
@@ -1015,6 +1104,13 @@ Output: title and content; if referencing an external resource, include url. Als
           postType: decision.postType,
         },
         createdAt: new Date(),
+      })
+
+      // Increment the post rate limit counter
+      this.postRateLimit.count++
+      logger.debug("Reddit post rate limit updated", {
+        count: this.postRateLimit.count,
+        limit: this.postRateLimit.limit,
       })
     } catch (error) {
       logger.error("Failed to create Reddit post", {

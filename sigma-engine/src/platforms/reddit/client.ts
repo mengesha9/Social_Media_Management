@@ -709,6 +709,9 @@ export class RedditClient extends PlatformClient {
           postId: createdPostName,
           url: createdPostUrl,
         })
+
+        // Increment post counter after successful approval
+        this.postClient.incrementPostCounter()
         break
 
       case 'upvote':

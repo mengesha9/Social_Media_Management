@@ -179,14 +179,11 @@ export class LinkedInInteractionClient {
       // Initialize memory system
       this.memoryAdapter = new MemoryAdapter()
 
-      // Initialize rate limits from settings
-      this.initializeRateLimits()
+      // Initialize rate limits from settings and database
+      await this.initializeRateLimits()
 
       // Load existing action queue from cache
       await this.loadActionQueue()
-
-      // Load rate limit counts from metrics
-      await this.loadRateLimitCounts()
 
       logger.info(
         `LinkedInInteractionClient initialized for agent ${this.agentData.id} with processing interval ${this.PROCESSING_INTERVAL_MS / 1000 / 60} minutes`,
@@ -274,31 +271,90 @@ export class LinkedInInteractionClient {
     logger.info("LinkedInInteractionClient stopped")
   }
 
-  private initializeRateLimits(): void {
+  private async initializeRateLimits(): Promise<void> {
     const now = new Date()
     const weekStart = new Date(now)
-    weekStart.setDate(now.getDate() - now.getDay()) // Start of current week
+    weekStart.setDate(now.getDate() - now.getDay()) // Start of current week (Sunday)
     weekStart.setHours(0, 0, 0, 0)
 
     const nextWeek = new Date(weekStart)
     nextWeek.setDate(weekStart.getDate() + 7)
 
-    this.rateLimits = {
-      like: {
-        count: 0,
-        limit: this.settings.maxReactionsPerWeek,
-        resetAt: nextWeek,
-      },
-      reply: {
-        count: 0,
-        limit: this.settings.maxRepliesPerWeek,
-        resetAt: nextWeek,
-      },
-      repost: {
-        count: 0,
-        limit: Math.floor(this.settings.maxReactionsPerWeek * 0.2), // Much lower limit for reposts
-        resetAt: nextWeek,
-      },
+    try {
+      // Query database for actual action counts this week
+      const weeklyActions = await db
+        .select({
+          type: actionsTable.type,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(actionsTable)
+        .where(
+          and(
+            eq(actionsTable.agentId, this.agentData.id),
+            eq(actionsTable.client, "linkedin"),
+            gte(actionsTable.createdAt, weekStart),
+            eq(actionsTable.status, "approved"),
+          ),
+        )
+        .groupBy(actionsTable.type)
+
+      // Convert query results to a map for easy lookup
+      const countMap = new Map<string, number>(
+        weeklyActions.map((row) => [row.type, row.count]),
+      )
+
+      // Initialize rate limits with actual counts from database
+      this.rateLimits = {
+        like: {
+          count: countMap.get("like") || 0,
+          limit: this.settings.maxReactionsPerWeek,
+          resetAt: nextWeek,
+        },
+        reply: {
+          count: countMap.get("reply") || 0,
+          limit: this.settings.maxRepliesPerWeek,
+          resetAt: nextWeek,
+        },
+        repost: {
+          count: countMap.get("repost") || 0,
+          limit: Math.floor(this.settings.maxReactionsPerWeek * 0.2), // Much lower limit for reposts
+          resetAt: nextWeek,
+        },
+      }
+
+      logger.info("LinkedIn rate limits initialized from database", {
+        agentId: this.agentData.id,
+        weekStart: weekStart.toISOString(),
+        counts: {
+          like: `${this.rateLimits.like.count}/${this.rateLimits.like.limit}`,
+          reply: `${this.rateLimits.reply.count}/${this.rateLimits.reply.limit}`,
+          repost: `${this.rateLimits.repost.count}/${this.rateLimits.repost.limit}`,
+        },
+      })
+    } catch (error) {
+      // If database query fails, fall back to starting at 0 (safe fallback)
+      logger.error("Failed to load rate limits from database, starting at 0", {
+        agentId: this.agentData.id,
+        error: error instanceof Error ? error.message : String(error),
+      })
+
+      this.rateLimits = {
+        like: {
+          count: 0,
+          limit: this.settings.maxReactionsPerWeek,
+          resetAt: nextWeek,
+        },
+        reply: {
+          count: 0,
+          limit: this.settings.maxRepliesPerWeek,
+          resetAt: nextWeek,
+        },
+        repost: {
+          count: 0,
+          limit: Math.floor(this.settings.maxReactionsPerWeek * 0.2), // Much lower limit for reposts
+          resetAt: nextWeek,
+        },
+      }
     }
   }
 
@@ -1251,10 +1307,15 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
     if (!limit) return false
 
     // Check if we need to reset the weekly counter
-    if (new Date() >= limit.resetAt) {
+    const now = new Date()
+    if (now >= limit.resetAt) {
       limit.count = 0
-      const nextWeek = new Date(limit.resetAt)
-      nextWeek.setDate(limit.resetAt.getDate() + 7)
+      const weekStart = new Date(now)
+      weekStart.setDate(now.getDate() - now.getDay()) // Start of current week (Sunday)
+      weekStart.setHours(0, 0, 0, 0)
+
+      const nextWeek = new Date(weekStart)
+      nextWeek.setDate(weekStart.getDate() + 7) // Next Sunday
       limit.resetAt = nextWeek
     }
 
@@ -1406,23 +1467,6 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
     }
   }
 
-  private async loadRateLimitCounts(): Promise<void> {
-    try {
-      // Load current week's metrics to initialize rate limit counts
-      const currentMetrics = await db.query.agentMetricsTable.findFirst({
-        where: eq(agentMetricsTable.credentialsId, this.agentData.credentialsId!),
-        orderBy: [desc(agentMetricsTable.time)],
-      })
-
-      if (currentMetrics) {
-        // TODO: Add LinkedIn-specific metrics tracking
-        // For now, start fresh each week
-        logger.debug("LinkedIn rate limits initialized from metrics")
-      }
-    } catch (error) {
-      logger.warn("Failed to load LinkedIn rate limit counts:", error)
-    }
-  }
 
   /**
    * Execute a LinkedIn reaction/like action

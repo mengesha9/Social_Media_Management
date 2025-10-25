@@ -697,6 +697,9 @@ export class TwitterClient extends PlatformClient {
 
       const result = await this.postClient.sendPost(content, memoryId, action.id, imageData)
 
+      // Increment post counter after successful approval
+      this.postClient.incrementPostCounter()
+
       // Update action data with result
       actionData.data.posted = result
     } else {

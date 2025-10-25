@@ -236,6 +236,9 @@ export class LinkedInClient extends PlatformClient {
         )
       }
 
+      // Increment post counter after successful approval
+      this.postClient.incrementPostCounter()
+
       // Update the action with the result - store posted data like Twitter does
       const postedData: LinkedInSuccessData = {
         id: postResult.id,
