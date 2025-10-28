@@ -183,7 +183,7 @@ export function AdditionalAgentsSettingsCard({ user, onUpdate }: AdditionalAgent
           <div className="w-full bg-secondary rounded-full h-2">
             <div 
               className="bg-primary rounded-full h-2 transition-all duration-300"
-              style={{ width: `${(targetAgents / maxAgents) * 100}%` }}
+              style={{ width: `${Math.min(100, (targetAgents / maxAgents) * 100)}%` }}
             />
           </div>
           
