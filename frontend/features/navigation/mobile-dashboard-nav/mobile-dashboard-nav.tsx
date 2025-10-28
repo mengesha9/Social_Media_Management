@@ -1,6 +1,7 @@
 "use client"
 import AnimatedHamburger from "@/components/custom/animated-hamburger"
 import SquibIcon from "@/components/interface/squib-icon"
+import { Badge } from "@/components/ui/badge"
 import {
   Drawer,
   DrawerContent,

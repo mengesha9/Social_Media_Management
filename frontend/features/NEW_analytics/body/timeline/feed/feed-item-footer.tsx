@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import { Calendar } from "@/components/ui/calendar"
 import {
   Dialog,
@@ -620,14 +621,18 @@ const ApproveDialog = ({
           </span>
         </div>
         <div
-          onClick={() => setScheduleMode("auto")}
-          className={`${scheduleMode === "auto" ? "border-primary-border bg-primary/10" : "hover:bg-accent bg-background-secondary cursor-pointer"} flex flex-col gap-2 rounded-sm border p-3 transition-colors duration-100`}
+          className="bg-background-secondary flex flex-col gap-2 rounded-sm border opacity-60 cursor-not-allowed overflow-hidden relative"
         >
-          <span className="medium flex items-center gap-2">
-            <BotIcon className="size-5" />
-            AI Schedule
-          </span>
-          <span className="text-muted-foreground text-sm">
+          <Badge variant="default" className="text-[8px] px-1.5 py-0 h-3.5 shrink-0 absolute top-2 right-2 sm:top-3 sm:right-3">
+            Coming Soon
+          </Badge>
+          <div className="flex items-center gap-2 p-3 pb-2 pr-16 sm:pr-20">
+            <span className="medium flex items-center gap-2 text-sm sm:text-base">
+              <BotIcon className="size-4 sm:size-5" />
+              <span className="text-xs sm:text-sm">AI Schedule</span>
+            </span>
+          </div>
+          <span className="text-muted-foreground text-xs sm:text-sm px-3 pb-3">
             Our AI will pick the best time to
             {action.type === "quote" && " quote this"}
             {action.type === "reply" && " reply to this"}
