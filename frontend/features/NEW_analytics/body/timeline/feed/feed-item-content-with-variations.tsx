@@ -901,18 +901,215 @@ export default function FeedItemContentWithVariations({
             ) : undefined}
           </div>
         </div>
+      ) : action.type === "quote" ? (
+        // QUOTE layout - Shows your commentary first with quoted tweet embedded inside (like Twitter/X)
+        <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+          {agentData.credentials && (
+            <a
+              href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}`}
+              target="_blank"
+              className="group/arrow flex w-fit items-center gap-2 text-sm"
+            >
+              <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+                {(agentData.credentials?.data as TwitterCredentials).username?.charAt(0) || (
+                  <UserIcon className="size-4" />
+                )}
+              </div>
+              <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
+                {`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+                <HoverArrow overrideGroupName />
+              </span>
+            </a>
+          )}
+
+          <EditableText
+            value={displayContent}
+            onSave={async (newValue) => {
+              const { data, error } = await updateActionContent(
+                action.id,
+                newValue,
+                action.type as "post" | "reply" | "quote",
+                selectedIndex,
+              )
+              if (error || !data) {
+                toast({
+                  title: "Error",
+                  description: error || "Failed to update content",
+                  variant: "destructive",
+                })
+                throw new Error(error || "Failed to update content")
+              }
+
+              // Update local state to reflect the changes
+              setActions((prev) => {
+                const newActions = [...prev]
+                const index = newActions.findIndex((a) => a.id === action.id)
+                if (index !== -1) {
+                  const currentAction = newActions[index]
+                  const updatedData = { ...currentAction.data } as any
+
+                  // Update the variation content
+                  if (updatedData.variations && updatedData.variations[selectedIndex]) {
+                    updatedData.variations[selectedIndex].content = newValue
+                    setLocalVariations(updatedData.variations)
+                  }
+
+                  // Update the main content if it's the original
+                  if (selectedIndex === 0) {
+                    if (
+                      typeof updatedData.content === "object" &&
+                      updatedData.content.text !== undefined
+                    ) {
+                      updatedData.content.text = newValue
+                    } else {
+                      updatedData.content = { type: "text", text: newValue }
+                    }
+                  }
+
+                  newActions[index] = {
+                    ...currentAction,
+                    data: updatedData,
+                  }
+                }
+                return newActions
+              })
+
+              toast({
+                title: "Content updated",
+                description:
+                  selectedIndex === 0
+                    ? `The original quote content has been updated successfully.`
+                    : `Variation ${selectedIndex + 1} has been updated successfully.`,
+              })
+            }}
+            className="w-full text-sm break-words whitespace-pre-wrap"
+            disabled={action.status === "approved"}
+          />
+
+          {/* Embedded quoted tweet card - Twitter/X style */}
+          {(() => {
+            const quotedTweet = (action.data as TwitterAction & { type: "quote" }).quotedTweet
+            
+            if (!quotedTweet) {
+              return (
+                <div className="border border-border rounded-lg p-3 bg-muted/30">
+                  <p className="text-muted-foreground text-sm">
+                    ⚠️ The quoted tweet is no longer available.
+                  </p>
+                </div>
+              )
+            }
+            
+            const formatNumber = (number: number) => {
+              if (number >= 1000000) return (number / 1000000).toFixed(1) + "M"
+              if (number >= 1000) return (number / 1000).toFixed(1) + "K"
+              return number.toLocaleString()
+            }
+            
+            return (
+              <div 
+                className="border border-border rounded-lg p-3 bg-muted/30 hover:bg-muted/50 transition-colors cursor-pointer" 
+                onClick={() => window.open(`https://x.com/${quotedTweet.username}/status/${quotedTweet.id}`, '_blank')}
+              >
+                <a
+                  href={`https://x.com/${quotedTweet.username}`}
+                  target="_blank"
+                  className="group/arrow flex w-fit items-center gap-2 text-sm mb-2"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {quotedTweet.userAvatar ? (
+                    <img src={quotedTweet.userAvatar} className="bg-muted h-6 w-6 rounded-full" />
+                  ) : (
+                    <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold">
+                      {quotedTweet.username?.charAt(0) || <UserIcon className="size-3" />}
+                    </div>
+                  )}
+                  <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1 text-sm font-medium">
+                    @{quotedTweet.username}
+                  </span>
+                </a>
+                <p className="text-sm break-words whitespace-pre-wrap mb-2">
+                  {processTextContent(quotedTweet.text)}
+                </p>
+                {quotedTweet.photos?.length > 0 && (
+                  <div className="flex items-center gap-2 mb-2">
+                    {quotedTweet.photos.slice(0, 2).map((photo: Tweet["photos"][0]) => (
+                      <img
+                        key={photo.url}
+                        src={photo.url}
+                        className="h-20 w-20 rounded object-cover"
+                        alt=""
+                      />
+                    ))}
+                  </div>
+                )}
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                  {quotedTweet.replies !== undefined && (
+                    <span className="flex items-center gap-1">
+                      <MessagesSquareIcon className="size-3" />
+                      {formatNumber(quotedTweet.replies)}
+                    </span>
+                  )}
+                  {quotedTweet.retweets !== undefined && (
+                    <span className="flex items-center gap-1">
+                      <RepeatIcon className="size-3" />
+                      {formatNumber(quotedTweet.retweets)}
+                    </span>
+                  )}
+                  {quotedTweet.likes !== undefined && (
+                    <span className="flex items-center gap-1">
+                      <HeartIcon className="size-3" />
+                      {formatNumber(quotedTweet.likes)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )
+          })()}
+
+          {/* Media library and posted info for quotes */}
+          <div className="flex items-center justify-between">
+            <MediaLibraryPopover
+              onMediaSelect={handleMediaLibrarySelect}
+              disabled={action.status === "approved"}
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="gap-1"
+                  disabled={action.status === "approved"}
+                >
+                  <ImagePlusIcon className="size-4" />
+                  {uploadedImageUrls.length > 0 && (
+                    <span className="text-xs">({uploadedImageUrls.length})</span>
+                  )}
+                </Button>
+              }
+            />
+            {action.data.client === "twitter" &&
+            "posted" in action.data &&
+            (action.data as TwitterAction).posted?.tweetId ? (
+              <a
+                href={
+                  (action.data as TwitterAction).posted?.url ||
+                  `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${(action.data as TwitterAction).posted?.tweetId}`
+                }
+                target="_blank"
+                className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+              >
+                View on X
+                <HoverArrow overrideGroupName />
+              </a>
+            ) : undefined}
+          </div>
+        </div>
       ) : (
-        // Reply/Quote layout - shows original tweet first, then response
+        // REPLY layout - Shows parent tweet first, then response with thread structure
         <div className="flex flex-col gap-2">
-          {/* Original tweet being replied to or quoted */}
-          <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+          {/* Parent tweet card with thread styling */}
+          <div className="bg-background-secondary flex flex-col gap-4 rounded-md border-l-2 border-l-border p-3">
             {(() => {
-              const tweetData =
-                action.type === "quote"
-                  ? (action.data as TwitterAction & { type: "quote" }).quotedTweet
-                  : action.type === "reply"
-                    ? (action.data as TwitterAction & { type: "reply" }).replyingTo
-                    : null
+              const tweetData = (action.data as TwitterAction & { type: "reply" }).replyingTo
 
               if (!tweetData) {
                 return (
@@ -922,7 +1119,7 @@ export default function FeedItemContentWithVariations({
                       private.
                     </p>
                     <p className="text-muted-foreground text-xs">
-                      This {action.type === "quote" ? "quote" : "reply"} action cannot be completed.
+                      This reply action cannot be completed.
                     </p>
                   </div>
                 )
@@ -1016,13 +1213,20 @@ export default function FeedItemContentWithVariations({
               )
             })()}
           </div>
+          
+          {/* Thread connector with subtle visual */}
+          <div className="flex items-center gap-2 -mt-1 mb-1 pl-1">
+            <svg width="20" height="24" viewBox="0 0 20 24" className="text-border">
+              <path d="M 2 0 L 2 12 Q 2 16 6 16 L 20 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+            </svg>
+            <span className="text-xs font-medium text-muted-foreground">
+              And replied with
+            </span>
+          </div>
 
-          {/* "And replied with" or "And said" text */}
-          <span className="text-muted-foreground text-xs">
-            {action.type === "quote" ? "And said" : "And replied with"}
-          </span>
-
-          <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+          {/* Your response card with thread styling - indented to show hierarchy */}
+          <div className="pl-6">
+            <div className="bg-background-secondary flex flex-col gap-4 rounded-md border-l-2 border-l-border p-3">
             {agentData.credentials && (
               <a
                 href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}`}
@@ -1161,6 +1365,7 @@ export default function FeedItemContentWithVariations({
                   <HoverArrow overrideGroupName />
                 </a>
               ) : undefined}
+            </div>
             </div>
           </div>
         </div>

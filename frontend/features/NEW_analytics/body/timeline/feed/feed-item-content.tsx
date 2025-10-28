@@ -609,7 +609,21 @@ export default function FeedItemContent({
     
     return (
       <div className="flex flex-col gap-2">
-        <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+        {/* Thread-like visual indicator */}
+        <div className="relative">
+          {/* Vertical connecting line */}
+          <div className={`absolute left-4 top-0 bottom-0 w-0.5 ${
+            action.data.type === "reply" 
+              ? "bg-blue-200 dark:bg-blue-800" 
+              : "bg-purple-200 dark:bg-purple-800"
+          }`} style={{ top: '50%', height: 'calc(100% + 1rem)' }} />
+          
+          {/* Parent tweet card with thread styling */}
+          <div className={`bg-background-secondary flex flex-col gap-4 rounded-md border p-3 ${
+            action.data.type === "reply"
+              ? "border-l-4 border-l-blue-300 dark:border-l-blue-700"
+              : "border-l-4 border-l-purple-300 dark:border-l-purple-700"
+          }`}>
           <a
             href={`https://x.com/${tweetData.username || 'unknown'}`}
             target="_blank"
@@ -685,11 +699,31 @@ export default function FeedItemContent({
               <HoverArrow overrideGroupName />
             </a>
           </div>
+          </div>
         </div>
-        <span className="text-muted-foreground text-xs">
-          {action.data.type === "quote" ? "And said" : "And replied with"}
-        </span>
-        <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+        
+        {/* Thread connector label with icon */}
+        <div className="flex items-center gap-2 pl-4">
+          <div className={`h-8 w-0.5 ${
+            action.data.type === "reply" 
+              ? "bg-blue-200 dark:bg-blue-800" 
+              : "bg-purple-200 dark:bg-purple-800"
+          }`} />
+          <span className={`text-xs font-medium ${
+            action.data.type === "reply"
+              ? "text-blue-600 dark:text-blue-400"
+              : "text-purple-600 dark:text-purple-400"
+          }`}>
+            {action.data.type === "quote" ? "↳ And said" : "↳ And replied with"}
+          </span>
+        </div>
+        
+        {/* Your response card with thread styling */}
+        <div className={`bg-background-secondary flex flex-col gap-4 rounded-md border p-3 ${
+          action.data.type === "reply"
+            ? "border-l-4 border-l-blue-300 dark:border-l-blue-700"
+            : "border-l-4 border-l-purple-300 dark:border-l-purple-700"
+        }`}>
           {agentData.credentials && (
             <a
               href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}`}

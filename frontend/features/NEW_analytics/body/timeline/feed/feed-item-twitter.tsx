@@ -16,6 +16,10 @@ import {
   RepeatIcon,
 } from "lucide-react"
 import FeedItemFooter from "./feed-item-footer"
+import LikeApprovalFooter from "./like-approval-footer"
+import RepostApprovalFooter from "./repost-approval-footer"
+import ReplyApprovalFooter from "./reply-approval-footer"
+import QuoteApprovalFooter from "./quote-approval-footer"
 import { FeedItemHeader, FeedItemRejected, FeedItemScheduled } from "./feed-item-parts"
 import FeedItemContent from "./feed-item-content"
 import FeedItemContentWithVariations from "./feed-item-content-with-variations"
@@ -130,13 +134,42 @@ export default function FeedItem({
             <FeedItemHeader agentName={agentData.name} action={action} />
             <FeedItemContent action={action} />
             {action.status === "pending" && (
-              <FeedItemFooter 
-                action={action}
-                isApproveModalOpen={isApproveModalOpen}
-                setIsApproveModalOpen={setIsApproveModalOpen}
-                isRejecting={isRejecting}
-                setIsRejecting={setIsRejecting}
-              />
+              <>
+                {/* Use specialized footers per action type */}
+                {(action.data as any).type === "like" ? (
+                  <LikeApprovalFooter
+                    action={action as any}
+                  />
+                ) : (action.data as any).type === "repost" ? (
+                  <RepostApprovalFooter
+                    action={action as any}
+                  />
+                ) : (action.data as any).type === "reply" ? (
+                  <ReplyApprovalFooter
+                    action={action as any}
+                    isApproveModalOpen={isApproveModalOpen}
+                    setIsApproveModalOpen={setIsApproveModalOpen}
+                    isRejecting={isRejecting}
+                    setIsRejecting={setIsRejecting}
+                  />
+                ) : (action.data as any).type === "quote" ? (
+                  <QuoteApprovalFooter
+                    action={action as any}
+                    isApproveModalOpen={isApproveModalOpen}
+                    setIsApproveModalOpen={setIsApproveModalOpen}
+                    isRejecting={isRejecting}
+                    setIsRejecting={setIsRejecting}
+                  />
+                ) : (
+                  <FeedItemFooter 
+                    action={action}
+                    isApproveModalOpen={isApproveModalOpen}
+                    setIsApproveModalOpen={setIsApproveModalOpen}
+                    isRejecting={isRejecting}
+                    setIsRejecting={setIsRejecting}
+                  />
+                )}
+              </>
             )}
             {action.status === "rejected" && (
               <FeedItemRejected rejectionReason={action.rejectionReason} />

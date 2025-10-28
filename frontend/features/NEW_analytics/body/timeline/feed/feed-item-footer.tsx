@@ -255,7 +255,9 @@ export default function FeedItemFooter({
               <Dialog open={isOpen} onOpenChange={setIsOpen}>
                 <DialogTrigger asChild>
                   <Button size="sm" loading={isLoading}>
-                    Approve
+                    {action.type === "post" ? "Approve Post" : 
+                     action.type === "reply" ? "Approve Reply" : 
+                     action.type === "quote" ? "Approve Quote" : "Approve"}
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-2xl!">
