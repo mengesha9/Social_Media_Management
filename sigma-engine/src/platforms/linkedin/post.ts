@@ -427,10 +427,83 @@ export class LinkedInPostClient {
     imageIds: string[],
     analyzeImages: boolean = false,
     generateVariations: boolean = true,
-  ): Promise<void> {
+    actionId?: string,
+  ): Promise<any> {
     this.ensureAuthenticated()
 
     try {
+      // If actionId is provided, this is a regeneration request - update existing action
+      if (actionId && generateVariations) {
+        logger.info(`Regenerating variations for LinkedIn post action ${actionId}`)
+        
+        const existingAction = await db.query.actionsTable.findFirst({
+          where: eq(actionsTable.id, actionId),
+        })
+
+        if (!existingAction) {
+          throw new Error(`Action not found: ${actionId}`)
+        }
+
+        if (existingAction.type !== "post") {
+          throw new Error(`Action ${actionId} is not a post`)
+        }
+
+        const actionData = existingAction.data as any
+        const existingContent = actionData.content?.text || context
+
+        // Generate new variations using the existing content
+        const userContent: UserContentInput = {
+          type: "string",
+          content: existingContent,
+        }
+
+        logger.debug("Regenerating post variations with context: ", userContent)
+        const { post, variations, thought } = await this.handleCreatePost(
+          userContent,
+          false, // Don't re-analyze images for regeneration
+          true,  // Always generate variations for regeneration
+        )
+
+        // Prepare the new variations array with original at index 0
+        const newVariations = [
+          {
+            content: existingContent,
+            thought: "Original version",
+            style: "original",
+            objectives: ["Primary version following character voice and guidelines"],
+            isOriginal: true,
+          },
+          ...(variations || []).map((v: any) => ({
+            content: v.post || v.content,
+            thought: v.thought || "",
+            style: v.style,
+            objectives: v.objectives,
+            lengthType: v.lengthType,
+          })),
+        ]
+
+        // Update the existing action with new variations
+        await db
+          .update(actionsTable)
+          .set({
+            data: {
+              ...actionData,
+              variations: newVariations,
+              selectedIndex: 0, // Reset to original
+            },
+          })
+          .where(eq(actionsTable.id, actionId))
+
+        logger.info(`✅ Successfully regenerated ${newVariations.length} variations for LinkedIn post ${actionId}`)
+
+        return {
+          actionId: actionId,
+          post: existingContent,
+          variations: newVariations,
+        }
+      }
+
+      // Normal post creation flow
       const userContent: UserContentInput =
         imageIds.length > 0
           ? {

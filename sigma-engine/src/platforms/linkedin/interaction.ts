@@ -1467,6 +1467,23 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
     }
   }
 
+  private async loadRateLimitCounts(): Promise<void> {
+    try {
+      // Load current week's metrics to initialize rate limit counts
+      const currentMetrics = await db.query.agentMetricsTable.findFirst({
+        where: eq(agentMetricsTable.credentialsId, this.agentData.credentialsId!),
+        orderBy: [desc(agentMetricsTable.time)],
+      })
+
+      if (currentMetrics) {
+        // TODO: Add LinkedIn-specific metrics tracking
+        // For now, start fresh each week
+        logger.debug("LinkedIn rate limits initialized from metrics")
+      }
+    } catch (error) {
+      logger.warn("Failed to load LinkedIn rate limit counts:", error)
+    }
+  }
 
   /**
    * Execute a LinkedIn reaction/like action
@@ -1586,6 +1603,123 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
       isRunning: this.isRunning,
       queuedActionsCount: this.actionQueue.length,
       rateLimits: this.rateLimits,
+    }
+  }
+
+  /**
+   * Generate variations for an existing reply action
+   */
+  async generateReplyVariations(
+    actionId: string,
+    existingContent: string,
+  ): Promise<{ variations: any[] } | null> {
+    try {
+      logger.info(`Generating reply variations for LinkedIn action ${actionId}`)
+
+      // Get the existing action to extract LinkedIn post data
+      const existingAction = await db.query.actionsTable.findFirst({
+        where: eq(actionsTable.id, actionId),
+      })
+
+      if (!existingAction) {
+        throw new Error(`Action not found: ${actionId}`)
+      }
+
+      if (existingAction.type !== "reply") {
+        throw new Error(`Action ${actionId} is not a reply`)
+      }
+
+      const actionData = existingAction.data as any
+      const linkedinPostData = actionData.post || actionData.replyingTo
+
+      if (!linkedinPostData) {
+        throw new Error(`No LinkedIn post data found in action ${actionId}`)
+      }
+
+      // Get character data
+      const character = this.agentData.character
+      if (!character) {
+        throw new Error("No character data available")
+      }
+
+      // Get context memories if available
+      let contextMemories: Memory[] = []
+      if (this.memoryAdapter) {
+        try {
+          const contextResult = await this.memoryAdapter.searchMemories({
+            agentId: this.agentData.id,
+            action: "knowledge",
+            limit: 5,
+            orderBy: "relevance",
+            query: `Reply context for LinkedIn post: ${linkedinPostData.text?.substring(0, 100)}`,
+          })
+          contextMemories = contextResult.memories
+        } catch (error) {
+          logger.warn("Failed to get context memories for LinkedIn reply variations:", error)
+        }
+      }
+
+      // Create topic context from the LinkedIn post
+      const postText = linkedinPostData.text || linkedinPostData.content || ""
+      const topicContext = {
+        topic: postText.substring(0, 100), // Use first 100 chars as topic
+        reasoning: "Topic extracted from LinkedIn post for reply generation",
+        keywords: postText
+          .toLowerCase()
+          .split(/\s+/)
+          .filter((word: string) => word.length > 4)
+          .slice(0, 5), // Extract simple keywords
+      }
+
+      // Generate reply with variations using existing method
+      const replyResult = await this.generateReply(
+        linkedinPostData,
+        character,
+        contextMemories,
+        topicContext,
+      )
+
+      logger.info(`Generated reply result:`, {
+        variationsCount: replyResult.variations.length,
+        reply: replyResult.reply.substring(0, 100),
+      })
+
+      // Prepare the new variations array with original as first element
+      const newVariations = [
+        {
+          content: existingContent,
+          thought: "Original version",
+          style: "original",
+          objectives: ["Primary LinkedIn reply following character voice and guidelines"],
+          isOriginal: true,
+        },
+        ...replyResult.variations.slice(1), // Skip the original from generated variations
+      ]
+
+      logger.info(`Final variations array has ${newVariations.length} items`)
+
+      // Update the existing action with new variations
+      await db
+        .update(actionsTable)
+        .set({
+          data: {
+            ...actionData,
+            variations: newVariations,
+            selectedIndex: 0, // Reset to original
+          },
+        })
+        .where(eq(actionsTable.id, actionId))
+
+      logger.info(
+        `✅ Successfully regenerated ${newVariations.length} variations for LinkedIn reply ${actionId}`,
+      )
+
+      return {
+        variations: newVariations,
+      }
+    } catch (error) {
+      logger.error("Failed to generate LinkedIn reply variations:", error)
+      throw error
     }
   }
 }

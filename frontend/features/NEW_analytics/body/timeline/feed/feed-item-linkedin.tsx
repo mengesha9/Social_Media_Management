@@ -32,9 +32,19 @@ const getApprovedContent = (
   }
 
   const actionData = action.data as LinkedInPostData | LinkedInReplyData
-  const originalContent = action.data.type === "post" 
-    ? getContentText(actionData.content) 
-    : (actionData as LinkedInReplyData).content
+  
+  // For replies, the content is stored directly as a string in data.content
+  // For posts, the content is in data.content as an object with type and text
+  let originalContent: string
+  if (action.data.type === "reply") {
+    // LinkedIn reply content is stored as a simple string
+    originalContent = typeof actionData.content === 'string' 
+      ? actionData.content 
+      : getContentText(actionData.content)
+  } else {
+    // Post content
+    originalContent = getContentText(actionData.content)
+  }
 
   // If action is approved and has a selected variation, use that variation's content
   const selectedIndex = (actionData as any).selectedIndex ?? 0

@@ -328,7 +328,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
 
       const result = await generateVariations(
         agentData.id,
-        content,
+        displayContent,
         action.type as "post" | "reply" | "quote",
         action.id,
       )

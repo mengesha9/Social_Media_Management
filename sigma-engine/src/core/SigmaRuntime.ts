@@ -95,7 +95,10 @@ export class SigmaRuntime {
           actionId,
         )
       } else if (client instanceof LinkedInClient) {
-        post = await client.manualCreatePost(context, imageIds, analyzeImages)
+        logger.info(
+          `Creating LinkedIn post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}, actionId: ${actionId}`,
+        )
+        post = await client.manualCreatePost(context, imageIds, analyzeImages, generateVariations, actionId)
       } else if (client instanceof RedditClient) {
         post = await client.manualCreatePost(context, imageIds, analyzeImages, subreddit)
       } else {
@@ -123,20 +126,31 @@ export class SigmaRuntime {
 
   async generateReplyVariations(actionId: string, existingContent: string) {
     try {
-      const client = this.platformClient as TwitterClient
-      if (!(client instanceof TwitterClient)) {
-        throw new Error("Reply variations are only supported for Twitter clients")
+      const client = this.platformClient as TwitterClient | LinkedInClient
+
+      if (client instanceof TwitterClient) {
+        logger.info(
+          `Generating Twitter reply variations for agent ${this.agentData.id}, action ${actionId}`,
+        )
+        const result = await client.generateReplyVariations(actionId, existingContent)
+        return result
+      } else if (client instanceof LinkedInClient) {
+        logger.info(
+          `Generating LinkedIn reply variations for agent ${this.agentData.id}, action ${actionId}`,
+        )
+        const result = await client.generateReplyVariations(actionId, existingContent)
+        return result
+      } else {
+        throw new Error(
+          `Reply variations are not supported for ${this.agentData.client} clients`,
+        )
       }
-      logger.info(
-        `Generating Twitter reply variations for agent ${this.agentData.id}, action ${actionId}`,
-      )
-      const result = await client.generateReplyVariations(actionId, existingContent)
-      return result
     } catch (error) {
       logger.error("Failed to generate reply variations", {
         context: "SigmaRuntime.generateReplyVariations",
         agentId: this.agentData.id,
         userId: this.agentData.userId,
+        platform: this.agentData.client,
         actionId,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,

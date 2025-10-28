@@ -10,7 +10,7 @@ interface PromptTemplateData {
     authorId: string
     authorName: string
     authorTitle: string
-    postedAt: Date
+    postedAt: Date | string
   }
   topicContext: {
     topic: string
@@ -57,7 +57,7 @@ ${data.styleAndStructureInstructions.length > 0 ? `<style_and_structure>\n${data
 
 <linkedin_post>
 Author: ${originalPost.authorName} (${originalPost.authorTitle})
-Posted: ${originalPost.postedAt.toISOString()}
+Posted: ${typeof originalPost.postedAt === 'string' ? originalPost.postedAt : originalPost.postedAt.toISOString()}
 Content: "${originalPost.content}"
 </linkedin_post>
 

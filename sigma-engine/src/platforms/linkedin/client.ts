@@ -71,9 +71,9 @@ export class LinkedInClient extends PlatformClient {
         return false
       }
 
-      // Validate token with a test request
+      // Validate token with a test request using OpenID Connect userinfo endpoint
 
-      const userResponse = await fetch("https://api.linkedin.com/v2/me", {
+      const userResponse = await fetch("https://api.linkedin.com/v2/userinfo", {
         method: "GET",
         headers: {
           Authorization: `Bearer ${decryptedToken}`,
@@ -88,12 +88,12 @@ export class LinkedInClient extends PlatformClient {
       }
 
       const userInfo = await userResponse.json()
-      if (!userInfo.id) {
-        logger.error("Failed to get user info: no id found")
+      if (!userInfo.sub) {
+        logger.error("Failed to get user info: no sub found")
         return false
       }
-      this.personUrn = `urn:li:person:${userInfo.id}`
-      this.personSub = userInfo.id
+      this.personUrn = `urn:li:person:${userInfo.sub}`
+      this.personSub = userInfo.sub
 
       // Set up token expiration monitoring
       this.setupTokenExpirationMonitoring(expiresAt)
@@ -159,9 +159,21 @@ export class LinkedInClient extends PlatformClient {
     }
   }
 
-  async manualCreatePost(context: string, imageIds: string[], analyzeImages: boolean = false) {
+  async manualCreatePost(
+    context: string,
+    imageIds: string[],
+    analyzeImages: boolean = false,
+    generateVariations: boolean = false,
+    actionId?: string,
+  ) {
     this.ensureAuthenticated()
-    await this.postClient.manualCreatePost(context, imageIds, analyzeImages)
+    return await this.postClient.manualCreatePost(
+      context,
+      imageIds,
+      analyzeImages,
+      generateVariations,
+      actionId,
+    )
   }
 
   async approveAction(action: InferSelectModel<typeof actionsTable>): Promise<void> {
@@ -574,6 +586,14 @@ export class LinkedInClient extends PlatformClient {
     this.isAuthenticated = false
 
     logger.info("LinkedIn client stopped")
+  }
+
+  async generateReplyVariations(
+    actionId: string,
+    existingContent: string,
+  ): Promise<{ variations: any[] } | null> {
+    this.ensureAuthenticated()
+    return await this.interactionClient.generateReplyVariations(actionId, existingContent)
   }
 
   private ensureAuthenticated(): void {
