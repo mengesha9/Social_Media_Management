@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+
+	"github.com/gorilla/mux"
 )
 
 type CharacterHandler struct {
@@ -204,4 +206,149 @@ func (h *CharacterHandler) SubmitOverallFeedback(w http.ResponseWriter, r *http.
 
 	w.WriteHeader(http.StatusOK)
 	w.Write([]byte("Overall feedback submitted"))
+}
+
+func (h *CharacterHandler) SetDailyTopics(w http.ResponseWriter, r *http.Request) {
+	// get user id from auth
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Failed to get user ID from auth", http.StatusUnauthorized)
+		return
+	}
+
+	// get agent id from URL path
+	vars := mux.Vars(r)
+	agentId := vars["id"]
+	if agentId == "" {
+		http.Error(w, "Missing agent ID in URL", http.StatusBadRequest)
+		return
+	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	var requestBody struct {
+		Topics    []string `json:"topics"`
+		ExpiresAt string   `json:"expiresAt"`
+	}
+
+	err = json.Unmarshal(body, &requestBody)
+	if err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	err = h.characterService.SetDailyTopics(user.ID, agentId, requestBody.Topics, requestBody.ExpiresAt)
+	if err != nil {
+		fmt.Println("Failed to set daily topics: ", err)
+		http.Error(w, "Failed to set daily topics", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte(`{"success": true}`))
+}
+
+func (h *CharacterHandler) ClearDailyTopics(w http.ResponseWriter, r *http.Request) {
+	// get user id from auth
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Failed to get user ID from auth", http.StatusUnauthorized)
+		return
+	}
+
+	// get agent id from URL path
+	vars := mux.Vars(r)
+	agentId := vars["id"]
+	if agentId == "" {
+		http.Error(w, "Missing agent ID in URL", http.StatusBadRequest)
+		return
+	}
+
+	err := h.characterService.ClearDailyTopics(user.ID, agentId)
+	if err != nil {
+		fmt.Println("Failed to clear daily topics: ", err)
+		http.Error(w, "Failed to clear daily topics", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte(`{"success": true}`))
+}
+
+func (h *CharacterHandler) SetEngagementRules(w http.ResponseWriter, r *http.Request) {
+	// get user id from auth
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Failed to get user ID from auth", http.StatusUnauthorized)
+		return
+	}
+
+	// get agent id from URL path
+	vars := mux.Vars(r)
+	agentId := vars["id"]
+	if agentId == "" {
+		http.Error(w, "Missing agent ID in URL", http.StatusBadRequest)
+		return
+	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	var requestBody struct {
+		Rules []map[string]string `json:"rules"`
+	}
+
+	err = json.Unmarshal(body, &requestBody)
+	if err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	err = h.characterService.SetEngagementRules(user.ID, agentId, requestBody.Rules)
+	if err != nil {
+		fmt.Println("Failed to set engagement rules: ", err)
+		http.Error(w, "Failed to set engagement rules", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte(`{"success": true}`))
+}
+
+func (h *CharacterHandler) ClearEngagementRules(w http.ResponseWriter, r *http.Request) {
+	// get user id from auth
+	user := middleware.GetAuthUser(r)
+	if user == nil {
+		http.Error(w, "Failed to get user ID from auth", http.StatusUnauthorized)
+		return
+	}
+
+	// get agent id from URL path
+	vars := mux.Vars(r)
+	agentId := vars["id"]
+	if agentId == "" {
+		http.Error(w, "Missing agent ID in URL", http.StatusBadRequest)
+		return
+	}
+
+	err := h.characterService.ClearEngagementRules(user.ID, agentId)
+	if err != nil {
+		fmt.Println("Failed to clear engagement rules: ", err)
+		http.Error(w, "Failed to clear engagement rules", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte(`{"success": true}`))
 }

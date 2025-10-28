@@ -22,6 +22,9 @@ import {
   PaginationLink,
 } from "@/components/ui/pagination"
 import { cn } from "@/utils/ui/utils"
+import DailyTopics from "../../agent-daily-config/daily-topics"
+import EngagementRules from "../../agent-daily-config/engagement-rules"
+import { DailyConfigProvider } from "../../agent-daily-config/daily-config-provider"
 
 export default function AgentTimelineFeed() {
   const { actions, isLoading, user, agentData } = useAgentAnalytics()
@@ -36,6 +39,12 @@ export default function AgentTimelineFeed() {
       <div className="max-lg:hidden">
         <ActionOverview />
       </div>
+      <DailyConfigProvider>
+        <div className="px-2 md:px-4 space-y-4">
+          <DailyTopics />
+          <EngagementRules />
+        </div>
+      </DailyConfigProvider>
       <CreateOneOffPost />
       {isLoading ? (
         <div className="flex w-full flex-col items-center justify-center gap-4 py-12">

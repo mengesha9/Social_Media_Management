@@ -1,4 +1,5 @@
 import { InferSelectModel, charactersTable } from "@squib/db"
+import logger from "@squib/logger"
 
 /**
  * Parameters for building the Twitter post generation prompt
@@ -14,6 +15,8 @@ export interface PromptTemplateParams {
   styleAndStructureInstructions: string
   minLength: number
   maxLength: number
+  dailyTopics?: string[] | null
+  dailyEngagementRules?: Array<{ topic: string; guideline: string }> | null
 }
 
 /**
@@ -32,7 +35,51 @@ export function getPromptTemplate(data: PromptTemplateParams): string {
   let adjectivesText: string
   let focusInstruction: string
 
-  if (data.useAllTopicsAndAdjectives) {
+  // Check if daily topics are set and active
+  const hasDailyTopics = data.dailyTopics && data.dailyTopics.length > 0
+
+  if (hasDailyTopics) {
+    // Daily topics override normal topic selection
+    // Use Fisher-Yates shuffle for true randomization
+    const shuffledTopics = [...data.dailyTopics!]
+    for (let i = shuffledTopics.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffledTopics[i], shuffledTopics[j]] = [shuffledTopics[j], shuffledTopics[i]]
+    }
+
+    logger.info(`📊 Daily Topics - Original order: [${data.dailyTopics!.join(", ")}]`)
+    logger.info(`🔀 Daily Topics - Shuffled order: [${shuffledTopics.join(", ")}]`)
+    logger.info(`🎯 Selected Topic (FIRST in shuffled list): "${shuffledTopics[0]}"`)
+
+    // Check for matching engagement rule for the selected topic
+    let engagementGuideline = ""
+    if (data.dailyEngagementRules && data.dailyEngagementRules.length > 0) {
+      const matchingRule = data.dailyEngagementRules.find(
+        (rule) => rule.topic.toLowerCase() === shuffledTopics[0].toLowerCase()
+      )
+      if (matchingRule) {
+        engagementGuideline = matchingRule.guideline
+        logger.info(`✅ POST - Found engagement guideline for "${shuffledTopics[0]}": "${engagementGuideline}"`)
+      } else {
+        logger.info(`❌ POST - No engagement guideline found for "${shuffledTopics[0]}"`)
+      }
+    }
+
+    topicsText = shuffledTopics.join(", ")
+    adjectivesText = data.character.adjectives?.join(", ") || ""
+
+    const guidelineSuffix = engagementGuideline ? `\n\nENGAGEMENT GUIDELINE for "${shuffledTopics[0]}": ${engagementGuideline}` : ""
+
+    if (data.imageContext) {
+      focusInstruction = data.userContent
+        ? `CRITICAL - DAILY TOPIC REQUIREMENT: You MUST write specifically about "${shuffledTopics[0]}" - this is your required daily topic. Your tweet must have "${shuffledTopics[0]}" as the PRIMARY subject. Write about the images in relation to ${shuffledTopics[0]}, along with this context: "${data.userContent}". Use your voice and knowledge to provide insights about ${shuffledTopics[0]}. Keep it under 280 characters.${guidelineSuffix}`
+        : `CRITICAL - DAILY TOPIC REQUIREMENT: You MUST write specifically about "${shuffledTopics[0]}" - this is your required daily topic. Your tweet must have "${shuffledTopics[0]}" as the PRIMARY subject. Write about the images in relation to ${shuffledTopics[0]}. Use your voice and knowledge to provide insights about ${shuffledTopics[0]}. Keep it under 280 characters.${guidelineSuffix}`
+    } else {
+      focusInstruction = data.userContent
+        ? `CRITICAL - DAILY TOPIC REQUIREMENT: You MUST write specifically about "${shuffledTopics[0]}" - this is your required daily topic. Your tweet must have "${shuffledTopics[0]}" as the PRIMARY and CENTRAL subject. Write about: "${data.userContent}" in direct relation to ${shuffledTopics[0]}. Use your voice and knowledge to provide insights specifically about ${shuffledTopics[0]}. Keep it under 280 characters.${guidelineSuffix}`
+        : `CRITICAL - DAILY TOPIC REQUIREMENT: You MUST write specifically about "${shuffledTopics[0]}" - this is your required daily topic. Your tweet must have "${shuffledTopics[0]}" as the PRIMARY and CENTRAL subject. Use your voice and knowledge to provide valuable insights specifically about ${shuffledTopics[0]}. Do NOT write about other topics. Keep it under 280 characters.${guidelineSuffix}`
+    }
+  } else if (data.useAllTopicsAndAdjectives) {
     topicsText = data.character.topics?.join(", ") || ""
     adjectivesText = data.character.adjectives?.join(", ") || ""
 

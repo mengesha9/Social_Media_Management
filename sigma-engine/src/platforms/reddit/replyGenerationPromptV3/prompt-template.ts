@@ -1,4 +1,5 @@
 import { InferSelectModel, charactersTable } from "@squib/db"
+import logger from "@squib/logger"
 
 export interface PromptTemplateData {
   character: InferSelectModel<typeof charactersTable>
@@ -21,6 +22,9 @@ export interface PromptTemplateData {
   styleAndStructureInstructions: string
   minLength: number
   maxLength: number
+  isDailyTopicRelated?: boolean
+  dailyTopics?: string[]
+  dailyEngagementRules?: Array<{ topic: string; guideline: string }> | null
 }
 
 export function getPromptTemplate(data: PromptTemplateData): string {
@@ -36,6 +40,25 @@ export function getPromptTemplate(data: PromptTemplateData): string {
   const topicText = data.topicContext
     ? `Topic: ${data.topicContext.topic}\nReasoning: ${data.topicContext.reasoning}\nKeywords: ${data.topicContext.keywords.join(", ")}`
     : ""
+
+  // Check for matching engagement rule if we have daily topics
+  let engagementGuideline = ""
+  if (data.dailyEngagementRules && data.dailyEngagementRules.length > 0 && data.dailyTopics && data.dailyTopics.length > 0) {
+    // Check if any daily topic matches an engagement rule
+    for (const dailyTopic of data.dailyTopics) {
+      const matchingRule = data.dailyEngagementRules.find(
+        (rule) => rule.topic.toLowerCase() === dailyTopic.toLowerCase()
+      )
+      if (matchingRule) {
+        engagementGuideline = matchingRule.guideline
+        logger.info(`✅ REDDIT COMMENT - Found engagement guideline for "${dailyTopic}": "${engagementGuideline}"`)
+        break
+      }
+    }
+    if (!engagementGuideline) {
+      logger.info(`❌ REDDIT COMMENT - No engagement guideline found for daily topics: ${data.dailyTopics.join(", ")}`)
+    }
+  }
 
   return `You are ${character.name}, writing a Reddit comment on a post in r/${originalPost.subreddit}.
 
@@ -64,6 +87,7 @@ ${data.styleAndStructureInstructions ? `<style_and_structure>\n${data.styleAndSt
 
 <task>
 Write a thoughtful comment on this Reddit post that adds value to the discussion. Be authentic and sound like a real community member.
+${data.isDailyTopicRelated && data.dailyTopics ? `\n\nIMPORTANT - DAILY TOPIC CONTEXT: This post relates to your daily topics: ${data.dailyTopics.join(", ")}. Your comment should reflect your expertise and genuine interest in these priority topics.` : ''}${engagementGuideline ? `\n\nENGAGEMENT GUIDELINE: ${engagementGuideline}` : ''}
 </task>
 
 <reddit_requirements>

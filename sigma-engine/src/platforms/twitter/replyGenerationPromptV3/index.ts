@@ -15,16 +15,18 @@ export interface ReplyGenerationPromptV3Params {
   topicContext: TopicContext
   minLength?: number
   maxLength?: number
+  dailyTopics?: string[] | null
+  dailyEngagementRules?: Array<{ topic: string; guideline: string }> | null
 }
 
 /**
  * Build enhanced reply generation prompt V3 for Twitter
- * 
+ *
  * This is the main orchestrator for reply generation V3:
  * 1. Memory consolidation (retrieves and consolidates reply memories)
  * 2. Style generation (selects and consolidates reply structures/moods)
  * 3. Prompt assembly (creates final reply prompt)
- * 
+ *
  * Key improvements over V2:
  * - Modular architecture
  * - LLM-based memory consolidation
@@ -66,6 +68,8 @@ export async function buildEnhancedReplyGenerationPromptV3(
       styleAndStructureInstructions,
       minLength,
       maxLength,
+      dailyTopics: params.dailyTopics,
+      dailyEngagementRules: params.dailyEngagementRules,
     })
 
     logger.info(
@@ -78,5 +82,3 @@ export async function buildEnhancedReplyGenerationPromptV3(
     throw error
   }
 }
-
-

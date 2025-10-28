@@ -14,6 +14,8 @@ export interface PostGenerationPromptV3Params {
   subreddit: string
   minLength?: number
   maxLength?: number
+  dailyTopics?: string[] | null
+  dailyEngagementRules?: Array<{ topic: string; guideline: string }> | null
 }
 
 export async function buildEnhancedPostGenerationPromptV3(
@@ -48,6 +50,8 @@ export async function buildEnhancedPostGenerationPromptV3(
     styleAndStructureInstructions,
     minLength: minLength || 100, // Reddit default: shorter than LinkedIn
     maxLength: maxLength || 300, // Reddit default: much shorter than LinkedIn
+    dailyTopics: params.dailyTopics,
+    dailyEngagementRules: params.dailyEngagementRules,
   })
 
   return prompt

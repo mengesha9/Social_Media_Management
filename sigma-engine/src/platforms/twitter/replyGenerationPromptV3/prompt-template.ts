@@ -1,4 +1,5 @@
 import { InferSelectModel, charactersTable } from "@squib/db"
+import logger from "@squib/logger"
 
 /**
  * Tweet context for reply generation
@@ -30,11 +31,13 @@ export interface ReplyPromptTemplateParams {
   styleAndStructureInstructions: string
   minLength: number
   maxLength: number
+  dailyTopics?: string[] | null
+  dailyEngagementRules?: Array<{ topic: string; guideline: string }> | null
 }
 
 /**
  * Build the final Twitter reply generation prompt V3
- * 
+ *
  * This template assembles all components for reply generation.
  */
 export function getReplyPromptTemplate(data: ReplyPromptTemplateParams): string {
@@ -50,13 +53,35 @@ export function getReplyPromptTemplate(data: ReplyPromptTemplateParams): string 
   const stylePost = data.character.style?.post?.join(", ") || ""
   const styleGuidelines = [styleAll, stylePost].filter((s) => s).join("; ") || ""
 
+  // Handle topics based on daily topics or normal topics
+  let topicsText: string
+  if (data.dailyTopics && data.dailyTopics.length > 0) {
+    topicsText = data.dailyTopics.join(", ")
+  } else {
+    topicsText = data.character.topics?.join(", ") || ""
+  }
+
+  // Check if there's a matching engagement rule for the current topic
+  let engagementGuideline = ""
+  if (data.dailyEngagementRules && data.dailyEngagementRules.length > 0 && data.topicContext.topic) {
+    const matchingRule = data.dailyEngagementRules.find(
+      (rule) => rule.topic.toLowerCase() === data.topicContext.topic.toLowerCase()
+    )
+    if (matchingRule) {
+      engagementGuideline = matchingRule.guideline
+      logger.info(`✅ REPLY - Found engagement guideline for "${data.topicContext.topic}": "${engagementGuideline}"`)
+    } else {
+      logger.info(`❌ REPLY - No engagement guideline found for "${data.topicContext.topic}"`)
+    }
+  }
+
   return `You are ${data.character.name}, crafting a thoughtful reply on Twitter.
 
 <character>
   <name>${data.character.name}</name>
   <bio>${bioText}</bio>
   <lore>${loreText}</lore>
-  <topics>${data.character.topics?.join(", ") || ""}</topics>
+  <topics>${topicsText}</topics>
   <adjectives>${data.character.adjectives?.join(", ") || ""}</adjectives>
   <style_guidelines>${styleGuidelines}</style_guidelines>
 </character>
@@ -83,6 +108,8 @@ Keywords: ${data.topicContext.keywords.join(", ")}
 
 <task>
 Craft an authentic Twitter reply that adds value to this conversation. Be genuine and engaging.
+${data.dailyTopics && data.dailyTopics.length > 0 ? `\n\nIMPORTANT: You have daily topics set: ${data.dailyTopics.join(", ")}. If this tweet relates to any of these topics, prioritize engaging with it and incorporate your knowledge about these topics in your reply.` : ""}
+${engagementGuideline ? `\n\nENGAGEMENT GUIDELINE for "${data.topicContext.topic}": ${engagementGuideline}` : ""}
 </task>
 
 <twitter_reply_requirements>
@@ -129,5 +156,3 @@ Replies should be authentic and conversational. Sound human and talk like people
 
 Respond with your reply, thought process, and metadata about rules applied and patterns avoided.`
 }
-
-

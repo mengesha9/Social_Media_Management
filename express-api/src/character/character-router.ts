@@ -1,5 +1,5 @@
 import { Router } from "express"
-import { db, eq, imageUploadsTable, agentsTable, inArray, usersTable, onboardingTable, documentUploadsTable } from "@squib/db"
+import { db, eq, imageUploadsTable, agentsTable, inArray, usersTable, onboardingTable, documentUploadsTable, charactersTable } from "@squib/db"
 
 import generateImageSummary from "./NEW_generation/posts/generateImageSummary"
 import generateDocumentSummary from "./NEW_generation/documents/generateDocumentSummary"
@@ -323,6 +323,210 @@ router.post("/send-completion-email", async (req, res) => {
     }
   } catch (error) {
     logger.error("[Express API] Error sending completion email:", error)
+    return res.status(500).json({ error: "Internal server error" })
+  }
+})
+
+router.post("/set-daily-topics", async (req, res) => {
+  const { userId, agentId, topics, expiresAt } = req.body as { userId: string; agentId: string; topics: string[]; expiresAt: string }
+
+  if (!userId || !agentId || !topics || !expiresAt) {
+    logger.error("[Express API] Missing required fields - userId:", userId, "agentId:", agentId, "topics:", topics, "expiresAt:", expiresAt)
+    return res.status(400).json({ error: "Missing required fields" })
+  }
+
+  try {
+    // Get the specific agent by ID and verify ownership
+    const agent = await db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, agentId),
+    })
+
+    if (!agent) {
+      return res.status(404).json({ error: "Agent not found" })
+    }
+
+    // Verify the agent belongs to the user
+    if (agent.userId !== userId) {
+      logger.error(`[Express API] User ${userId} attempted to set daily topics for agent ${agentId} owned by ${agent.userId}`)
+      return res.status(403).json({ error: "Unauthorized: Agent does not belong to user" })
+    }
+
+    // Get the character for this agent
+    const character = await db.query.charactersTable.findFirst({
+      where: eq(charactersTable.agentId, agent.id),
+    })
+
+    if (!character) {
+      return res.status(404).json({ error: "Character not found for agent" })
+    }
+
+    // Update the character with daily topics
+    await db
+      .update(charactersTable)
+      .set({
+        dailyTopics: {
+          topics,
+          setAt: new Date().toISOString(),
+          expiresAt,
+        },
+      })
+      .where(eq(charactersTable.id, character.id))
+
+    logger.info(`[Express API] Set daily topics for agent ${agentId} character ${character.id}: ${topics.join(", ")}`)
+
+    return res.status(200).json({ success: true })
+  } catch (error) {
+    logger.error("[Express API] Error setting daily topics:", error)
+    return res.status(500).json({ error: "Internal server error" })
+  }
+})
+
+router.post("/clear-daily-topics", async (req, res) => {
+  const { userId, agentId } = req.body as { userId: string; agentId: string }
+
+  if (!userId || !agentId) {
+    logger.error("[Express API] Missing required fields - userId:", userId, "agentId:", agentId)
+    return res.status(400).json({ error: "Missing required fields" })
+  }
+
+  try {
+    // Get the specific agent by ID and verify ownership
+    const agent = await db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, agentId),
+    })
+
+    if (!agent) {
+      return res.status(404).json({ error: "Agent not found" })
+    }
+
+    // Verify the agent belongs to the user
+    if (agent.userId !== userId) {
+      logger.error(`[Express API] User ${userId} attempted to clear daily topics for agent ${agentId} owned by ${agent.userId}`)
+      return res.status(403).json({ error: "Unauthorized: Agent does not belong to user" })
+    }
+
+    // Get the character for this agent
+    const character = await db.query.charactersTable.findFirst({
+      where: eq(charactersTable.agentId, agent.id),
+    })
+
+    if (!character) {
+      return res.status(404).json({ error: "Character not found for agent" })
+    }
+
+    // Clear the daily topics
+    await db
+      .update(charactersTable)
+      .set({
+        dailyTopics: null,
+      })
+      .where(eq(charactersTable.id, character.id))
+
+    logger.info(`[Express API] Cleared daily topics for agent ${agentId} character ${character.id}`)
+
+    return res.status(200).json({ success: true })
+  } catch (error) {
+    logger.error("[Express API] Error clearing daily topics:", error)
+    return res.status(500).json({ error: "Internal server error" })
+  }
+})
+
+router.post("/set-engagement-rules", async (req, res) => {
+  const { userId, agentId, rules } = req.body as { userId: string; agentId: string; rules: Array<{ topic: string; guideline: string }> }
+
+  if (!userId || !agentId || !rules) {
+    logger.error("[Express API] Missing required fields - userId:", userId, "agentId:", agentId, "rules:", rules)
+    return res.status(400).json({ error: "Missing required fields" })
+  }
+
+  try {
+    // Get the specific agent by ID and verify ownership
+    const agent = await db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, agentId),
+    })
+
+    if (!agent) {
+      return res.status(404).json({ error: "Agent not found" })
+    }
+
+    // Verify the agent belongs to the user
+    if (agent.userId !== userId) {
+      logger.error(`[Express API] User ${userId} attempted to set engagement rules for agent ${agentId} owned by ${agent.userId}`)
+      return res.status(403).json({ error: "Unauthorized: Agent does not belong to user" })
+    }
+
+    // Get the character for this agent
+    const character = await db.query.charactersTable.findFirst({
+      where: eq(charactersTable.agentId, agent.id),
+    })
+
+    if (!character) {
+      return res.status(404).json({ error: "Character not found for agent" })
+    }
+
+    // Update the character with engagement rules
+    await db
+      .update(charactersTable)
+      .set({
+        dailyEngagementRules: rules,
+      })
+      .where(eq(charactersTable.id, character.id))
+
+    logger.info(`[Express API] Set engagement rules for agent ${agentId} character ${character.id}: ${rules.length} rules`)
+
+    return res.status(200).json({ success: true })
+  } catch (error) {
+    logger.error("[Express API] Error setting engagement rules:", error)
+    return res.status(500).json({ error: "Internal server error" })
+  }
+})
+
+router.post("/clear-engagement-rules", async (req, res) => {
+  const { userId, agentId } = req.body as { userId: string; agentId: string }
+
+  if (!userId || !agentId) {
+    logger.error("[Express API] Missing required fields - userId:", userId, "agentId:", agentId)
+    return res.status(400).json({ error: "Missing required fields" })
+  }
+
+  try {
+    // Get the specific agent by ID and verify ownership
+    const agent = await db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, agentId),
+    })
+
+    if (!agent) {
+      return res.status(404).json({ error: "Agent not found" })
+    }
+
+    // Verify the agent belongs to the user
+    if (agent.userId !== userId) {
+      logger.error(`[Express API] User ${userId} attempted to clear engagement rules for agent ${agentId} owned by ${agent.userId}`)
+      return res.status(403).json({ error: "Unauthorized: Agent does not belong to user" })
+    }
+
+    // Get the character for this agent
+    const character = await db.query.charactersTable.findFirst({
+      where: eq(charactersTable.agentId, agent.id),
+    })
+
+    if (!character) {
+      return res.status(404).json({ error: "Character not found for agent" })
+    }
+
+    // Clear the engagement rules
+    await db
+      .update(charactersTable)
+      .set({
+        dailyEngagementRules: [],
+      })
+      .where(eq(charactersTable.id, character.id))
+
+    logger.info(`[Express API] Cleared engagement rules for agent ${agentId} character ${character.id}`)
+
+    return res.status(200).json({ success: true })
+  } catch (error) {
+    logger.error("[Express API] Error clearing engagement rules:", error)
     return res.status(500).json({ error: "Internal server error" })
   }
 })

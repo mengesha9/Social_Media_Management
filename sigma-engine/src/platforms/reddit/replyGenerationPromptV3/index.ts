@@ -24,6 +24,9 @@ export interface ReplyGenerationPromptV3Params {
   }
   minLength?: number
   maxLength?: number
+  isDailyTopicRelated?: boolean
+  dailyTopics?: string[]
+  dailyEngagementRules?: Array<{ topic: string; guideline: string }> | null
 }
 
 export async function buildEnhancedReplyGenerationPromptV3(
@@ -45,6 +48,9 @@ export async function buildEnhancedReplyGenerationPromptV3(
     styleAndStructureInstructions,
     minLength: minLength || 50, // Reddit comment default
     maxLength: maxLength || 200, // Reddit comment default: concise
+    isDailyTopicRelated: params.isDailyTopicRelated,
+    dailyTopics: params.dailyTopics,
+    dailyEngagementRules: params.dailyEngagementRules,
   })
 
   return prompt

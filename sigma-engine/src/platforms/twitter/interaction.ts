@@ -756,6 +756,20 @@ export class TwitterInteractionClient {
               if (bestAction.score >= threshold && bestAction.type !== "none") {
                 const tweetData = batch.find((b) => b.memory === memory)?.tweet
                 if (tweetData && tweetData.id) {
+                  // Check if daily topics are active to log this information
+                  const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
+                  const hasDailyTopics = dailyTopicsData &&
+                    dailyTopicsData.topics &&
+                    dailyTopicsData.topics.length > 0 &&
+                    new Date() <= new Date(dailyTopicsData.expiresAt)
+
+                  logger.info(`🎯 ACTION QUEUED ${hasDailyTopics ? '[WITH DAILY TOPICS]' : '[NO DAILY TOPICS]'}: ${bestAction.type.toUpperCase()} (score: ${bestAction.score})`)
+                  logger.info(`   📝 Tweet: @${tweetData.username}: "${tweetData.text?.substring(0, 80)}..."`)
+                  if (hasDailyTopics && dailyTopicsData) {
+                    logger.info(`   🎲 Daily Topics Active: [${dailyTopicsData.topics.join(", ")}]`)
+                  }
+                  logger.info(`   💭 AI Reasoning: ${bestAction.reasoning}`)
+
                   await this.queueAction({
                     id: `${tweetData.id}_${bestAction.type}_${Date.now()}`,
                     type: bestAction.type as ActionType,
@@ -1065,6 +1079,28 @@ export class TwitterInteractionClient {
         ]
       }
 
+      // Check for daily topics (these override normal topic selection)
+      let dailyTopics: string[] | null = null
+      logger.info(`🔍 DEBUG: Checking character.dailyTopics for interaction scoring: ${JSON.stringify(character.dailyTopics)}`)
+      if (character.dailyTopics) {
+        const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
+        logger.info(`🔍 DEBUG: dailyTopicsData: ${JSON.stringify(dailyTopicsData)}`)
+        if (dailyTopicsData && dailyTopicsData.topics && dailyTopicsData.topics.length > 0) {
+          // Check if topics are still valid (not expired)
+          const now = new Date()
+          const expiryDate = new Date(dailyTopicsData.expiresAt)
+          logger.info(`🔍 DEBUG: Current time: ${now.toISOString()}, Expiry time: ${expiryDate.toISOString()}, Is active: ${now <= expiryDate}`)
+          if (now <= expiryDate) {
+            dailyTopics = dailyTopicsData.topics
+            logger.info(`✅ Using ${dailyTopics.length} daily topics for interaction scoring: ${dailyTopics.join(", ")}`)
+          } else {
+            logger.info("⚠️ Daily topics have expired, using normal topic selection")
+          }
+        }
+      } else {
+        logger.info("❌ No daily topics found in character data")
+      }
+
       // Build enhanced context using structured memory context
       const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
       const styleText = [...(character.style?.all || []), ...(character.style?.chat || [])].join(
@@ -1079,12 +1115,20 @@ export class TwitterInteractionClient {
             ? `<basic_context>\nRecent relevant context:\n${contextMemories.map((m) => `- ${m.content}`).join("\n")}\n</basic_context>`
             : `<basic_context>\nNo relevant previous context\n</basic_context>`
 
+      // Build topics text based on daily topics or normal topics
+      let topicsText: string
+      if (dailyTopics && dailyTopics.length > 0) {
+        topicsText = dailyTopics.join(", ")
+      } else {
+        topicsText = character.topics?.join(", ") || ""
+      }
+
       const prompt = `You are ${character.name}, deciding how to engage with a Twitter post.
 
 <character>
 <bio>${bioText}</bio>
 <style>${styleText}</style>
-<topics>${character.topics?.join(", ") || ""}</topics>
+<topics>${topicsText}</topics>
 <adjectives>${character.adjectives?.join(", ") || ""}</adjectives>
 </character>
 
@@ -1101,7 +1145,7 @@ ${contextSections}
 <task>
 Analyze this tweet and decide what actions to take. Consider:
 1. Like: Simple appreciation/agreement (score 1-10)
-2. Reply: Thoughtful response that adds value (score 1-10)  
+2. Reply: Thoughtful response that adds value (score 1-10)
 3. Repost: Amplify the message to your audience (score 1-10)
 4. Quote: Add your perspective/commentary (score 1-10)
 5. None: No engagement needed (score 1-10)
@@ -1109,6 +1153,7 @@ Analyze this tweet and decide what actions to take. Consider:
 For each action, provide a score (1-10) and reasoning. Higher scores mean stronger recommendation.
 Only suggest replies/quotes if you have something meaningful to add.
 Consider your character's expertise, interests, and communication style.
+${dailyTopics && dailyTopics.length > 0 ? `\n\nIMPORTANT: You have daily topics set: ${dailyTopics.join(", ")}. Prioritize engagement with tweets related to these topics.` : ""}
 </task>`
 
       // Use combined scoring and generation for high-quality tweets
@@ -1124,7 +1169,7 @@ Consider your character's expertise, interests, and communication style.
 <character>
 <bio>${bioText}</bio>
 <style>${styleText}</style>
-<topics>${character.topics?.join(", ") || ""}</topics>
+<topics>${topicsText}</topics>
 <adjectives>${character.adjectives?.join(", ") || ""}</adjectives>
 <reply_examples>${
           character.messageExamples
@@ -1162,6 +1207,7 @@ Provide:
 - Alternative actions with scores (optional)
 
 Be authentic to your character. Quality over quantity.
+${dailyTopics && dailyTopics.length > 0 ? `\n\nIMPORTANT: You have daily topics set: ${dailyTopics.join(", ")}. Prioritize engagement with tweets related to these topics.` : ""}
 </task>`
 
         const combinedResponse = await callLLM<z.infer<typeof combinedActionSchema>>(
@@ -1246,6 +1292,38 @@ Be authentic to your character. Quality over quantity.
       const maxLength = Math.min(character.replyLengthConstraints?.max || 280, 280) // Cap at Twitter's 280 char limit
       const minLength = character.replyLengthConstraints?.min || 10 // Use character's min or default
 
+      // Check for daily topics (these override normal topic selection)
+      let dailyTopics: string[] | null = null
+      logger.info(`🔍 DEBUG: Checking character.dailyTopics for reply generation: ${JSON.stringify(character.dailyTopics)}`)
+      if (character.dailyTopics) {
+        const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
+        logger.info(`🔍 DEBUG: dailyTopicsData for reply: ${JSON.stringify(dailyTopicsData)}`)
+        if (dailyTopicsData && dailyTopicsData.topics && dailyTopicsData.topics.length > 0) {
+          // Check if topics are still valid (not expired)
+          const now = new Date()
+          const expiryDate = new Date(dailyTopicsData.expiresAt)
+          logger.info(`🔍 DEBUG: Reply generation - Current time: ${now.toISOString()}, Expiry time: ${expiryDate.toISOString()}, Is active: ${now <= expiryDate}`)
+          if (now <= expiryDate) {
+            dailyTopics = dailyTopicsData.topics
+            logger.info(`✅ Using ${dailyTopics.length} daily topics for reply generation: ${dailyTopics.join(", ")}`)
+          } else {
+            logger.info("⚠️ Daily topics have expired for reply generation, using normal topic selection")
+          }
+        }
+      } else {
+        logger.info("❌ No daily topics found in character data for reply generation")
+      }
+
+      // Extract daily engagement rules from character
+      let dailyEngagementRules: Array<{ topic: string; guideline: string }> | null = null
+      if (character.dailyEngagementRules && Array.isArray(character.dailyEngagementRules)) {
+        dailyEngagementRules = character.dailyEngagementRules as Array<{ topic: string; guideline: string }>
+        logger.info(`✅ REPLY - Found ${dailyEngagementRules.length} engagement rules`)
+        logger.info(`📋 REPLY - Engagement rules topics: ${dailyEngagementRules.map(r => r.topic).join(", ")}`)
+      } else {
+        logger.info(`❌ REPLY - No engagement rules found in character data`)
+      }
+
       // Extract topic context from the tweet
       const tweetText = tweet.text || ""
       const topicContext = {
@@ -1267,6 +1345,8 @@ Be authentic to your character. Quality over quantity.
         topicContext,
         minLength,
         maxLength,
+        dailyTopics,
+        dailyEngagementRules,
       })
 
       const response = await callLLM<z.infer<typeof replyGenerationSchema>>(prompt, {
@@ -1705,7 +1785,7 @@ STYLE REQUIREMENTS:
       }
 
       logger.debug(`Generated quote: ${finalQuote.length} chars - "${finalQuote}"`)
-      
+
       // Create the combined variations array with original as first element
       const allVariations: PostVariation[] = [
         {
@@ -2129,7 +2209,7 @@ Return your response in this exact JSON format:
                     new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
                   )
                 }
-                
+
                 // Send SMS notification if enabled
                 if (this.notificationService.isEnabled()) {
                   await this.notificationService.notifyActionCreated(
@@ -2251,7 +2331,7 @@ Return your response in this exact JSON format:
                   new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
                 )
               }
-              
+
               // Send SMS notification if enabled
               if (this.notificationService.isEnabled()) {
                 await this.notificationService.notifyActionCreated(
@@ -2308,7 +2388,7 @@ Return your response in this exact JSON format:
           isOriginal: true
         })
       }
-      
+
       // Add the other variations
       if (action.variations && action.variations.length > 0) {
         variations.push(...action.variations)
@@ -2319,14 +2399,14 @@ Return your response in this exact JSON format:
       client: "twitter",
       type: action.type,
 
-      ...(action.type === "quote" && { 
+      ...(action.type === "quote" && {
         content: action.content,
         quotedTweet: action.tweet as Tweet,
         selectedIndex: 0,
         variations: variations
       }),
-      
-      ...(action.type === "reply" && { 
+
+      ...(action.type === "reply" && {
         content: action.content,
         replyingTo: action.tweet as Tweet,
         selectedIndex: 0,
@@ -3242,18 +3322,43 @@ Return your response in this exact JSON format:
       return []
     }
 
+    // Check for daily topics (these override normal topic selection)
+    let dailyTopics: string[] | null = null
+    logger.info(`🔍 [BATCH] Checking character.dailyTopics: ${JSON.stringify(character.dailyTopics)}`)
+    if (character.dailyTopics) {
+      const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
+      if (dailyTopicsData && dailyTopicsData.topics && dailyTopicsData.topics.length > 0) {
+        // Check if topics are still valid (not expired)
+        const now = new Date()
+        const expiryDate = new Date(dailyTopicsData.expiresAt)
+        if (now <= expiryDate) {
+          dailyTopics = dailyTopicsData.topics
+          logger.info(`✅ [BATCH] Using ${dailyTopics.length} daily topics for interaction scoring: ${dailyTopics.join(", ")}`)
+        } else {
+          logger.info("⚠️ [BATCH] Daily topics have expired, using normal topic selection")
+        }
+      }
+    } else {
+      logger.info("❌ [BATCH] No daily topics found in character data")
+    }
+
     // Build character context
     const bioText = character.bio || "No bio available"
     const styleText = character.style
       ? `All: ${character.style.all?.join(", ") || ""}\nPost: ${character.style.post?.join(", ") || ""}`
       : "No style defined"
 
+    // Use daily topics if available, otherwise use normal topics
+    const topicsText = dailyTopics && dailyTopics.length > 0
+      ? dailyTopics.join(", ")
+      : character.topics?.join(", ") || ""
+
     const batchPrompt = `You are ${character.name}, analyzing multiple tweets to decide engagement actions.
 
 <character>
 <bio>${bioText}</bio>
 <style>${styleText}</style>
-<topics>${character.topics?.join(", ") || ""}</topics>
+<topics>${topicsText}</topics>
 <adjectives>${character.adjectives?.join(", ") || ""}</adjectives>
 </character>
 
@@ -3273,10 +3378,11 @@ Engagement: ${tweetData.tweet.likes || 0} likes, ${tweetData.tweet.retweets || 0
 <task>
 For each tweet, provide action scores (1-10) and reasoning:
 - Like: Simple appreciation/agreement
-- Reply: Thoughtful response that adds value  
+- Reply: Thoughtful response that adds value
 - Repost: Amplify message to your audience
 - Quote: Add your perspective/commentary
 - None: No engagement needed
+${dailyTopics && dailyTopics.length > 0 ? `\n\nIMPORTANT: You have daily topics set: ${dailyTopics.join(", ")}. Prioritize engagement with tweets related to these topics. Give higher scores (7+) to tweets about these topics, and lower scores (3-5) to unrelated tweets.` : ""}
 
 Return analysis for all ${tweetsData.length} tweets in order. Focus on quality engagement that matches your character.
 </task>`
@@ -3627,7 +3733,7 @@ Return analysis for all ${tweetsData.length} tweets in order. Focus on quality e
 
       // Generate reply with variations
       const replyResult = await this.generateReply(tweetData, character, contextMemories)
-      
+
       // Prepare the new variations array with original as first element
       const newVariations = [
         {
@@ -3710,7 +3816,7 @@ Return analysis for all ${tweetsData.length} tweets in order. Focus on quality e
 
       // Generate quote with variations
       const quoteResult = await this.generateQuote(tweetData, character, contextMemories)
-      
+
       // Prepare the new variations array with original as first element
       const newVariations = [
         {

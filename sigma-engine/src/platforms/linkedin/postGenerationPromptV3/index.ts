@@ -15,6 +15,8 @@ export interface PostGenerationPromptV3Params {
   minLength?: number
   maxLength?: number
   imageContext?: string
+  dailyTopics?: string[] | null
+  dailyEngagementRules?: Array<{ topic: string; guideline: string }> | null
 }
 
 export async function buildEnhancedPostGenerationPromptV3(
@@ -48,6 +50,8 @@ export async function buildEnhancedPostGenerationPromptV3(
     styleAndStructureInstructions,
     minLength: minLength || 200,
     maxLength: maxLength || 3000,
+    dailyTopics: params.dailyTopics,
+    dailyEngagementRules: params.dailyEngagementRules,
   })
 
   return prompt

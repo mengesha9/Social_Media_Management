@@ -1,0 +1,234 @@
+"use client"
+
+import React, { useState, useEffect } from "react"
+import { toast } from "@/utils/toast"
+import { Button } from "@/components/ui/button"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+import { Textarea } from "@/components/ui/textarea"
+import { Label } from "@/components/ui/label"
+import { Info, ChevronDownIcon } from "lucide-react"
+import { useAgentAnalytics } from "../../analytics-provider"
+import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
+import { Alert, AlertDescription } from "@/components/ui/alert"
+import { useDailyConfig } from "./daily-config-provider"
+
+export default function EngagementRules() {
+  const { agentData, refreshAgentData } = useAgentAnalytics()
+  const { localTopics, expiresAt } = useDailyConfig()
+  const [guidelines, setGuidelines] = useState<Record<string, string>>({})
+  const [isLoading, setIsLoading] = useState(false)
+  const [openValue, setOpenValue] = useState<string[]>([])
+
+  // Get existing engagement rules from agentData
+  const character = agentData?.character as any
+  const existingRules = React.useMemo(() => {
+    return character?.dailyEngagementRules || []
+  }, [character?.dailyEngagementRules])
+
+  // Use local topics instead of fetching from agentData
+  // This allows instant reactivity when topics are added/removed
+  const activeDailyTopics = React.useMemo(() => {
+    // Check if topics have expired
+    if (!expiresAt) {
+      return localTopics
+    }
+    const now = new Date()
+    const expiryDate = new Date(expiresAt)
+    if (now > expiryDate) {
+      return []
+    }
+    return localTopics
+  }, [localTopics, expiresAt])
+
+  // Load existing engagement rules
+  useEffect(() => {
+    if (existingRules && Array.isArray(existingRules) && existingRules.length > 0) {
+      const rulesMap: Record<string, string> = {}
+      existingRules.forEach((rule: { topic: string; guideline: string }) => {
+        rulesMap[rule.topic] = rule.guideline
+      })
+      setGuidelines(rulesMap)
+    }
+  }, [existingRules])
+
+  // Clean up guidelines when topics are removed
+  useEffect(() => {
+    setGuidelines((prev) => {
+      const newGuidelines: Record<string, string> = {}
+      // Only keep guidelines for topics that are still in activeDailyTopics
+      activeDailyTopics.forEach((topic) => {
+        if (prev[topic]) {
+          newGuidelines[topic] = prev[topic]
+        }
+      })
+      return newGuidelines
+    })
+  }, [activeDailyTopics])
+
+  const handleGuidelineChange = (topic: string, value: string) => {
+    setGuidelines((prev) => ({
+      ...prev,
+      [topic]: value,
+    }))
+  }
+
+  const handleSave = async () => {
+    setIsLoading(true)
+
+    try {
+      // Convert guidelines object to array format, but ONLY for active daily topics
+      const rulesArray = Object.entries(guidelines)
+        .filter(([topic, guideline]) => {
+          // Only include if topic is in active daily topics AND has a guideline
+          return activeDailyTopics.includes(topic) && guideline.trim() !== ""
+        })
+        .map(([topic, guideline]) => ({
+          topic,
+          guideline: guideline.trim(),
+        }))
+
+      const response = await fetchWithAuthClient(
+        `${process.env.NEXT_PUBLIC_GO_API_URL}/agent/engagement-rules/${agentData.id}`,
+        {
+          method: "POST",
+          body: JSON.stringify({
+            rules: rulesArray,
+          }),
+        }
+      )
+
+      if (!response.ok) {
+        throw new Error("Failed to save engagement rules")
+      }
+
+      await refreshAgentData()
+
+      toast({
+        title: "Engagement rules saved",
+        description: `Saved guidelines for ${rulesArray.length} topic${rulesArray.length !== 1 ? "s" : ""}`,
+      })
+    } catch (error) {
+      toast({
+        title: "Failed to save engagement rules",
+        description: "Please try again",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  const handleClear = async () => {
+    setIsLoading(true)
+
+    try {
+      const response = await fetchWithAuthClient(
+        `${process.env.NEXT_PUBLIC_GO_API_URL}/agent/engagement-rules/${agentData.id}`,
+        {
+          method: "DELETE",
+        }
+      )
+
+      if (!response.ok) {
+        throw new Error("Failed to clear engagement rules")
+      }
+
+      setGuidelines({})
+      await refreshAgentData()
+
+      toast({
+        title: "Engagement rules cleared",
+        description: "Your agent will use default engagement behavior",
+      })
+    } catch (error) {
+      toast({
+        title: "Failed to clear engagement rules",
+        description: "Please try again",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  // Don't show if no active daily topics
+  if (activeDailyTopics.length === 0) {
+    return null
+  }
+
+  const hasAnyGuidelines = Object.values(guidelines).some((g) => g.trim() !== "")
+
+  return (
+    <div className="bg-card rounded-lg border">
+      <Accordion type="multiple" value={openValue} onValueChange={setOpenValue}>
+        <AccordionItem value="engagement-rules" className="border-0">
+          <AccordionTrigger className="group hover:bg-muted/50 rounded-t-lg px-4 hover:no-underline">
+            <div className="flex w-full items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex flex-col items-start">
+                  <h3 className="font-semibold text-base">Daily Engagement Guidelines</h3>
+                  <p className="text-muted-foreground text-xs">
+                    Customize how your agent responds to each topic
+                  </p>
+                </div>
+              </div>
+              <ChevronDownIcon className="text-muted-foreground size-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+            </div>
+          </AccordionTrigger>
+          <AccordionContent className="px-4 pb-4 border-t">
+            <Alert className="border-info bg-info/5 mb-4 mt-4">
+              <Info className="text-info size-4" />
+              <AlertDescription className="text-xs">
+                Set specific guidelines for how your agent should engage with each daily topic. Leave blank to use default behavior.
+              </AlertDescription>
+            </Alert>
+
+            <div className="space-y-4">
+              {activeDailyTopics.map((topic: string) => (
+                <div key={topic} className="space-y-2">
+                  <Label htmlFor={`guideline-${topic}`} className="text-sm font-medium">
+                    {topic}
+                  </Label>
+                  <Textarea
+                    id={`guideline-${topic}`}
+                    placeholder="e.g., Be witty and use pop culture references. Keep responses punchy and engaging."
+                    value={guidelines[topic] || ""}
+                    onChange={(e) => handleGuidelineChange(topic, e.target.value)}
+                    disabled={isLoading}
+                    className="min-h-[80px] resize-none"
+                  />
+                </div>
+              ))}
+            </div>
+
+            <div className="flex gap-2 pt-4">
+              <Button
+                onClick={handleSave}
+                disabled={isLoading}
+                className="flex-1"
+                loading={isLoading}
+              >
+                Save Guidelines
+              </Button>
+              {hasAnyGuidelines && (
+                <Button
+                  onClick={handleClear}
+                  disabled={isLoading}
+                  variant="outline"
+                  className="flex-1"
+                >
+                  Clear All
+                </Button>
+              )}
+            </div>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
+    </div>
+  )
+}

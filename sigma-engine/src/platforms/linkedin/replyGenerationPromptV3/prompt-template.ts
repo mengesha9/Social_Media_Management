@@ -1,5 +1,6 @@
 import { InferSelectModel } from "@squib/db"
 import { charactersTable } from "@squib/db"
+import logger from "@squib/logger"
 
 interface PromptTemplateData {
   character: InferSelectModel<typeof charactersTable>
@@ -21,6 +22,9 @@ interface PromptTemplateData {
   styleAndStructureInstructions: string
   minLength: number
   maxLength: number
+  isDailyTopicRelated?: boolean
+  dailyTopics?: string[]
+  dailyEngagementRules?: Array<{ topic: string; guideline: string }> | null
 }
 
 export function getPromptTemplate(data: PromptTemplateData) {
@@ -35,6 +39,25 @@ export function getPromptTemplate(data: PromptTemplateData) {
   const styleAll = character.style?.all?.join(", ") || ""
   const stylePost = character.style?.post?.join(", ") || ""
   const styleGuidelines = `${styleAll} ${stylePost}`.trim()
+
+  // Check for matching engagement rule if we have daily topics
+  let engagementGuideline = ""
+  if (data.dailyEngagementRules && data.dailyEngagementRules.length > 0 && data.dailyTopics && data.dailyTopics.length > 0) {
+    // Check if any daily topic matches an engagement rule
+    for (const dailyTopic of data.dailyTopics) {
+      const matchingRule = data.dailyEngagementRules.find(
+        (rule) => rule.topic.toLowerCase() === dailyTopic.toLowerCase()
+      )
+      if (matchingRule) {
+        engagementGuideline = matchingRule.guideline
+        logger.info(`✅ LINKEDIN COMMENT - Found engagement guideline for "${dailyTopic}": "${engagementGuideline}"`)
+        break
+      }
+    }
+    if (!engagementGuideline) {
+      logger.info(`❌ LINKEDIN COMMENT - No engagement guideline found for daily topics: ${data.dailyTopics.join(", ")}`)
+    }
+  }
 
   return `You are ${character.name}, crafting a thoughtful professional reply on LinkedIn.
 
@@ -70,6 +93,7 @@ Keywords: ${topicContext.keywords.join(", ")}
 
 <task>
 Craft a professional LinkedIn reply that adds value to this conversation. This is a direct response to the original post. Be thoughtful and engaging, setting the tone for further discussion.
+${data.isDailyTopicRelated && data.dailyTopics ? `\n\nIMPORTANT - DAILY TOPIC CONTEXT: This post relates to your daily content focus areas: ${data.dailyTopics.join(", ")}. Your reply should leverage your professional expertise in these topics and provide valuable insights that demonstrate your knowledge in these areas.` : ''}${engagementGuideline ? `\n\nENGAGEMENT GUIDELINE: ${engagementGuideline}` : ''}
 </task>
 
 <linkedin_reply_requirements>

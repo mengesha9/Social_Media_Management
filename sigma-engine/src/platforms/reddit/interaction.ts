@@ -546,6 +546,33 @@ export class RedditInteractionClient {
       }
     }
 
+    // Check for daily topics (these override normal topic selection for engagement prioritization)
+    let dailyTopics: string[] | null = null
+    if (character.dailyTopics) {
+      const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
+      if (dailyTopicsData && dailyTopicsData.topics && dailyTopicsData.topics.length > 0) {
+        // Check if topics are still valid (not expired)
+        const now = new Date()
+        const expiryDate = new Date(dailyTopicsData.expiresAt)
+        if (now <= expiryDate) {
+          dailyTopics = dailyTopicsData.topics
+          logger.info(`Using ${dailyTopics.length} daily topics for Reddit interaction analysis`)
+        } else {
+          logger.info("Daily topics have expired for Reddit interactions, using normal topic selection")
+        }
+      }
+    }
+
+    // Extract daily engagement rules from character
+    let dailyEngagementRules: Array<{ topic: string; guideline: string }> | null = null
+    if (character.dailyEngagementRules && Array.isArray(character.dailyEngagementRules)) {
+      dailyEngagementRules = character.dailyEngagementRules as Array<{ topic: string; guideline: string }>
+      logger.info(`✅ REDDIT COMMENT - Found ${dailyEngagementRules.length} engagement rules`)
+      logger.info(`📋 REDDIT COMMENT - Engagement rules topics: ${dailyEngagementRules.map(r => r.topic).join(", ")}`)
+    } else {
+      logger.info(`❌ REDDIT COMMENT - No engagement rules found in character data`)
+    }
+
     // First, do a quick analysis to determine if we should engage at all and what type
     const quickAnalysisPrompt = `You are ${character.name}, browsing r/${context.subreddit}.
 
@@ -555,6 +582,7 @@ Content: ${context.postContent || 'Link post'}
 Score: ${context.postScore}
 
 Your interests: ${character.topics?.join(", ") || "general"}
+${dailyTopics && dailyTopics.length > 0 ? `\nIMPORTANT - DAILY TOPICS PRIORITY: You have daily topics set: ${dailyTopics.join(", ")}. Prioritize engagement with posts related to these topics. Posts matching your daily topics should generally receive UPVOTE or COMMENT actions (higher engagement preference).` : ''}
 
 ENGAGEMENT GUIDELINES:
 - UPVOTE (70%): Quality content that aligns with your interests, even if you don't have anything to add
@@ -598,6 +626,13 @@ Decide quickly:
         }
       }
 
+      // Check if this post is related to daily topics
+      const isDailyTopicRelated = dailyTopics && dailyTopics.length > 0 ?
+        dailyTopics.some(topic =>
+          context.postTitle.toLowerCase().includes(topic.toLowerCase()) ||
+          (context.postContent && context.postContent.toLowerCase().includes(topic.toLowerCase()))
+        ) : false
+
       // If we decided to comment, use V3 to generate the comment
       const prompt = await buildEnhancedReplyGenerationPromptV3({
         character,
@@ -614,6 +649,9 @@ Decide quickly:
         agentData: this.agentData,
         minLength: 50,
         maxLength: 200,
+        isDailyTopicRelated,
+        dailyTopics: dailyTopics || undefined,
+        dailyEngagementRules,
       })
 
       const commentSchema = z.object({

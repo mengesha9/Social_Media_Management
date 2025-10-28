@@ -126,6 +126,12 @@ func main() {
 
 	userAuth.HandleFunc("/delta/overall-feedback", characterHandler.SubmitOverallFeedback).Methods("POST")
 
+	userAuth.HandleFunc("/agent/daily-topics/{id}", characterHandler.SetDailyTopics).Methods("POST")
+	userAuth.HandleFunc("/agent/daily-topics/{id}", characterHandler.ClearDailyTopics).Methods("DELETE")
+
+	userAuth.HandleFunc("/agent/engagement-rules/{id}", characterHandler.SetEngagementRules).Methods("POST")
+	userAuth.HandleFunc("/agent/engagement-rules/{id}", characterHandler.ClearEngagementRules).Methods("DELETE")
+
 	userAuth.HandleFunc("/sigma/status", elizaHandler.GetAgentStatus).Methods("GET")
 
 	userAuth.HandleFunc("/sigma/start/{id}", elizaHandler.StartAgent).Methods("POST")

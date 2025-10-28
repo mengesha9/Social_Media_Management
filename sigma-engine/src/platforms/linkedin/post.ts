@@ -787,7 +787,34 @@ export class LinkedInPostClient {
         }
       }
 
-      // Select topic and adjective for context
+      // Check for daily topics (these override normal topic selection)
+      let dailyTopics: string[] | null = null
+      if (character.dailyTopics) {
+        const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
+        if (dailyTopicsData && dailyTopicsData.topics && dailyTopicsData.topics.length > 0) {
+          // Check if topics are still valid (not expired)
+          const now = new Date()
+          const expiryDate = new Date(dailyTopicsData.expiresAt)
+          if (now <= expiryDate) {
+            dailyTopics = dailyTopicsData.topics
+            logger.info(`Using ${dailyTopics.length} daily topics for LinkedIn post generation`)
+          } else {
+            logger.info("Daily topics have expired, using normal topic selection")
+          }
+        }
+      }
+
+      // Extract daily engagement rules from character
+      let dailyEngagementRules: Array<{ topic: string; guideline: string }> | null = null
+      if (character.dailyEngagementRules && Array.isArray(character.dailyEngagementRules)) {
+        dailyEngagementRules = character.dailyEngagementRules as Array<{ topic: string; guideline: string }>
+        logger.info(`✅ LINKEDIN POST - Found ${dailyEngagementRules.length} engagement rules`)
+        logger.info(`📋 LINKEDIN POST - Engagement rules topics: ${dailyEngagementRules.map(r => r.topic).join(", ")}`)
+      } else {
+        logger.info(`❌ LINKEDIN POST - No engagement rules found in character data`)
+      }
+
+      // Select topic and adjective for context (V3 will handle daily topics internally)
       const selectedTopic = character.topics?.[Math.floor(Math.random() * character.topics.length)]
       const selectedAdjective =
         character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)]
@@ -864,6 +891,8 @@ export class LinkedInPostClient {
             maxLength,
             imageContext,
             agentData: this.agentData,
+            dailyTopics,
+            dailyEngagementRules,
           })
 
           // Generate post using LLM

@@ -18,6 +18,8 @@ export interface PostGenerationPromptV3Params {
   minLength?: number
   maxLength?: number
   imageContext?: string
+  dailyTopics?: string[] | null
+  dailyEngagementRules?: Array<{ topic: string; guideline: string }> | null
 }
 
 /**
@@ -68,6 +70,8 @@ export async function buildEnhancedPostGenerationPromptV3(
       styleAndStructureInstructions,
       minLength,
       maxLength,
+      dailyTopics: params.dailyTopics,
+      dailyEngagementRules: params.dailyEngagementRules,
     })
 
     logger.info(

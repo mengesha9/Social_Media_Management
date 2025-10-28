@@ -921,6 +921,36 @@ IMPORTANT: LinkedIn is professional - higher standards than Twitter. Only engage
       `Using reply length constraints for LinkedIn: min=${minLength}, max=${maxLength} (character has constraints: ${!!character.replyLengthConstraints})`,
     )
 
+    // Check for daily topics
+    let dailyTopics: string[] | null = null
+    if (character.dailyTopics) {
+      const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
+      if (dailyTopicsData && dailyTopicsData.topics && dailyTopicsData.topics.length > 0) {
+        const now = new Date()
+        const expiryDate = new Date(dailyTopicsData.expiresAt)
+        if (now <= expiryDate) {
+          dailyTopics = dailyTopicsData.topics
+          logger.info(`Using ${dailyTopics.length} daily topics for LinkedIn interaction`)
+        }
+      }
+    }
+
+    // Extract daily engagement rules from character
+    let dailyEngagementRules: Array<{ topic: string; guideline: string }> | null = null
+    if (character.dailyEngagementRules && Array.isArray(character.dailyEngagementRules)) {
+      dailyEngagementRules = character.dailyEngagementRules as Array<{ topic: string; guideline: string }>
+      logger.info(`✅ LINKEDIN COMMENT - Found ${dailyEngagementRules.length} engagement rules`)
+      logger.info(`📋 LINKEDIN COMMENT - Engagement rules topics: ${dailyEngagementRules.map(r => r.topic).join(", ")}`)
+    } else {
+      logger.info(`❌ LINKEDIN COMMENT - No engagement rules found in character data`)
+    }
+
+    // Check if this post is related to daily topics
+    const isDailyTopicRelated = dailyTopics && dailyTopics.length > 0 ?
+      dailyTopics.some(topic =>
+        post.content.toLowerCase().includes(topic.toLowerCase())
+      ) : false
+
     try {
       const prompt = await buildEnhancedReplyGenerationPromptV3({
         character,
@@ -929,6 +959,9 @@ IMPORTANT: LinkedIn is professional - higher standards than Twitter. Only engage
         topicContext,
         minLength,
         maxLength,
+        isDailyTopicRelated,
+        dailyTopics: dailyTopics || undefined,
+        dailyEngagementRules,
       })
 
       const response = await callLLM<z.infer<typeof replyGenerationSchema>>(prompt, {
