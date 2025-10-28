@@ -11,7 +11,6 @@ import { Separator } from "@/components/ui/separator"
 import {
   ChevronRight,
   Settings,
-  Blend,
   AppWindowMac,
   Library,
   LogsIcon,
@@ -243,12 +242,6 @@ export default function DashboardNavLinks() {
             </AccordionContent>
           </AccordionItem>
         </Accordion>
-        <DashboardNavLink
-          href="/dashboard/leads"
-          icon={<Blend className="h-5 w-5" />}
-          label="Warehouse"
-          pathname={pathname}
-        />
         <Accordion
           defaultValue={pathname?.startsWith("/dashboard/settings") ? "settings" : undefined}
           type="single"
