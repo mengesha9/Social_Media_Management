@@ -32,6 +32,13 @@ export default function RelinkCredentialsDialog({
   const [selectedCredentialId, setSelectedCredentialId] = useState<string | null>(null)
   const router = useRouter()
 
+  // Helper function to get platform display name
+  const getPlatformDisplayName = (client: string) => {
+    if (client === "twitter") return "X"
+    if (client === "reddit") return "Reddit"
+    return "LinkedIn"
+  }
+
   // Get platform-specific credentials
   const platformCredentials = user.credentials.filter(
     (credential) => credential.client === agent.client
@@ -77,7 +84,7 @@ export default function RelinkCredentialsDialog({
         <DialogHeader>
           <DialogTitle>Link Credentials to Agent</DialogTitle>
           <DialogDescription>
-            Select a {agent.client === "twitter" ? "X" : "LinkedIn"} account to link to this agent.
+            Select a {getPlatformDisplayName(agent.client)} account to link to this agent.
           </DialogDescription>
         </DialogHeader>
 
@@ -86,7 +93,7 @@ export default function RelinkCredentialsDialog({
             <div className="rounded-lg border border-dashed p-6 text-center">
               <AlertCircle className="mx-auto h-8 w-8 text-muted-foreground" />
               <p className="mt-2 text-sm text-muted-foreground">
-                No {agent.client === "twitter" ? "X" : "LinkedIn"} accounts found.
+                No {getPlatformDisplayName(agent.client)} accounts found.
               </p>
               <Button
                 variant="outline"
