@@ -289,8 +289,13 @@ const twitterVoiceSchema = baseVoiceSchema.extend({
     .optional(),
 })
 
-// LinkedIn-specific voice schema (excludes reply length)
-const linkedinVoiceSchema = baseVoiceSchema
+const linkedinVoiceSchema = baseVoiceSchema.extend({
+  typicalReplyLength: z
+    .array(z.number().min(10).max(200))
+    .length(2, "Must provide a min and max reply length")
+    .refine(([min, max]) => min < max, "Minimum reply length must be less than maximum")
+    .optional(),
+})
 
 // Platform-agnostic schema for backward compatibility
 export const researchVoiceAndToneSchema = twitterVoiceSchema
