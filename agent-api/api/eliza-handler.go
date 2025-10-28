@@ -2,6 +2,7 @@ package api
 
 import (
 	"agentapi/middleware"
+	"agentapi/models"
 	service "agentapi/services"
 	"encoding/json"
 	"fmt"
@@ -262,7 +263,8 @@ func (h *ElizaHandler) ApproveAction(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var requestData struct {
-		Time interface{} `json:"time"`
+		Time           interface{}            `json:"time"`
+		LengthOverride *models.LengthOverride `json:"lengthOverride"`
 	}
 
 	if len(body) > 0 {
@@ -310,7 +312,7 @@ func (h *ElizaHandler) ApproveAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	finalScheduledTime, err := h.elizaService.ApproveActionWithScheduling(actionID, timeType, scheduledTime)
+	finalScheduledTime, err := h.elizaService.ApproveActionWithScheduling(actionID, timeType, scheduledTime, requestData.LengthOverride)
 	if err != nil {
 		fmt.Println("Failed to approve action with eliza: ", err)
 		http.Error(w, "Failed to approve action", http.StatusInternalServerError)
@@ -323,6 +325,53 @@ func (h *ElizaHandler) ApproveAction(w http.ResponseWriter, r *http.Request) {
 
 	if finalScheduledTime != nil {
 		response["postAt"] = finalScheduledTime.Format(time.RFC3339)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(response)
+}
+
+func (h *ElizaHandler) RegenerateAction(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	actionID := vars["id"]
+
+	if actionID == "" {
+		http.Error(w, "Action ID is required", http.StatusBadRequest)
+		return
+	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	var requestData struct {
+		LengthOverride *models.LengthOverride `json:"lengthOverride"`
+	}
+
+	if len(body) > 0 {
+		err = json.Unmarshal(body, &requestData)
+		if err != nil {
+			fmt.Println("Failed to unmarshal request body", err)
+			http.Error(w, "Failed to unmarshal request body", http.StatusBadRequest)
+			return
+		}
+	}
+
+	// Call the service to regenerate action content
+	action, err := h.elizaService.RegenerateActionContent(actionID, requestData.LengthOverride)
+	if err != nil {
+		fmt.Println("Failed to regenerate action content: ", err)
+		http.Error(w, fmt.Sprintf("Failed to regenerate action content: %v", err), http.StatusInternalServerError)
+		return
+	}
+
+	response := map[string]interface{}{
+		"success": true,
+		"action":  action,
 	}
 
 	w.Header().Set("Content-Type", "application/json")

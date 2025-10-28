@@ -5,7 +5,7 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServerResilient } from "@/lib/fetches/fetchWithAuthServerResilient"
 import { withUpdateLock } from "@/lib/utils/updateLocks"
 import { linkedinAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
-import { db, eq, agentSettingsTable, agentsTable, LinkedinAgentSettings, InferSelectModel } from "@squib/db"
+import { db, eq, agentSettingsTable, agentsTable, charactersTable, LinkedinAgentSettings, InferSelectModel } from "@squib/db"
 import z from "zod"
 
 export default async function updateLinkedinAgentBehavior(
@@ -59,6 +59,20 @@ export default async function updateLinkedinAgentBehavior(
         } as LinkedinAgentSettings,
       })
       .where(eq(agentSettingsTable.agentId, agentId))
+
+    // Update character length constraints if provided
+    // Convert word counts to character counts (1 word ≈ 5 characters)
+    if (agent.characterId && validatedBehavior.data.typicalPostLength) {
+      await db
+        .update(charactersTable)
+        .set({
+          postLengthConstraints: {
+            min: validatedBehavior.data.typicalPostLength[0] * 5,
+            max: validatedBehavior.data.typicalPostLength[1] * 5,
+          },
+        })
+        .where(eq(charactersTable.id, agent.characterId))
+    }
 
     await fetchWithAuthServerResilient(GO_RESTART_AGENT_URL(agentId), {
       method: "POST",

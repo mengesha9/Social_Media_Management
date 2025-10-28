@@ -913,9 +913,13 @@ IMPORTANT: LinkedIn is professional - higher standards than Twitter. Only engage
     originalVersion: PostVariation
     thought: string
   }> {
-    // LinkedIn comments should be more substantial than Twitter replies
-    const maxLength = 1000 // LinkedIn allows longer comments
-    const minLength = 50 // Minimum meaningful professional comment
+    // Use character's reply length constraints, capping at LinkedIn's practical limits
+    const maxLength = Math.min(character.replyLengthConstraints?.max || 1000, 3000) // Cap at 3000 chars
+    const minLength = character.replyLengthConstraints?.min || 50 // Use character's min or default
+    
+    logger.info(
+      `Using reply length constraints for LinkedIn: min=${minLength}, max=${maxLength} (character has constraints: ${!!character.replyLengthConstraints})`,
+    )
 
     try {
       const prompt = await buildEnhancedReplyGenerationPromptV3({

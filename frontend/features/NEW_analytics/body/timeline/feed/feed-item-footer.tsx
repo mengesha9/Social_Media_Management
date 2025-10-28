@@ -30,9 +30,15 @@ import {
 import { trackError } from "@/lib/posthog-events"
 import { trackContentInteraction } from "@/lib/posthog-product-events"
 import { format } from "date-fns"
-import { BotIcon, CalendarIcon, ZapIcon } from "lucide-react"
+import { BotIcon, CalendarIcon, ZapIcon, RulerIcon, ChevronDownIcon, RefreshCwIcon } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip"
 import React, { useRef, useState, useEffect } from "react"
+import { LengthControlSlider } from "@/components/custom/length-control-slider"
+import { useForm } from "react-hook-form"
+import { Form } from "@/components/ui/form"
+import { Switch } from "@/components/ui/switch"
+import { Label } from "@/components/ui/label"
+import regenerateActionContent from "@/mutations/agent/actions/regenerateActionContent"
 
 export default function FeedItemFooter({
   action,
@@ -55,6 +61,7 @@ export default function FeedItemFooter({
   // Use provided state or fallback to local state
   const [localIsOpen, setLocalIsOpen] = useState(false)
   const [localIsRejecting, setLocalIsRejecting] = useState(false)
+  const [isRegenerateOpen, setIsRegenerateOpen] = useState(false)
 
   const isOpen = isApproveModalOpen ?? localIsOpen
   const setIsOpen = setIsApproveModalOpen
@@ -263,6 +270,27 @@ export default function FeedItemFooter({
               </Dialog>
             )}
 
+            {/* Regenerate Button - Only for posts, replies, and quotes */}
+            {(actionData.type === "post" || actionData.type === "reply" || actionData.type === "quote") && (
+              <Dialog open={isRegenerateOpen} onOpenChange={setIsRegenerateOpen}>
+                <DialogTrigger asChild>
+                  <Button size="sm" variant="outline" loading={isLoading}>
+                    <RefreshCwIcon className="size-4 mr-2" />
+                    Regenerate
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl!">
+                  <RegenerateDialog
+                    isLoading={isLoading}
+                    action={action}
+                    actionData={actionData}
+                    setIsLoading={setIsLoading}
+                    setIsOpen={setIsRegenerateOpen}
+                  />
+                </DialogContent>
+              </Dialog>
+            )}
+
             <Button
               onClick={() => setIsRejectingState(!isRejectingState)}
               loading={isLoading}
@@ -337,13 +365,53 @@ const ApproveDialog = ({
   setIsOpen: (isOpen: boolean) => void
 }) => {
   const [scheduleMode, setScheduleMode] = useState<"instant" | "auto" | "schedule">("auto")
-  const { setActions } = useAgentAnalytics()
+  const { setActions, agentData } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
+  const [enableLengthOverride, setEnableLengthOverride] = useState(false)
 
   const [postDate, setPostDate] = useState(() => {
     const now = new Date()
     now.setHours(now.getHours() + 2)
     return now
+  })
+
+  // Determine if this action type supports length override (posts, replies, quotes)
+  const supportsLengthOverride = 
+    actionData.type === "post" || 
+    actionData.type === "reply" || 
+    actionData.type === "quote"
+  
+  // Get character for default length constraints
+  const character = agentData?.character
+  const platform = action.client || "twitter"
+  
+  // Determine defaults based on action type and platform
+  const getDefaultLengthConstraints = () => {
+    if (!character) return [8, 56] as [number, number]
+    
+    if (platform === "linkedin") {
+      return character.postLengthConstraints 
+        ? [character.postLengthConstraints.min / 5, character.postLengthConstraints.max / 5] as [number, number]
+        : [150, 300] as [number, number]
+    }
+    
+    // Twitter
+    if (actionData.type === "reply") {
+      return character.replyLengthConstraints
+        ? [character.replyLengthConstraints.min / 5, character.replyLengthConstraints.max / 5] as [number, number]
+        : [10, 30] as [number, number]
+    }
+    
+    // Post or quote
+    return character.postLengthConstraints
+      ? [character.postLengthConstraints.min / 5, character.postLengthConstraints.max / 5] as [number, number]
+      : [15, 45] as [number, number]
+  }
+  
+  const form = useForm({
+    defaultValues: {
+      lengthOverride: getDefaultLengthConstraints(),
+    },
   })
 
   const handleApprove = async () => {
@@ -387,11 +455,23 @@ const ApproveDialog = ({
     setIsOpen(false) // Close the dialog immediately for better UX
 
     try {
+      // Prepare the request body
+      const requestBody: any = {
+        time: scheduleMode === "schedule" ? postDate.toISOString() : scheduleMode,
+      }
+      
+      // Add length override if enabled and supported
+      if (enableLengthOverride && supportsLengthOverride) {
+        const lengthOverride = form.getValues("lengthOverride")
+        requestBody.lengthOverride = {
+          min: Math.round(lengthOverride[0]),
+          max: Math.round(lengthOverride[1]),
+        }
+      }
+      
       const res = await fetchWithAuthClient(AGENT_ACTION_APPROVE_URL(action.id), {
         method: "POST",
-        body: JSON.stringify({
-          time: scheduleMode === "schedule" ? postDate.toISOString() : scheduleMode,
-        }),
+        body: JSON.stringify(requestBody),
       })
       if (!res.ok) {
         // Try to get error details from response
@@ -611,6 +691,47 @@ const ApproveDialog = ({
           />
         </div>
       )}
+      
+      {/* Length Override Section - Only for posts, replies, and quotes */}
+      {supportsLengthOverride && (
+        <div className="space-y-3 rounded-md border p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <RulerIcon className="size-4 text-muted-foreground" />
+              <Label htmlFor="length-override" className="text-sm font-medium cursor-pointer">
+                Customize Length (Optional)
+              </Label>
+            </div>
+            <Switch
+              id="length-override"
+              checked={enableLengthOverride}
+              onCheckedChange={setEnableLengthOverride}
+            />
+          </div>
+          
+          {enableLengthOverride && (
+            <Form {...form}>
+              <LengthControlSlider
+                form={form}
+                name="lengthOverride"
+                label={`${actionData.type === "reply" ? "Reply" : "Post"} Length`}
+                min={platform === "linkedin" ? 50 : 8}
+                max={platform === "linkedin" ? 600 : 56}
+                step={platform === "linkedin" ? 10 : 2}
+                type={actionData.type === "reply" ? "reply" : "post"}
+                description={
+                  platform === "linkedin"
+                    ? "Adjust the length in words for this LinkedIn post (50-600 words)"
+                    : actionData.type === "reply"
+                      ? "Adjust the length in words for this reply (8-56 words, ~32-280 characters)"
+                      : "Adjust the length in words for this post (8-56 words, ~32-280 characters)"
+                }
+              />
+            </Form>
+          )}
+        </div>
+      )}
+      
       <DialogFooter>
         <DialogClose asChild>
           <Button variant="ghost" disabled={isLoading}>
@@ -619,6 +740,168 @@ const ApproveDialog = ({
         </DialogClose>
         <Button onClick={handleApprove} loading={isLoading}>
           Approve
+        </Button>
+      </DialogFooter>
+    </>
+  )
+}
+
+const RegenerateDialog = ({
+  isLoading,
+  action,
+  actionData,
+  setIsLoading,
+  setIsOpen,
+}: {
+  isLoading: boolean
+  action: InferSelectModel<typeof actionsTable>
+  actionData:
+    | TwitterPostData
+    | TwitterReplyData
+    | TwitterQuoteData
+    | LinkedInPostData
+    | LinkedInReplyData
+  setIsLoading: (isLoading: boolean) => void
+  setIsOpen: (isOpen: boolean) => void
+}) => {
+  const { setActions, agentData } = useAgentAnalytics()
+  const [enableLengthOverride, setEnableLengthOverride] = useState(false)
+
+  // Get character for default length constraints
+  const character = agentData?.character
+  const platform = action.client || "twitter"
+  
+  // Determine defaults based on action type and platform
+  const getDefaultLengthConstraints = () => {
+    if (!character) return [8, 56] as [number, number]
+    
+    if (platform === "linkedin") {
+      return character.postLengthConstraints 
+        ? [character.postLengthConstraints.min / 5, character.postLengthConstraints.max / 5] as [number, number]
+        : [150, 300] as [number, number]
+    }
+    
+    // Twitter
+    if (actionData.type === "reply") {
+      return character.replyLengthConstraints
+        ? [character.replyLengthConstraints.min / 5, character.replyLengthConstraints.max / 5] as [number, number]
+        : [10, 30] as [number, number]
+    }
+    
+    // Post or quote
+    return character.postLengthConstraints
+      ? [character.postLengthConstraints.min / 5, character.postLengthConstraints.max / 5] as [number, number]
+      : [15, 45] as [number, number]
+  }
+  
+  const form = useForm({
+    defaultValues: {
+      lengthOverride: getDefaultLengthConstraints(),
+    },
+  })
+
+  const handleRegenerate = async () => {
+    setIsLoading(true)
+    setIsOpen(false) // Close dialog immediately for better UX
+
+    try {
+      // Prepare length override if enabled
+      const lengthOverride = enableLengthOverride
+        ? {
+            min: Math.round(form.getValues("lengthOverride")[0]),
+            max: Math.round(form.getValues("lengthOverride")[1]),
+          }
+        : undefined
+
+      // Call regeneration mutation
+      const result = await regenerateActionContent(action.id, lengthOverride)
+
+      if (result.error) {
+        throw new Error(result.error)
+      }
+
+      // Update local state with new content
+      if (result.action) {
+        setActions((prev) =>
+          prev.map((a) => (a.id === action.id ? { ...a, ...result.action } : a))
+        )
+      }
+
+      toast({
+        title: "Content Regenerated",
+        description: "The content has been regenerated with your preferences",
+      })
+    } catch (error) {
+      trackError("content_regeneration_failed", "Failed to regenerate content", {
+        agent_id: action.agentId,
+        action_id: action.id,
+      })
+      toast({
+        title: "Regeneration Failed",
+        description: error instanceof Error ? error.message : "Failed to regenerate content",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>Regenerate Content</DialogTitle>
+        <p className="text-sm text-muted-foreground">
+          Generate new content for this {actionData.type} with optional length adjustments
+        </p>
+      </DialogHeader>
+      
+      {/* Length Override Section */}
+      <div className="space-y-3 rounded-md border p-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <RulerIcon className="size-4 text-muted-foreground" />
+            <Label htmlFor="regen-length-override" className="text-sm font-medium cursor-pointer">
+              Customize Length (Optional)
+            </Label>
+          </div>
+          <Switch
+            id="regen-length-override"
+            checked={enableLengthOverride}
+            onCheckedChange={setEnableLengthOverride}
+          />
+        </div>
+        
+        {enableLengthOverride && (
+          <Form {...form}>
+            <LengthControlSlider
+              form={form}
+              name="lengthOverride"
+              label={`${actionData.type === "reply" ? "Reply" : "Post"} Length`}
+              min={platform === "linkedin" ? 50 : 8}
+              max={platform === "linkedin" ? 600 : 56}
+              step={platform === "linkedin" ? 10 : 2}
+              type={actionData.type === "reply" ? "reply" : "post"}
+              description={
+                platform === "linkedin"
+                  ? "Adjust the length in words for this LinkedIn post (50-600 words)"
+                  : actionData.type === "reply"
+                    ? "Adjust the length in words for this reply (8-56 words, ~32-280 characters)"
+                    : "Adjust the length in words for this post (8-56 words, ~32-280 characters)"
+              }
+            />
+          </Form>
+        )}
+      </div>
+      
+      <DialogFooter>
+        <DialogClose asChild>
+          <Button variant="ghost" disabled={isLoading}>
+            Cancel
+          </Button>
+        </DialogClose>
+        <Button onClick={handleRegenerate} loading={isLoading}>
+          <RefreshCwIcon className="size-4 mr-2" />
+          Regenerate
         </Button>
       </DialogFooter>
     </>

@@ -83,3 +83,9 @@ type ElizaV2BasicResponse struct {
 	Message string `json:"message,omitempty"`
 	Error   string `json:"error,omitempty"`
 }
+
+// LengthOverride represents length constraints for content generation
+type LengthOverride struct {
+	Min int `json:"min"`
+	Max int `json:"max"`
+}

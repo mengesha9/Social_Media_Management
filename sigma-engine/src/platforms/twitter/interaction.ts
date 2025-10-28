@@ -1242,9 +1242,9 @@ Be authentic to your character. Quality over quantity.
     thought: string
   }> {
     try {
-      // Conservative length constraints - replies should be shorter and more focused
-      const maxLength = Math.min(character.replyLengthConstraints?.max || 280, 200) // Cap at 200 chars
-      const minLength = 10 // Minimum meaningful reply
+      // Use character's reply length constraints, capping only at Twitter's limit
+      const maxLength = Math.min(character.replyLengthConstraints?.max || 280, 280) // Cap at Twitter's 280 char limit
+      const minLength = character.replyLengthConstraints?.min || 10 // Use character's min or default
 
       // Extract topic context from the tweet
       const tweetText = tweet.text || ""
@@ -1577,9 +1577,8 @@ Return your response in this exact JSON format:
       const stylePost = character.style?.post?.join(", ") || ""
       const styleText = `${styleAll} ${stylePost}`.trim()
 
-      // Quotes can be longer than replies but shorter than full posts
-      const maxLength = Math.min(character.postLengthConstraints?.max || 280, 240) // Cap at 240 chars
-      const minLength = 30 // Minimum meaningful quote
+      const maxLength = Math.min(character.postLengthConstraints?.max || 280, 280) 
+      const minLength = character.postLengthConstraints?.min || 30
 
       const prompt = `You are ${character.name}, adding your perspective to this tweet via quote tweet. Be insightful but concise.
 

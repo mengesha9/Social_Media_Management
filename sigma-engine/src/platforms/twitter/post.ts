@@ -476,9 +476,9 @@ export class TwitterPostClient {
         useAllTopicsAndAdjectives = true
       }
 
-      // Get post length constraints (Twitter has 280 character limit)
-      const maxLength = 280
-      const minLength = 60
+      // Get post length constraints from character, capping at Twitter's 280 character limit
+      const maxLength = Math.min(character.postLengthConstraints?.max || 280, 280)
+      const minLength = character.postLengthConstraints?.min || 60
 
       const postSchema = z.object({
         post: z.string(),

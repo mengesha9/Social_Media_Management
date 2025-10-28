@@ -24,6 +24,11 @@ export const twitterAgentBehaviorSchema = z.object({
 
   canPostImages: z.boolean().default(true),
   
+  // Length constraints (stored as [min, max] word counts)
+  // Twitter's 280 char limit = ~56 words (at 5 chars/word)
+  typicalPostLength: z.tuple([z.number().min(8).max(56), z.number().min(8).max(56)]).optional(),
+  typicalReplyLength: z.tuple([z.number().min(8).max(56), z.number().min(8).max(56)]).optional(),
+  
   // Community engagement settings (Pro feature)
   communityLikeEnabled: z.boolean().default(false).optional(),
   communityEngagementRate: z.number().min(0.1).max(0.5).default(0.3).optional(),
@@ -42,6 +47,9 @@ export const linkedinAgentBehaviorSchema = z.object({
 
   reactionBehavior: behaviorEnum,
   maxReactionsPerWeek: z.number().min(1).max(70),
+  
+  // Length constraints (stored as [min, max] word counts)
+  typicalPostLength: z.tuple([z.number().min(50).max(600), z.number().min(50).max(600)]).optional(),
   
   // Community engagement settings (Pro feature)
   communityLikeEnabled: z.boolean().default(false).optional(),

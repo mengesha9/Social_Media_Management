@@ -27,19 +27,33 @@ import {
   MessagesSquareIcon,
   RepeatIcon,
   XSquareIcon,
+  RulerIcon,
 } from "lucide-react"
 import ActionPreviews from "./action-preview"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Slider } from "@/components/ui/slider"
 import { Button } from "@/components/ui/button"
+import { Separator } from "@/components/ui/separator"
 import updateTwitterAgentBehavior from "@/mutations/agent/settings/updateTwitterAgentBehavior"
 import { toast } from "@/utils/toast"
 import { TwitterAgentSettings } from "@squib/db"
+import { LengthControlSlider } from "@/components/custom/length-control-slider"
 
 export const TwitterAgentBehaviorForm = () => {
   const { agentData, setAgentData, user } = useAgentAnalytics()
   const settings = agentData.settings?.settings as TwitterAgentSettings
+  const character = agentData.character
   const isRestrictedPlan = user.plan === "free" || user.plan === "standard"
+  
+  // Get current length constraints from character or use defaults
+  const currentPostLength = character?.postLengthConstraints 
+    ? [Math.round(character.postLengthConstraints.min / 5), Math.round(character.postLengthConstraints.max / 5)] as [number, number]
+    : [15, 45] as [number, number]
+  
+  const currentReplyLength = character?.replyLengthConstraints
+    ? [Math.round(character.replyLengthConstraints.min / 5), Math.round(character.replyLengthConstraints.max / 5)] as [number, number]
+    : [10, 30] as [number, number]
+  
   const form = useForm<z.infer<typeof twitterAgentBehaviorSchema>>({
     defaultValues: {
       postBehavior: settings.postBehavior,
@@ -52,6 +66,10 @@ export const TwitterAgentBehaviorForm = () => {
       maxLikesPerWeek: settings.maxLikesPerWeek,
       quoteBehavior: settings.quoteBehavior,
       maxQuotesPerWeek: settings.maxQuotesPerWeek,
+      canPostImages: (settings as any).canPostImages ?? true,
+      // Length constraints
+      typicalPostLength: currentPostLength,
+      typicalReplyLength: currentReplyLength,
       // Community engagement settings
       communityLikeEnabled: settings.communityLikeEnabled || false,
       communityEngagementRate: settings.communityEngagementRate || 0.3,
@@ -96,6 +114,16 @@ export const TwitterAgentBehaviorForm = () => {
             communityDelayMaxMinutes: values.communityDelayMaxMinutes,
           },
         },
+        // Update character length constraints (convert words to characters)
+        character: prev.character ? {
+          ...prev.character,
+          postLengthConstraints: values.typicalPostLength 
+            ? { min: values.typicalPostLength[0] * 5, max: values.typicalPostLength[1] * 5 }
+            : prev.character.postLengthConstraints,
+          replyLengthConstraints: values.typicalReplyLength
+            ? { min: values.typicalReplyLength[0] * 5, max: values.typicalReplyLength[1] * 5 }
+            : prev.character.replyLengthConstraints,
+        } : prev.character,
       }))
       form.reset(values)
     }
@@ -185,6 +213,42 @@ export const TwitterAgentBehaviorForm = () => {
           </Accordion>
           <ActionPreviews form={form} client="twitter" />
         </div>
+        
+        <Separator className="my-6" />
+        
+        <div className="flex flex-col gap-6">
+          <div className="flex items-center gap-2">
+            <RulerIcon className="size-5 text-primary" />
+            <h3 className="text-lg font-medium">Content Length Settings</h3>
+          </div>
+          
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <LengthControlSlider
+              form={form}
+              name="typicalPostLength"
+              label="Typical Post Length"
+              min={8}
+              max={56}
+              step={2}
+              type="post"
+              description="Length in words for your posts (8-56 words, ~40-280 characters)"
+              disabled={isRestrictedPlan}
+            />
+            
+            <LengthControlSlider
+              form={form}
+              name="typicalReplyLength"
+              label="Typical Reply Length"
+              min={8}
+              max={56}
+              step={2}
+              type="reply"
+              description="Length in words for your replies (8-56 words, ~40-280 characters)"
+              disabled={isRestrictedPlan}
+            />
+          </div>
+        </div>
+        
         <div className="flex items-center gap-2">
           <Button
             type="submit"

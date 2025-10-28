@@ -310,11 +310,20 @@ func (s *ElizaService) validateOAuthForAction(actionID string) error {
 	return nil
 }
 
-func (s *ElizaService) ApproveActionWithScheduling(actionID string, timeType string, scheduledTime *time.Time) (*time.Time, error) {
+func (s *ElizaService) ApproveActionWithScheduling(actionID string, timeType string, scheduledTime *time.Time, lengthOverride *models.LengthOverride) (*time.Time, error) {
 	// Validate OAuth status first for all approval types
 	err := s.validateOAuthForAction(actionID)
 	if err != nil {
 		return nil, fmt.Errorf("OAuth validation failed: %v", err)
+	}
+
+	// If length override is provided, regenerate content before approving
+	if lengthOverride != nil {
+		fmt.Printf("Regenerating action %s with length override: min=%d, max=%d\n", actionID, lengthOverride.Min, lengthOverride.Max)
+		_, err := s.RegenerateActionContent(actionID, lengthOverride)
+		if err != nil {
+			return nil, fmt.Errorf("failed to regenerate content with length override: %v", err)
+		}
 	}
 
 	switch timeType {
@@ -466,6 +475,73 @@ func (s *ElizaService) RejectAction(actionID string, rejectionReason string) err
 	}
 
 	return nil
+}
+
+func (s *ElizaService) RegenerateActionContent(actionID string, lengthOverride *models.LengthOverride) (map[string]interface{}, error) {
+	url := fmt.Sprintf("%s/actions/regenerate/%s", s.elizaApiUrl, actionID)
+	fmt.Println("Regenerating action content", url)
+
+	body := map[string]interface{}{}
+	if lengthOverride != nil {
+		body["lengthOverride"] = map[string]int{
+			"min": lengthOverride.Min,
+			"max": lengthOverride.Max,
+		}
+	}
+
+	jsonData, err := json.Marshal(body)
+	if err != nil {
+		fmt.Println("Failed to marshal request body", err)
+		return nil, err
+	}
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonData))
+	if err != nil {
+		fmt.Println("Failed to create request", err)
+		return nil, err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	// Use a longer timeout for regeneration (30 seconds)
+	client := &http.Client{
+		Timeout: 30 * time.Second,
+	}
+	response, err := client.Do(request)
+	if err != nil {
+		fmt.Println("Failed to do request", err)
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		fmt.Println("Failed to read response body", err)
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		fmt.Printf("Failed to regenerate action: status %d, body: %s\n", response.StatusCode, string(responseBody))
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	var result map[string]interface{}
+	err = json.Unmarshal(responseBody, &result)
+	if err != nil {
+		fmt.Println("Failed to unmarshal response body", err)
+		return nil, err
+	}
+
+	// Check if the response has success field
+	if success, ok := result["success"].(bool); ok && !success {
+		errorMsg := "Unknown error"
+		if msg, ok := result["message"].(string); ok {
+			errorMsg = msg
+		}
+		return nil, errors.New(errorMsg)
+	}
+
+	return result, nil
 }
 
 func (s *ElizaService) CancelScheduledAction(actionID string) error {

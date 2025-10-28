@@ -29,6 +29,7 @@ import {
   XSquareIcon,
   Users,
   Info,
+  RulerIcon,
 } from "lucide-react"
 import { Slider } from "@/components/ui/slider"
 import { Button } from "@/components/ui/button"
@@ -39,12 +40,55 @@ import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
+import { Separator } from "@/components/ui/separator"
+
+// Lorem ipsum text for preview
+const loremArray =
+  "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate".split(
+    " ",
+  )
+
+const loremIpsumUpTo = (minWords: number, maxWords: number) => {
+  // For LinkedIn, we might need more text, so let's repeat lorem if needed
+  const totalWordsNeeded = maxWords
+  const timesToRepeat = Math.ceil(totalWordsNeeded / loremArray.length)
+  const expandedLoremArray = Array.from({ length: timesToRepeat }, () => loremArray).flat()
+
+  const minWordIndex = Math.min(minWords, expandedLoremArray.length)
+  const maxWordIndex = Math.min(maxWords, expandedLoremArray.length)
+
+  return (
+    <>
+      <span className="text-foreground">{expandedLoremArray.slice(0, minWordIndex).join(" ")}</span>
+      {minWordIndex < maxWordIndex && (
+        <>
+          {" "}
+          <span className="text-muted-foreground/75">
+            {expandedLoremArray.slice(minWordIndex, maxWordIndex).join(" ")}
+          </span>
+        </>
+      )}
+    </>
+  )
+}
 
 export const TwitterAgentBehaviorFormCompact = () => {
   const { agentData, setAgentData, user } = useAgentAnalytics()
   const settings = agentData.settings?.settings as TwitterAgentSettings
+  const character = agentData.character
   const isProOrProTrial = user.plan === "pro" || (user.plan === "trial" && user.agentLimit === 10)
   const isRestrictedPlan = !isProOrProTrial
+  
+  // Get current length constraints from character or use defaults
+  // Character constraints are stored in CHARACTERS, but form expects WORDS (divide by 5)
+  const currentPostLength = character?.postLengthConstraints 
+    ? [Math.round(character.postLengthConstraints.min / 5), Math.round(character.postLengthConstraints.max / 5)] as [number, number]
+    : [15, 45] as [number, number]
+  
+  const currentReplyLength = character?.replyLengthConstraints
+    ? [Math.round(character.replyLengthConstraints.min / 5), Math.round(character.replyLengthConstraints.max / 5)] as [number, number]
+    : [10, 30] as [number, number]
+  
   const form = useForm<z.infer<typeof twitterAgentBehaviorSchema>>({
     defaultValues: {
       postBehavior: settings.postBehavior,
@@ -57,6 +101,9 @@ export const TwitterAgentBehaviorFormCompact = () => {
       maxLikesPerWeek: settings.maxLikesPerWeek,
       quoteBehavior: settings.quoteBehavior,
       maxQuotesPerWeek: settings.maxQuotesPerWeek,
+      canPostImages: (settings as any).canPostImages ?? true,
+      typicalPostLength: currentPostLength,
+      typicalReplyLength: currentReplyLength,
       communityLikeEnabled: (settings as any).communityLikeEnabled || false,
       communityEngagementRate: (settings as any).communityEngagementRate || 0.3,
       communityDelayMinMinutes: (settings as any).communityDelayMinMinutes || 1,
@@ -86,6 +133,15 @@ export const TwitterAgentBehaviorFormCompact = () => {
             ...values,
           },
         },
+        character: prev.character ? {
+          ...prev.character,
+          postLengthConstraints: values.typicalPostLength 
+            ? { min: values.typicalPostLength[0] * 5, max: values.typicalPostLength[1] * 5 }
+            : prev.character.postLengthConstraints,
+          replyLengthConstraints: values.typicalReplyLength
+            ? { min: values.typicalReplyLength[0] * 5, max: values.typicalReplyLength[1] * 5 }
+            : prev.character.replyLengthConstraints,
+        } : prev.character,
       }))
       form.reset(values)
     }
@@ -118,6 +174,13 @@ export const TwitterAgentBehaviorFormCompact = () => {
             icon={<MessageSquarePlusIcon className="size-3.5" />}
             label="Posts"
             disabled={isRestrictedPlan}
+      lengthControl={{
+        name: "typicalPostLength",
+        min: 8,
+        max: 56,
+        step: 2,
+        unit: "words"
+      }}
           />
           
           <CompactSettingsItem
@@ -127,6 +190,13 @@ export const TwitterAgentBehaviorFormCompact = () => {
             icon={<MessagesSquareIcon className="size-3.5" />}
             label="Replies"
             disabled={isRestrictedPlan}
+      lengthControl={{
+        name: "typicalReplyLength",
+        min: 8,
+        max: 56,
+        step: 2,
+        unit: "words"
+      }}
           />
           
           <CompactSettingsItem
@@ -178,6 +248,13 @@ interface CompactSettingsItemProps {
   icon: React.ReactNode
   label: string
   disabled?: boolean
+  lengthControl?: {
+    name: "typicalPostLength" | "typicalReplyLength"
+    min: number
+    max: number
+    step: number
+    unit: string
+  }
 }
 
 const CompactSettingsItem = ({
@@ -187,6 +264,7 @@ const CompactSettingsItem = ({
   icon,
   label,
   disabled = false,
+  lengthControl,
 }: CompactSettingsItemProps) => {
   return (
     <AccordionItem value={name} className="border rounded-lg">
@@ -284,6 +362,72 @@ const CompactSettingsItem = ({
               </FormItem>
             )}
           />
+          
+          {lengthControl && (
+            <FormField
+              control={form.control}
+              name={lengthControl.name}
+              render={({ field }) => (
+                <FormItem className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between">
+                    <FormLabel className="text-xs flex items-center gap-1.5">
+                      <RulerIcon className="size-3 text-muted-foreground" />
+                      {lengthControl.name === "typicalPostLength" ? "Post" : "Reply"} Length ({lengthControl.unit})
+                    </FormLabel>
+                    <span className="text-xs text-muted-foreground">
+                      {field.value ? `${field.value[0]}-${field.value[1]}` : `${lengthControl.min}-${lengthControl.max}`}
+                    </span>
+                  </div>
+                  <FormControl>
+                    <Slider
+                      min={lengthControl.min}
+                      max={lengthControl.max}
+                      step={lengthControl.step}
+                      minStepsBetweenThumbs={1}
+                      twoThumbs
+                      value={field.value ? [field.value[0], field.value[1]] : [lengthControl.min, lengthControl.max]}
+                      onValueChange={(value) => {
+                        field.onChange([value[0], value[1]])
+                      }}
+                      disabled={disabled}
+                      className="h-1"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                  <div className="flex flex-col rounded-md border p-2 pb-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-muted-foreground text-xs">
+                        {lengthControl.name === "typicalPostLength" ? "Post" : "Reply"} preview
+                      </p>
+                      <div className="flex items-center gap-3 text-xs">
+                        <span className="text-muted-foreground/75 flex items-center gap-1.5">
+                          <div className="bg-muted-foreground/75 h-1.5 w-1.5 rounded-full" /> Maximum
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                          <div className="bg-foreground h-1.5 w-1.5 rounded-full" /> Minimum
+                        </span>
+                      </div>
+                    </div>
+                    <Separator className="my-2" />
+                    {/* for box positioning */}
+                    <div className="relative max-h-32 overflow-auto">
+                      <p className="pointer-events-none break-words whitespace-pre-wrap opacity-0 select-none text-xs">
+                        Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
+                        incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
+                        exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute
+                        irure dolor in reprehenderit in voluptate
+                      </p>
+                      <div className="absolute top-0 right-0 left-0 break-words whitespace-pre-wrap text-xs">
+                        {field.value
+                          ? loremIpsumUpTo(field.value[0], field.value[1])
+                          : loremIpsumUpTo(lengthControl.min, lengthControl.max)}
+                      </div>
+                    </div>
+                  </div>
+                </FormItem>
+              )}
+            />
+          )}
         </div>
       </AccordionContent>
     </AccordionItem>
