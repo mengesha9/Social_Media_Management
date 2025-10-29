@@ -84,6 +84,8 @@ export class CreationClient {
   private linkedinTimelineData: ScrapedLinkedInTimeline | null = null
   private overallTimeout: NodeJS.Timeout | null = null
   private didTimeout: boolean = false
+  private linkedinProfileFinalized: boolean = false
+  private generationStarted: boolean = false
 
   private twitterScrapingResults: ScrapeResult[] = []
   private lastProgressUpdate: number = 0
@@ -300,7 +302,7 @@ export class CreationClient {
       this.linkedinScrapeStatus === "complete" &&
       this.linkedinTimelineScrapeStatus === "complete"
     ) {
-      this.generateInitialCharacter()
+      this.maybeStartGeneration()
     } else {
       logger.info("Twitter scraping complete, but LinkedIn scraping is not complete, so we wait...")
     }
@@ -315,12 +317,13 @@ export class CreationClient {
     this.linkedinProfileTimeout = setTimeout(
       () => {
         this.linkedinScrapeStatus = "complete"
+        this.linkedinProfileFinalized = true
         this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 1, "Timeout")
         if (
           this.linkedinTimelineScrapeStatus === "complete" &&
           this.twitterScrapeStatus === "complete"
         ) {
-          this.generateInitialCharacter()
+          this.maybeStartGeneration()
         }
       },
       10 * 60 * 1000,
@@ -336,6 +339,12 @@ export class CreationClient {
   async finishLinkedinProfileJob(data: ScrapedLinkedInProfile) {
     try {
       if (this.linkedinProfileTimeout) clearTimeout(this.linkedinProfileTimeout)
+      if (this.linkedinProfileFinalized) {
+        logger.info(
+          `[CreationClient] Late LinkedIn profile webhook ignored for onboarding ${this.onboarding.id}`,
+        )
+        return
+      }
       if (this.linkedinScrapeStatus !== "running") return
 
       logger.info(
@@ -354,12 +363,13 @@ export class CreationClient {
       )
     } finally {
       this.linkedinScrapeStatus = "complete"
+      this.linkedinProfileFinalized = true
       if (
         this.linkedinTimelineScrapeStatus === "complete" &&
         this.twitterScrapeStatus === "complete"
       ) {
         await this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 1)
-        this.generateInitialCharacter()
+        this.maybeStartGeneration()
       }
     }
   }
@@ -382,9 +392,29 @@ export class CreationClient {
       this.linkedinTimelineScrapeStatus = "complete"
       if (this.linkedinScrapeStatus === "complete" && this.twitterScrapeStatus === "complete") {
         await this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 1)
-        this.generateInitialCharacter()
+        this.maybeStartGeneration()
       }
     }
+  }
+
+  private maybeStartGeneration() {
+    if (this.generationStarted) {
+      return
+    }
+    const allComplete =
+      this.linkedinScrapeStatus === "complete" &&
+      this.linkedinTimelineScrapeStatus === "complete" &&
+      this.twitterScrapeStatus === "complete"
+
+    if (!allComplete) {
+      return
+    }
+
+    this.generationStarted = true
+    logger.info(
+      `[CreationClient] All data sources complete. Starting character generation for ${this.onboarding.name}`,
+    )
+    this.generateInitialCharacter()
   }
 
   async generateInitialCharacter() {
