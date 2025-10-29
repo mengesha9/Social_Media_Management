@@ -47,3 +47,5 @@ export const GENERATE_QUOTE_VARIATIONS_URL = `${GO_API_URL}/sigma/generate-quote
 
 export const REPORTS_GENERATE_ALL_URL = `${GO_API_URL}/reports/generate-all`
 export const REPORTS_AGENT_LATEST_URL = (agentId: string) => `${GO_API_URL}/reports/agent/${agentId}/latest`
+
+export const REWRITE_TEXT_URL = `${GO_API_URL}/sigma/rewrite-text`

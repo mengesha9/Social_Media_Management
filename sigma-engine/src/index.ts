@@ -31,6 +31,7 @@ import { getAgentProxyConfig } from "./utils/getAgentProxy"
 import communityRouter from "./routes/community-routes"
 import oauthRouter from "./routes/oauth-routes"
 import redditRouter from "./routes/reddit-routes"
+import { RewriteService, RewriteServiceError } from "./services/RewriteService"
 
 /**
  * TODO:
@@ -1859,6 +1860,104 @@ app.post("/leads/:leadId/search-memories", async (req, res) => {
       success: false,
       error: "Internal server error",
       message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Rewrite text endpoint
+app.post("/rewrite-text", async (req, res) => {
+  try {
+    const { selectedText, fullText, context, customPrompt } = req.body
+
+    // Input validation
+    if (!selectedText || typeof selectedText !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid input",
+        message: "selectedText is required and must be a string"
+      })
+    }
+
+    if (!fullText || typeof fullText !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid input",
+        message: "fullText is required and must be a string"
+      })
+    }
+
+    // Length validation
+    const MAX_TEXT_LENGTH = 3000
+    if (fullText.length > MAX_TEXT_LENGTH || selectedText.length > MAX_TEXT_LENGTH) {
+      return res.status(400).json({
+        success: false,
+        error: "Text too long",
+        message: `Text exceeds maximum length of ${MAX_TEXT_LENGTH} characters`
+      })
+    }
+
+    if (context && typeof context !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid input",
+        message: "context must be a string"
+      })
+    }
+
+    if (customPrompt && typeof customPrompt !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid input",
+        message: "customPrompt must be a string"
+      })
+    }
+
+    logger.info("Rewrite text request received", {
+      selectedTextLength: selectedText.length,
+      fullTextLength: fullText.length,
+      hasContext: !!context,
+      hasCustomPrompt: !!customPrompt
+    })
+
+    // Create service instance and process rewrite
+    const rewriteService = new RewriteService()
+    const rewrittenText = await rewriteService.rewriteText(
+      selectedText,
+      fullText,
+      context || "",
+      customPrompt || ""
+    )
+
+    logger.info("Rewrite text request completed successfully", {
+      originalLength: selectedText.length,
+      rewrittenLength: rewrittenText.length
+    })
+
+    res.json({
+      success: true,
+      rewrittenText
+    })
+  } catch (error) {
+    // Handle custom service errors with proper status codes
+    if (error instanceof RewriteServiceError) {
+      logger.error("Rewrite service error:", {
+        errorType: error.errorType,
+        statusCode: error.statusCode,
+        message: error.message
+      })
+      return res.status(error.statusCode).json({
+        success: false,
+        error: error.errorType,
+        message: error.userMessage
+      })
+    }
+
+    // Handle unexpected errors
+    logger.error("Unexpected error in rewrite-text endpoint:", error)
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: "An unexpected error occurred"
     })
   }
 })

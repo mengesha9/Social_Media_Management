@@ -111,6 +111,7 @@ export default function FeedItem({
         action.data.type === "quote" ? (
           <>
             <FeedItemContentWithVariations
+              editable={action.status !== "approved"}
               agentName={agentData.name}
               action={action}
               content={getApprovedContent(action)}

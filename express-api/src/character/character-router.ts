@@ -327,7 +327,7 @@ router.post("/send-completion-email", async (req, res) => {
   }
 })
 
-router.post("/set-daily-topics", async (req, res) => {
+ router.post("/set-daily-topics", async (req, res) => {
   const { userId, agentId, topics, expiresAt } = req.body as { userId: string; agentId: string; topics: string[]; expiresAt: string }
 
   if (!userId || !agentId || !topics || !expiresAt) {
@@ -429,7 +429,7 @@ router.post("/clear-daily-topics", async (req, res) => {
     logger.error("[Express API] Error clearing daily topics:", error)
     return res.status(500).json({ error: "Internal server error" })
   }
-})
+}) 
 
 router.post("/set-engagement-rules", async (req, res) => {
   const { userId, agentId, rules } = req.body as { userId: string; agentId: string; rules: Array<{ topic: string; guideline: string }> }

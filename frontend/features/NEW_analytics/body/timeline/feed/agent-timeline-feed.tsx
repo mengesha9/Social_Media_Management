@@ -103,9 +103,11 @@ const ActionList = () => {
       })
     }
 
+
     prevCountRef.current = newCount
     prevHeightRef.current = newHeight
   }, [actions])
+
 
   return (
     <div className="flex flex-col gap-4">

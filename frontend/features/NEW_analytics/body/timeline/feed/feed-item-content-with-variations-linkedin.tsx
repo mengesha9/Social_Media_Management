@@ -36,12 +36,14 @@ import {
   PostVariation,
 } from "@squib/db"
 import HoverArrow from "@/components/custom/hover-arrow"
+import { EditableTextWithSelection } from "@/components/custom/editable-text-with-selection"
+import { updateActionContent } from "@/mutations/agent/updateActionContent"
+import { rewriteText } from "@/mutations/agent/rewriteText"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { EditableText } from "@/components/custom/editable-text"
 import { generateVariations } from "@/mutations/agent/generateVariations"
 import { toast } from "@/utils/toast"
-import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { updateActionMedia } from "@/mutations/agent/updateActionMedia"
 import ImagePreviewGrid from "./image-preview-grid"
 import MediaLibraryPopover from "./media-library-popover"
@@ -112,6 +114,14 @@ export default function FeedItemContentWithVariationsLinkedIn({
   const [selectedIndex, setSelectedIndex] = useState<number>(currentSelectedIndex)
   const [localVariations, setLocalVariations] = useState<PostVariation[]>(currentVariations)
   const [isGenerating, setIsGenerating] = useState(false)
+  const [contentRevision, setContentRevision] = useState(0) // Force re-render on content changes
+
+  // Sync localVariations when action.data.variations changes
+  React.useEffect(() => {
+    const actionData = action.data as any
+    const variations = actionData.variations || []
+    setLocalVariations(variations)
+  }, [action, action.data, action.id])
 
   // Check if agent is running
   const currentAgentStatus = agentStatus?.find((status) => status.id === action.agentId)
@@ -308,6 +318,20 @@ export default function FeedItemContentWithVariationsLinkedIn({
   React.useEffect(() => {
     setLocalVariations(actionData.variations || [])
   }, [actionData.variations])
+
+  const handleRewriteSelection = async (
+    selectedText: string,
+    fullText: string,
+    startIndex: number,
+    endIndex: number,
+    customPrompt?: string
+  ) => {
+    const { data, error } = await rewriteText(selectedText, fullText, "post for LinkedIn", customPrompt)
+    if (error || !data) {
+      throw new Error((error as string) || "Failed to rewrite text")
+    }
+    return data
+  }
 
   React.useEffect(() => {
     const interval = setInterval(() => {
@@ -778,8 +802,12 @@ export default function FeedItemContentWithVariationsLinkedIn({
               </span>
             </Link>
           )}
-          <EditableText
+          <EditableTextWithSelection
+            key={`${action.id}-${selectedIndex}-${displayContent.substring(0, 50)}-${displayContent.length}`}
             value={displayContent}
+            actionId={action.id}
+            editable={action.status !== "approved"}
+            onRewriteSelection={handleRewriteSelection}
             onSave={async (newValue) => {
               const { data, error } = await updateActionContent(
                 action.id,
@@ -807,7 +835,6 @@ export default function FeedItemContentWithVariationsLinkedIn({
                   // Update the variation content
                   if (updatedData.variations && updatedData.variations[selectedIndex]) {
                     updatedData.variations[selectedIndex].content = newValue
-                    setLocalVariations(updatedData.variations)
                   }
 
                   // Update the main content if it's the original
@@ -1132,8 +1159,12 @@ export default function FeedItemContentWithVariationsLinkedIn({
               </a>
             )}
 
-            <EditableText
+            <EditableTextWithSelection
+              key={`${action.id}-${selectedIndex}-${displayContent.substring(0, 50)}-${displayContent.length}`}
               value={displayContent}
+              actionId={action.id}
+              editable={action.status !== "approved"}
+              onRewriteSelection={handleRewriteSelection}
               onSave={async (newValue) => {
                 const { data, error } = await updateActionContent(
                   action.id,
@@ -1161,7 +1192,6 @@ export default function FeedItemContentWithVariationsLinkedIn({
                     // Update the variation content
                     if (updatedData.variations && updatedData.variations[selectedIndex]) {
                       updatedData.variations[selectedIndex].content = newValue
-                      setLocalVariations(updatedData.variations)
                     }
 
                     // Update the main content if it's the original

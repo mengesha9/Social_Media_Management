@@ -947,6 +947,38 @@ func (h *ElizaHandler) GenerateQuoteVariations(w http.ResponseWriter, r *http.Re
 	w.Write(response)
 }
 
+func (h *ElizaHandler) RewriteText(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+	
+	var requestData struct {
+		SelectedText string `json:"selectedText"`
+		FullText     string `json:"fullText"`
+		Context      string `json:"context"`
+		CustomPrompt string `json:"customPrompt"`
+	}
+	if len(body) > 0 {
+		err = json.Unmarshal(body, &requestData)
+		if err != nil {
+			fmt.Println("Failed to unmarshal request body", err)
+			http.Error(w, "Failed to unmarshal request body", http.StatusBadRequest)
+			return
+		}
+	}
+	response, err := h.elizaService.RewriteText(requestData.SelectedText, requestData.FullText, requestData.Context, requestData.CustomPrompt)
+	if err != nil {
+		fmt.Println("Failed to rewrite text: ", err)
+		http.Error(w, "Failed to rewrite text", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
 // GenerateRedditPostTitle generates a personable Reddit title from an article URL
 func (h *ElizaHandler) GenerateRedditPostTitle(w http.ResponseWriter, r *http.Request) {
 	body, err := io.ReadAll(r.Body)

@@ -15,9 +15,11 @@ import HoverArrow from "@/components/custom/hover-arrow"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { EditableText } from "@/components/custom/editable-text"
+import { EditableTextWithSelection } from "@/components/custom/editable-text-with-selection"
 import { generateVariations } from "@/mutations/agent/generateVariations"
 import { toast } from "@/utils/toast"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
+import { rewriteText } from "@/mutations/agent/rewriteText"
 import { updateRedditPostTitle } from "@/mutations/agent/updateRedditPostTitle"
 
 
@@ -59,10 +61,33 @@ export default function FeedItemContentWithVariationsReddit({
   // Variations are not supported for Reddit
   const shouldShowVariations = false
 
-  // Update local variations when props change
+  // Sync localVariations when action.data.variations changes
   React.useEffect(() => {
-    setLocalVariations(actionData.variations || [])
-  }, [actionData.variations])
+    const actionData = action.data as any
+    const variations = actionData.variations || []
+    setLocalVariations(variations)
+  }, [action, action.data, action.id])
+
+  const handleRewriteSelection = async (
+    selectedText: string,
+    fullText: string,
+    startIndex: number,
+    endIndex: number,
+    customPrompt?: string
+  ) => {
+    const contextType = (action.type as string) === "post"
+      ? "post for Reddit"
+      : (action.type as string) === "comment"
+      ? "comment for Reddit"
+      : "post for Reddit"
+
+    const { data, error } = await rewriteText(selectedText, fullText, contextType, customPrompt)
+    if (error || !data) {
+      console.error("Failed to rewrite text:", error || "No data returned")
+      return selectedText
+    }
+    return data
+  }
 
   const handleGenerateVariations = async () => {
     if (isGenerating) return
@@ -422,8 +447,12 @@ export default function FeedItemContentWithVariationsReddit({
           
           {/* Only show editable content for text/self posts or if there's actual content */}
           {(redditData.postType !== "link" || (displayContent || actualContent)) && (
-          <EditableText
+          <EditableTextWithSelection
+            key={`${action.id}-${selectedIndex}-${(displayContent || actualContent).substring(0, 50)}-${(displayContent || actualContent).length}`}
             value={displayContent || actualContent}
+            actionId={action.id}
+            editable={action.status !== "approved" && redditData.postType !== "link"}
+            onRewriteSelection={handleRewriteSelection}
             placeholder={redditData.postType === "link" ? "Link posts don't have body text" : "Click to edit..."}
             onSave={async (newValue) => {
               const { data, error } = await updateActionContent(
@@ -452,7 +481,6 @@ export default function FeedItemContentWithVariationsReddit({
                   // Update the variation content
                   if (updatedData.variations && updatedData.variations[selectedIndex]) {
                     updatedData.variations[selectedIndex].content = newValue
-                    setLocalVariations(updatedData.variations)
                   }
 
                   // Update the main content if it's the original
@@ -536,8 +564,12 @@ export default function FeedItemContentWithVariationsReddit({
               </div>
             )}
 
-            <EditableText
+            <EditableTextWithSelection
+              key={`${action.id}-${selectedIndex}-${(displayContent || actualContent).substring(0, 50)}-${(displayContent || actualContent).length}`}
               value={displayContent || actualContent}
+              actionId={action.id}
+              editable={action.status !== "approved"}
+              onRewriteSelection={handleRewriteSelection}
               onSave={async (newValue) => {
                 const { data, error } = await updateActionContent(
                   action.id,
@@ -565,7 +597,6 @@ export default function FeedItemContentWithVariationsReddit({
                     // Update the variation content
                     if (updatedData.variations && updatedData.variations[selectedIndex]) {
                       updatedData.variations[selectedIndex].content = newValue
-                      setLocalVariations(updatedData.variations)
                     }
 
                     // Update the main content if it's the original

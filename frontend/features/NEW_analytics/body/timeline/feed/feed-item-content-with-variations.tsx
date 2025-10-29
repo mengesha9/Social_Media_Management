@@ -27,15 +27,17 @@ import {
 import HoverArrow from "@/components/custom/hover-arrow"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
-import { EditableText } from "@/components/custom/editable-text"
+import { EditableTextWithSelection } from "@/components/custom/editable-text-with-selection"
 import { generateVariations } from "@/mutations/agent/generateVariations"
 import { toast } from "@/utils/toast"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
+import { rewriteText } from "@/mutations/agent/rewriteText"
 import { updateActionMedia } from "@/mutations/agent/updateActionMedia"
 import ImagePreviewGrid from "./image-preview-grid"
 import MediaLibraryPopover from "./media-library-popover"
 import { UserMedia } from "@/fetches/user/getUserMedia"
 import { processTextContent } from "@/utils/text"
+import { EditableText } from "@/components/custom/editable-text"
 
 const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
   const actionMessage = {
@@ -80,14 +82,17 @@ const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
 }
 
 export default function FeedItemContentWithVariations({
+  editable,
   agentName,
   action,
   content,
 }: {
+  editable: boolean
   agentName: string
   action: InferSelectModel<typeof actionsTable>
   content: string
 }) {
+
   const { agentData, setActions } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
   const [createdAt, setCreatedAt] = useState(action.createdAt)
@@ -102,12 +107,25 @@ export default function FeedItemContentWithVariations({
   const [localVariations, setLocalVariations] = useState<PostVariation[]>(currentVariations)
   const [isGenerating, setIsGenerating] = useState(false)
 
+  // Sync localVariations when action.data.variations changes
+  React.useEffect(() => {
+    const actionData = action.data as any
+    const variations = actionData.variations || []
+    setLocalVariations(variations)
+  }, [action, action.data, action.id])
+
   // Check if agent is running
   const currentAgentStatus = agentStatus?.find((status) => status.id === action.agentId)
   const isAgentRunning = currentAgentStatus?.status === "running"
 
   // Get the display content based on selected index
-  const displayContent = localVariations[selectedIndex]?.content || content
+  const displayContent = React.useMemo(() => {
+    const result = localVariations[selectedIndex]?.content || content
+    
+
+    
+    return result
+  }, [localVariations, selectedIndex, content, action.id])
   const hasVariations = localVariations.length > 1 // More than just the original
 
   // Enable variations only for posts (replies and quotes disabled for now)
@@ -454,6 +472,31 @@ export default function FeedItemContentWithVariations({
     }
   }
 
+  const handleRewriteSelection = async (
+    selectedText: string,
+    fullText: string,
+    startIndex: number,
+    endIndex: number,
+    customPrompt?: string
+  ) => {
+ 
+    // Use the actual action type for context
+    const contextType = action.type === "post" ? "post for X (Twitter)" : 
+                       action.type === "reply" ? "reply for X (Twitter)" :
+                       action.type === "quote" ? "quote for X (Twitter)" : "post for X (Twitter)"
+    
+    const { data, error } = await rewriteText(selectedText, fullText, contextType, customPrompt)
+    
+    if (error || !data) {
+      console.error("Failed to rewrite text:", error || "No data returned")
+      return selectedText
+    }
+    
+
+    
+    return data
+  }
+
   return (
     <>
       <div className="mb-2 flex flex-col gap-2">
@@ -784,8 +827,12 @@ export default function FeedItemContentWithVariations({
               </span>
             </Link>
           )}
-          <EditableText
+          <EditableTextWithSelection
+            key={`${action.id}-${selectedIndex}-${displayContent.substring(0, 50)}-${displayContent.length}`}
             value={displayContent}
+            actionId={action.id}
+            editable={editable} // Use the editable prop from parent
+            onRewriteSelection={handleRewriteSelection}
             onSave={async (newValue) => {
               const { data, error } = await updateActionContent(
                 action.id,
@@ -802,7 +849,7 @@ export default function FeedItemContentWithVariations({
                 throw new Error(error || "Failed to update content")
               }
 
-              // Update local state to reflect the changes
+              // Update ONLY global state - let useEffect sync to local state
               setActions((prev) => {
                 const newActions = [...prev]
                 const index = newActions.findIndex((a) => a.id === action.id)
@@ -810,10 +857,20 @@ export default function FeedItemContentWithVariations({
                   const currentAction = newActions[index]
                   const updatedData = { ...currentAction.data } as any
 
-                  // Update the variation content
-                  if (updatedData.variations && updatedData.variations[selectedIndex]) {
-                    updatedData.variations[selectedIndex].content = newValue
-                    setLocalVariations(updatedData.variations)
+                  // Initialize variations if they don't exist
+                  if (!updatedData.variations || updatedData.variations.length === 0) {
+                    updatedData.variations = [{
+                      content: newValue,
+                      thought: "Original version",
+                      isOriginal: true
+                    }]
+                    updatedData.selectedIndex = 0
+                  } else {
+                    // Update the existing variation content
+                    updatedData.variations[selectedIndex] = {
+                      ...updatedData.variations[selectedIndex],
+                      content: newValue
+                    }
                   }
 
                   // Update the main content if it's the original
@@ -1274,8 +1331,12 @@ export default function FeedItemContentWithVariations({
               </a>
             )}
 
-            <EditableText
+            <EditableTextWithSelection
+              key={`${action.id}-${selectedIndex}-${displayContent.substring(0, 50)}-${displayContent.length}`}
               value={displayContent}
+              actionId={action.id}
+              editable={editable} // Use the editable prop from parent
+              onRewriteSelection={handleRewriteSelection}
               onSave={async (newValue) => {
                 const { data, error } = await updateActionContent(
                   action.id,
@@ -1292,7 +1353,7 @@ export default function FeedItemContentWithVariations({
                   throw new Error(error || "Failed to update content")
                 }
 
-                // Update local state to reflect the changes
+                // Update ONLY global state - let useEffect sync to local state
                 setActions((prev) => {
                   const newActions = [...prev]
                   const index = newActions.findIndex((a) => a.id === action.id)
@@ -1300,10 +1361,21 @@ export default function FeedItemContentWithVariations({
                     const currentAction = newActions[index]
                     const updatedData = { ...currentAction.data } as any
 
-                    // Update the variation content
-                    if (updatedData.variations && updatedData.variations[selectedIndex]) {
-                      updatedData.variations[selectedIndex].content = newValue
-                      setLocalVariations(updatedData.variations)
+                    // Initialize variations if they don't exist
+                    if (!updatedData.variations || updatedData.variations.length === 0) {
+                      // Create initial variation with the new content
+                      updatedData.variations = [{
+                        content: newValue,
+                        thought: "Original version",
+                        isOriginal: true
+                      }]
+                      updatedData.selectedIndex = 0
+                    } else {
+                      // Update the existing variation content
+                      updatedData.variations[selectedIndex] = {
+                        ...updatedData.variations[selectedIndex],
+                        content: newValue
+                      }
                     }
 
                     // Update the main content if it's the original

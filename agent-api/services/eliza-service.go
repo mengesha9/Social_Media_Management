@@ -1505,3 +1505,45 @@ func (s *ElizaService) GenerateSubredditSuggestions(requestBody []byte) ([]byte,
 
 	return responseBody, nil
 }
+
+func (s *ElizaService) RewriteText(selectedText string, fullText string, context string, customPrompt string) ([]byte, error) {
+	url := fmt.Sprintf("%s/rewrite-text", s.elizaApiUrl)
+
+	requestBody := map[string]interface{}{
+		"selectedText": selectedText,
+		"fullText":     fullText,
+		"context":      context,
+		"customPrompt": customPrompt,
+	}
+
+	jsonBody, err := json.Marshal(requestBody)
+	if err != nil {
+		return nil, err
+	}
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonBody))
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
