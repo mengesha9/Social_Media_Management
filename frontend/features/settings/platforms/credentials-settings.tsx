@@ -393,9 +393,9 @@ export default function CredentialsSettings({
                         </div>
                         {/* Email and Date - Stack on mobile, inline on desktop */}
                         <div className="text-muted-foreground flex flex-col gap-1 text-sm sm:flex-row sm:items-center sm:gap-4">
-                          {(credential.data.client as string) !== "reddit" && (
+                          {(credential.data.client as string) !== "reddit" && (credential.data as any).email && (
                             <>
-                              <span>{(credential.data as any).email || "N/A"}</span>
+                              <span>{(credential.data as any).email}</span>
                               <span className="hidden sm:inline">•</span>
                             </>
                           )}
