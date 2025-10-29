@@ -82,6 +82,7 @@ export type PostVariation = {
   objectives?: string[]
   lengthType?: "shorter" | "standard" | "longer"
   isOriginal?: boolean
+  imageData?: Array<{ id: string; url: string }>
 }
 
 export type TwitterPostData = {

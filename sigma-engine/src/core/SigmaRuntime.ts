@@ -78,6 +78,10 @@ export class SigmaRuntime {
     analyzeImages: boolean = false,
     actionId?: string,
     subreddit?: string,
+    generateAIImages: boolean = false,
+    aiImageCount: number = 1,
+    aiImageModel: "dall-e-3" | "gpt-image-1" = "dall-e-3",
+    customImagePrompt: string = "",
   ) {
     try {
       const client = this.platformClient as TwitterClient | LinkedInClient | RedditClient
@@ -85,7 +89,7 @@ export class SigmaRuntime {
       let post
       if (client instanceof TwitterClient) {
         logger.info(
-          `Creating Twitter post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}`,
+          `Creating Twitter post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}, generateAIImages: ${generateAIImages}`,
         )
         post = await client.createPost(
           context,
@@ -93,6 +97,10 @@ export class SigmaRuntime {
           generateVariations,
           analyzeImages,
           actionId,
+          generateAIImages,
+          aiImageCount,
+          aiImageModel,
+          customImagePrompt,
         )
       } else if (client instanceof LinkedInClient) {
         logger.info(

@@ -39,6 +39,8 @@ export const AGENT_GENERATE_DOCUMENT_SUMMARY_URL = `${GO_API_URL}/delta/generate
 
 export const CREATE_POST_URL = `${GO_API_URL}/sigma/create-post`
 
+export const GENERATE_IMAGE_URL = `${GO_API_URL}/images/generate`
+
 export const GENERATE_REPLY_VARIATIONS_URL = `${GO_API_URL}/sigma/generate-reply-variations`
 
 export const GENERATE_QUOTE_VARIATIONS_URL = `${GO_API_URL}/sigma/generate-quote-variations`

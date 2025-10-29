@@ -163,6 +163,10 @@ app.post("/create-post", async (req, res) => {
       analyzeImages = false,
       actionId,
       subreddit,
+      generateAIImages = false,
+      aiImageCount = 1,
+      aiImageModel = "dall-e-3",
+      customImagePrompt = "",
     } = req.body
 
     if (!agentId) {
@@ -184,6 +188,10 @@ app.post("/create-post", async (req, res) => {
       analyzeImages,
       actionId,
       subreddit,
+      generateAIImages,
+      aiImageCount,
+      aiImageModel,
+      customImagePrompt,
     )
 
     // If variations were requested and generated, include them in the response

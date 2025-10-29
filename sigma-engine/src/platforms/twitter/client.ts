@@ -724,6 +724,10 @@ export class TwitterClient extends PlatformClient {
     generateVariations: boolean = false,
     analyzeImages: boolean = false,
     actionId?: string,
+    generateAIImages: boolean = false,
+    aiImageCount: number = 1,
+    aiImageModel: "dall-e-3" | "gpt-image-1" = "dall-e-3",
+    customImagePrompt: string = "",
   ): Promise<{ actionId: string; variations?: any[]; post: string } | null> {
     // Use the AI-powered post client for manual post creation
     return await this.postClient.manualCreatePost(
@@ -732,6 +736,10 @@ export class TwitterClient extends PlatformClient {
       generateVariations,
       analyzeImages,
       actionId,
+      generateAIImages,
+      aiImageCount,
+      aiImageModel,
+      customImagePrompt,
     )
   }
 

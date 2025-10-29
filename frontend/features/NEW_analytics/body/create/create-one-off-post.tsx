@@ -3,6 +3,7 @@ import React, { useState } from "react"
 import { toast } from "@/utils/toast"
 import { FileRejection, useDropzone } from "react-dropzone"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
+import { Textarea } from "@/components/ui/textarea"
 import { Separator } from "@/components/ui/separator"
 import {
   BookOpenIcon,
@@ -12,12 +13,14 @@ import {
   ChevronDownIcon,
   Sparkles,
   Info,
+  Wand2,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import CreateOneOffSubmitDialog from "./create-one-off-submit-dialog"
+import { deleteImageWithStorage } from "@/mutations/agent/create/deleteImageWithStorage"
 import { useForm } from "react-hook-form"
 import z from "zod"
-import { createOneOffPostSchema } from "@/schemas/create/upload-schema"
+import { createOneOffPostSchema, uploadedFileSchema } from "@/schemas/create/upload-schema"
 import { zodResolver } from "@hookform/resolvers/zod"
 import {
   Form,
@@ -111,6 +114,11 @@ export default function CreateOneOffPost() {
   const [openValue, setOpenValue] = useState<string[]>([])
   const [generateVariations, setGenerateVariations] = useState(false)
   const [mediaUsage, setMediaUsage] = useState<"attach" | "analyze" | "both">("both")
+  const [generateAIImages, setGenerateAIImages] = useState(false)
+  const [aiImageCount, setAiImageCount] = useState<1 | 2 | 3>(1)
+  const [aiImageModel, setAiImageModel] = useState<"dall-e-3" | "gpt-image-1">("dall-e-3")
+  const [useCustomPrompt, setUseCustomPrompt] = useState(false)
+  const [customImagePrompt, setCustomImagePrompt] = useState("")
 
   // Get the appropriate accepted image types based on client
   const acceptedImageTypes =
@@ -202,57 +210,38 @@ export default function CreateOneOffPost() {
 
     const errorCountSum = Object.values(errorCounts).reduce((acc, curr) => acc + curr, 0)
 
-    // Handle duplicates separately with a warning toast
-    if (errorCounts["duplicates"] > 0) {
+    if (errorCountSum > 0) {
       toast({
-        title: "Duplicate images detected",
-        variant: "warning",
+        title: `${errorCountSum} file${errorCountSum === 1 ? " was" : "s were"} rejected`,
         description: (
-          <span className="text-xs">
-            {errorCounts["duplicates"]} image{errorCounts["duplicates"] === 1 ? " was" : "s were"}{" "}
-            already uploaded and {errorCounts["duplicates"] === 1 ? "has" : "have"} been skipped.
-          </span>
-        ),
-      })
-    }
-
-    // Handle other errors with destructive toast (excluding duplicates)
-    const otherErrorCount = errorCountSum - errorCounts["duplicates"]
-    if (otherErrorCount > 0) {
-      toast({
-        title: "Image upload error",
-        variant: "destructive",
-        description: (
-          <span className="flex flex-col text-xs">
+          <span className="flex flex-col gap-1">
             {errorCounts["file-too-large"] > 0 && (
               <span>
-                {errorCounts["file-too-large"]} image
-                {errorCounts["file-too-large"] === 1 ? " was too large" : "s were too large"}
+                {errorCounts["file-too-large"]} file
+                {errorCounts["file-too-large"] === 1
+                  ? " exceeds"
+                  : "s exceed"}{" "}
+                the {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB size limit or 8000x8000 dimension
+                limit
               </span>
             )}
             {errorCounts["file-too-small"] > 0 && (
               <span>
-                {errorCounts["file-too-small"]} image
-                {errorCounts["file-too-small"] === 1
-                  ? " under 400x400px"
-                  : "s were under 400x400px"}
-              </span>
-            )}
-
-            {errorCounts["file-not-supported"] > 0 && (
-              <span>
-                {errorCounts["file-not-supported"]} file
-                {errorCounts["file-not-supported"] === 1
-                  ? " was not supported"
-                  : "s were not supported"}
+                {errorCounts["file-too-small"]} file
+                {errorCounts["file-too-small"] === 1 ? " is" : "s are"} below the minimum dimension
+                of 400x400
               </span>
             )}
             {errorCounts["file-not-supported"] > 0 && (
               <span>
                 {errorCounts["file-not-supported"]} file
-                {errorCounts["file-not-supported"] === 1
-                  ? " was not supported"
-                  : "s were not supported"}
+                {errorCounts["file-not-supported"] === 1 ? " has" : "s have"} an unsupported format
+              </span>
+            )}
+            {errorCounts["duplicates"] > 0 && (
+              <span>
+                {errorCounts["duplicates"]} duplicate file
+                {errorCounts["duplicates"] === 1 ? " was" : "s were"} already added
               </span>
             )}
             {errorCounts["other"] > 0 && (
@@ -285,6 +274,7 @@ export default function CreateOneOffPost() {
     multiple: true,
   })
 
+
   const handleUpload = async () => {
     setIsSubmitting(true)
     // add images to our supabase
@@ -310,11 +300,15 @@ export default function CreateOneOffPost() {
     const shouldAnalyze = mediaUsage === "analyze" || mediaUsage === "both"
 
     // now start the job to create the post
-    const { data: createData, error: createError } = await createPost(
+    const { data: createData, error: createError} = await createPost(
       { ...formValues, images: imagesToPass },
       agentData.id,
       generateVariations,
       shouldAnalyze,
+      generateAIImages, 
+      aiImageCount, 
+      aiImageModel, 
+      useCustomPrompt ? customImagePrompt : "", 
     )
     if (createError || !createData) {
       toast({
@@ -329,14 +323,19 @@ export default function CreateOneOffPost() {
         has_images: formValues.images.length > 0,
         text_length: formValues.text.length,
       })
+      toast({
+        title: "Post generation started",
+        description:
+          "Your AI persona is now crafting your post. This typically takes 2-3 minutes, after which it will appear in your feed.",
+      })
+      form.reset()
     }
-    form.reset()
-    setIsDialogOpen(false)
     setIsSubmitting(false)
+    setIsDialogOpen(false)
   }
 
   return (
-    <div className="flex flex-col gap-4 px-2 md:px-4">
+    <div className="w-full">
       <Accordion type="multiple" value={openValue} onValueChange={setOpenValue}>
         <AccordionItem value="create-post" className="rounded-lg border">
           <AccordionTrigger className="group hover:bg-muted/50 rounded-t-lg px-2 hover:no-underline md:px-4">
@@ -426,7 +425,7 @@ export default function CreateOneOffPost() {
                     name="images"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel className="mb-2 text-sm font-medium">
+                        <FormLabel className="text-sm font-medium">
                           Attachments (Optional)
                         </FormLabel>
                         <div className="flex flex-col gap-4 md:grid md:grid-cols-3 md:gap-2">
@@ -580,6 +579,91 @@ export default function CreateOneOffPost() {
                         </div>
                       </label>
                     </RadioGroup>
+                  </div>
+                )}
+
+              
+                {agentData?.client !== "reddit" && form.watch("images").length === 0 && (
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="generateAIImages"
+                        checked={generateAIImages}
+                        onCheckedChange={(checked) => setGenerateAIImages(checked === true)}
+                      />
+                      <Label
+                        htmlFor="generateAIImages"
+                        className="text-sm leading-none font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                      >
+                        Generate AI images from post content
+                      </Label>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="text-muted-foreground h-4 w-4 cursor-help" />
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>
+                            After your post is created, AI will analyze the content and automatically
+                            generate matching images
+                          </p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </div>
+                    {generateAIImages && (
+                      <div className="ml-6 space-y-3">
+                        <div className="space-y-2">
+                          <Label className="text-sm">AI Model</Label>
+                          <Select
+                            value={aiImageModel}
+                            onValueChange={(value) => setAiImageModel(value as "dall-e-3" | "gpt-image-1")}
+                          >
+                            <SelectTrigger className="w-[200px]">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="dall-e-3">DALL-E 3 (Fast)</SelectItem>
+                              <SelectItem value="gpt-image-1">GPT Image 1 (Advanced)</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-sm">Number of images</Label>
+                          <Select
+                            value={aiImageCount.toString()}
+                            onValueChange={(value) => setAiImageCount(parseInt(value) as 1 | 2 | 3)}
+                          >
+                            <SelectTrigger className="w-[200px]">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="1">1 image</SelectItem>
+                              <SelectItem value="2">2 images</SelectItem>
+                              <SelectItem value="3">3 images</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <div className="flex items-center space-x-2">
+                            <Checkbox
+                              id="useCustomPrompt"
+                              checked={useCustomPrompt}
+                              onCheckedChange={(checked) => setUseCustomPrompt(checked === true)}
+                            />
+                            <Label htmlFor="useCustomPrompt" className="text-sm">
+                              Use custom image prompt
+                            </Label>
+                          </div>
+                          {useCustomPrompt && (
+                            <Textarea
+                              placeholder="Describe the image you want to generate..."
+                              value={customImagePrompt}
+                              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setCustomImagePrompt(e.target.value)}
+                              className="min-h-[80px]"
+                            />
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 

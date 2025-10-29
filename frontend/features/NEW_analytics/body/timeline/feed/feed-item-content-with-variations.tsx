@@ -132,6 +132,27 @@ export default function FeedItemContentWithVariations({
     }
   }, [actionData.imageData])
 
+ 
+  React.useEffect(() => {
+    const currentVariation = localVariations[selectedIndex]
+    if (currentVariation && currentVariation.imageData && Array.isArray(currentVariation.imageData)) {
+      setUploadedImageUrls(
+        currentVariation.imageData.map((media: any) => ({
+          id: media.id,
+          signedUrl: media.url,
+        })),
+      )
+    } else if (actionData.imageData && Array.isArray(actionData.imageData)) {
+      // Fallback to action imageData if variation doesn't have images
+      setUploadedImageUrls(
+        actionData.imageData.map((media: any) => ({
+          id: media.id,
+          signedUrl: media.url,
+        })),
+      )
+    }
+  }, [selectedIndex, localVariations, actionData.imageData])
+
   const handleMediaLibrarySelect = async (selectedMedia: UserMedia[]) => {
     if (selectedMedia.length === 0) return
 
@@ -315,11 +336,18 @@ export default function FeedItemContentWithVariations({
         description: "Your agent is generating 4 alternative versions.",
       })
 
+
+      const hasAIImages = actionData.imageData && actionData.imageData.length > 0
+      
       const result = await generateVariations(
         agentData.id,
         content,
         action.type as "post" | "reply" | "quote",
         action.id,
+        true, 
+        1, 
+        "dall-e-3", 
+        "", 
       )
 
       if (result.error) {
@@ -341,6 +369,7 @@ export default function FeedItemContentWithVariations({
             style: v.style,
             objectives: v.objectives,
             lengthType: v.lengthType,
+            imageData: v.imageData || [],
           })),
         ]
 

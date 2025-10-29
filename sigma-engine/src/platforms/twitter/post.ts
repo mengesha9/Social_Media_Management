@@ -1420,6 +1420,10 @@ Create variations that give the user meaningful options to choose from.`
     generateVariations: boolean = false,
     analyzeImages: boolean = false,
     actionId?: string,
+    generateAIImages: boolean = false,
+    aiImageCount: number = 1,
+    aiImageModel: "dall-e-3" | "gpt-image-1" = "dall-e-3",
+    customImagePrompt: string = "",
   ): Promise<{ actionId: string; variations?: any[]; post: string } | null> {
     this.ensureAuthenticated()
 
@@ -1441,6 +1445,11 @@ Create variations that give the user meaningful options to choose from.`
         imageCount: imageIds.length,
         imageIds: imageIds,
         analyzeImages: analyzeImages,
+        generateVariations: generateVariations,
+        generateAIImages: generateAIImages,
+        aiImageCount: aiImageCount,
+        aiImageModel: aiImageModel,
+        customImagePrompt: customImagePrompt,
       })
 
       logger.debug("sending to handleCreatePost with context: ", userContent)
@@ -1481,32 +1490,105 @@ Create variations that give the user meaningful options to choose from.`
           throw new Error("Action is not a post")
         }
 
-        await db
-          .update(actionsTable)
-          .set({
-            client: "twitter",
-            data: {
-              ...existingActionData,
-              variations: [
-                {
-                  content: post,
-                  thought: thought,
-                  style: "original",
-                  objectives: ["Manual post created by user"],
-                  isOriginal: true,
-                },
-                ...variations.map((v: any) => ({
-                  content: v.post || v.content,
-                  thought: v.thought || "",
-                  style: v.style,
-                  objectives: v.objectives,
-                  lengthType: v.lengthType,
-                })),
-              ],
-            },
-          })
-          .where(eq(actionsTable.id, actionId))
-          .returning({ id: actionsTable.id })
+      
+
+        // Generate AI images if requested - for EACH variation
+        logger.info(`🔍 IMAGE GENERATION CHECK: generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount}`)
+        if (generateAIImages && aiImageCount > 0) {
+          logger.info(`🎨 Starting AI image generation for ${variations.length + 1} variations with ${aiImageCount} image(s) each`)
+          try {
+            // Generate images for the original post
+            const originalImages = await this.generateImagesFromPost(post, aiImageCount, aiImageModel, customImagePrompt)
+            logger.info(`🎨 Generated ${originalImages.length} images for original post`)
+            
+            // Generate images for each variation
+            const variationsWithImages = await Promise.all(
+              variations.map(async (v: any, index: number) => {
+                try {
+                  const varContent = v.post || v.content
+                  logger.info(`🎨 Generating images for variation ${index + 1}: "${varContent.substring(0, 50)}..."`)
+                  const varImages = await this.generateImagesFromPost(varContent, aiImageCount, aiImageModel, customImagePrompt)
+                  logger.info(`🎨 Generated ${varImages.length} images for variation ${index + 1}`)
+                  return {
+                    content: varContent,
+                    thought: v.thought || "",
+                    style: v.style,
+                    objectives: v.objectives,
+                    lengthType: v.lengthType,
+                    imageData: varImages,
+                  }
+                } catch (error) {
+                  logger.error(`❌ Failed to generate images for variation ${index + 1}:`, error)
+                  return {
+                    content: v.post || v.content,
+                    thought: v.thought || "",
+                    style: v.style,
+                    objectives: v.objectives,
+                    lengthType: v.lengthType,
+                    imageData: [],
+                  }
+                }
+              })
+            )
+            
+            // Update action with original images and variations with their own images
+            const updateResult = await db
+              .update(actionsTable)
+              .set({
+                data: {
+                  ...existingActionData,
+                  variations: [
+                    {
+                      content: post,
+                      thought: thought,
+                      style: "original",
+                      objectives: ["Manual post created by user"],
+                      isOriginal: true,
+                      imageData: originalImages,
+                    },
+                    ...variationsWithImages,
+                  ],
+                  imageData: originalImages, // Default to original images
+                } as any,
+              })
+              .where(eq(actionsTable.id, actionId))
+              .returning()
+            
+            logger.info(`✅ Successfully attached images to all ${variationsWithImages.length + 1} variations`)
+          } catch (error) {
+            logger.error("❌ Failed to generate AI images:", error)
+            logger.error("❌ Error stack:", error instanceof Error ? error.stack : 'No stack trace')
+            // Don't fail the entire post creation if image generation fails
+          }
+        } else {
+          logger.info(`⏭️ Skipping AI image generation (generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount})`)
+          
+          // Still need to save variations even without images
+          await db
+            .update(actionsTable)
+            .set({
+              data: {
+                ...existingActionData,
+                variations: [
+                  {
+                    content: post,
+                    thought: thought,
+                    style: "original",
+                    objectives: ["Manual post created by user"],
+                    isOriginal: true,
+                  },
+                  ...variations.map((v: any) => ({
+                    content: v.post || v.content,
+                    thought: v.thought || "",
+                    style: v.style,
+                    objectives: v.objectives,
+                    lengthType: v.lengthType,
+                  })),
+                ],
+              } as any,
+            })
+            .where(eq(actionsTable.id, actionId))
+        }
 
         return {
           actionId: actionId,
@@ -1616,6 +1698,118 @@ Create variations that give the user meaningful options to choose from.`
             },
           })
           .returning({ id: actionsTable.id })
+        
+        // Generate AI images if requested - for EACH variation if variations exist
+        logger.info(`🔍 IMAGE GENERATION CHECK (pending): generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount}, customPrompt="${customImagePrompt}", hasVariations=${variations && variations.length > 0}`)
+        if (generateAIImages && aiImageCount > 0 && variations && variations.length > 0) {
+          logger.info(`🎨 Starting AI image generation for ${variations.length + 1} variations with ${aiImageCount} image(s) each`)
+          try {
+            // Generate images for the original post
+            const originalImages = await this.generateImagesFromPost(post, aiImageCount, aiImageModel, customImagePrompt)
+            logger.info(`🎨 Generated ${originalImages.length} images for original post`)
+            
+            // Generate images for each variation
+            const variationsWithImages = await Promise.all(
+              variations.map(async (v: any, index: number) => {
+                try {
+                  const varContent = v.post || v.content
+                  logger.info(`🎨 Generating images for variation ${index + 1}: "${varContent.substring(0, 50)}..."`)
+                  const varImages = await this.generateImagesFromPost(varContent, aiImageCount, aiImageModel, customImagePrompt)
+                  logger.info(`🎨 Generated ${varImages.length} images for variation ${index + 1}`)
+                  return {
+                    content: varContent,
+                    thought: v.thought || "",
+                    style: v.style,
+                    objectives: v.objectives,
+                    lengthType: v.lengthType,
+                    imageData: varImages,
+                  }
+                } catch (error) {
+                  logger.error(`❌ Failed to generate images for variation ${index + 1}:`, error)
+                  return {
+                    content: v.post || v.content,
+                    thought: v.thought || "",
+                    style: v.style,
+                    objectives: v.objectives,
+                    lengthType: v.lengthType,
+                    imageData: [],
+                  }
+                }
+              })
+            )
+            
+            // Update action with original images and variations with their own images
+            const updateResult = await db
+              .update(actionsTable)
+              .set({
+                data: {
+                  client: "twitter",
+                  type: "post",
+                  content: postContent,
+                  variations: [
+                    {
+                      content: post,
+                      thought: thought,
+                      style: "original",
+                      objectives: ["Manual post created by user"],
+                      isOriginal: true,
+                      imageData: originalImages,
+                    },
+                    ...variationsWithImages,
+                  ],
+                  selectedIndex: 0,
+                  imageData: originalImages, // Default to original images
+                } as any,
+              })
+              .where(eq(actionsTable.id, actionResult[0].id))
+              .returning()
+            
+            logger.info(`✅ Successfully attached images to all ${variationsWithImages.length + 1} variations`)
+          } catch (error) {
+            logger.error("❌ Failed to generate AI images:", error)
+            logger.error("❌ Error stack:", error instanceof Error ? error.stack : 'No stack trace')
+            // Don't fail the entire post creation if image generation fails
+          }
+        } else if (generateAIImages && aiImageCount > 0) {
+          // No variations, just generate for single post
+          logger.info(`🎨 Starting AI image generation for ${aiImageCount} image(s) from post: "${post}"`)
+          try {
+            const generatedImages = await this.generateImagesFromPost(post, aiImageCount, aiImageModel, customImagePrompt)
+            logger.info(`🎨 Generated images result:`, JSON.stringify(generatedImages, null, 2))
+            
+            if (generatedImages && generatedImages.length > 0) {
+              logger.info(`🎨 Updating pending action ${actionResult[0].id} with ${generatedImages.length} images`)
+              
+              // Update the action with generated images
+              const updateResult = await db
+                .update(actionsTable)
+                .set({
+                  data: {
+                    client: "twitter",
+                    type: "post",
+                    content: postContent,
+                    variations: (actionResult[0] as any).data?.variations || [],
+                    selectedIndex: 0,
+                    imageData: generatedImages,
+                  } as any,
+                })
+                .where(eq(actionsTable.id, actionResult[0].id))
+                .returning()
+              
+              logger.info(`✅ Successfully attached ${generatedImages.length} AI-generated images to pending action ${actionResult[0].id}`)
+              logger.info(`✅ Updated action data:`, JSON.stringify(updateResult[0]?.data, null, 2))
+            } else {
+              logger.warn(`⚠️ No images were generated (empty result)`)
+            }
+          } catch (error) {
+            logger.error("❌ Failed to generate AI images:", error)
+            logger.error("❌ Error stack:", error instanceof Error ? error.stack : 'No stack trace')
+            // Don't fail the entire post creation if image generation fails
+          }
+        } else {
+          logger.info(`⏭️ Skipping AI image generation for pending action (generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount})`)
+        }
+
         return {
           actionId: actionResult[0].id,
           variations: variations,
@@ -1692,6 +1886,94 @@ Create variations that give the user meaningful options to choose from.`
       }
     } catch (error) {
       logger.error(`Failed to update post memory ${memoryId}:`, error)
+    }
+  }
+
+  private async generateImagesFromPost(postContent: string, imageCount: number, model: "dall-e-3" | "gpt-image-1" = "dall-e-3", customPrompt?: string): Promise<Array<{ id: string; url: string }>> {
+    try {
+      logger.info(`🎨 [generateImagesFromPost] Starting for post: "${postContent}", count: ${imageCount}`)
+      logger.info(`🎨 [generateImagesFromPost] Express API URL: ${process.env.EXPRESS_API_URL}`)
+      logger.info(`🎨 [generateImagesFromPost] User ID: ${this.agentData.userId}, Agent ID: ${this.agentData.id}`)
+      
+      // Use custom prompt if provided, otherwise use LLM to analyze post
+      let imagePrompt: string
+      
+      if (customPrompt && customPrompt.trim()) {
+        logger.info("🎨 [generateImagesFromPost] Using custom prompt provided by user")
+        imagePrompt = customPrompt
+      } else {
+        logger.info("🎨 [generateImagesFromPost] Calling LLM to analyze post...")
+        const llmResponse = await callLLM(`Analyze this social media post and create a visual concept for an image:
+
+Post: "${postContent}"
+
+Create a specific, descriptive image prompt that:
+1. Captures the post's main theme and message
+2. Is suitable for DALL-E 3 image generation
+3. Is professional and engaging
+4. Matches a corporate/professional aesthetic
+
+Return ONLY the image prompt, nothing else.`, {
+          apiKey: process.env.OPENAI_API_KEY || "",
+          maxTokens: 150,
+          temperature: 0.7,
+          provider: "openai",
+        })
+        imagePrompt = (typeof llmResponse === 'string' ? llmResponse : "") || ""
+      }
+
+      logger.info(`🎨 [generateImagesFromPost] Using prompt: "${imagePrompt}"`)
+
+      // Call image generation API via Express API
+      const apiUrl = `${process.env.EXPRESS_API_URL}/images/generate`
+      logger.info(`🎨 [generateImagesFromPost] Calling Express API: ${apiUrl}`)
+      
+      const response = await fetch(apiUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Express-Secret": process.env.EXPRESS_SECRET || "",
+        },
+        body: JSON.stringify({
+          userId: this.agentData.userId,
+          agentId: this.agentData.id,
+          prompt: imagePrompt,
+          postText: postContent,
+          variantCount: imageCount,
+          styleTemplate: "corporate",
+          model: model,
+        }),
+      })
+
+      logger.info(`🎨 [generateImagesFromPost] Response status: ${response.status}`)
+      
+      if (!response.ok) {
+        const errorText = await response.text()
+        logger.error(`❌ [generateImagesFromPost] API returned error ${response.status}: ${errorText}`)
+        throw new Error(`Image generation failed: ${response.status} - ${errorText}`)
+      }
+
+      const result = await response.json()
+      logger.info(`🎨 [generateImagesFromPost] API response:`, JSON.stringify(result, null, 2))
+      
+      if (!result.success || !result.images) {
+        logger.error(`❌ [generateImagesFromPost] Invalid response structure:`, result)
+        throw new Error("Image generation returned no images")
+      }
+
+      // Return images with IDs and URLs
+      const images = result.images.map((img: any) => ({
+        id: img.id,
+        url: img.signedUrl,
+      }))
+      logger.info(`✅ [generateImagesFromPost] Successfully generated ${images.length} images:`, JSON.stringify(images, null, 2))
+      
+      return images
+    } catch (error) {
+      logger.error("❌ [generateImagesFromPost] FAILED:", error)
+      logger.error("❌ [generateImagesFromPost] Error details:", error instanceof Error ? error.message : String(error))
+      logger.error("❌ [generateImagesFromPost] Stack trace:", error instanceof Error ? error.stack : 'No stack')
+      throw error
     }
   }
 
