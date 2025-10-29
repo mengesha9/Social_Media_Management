@@ -2,6 +2,7 @@ import { credentialsTable, db, LinkedInCredentials, eq, and, sql } from "@squib/
 import { encryptToken } from "@squib/encryption"
 import logger from "@squib/logger"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { autoMapCredentials } from "@/mutations/credentials/autoMapCredentials"
 import { NextRequest, NextResponse } from "next/server"
 import { revalidatePath } from "next/cache"
 import { cookies } from "next/headers" // eslint-disable-line
@@ -158,6 +159,9 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Encryption failed" }, { status: 500 })
     }
 
+    let newCredentialId: string | undefined
+    let autoMappedAgentName: string | null = null
+
     if (state.action === "update" && state.credentialId) {
       // Update specific credential
       await db
@@ -166,7 +170,7 @@ export async function GET(req: NextRequest) {
           data: {
             client: "linkedin",
             name: profile.localizedFirstName + " " + profile.localizedLastName,
-            picture: profile.profilePicture.displayImage,
+            picture: profile.profilePicture?.displayImage || null,
             email: profile.email,
             linkedinId: profile.id,
             idToken: refresh_token,
@@ -199,13 +203,13 @@ export async function GET(req: NextRequest) {
       }
 
       // Create new credential
-      await db.insert(credentialsTable).values({
+      const [newCredential] = await db.insert(credentialsTable).values({
         userId: dbUser.id,
         client: "linkedin",
         data: {
           client: "linkedin",
           name: profile.localizedFirstName + " " + profile.localizedLastName,
-          picture: profile.profilePicture.displayImage,
+          picture: profile.profilePicture?.displayImage || null,
           email: profile.email,
           linkedinId: profile.id,
           idToken: refresh_token,
@@ -215,11 +219,28 @@ export async function GET(req: NextRequest) {
           expiresAt: expiresAt,
           scope: scope,
         },
-      })
+      }).returning({ id: credentialsTable.id })
+
+      newCredentialId = newCredential.id
+
+      // Attempt auto-mapping for new credentials
+      if (newCredentialId) {
+        const autoMapResult = await autoMapCredentials(dbUser.id, newCredentialId, 'linkedin')
+        if (autoMapResult.mapped) {
+          autoMappedAgentName = autoMapResult.agentName
+        }
+      }
     }
 
     revalidatePath("/dashboard/settings/platforms")
-    return NextResponse.redirect(new URL("/dashboard/settings/platforms", req.url))
+
+    // Build redirect URL with auto-mapping parameters if applicable
+    let settingsRedirectPath = "/dashboard/settings/platforms"
+    if (autoMappedAgentName) {
+      settingsRedirectPath += `?autoMapped=true&agent=${encodeURIComponent(autoMappedAgentName)}`
+    }
+
+    return NextResponse.redirect(new URL(settingsRedirectPath, req.url))
   } catch (error) {
     const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
     logger.error("LinkedIn authentication failed", {

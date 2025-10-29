@@ -4,6 +4,7 @@ import {
   getUserInfo
 } from '@squib/reddit-oauth'
 import { updateRedditOAuthCredentials } from '@/mutations/credentials/updateRedditOAuthCredentials'
+import { autoMapCredentials } from '@/mutations/credentials/autoMapCredentials'
 import { createClient } from '@/lib/supabase/server'
 import { agentsTable, db, eq, inArray, and, credentialsTable } from '@squib/db'
 import logger from '@squib/logger'
@@ -123,7 +124,7 @@ export async function GET(request: NextRequest) {
             lastActivity: new Date(),
           })
           .where(eq(agentsTable.credentialsId, credentialsId))
-        
+
         logger.info('Cleared agent status reason for Reddit re-authentication', { credentialsId })
       } catch (error) {
         logger.error('Failed to clear agent status reason:', { error })
@@ -131,9 +132,25 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Attempt auto-mapping if this is a new credential (not re-auth or migration)
+    let autoMappedAgentName: string | null = null
+    if (!credentialsId && !isMigration && newCredentials) {
+      const autoMapResult = await autoMapCredentials(user.id, newCredentials.id, 'reddit')
+      if (autoMapResult.mapped) {
+        autoMappedAgentName = autoMapResult.agentName
+      }
+    }
+
     // Create response and clear temporary cookies
     const successParam = isMigration ? 'reddit_migrated' : 'reddit_connected'
-    const response = NextResponse.redirect(new URL(`${returnUrl}?success=${successParam}`, request.url))
+    let redirectUrl = `${returnUrl}?success=${successParam}`
+
+    // Add auto-mapping parameters if applicable
+    if (autoMappedAgentName) {
+      redirectUrl += `&autoMapped=true&agent=${encodeURIComponent(autoMappedAgentName)}`
+    }
+
+    const response = NextResponse.redirect(new URL(redirectUrl, request.url))
     response.cookies.delete('reddit_oauth_state')
     response.cookies.delete('reddit_oauth_credentials_id')
     response.cookies.delete('reddit_oauth_return_url')

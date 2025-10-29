@@ -65,11 +65,24 @@ export default function CredentialsSettings({
 
   useEffect(() => {
     const error = searchParams?.get("error")
+    const autoMapped = searchParams?.get("autoMapped")
+    const agentName = searchParams?.get("agent")
+
     if (error === "duplicate_account") {
       toast.error("This LinkedIn account is already connected to your profile")
       // Remove error from URL
       const newUrl = new URL(window.location.href)
       newUrl.searchParams.delete("error")
+      router.replace(newUrl.pathname + newUrl.search)
+    }
+
+    // Show success notification for auto-mapped credentials
+    if (autoMapped === "true" && agentName) {
+      toast.success(`Credentials automatically linked to ${agentName}`)
+      // Remove auto-mapping params from URL
+      const newUrl = new URL(window.location.href)
+      newUrl.searchParams.delete("autoMapped")
+      newUrl.searchParams.delete("agent")
       router.replace(newUrl.pathname + newUrl.search)
     }
   }, [searchParams, router])

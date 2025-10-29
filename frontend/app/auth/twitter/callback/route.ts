@@ -5,6 +5,7 @@ import {
   validateTwitterOAuthConfig
 } from '@squib/twitter-oauth'
 import { updateTwitterOAuthCredentials } from '@/mutations/credentials/updateTwitterOAuthCredentials'
+import { autoMapCredentials } from '@/mutations/credentials/autoMapCredentials'
 import { createClient } from '@/lib/supabase/server'
 import { agentsTable, db, eq, inArray, and, credentialsTable } from '@squib/db'
 
@@ -144,16 +145,16 @@ export async function GET(request: NextRequest) {
         await db.transaction(async (tx) => {
           // Find agents that belong to this user and have old Twitter credentials
           const userAgents = await tx
-            .select({ 
-              id: agentsTable.id, 
-              credentialsId: agentsTable.credentialsId 
+            .select({
+              id: agentsTable.id,
+              credentialsId: agentsTable.credentialsId
             })
             .from(agentsTable)
             .where(eq(agentsTable.userId, user.id))
 
           if (userAgents.length > 0) {
             const credentialIds = userAgents.map(agent => agent.credentialsId).filter(Boolean)
-            
+
             if (credentialIds.length > 0) {
               // Find old Twitter credentials that need migration
               const oldCredentials = await tx
@@ -168,13 +169,13 @@ export async function GET(request: NextRequest) {
 
               const oldTwitterCredentials = oldCredentials.filter(cred => {
                 const data = cred.data as any
-                return data.client === 'twitter' && !('oauthData' in data) && 
+                return data.client === 'twitter' && !('oauthData' in data) &&
                        (('password' in data) || ('cookieData' in data))
               })
 
               if (oldTwitterCredentials.length > 0) {
                 // Find agents using old Twitter credentials and reassign them to new OAuth credentials
-                const agentsToMigrate = userAgents.filter(agent => 
+                const agentsToMigrate = userAgents.filter(agent =>
                   oldTwitterCredentials.some(oldCred => oldCred.id === agent.credentialsId)
                 )
 
@@ -201,9 +202,25 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Attempt auto-mapping if this is a new credential (not re-auth or migration)
+    let autoMappedAgentName: string | null = null
+    if (!credentialsId && !isMigration && newCredentials) {
+      const autoMapResult = await autoMapCredentials(user.id, newCredentials.id, 'twitter')
+      if (autoMapResult.mapped) {
+        autoMappedAgentName = autoMapResult.agentName
+      }
+    }
+
     // Create response and clear temporary cookies
     const successParam = isMigration ? 'twitter_migrated' : 'twitter_connected'
-    const response = NextResponse.redirect(new URL(`${returnUrl}?success=${successParam}`, request.url))
+    let redirectUrl = `${returnUrl}?success=${successParam}`
+
+    // Add auto-mapping parameters if applicable
+    if (autoMappedAgentName) {
+      redirectUrl += `&autoMapped=true&agent=${encodeURIComponent(autoMappedAgentName)}`
+    }
+
+    const response = NextResponse.redirect(new URL(redirectUrl, request.url))
     response.cookies.delete('twitter_oauth_state')
     response.cookies.delete('twitter_oauth_code_verifier')
     response.cookies.delete('twitter_oauth_credentials_id')
