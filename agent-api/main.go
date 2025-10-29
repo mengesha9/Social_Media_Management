@@ -76,7 +76,6 @@ func main() {
 	brandAuditHandler := api.NewBrandAuditHandler(sigmaApiUrl, sigmaSecret)
 	slackHandler := api.NewSlackHandler(expressApiUrl, expressSecret)
 
-	
 	imageHandler := api.NewImageHandler(expressApiUrl, expressSecret)
 
 	// ! End new creation of handlers and services
@@ -116,7 +115,6 @@ func main() {
 	userAuth.HandleFunc("/delta/generate-image-summary", characterHandler.GenerateImageSummary).Methods("POST")
 	userAuth.HandleFunc("/delta/generate-document-summary", characterHandler.GenerateDocumentSummary).Methods("POST")
 
-	
 	userAuth.HandleFunc("/images/generate", imageHandler.GenerateImage).Methods("POST")
 
 	// Onboarding post generation routes (go to Sigma Engine) - user-facing endpoints
