@@ -954,7 +954,7 @@ func (h *ElizaHandler) RewriteText(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Failed to read request body", http.StatusBadRequest)
 		return
 	}
-	
+
 	var requestData struct {
 		SelectedText string `json:"selectedText"`
 		FullText     string `json:"fullText"`
