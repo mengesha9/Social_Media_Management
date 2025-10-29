@@ -254,7 +254,7 @@ export default function GenerationCheckClient({
         variant: "destructive",
       })
     } else {
-      router.push(`/build-agent/${onboarding.agentId}/research`)
+      router.push(`/build-agent/${onboarding.agentId}/setup`)
     }
     setResetIsLoading(false)
   }
