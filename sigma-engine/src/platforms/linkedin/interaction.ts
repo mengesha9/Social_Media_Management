@@ -913,12 +913,23 @@ IMPORTANT: LinkedIn is professional - higher standards than Twitter. Only engage
     originalVersion: PostVariation
     thought: string
   }> {
-    // Use character's reply length constraints, capping at LinkedIn's practical limits
-    const maxLength = Math.min(character.replyLengthConstraints?.max || 1000, 3000) // Cap at 3000 chars
-    const minLength = character.replyLengthConstraints?.min || 50 // Use character's min or default
+    // Use character's reply length constraints with LinkedIn-specific defaults
+    // Default to shorter, more concise replies (200-600 chars), capping at 1000 max
+    const charMinLength = character.replyLengthConstraints?.min || 100 // Minimum 100 chars for substance
+    const charMaxLength = Math.min(character.replyLengthConstraints?.max || 600, 1000) // Cap at 1000 chars
+    
+    // Add variation by randomizing target length within constraints
+    // This creates natural variation in reply lengths
+    const lengthVariation = (charMaxLength - charMinLength) * 0.3 // 30% variation
+    const targetMaxLength = Math.floor(
+      charMaxLength - Math.random() * lengthVariation
+    )
+    
+    const minLength = charMinLength
+    const maxLength = Math.max(targetMaxLength, charMinLength + 50) // Ensure at least 50 char range
     
     logger.info(
-      `Using reply length constraints for LinkedIn: min=${minLength}, max=${maxLength} (character has constraints: ${!!character.replyLengthConstraints})`,
+      `Using reply length constraints for LinkedIn: min=${minLength}, max=${maxLength} (target: ${targetMaxLength}, character range: ${charMinLength}-${charMaxLength})`,
     )
 
     // Check for daily topics
@@ -1120,12 +1131,14 @@ ${originalThought}
 
 Now create 4 different variations of this LinkedIn reply that maintain the same professional message but offer different approaches.
 
+IMPORTANT: Keep all variations CONCISE. Shorter, punchy replies are more engaging than long-winded ones.
+
 Return your response in this exact JSON format:
 
 {
   "variations": [
     {
-      "comment": "shorter professional version (${Math.floor(minLength * 0.8)}-${Math.floor(maxLength * 0.6)} chars)",
+      "comment": "shorter professional version (${Math.floor(minLength * 0.7)}-${Math.floor(maxLength * 0.5)} chars)",
       "reasoning": "explain why this variation works professionally",
       "tone": "describe the professional tone",
       "style": "concise",
@@ -1133,7 +1146,7 @@ Return your response in this exact JSON format:
       "lengthType": "shorter"
     },
     {
-      "comment": "standard variation with different professional wording",
+      "comment": "standard variation with different professional wording (${Math.floor(minLength)}-${Math.floor(maxLength * 0.7)} chars)",
       "reasoning": "explain the professional approach",
       "tone": "describe the tone",
       "style": "standard",
@@ -1141,7 +1154,7 @@ Return your response in this exact JSON format:
       "lengthType": "standard"
     },
     {
-      "comment": "longer detailed professional version (up to ${maxLength} chars)",
+      "comment": "longer detailed professional version (${Math.floor(minLength * 1.2)}-${maxLength} chars max)",
       "reasoning": "explain the professional elaboration",
       "tone": "describe the tone",
       "style": "detailed",
@@ -1149,7 +1162,7 @@ Return your response in this exact JSON format:
       "lengthType": "longer"
     },
     {
-      "comment": "alternative professional angle or perspective",
+      "comment": "alternative professional angle or perspective (${Math.floor(minLength)}-${Math.floor(maxLength * 0.6)} chars)",
       "reasoning": "explain the different professional perspective",
       "tone": "describe the tone", 
       "style": "alternative",
@@ -1162,6 +1175,7 @@ Return your response in this exact JSON format:
 <requirements>
 - Each variation must maintain ${characterName}'s professional voice and expertise
 - Keep all comments professional and LinkedIn-appropriate
+- BE CONCISE - aim for the lower end of the suggested length ranges
 - Maintain the core message and professional intent
 - Ensure each variation adds distinct professional value
 - All comments must be within LinkedIn's professional standards
