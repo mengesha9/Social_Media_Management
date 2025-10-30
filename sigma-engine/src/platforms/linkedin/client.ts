@@ -71,13 +71,12 @@ export class LinkedInClient extends PlatformClient {
         return false
       }
 
-      // Validate token with a test request using OpenID Connect userinfo endpoint
-
-      const userResponse = await fetch("https://api.linkedin.com/v2/userinfo", {
+      // Validate token with a test request using LinkedIn v2 API
+      const userResponse = await fetch("https://api.linkedin.com/v2/me", {
         method: "GET",
         headers: {
           Authorization: `Bearer ${decryptedToken}`,
-          "Content-Type": "application/json",
+          "LinkedIn-Version": "202401",
         },
       })
 
@@ -88,12 +87,12 @@ export class LinkedInClient extends PlatformClient {
       }
 
       const userInfo = await userResponse.json()
-      if (!userInfo.sub) {
-        logger.error("Failed to get user info: no sub found")
+      if (!userInfo.id) {
+        logger.error("Failed to get user info: no id found")
         return false
       }
-      this.personUrn = `urn:li:person:${userInfo.sub}`
-      this.personSub = userInfo.sub
+      this.personUrn = `urn:li:person:${userInfo.id}`
+      this.personSub = userInfo.id
 
       // Set up token expiration monitoring
       this.setupTokenExpirationMonitoring(expiresAt)
