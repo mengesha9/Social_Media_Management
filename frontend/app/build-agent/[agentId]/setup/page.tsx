@@ -14,7 +14,6 @@ export default async function AgentSetupPage({ params }: SetupPageProps) {
 
   const [agentResult, userResult] = await Promise.all([
     getAgentInfo(agentId),
-    // We'll get platform from agent after fetching, so pass a dummy value for now
     getUserInfo({
       withOnboarding: true,
     }),
