@@ -162,7 +162,15 @@ export const researchLocalStorageSchema = z.object({
         "X usernames can only contain letters, numbers, and underscores",
       ),
   ),
-  linkedinUrl: z.union([z.literal(""), z.string().url({ message: "is an invalid URL" })]),
+  linkedinUrl: z.string()
+    .refine(
+      (val) => {
+        if (val === "") return true;
+        const urlPattern = /^(https?:\/\/)?(www\.)?linkedin\.com\/.+/i;
+        return urlPattern.test(val);
+      },
+      "Please enter a valid LinkedIn URL"
+    ),
   websites: z.array(websiteSchema),
   referenceFiles: z
     .array(
@@ -328,7 +336,16 @@ export const researchReferencesSchema = z.object({
       ]),
     )
     .max(MAX_FILE_COUNT, `Maximum ${MAX_FILE_COUNT} files allowed`),
-  linkedinUrl: z.union([z.literal(""), z.string().url({ message: "is an invalid URL" })]),
+  linkedinUrl: z.string()
+    .refine(
+      (val) => {
+        if (val === "") return true;
+        // Accept URLs with or without protocol
+        const urlPattern = /^(https?:\/\/)?(www\.)?linkedin\.com\/.+/i;
+        return urlPattern.test(val);
+      },
+      "Please enter a valid LinkedIn URL"
+    ),
   additionalReferencesInfo: z
     .string()
     .max(400, "Additional references info must be less than 400 characters"),
