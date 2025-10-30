@@ -96,6 +96,10 @@ export function PostForm({ onSuccess, onCreateAuthor }: PostFormProps) {
       const result = await addLinkedInPost(data)
       if (result.error) {
         toast.error(result.error)
+        // If author no longer exists, refetch the author list
+        if (result.error.includes("no longer exists")) {
+          await fetchAuthors()
+        }
       } else {
         toast.success("Post created successfully")
         form.reset({
@@ -132,7 +136,10 @@ export function PostForm({ onSuccess, onCreateAuthor }: PostFormProps) {
                   <FormLabel>Author</FormLabel>
                   <div className="flex gap-2">
                     <div className="flex-1">
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <Select 
+                        onValueChange={field.onChange} 
+                        value={field.value}
+                      >
                         <FormControl>
                           <SelectTrigger className="w-full">
                             <SelectValue placeholder="Select an author" />
