@@ -86,6 +86,9 @@ export class CreationClient {
   private didTimeout: boolean = false
   private linkedinProfileFinalized: boolean = false
   private generationStarted: boolean = false
+  private onCleanup?: (onboardingId: string) => void
+  private isCleanedUp: boolean = false
+  private overallTimeoutDurationMs: number = 60 * 60 * 1000
 
   private twitterScrapingResults: ScrapeResult[] = []
   private lastProgressUpdate: number = 0
@@ -93,12 +96,41 @@ export class CreationClient {
   private linkedinProfileTimeout: NodeJS.Timeout | null = null
   private progressObject: ProgressData = []
 
-  constructor(onboarding: InferSelectModel<typeof onboardingTable>) {
+  constructor(
+    onboarding: InferSelectModel<typeof onboardingTable>,
+    options?: { onCleanup?: (onboardingId: string) => void; overallTimeoutMs?: number },
+  ) {
     this.onboarding = onboarding
+    this.onCleanup = options?.onCleanup
+    this.overallTimeoutDurationMs = options?.overallTimeoutMs ?? 60 * 60 * 1000
     this.twitterScrapingFetchClient = new TwitterScrapingFetchClient()
     this.linkedinScrapeStatus = "pending"
     this.twitterScrapeStatus = "pending"
     this.linkedinTimelineScrapeStatus = "complete"
+  }
+
+  private cleanupResources(reason: "timeout" | "completed" | "failed"): void {
+    if (this.isCleanedUp) return
+    if (reason === "timeout") {
+      this.didTimeout = true
+    }
+    if (this.overallTimeout) {
+      clearTimeout(this.overallTimeout)
+      this.overallTimeout = null
+    }
+    if (this.linkedinProfileTimeout) {
+      clearTimeout(this.linkedinProfileTimeout)
+      this.linkedinProfileTimeout = null
+    }
+    this.isCleanedUp = true
+    logger.info(
+      `[CreationClient] Cleanup completed for onboarding ${this.onboarding.id} (reason: ${reason})`,
+    )
+    try {
+      this.onCleanup?.(this.onboarding.id)
+    } catch (err) {
+      logger.error(`[CreationClient] Error during onCleanup callback:`, err)
+    }
   }
 
   // Helper method to update progress in database
@@ -161,21 +193,20 @@ export class CreationClient {
   }
 
   async start() {
-    this.overallTimeout = setTimeout(
-      async () => {
-        logger.error(
-          `[CreationClient] Overall timeout reached for onboarding ${this.onboarding.id}`,
-        )
-        await db
-          .update(onboardingTable)
-          .set({
-            generationStatus: "failed",
-            updatedAt: new Date(),
-          })
-          .where(eq(onboardingTable.id, this.onboarding.id))
-      },
-      60 * 60 * 1000, // 1 hour
-    )
+    this.overallTimeout = setTimeout( async () => {
+      logger.error(
+        `[CreationClient] Overall timeout reached for onboarding ${this.onboarding.id}`,
+      )
+      this.didTimeout = true
+      await db
+        .update(onboardingTable)
+        .set({
+          generationStatus: "failed",
+          updatedAt: new Date(),
+        })
+        .where(eq(onboardingTable.id, this.onboarding.id))
+      this.cleanupResources("timeout")
+    }, this.overallTimeoutDurationMs)
 
     const currentOnboarding = await db.query.onboardingTable.findFirst({
       where: eq(onboardingTable.id, this.onboarding.id),
@@ -337,6 +368,12 @@ export class CreationClient {
   // }
 
   async finishLinkedinProfileJob(data: ScrapedLinkedInProfile) {
+    if (this.didTimeout || this.isCleanedUp) {
+      logger.info(
+        `[CreationClient] Ignoring LinkedIn profile data for onboarding ${this.onboarding.id} after timeout/cleanup`,
+      )
+      return
+    }
     try {
       if (this.linkedinProfileTimeout) clearTimeout(this.linkedinProfileTimeout)
       if (this.linkedinProfileFinalized) {
@@ -375,6 +412,12 @@ export class CreationClient {
   }
 
   async finishLinkedinTimelineJob(data: ScrapedLinkedInTimeline) {
+    if (this.didTimeout || this.isCleanedUp) {
+      logger.info(
+        `[CreationClient] Ignoring LinkedIn timeline data for onboarding ${this.onboarding.id} after timeout/cleanup`,
+      )
+      return
+    }
     try {
       logger.info(
         `[CreationClient] LinkedIn timeline data received for onboarding ${this.onboarding.id}`,
@@ -765,6 +808,7 @@ export class CreationClient {
         }
       }
 
+      this.cleanupResources("completed")
       return characterFile
     } catch (error) {
       if (error instanceof GenerationError) {
@@ -785,7 +829,7 @@ export class CreationClient {
           updatedAt: new Date(),
         })
         .where(eq(onboardingTable.id, this.onboarding.id))
-
+      this.cleanupResources("failed")
       throw error
     }
   }

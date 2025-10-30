@@ -144,7 +144,9 @@ app.post("/create-agent", async (req, res) => {
     return res.status(404).json({ error: "Onboarding not found" })
   }
 
-  const creationClient = new CreationClient(onboarding)
+  const creationClient = new CreationClient(onboarding, {
+    onCleanup: (id) => agentManager.removeCreationClient(id),
+  })
 
   // Store the creation client in AgentManager
   agentManager.setCreationClient(onboardingId, creationClient)
