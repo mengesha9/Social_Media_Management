@@ -221,6 +221,16 @@ export default function StartStopButton({
     handleStopAgent(agent.id)
   }
 
+  const getButtonVariant = () => {
+    if (status === "running") {
+      return "destructive" // Always red when showing Stop button
+    }
+    if (needsOAuthReauth) {
+      return "destructive" // Red for re-authentication
+    }
+    return "primary" // Purple for Start button
+  }
+
   return (
     <Button
       onClick={() =>
@@ -228,7 +238,7 @@ export default function StartStopButton({
       }
       className={`${size === "sm" ? "h-9 min-w-[80px]" : ""} ${className || ""}`}
       loading={status === "starting"}
-      variant={needsOAuthReauth ? "destructive" : "primary"}
+      variant={getButtonVariant()}
       size={size}
     >
       {status === "running" ? (
