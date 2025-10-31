@@ -314,7 +314,14 @@ export const platformConfigs: Record<PlatformType, PlatformConfig> = {
         typicalPostLength: {
           show: false,
         },
-        typicalReplyLength: { show: false },
+        typicalReplyLength: { 
+          show: true,
+          label: "Typical Reply Length",
+          description: "Length in words for your LinkedIn replies (15-200 words, ~75-1000 characters)",
+          min: 15,
+          max: 200,
+          step: 5,
+        },
         commentStyle: {
           show: true,
           label: "Comment Engagement Style",
