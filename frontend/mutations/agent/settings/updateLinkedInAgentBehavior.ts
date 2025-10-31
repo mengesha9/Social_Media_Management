@@ -62,26 +62,15 @@ export default async function updateLinkedinAgentBehavior(
 
     // Update character length constraints if provided
     // Convert word counts to character counts (1 word ≈ 5 characters)
-    if (agent.characterId && (validatedBehavior.data.typicalPostLength || validatedBehavior.data.typicalReplyLength)) {
-      const updates: any = {}
-      
-      if (validatedBehavior.data.typicalPostLength) {
-        updates.postLengthConstraints = {
-          min: validatedBehavior.data.typicalPostLength[0] * 5,
-          max: validatedBehavior.data.typicalPostLength[1] * 5,
-        }
-      }
-      
-      if (validatedBehavior.data.typicalReplyLength) {
-        updates.replyLengthConstraints = {
-          min: validatedBehavior.data.typicalReplyLength[0] * 5,
-          max: validatedBehavior.data.typicalReplyLength[1] * 5,
-        }
-      }
-      
+    if (agent.characterId && validatedBehavior.data.typicalPostLength) {
       await db
         .update(charactersTable)
-        .set(updates)
+        .set({
+          postLengthConstraints: {
+            min: validatedBehavior.data.typicalPostLength[0] * 5,
+            max: validatedBehavior.data.typicalPostLength[1] * 5,
+          },
+        })
         .where(eq(charactersTable.id, agent.characterId))
     }
 

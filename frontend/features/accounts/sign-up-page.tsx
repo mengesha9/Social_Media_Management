@@ -124,13 +124,11 @@ export default function SignUpPage() {
 
       const locationData = await getUsersLocationData()
 
-      const result = await register(values, locationData)
-      console.log('Registration result:', result)
+      const { error: registrationError } = await register(values, locationData)
 
-      if (result.error) {
-        console.error('Registration error:', result.error)
-        setError(result.error)
-        trackError('sign_up_failed', result.error, {
+      if (registrationError) {
+        setError(registrationError)
+        trackError('sign_up_failed', registrationError, {
           email: values.email,
           full_name: values.fullName,
         })

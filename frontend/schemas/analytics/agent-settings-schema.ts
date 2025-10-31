@@ -50,7 +50,6 @@ export const linkedinAgentBehaviorSchema = z.object({
   
   // Length constraints (stored as [min, max] word counts)
   typicalPostLength: z.tuple([z.number().min(50).max(600), z.number().min(50).max(600)]).optional(),
-  typicalReplyLength: z.tuple([z.number().min(15).max(200), z.number().min(15).max(200)]).optional(),
   
   // Community engagement settings (Pro feature)
   communityLikeEnabled: z.boolean().default(false).optional(),

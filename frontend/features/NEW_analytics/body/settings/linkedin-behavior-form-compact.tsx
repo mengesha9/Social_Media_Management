@@ -82,10 +82,6 @@ export const LinkedInAgentBehaviorFormCompact = () => {
     ? [Math.round(character.postLengthConstraints.min / 5), Math.round(character.postLengthConstraints.max / 5)] as [number, number]
     : [150, 300] as [number, number]
   
-  const currentReplyLength = character?.replyLengthConstraints
-    ? [Math.round(character.replyLengthConstraints.min / 5), Math.round(character.replyLengthConstraints.max / 5)] as [number, number]
-    : [20, 120] as [number, number] // Default: 20-120 words = 100-600 chars
-  
   const form = useForm<z.infer<typeof linkedinAgentBehaviorSchema>>({
     defaultValues: {
       postBehavior: settings.postBehavior,
@@ -95,7 +91,6 @@ export const LinkedInAgentBehaviorFormCompact = () => {
       reactionBehavior: settings.reactionBehavior,
       maxReactionsPerWeek: settings.maxReactionsPerWeek,
       typicalPostLength: currentPostLength,
-      typicalReplyLength: currentReplyLength,
       communityLikeEnabled: (settings as any).communityLikeEnabled || false,
       communityEngagementRate: (settings as any).communityEngagementRate || 0.3,
       communityDelayMinMinutes: (settings as any).communityDelayMinMinutes || 2,
@@ -130,9 +125,6 @@ export const LinkedInAgentBehaviorFormCompact = () => {
           postLengthConstraints: values.typicalPostLength 
             ? { min: values.typicalPostLength[0] * 5, max: values.typicalPostLength[1] * 5 }
             : prev.character.postLengthConstraints,
-          replyLengthConstraints: values.typicalReplyLength
-            ? { min: values.typicalReplyLength[0] * 5, max: values.typicalReplyLength[1] * 5 }
-            : prev.character.replyLengthConstraints,
         } : prev.character,
       }))
       form.reset(values)
@@ -184,13 +176,6 @@ export const LinkedInAgentBehaviorFormCompact = () => {
             label="Replies"
             disabled={isRestrictedPlan}
             maxValue={21}
-            lengthControl={{
-              name: "typicalReplyLength",
-              min: 15,
-              max: 200,
-              step: 5,
-              unit: "words"
-            }}
           />
 
           <CompactSettingsItem
@@ -227,7 +212,7 @@ interface CompactSettingsItemProps {
   disabled?: boolean
   maxValue?: number
   lengthControl?: {
-    name: "typicalPostLength" | "typicalReplyLength"
+    name: "typicalPostLength"
     min: number
     max: number
     step: number

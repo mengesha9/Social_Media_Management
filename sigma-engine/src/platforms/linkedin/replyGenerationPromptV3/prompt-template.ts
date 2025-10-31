@@ -103,9 +103,7 @@ ${data.isDailyTopicRelated && data.dailyTopics ? `\n\nIMPORTANT - DAILY TOPIC CO
 - CRITICAL: Pay attention to topic preferences and style guidelines from user feedback
 - Use insights from your bio, lore, and areas of expertise
 - LinkedIn replies should be professional yet personable, insightful yet accessible
-- CRITICAL LENGTH REQUIREMENT: Your reply MUST be between ${data.minLength}-${data.maxLength} characters
-- BE CONCISE: Shorter, punchy replies are better than long-winded ones. Get to the point quickly.
-- Aim for the LOWER END of the length range unless you have something truly valuable to add
+- Length: ${data.minLength}-${data.maxLength} characters (LinkedIn's optimal range for comments)
 - DO NOT copy or closely paraphrase recent replies listed above
 - First think about what you want to communicate, then write the reply
 - Make the reply valuable for professionals in this conversation
