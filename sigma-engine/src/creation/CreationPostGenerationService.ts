@@ -161,50 +161,92 @@ export class CreationPostGenerationService {
       `[CreationPostGenerationService] Using post length constraints for ${platform} example posts: min=${minLength}, max=${maxLength} (from character: ${!!characterFile.postLengthConstraints})`,
     )
 
-    // Build prompt
-    const prompt = this.buildPostGenerationPrompt(
-      characterFile,
-      selectedTopic,
-      selectedAdjective,
-      platform,
-      minLength,
-      maxLength,
-      memoryResponse.categorizedMemories,
-    )
+    // Retry logic for post generation with length constraints
+    const maxRetries = 3
+    let retryCount = 0
+    let postContent = ""
+    let thought = ""
+    let lastError: Error | null = null
 
-    // Generate post
-    const response = await callLLM<z.infer<typeof postSchema>>(prompt, {
-      apiKey: ANTHROPIC_KEY,
-      provider: "anthropic",
-      modelSize: "large",
-      maxTokens: 6000,
-      maxTimeout: 30000,
-      temperature: 0.8,
-      zodSchema: postSchema,
-    })
+    while (retryCount < maxRetries) {
+      try {
+        // Build prompt with retry-specific guidance
+        const prompt = this.buildPostGenerationPrompt(
+          characterFile,
+          selectedTopic,
+          selectedAdjective,
+          platform,
+          minLength,
+          maxLength,
+          memoryResponse.categorizedMemories,
+          retryCount > 0 ? postContent.length : undefined, // Pass previous length on retry
+        )
 
-    if (!response || !response.post || !response.thought) {
-      throw new Error("Invalid response from LLM")
-    }
+        // Generate post
+        const response = await callLLM<z.infer<typeof postSchema>>(prompt, {
+          apiKey: ANTHROPIC_KEY,
+          provider: "anthropic",
+          modelSize: "large",
+          maxTokens: 6000,
+          maxTimeout: 30000,
+          temperature: 0.8,
+          zodSchema: postSchema,
+        })
 
-    const postContent = response.post.trim()
+        if (!response || !response.post || !response.thought) {
+          throw new Error("Invalid response from LLM")
+        }
 
-    // Validate post length is within constraints (with 20% tolerance)
-    const tolerance = 0.2
-    const minWithTolerance = minLength * (1 - tolerance)
-    const maxWithTolerance = maxLength * (1 + tolerance)
+        postContent = response.post.trim()
+        thought = response.thought.trim()
 
-    if (postContent.length < minWithTolerance || postContent.length > maxWithTolerance) {
-      logger.warn(
-        `Generated post length (${postContent.length}) outside acceptable range (${minWithTolerance}-${maxWithTolerance}) for ${platform}. Target: ${minLength}-${maxLength}`,
-      )
+        // Validate post length is within constraints (with 20% tolerance for creation)
+        const tolerance = 0.2
+        const minWithTolerance = minLength * (1 - tolerance)
+        const maxWithTolerance = maxLength * (1 + tolerance)
+
+        if (postContent.length >= minWithTolerance && postContent.length <= maxWithTolerance) {
+          // Success!
+          logger.info(
+            `[CreationPostGenerationService] Generated post with ${postContent.length} chars (target: ${minLength}-${maxLength})`,
+          )
+          break
+        } else {
+          retryCount++
+          logger.warn(
+            `[CreationPostGenerationService] Post length (${postContent.length}) outside range (${minWithTolerance.toFixed(0)}-${maxWithTolerance.toFixed(0)}). Retry ${retryCount}/${maxRetries}`,
+          )
+
+          if (retryCount >= maxRetries) {
+            logger.warn(
+              `[CreationPostGenerationService] Max retries reached. Using post anyway (${postContent.length} chars)`,
+            )
+            // Use the post anyway - it's better than failing creation
+            break
+          }
+
+          // Add a small delay before retrying
+          await new Promise((resolve) => setTimeout(resolve, 1000))
+        }
+      } catch (error) {
+        retryCount++
+        lastError = error as Error
+        logger.error(`[CreationPostGenerationService] Error generating post (attempt ${retryCount}/${maxRetries}):`, error)
+
+        if (retryCount >= maxRetries) {
+          throw new Error(`Failed to generate post after ${maxRetries} attempts: ${lastError?.message}`)
+        }
+
+        // Add a small delay before retrying
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+      }
     }
 
     // Create memory for the generated post
     const memoryId = await this.createPostMemory(
       agentId,
       postContent,
-      response.thought,
+      thought,
       selectedTopic,
       selectedAdjective,
       platform,
@@ -215,7 +257,7 @@ export class CreationPostGenerationService {
     return {
       id: randomUUID(),
       post: postContent,
-      thought: response.thought.trim(),
+      thought: thought,
       topic: selectedTopic,
       selectedAdjective,
       platform,
@@ -234,6 +276,7 @@ export class CreationPostGenerationService {
     minLength: number,
     maxLength: number,
     categorizedMemories: any,
+    previousLength?: number,
   ): string {
     const bioText = Array.isArray(characterFile.bio)
       ? characterFile.bio.join(" ")
@@ -262,6 +305,25 @@ export class CreationPostGenerationService {
       contextSections.push(`<constraints>\n${constraints}\n</constraints>`)
     }
 
+    // Add retry-specific guidance
+    const retryGuidance = previousLength !== undefined
+      ? `\n\n<retry_guidance>
+Your previous attempt was ${previousLength} characters, which was ${
+          previousLength > maxLength ? "TOO LONG" : "TOO SHORT"
+        }.
+TARGET: ${minLength}-${maxLength} characters
+${
+  previousLength > maxLength
+    ? `- Make it SHORTER and more concise
+- Cut unnecessary words and details
+- Aim for around ${Math.floor(maxLength * 0.9)} characters`
+    : `- Make it LONGER with more detail
+- Add context or examples
+- Aim for around ${Math.floor(minLength * 1.1)} characters`
+}
+</retry_guidance>`
+      : ""
+
     return `You are an AI agent, creating a ${platform} post that reflects your unique voice and perspective.
 
 <character>
@@ -284,7 +346,7 @@ Create a ${platform} post about "${selectedTopic}" with a ${selectedAdjective} t
 
 <requirements>
 - Write in the character's authentic voice
-- Length: ${minLength}-${maxLength} characters
+- CRITICAL: Length MUST be ${minLength}-${maxLength} characters (including spaces and punctuation)
 - Be engaging and true to the character
 - ${
       platform === "linkedin"
@@ -307,7 +369,7 @@ ${
   * Keep it conversational - imagine replying to a friend`
     : ""
 }
-</requirements>
+</requirements>${retryGuidance}
 
 Respond with your thought process and the final post.`
   }

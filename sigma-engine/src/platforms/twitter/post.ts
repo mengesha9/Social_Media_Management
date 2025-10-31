@@ -504,8 +504,15 @@ export class TwitterPostClient {
       }
 
       // Get post length constraints from character, capping at Twitter's 280 character limit
-      const maxLength = Math.min(character.postLengthConstraints?.max || 280, 280)
-      const minLength = character.postLengthConstraints?.min || 60
+      // Ensure minimum length is at least 40 chars (very short tweets are low quality)
+      // and maximum is at most 280 (Twitter's limit)
+      const rawMaxLength = character.postLengthConstraints?.max || 280
+      const rawMinLength = character.postLengthConstraints?.min || 60
+
+      const maxLength = Math.min(Math.max(rawMaxLength, 100), 280) // At least 100, at most 280
+      const minLength = Math.max(Math.min(rawMinLength, 40), 40) // At least 40
+
+      logger.debug(`[TwitterPostClient] Post length constraints: raw(${rawMinLength}-${rawMaxLength}) → adjusted(${minLength}-${maxLength})`)
 
       const postSchema = z.object({
         post: z.string(),
@@ -588,20 +595,41 @@ export class TwitterPostClient {
           rulesApplied = response.rulesApplied || []
           avoidedPatterns = response.avoidedPatterns || []
 
-          // Validate post length
-          if (generatedPost.length >= minLength && generatedPost.length <= maxLength) {
+          // Validate post length with tolerance
+          // Allow 15% tolerance on length constraints to avoid excessive retries
+          const tolerance = 0.15
+          const minWithTolerance = minLength * (1 - tolerance)
+          const maxWithTolerance = maxLength * (1 + tolerance)
+
+          if (generatedPost.length >= minWithTolerance && generatedPost.length <= maxWithTolerance) {
             success = true
+            if (generatedPost.length < minLength || generatedPost.length > maxLength) {
+              logger.info(
+                `Post length (${generatedPost.length} chars) within tolerance of target (${minLength}-${maxLength})`,
+              )
+            }
             break // Success!
           } else {
             retryCount++
             logger.warn(
-              `Post length validation failed (${generatedPost.length} chars). Retry ${retryCount}/${maxRetries}`,
+              `Post length validation failed (${generatedPost.length} chars). Target: ${minLength}-${maxLength} (tolerance: ${minWithTolerance.toFixed(0)}-${maxWithTolerance.toFixed(0)}). Retry ${retryCount}/${maxRetries}`,
             )
 
             if (retryCount >= maxRetries) {
-              throw new Error(
-                `Failed to generate post within length constraints after ${maxRetries} attempts. Last attempt: ${generatedPost.length} characters (min: ${minLength}, max: ${maxLength})`,
-              )
+              // Instead of throwing, use the post anyway if it's not completely unreasonable
+              // This prevents agent crashes from overly strict length validation
+              const isReasonableLength = generatedPost.length >= 40 && generatedPost.length <= 320
+              if (isReasonableLength) {
+                logger.warn(
+                  `Max retries reached, but post length (${generatedPost.length}) is reasonable. Using post anyway to prevent agent crash.`,
+                )
+                success = true
+                break
+              } else {
+                throw new Error(
+                  `Failed to generate post within length constraints after ${maxRetries} attempts. Last attempt: ${generatedPost.length} characters (min: ${minLength}, max: ${maxLength})`,
+                )
+              }
             }
           }
         } catch (error) {

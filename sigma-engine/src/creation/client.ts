@@ -528,19 +528,21 @@ export class CreationClient {
         Object.keys(this.onboarding).join(", "),
       )
       
+      // Convert word-based length to character-based length (1 word ≈ 5 chars)
+      // Ensure reasonable minimums and maximums for Twitter
       const postLengthConstraints = this.onboarding.typicalPostLength
-        ? { 
-            min: Math.min(this.onboarding.typicalPostLength[0] * 5, 3000), 
-            max: Math.min(this.onboarding.typicalPostLength[1] * 5, 3000) 
+        ? {
+            min: Math.max(Math.min(this.onboarding.typicalPostLength[0] * 5, 3000), 40), // At least 40 chars
+            max: Math.min(Math.max(this.onboarding.typicalPostLength[1] * 5, 100), 280) // At most 280 chars (Twitter limit)
           }
-        : { min: 24, max: 280 }
-      
+        : { min: 60, max: 280 }
+
       const replyLengthConstraints = this.onboarding.typicalReplyLength
-        ? { 
-            min: Math.min(this.onboarding.typicalReplyLength[0] * 5, 3000), 
-            max: Math.min(this.onboarding.typicalReplyLength[1] * 5, 3000) 
+        ? {
+            min: Math.max(Math.min(this.onboarding.typicalReplyLength[0] * 5, 3000), 40), // At least 40 chars
+            max: Math.min(Math.max(this.onboarding.typicalReplyLength[1] * 5, 100), 280) // At most 280 chars
           }
-        : { min: 24, max: 280 }
+        : { min: 60, max: 280 }
 
       logger.info(
         `[CreationClient] Post length constraints: ${postLengthConstraints.min}-${postLengthConstraints.max} characters (from ${this.onboarding.typicalPostLength?.[0] || 'default'}-${this.onboarding.typicalPostLength?.[1] || 'default'} words)`,
