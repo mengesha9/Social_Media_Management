@@ -17,7 +17,7 @@ const defaultOptions = {
 const modelMap = {
   anthropic: {
     small: "claude-3-5-haiku-20241022",
-    medium: "claude-3-5-sonnet-20240620",
+    medium: "claude-sonnet-4-20250514",
     large: "claude-sonnet-4-20250514",
     vision: "claude-sonnet-4-20250514",
   },
@@ -56,6 +56,20 @@ function isAPIOverloadError(error: any): boolean {
     errorType.includes("overloaded") ||
     errorType.includes("rate_limit")
   )
+}
+
+// Helper function to check if error is model not found (404)
+function isModelNotFoundError(error: any): boolean {
+  if (!error) return false
+
+  // Check for 404 status code
+  if (error.status === 404) {
+    return true
+  }
+
+  // Check for not_found_error type
+  const errorType = error.error?.error?.type?.toLowerCase() || ""
+  return errorType.includes("not_found")
 }
 
 // Define fallback order for providers
@@ -286,6 +300,21 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
           return null
       }
     } catch (error) {
+      // Check if this is a model not found error (404)
+      if (isModelNotFoundError(error)) {
+        logger.error(`[callModel] Model not found (404) with ${options.provider}: ${modelMap[options.provider as keyof typeof modelMap]?.[options.modelSize]}`)
+
+        // If this was the last provider in our list, throw the error
+        if (provider === providersToTry[providersToTry.length - 1]) {
+          logger.error("[callModel] All providers failed - model not found")
+          throw error
+        }
+
+        // Otherwise, try next provider
+        logger.info(`[callModel] Falling back to next provider due to model not found`)
+        continue
+      }
+
       // Check if this is an API overload error
       if (isAPIOverloadError(error)) {
         logger.error(`[callModel] API overload error with ${options.provider}:`)
@@ -300,7 +329,7 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
         continue
       }
 
-      // For non-overload errors, throw immediately
+      // For other errors, throw immediately
       logger.error(`[callModel] Error calling model with ${options.provider}:`, error)
       throw error
     }
