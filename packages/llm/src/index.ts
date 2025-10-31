@@ -9,8 +9,8 @@ import { config } from "dotenv"
 
 config({ path: "../.env" })
 
-const showAllErrors = process.env.NODE_ENV === "development"
-const saveAllResponses = process.env.NODE_ENV === "development"
+const showAllErrors = false
+const saveAllResponses = false
 
 export type OptionsParams = {
   provider?: "together" | "anthropic" | "openai" | "openai-vision" | "anthropic-vision"
