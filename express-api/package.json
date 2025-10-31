@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "start": "node dist/express-api/src/index.js",
-    "dev": "nodemon --exec tsx watch --clear-screen=false src/index.ts",
+    "dev": "tsx src/index.ts",
+    "dev:watch": "nodemon --exec tsx watch --clear-screen=false src/index.ts",
     "build": "tsc && tsc-alias",
     "test:evaluation": "tsx src/character/refinement/tests/testEvaluation.ts",
     "test:tokenizer": "tsx src/character/refinement/tests/testTokenizer.ts",

@@ -5,7 +5,8 @@
   "main": "dist/sigma-engine/src/index.js",
   "type": "module",
   "scripts": {
-    "dev": "tsx watch --clear-screen=false src/index.ts",
+    "dev": "tsx src/index.ts",
+    "dev:watch": "tsx watch --clear-screen=false src/index.ts",
     "build": "tsc && tsc-alias",
     "start": "node dist/sigma-engine/src/index.js",
     "test": "jest",
