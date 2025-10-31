@@ -529,20 +529,42 @@ export class CreationClient {
       )
       
       // Convert word-based length to character-based length (1 word ≈ 5 chars)
-      // Ensure reasonable minimums and maximums for Twitter
+      // Platform-specific max lengths: Twitter=280, Reddit=40000, LinkedIn=3000
+      const platform = (this.onboarding.platform as string) || "twitter"
+      const platformMaxLength =
+        platform === "twitter" ? 280 :
+        platform === "reddit" ? 40000 :
+        3000 // LinkedIn
+
       const postLengthConstraints = this.onboarding.typicalPostLength
         ? {
-            min: Math.max(Math.min(this.onboarding.typicalPostLength[0] * 5, 3000), 40), // At least 40 chars
-            max: Math.min(Math.max(this.onboarding.typicalPostLength[1] * 5, 100), 280) // At most 280 chars (Twitter limit)
+            min: Math.max(this.onboarding.typicalPostLength[0] * 5, 40), // At least 40 chars
+            max: Math.min(this.onboarding.typicalPostLength[1] * 5, platformMaxLength) // Respect platform limits
           }
-        : { min: 60, max: 280 }
+        : { min: 60, max: platformMaxLength }
 
       const replyLengthConstraints = this.onboarding.typicalReplyLength
         ? {
-            min: Math.max(Math.min(this.onboarding.typicalReplyLength[0] * 5, 3000), 40), // At least 40 chars
-            max: Math.min(Math.max(this.onboarding.typicalReplyLength[1] * 5, 100), 280) // At most 280 chars
+            min: Math.max(this.onboarding.typicalReplyLength[0] * 5, 40), // At least 40 chars
+            max: Math.min(this.onboarding.typicalReplyLength[1] * 5, platformMaxLength) // Respect platform limits
           }
-        : { min: 60, max: 280 }
+        : { min: 60, max: platformMaxLength }
+
+      // Safety check: ensure min <= max (should never happen now, but defensive)
+      if (postLengthConstraints.min > postLengthConstraints.max) {
+        logger.warn(
+          `[CreationClient] Post length constraints had min > max (${postLengthConstraints.min} > ${postLengthConstraints.max}). Using defaults.`
+        )
+        postLengthConstraints.min = 60
+        postLengthConstraints.max = platformMaxLength
+      }
+      if (replyLengthConstraints.min > replyLengthConstraints.max) {
+        logger.warn(
+          `[CreationClient] Reply length constraints had min > max (${replyLengthConstraints.min} > ${replyLengthConstraints.max}). Using defaults.`
+        )
+        replyLengthConstraints.min = 60
+        replyLengthConstraints.max = platformMaxLength
+      }
 
       logger.info(
         `[CreationClient] Post length constraints: ${postLengthConstraints.min}-${postLengthConstraints.max} characters (from ${this.onboarding.typicalPostLength?.[0] || 'default'}-${this.onboarding.typicalPostLength?.[1] || 'default'} words)`,

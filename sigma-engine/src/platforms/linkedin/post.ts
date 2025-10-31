@@ -832,11 +832,21 @@ export class LinkedInPostClient {
         `Character postLengthConstraints from DB:`,
         JSON.stringify(character.postLengthConstraints),
       )
-      
+
       const postLengthConstraints = character.postLengthConstraints || { min: 150, max: 3000 }
-      const minLength = postLengthConstraints.min
-      const maxLength = postLengthConstraints.max
-      
+      let minLength = postLengthConstraints.min
+      let maxLength = postLengthConstraints.max
+
+      // Defensive check: ensure min <= max (fix bad data from old bug)
+      if (minLength > maxLength) {
+        logger.warn(
+          `LinkedIn post constraints had min > max (${minLength} > ${maxLength}). Swapping values.`
+        )
+        const temp = minLength
+        minLength = maxLength
+        maxLength = temp
+      }
+
       logger.info(
         `Using post length constraints for LinkedIn: min=${minLength}, max=${maxLength} (character has constraints: ${!!character.postLengthConstraints})`,
       )

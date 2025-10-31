@@ -509,8 +509,17 @@ export class TwitterPostClient {
       const rawMaxLength = character.postLengthConstraints?.max || 280
       const rawMinLength = character.postLengthConstraints?.min || 60
 
-      const maxLength = Math.min(Math.max(rawMaxLength, 100), 280) // At least 100, at most 280
-      const minLength = Math.max(Math.min(rawMinLength, 40), 40) // At least 40
+      let maxLength = Math.min(Math.max(rawMaxLength, 100), 280) // At least 100, at most 280
+      let minLength = Math.max(Math.min(rawMinLength, 40), 40) // At least 40
+
+      // Defensive check: ensure min <= max (fix bad data from old bug)
+      if (minLength > maxLength) {
+        logger.warn(
+          `Twitter post constraints had min > max (${minLength} > ${maxLength}). Using defaults.`
+        )
+        minLength = 60
+        maxLength = 280
+      }
 
       logger.debug(`[TwitterPostClient] Post length constraints: raw(${rawMinLength}-${rawMaxLength}) → adjusted(${minLength}-${maxLength})`)
 
