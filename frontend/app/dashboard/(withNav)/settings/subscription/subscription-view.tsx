@@ -42,7 +42,6 @@ import { cn } from "@/utils/ui/utils"
 import { Skeleton } from "@/components/ui/skeleton"
 import { trackSubscriptionCancelled, trackSubscriptionUpgraded } from "@/lib/posthog-events"
 import { AdditionalAgentsSettingsCard } from "@/components/subscription/additional-agents-settings-card"
-// import { LeadCreditsCard } from "@/components/subscription/lead-credits-card"
 
 interface SubscriptionViewProps {
   user: UserInfo
@@ -638,15 +637,13 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
       {/* Pro users: 2-column grid layout */}
       {(user.plan === "pro" || (user.plan === "trial" && user.agentLimit === 10)) ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <AdditionalAgentsSettingsCard 
-            user={user} 
+          <AdditionalAgentsSettingsCard
+            user={user}
             onUpdate={() => {
               setRefreshKey(prev => prev + 1)
               setTimeout(() => window.location.reload(), 1500)
             }}
           />
-          {/* <LeadCreditsCard user={user} compact />  */}
-          
           <Card>
         <CardHeader>
           <div className="flex justify-between items-start">
