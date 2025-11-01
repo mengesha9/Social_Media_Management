@@ -303,6 +303,20 @@ export default function FeedItemContentWithVariations({
       // Update local state
       setUploadedImageUrls((prev) => prev.filter((img) => img.id !== imageId))
 
+      // Update the current variation's imageData
+      setLocalVariations((prev) => {
+        const newVariations = [...prev]
+        if (newVariations[selectedIndex]) {
+          newVariations[selectedIndex] = {
+            ...newVariations[selectedIndex],
+            imageData: (newVariations[selectedIndex].imageData || []).filter(
+              (img: any) => img.id !== imageId
+            ),
+          }
+        }
+        return newVariations
+      })
+
       // Update actions state
       setActions((prev) => {
         const newActions = [...prev]
@@ -311,6 +325,17 @@ export default function FeedItemContentWithVariations({
           const currentAction = newActions[index]
           const updatedData = { ...currentAction.data } as any
           updatedData.imageData = updatedImages
+          
+          // Also update variations in the action data
+          if (updatedData.variations && updatedData.variations[selectedIndex]) {
+            updatedData.variations[selectedIndex] = {
+              ...updatedData.variations[selectedIndex],
+              imageData: (updatedData.variations[selectedIndex].imageData || []).filter(
+                (img: any) => img.id !== imageId
+              ),
+            }
+          }
+          
           newActions[index] = {
             ...currentAction,
             data: updatedData,
@@ -356,16 +381,17 @@ export default function FeedItemContentWithVariations({
 
 
       const hasAIImages = actionData.imageData && actionData.imageData.length > 0
-      
+      const imageCount = hasAIImages ? actionData.imageData.length : 0
+
       const result = await generateVariations(
         agentData.id,
         content,
         action.type as "post" | "reply" | "quote",
         action.id,
-        true, 
-        1, 
+        hasAIImages, // Only generate images if original post has images
+        imageCount || 1, // Use same count as original, or 1 if generating new
         "dall-e-3", 
-        "", 
+        "", // No custom prompt for variations - will analyze each variation's content
       )
 
       if (result.error) {
@@ -1299,7 +1325,7 @@ export default function FeedItemContentWithVariations({
               )
             })()}
           </div>
-          
+
           {/* Thread connector with subtle visual */}
           <div className="flex items-center gap-2 -mt-1 mb-1 pl-1">
             <svg width="20" height="24" viewBox="0 0 20 24" className="text-border">
@@ -1307,7 +1333,7 @@ export default function FeedItemContentWithVariations({
             </svg>
             <span className="text-xs font-medium text-muted-foreground">
               And replied with
-            </span>
+          </span>
           </div>
 
           {/* Your response card with thread styling - indented to show hierarchy */}

@@ -110,7 +110,6 @@ export default function FeedItemContentWithVariationsLinkedIn({
   const currentVariations = actionData.variations || []
   const currentSelectedIndex = actionData.selectedIndex ?? 0
 
-  // Initialize local state
   const [selectedIndex, setSelectedIndex] = useState<number>(currentSelectedIndex)
   const [localVariations, setLocalVariations] = useState<PostVariation[]>(currentVariations)
   const [isGenerating, setIsGenerating] = useState(false)
@@ -152,6 +151,27 @@ export default function FeedItemContentWithVariationsLinkedIn({
       )
     }
   }, [actionData.imageData])
+
+  // Update images when variation changes
+  React.useEffect(() => {
+    const currentVariation = localVariations[selectedIndex]
+    if (currentVariation && currentVariation.imageData && Array.isArray(currentVariation.imageData)) {
+      setUploadedImageUrls(
+        currentVariation.imageData.map((media: any) => ({
+          id: media.id,
+          signedUrl: media.url,
+        })),
+      )
+    } else if (actionData.imageData && Array.isArray(actionData.imageData)) {
+      // Fallback to action imageData if variation doesn't have images
+      setUploadedImageUrls(
+        actionData.imageData.map((media: any) => ({
+          id: media.id,
+          signedUrl: media.url,
+        })),
+      )
+    }
+  }, [selectedIndex, localVariations, actionData.imageData])
 
   const handleMediaLibrarySelect = async (selectedMedia: UserMedia[]) => {
     if (selectedMedia.length === 0) return
@@ -285,6 +305,20 @@ export default function FeedItemContentWithVariationsLinkedIn({
       // Update local state
       setUploadedImageUrls((prev) => prev.filter((img) => img.id !== imageId))
 
+      // Update the current variation's imageData
+      setLocalVariations((prev) => {
+        const newVariations = [...prev]
+        if (newVariations[selectedIndex]) {
+          newVariations[selectedIndex] = {
+            ...newVariations[selectedIndex],
+            imageData: (newVariations[selectedIndex].imageData || []).filter(
+              (img: any) => img.id !== imageId
+            ),
+          }
+        }
+        return newVariations
+      })
+
       // Update actions state
       setActions((prev) => {
         const newActions = [...prev]
@@ -293,6 +327,17 @@ export default function FeedItemContentWithVariationsLinkedIn({
           const currentAction = newActions[index]
           const updatedData = { ...currentAction.data } as any
           updatedData.imageData = updatedImages
+          
+          // Also update variations in the action data
+          if (updatedData.variations && updatedData.variations[selectedIndex]) {
+            updatedData.variations[selectedIndex] = {
+              ...updatedData.variations[selectedIndex],
+              imageData: (updatedData.variations[selectedIndex].imageData || []).filter(
+                (img: any) => img.id !== imageId
+              ),
+            }
+          }
+          
           newActions[index] = {
             ...currentAction,
             data: updatedData,
@@ -350,11 +395,18 @@ export default function FeedItemContentWithVariationsLinkedIn({
         description: `Your agent is generating 4 alternative versions. Action ID: ${action.id}`,
       })
 
+      const hasAIImages = actionData.imageData && actionData.imageData.length > 0
+      const imageCount = hasAIImages ? actionData.imageData.length : 0
+      
       const result = await generateVariations(
         agentData.id,
         displayContent,
         action.type as "post" | "reply" | "quote",
         action.id,
+        hasAIImages, // Only generate images if original post has images
+        imageCount || 1, // Use same count as original, or 1 if generating new
+        "dall-e-3", 
+        "", // No custom prompt for variations - will analyze each variation's content
       )
 
       if (result.error) {

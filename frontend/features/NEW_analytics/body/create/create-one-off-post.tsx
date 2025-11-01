@@ -116,7 +116,7 @@ export default function CreateOneOffPost() {
   const [mediaUsage, setMediaUsage] = useState<"attach" | "analyze" | "both">("both")
   const [generateAIImages, setGenerateAIImages] = useState(false)
   const [aiImageCount, setAiImageCount] = useState<1 | 2 | 3>(1)
-  const [aiImageModel, setAiImageModel] = useState<"dall-e-3" | "gpt-image-1">("dall-e-3")
+  const [aiImageModel, setAiImageModel] = useState<"dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell">("flux-pro")
   const [useCustomPrompt, setUseCustomPrompt] = useState(false)
   const [customImagePrompt, setCustomImagePrompt] = useState("")
 
@@ -206,6 +206,11 @@ export default function CreateOneOffPost() {
 
       const validImages = checkedImages.filter((img): img is File => !!img)
       form.setValue("images", [...form.getValues("images"), ...validImages])
+      
+      // Disable AI image generation when user uploads custom images
+      if (validImages.length > 0) {
+        setGenerateAIImages(false)
+      }
     }
 
     const errorCountSum = Object.values(errorCounts).reduce((acc, curr) => acc + curr, 0)
@@ -298,6 +303,9 @@ export default function CreateOneOffPost() {
     // Determine which images to pass based on media usage
     const imagesToPass = mediaUsage === "analyze" ? [] : uploadedImages
     const shouldAnalyze = mediaUsage === "analyze" || mediaUsage === "both"
+    
+    // If user uploaded custom images, don't generate AI images
+    const shouldGenerateAIImages = uploadedImages.length > 0 ? false : generateAIImages
 
     // now start the job to create the post
     const { data: createData, error: createError} = await createPost(
@@ -305,7 +313,7 @@ export default function CreateOneOffPost() {
       agentData.id,
       generateVariations,
       shouldAnalyze,
-      generateAIImages, 
+      shouldGenerateAIImages, 
       aiImageCount, 
       aiImageModel, 
       useCustomPrompt ? customImagePrompt : "", 
@@ -461,6 +469,8 @@ export default function CreateOneOffPost() {
                               selectedImages={field.value.map((image) => image.name)}
                               addImage={(image) => {
                                 field.onChange([...field.value, image])
+                                // Disable AI image generation when user selects from knowledge base
+                                setGenerateAIImages(false)
                               }}
                             />
                           </div>
@@ -615,14 +625,17 @@ export default function CreateOneOffPost() {
                           <Label className="text-sm">AI Model</Label>
                           <Select
                             value={aiImageModel}
-                            onValueChange={(value) => setAiImageModel(value as "dall-e-3" | "gpt-image-1")}
+                            onValueChange={(value) => setAiImageModel(value as "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell")}
                           >
                             <SelectTrigger className="w-[200px]">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
+                              {/* <SelectItem value="gpt-image-1">GPT Image 1 (Advanced)</SelectItem> */}
+                              <SelectItem value="flux-pro">Flux Pro (Best Quality)</SelectItem>
+                              <SelectItem value="flux-dev">Flux Dev (Balanced)</SelectItem>
+                              <SelectItem value="flux-schnell">Flux Schnell (Fastest)</SelectItem>
                               <SelectItem value="dall-e-3">DALL-E 3 (Fast)</SelectItem>
-                              <SelectItem value="gpt-image-1">GPT Image 1 (Advanced)</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>

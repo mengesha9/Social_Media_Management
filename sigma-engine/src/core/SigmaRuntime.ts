@@ -80,7 +80,7 @@ export class SigmaRuntime {
     subreddit?: string,
     generateAIImages: boolean = false,
     aiImageCount: number = 1,
-    aiImageModel: "dall-e-3" | "gpt-image-1" = "dall-e-3",
+    aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
     customImagePrompt: string = "",
   ) {
     try {
@@ -104,11 +104,30 @@ export class SigmaRuntime {
         )
       } else if (client instanceof LinkedInClient) {
         logger.info(
-          `Creating LinkedIn post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}, actionId: ${actionId}`,
+          `Creating LinkedIn post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}, actionId: ${actionId}, generateAIImages: ${generateAIImages}`,
         )
-        post = await client.manualCreatePost(context, imageIds, analyzeImages, generateVariations, actionId)
+        post = await client.manualCreatePost(
+          context,
+          imageIds,
+          analyzeImages,
+          generateVariations,
+          actionId,
+          generateAIImages,
+          aiImageCount,
+          aiImageModel,
+          customImagePrompt,
+        )
       } else if (client instanceof RedditClient) {
-        post = await client.manualCreatePost(context, imageIds, analyzeImages, subreddit)
+        logger.info(
+          `Creating Reddit post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, analyzeImages: ${analyzeImages}, subreddit: ${subreddit}`,
+        )
+        // Reddit doesn't support AI image generation, so we only pass the basic parameters
+        post = await client.manualCreatePost(
+          context,
+          imageIds,
+          analyzeImages,
+          subreddit,
+        )
       } else {
         throw new Error(`Unsupported platform client: ${client}`)
       }

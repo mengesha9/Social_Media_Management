@@ -16,6 +16,76 @@ function getOpenAIClient() {
   })
 }
 
+// Flux API client using Replicate (Hugging Face Inference API alternative)
+async function generateFluxImage(prompt: string, model: "flux-pro" | "flux-dev" | "flux-schnell"): Promise<string> {
+if(!process.env.REPLICATE_API_KEY) {
+  throw new Error("REPLICATE_API_KEY environment variable is required")
+}
+
+  const modelMap: Record<string, { owner: string; name: string }> = {
+    "flux-pro": { owner: "black-forest-labs", name: "flux-1.1-pro" },
+    "flux-dev": { owner: "black-forest-labs", name: "flux-dev" },
+    "flux-schnell": { owner: "black-forest-labs", name: "flux-schnell" }
+  }
+
+  const selectedModel = modelMap[model]
+  const endpoint = `https://api.replicate.com/v1/models/${selectedModel.owner}/${selectedModel.name}/predictions`
+
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Authorization": `Token ${process.env.REPLICATE_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      input: {
+        prompt: prompt,
+        aspect_ratio: "1:1",
+        output_format: "webp",
+        output_quality: 80
+      }
+    })
+  })
+
+  if (!response.ok) {
+    const error = await response.text()
+    throw new Error(`Flux API error: ${error}`)
+  }
+
+  const prediction = await response.json()
+  
+  // Poll for completion
+  let result = prediction
+  while (result.status !== "succeeded" && result.status !== "failed") {
+    await new Promise(resolve => setTimeout(resolve, 1000))
+    const pollResponse = await fetch(result.urls.get, {
+      headers: {
+        "Authorization": `Token ${process.env.REPLICATE_API_KEY}`,
+      }
+    })
+    result = await pollResponse.json()
+  }
+
+  if (result.status === "failed") {
+    throw new Error(`Flux generation failed: ${result.error}`)
+  }
+
+  // Log the full response for debugging
+  console.log('[Flux Debug] Full result:', JSON.stringify(result, null, 2))
+  console.log('[Flux Debug] Output type:', typeof result.output)
+  console.log('[Flux Debug] Is array:', Array.isArray(result.output))
+
+  // Flux output can be either a string URL or an array of URLs
+  const imageUrl = Array.isArray(result.output) ? result.output[0] : result.output
+  
+  if (!imageUrl || typeof imageUrl !== 'string') {
+    throw new Error(`Invalid Flux output format: ${JSON.stringify(result.output)}`)
+  }
+
+  console.log('[Flux Debug] Final image URL:', imageUrl)
+  return imageUrl
+}
+
 interface GenerateImageRequest {
   userId: string
   agentId: string
@@ -23,7 +93,7 @@ interface GenerateImageRequest {
   styleTemplate?: "corporate" | "lifestyle" | "product" | "abstract"
   variantCount?: number
   sourceImageId?: string
-  model?: "dall-e-3" | "gpt-image-1"
+  model?: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell"
 }
 
 // Style template configurations
@@ -100,49 +170,71 @@ export default async function generateImage(req: Request, res: Response) {
 
     for (let i = 0; i < variantCount; i++) {
       try {
-        logger.info(`Generating variant ${i + 1}/${variantCount}`)
-
-        // Call OpenAI API
-        const response = await openai.images.generate({
-          model: model,
-          prompt: enhancedPrompt,
-          n: 1,
-          size: "1024x1024",
-          quality: model === "dall-e-3" ? "hd" : "high",
-          response_format: model === "dall-e-3" ? "url" : undefined,
-        } as any)
-
-        if (!response.data) {
-          logger.error("OpenAI response data is undefined")
-          continue
-        }
+        logger.info(`Generating variant ${i + 1}/${variantCount} with model: ${model}`)
 
         let uint8Array: Uint8Array
-        
-        if (model === "dall-e-3") {
-          const imageUrl = response.data[0]?.url
+
+        // Check if using Flux models
+        if (model === "flux-pro" || model === "flux-dev" || model === "flux-schnell") {
+          // Use Flux API
+          const imageUrl = await generateFluxImage(enhancedPrompt, model)
+          
           if (!imageUrl) {
-            logger.error(`Failed to generate variant ${i + 1}`)
+            logger.error(`Failed to generate Flux variant ${i + 1}`)
             continue
           }
           
+          logger.info(`Flux image generated, downloading from: ${imageUrl}`)
+          
           const imageResponse = await fetch(imageUrl)
           if (!imageResponse.ok) {
-            logger.error(`Failed to download image variant ${i + 1}`)
+            logger.error(`Failed to download Flux image variant ${i + 1}`)
             continue
           }
           
           const imageBuffer = await imageResponse.arrayBuffer()
           uint8Array = new Uint8Array(imageBuffer)
         } else {
-          const imageBase64 = response.data[0]?.b64_json
-          if (!imageBase64) {
-            logger.error(`Failed to generate variant ${i + 1}`)
+          // Use OpenAI API
+          const response = await openai.images.generate({
+            model: model,
+            prompt: enhancedPrompt,
+            n: 1,
+            size: "1024x1024",
+            quality: model === "dall-e-3" ? "hd" : "high",
+            response_format: model === "dall-e-3" ? "url" : undefined,
+          } as any)
+
+          if (!response.data) {
+            logger.error("OpenAI response data is undefined")
             continue
           }
           
-          const imageBuffer = Buffer.from(imageBase64, 'base64')
-          uint8Array = new Uint8Array(imageBuffer)
+          if (model === "dall-e-3") {
+            const imageUrl = response.data[0]?.url
+            if (!imageUrl) {
+              logger.error(`Failed to generate variant ${i + 1}`)
+              continue
+            }
+            
+            const imageResponse = await fetch(imageUrl)
+            if (!imageResponse.ok) {
+              logger.error(`Failed to download image variant ${i + 1}`)
+              continue
+            }
+            
+            const imageBuffer = await imageResponse.arrayBuffer()
+            uint8Array = new Uint8Array(imageBuffer)
+          } else {
+            const imageBase64 = response.data[0]?.b64_json
+            if (!imageBase64) {
+              logger.error(`Failed to generate variant ${i + 1}`)
+              continue
+            }
+            
+            const imageBuffer = Buffer.from(imageBase64, 'base64')
+            uint8Array = new Uint8Array(imageBuffer)
+          }
         }
 
         // Generate unique filename

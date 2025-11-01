@@ -27,7 +27,7 @@ export async function generateVariations(
   actionId?: string,
   generateAIImages?: boolean,
   aiImageCount?: number,
-  aiImageModel?: "dall-e-3" | "gpt-image-1",
+  aiImageModel?: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell",
   customImagePrompt?: string,
 ): Promise<{ data: Variation[] | null; error: string | null }> {
   try {

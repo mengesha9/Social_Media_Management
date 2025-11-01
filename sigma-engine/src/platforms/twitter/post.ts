@@ -1459,7 +1459,7 @@ Create variations that give the user meaningful options to choose from.`
     actionId?: string,
     generateAIImages: boolean = false,
     aiImageCount: number = 1,
-    aiImageModel: "dall-e-3" | "gpt-image-1" = "dall-e-3",
+    aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
     customImagePrompt: string = "",
   ): Promise<{ actionId: string; variations?: any[]; post: string } | null> {
     this.ensureAuthenticated()
@@ -1926,7 +1926,7 @@ Create variations that give the user meaningful options to choose from.`
     }
   }
 
-  private async generateImagesFromPost(postContent: string, imageCount: number, model: "dall-e-3" | "gpt-image-1" = "dall-e-3", customPrompt?: string): Promise<Array<{ id: string; url: string }>> {
+  private async generateImagesFromPost(postContent: string, imageCount: number, model: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3", customPrompt?: string): Promise<Array<{ id: string; url: string }>> {
     try {
       logger.info(`🎨 [generateImagesFromPost] Starting for post: "${postContent}", count: ${imageCount}`)
       logger.info(`🎨 [generateImagesFromPost] Express API URL: ${process.env.EXPRESS_API_URL}`)

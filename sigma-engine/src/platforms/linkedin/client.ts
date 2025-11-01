@@ -164,6 +164,10 @@ export class LinkedInClient extends PlatformClient {
     analyzeImages: boolean = false,
     generateVariations: boolean = false,
     actionId?: string,
+    generateAIImages: boolean = false,
+    aiImageCount: number = 1,
+    aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
+    customImagePrompt: string = "",
   ) {
     this.ensureAuthenticated()
     return await this.postClient.manualCreatePost(
@@ -172,6 +176,10 @@ export class LinkedInClient extends PlatformClient {
       analyzeImages,
       generateVariations,
       actionId,
+      generateAIImages,
+      aiImageCount,
+      aiImageModel,
+      customImagePrompt,
     )
   }
 
