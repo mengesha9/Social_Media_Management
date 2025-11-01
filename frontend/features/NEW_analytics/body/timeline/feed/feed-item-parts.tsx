@@ -6,7 +6,8 @@ import { toast } from "@/utils/toast"
 import { actionsTable, InferSelectModel } from "@squib/db"
 import { format, formatDistanceToNow } from "date-fns"
 import { ClockIcon, Loader2Icon, XCircle, AlertCircle, RefreshCw } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useState, useMemo } from "react"
+import { useTimezone, formatInTimezone } from "@/hooks/useTimezone"
 
 export function FeedItemRejected({ rejectionReason }: { rejectionReason: string | null }) {
   return (
@@ -67,11 +68,20 @@ export function FeedItemFailed({
 }
 
 export function FeedItemScheduled({ action }: { action: InferSelectModel<typeof actionsTable> }) {
-  const { setActions } = useAgentAnalytics()
+  const { setActions, user } = useAgentAnalytics()
   const [isLoading, setIsLoading] = useState(false)
 
+  const timezone = useTimezone(user?.metadata?.timezone)
+
+  const formattedDate = useMemo(() => {
+    if (!action.postAt || !(action.postAt instanceof Date) || isNaN(action.postAt.getTime())) {
+      return null
+    }
+
+    return formatInTimezone(action.postAt, timezone)
+  }, [action.postAt, timezone])
+
   const handleCancel = async () => {
-    // Optimistically update the UI
     setActions((prev) => 
       prev.map((a) => 
         a.id === action.id 
@@ -129,17 +139,10 @@ export function FeedItemScheduled({ action }: { action: InferSelectModel<typeof 
       <div className="flex items-center gap-2">
         <ClockIcon className="text-primary h-4 w-4 flex-shrink-0" />
 
-        {action.postAt && action.postAt instanceof Date && !isNaN(action.postAt.getTime()) ? (
-          <p className="text-primary flex-grow text-xs">
-            <span className="font-medium">Scheduled for:</span>{" "}
-            {format(action.postAt, "MM/dd/yyyy hh:mm a")}
-          </p>
-        ) : (
-          <p className="text-primary flex flex-grow items-center gap-2 text-xs">
-            <span className="font-medium">Scheduled for:</span>{" "}
-            <Loader2Icon className="h-4 w-4 animate-spin" />
-          </p>
-        )}
+        <p className="text-primary flex-grow text-xs" suppressHydrationWarning>
+          <span className="font-medium">Scheduled for:</span>{" "}
+          {formattedDate || "Loading..."}
+        </p>
         <Button
           variant="destructive-outline"
           className="w-fit flex-shrink-0"

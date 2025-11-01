@@ -110,20 +110,8 @@ export default function FeedItemFooter({
 
       // Check if date is valid and older than 1 month
       if (isNaN(postDate.getTime())) {
-        console.error("Invalid date for LinkedIn post:", postedAtValue)
         return false // Don't show warning if we can't parse the date
       }
-
-      // Debug logging to help diagnose issues
-      console.log("LinkedIn Reply Warning Check:", {
-        rawPostedAt: postedAtValue,
-        postedAtType: typeof postedAtValue,
-        postDate: postDate.toISOString(),
-        oneMonthAgo: oneMonthAgo.toISOString(),
-        isOlderThanMonth: postDate < oneMonthAgo,
-        postIsValid: !isNaN(postDate.getTime()),
-        actionId: action.id,
-      })
 
       return postDate < oneMonthAgo
     }
@@ -621,18 +609,14 @@ const ApproveDialog = ({
           </span>
         </div>
         <div
-          className="bg-background-secondary flex flex-col gap-2 rounded-sm border opacity-60 cursor-not-allowed overflow-hidden relative"
+          onClick={() => setScheduleMode("auto")}
+          className={`${scheduleMode === "auto" ? "border-primary-border bg-primary/10" : "hover:bg-accent bg-background-secondary cursor-pointer"} flex flex-col gap-2 rounded-sm border p-3 transition-colors duration-100`}
         >
-          <Badge variant="default" className="text-[8px] px-1.5 py-0 h-3.5 shrink-0 absolute top-2 right-2 sm:top-3 sm:right-3">
-            Coming Soon
-          </Badge>
-          <div className="flex items-center gap-2 p-3 pb-2 pr-16 sm:pr-20">
-            <span className="medium flex items-center gap-2 text-sm sm:text-base">
-              <BotIcon className="size-4 sm:size-5" />
-              <span className="text-xs sm:text-sm">AI Schedule</span>
-            </span>
-          </div>
-          <span className="text-muted-foreground text-xs sm:text-sm px-3 pb-3">
+          <span className="medium flex items-center gap-2">
+            <BotIcon className="size-5" />
+            AI Schedule
+          </span>
+          <span className="text-muted-foreground text-sm">
             Our AI will pick the best time to
             {action.type === "quote" && " quote this"}
             {action.type === "reply" && " reply to this"}

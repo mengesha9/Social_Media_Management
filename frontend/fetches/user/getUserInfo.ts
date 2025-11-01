@@ -49,6 +49,7 @@ export async function getUserInfo(
     withPreferences?: boolean
     withAgents?: boolean
     withCharacters?: boolean
+    withMetadata?: boolean
   } = {
     withOnboarding: false,
     withCredentials: false,
@@ -56,6 +57,7 @@ export async function getUserInfo(
     withPreferences: false,
     withAgents: false,
     withCharacters: false,
+    withMetadata: false,
   },
 ) {
   const client = await createClient()
@@ -82,6 +84,7 @@ export async function getUserInfo(
       postFeedbackDisplay: optionalProperties.withPostFeedbackDisplay ? true : undefined,
       preferences: optionalProperties.withPreferences ? true : undefined,
       characters: optionalProperties.withCharacters ? true : undefined,
+      metadata: optionalProperties.withMetadata ? true : undefined,
     },
   })
 
@@ -120,3 +123,4 @@ export async function getUserInfo(
 
   return { data: returnedUser as any, error: null }
 }
+``

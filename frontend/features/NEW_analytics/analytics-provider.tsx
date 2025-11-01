@@ -78,6 +78,7 @@ type AnalyticsUserInfo = UserInfo<{
   withPreferences: true
   withCredentials: true
   withCharacters: true
+  withMetadata: true
 }>
 
 const agentAnalyticsContext = createContext({
@@ -87,13 +88,13 @@ const agentAnalyticsContext = createContext({
   ) => {},
   actions: [] as ActionInfo[],
   setActions: (actions: ActionInfo[] | ((prev: ActionInfo[]) => ActionInfo[])) => {},
-  user: {} as UserInfo<{ withPreferences: true; withCredentials: true }>,
+  user: {} as UserInfo<{ withPreferences: true; withCredentials: true; withMetadata: true }>,
   setUser: (
     user:
-      | UserInfo<{ withPreferences: true; withCredentials: true }>
+      | UserInfo<{ withPreferences: true; withCredentials: true; withMetadata: true }>
       | ((
-          prev: UserInfo<{ withPreferences: true; withCredentials: true }>,
-        ) => UserInfo<{ withPreferences: true; withCredentials: true }>),
+          prev: UserInfo<{ withPreferences: true; withCredentials: true; withMetadata: true }>,
+        ) => UserInfo<{ withPreferences: true; withCredentials: true; withMetadata: true }>),
   ) => {},
   activeTab: "actions" as AgentTab,
   setActiveTab: (tab: AgentTab) => {},
@@ -229,6 +230,12 @@ export default function AnalyticsProvider({
     pendingPage: 0,
   })
   const calendarFetchAbortRef = useRef<AbortController | null>(null)
+
+  useEffect(() => {
+    if (user?.metadata?.timezone) {
+      localStorage.setItem("user_timezone", user.metadata.timezone)
+    }
+  }, [user?.metadata?.timezone])
 
   useEffect(() => {
     const fetchImages = async () => {
