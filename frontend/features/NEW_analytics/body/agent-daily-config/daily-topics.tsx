@@ -189,7 +189,7 @@ export default function DailyTopics() {
               <Label htmlFor="topic-input" className="text-sm">
                 Add Topic (up to 5)
               </Label>
-              <div className="flex gap-2">
+              <div className="flex gap-2 items-center">
                 <Input
                   id="topic-input"
                   placeholder="e.g., AI advancements, product launches"
@@ -207,7 +207,7 @@ export default function DailyTopics() {
                 <Button
                   onClick={handleAddTopic}
                   disabled={!topicInput.trim() || isLoading || localTopics.length >= 5}
-                  size="sm"
+                  className="h-10"
                 >
                   Add
                 </Button>
