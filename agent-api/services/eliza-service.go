@@ -853,7 +853,7 @@ func (s *ElizaService) findOptimalPostTime(agentID string) (time.Time, error) {
 		for _, scheduledTime := range scheduledTimes {
 			if scheduledTime.Before(candidateTime) {
 				gapMinutes := int(candidateTime.Sub(scheduledTime).Minutes())
-				if gapMinutes < 60 + maxNegativeMinutes {
+				if gapMinutes < 60+maxNegativeMinutes {
 					safeNegative := gapMinutes - 60
 					if safeNegative < maxNegativeMinutes {
 						maxNegativeMinutes = safeNegative
@@ -874,7 +874,7 @@ func (s *ElizaService) findOptimalPostTime(agentID string) (time.Time, error) {
 		for _, scheduledTime := range scheduledTimes {
 			if scheduledTime.After(candidateTime) {
 				gapMinutes := int(scheduledTime.Sub(candidateTime).Minutes())
-				if gapMinutes < 60 + maxPositiveMinutes {
+				if gapMinutes < 60+maxPositiveMinutes {
 					safePositive := gapMinutes - 60
 					if safePositive < maxPositiveMinutes {
 						maxPositiveMinutes = safePositive
