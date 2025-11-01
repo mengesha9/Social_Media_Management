@@ -15,6 +15,7 @@ import {
   linkedinPostDumpTable,
   linkedinAuthorDumpTable,
   InferSelectModel,
+  agentUserLogsTable,
 } from "@squib/db"
 import { Together } from "together-ai"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
@@ -1571,8 +1572,34 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
       )
       logger.info(`✅ Successfully executed LinkedIn ${reactionType} on post ${postId}`)
       return result
-    } catch (error) {
+    } catch (error: any) {
       logger.error(`Failed to execute LinkedIn reaction on post ${postId}:`, error)
+      
+      // Check for rate limit error
+      const isRateLimitError = error?.message?.includes("429") || error?.message?.includes("rate limit") || error?.message?.includes("Too Many Requests")
+      
+      if (isRateLimitError) {
+        try {
+          await db.insert(agentUserLogsTable).values({
+            agentId: this.agentData.id,
+            level: "warn",
+            data: {
+              message: "Your agent has been taking too many actions and will chill out for a bit. Reaction actions are temporarily paused to avoid rate limits.",
+              code: 429,
+              hasAction: false,
+              data: {
+                type: "rate_limit",
+                platform: "linkedin",
+                operation: "reaction",
+                timestamp: new Date().toISOString(),
+              },
+            },
+          })
+        } catch (logError) {
+          logger.error("Failed to log rate limit error to agentUserLogsTable:", logError)
+        }
+      }
+      
       throw error
     }
   }
@@ -1608,8 +1635,34 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
       )
       logger.info(`✅ Successfully executed LinkedIn comment on post ${postId}`)
       return result
-    } catch (error) {
+    } catch (error: any) {
       logger.error(`Failed to execute LinkedIn comment on post ${postId}:`, error)
+      
+      // Check for rate limit error
+      const isRateLimitError = error?.message?.includes("429") || error?.message?.includes("rate limit") || error?.message?.includes("Too Many Requests")
+      
+      if (isRateLimitError) {
+        try {
+          await db.insert(agentUserLogsTable).values({
+            agentId: this.agentData.id,
+            level: "warn",
+            data: {
+              message: "Your agent has been taking too many actions and will chill out for a bit. Comment actions are temporarily paused to avoid rate limits.",
+              code: 429,
+              hasAction: false,
+              data: {
+                type: "rate_limit",
+                platform: "linkedin",
+                operation: "comment",
+                timestamp: new Date().toISOString(),
+              },
+            },
+          })
+        } catch (logError) {
+          logger.error("Failed to log rate limit error to agentUserLogsTable:", logError)
+        }
+      }
+      
       throw error
     }
   }
@@ -1638,8 +1691,34 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
       const result = await sendLinkedInReshare(postId, this.personSub, decryptedToken, commentary)
       logger.info(`✅ Successfully executed LinkedIn reshare of post ${postId}`)
       return result
-    } catch (error) {
+    } catch (error: any) {
       logger.error(`Failed to execute LinkedIn reshare of post ${postId}:`, error)
+      
+      // Check for rate limit error
+      const isRateLimitError = error?.message?.includes("429") || error?.message?.includes("rate limit") || error?.message?.includes("Too Many Requests")
+      
+      if (isRateLimitError) {
+        try {
+          await db.insert(agentUserLogsTable).values({
+            agentId: this.agentData.id,
+            level: "warn",
+            data: {
+              message: "Your agent has been taking too many actions and will chill out for a bit. Reshare actions are temporarily paused to avoid rate limits.",
+              code: 429,
+              hasAction: false,
+              data: {
+                type: "rate_limit",
+                platform: "linkedin",
+                operation: "reshare",
+                timestamp: new Date().toISOString(),
+              },
+            },
+          })
+        } catch (logError) {
+          logger.error("Failed to log rate limit error to agentUserLogsTable:", logError)
+        }
+      }
+      
       throw error
     }
   }

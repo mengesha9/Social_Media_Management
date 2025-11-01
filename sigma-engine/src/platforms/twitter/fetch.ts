@@ -1,6 +1,6 @@
 import logger from "@squib/logger"
 import { FullTwitterAgent } from "../../types/agent"
-import { Tweet, TwitterAgentSettings, TwitterCredentials, PooledTweet } from "@squib/db"
+import { Tweet, TwitterAgentSettings, TwitterCredentials, PooledTweet, db, agentUserLogsTable } from "@squib/db"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
 import { TwitterClient } from "./client"
@@ -193,6 +193,30 @@ export class TwitterFetchClient {
     // Check if this is a rate limit error - use longer cooldown
     const isRateLimitError = error.message.includes('Rate limit exceeded') || error.message.includes('Too Many Requests')
     const cooldownPeriod = isRateLimitError ? 15 * 60 * 1000 : CONFIG.twitter.fetchRetryDelay // 15 minutes for rate limits, normal for others
+
+    // Log rate limit error to user
+    if (isRateLimitError && this.retryCount === 1) {
+      try {
+        await db.insert(agentUserLogsTable).values({
+          agentId: this.agentData.id,
+          level: "warn",
+          data: {
+            message: "Your agent has been taking too many actions and will chill out for a bit. We're temporarily pausing timeline fetching to avoid rate limits.",
+            code: 429,
+            hasAction: false,
+            data: {
+              type: "rate_limit",
+              platform: "twitter",
+              operation: "fetch",
+              cooldownMinutes: 15,
+              timestamp: new Date().toISOString(),
+            },
+          },
+        })
+      } catch (logError) {
+        logger.error("Failed to log rate limit error to agentUserLogsTable:", logError)
+      }
+    }
 
     if (this.retryCount <= CONFIG.twitter.maxFetchRetries) {
       logger.info(

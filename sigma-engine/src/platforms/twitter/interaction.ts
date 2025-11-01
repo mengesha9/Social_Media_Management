@@ -18,6 +18,7 @@ import {
   sql,
   and,
   gte,
+  agentUserLogsTable,
 } from "@squib/db"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
@@ -2598,7 +2599,27 @@ Return your response in this exact JSON format:
         logger.error(`Reply action ${tweetId} failed with error (${error.code}) - ${error.message}`)
         if (error.code === 344) {
           logger.error(`We hit the rate limit, lets make sure we handle this`)
-          // TODO: handle reply rate limit
+          // Log rate limit error to user
+          try {
+            await db.insert(agentUserLogsTable).values({
+              agentId: this.agentData.id,
+              level: "warn",
+              data: {
+                message: "Your agent has been taking too many actions and will chill out for a bit. Reply actions are temporarily paused to avoid rate limits.",
+                code: 429,
+                hasAction: false,
+                data: {
+                  type: "rate_limit",
+                  platform: "twitter",
+                  operation: "reply",
+                  errorCode: error.code,
+                  timestamp: new Date().toISOString(),
+                },
+              },
+            })
+          } catch (logError) {
+            logger.error("Failed to log rate limit error to agentUserLogsTable:", logError)
+          }
         }
         // TODO: handle other errors with a generic message and a retry option
       }
@@ -2621,7 +2642,27 @@ Return your response in this exact JSON format:
         logger.error(`Quote action ${tweetId} failed with error (${error.code}) - ${error.message}`)
         if (error.code === 344) {
           logger.error(`We hit the rate limit, lets make sure we handle this`)
-          // TODO: handle quote rate limit
+          // Log rate limit error to user
+          try {
+            await db.insert(agentUserLogsTable).values({
+              agentId: this.agentData.id,
+              level: "warn",
+              data: {
+                message: "Your agent has been taking too many actions and will chill out for a bit. Quote tweet actions are temporarily paused to avoid rate limits.",
+                code: 429,
+                hasAction: false,
+                data: {
+                  type: "rate_limit",
+                  platform: "twitter",
+                  operation: "quote",
+                  errorCode: error.code,
+                  timestamp: new Date().toISOString(),
+                },
+              },
+            })
+          } catch (logError) {
+            logger.error("Failed to log rate limit error to agentUserLogsTable:", logError)
+          }
         }
         if (error.code === 226) {
           logger.error(`We hit bot protection, lets make sure we handle`)

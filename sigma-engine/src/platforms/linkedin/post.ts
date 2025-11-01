@@ -21,6 +21,7 @@ import {
   desc,
   sql,
   gte,
+  agentUserLogsTable,
 } from "@squib/db"
 import { draftLinkedInPost, sendLinkedInTextPost, sendLinkedInPostWithImages } from "./utils"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
@@ -255,6 +256,32 @@ export class LinkedInPostClient {
                 )
               : await sendLinkedInTextPost(linkedinContent.text, this.personSub, decryptedToken)
         } catch (error: any) {
+          // Check for rate limit error
+          const isRateLimitError = error?.message?.includes("429") || error?.message?.includes("rate limit") || error?.message?.includes("Too Many Requests")
+          
+          if (isRateLimitError) {
+            logger.error("LinkedIn rate limit error during post creation", error)
+            try {
+              await db.insert(agentUserLogsTable).values({
+                agentId: this.agentData.id,
+                level: "warn",
+                data: {
+                  message: "Your agent has been taking too many actions and will chill out for a bit. Post creation is temporarily paused to avoid rate limits.",
+                  code: 429,
+                  hasAction: false,
+                  data: {
+                    type: "rate_limit",
+                    platform: "linkedin",
+                    operation: "post",
+                    timestamp: new Date().toISOString(),
+                  },
+                },
+              })
+            } catch (logError) {
+              logger.error("Failed to log rate limit error to agentUserLogsTable:", logError)
+            }
+          }
+          
           if (error?.message?.includes("Failed to upload media to LinkedIn")) {
             logger.error("Media upload failed, not posting to LinkedIn", error)
             // Check if it's a video-specific error
