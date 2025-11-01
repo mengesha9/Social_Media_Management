@@ -31,8 +31,8 @@ export const updateUser = async (user: z.infer<typeof personalUserInfoSchema>) =
     await db
       .update(usersTable)
       .set({
-        email: parsedUser.data.email,
-      })
+      email: parsedUser.data.email,
+    })
       .where(eq(usersTable.id, data.user.id))
 
     // Trigger Supabase email change confirmation

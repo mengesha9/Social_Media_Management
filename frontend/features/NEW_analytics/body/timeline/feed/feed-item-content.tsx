@@ -699,7 +699,7 @@ export default function FeedItemContent({
               <HoverArrow overrideGroupName />
             </a>
           </div>
-          </div>
+        </div>
         </div>
         
         {/* Thread connector label with icon */}
@@ -715,7 +715,7 @@ export default function FeedItemContent({
               : "text-purple-600 dark:text-purple-400"
           }`}>
             {action.data.type === "quote" ? "↳ And said" : "↳ And replied with"}
-          </span>
+        </span>
         </div>
         
         {/* Your response card with thread styling */}
