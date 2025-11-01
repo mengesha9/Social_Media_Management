@@ -159,8 +159,8 @@ export default function DailyTopics() {
             </div>
           </AccordionTrigger>
           <AccordionContent className="px-4 pb-4 border-t">
-            <Alert className="border-info bg-info/5 mb-4 mt-4">
-              <Info className="text-info size-4" />
+            <Alert className="border-info bg-info/5 mb-4 mt-4 flex items-center gap-3 [&>svg]:static [&>svg~*]:pl-0 [&>svg+div]:translate-y-0">
+              <Info className="text-info size-4 shrink-0" />
               <AlertDescription className="text-xs">
                 Specify topics for your agent to focus on today. Your agent will prioritize these
                 topics when creating posts and interactions. Topics expire at the end of the day.
