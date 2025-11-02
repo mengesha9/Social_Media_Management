@@ -98,17 +98,8 @@ export default function FeedItemReddit({
   const extractContent = () => {
     const data = action.data as any
     
-    // Always log Reddit action data to debug
-    console.log('[Reddit] Action data:', {
-      actionId: action.id,
-      type: action.type,
-      dataType: data?.type,
-      client: action.client,
-      status: action.status,
-      hasData: !!data,
-      dataKeys: data ? Object.keys(data) : [],
-      fullData: data
-    })
+    // Logging to debug content issues
+
     
     if (data.type === "comment") {
       const raw = (data.content ?? data.responseContent) as any

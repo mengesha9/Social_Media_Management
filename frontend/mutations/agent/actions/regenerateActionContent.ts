@@ -2,6 +2,7 @@
 
 import { AGENT_ACTION_REGENERATE_URL } from "@/constants/api"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
+import { logger } from "@squib/logger";
 
 /**
  * Regenerates action content with optional length override
@@ -32,8 +33,11 @@ export default async function regenerateActionContent(
     }
 
     const data = await response.json()
+    // The response is double-nested, so we extract the inner action object
+    const updatedAction = data.action?.action || data.action;
+
     return {
-      action: data.action,
+      action: updatedAction,
     }
   } catch (error) {
     console.error("Error regenerating action content:", error)

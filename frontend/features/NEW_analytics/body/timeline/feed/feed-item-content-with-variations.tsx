@@ -95,7 +95,7 @@ export default function FeedItemContentWithVariations({
 
   const { agentData, setActions } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
-  const [createdAt, setCreatedAt] = useState(action.createdAt)
+  const [createdAt, setCreatedAt] = useState(action.createdAt ? new Date(action.createdAt) : new Date())
 
   // Get the current variations from action data
   const actionData = action.data as any
@@ -364,7 +364,7 @@ export default function FeedItemContentWithVariations({
 
   React.useEffect(() => {
     const interval = setInterval(() => {
-      setCreatedAt(action.createdAt)
+      setCreatedAt(action.createdAt ? new Date(action.createdAt) : new Date())
     }, 30000)
     return () => clearInterval(interval)
   }, [action.createdAt])
@@ -535,10 +535,10 @@ export default function FeedItemContentWithVariations({
                   className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
                   suppressHydrationWarning
                 >
-                  {formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")}
+                  {createdAt ? formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "") : "just now"}
                 </p>
                 <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
-                  {format(createdAt, "h:mm a").toLowerCase()}
+                  {createdAt ? format(createdAt, "h:mm a").toLowerCase() : ""}
                 </span>
               </div>
             </div>
@@ -589,10 +589,10 @@ export default function FeedItemContentWithVariations({
                     className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
                     suppressHydrationWarning
                   >
-                    {formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")}
+                    {createdAt ? formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "") : "just now"}
                   </p>
                   <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
-                    {format(createdAt, "h:mm a").toLowerCase()}
+                    {createdAt ? format(createdAt, "h:mm a").toLowerCase() : ""}
                   </span>
                 </div>
               </div>
@@ -646,10 +646,10 @@ export default function FeedItemContentWithVariations({
                       className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
                       suppressHydrationWarning
                     >
-                      {formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")}
+                      {createdAt ? formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "") : "just now"}
                     </p>
                     <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
-                      {format(createdAt, "h:mm a").toLowerCase()}
+                      {createdAt ? format(createdAt, "h:mm a").toLowerCase() : ""}
                     </span>
                   </div>
                 </div>

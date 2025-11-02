@@ -114,15 +114,6 @@ const ActionList = () => {
       {actions.map((action, index) => {
         // Ensure action.data exists and has proper structure
         if (!action.data || typeof action.data !== 'object') {
-          console.error('[AgentTimelineFeed] Invalid action data structure:', {
-            actionId: action.id,
-            client: action.client,
-            type: action.type,
-            status: action.status,
-            dataPresent: !!action.data,
-            dataType: typeof action.data,
-            dataKeys: action.data ? Object.keys(action.data) : [],
-          })
           return null
         }
         

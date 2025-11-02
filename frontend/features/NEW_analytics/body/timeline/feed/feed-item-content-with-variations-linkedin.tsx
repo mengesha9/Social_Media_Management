@@ -103,7 +103,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
 }) {
   const { agentData, setActions } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
-  const [createdAt, setCreatedAt] = useState(action.createdAt)
+  const [createdAt, setCreatedAt] = useState(action.createdAt && !isNaN(new Date(action.createdAt).getTime()) ? new Date(action.createdAt) : new Date())
 
   // Get the current variations from action data
   const actionData = action.data as any
@@ -380,7 +380,7 @@ export default function FeedItemContentWithVariationsLinkedIn({
 
   React.useEffect(() => {
     const interval = setInterval(() => {
-      setCreatedAt(action.createdAt)
+      setCreatedAt(action.createdAt && !isNaN(new Date(action.createdAt).getTime()) ? new Date(action.createdAt) : new Date())
     }, 30000)
     return () => clearInterval(interval)
   }, [action.createdAt])
@@ -1195,17 +1195,17 @@ export default function FeedItemContentWithVariationsLinkedIn({
           <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
             {agentData.credentials?.data && (
               <a
-                href={`https://x.com/${(agentData.credentials.data as TwitterCredentials).username}`}
+                href={(action.data as LinkedInAction & { type: "reply" }).post?.postId ? `https://www.linkedin.com/feed/update/urn:li:activity:${(action.data as LinkedInAction & { type: "reply" }).post.postId}` : `https://www.linkedin.com/feed/`}
                 target="_blank"
                 className="group/arrow flex w-fit items-center gap-2 text-sm"
               >
                 <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-                  {(agentData.credentials.data as TwitterCredentials).username?.charAt(0) || (
+                  {(agentData.credentials.data as LinkedInCredentials).name?.charAt(0) || (
                     <UserIcon className="size-4" />
                   )}
                 </div>
                 <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-                  {`@${(agentData.credentials.data as TwitterCredentials).username}`}
+                  {(agentData.credentials.data as LinkedInCredentials).name}
                   <HoverArrow overrideGroupName />
                 </span>
               </a>

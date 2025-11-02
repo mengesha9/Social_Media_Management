@@ -565,8 +565,6 @@ app.post("/actions/regenerate/:id", async (req, res) => {
       lengthOverride,
       timestamp: new Date().toISOString(),
     })
-
-    // Get action from database
     const action = await db.query.actionsTable.findFirst({
       where: eq(actionsTable.id, id),
     })
@@ -629,10 +627,10 @@ app.post("/actions/regenerate/:id", async (req, res) => {
     // Get the action data
     const actionData = action.data as any
     const actionClient = actionData?.client
-    const actionType = action.type
-
+    const actionType = (action.data as any).type
     let newContent: string
-    let updatedData: any = { ...action.data }
+    const updatedData: any = { ...action.data }
+
 
     try {
       // Note: We pass modifiedCharacter directly to generation methods (for replies/quotes)
@@ -766,7 +764,6 @@ app.post("/actions/regenerate/:id", async (req, res) => {
         throw new Error(`Unsupported action type for regeneration: ${actionType}`)
       }
 
-      // Update action in database with new content
       await db
         .update(actionsTable)
         .set({

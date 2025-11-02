@@ -813,9 +813,17 @@ const RegenerateDialog = ({
 
       // Update local state with new content
       if (result.action) {
-        setActions((prev) =>
-          prev.map((a) => (a.id === action.id ? { ...a, ...result.action } : a))
-        )
+
+        setActions((prev) => {
+          const updatedActions = prev.map((a) =>
+            a.id === action.id ? { ...a, ...result.action } : a
+          )
+          const updatedActionInState = updatedActions.find((a) => a.id === action.id)
+          const finalContent = (updatedActionInState?.data as any)?.content
+          return updatedActions
+        })
+      } else {
+        console.warn("⚠️ No action in result:", result)
       }
 
       toast({
