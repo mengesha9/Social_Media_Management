@@ -437,7 +437,7 @@ export default function CreateOneOffPost() {
                           Attachments (Optional)
                         </FormLabel>
                         <div className="flex flex-col gap-4 md:grid md:grid-cols-3 md:gap-2">
-                          <div className="flex flex-col gap-2">
+                          <div className="flex flex-col gap-1">
                             <FormControl className="flex-grow">
                               <div
                                 {...getRootProps()}
