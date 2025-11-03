@@ -978,38 +978,113 @@ export async function sendLinkedInReaction(
       `Sending LinkedIn ${reactionType} reaction to post ${postId} with personSub ${personSub}`,
     )
 
-    // Ensure the postId is in the correct URN format
-    const rootUrn = ensureLinkedInUrn(postId)
     const actorUrn = `urn:li:person:${personSub}`
+    
+    // Extract numeric ID if needed
+    const numericId = postId.startsWith("urn:li:") 
+      ? postId.split(":").pop() 
+      : postId
 
-    logger.info(`Using rootUrn ${rootUrn} and actorUrn ${actorUrn}`)
+    // Try multiple URN formats - LinkedIn reactions API is picky about URN format
+    // Order based on LinkedIn API docs (2024/2025): share URN is most commonly used for reactions
+    const urnFormatsToTry = [
+      `urn:li:share:${numericId}`,        // PRIMARY: LinkedIn docs show this format for reactions
+      `urn:li:activity:${numericId}`,     // For reshared/activity content
+      `urn:li:ugcPost:${numericId}`,      // UGC posts (less common for reactions API)
+    ]
 
-    const reactionPayload = {
-      root: rootUrn,
-      reactionType: reactionType,
+    let lastError: Error | null = null
+
+    for (const rootUrn of urnFormatsToTry) {
+      try {
+        logger.info(`Trying to send reaction with rootUrn ${rootUrn} and actorUrn ${actorUrn}`)
+
+        // Use v2 Reactions API with current version header
+        // LinkedIn API version 202410 was sunset - using 202505 (May 2025) or later
+        // Add timeout to prevent hanging (30 seconds)
+        const controller = new AbortController()
+        const timeoutId = setTimeout(() => controller.abort(), 30000)
+
+        try {
+          const response = await fetch(
+            `https://api.linkedin.com/v2/reactions?actor=${encodeURIComponent(actorUrn)}`,
+            {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/json",
+                "LinkedIn-Version": "202507",  // Current version (July 2025) - 202410 was sunset
+                "X-Restli-Protocol-Version": "2.0.0",
+              },
+              body: JSON.stringify({
+                root: rootUrn,
+                reactionType: reactionType,
+              }),
+              signal: controller.signal,
+            },
+          )
+
+          clearTimeout(timeoutId)
+
+          if (response.ok) {
+            logger.info(`✅ Successfully sent ${reactionType} reaction to LinkedIn post: ${rootUrn}`)
+            return true
+          }
+
+          const errorBody = await response.text()
+          
+          // If 404, try next URN format
+          if (response.status === 404) {
+            logger.warn(`❌ Post not found with URN format ${rootUrn} (404), trying next format...`)
+            lastError = new Error(`LinkedIn API error ${response.status}: ${errorBody}`)
+            continue
+          }
+
+          // For other errors (400, 403, etc.), log but don't throw immediately - might be URN format issue
+          if (response.status < 500) {
+            logger.warn(`⚠️ LinkedIn API returned ${response.status} for URN ${rootUrn}: ${errorBody}. Trying next format...`)
+            lastError = new Error(`LinkedIn API error ${response.status}: ${errorBody}`)
+            continue
+          }
+
+          // For 5xx errors, throw immediately (server issue, not format issue)
+          logger.error(`LinkedIn Reactions API server error ${response.status}:`, errorBody)
+          throw new Error(`LinkedIn API error ${response.status}: ${errorBody}`)
+
+        } finally {
+          clearTimeout(timeoutId)
+        }
+
+      } catch (error: any) {
+        // Handle timeout specifically
+        if (error?.name === 'TimeoutError' || error?.code === 'ETIMEDOUT') {
+          logger.warn(`⏱️ Timeout with URN format ${rootUrn}, trying next format...`)
+          lastError = error
+          continue
+        }
+
+        // Handle abort signal (timeout)
+        if (error?.name === 'AbortError') {
+          logger.warn(`⏱️ Request aborted (timeout) with URN format ${rootUrn}, trying next format...`)
+          lastError = error
+          continue
+        }
+
+        // If it's a network error and not explicitly a timeout, try next format
+        if (error instanceof TypeError && error.message.includes('fetch failed')) {
+          logger.warn(`🌐 Network error with URN format ${rootUrn}, trying next format...`, error.message)
+          lastError = error
+          continue
+        }
+
+        // Re-throw other unexpected errors
+        throw error
+      }
     }
 
-    const response = await fetch(
-      `https://api.linkedin.com/v2/reactions?actor=${encodeURIComponent(actorUrn)}`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-          "X-Restli-Protocol-Version": "2.0.0",
-        },
-        body: JSON.stringify(reactionPayload),
-      },
-    )
-
-    if (!response.ok) {
-      const errorBody = await response.text()
-      logger.error(`LinkedIn Reactions API error ${response.status}:`, errorBody)
-      throw new Error(`LinkedIn API error ${response.status}: ${errorBody}`)
-    }
-
-    logger.info(`Successfully sent ${reactionType} reaction to LinkedIn post: ${rootUrn}`)
-    return true
+    // All URN formats failed
+    logger.error(`Failed to send reaction - tried all URN formats: ${urnFormatsToTry.join(", ")}`)
+    throw lastError || new Error(`Post not found with any URN format`)
   } catch (error) {
     logger.error("Failed to send LinkedIn reaction:", error)
     throw error
