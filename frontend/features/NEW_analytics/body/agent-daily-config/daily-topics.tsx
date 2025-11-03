@@ -142,15 +142,15 @@ export default function DailyTopics() {
   }
 
   return (
-    <div className="bg-card rounded-lg border">
+    <div className="w-full">
       <Accordion type="multiple" value={openValue} onValueChange={setOpenValue}>
-        <AccordionItem value="daily-topics" className="border-0">
-          <AccordionTrigger className="group hover:bg-muted/50 rounded-t-lg px-4 hover:no-underline">
+        <AccordionItem value="daily-topics" className="rounded-lg border">
+          <AccordionTrigger className="group hover:bg-muted/50 rounded-t-lg px-2 hover:no-underline md:px-4">
             <div className="flex w-full items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="flex flex-col items-start">
-                  <h3 className="font-semibold text-base">Daily Topic Focus</h3>
-                  <p className="text-muted-foreground text-xs">
+                  <h2 className="text-lg font-semibold">Daily Topic Focus</h2>
+                  <p className="text-muted-foreground text-sm">
                     Guide your agent's content for today
                   </p>
                 </div>
@@ -158,10 +158,10 @@ export default function DailyTopics() {
               <ChevronDownIcon className="text-muted-foreground size-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </div>
           </AccordionTrigger>
-          <AccordionContent className="px-4 pb-4 border-t">
-            <Alert className="border-info bg-info/5 mb-4 mt-4 flex items-center gap-3 [&>svg]:static [&>svg~*]:pl-0 [&>svg+div]:translate-y-0">
-              <Info className="text-info size-4 shrink-0" />
-              <AlertDescription className="text-xs">
+          <AccordionContent className="px-2 pb-4 md:px-4 border-t">
+            <Alert className="border-info bg-info/5 mb-4 mt-4">
+              <Info className="text-info size-4" />
+              <AlertDescription className="text-sm">
                 Specify topics for your agent to focus on today. Your agent will prioritize these
                 topics when creating posts and interactions. Topics expire at the end of the day.
               </AlertDescription>

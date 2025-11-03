@@ -357,8 +357,8 @@ export default function CreateOneOffPost() {
               <ChevronDownIcon className="text-muted-foreground size-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </div>
           </AccordionTrigger>
-          <AccordionContent className="px-2 pb-4 md:px-4">
-            <Alert className="border-info bg-info/5 mb-6">
+          <AccordionContent className="px-2 pb-4 md:px-4 border-t">
+            <Alert className="border-info bg-info/5 mb-4 mt-4">
               <Info className="text-info size-4" />
               <AlertDescription className="text-sm">
                 <span className="font-medium">How it works:</span> Your AI persona will craft a

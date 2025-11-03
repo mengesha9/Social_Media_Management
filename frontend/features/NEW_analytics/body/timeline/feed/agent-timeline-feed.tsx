@@ -40,7 +40,7 @@ export default function AgentTimelineFeed() {
         <ActionOverview />
       </div>
       <DailyConfigProvider>
-        <div className="px-2 md:px-4 space-y-4">
+        <div className="space-y-4">
           <DailyTopics />
           <EngagementRules />
         </div>
