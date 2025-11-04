@@ -37,6 +37,7 @@ export type AgentTab =
   | "calendar"
   | "analytics"
   | "leads"
+  | "media"
 
 export type AgentActionFilters = {
   actionType: ("post" | "reply" | "like" | "repost" | "quote" | "comment" | "upvote" | "downvote")[]
