@@ -26,6 +26,7 @@ export async function updateTwitterOAuthCredentials(
               client: credentials.client,
               username: credentials.username,
               email: credentials.email,
+              ...(credentials.profileImageUrl && { profileImageUrl: credentials.profileImageUrl }),
               oauthData: {
                 clientId: credentials.oauthData.clientId,
                 userId: credentials.oauthData.userId,
@@ -65,6 +66,7 @@ export async function updateTwitterOAuthCredentials(
               client: credentials.client,
               username: credentials.username,
               email: credentials.email,
+              ...(credentials.profileImageUrl && { profileImageUrl: credentials.profileImageUrl }),
               oauthData: {
                 clientId: credentials.oauthData.clientId,
                 userId: credentials.oauthData.userId,

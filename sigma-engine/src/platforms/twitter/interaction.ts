@@ -9,6 +9,8 @@ import {
   TwitterSuccessData,
   TwitterReplyData,
   TwitterQuoteData,
+  TwitterLikeData,
+  TwitterRepostData,
   PostVariation,
   actionsTable,
   agentMetricsTable,
@@ -2163,7 +2165,10 @@ Return your response in this exact JSON format:
           try {
             switch (this.getActionControlState(action.type)) {
               case "auto":
-                const result = await this.sendAction(this.scoredActionToTwitterAction(action))
+                const twitterActionData = this.scoredActionToTwitterAction(action)
+                const result = await this.sendAction(twitterActionData)
+                const finalActionData = this.scoredActionToTwitterAction(action, result)
+                
                 const autoActionResult = await db
                   .insert(actionsTable)
                   .values({
@@ -2171,7 +2176,7 @@ Return your response in this exact JSON format:
                     client: "twitter",
                     type: action.type,
                     status: "approved",
-                    data: this.scoredActionToTwitterAction(action, result),
+                    data: finalActionData,
                   })
                   .returning({ id: actionsTable.id })
 
@@ -2191,6 +2196,8 @@ Return your response in this exact JSON format:
                 await this.trackSuccessfulAction(action, result)
                 break
               case "approval":
+                const pendingActionData = this.scoredActionToTwitterAction(action)
+                
                 const pendingActionResult = await db
                   .insert(actionsTable)
                   .values({
@@ -2198,7 +2205,7 @@ Return your response in this exact JSON format:
                     client: "twitter",
                     type: action.type,
                     status: "pending",
-                    data: this.scoredActionToTwitterAction(action),
+                    data: pendingActionData,
                   })
                   .returning()
 
@@ -2287,7 +2294,10 @@ Return your response in this exact JSON format:
 
           switch (this.getActionControlState(bestAction.type)) {
             case "auto":
-              const result = await this.sendAction(this.scoredActionToTwitterAction(bestAction))
+              const bestTwitterActionData = this.scoredActionToTwitterAction(bestAction)
+              const result = await this.sendAction(bestTwitterActionData)
+              const bestFinalActionData = this.scoredActionToTwitterAction(bestAction, result)
+              
               const autoActionResult = await db
                 .insert(actionsTable)
                 .values({
@@ -2295,7 +2305,7 @@ Return your response in this exact JSON format:
                   client: "twitter",
                   type: bestAction.type,
                   status: "approved",
-                  data: this.scoredActionToTwitterAction(bestAction, result),
+                  data: bestFinalActionData,
                 })
                 .returning({ id: actionsTable.id })
 
@@ -2314,6 +2324,8 @@ Return your response in this exact JSON format:
               break
 
             case "approval":
+              const bestPendingActionData = this.scoredActionToTwitterAction(bestAction)
+              
               const pendingActionResult = await db
                 .insert(actionsTable)
                 .values({
@@ -2321,7 +2333,7 @@ Return your response in this exact JSON format:
                   client: "twitter",
                   type: bestAction.type,
                   status: "pending",
-                  data: this.scoredActionToTwitterAction(bestAction),
+                  data: bestPendingActionData,
                 })
                 .returning()
 
@@ -3294,29 +3306,36 @@ Return your response in this exact JSON format:
       return null
     }
 
-    // Parse enriched content format: @username: text\n[X likes, Y retweets, Z replies]
     let tweetText = memory.content
     let username = "unknown"
     let likes = 0
     let retweets = 0
     let replies = 0
+    let userAvatar: string | undefined = undefined
 
     // Extract username and text
     const contentMatch = memory.content.match(
-      /^@(\w+): ([\s\S]+?)\n\[(\d+) likes, (\d+) retweets, (\d+) replies\]$/,
+      /^@(\w+): ([\s\S]*?)\n\[(\d+) likes, (\d+) retweets, (\d+) replies\](\n\[avatar:([^\]]+)\])?$/,
     )
+    
     if (contentMatch) {
       username = contentMatch[1]
       tweetText = contentMatch[2]
       likes = parseInt(contentMatch[3])
       retweets = parseInt(contentMatch[4])
       replies = parseInt(contentMatch[5])
+      userAvatar = contentMatch[7] || undefined
     } else {
       // Fallback for old format - just extract username if present
       const usernameMatch = memory.content.match(/^@(\w+):/)
       if (usernameMatch) {
         username = usernameMatch[1]
         tweetText = memory.content.substring(usernameMatch[0].length).trim()
+
+        const avatarMatch = memory.content.match(/\[avatar:([^\]]+)\]/)
+        if (avatarMatch) {
+          userAvatar = avatarMatch[1]
+        }
       }
     }
 
@@ -3335,7 +3354,7 @@ Return your response in this exact JSON format:
       photos: [],
       videos: [],
       thread: [],
-      userAvatar: undefined,
+      userAvatar: userAvatar,
       userFollowers: undefined,
       views: undefined,
       conversationId: memory.platformId,

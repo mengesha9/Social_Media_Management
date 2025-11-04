@@ -42,6 +42,7 @@ export type TwitterCredentialsOAuth = {
   client: (typeof agentClientEnum.enumValues)[0]
   username: string
   email: string
+  profileImageUrl?: string
   oauthData: {
     clientId: string
     userId: string

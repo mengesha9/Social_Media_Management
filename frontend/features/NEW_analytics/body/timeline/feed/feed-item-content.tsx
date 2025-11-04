@@ -388,10 +388,28 @@ export default function FeedItemContent({
           target="_blank"
           className="group/arrow flex w-fit items-center gap-2 text-sm"
         >
-          <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-            {(agentData.credentials?.data as TwitterCredentials).username?.charAt(0) || (
-              <UserIcon className="size-4" />
-            )}
+          <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold overflow-hidden">
+            {(agentData.credentials?.data as any).profileImageUrl ? (
+              <img
+                src={(agentData.credentials?.data as any).profileImageUrl}
+                alt={`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+                className="h-8 w-8 rounded-full object-cover"
+                onError={(e) => {
+                  const target = e.currentTarget as HTMLImageElement
+                  target.style.display = 'none'
+                  const fallback = target.nextElementSibling as HTMLElement
+                  fallback.style.display = 'flex'
+                }}
+              />
+            ) : null}
+            <div 
+              className="hidden h-8 w-8 items-center justify-center"
+              style={{ display: (agentData.credentials?.data as any).profileImageUrl ? 'none' : 'flex' }}
+            >
+              {(agentData.credentials?.data as TwitterCredentials).username?.charAt(0) || (
+                <UserIcon className="size-4" />
+              )}
+            </div>
           </div>
           <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
             {`@${(agentData.credentials?.data as TwitterCredentials).username}`}
@@ -484,12 +502,23 @@ export default function FeedItemContent({
           className="group/arrow flex w-fit items-center gap-2 text-sm"
         >
           {tweetData.userAvatar ? (
-            <img src={tweetData.userAvatar} className="bg-muted h-8 w-8 rounded-full" />
-          ) : (
-            <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-              {tweetData.username?.charAt(0) || <UserIcon className="size-4" />}
-            </div>
-          )}
+            <img 
+              src={tweetData.userAvatar} 
+              className="bg-muted h-8 w-8 rounded-full object-cover" 
+              onError={(e) => {
+                const target = e.currentTarget as HTMLImageElement
+                target.style.display = 'none'
+                const fallback = target.nextElementSibling as HTMLElement
+                if (fallback) fallback.style.display = 'flex'
+              }}
+            />
+          ) : null}
+          <div 
+            className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold"
+            style={{ display: tweetData.userAvatar ? 'none' : 'flex' }}
+          >
+            {tweetData.username?.charAt(0) || <UserIcon className="size-4" />}
+          </div>
           <div className="flex flex-col">
             <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
               {`@${tweetData.username || 'unknown'}`}
@@ -630,12 +659,23 @@ export default function FeedItemContent({
             className="group/arrow flex w-fit items-center gap-2 text-sm"
           >
             {tweetData.userAvatar ? (
-              <img src={tweetData.userAvatar} className="bg-muted h-8 w-8 rounded-full" />
-            ) : (
-              <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-                {tweetData.username?.charAt(0) || <UserIcon className="size-4" />}
-              </div>
-            )}
+              <img 
+                src={tweetData.userAvatar} 
+                className="bg-muted h-8 w-8 rounded-full object-cover" 
+                onError={(e) => {
+                  const target = e.currentTarget as HTMLImageElement
+                  target.style.display = 'none'
+                  const fallback = target.nextElementSibling as HTMLElement
+                  if (fallback) fallback.style.display = 'flex'
+                }}
+              />
+            ) : null}
+            <div 
+              className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold"
+              style={{ display: tweetData.userAvatar ? 'none' : 'flex' }}
+            >
+              {tweetData.username?.charAt(0) || <UserIcon className="size-4" />}
+            </div>
             <div className="flex flex-col">
               <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
                 {`@${tweetData.username || 'unknown'}`}

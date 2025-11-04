@@ -831,8 +831,26 @@ export default function FeedItemContentWithVariations({
               target="_blank"
               className="group/arrow flex w-fit items-center gap-2 text-sm"
             >
-              <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-                {(agentData.credentials?.data as TwitterCredentials).username.charAt(0)}
+              <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold overflow-hidden">
+                {(agentData.credentials?.data as any).profileImageUrl ? (
+                  <img
+                    src={(agentData.credentials?.data as any).profileImageUrl}
+                    alt={`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+                    className="h-8 w-8 rounded-full object-cover"
+                    onError={(e) => {
+                      const target = e.currentTarget as HTMLImageElement
+                      target.style.display = 'none'
+                      const fallback = target.nextElementSibling as HTMLElement
+                      fallback.style.display = 'flex'
+                    }}
+                  />
+                ) : null}
+                <div 
+                  className="hidden h-8 w-8 items-center justify-center"
+                  style={{ display: (agentData.credentials?.data as any).profileImageUrl ? 'none' : 'flex' }}
+                >
+                  {(agentData.credentials?.data as TwitterCredentials).username.charAt(0)}
+                </div>
               </div>
               <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
                 {`@${(agentData.credentials?.data as TwitterCredentials).username}`}
@@ -1022,10 +1040,28 @@ export default function FeedItemContentWithVariations({
               target="_blank"
               className="group/arrow flex w-fit items-center gap-2 text-sm"
             >
-              <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-                {(agentData.credentials?.data as TwitterCredentials).username?.charAt(0) || (
-                  <UserIcon className="size-4" />
-                )}
+              <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold overflow-hidden">
+                {(agentData.credentials?.data as any).profileImageUrl ? (
+                  <img
+                    src={(agentData.credentials?.data as any).profileImageUrl}
+                    alt={`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+                    className="h-8 w-8 rounded-full object-cover"
+                    onError={(e) => {
+                      const target = e.currentTarget as HTMLImageElement
+                      target.style.display = 'none'
+                      const fallback = target.nextElementSibling as HTMLElement
+                      fallback.style.display = 'flex'
+                    }}
+                  />
+                ) : null}
+                <div 
+                  className="hidden h-8 w-8 items-center justify-center"
+                  style={{ display: (agentData.credentials?.data as any).profileImageUrl ? 'none' : 'flex' }}
+                >
+                  {(agentData.credentials?.data as TwitterCredentials).username?.charAt(0) || (
+                    <UserIcon className="size-4" />
+                  )}
+                </div>
               </div>
               <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
                 {`@${(agentData.credentials?.data as TwitterCredentials).username}`}
@@ -1130,12 +1166,23 @@ export default function FeedItemContentWithVariations({
                   onClick={(e) => e.stopPropagation()}
                 >
                   {quotedTweet.userAvatar ? (
-                    <img src={quotedTweet.userAvatar} className="bg-muted h-6 w-6 rounded-full" />
-                  ) : (
-                    <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold">
-                      {quotedTweet.username?.charAt(0) || <UserIcon className="size-3" />}
-                    </div>
-                  )}
+                    <img 
+                      src={quotedTweet.userAvatar} 
+                      className="bg-muted h-6 w-6 rounded-full object-cover" 
+                      onError={(e) => {
+                        const target = e.currentTarget as HTMLImageElement
+                        target.style.display = 'none'
+                        const fallback = target.nextElementSibling as HTMLElement
+                        if (fallback) fallback.style.display = 'flex'
+                      }}
+                    />
+                  ) : null}
+                  <div 
+                    className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold"
+                    style={{ display: quotedTweet.userAvatar ? 'none' : 'flex' }}
+                  >
+                    {quotedTweet.username?.charAt(0) || <UserIcon className="size-3" />}
+                  </div>
                   <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1 text-sm font-medium">
                     @{quotedTweet.username}
                   </span>
@@ -1179,6 +1226,30 @@ export default function FeedItemContentWithVariations({
             )
           })()}
 
+          {/* Display images - both uploaded and stored */}
+          <ImagePreviewGrid
+            images={action.status === "approved" ? [] : uploadedImages}
+            imageUrls={
+              action.status === "approved"
+                ? actionData.imageData || []
+                : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
+            }
+            onRemoveImage={(index) => {
+              if (action.status === "approved") return // Cannot remove from approved posts
+
+              if (uploadedImages.length > 0) {
+                // Removing from new uploads
+                setUploadedImages((prev) => prev.filter((_, i) => i !== index))
+              } else {
+                // Removing from existing uploads
+                const imageToRemove = uploadedImageUrls[index]
+                if (imageToRemove) {
+                  handleDeleteImage(imageToRemove.id)
+                }
+              }
+            }}
+            editable={action.status !== "approved"}
+          />
           {/* Media library and posted info for quotes */}
           <div className="flex items-center justify-between">
             <MediaLibraryPopover
@@ -1345,10 +1416,28 @@ export default function FeedItemContentWithVariations({
                 target="_blank"
                 className="group/arrow flex w-fit items-center gap-2 text-sm"
               >
-                <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-                  {(agentData.credentials?.data as TwitterCredentials).username?.charAt(0) || (
-                    <UserIcon className="size-4" />
-                  )}
+                <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold overflow-hidden">
+                  {(agentData.credentials?.data as any).profileImageUrl ? (
+                    <img
+                      src={(agentData.credentials?.data as any).profileImageUrl}
+                      alt={`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+                      className="h-8 w-8 rounded-full object-cover"
+                      onError={(e) => {
+                        const target = e.currentTarget as HTMLImageElement
+                        target.style.display = 'none'
+                        const fallback = target.nextElementSibling as HTMLElement
+                        fallback.style.display = 'flex'
+                      }}
+                    />
+                  ) : null}
+                  <div 
+                    className="hidden h-8 w-8 items-center justify-center"
+                    style={{ display: (agentData.credentials?.data as any).profileImageUrl ? 'none' : 'flex' }}
+                  >
+                    {(agentData.credentials?.data as TwitterCredentials).username?.charAt(0) || (
+                      <UserIcon className="size-4" />
+                    )}
+                  </div>
                 </div>
                 <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
                   {`@${(agentData.credentials?.data as TwitterCredentials).username}`}

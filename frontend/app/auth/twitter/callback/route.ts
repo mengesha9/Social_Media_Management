@@ -99,6 +99,9 @@ export async function GET(request: NextRequest) {
       client: 'twitter' as const,
       username: userInfo.data.username,
       email: userInfo.data.email || userInfo.data.username + '@twitter.oauth',
+      ...(userInfo.data.profile_image_url && typeof userInfo.data.profile_image_url === 'string' && userInfo.data.profile_image_url.trim() !== '' 
+        ? { profileImageUrl: userInfo.data.profile_image_url }
+        : {}),
       oauthData: {
         clientId: config.clientId,
         userId: userInfo.data.id,

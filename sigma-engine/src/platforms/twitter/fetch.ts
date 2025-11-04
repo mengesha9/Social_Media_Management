@@ -387,6 +387,13 @@ export class TwitterFetchClient {
       const legacy = result.legacy || result.tweet?.legacy
       if (!legacy) return null
 
+      const userAvatar = 
+        result.core?.user_results?.result?.legacy?.profile_image_url_https ||
+        result.quoted_status_result?.result?.core?.user_results?.result?.legacy?.profile_image_url_https ||
+        result.retweeted_status_result?.result?.core?.user_results?.result?.legacy?.profile_image_url_https
+
+      const username = result.core?.user_results?.result?.legacy?.screen_name
+
       // Basic tweet data
       const tweet: Tweet = {
         id: legacy.id_str,
@@ -403,8 +410,8 @@ export class TwitterFetchClient {
         videos: [],
         thread: [],
         userId: legacy.user_id_str,
-        username: result.core?.user_results?.result?.legacy?.screen_name,
-        userAvatar: result.core?.user_results?.result?.legacy?.profile_image_url_https,
+        username: username,
+        userAvatar: userAvatar,
         userFollowers: result.core?.user_results?.result?.legacy?.followers_count,
         likes: legacy.favorite_count,
         retweets: legacy.retweet_count,
@@ -567,7 +574,9 @@ export class TwitterFetchClient {
     try {
       // Create a simple memory just to track that we've seen this tweet
       // Include important metadata in the content for the interaction client
-      const enrichedContent = `@${tweet.username}: ${tweet.text || ""}\n[${tweet.likes || 0} likes, ${tweet.retweets || 0} retweets, ${tweet.replies || 0} replies]`
+      // Format: @username: text\n[likes, retweets, replies]\n[avatar:URL]
+      const avatarPart = tweet.userAvatar ? `\n[avatar:${tweet.userAvatar}]` : ''
+      const enrichedContent = `@${tweet.username}: ${tweet.text || ""}\n[${tweet.likes || 0} likes, ${tweet.retweets || 0} retweets, ${tweet.replies || 0} replies]${avatarPart}`
 
       const memoryId = await this.memoryAdapter.createMemory({
         agentId: this.agentData.id,
