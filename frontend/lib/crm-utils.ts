@@ -6,10 +6,6 @@ type DatabaseContact = InferSelectModel<typeof crmContactsTable> & {
   company?: InferSelectModel<typeof crmCompaniesTable> | null;
 };
 
-/**
- * Transform database contact objects to client-safe format
- * Converts Date objects to ISO strings for serialization
- */
 export function transformContactsForClient(contacts: DatabaseContact[]): CRMContact[] {
   return contacts.map(contact => ({
     ...contact,
