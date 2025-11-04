@@ -63,7 +63,7 @@ export const parseSupabasePayload = (payload: RealtimePayload) => {
     status: payload.new.status,
     rejectionReason: payload.new.rejection_reason || null,
     postAt: payload.new.post_at
-      ? new Date(payload.new.post_at)
+      ? new Date(payload.new.post_at + "Z")
       : null,
   }
 }

@@ -58,7 +58,7 @@ export class MeetingAssignmentService {
 
   /**
    * Process a new meeting for assignment
-   * This is the main entry point when a meeting is received from Fireflies
+   * This is the main entry point when a meeting is received
    */
   async processNewMeeting(meetingId: string): Promise<ProcessingResult> {
     try {

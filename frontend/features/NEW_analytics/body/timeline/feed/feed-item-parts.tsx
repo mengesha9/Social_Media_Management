@@ -5,8 +5,9 @@ import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { toast } from "@/utils/toast"
 import { actionsTable, InferSelectModel } from "@squib/db"
 import { format, formatDistanceToNow } from "date-fns"
-import { ClockIcon, Loader2Icon, XCircle } from "lucide-react"
-import { useEffect, useState } from "react"
+import { ClockIcon, Loader2Icon, XCircle, AlertCircle, RefreshCw } from "lucide-react"
+import { useEffect, useState, useMemo } from "react"
+import { useTimezone, formatInTimezone } from "@/hooks/useTimezone"
 
 export function FeedItemRejected({ rejectionReason }: { rejectionReason: string | null }) {
   return (
@@ -27,12 +28,60 @@ export function FeedItemRejected({ rejectionReason }: { rejectionReason: string 
   )
 }
 
+export function FeedItemFailed({ 
+  action,
+  onRetry 
+}: { 
+  action: InferSelectModel<typeof actionsTable>
+  onRetry?: () => void
+}) {
+  const actionData = action.data as any
+  const errorCode = actionData?.errorCode
+  const errorMessage = actionData?.errorMessage || "This action failed to execute."
+
+  return (
+    <div className="border-destructive/30 bg-destructive/10 rounded-md border p-3">
+      <div className="flex items-start gap-2">
+        <AlertCircle className="text-destructive h-4 w-4 mt-0.5 flex-shrink-0" />
+        <div className="flex-grow">
+          <p className="text-destructive text-xs font-medium mb-1">
+            Action Failed
+          </p>
+          <p className="text-destructive/80 text-xs">
+            {errorMessage}
+          </p>
+        </div>
+        {onRetry && (
+          <Button
+            variant="outline"
+            className="w-fit flex-shrink-0 border-destructive/30 hover:bg-destructive/20"
+            size="sm"
+            onClick={onRetry}
+          >
+            <RefreshCw className="h-3 w-3 mr-1" />
+            Retry
+          </Button>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export function FeedItemScheduled({ action }: { action: InferSelectModel<typeof actionsTable> }) {
-  const { setActions } = useAgentAnalytics()
+  const { setActions, user } = useAgentAnalytics()
   const [isLoading, setIsLoading] = useState(false)
 
+  const timezone = useTimezone(user?.metadata?.timezone)
+
+  const formattedDate = useMemo(() => {
+    if (!action.postAt || !(action.postAt instanceof Date) || isNaN(action.postAt.getTime())) {
+      return null
+    }
+
+    return formatInTimezone(action.postAt, timezone)
+  }, [action.postAt, timezone])
+
   const handleCancel = async () => {
-    // Optimistically update the UI
     setActions((prev) => 
       prev.map((a) => 
         a.id === action.id 
@@ -90,17 +139,10 @@ export function FeedItemScheduled({ action }: { action: InferSelectModel<typeof 
       <div className="flex items-center gap-2">
         <ClockIcon className="text-primary h-4 w-4 flex-shrink-0" />
 
-        {action.postAt && action.postAt instanceof Date && !isNaN(action.postAt.getTime()) ? (
-          <p className="text-primary flex-grow text-xs">
-            <span className="font-medium">Scheduled for:</span>{" "}
-            {format(action.postAt, "MM/dd/yyyy hh:mm a")}
-          </p>
-        ) : (
-          <p className="text-primary flex flex-grow items-center gap-2 text-xs">
-            <span className="font-medium">Scheduled for:</span>{" "}
-            <Loader2Icon className="h-4 w-4 animate-spin" />
-          </p>
-        )}
+        <p className="text-primary flex-grow text-xs" suppressHydrationWarning>
+          <span className="font-medium">Scheduled for:</span>{" "}
+          {formattedDate || "Loading..."}
+        </p>
         <Button
           variant="destructive-outline"
           className="w-fit flex-shrink-0"
@@ -147,6 +189,24 @@ const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
       rejected: "quote was rejected",
       approved: "quoted",
       scheduled: "is scheduled to quote",
+    },
+    comment: {
+      pending: "wants to comment",
+      rejected: "comment was rejected",
+      approved: "commented",
+      scheduled: "is scheduled to comment",
+    },
+    upvote: {
+      pending: "wants to upvote",
+      rejected: "upvote was rejected",
+      approved: "upvoted",
+      scheduled: "is scheduled to upvote",
+    },
+    downvote: {
+      pending: "wants to downvote",
+      rejected: "downvote was rejected",
+      approved: "downvoted",
+      scheduled: "is scheduled to downvote",
     },
   }
   return actionMessage[action.type][

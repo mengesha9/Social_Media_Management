@@ -25,6 +25,10 @@ export async function generateVariations(
   content: string,
   actionType: "post" | "reply" | "quote",
   actionId?: string,
+  generateAIImages?: boolean,
+  aiImageCount?: number,
+  aiImageModel?: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell",
+  customImagePrompt?: string,
 ): Promise<{ data: Variation[] | null; error: string | null }> {
   try {
     const { data: userData, error: userError } = await getUserInfo({ withAgents: true })
@@ -64,6 +68,10 @@ export async function generateVariations(
           imageIds: [],
           generateVariations: true,
           actionId: actionId,
+          generateAIImages: generateAIImages || false,
+          aiImageCount: aiImageCount || 1,
+          aiImageModel: aiImageModel || "dall-e-3",
+          customImagePrompt: customImagePrompt || "",
         }
         break
       case "reply":

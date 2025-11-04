@@ -1,4 +1,4 @@
-import { FirefliesData, ClaudeMeetingAnalysis } from "../prompts/basePrompt";
+import { MeetingData, ClaudeMeetingAnalysis } from "../prompts/basePrompt";
 import logger from "@squib/logger";
 
 export interface SlackBlock {
@@ -140,12 +140,12 @@ export class SlackService {
   // Sends a formatted notification to Slack for internal meetings, including meeting details and Claude analysis,
   // returning delivery status and metadata.
   async sendInternalMeetingNotification(
-    firefliesData: FirefliesData,
+    meetingData: MeetingData,
     claudeAnalysis: ClaudeMeetingAnalysis | null,
     channel?: string
   ): Promise<SlackSendResult> {
     const message = this.buildInternalMeetingMessage(
-      firefliesData,
+      meetingData,
       claudeAnalysis
     );
 
@@ -170,20 +170,12 @@ export class SlackService {
       }>;
     }
   ): Promise<SlackSendResult> {
-    const priorityEmoji = {
-      low: ":information_source:",
-      medium: ":warning:",
-      high: ":rotating_light:",
-    };
-
-    const emoji = priorityEmoji[options?.priority || "medium"];
-
     const blocks: SlackBlock[] = [
       {
         type: "header",
         text: {
           type: "plain_text",
-          text: `${emoji} ${title}`,
+          text: `${title}`,
           emoji: true,
         },
       },
@@ -315,10 +307,10 @@ export class SlackService {
     });
   }
 
-  // Builds formatted Slack message blocks for internal meeting notifications, extracting key details from Fireflies data
+  // Builds formatted Slack message blocks for internal meeting notifications, extracting key details from meeting data
   // and Claude analysis for presentation.
   private buildInternalMeetingMessage(
-    data: FirefliesData,
+    data: MeetingData,
     claudeAnalysis: ClaudeMeetingAnalysis | null
   ): SlackMessage {
     const duration = Math.round(data.transcript.duration);
@@ -436,7 +428,7 @@ export class SlackService {
       type: "section",
       text: {
         type: "mrkdwn",
-        text: "_Automatically generated from Fireflies integration_",
+        text: "_Automatically generated from meeting integration_",
       },
     });
 

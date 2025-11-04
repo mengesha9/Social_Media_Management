@@ -24,6 +24,11 @@ export const twitterAgentBehaviorSchema = z.object({
 
   canPostImages: z.boolean().default(true),
   
+  // Length constraints (stored as [min, max] word counts)
+  // Twitter's 280 char limit = ~56 words (at 5 chars/word)
+  typicalPostLength: z.tuple([z.number().min(8).max(56), z.number().min(8).max(56)]).optional(),
+  typicalReplyLength: z.tuple([z.number().min(8).max(56), z.number().min(8).max(56)]).optional(),
+  
   // Community engagement settings (Pro feature)
   communityLikeEnabled: z.boolean().default(false).optional(),
   communityEngagementRate: z.number().min(0.1).max(0.5).default(0.3).optional(),
@@ -36,10 +41,40 @@ const linkedinPostBehaviorEnum = z.enum(["auto", "approval", "disabled", "draft"
 export const linkedinAgentBehaviorSchema = z.object({
   postBehavior: linkedinPostBehaviorEnum,
   maxPostsPerWeek: z.number().min(1).max(7),
+
+  replyBehavior: behaviorEnum,
+  maxRepliesPerWeek: z.number().min(1).max(21),
+
+  reactionBehavior: behaviorEnum,
+  maxReactionsPerWeek: z.number().min(1).max(70),
+  
+  // Length constraints (stored as [min, max] word counts)
+  typicalPostLength: z.tuple([z.number().min(50).max(600), z.number().min(50).max(600)]).optional(),
+  typicalReplyLength: z.tuple([z.number().min(15).max(200), z.number().min(15).max(200)]).optional(),
   
   // Community engagement settings (Pro feature)
   communityLikeEnabled: z.boolean().default(false).optional(),
   communityEngagementRate: z.number().min(0.1).max(0.5).default(0.3).optional(),
   communityDelayMinMinutes: z.number().min(2).max(30).default(2).optional(),
   communityDelayMaxMinutes: z.number().min(5).max(60).default(15).optional(),
+})
+
+export const redditAgentBehaviorSchema = z.object({
+  postBehavior: behaviorEnum,
+  maxPostsPerDay: z.number().min(1).max(3),
+  maxPostsPerWeek: z.number().min(1).max(21),
+  
+  commentBehavior: behaviorEnum,
+  maxCommentsPerDay: z.number().min(1).max(5),
+  maxCommentsPerWeek: z.number().min(1).max(35),
+  
+  upvoteBehavior: behaviorEnum,
+  maxUpvotesPerDay: z.number().min(1).max(10),
+  maxUpvotesPerWeek: z.number().min(1).max(70),
+  
+  // Community engagement settings (Pro feature)
+  communityUpvoteEnabled: z.boolean().default(false).optional(),
+  communityEngagementRate: z.number().min(0.1).max(0.5).default(0.3).optional(),
+  communityDelayMinMinutes: z.number().min(1).max(30).default(2).optional(),
+  communityDelayMaxMinutes: z.number().min(2).max(60).default(15).optional(),
 })

@@ -25,7 +25,7 @@ export interface PostGenerationResult {
   thought: string
   topic: string
   selectedAdjective: string
-  platform: "twitter" | "linkedin"
+  platform: "twitter" | "linkedin" | "reddit"
   memoryId?: string
   imageData?: Array<{ url: string; summary: ImageSummary; imageId: string }>
 }
@@ -44,7 +44,7 @@ export class CreationPostGenerationService {
     characterFile: CharacterFile,
     agentId: string,
     count: number = 12,
-    platform: "twitter" | "linkedin" = "twitter",
+    platform: "twitter" | "linkedin" | "reddit" = "twitter",
     progressCallback?: (progress: number) => Promise<void>,
   ): Promise<PostGenerationResult[]> {
     try {
@@ -114,7 +114,7 @@ export class CreationPostGenerationService {
   private async generateSinglePost(
     characterFile: CharacterFile,
     agentId: string,
-    platform: "twitter" | "linkedin",
+    platform: "twitter" | "linkedin" | "reddit",
     characterId?: string,
     userId?: string,
   ): Promise<PostGenerationResult> {
@@ -148,41 +148,105 @@ export class CreationPostGenerationService {
       thought: z.string(),
     })
 
-    // Set length constraints based on platform
-    const maxLength = platform === "twitter" ? 280 : 3000
-    const minLength = platform === "twitter" ? 60 : 150
+    // Get length constraints from character file
+    // Use character's post length constraints if available, otherwise use defaults
+    const postLengthConstraints = characterFile.postLengthConstraints || {
+      min: platform === "twitter" ? 60 : 150,
+      max: platform === "twitter" ? 280 : 3000,
+    }
+    const minLength = postLengthConstraints.min
+    const maxLength = postLengthConstraints.max
 
-    // Build prompt
-    const prompt = this.buildPostGenerationPrompt(
-      characterFile,
-      selectedTopic,
-      selectedAdjective,
-      platform,
-      minLength,
-      maxLength,
-      memoryResponse.categorizedMemories,
+    logger.info(
+      `[CreationPostGenerationService] Using post length constraints for ${platform} example posts: min=${minLength}, max=${maxLength} (from character: ${!!characterFile.postLengthConstraints})`,
     )
 
-    // Generate post
-    const response = await callLLM<z.infer<typeof postSchema>>(prompt, {
-      apiKey: ANTHROPIC_KEY,
-      provider: "anthropic",
-      modelSize: "large",
-      maxTokens: 6000,
-      maxTimeout: 30000,
-      temperature: 0.8,
-      zodSchema: postSchema,
-    })
+    // Retry logic for post generation with length constraints
+    const maxRetries = 3
+    let retryCount = 0
+    let postContent = ""
+    let thought = ""
+    let lastError: Error | null = null
 
-    if (!response || !response.post || !response.thought) {
-      throw new Error("Invalid response from LLM")
+    while (retryCount < maxRetries) {
+      try {
+        // Build prompt with retry-specific guidance
+        const prompt = this.buildPostGenerationPrompt(
+          characterFile,
+          selectedTopic,
+          selectedAdjective,
+          platform,
+          minLength,
+          maxLength,
+          memoryResponse.categorizedMemories,
+          retryCount > 0 ? postContent.length : undefined, // Pass previous length on retry
+        )
+
+        // Generate post
+        const response = await callLLM<z.infer<typeof postSchema>>(prompt, {
+          apiKey: ANTHROPIC_KEY,
+          provider: "anthropic",
+          modelSize: "large",
+          maxTokens: 6000,
+          maxTimeout: 30000,
+          temperature: 0.8,
+          zodSchema: postSchema,
+        })
+
+        if (!response || !response.post || !response.thought) {
+          throw new Error("Invalid response from LLM")
+        }
+
+        postContent = response.post.trim()
+        thought = response.thought.trim()
+
+        // Validate post length is within constraints (with 20% tolerance for creation)
+        const tolerance = 0.2
+        const minWithTolerance = minLength * (1 - tolerance)
+        const maxWithTolerance = maxLength * (1 + tolerance)
+
+        if (postContent.length >= minWithTolerance && postContent.length <= maxWithTolerance) {
+          // Success!
+          logger.info(
+            `[CreationPostGenerationService] Generated post with ${postContent.length} chars (target: ${minLength}-${maxLength})`,
+          )
+          break
+        } else {
+          retryCount++
+          logger.warn(
+            `[CreationPostGenerationService] Post length (${postContent.length}) outside range (${minWithTolerance.toFixed(0)}-${maxWithTolerance.toFixed(0)}). Retry ${retryCount}/${maxRetries}`,
+          )
+
+          if (retryCount >= maxRetries) {
+            logger.warn(
+              `[CreationPostGenerationService] Max retries reached. Using post anyway (${postContent.length} chars)`,
+            )
+            // Use the post anyway - it's better than failing creation
+            break
+          }
+
+          // Add a small delay before retrying
+          await new Promise((resolve) => setTimeout(resolve, 1000))
+        }
+      } catch (error) {
+        retryCount++
+        lastError = error as Error
+        logger.error(`[CreationPostGenerationService] Error generating post (attempt ${retryCount}/${maxRetries}):`, error)
+
+        if (retryCount >= maxRetries) {
+          throw new Error(`Failed to generate post after ${maxRetries} attempts: ${lastError?.message}`)
+        }
+
+        // Add a small delay before retrying
+        await new Promise((resolve) => setTimeout(resolve, 1000))
+      }
     }
 
     // Create memory for the generated post
     const memoryId = await this.createPostMemory(
       agentId,
-      response.post,
-      response.thought,
+      postContent,
+      thought,
       selectedTopic,
       selectedAdjective,
       platform,
@@ -192,8 +256,8 @@ export class CreationPostGenerationService {
 
     return {
       id: randomUUID(),
-      post: response.post.trim(),
-      thought: response.thought.trim(),
+      post: postContent,
+      thought: thought,
       topic: selectedTopic,
       selectedAdjective,
       platform,
@@ -208,10 +272,11 @@ export class CreationPostGenerationService {
     characterFile: CharacterFile,
     selectedTopic: string,
     selectedAdjective: string,
-    platform: "twitter" | "linkedin",
+    platform: "twitter" | "linkedin" | "reddit",
     minLength: number,
     maxLength: number,
     categorizedMemories: any,
+    previousLength?: number,
   ): string {
     const bioText = Array.isArray(characterFile.bio)
       ? characterFile.bio.join(" ")
@@ -240,6 +305,25 @@ export class CreationPostGenerationService {
       contextSections.push(`<constraints>\n${constraints}\n</constraints>`)
     }
 
+    // Add retry-specific guidance
+    const retryGuidance = previousLength !== undefined
+      ? `\n\n<retry_guidance>
+Your previous attempt was ${previousLength} characters, which was ${
+          previousLength > maxLength ? "TOO LONG" : "TOO SHORT"
+        }.
+TARGET: ${minLength}-${maxLength} characters
+${
+  previousLength > maxLength
+    ? `- Make it SHORTER and more concise
+- Cut unnecessary words and details
+- Aim for around ${Math.floor(maxLength * 0.9)} characters`
+    : `- Make it LONGER with more detail
+- Add context or examples
+- Aim for around ${Math.floor(minLength * 1.1)} characters`
+}
+</retry_guidance>`
+      : ""
+
     return `You are an AI agent, creating a ${platform} post that reflects your unique voice and perspective.
 
 <character>
@@ -262,12 +346,30 @@ Create a ${platform} post about "${selectedTopic}" with a ${selectedAdjective} t
 
 <requirements>
 - Write in the character's authentic voice
-- Length: ${minLength}-${maxLength} characters
+- CRITICAL: Length MUST be ${minLength}-${maxLength} characters (including spaces and punctuation)
 - Be engaging and true to the character
-- ${platform === "linkedin" ? "Professional tone appropriate for LinkedIn" : "Casual and engaging for Twitter"}
+- ${
+      platform === "linkedin"
+        ? "Professional tone appropriate for LinkedIn"
+        : platform === "reddit"
+          ? "Casual Reddit style: authentic community member tone, NO hashtags, NO emojis, conversational like you're talking to real people"
+          : "Casual and engaging for Twitter"
+    }
 - First think about what you want to communicate, then write the post
 - DO NOT copy the example posts
-</requirements>
+${
+  platform === "reddit"
+    ? `
+- Reddit-specific rules:
+  * Write like a human community member, not an influencer
+  * No marketing language or calls to action
+  * Use natural contractions and casual phrasing
+  * No asterisks, hyphens in unusual places, or formal bullet points
+  * Focus on sharing genuine thoughts or experiences
+  * Keep it conversational - imagine replying to a friend`
+    : ""
+}
+</requirements>${retryGuidance}
 
 Respond with your thought process and the final post.`
   }
@@ -281,7 +383,7 @@ Respond with your thought process and the final post.`
     thought: string,
     topic: string,
     adjective: string,
-    platform: "twitter" | "linkedin",
+    platform: "twitter" | "linkedin" | "reddit",
     characterId?: string,
     userId?: string,
   ): Promise<string> {

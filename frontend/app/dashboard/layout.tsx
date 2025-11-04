@@ -1,10 +1,15 @@
 import { AgentStatusProvider } from "@/context/agent-status/agent-status-provider"
 import { TimeTrackingProvider } from "@/context/time-tracking/time-tracking-provider"
+import { TimezoneCache } from "@/components/timezone-cache"
+import { getUserInfo } from "@/fetches/user/getUserInfo"
 import React from "react"
 
-export default function layout({ children }: { children: React.ReactNode }) {
+export default async function layout({ children }: { children: React.ReactNode }) {
+  const { data: user } = await getUserInfo({ withMetadata: true })
+
   return (
     <>
+      <TimezoneCache timezone={user?.metadata?.timezone} />
       <AgentStatusProvider>
         <TimeTrackingProvider>
           <div className="max-md:pb-8">{children}</div>

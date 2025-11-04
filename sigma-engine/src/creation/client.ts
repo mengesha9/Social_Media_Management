@@ -49,6 +49,8 @@ export type CharacterFile = {
     post: string[] // the users style of writing when posting
   }
   adjectives: string[] // adjectives that describe the user and their writing
+  postLengthConstraints?: { min: number; max: number } // post length preferences
+  replyLengthConstraints?: { min: number; max: number } // reply length preferences
 }
 
 export type CharacterFileData = {
@@ -82,6 +84,11 @@ export class CreationClient {
   private linkedinTimelineData: ScrapedLinkedInTimeline | null = null
   private overallTimeout: NodeJS.Timeout | null = null
   private didTimeout: boolean = false
+  private linkedinProfileFinalized: boolean = false
+  private generationStarted: boolean = false
+  private onCleanup?: (onboardingId: string) => void
+  private isCleanedUp: boolean = false
+  private overallTimeoutDurationMs: number = 60 * 60 * 1000
 
   private twitterScrapingResults: ScrapeResult[] = []
   private lastProgressUpdate: number = 0
@@ -89,12 +96,41 @@ export class CreationClient {
   private linkedinProfileTimeout: NodeJS.Timeout | null = null
   private progressObject: ProgressData = []
 
-  constructor(onboarding: InferSelectModel<typeof onboardingTable>) {
+  constructor(
+    onboarding: InferSelectModel<typeof onboardingTable>,
+    options?: { onCleanup?: (onboardingId: string) => void; overallTimeoutMs?: number },
+  ) {
     this.onboarding = onboarding
+    this.onCleanup = options?.onCleanup
+    this.overallTimeoutDurationMs = options?.overallTimeoutMs ?? 60 * 60 * 1000
     this.twitterScrapingFetchClient = new TwitterScrapingFetchClient()
     this.linkedinScrapeStatus = "pending"
     this.twitterScrapeStatus = "pending"
     this.linkedinTimelineScrapeStatus = "complete"
+  }
+
+  private cleanupResources(reason: "timeout" | "completed" | "failed"): void {
+    if (this.isCleanedUp) return
+    if (reason === "timeout") {
+      this.didTimeout = true
+    }
+    if (this.overallTimeout) {
+      clearTimeout(this.overallTimeout)
+      this.overallTimeout = null
+    }
+    if (this.linkedinProfileTimeout) {
+      clearTimeout(this.linkedinProfileTimeout)
+      this.linkedinProfileTimeout = null
+    }
+    this.isCleanedUp = true
+    logger.info(
+      `[CreationClient] Cleanup completed for onboarding ${this.onboarding.id} (reason: ${reason})`,
+    )
+    try {
+      this.onCleanup?.(this.onboarding.id)
+    } catch (err) {
+      logger.error(`[CreationClient] Error during onCleanup callback:`, err)
+    }
   }
 
   // Helper method to update progress in database
@@ -157,21 +193,20 @@ export class CreationClient {
   }
 
   async start() {
-    this.overallTimeout = setTimeout(
-      async () => {
-        logger.error(
-          `[CreationClient] Overall timeout reached for onboarding ${this.onboarding.id}`,
-        )
-        await db
-          .update(onboardingTable)
-          .set({
-            generationStatus: "failed",
-            updatedAt: new Date(),
-          })
-          .where(eq(onboardingTable.id, this.onboarding.id))
-      },
-      60 * 60 * 1000, // 1 hour
-    )
+    this.overallTimeout = setTimeout( async () => {
+      logger.error(
+        `[CreationClient] Overall timeout reached for onboarding ${this.onboarding.id}`,
+      )
+      this.didTimeout = true
+      await db
+        .update(onboardingTable)
+        .set({
+          generationStatus: "failed",
+          updatedAt: new Date(),
+        })
+        .where(eq(onboardingTable.id, this.onboarding.id))
+      this.cleanupResources("timeout")
+    }, this.overallTimeoutDurationMs)
 
     const currentOnboarding = await db.query.onboardingTable.findFirst({
       where: eq(onboardingTable.id, this.onboarding.id),
@@ -298,7 +333,7 @@ export class CreationClient {
       this.linkedinScrapeStatus === "complete" &&
       this.linkedinTimelineScrapeStatus === "complete"
     ) {
-      this.generateInitialCharacter()
+      this.maybeStartGeneration()
     } else {
       logger.info("Twitter scraping complete, but LinkedIn scraping is not complete, so we wait...")
     }
@@ -313,12 +348,13 @@ export class CreationClient {
     this.linkedinProfileTimeout = setTimeout(
       () => {
         this.linkedinScrapeStatus = "complete"
+        this.linkedinProfileFinalized = true
         this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 1, "Timeout")
         if (
           this.linkedinTimelineScrapeStatus === "complete" &&
           this.twitterScrapeStatus === "complete"
         ) {
-          this.generateInitialCharacter()
+          this.maybeStartGeneration()
         }
       },
       10 * 60 * 1000,
@@ -332,8 +368,20 @@ export class CreationClient {
   // }
 
   async finishLinkedinProfileJob(data: ScrapedLinkedInProfile) {
+    if (this.didTimeout || this.isCleanedUp) {
+      logger.info(
+        `[CreationClient] Ignoring LinkedIn profile data for onboarding ${this.onboarding.id} after timeout/cleanup`,
+      )
+      return
+    }
     try {
       if (this.linkedinProfileTimeout) clearTimeout(this.linkedinProfileTimeout)
+      if (this.linkedinProfileFinalized) {
+        logger.info(
+          `[CreationClient] Late LinkedIn profile webhook ignored for onboarding ${this.onboarding.id}`,
+        )
+        return
+      }
       if (this.linkedinScrapeStatus !== "running") return
 
       logger.info(
@@ -352,17 +400,24 @@ export class CreationClient {
       )
     } finally {
       this.linkedinScrapeStatus = "complete"
+      this.linkedinProfileFinalized = true
       if (
         this.linkedinTimelineScrapeStatus === "complete" &&
         this.twitterScrapeStatus === "complete"
       ) {
         await this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 1)
-        this.generateInitialCharacter()
+        this.maybeStartGeneration()
       }
     }
   }
 
   async finishLinkedinTimelineJob(data: ScrapedLinkedInTimeline) {
+    if (this.didTimeout || this.isCleanedUp) {
+      logger.info(
+        `[CreationClient] Ignoring LinkedIn timeline data for onboarding ${this.onboarding.id} after timeout/cleanup`,
+      )
+      return
+    }
     try {
       logger.info(
         `[CreationClient] LinkedIn timeline data received for onboarding ${this.onboarding.id}`,
@@ -380,9 +435,29 @@ export class CreationClient {
       this.linkedinTimelineScrapeStatus = "complete"
       if (this.linkedinScrapeStatus === "complete" && this.twitterScrapeStatus === "complete") {
         await this.updateProgress("linkedinScrape", this.onboarding.linkedinUrl!, 1)
-        this.generateInitialCharacter()
+        this.maybeStartGeneration()
       }
     }
+  }
+
+  private maybeStartGeneration() {
+    if (this.generationStarted) {
+      return
+    }
+    const allComplete =
+      this.linkedinScrapeStatus === "complete" &&
+      this.linkedinTimelineScrapeStatus === "complete" &&
+      this.twitterScrapeStatus === "complete"
+
+    if (!allComplete) {
+      return
+    }
+
+    this.generationStarted = true
+    logger.info(
+      `[CreationClient] All data sources complete. Starting character generation for ${this.onboarding.name}`,
+    )
+    this.generateInitialCharacter()
   }
 
   async generateInitialCharacter() {
@@ -442,6 +517,59 @@ export class CreationClient {
       )
       logger.info(`- Adjectives: ${adjectives.length} adjectives`)
 
+      // Get length constraints from onboarding data for character file
+      // Note: Onboarding stores WORDS, but we need CHARACTERS (1 word ≈ 5 chars)
+      logger.info(
+        `[CreationClient] DEBUG - onboarding.typicalPostLength:`,
+        JSON.stringify(this.onboarding.typicalPostLength),
+      )
+      logger.info(
+        `[CreationClient] DEBUG - onboarding object keys:`,
+        Object.keys(this.onboarding).join(", "),
+      )
+      
+      // Convert word-based length to character-based length (1 word ≈ 5 chars)
+      // Platform-specific max lengths: Twitter=280, Reddit=40000, LinkedIn=3000
+      const platform = (this.onboarding.platform as string) || "twitter"
+      const platformMaxLength =
+        platform === "twitter" ? 280 :
+        platform === "reddit" ? 40000 :
+        3000 // LinkedIn
+
+      const postLengthConstraints = this.onboarding.typicalPostLength
+        ? {
+            min: Math.max(this.onboarding.typicalPostLength[0] * 5, 40), // At least 40 chars
+            max: Math.min(this.onboarding.typicalPostLength[1] * 5, platformMaxLength) // Respect platform limits
+          }
+        : { min: 60, max: platformMaxLength }
+
+      const replyLengthConstraints = this.onboarding.typicalReplyLength
+        ? {
+            min: Math.max(this.onboarding.typicalReplyLength[0] * 5, 40), // At least 40 chars
+            max: Math.min(this.onboarding.typicalReplyLength[1] * 5, platformMaxLength) // Respect platform limits
+          }
+        : { min: 60, max: platformMaxLength }
+
+      // Safety check: ensure min <= max (should never happen now, but defensive)
+      if (postLengthConstraints.min > postLengthConstraints.max) {
+        logger.warn(
+          `[CreationClient] Post length constraints had min > max (${postLengthConstraints.min} > ${postLengthConstraints.max}). Using defaults.`
+        )
+        postLengthConstraints.min = 60
+        postLengthConstraints.max = platformMaxLength
+      }
+      if (replyLengthConstraints.min > replyLengthConstraints.max) {
+        logger.warn(
+          `[CreationClient] Reply length constraints had min > max (${replyLengthConstraints.min} > ${replyLengthConstraints.max}). Using defaults.`
+        )
+        replyLengthConstraints.min = 60
+        replyLengthConstraints.max = platformMaxLength
+      }
+
+      logger.info(
+        `[CreationClient] Post length constraints: ${postLengthConstraints.min}-${postLengthConstraints.max} characters (from ${this.onboarding.typicalPostLength?.[0] || 'default'}-${this.onboarding.typicalPostLength?.[1] || 'default'} words)`,
+      )
+
       let characterFile: CharacterFile = {
         system,
         bio,
@@ -452,6 +580,8 @@ export class CreationClient {
         topics,
         style,
         adjectives,
+        postLengthConstraints,
+        replyLengthConstraints,
       }
 
       logger.info(
@@ -576,6 +706,19 @@ export class CreationClient {
         // Continue with character creation
       }
 
+      logger.info(
+        `[CreationClient] DEBUG - About to insert character with postLengthConstraints:`,
+        JSON.stringify(characterFile.postLengthConstraints),
+      )
+      logger.info(
+        `[CreationClient] DEBUG - characterFile.postLengthConstraints type:`,
+        typeof characterFile.postLengthConstraints,
+      )
+      logger.info(
+        `[CreationClient] DEBUG - characterFile.postLengthConstraints value:`,
+        characterFile.postLengthConstraints,
+      )
+
       const [characterRow] = await db
         .insert(charactersTable)
         .values({
@@ -591,9 +734,15 @@ export class CreationClient {
           adjectives: characterFile.adjectives,
           userId: this.onboarding.userId,
           agentId: this.onboarding.agentId,
+          postLengthConstraints: characterFile.postLengthConstraints,
+          replyLengthConstraints: characterFile.replyLengthConstraints,
           createdAt: new Date(),
         })
         .returning({ id: charactersTable.id })
+      
+      logger.info(
+        `[CreationClient] DEBUG - Character inserted with ID: ${characterRow.id}`,
+      )
 
       if (!characterRow) {
         throw new Error("Failed to save character to database")
@@ -617,6 +766,11 @@ export class CreationClient {
 
       // Generate initial posts for user feedback
       await this.generateInitialPosts(characterFile)
+
+      // Generate Reddit-specific settings if this is a Reddit agent
+      if ((this.onboarding.platform as string) === "reddit") {
+        await this.generateRedditSettings(characterFile)
+      }
 
       logger.info(`[CreationClient] Character file generation complete for ${this.onboarding.name}`)
 
@@ -678,6 +832,7 @@ export class CreationClient {
         }
       }
 
+      this.cleanupResources("completed")
       return characterFile
     } catch (error) {
       if (error instanceof GenerationError) {
@@ -698,7 +853,7 @@ export class CreationClient {
           updatedAt: new Date(),
         })
         .where(eq(onboardingTable.id, this.onboarding.id))
-
+      this.cleanupResources("failed")
       throw error
     }
   }
@@ -830,8 +985,9 @@ export class CreationClient {
       await this.updateProgress("createExamplePosts", "createExamplePosts", 0.1)
 
       const postGenerationService = new CreationPostGenerationService()
-      const platform = this.onboarding.platform || "twitter"
-      const postCount = platform === "twitter" ? 12 : 3
+      const platform = (this.onboarding.platform as "twitter" | "linkedin" | "reddit" | undefined) || "twitter"
+      // Reddit and Twitter get 12 example posts, LinkedIn gets 3
+      const postCount = platform === "linkedin" ? 3 : 12
 
       logger.info(
         `[CreationClient] Generating ${postCount} initial ${platform} posts for user feedback`,
@@ -874,6 +1030,95 @@ export class CreationClient {
     } catch (error) {
       logger.error("[CreationClient] Failed to generate initial posts:", error)
       // Don't throw - post generation failure shouldn't fail the entire character creation
+    }
+  }
+
+  // Generate Reddit-specific settings (target subreddits)
+  private async generateRedditSettings(characterFile: CharacterFile): Promise<void> {
+    if (this.didTimeout) {
+      return
+    }
+    try {
+      logger.info("[CreationClient] Generating Reddit target subreddits based on persona")
+
+      const bioText = Array.isArray(characterFile.bio) ? characterFile.bio.join(" ") : characterFile.bio || ""
+      const topicsText = characterFile.topics?.join(", ") || ""
+      const knowledgeText = characterFile.knowledge?.join(", ") || ""
+      const background = this.onboarding.background || ""
+      const industry = this.onboarding.industry || ""
+      const shortDescription = this.onboarding.shortDescription || ""
+
+      const prompt = `You are helping select the best target subreddits for a Reddit agent based on their persona and expertise.
+
+<agent_persona>
+Name: ${this.onboarding.name}
+Industry: ${industry}
+Background: ${background}
+Description: ${shortDescription}
+Bio: ${bioText}
+Topics of Interest: ${topicsText}
+Knowledge Areas: ${knowledgeText}
+</agent_persona>
+
+Based on this persona, suggest 5-8 highly relevant subreddits where this agent would:
+1. Have genuine expertise to contribute
+2. Find an engaged audience
+3. Fit naturally into the community
+
+CRITICAL RULES:
+- Choose active, established subreddits (avoid niche or dead communities)
+- Mix broader communities (100k+ members) with specialized ones (10k-100k members)
+- Ensure subreddits match the agent's knowledge and voice
+- Avoid controversial or polarizing communities
+- Return subreddit names WITHOUT the "r/" prefix
+
+Return ONLY the subreddit names as a JSON array.`
+
+      const subredditSchema = z.object({
+        subreddits: z.array(z.string()).min(5).max(8),
+      })
+
+      const response = await callLLM<z.infer<typeof subredditSchema>>(prompt, {
+        apiKey: process.env.ANTHROPIC_API_KEY!,
+        provider: "anthropic",
+        modelSize: "medium",
+        maxTokens: 500,
+        temperature: 0.7,
+        zodSchema: subredditSchema,
+      })
+
+      if (!response || !response.subreddits || response.subreddits.length === 0) {
+        logger.warn("[CreationClient] LLM failed to generate subreddits, using defaults")
+        return
+      }
+
+      // Update onboarding with generated subreddits
+      const existingInfo = this.onboarding.additionalReferencesInfo 
+        ? JSON.parse(this.onboarding.additionalReferencesInfo) 
+        : {}
+      
+      const updatedInfo = {
+        ...existingInfo,
+        targetSubreddits: response.subreddits,
+        engagementLevel: existingInfo.engagementLevel || "medium",
+        avoidNSFW: existingInfo.avoidNSFW ?? true,
+        preferredSort: "hot",
+      }
+
+      await db
+        .update(onboardingTable)
+        .set({
+          additionalReferencesInfo: JSON.stringify(updatedInfo),
+          updatedAt: new Date(),
+        })
+        .where(eq(onboardingTable.id, this.onboarding.id))
+
+      logger.info("[CreationClient] Generated and saved Reddit target subreddits", {
+        subreddits: response.subreddits,
+      })
+    } catch (error) {
+      logger.error("[CreationClient] Failed to generate Reddit settings:", error)
+      // Don't throw - Reddit settings failure shouldn't fail the entire character creation
     }
   }
 

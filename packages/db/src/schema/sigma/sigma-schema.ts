@@ -42,6 +42,7 @@ export type TwitterCredentialsOAuth = {
   client: (typeof agentClientEnum.enumValues)[0]
   username: string
   email: string
+  profileImageUrl?: string
   oauthData: {
     clientId: string
     userId: string
@@ -59,10 +60,24 @@ export type LinkedInCredentials = {
   email: string
   linkedinId: string
   idToken: string
+  refreshToken: string
+  refreshTokenExpiresAt: Date
   accessToken: string
   expiresAt: Date
-  tokenType: string
+  tokenType?: string
   scope: string
+}
+
+export type RedditCredentialsOAuth = {
+  client: "reddit"
+  username: string
+  userId: string
+  oauthData: {
+    accessToken: string
+    refreshToken: string
+    expiresAt: Date
+    scope: string
+  }
 }
 
 export type BehaviorEnum = "auto" | "approval" | "disabled"
@@ -115,7 +130,7 @@ export type TwitterAgentSettings = {
   canPostImages: boolean
 
   timelines: TimelineOption[]
-  
+
   // Community engagement settings (Pro feature)
   communityLikeEnabled?: boolean
   communityEngagementRate?: number // 0.1 to 0.5 (10% to 50%)
@@ -143,7 +158,7 @@ export type LinkedinAgentSettings = {
   maxRepliesPerWeek: number
   maxReactionsPerWeek: number
   canPostImages: boolean
-  
+
   // Community engagement settings (Pro feature)
   communityLikeEnabled?: boolean
   communityEngagementRate?: number // 0.1 to 0.5 (10% to 50%)
@@ -151,9 +166,38 @@ export type LinkedinAgentSettings = {
   communityDelayMaxMinutes?: number // Max delay before liking
 }
 
-export type AgentSettings = TwitterAgentSettings | LinkedinAgentSettings
+export type RedditAgentSettings = {
+  client: "reddit"
+  postBehavior: BehaviorEnum
+  commentBehavior: BehaviorEnum
+  upvoteBehavior: BehaviorEnum
+  maxPostsPerDay: number
+  maxPostsPerWeek: number
+  maxCommentsPerDay: number
+  maxCommentsPerWeek: number
+  maxUpvotesPerDay: number
+  maxUpvotesPerWeek: number
+  targetSubreddits: string[]
+  karmaTargets: {
+    beginner: string[]
+    primary: string[]
+  }
+  minKarmaToEngage: number
+  avoidNSFW: boolean
+  engagementLevel: "low" | "medium" | "high"
+  sortBy?: "hot" | "new" | "rising" | "top"
+  preferredSort?: "hot" | "new" | "rising" | "top" | "controversial"
+  
+  // Community engagement settings (Pro feature)
+  communityUpvoteEnabled?: boolean
+  communityEngagementRate?: number // 0.1 to 0.5 (10% to 50%)
+  communityDelayMinMinutes?: number // Min delay before upvoting
+  communityDelayMaxMinutes?: number // Max delay before upvoting
+}
 
-export type AgentCredentials = TwitterCredentials | TwitterCredentialsOAuth | LinkedInCredentials
+export type AgentSettings = TwitterAgentSettings | LinkedinAgentSettings | RedditAgentSettings
+
+export type AgentCredentials = TwitterCredentials | TwitterCredentialsOAuth | LinkedInCredentials | RedditCredentialsOAuth
 
 // Memory system types - Simplified for efficiency
 export type MemoryAction =
@@ -246,19 +290,30 @@ export const credentialsRelations = relations(credentialsTable, ({ one, many }) 
   }),
 }))
 
-export const oauthTokensTable = agentSchema.table("oauth_tokens", {
-  id: uuid("id").primaryKey().defaultRandom().notNull(),
-  credentialsId: uuid("credentials_id").references(() => credentialsTable.id, {
-    onDelete: "cascade",
-  }),
-  accessToken: text("access_token").notNull(),
-  refreshToken: text("refresh_token"),
-  tokenType: text("token_type").default("bearer"),
-  expiresAt: timestamp("expires_at"),
-  scope: text("scope"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-})
+export const oauthTokensTable = agentSchema.table(
+  "oauth_tokens",
+  {
+    id: uuid("id").primaryKey().defaultRandom().notNull(),
+    credentialsId: uuid("credentials_id").references(() => credentialsTable.id, {
+      onDelete: "cascade",
+    }),
+    accessToken: text("access_token").notNull(),
+    refreshToken: text("refresh_token"),
+    tokenType: text("token_type").default("bearer"),
+    expiresAt: timestamp("expires_at"),
+    scope: text("scope"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (t) => [
+    index("oauth_tokens_credentials_created_at_idx").on(t.credentialsId, t.createdAt),
+  ],
+)
+
+// Latest token selection semantics:
+// We treat oauthTokensTable as append-only history. To get the live token set,
+// select by credentialsId ordered by createdAt DESC LIMIT 1.
+// Supporting index: oauth_tokens_credentials_created_at_idx (credentials_id, created_at)
 
 export const oauthTokensRelations = relations(oauthTokensTable, ({ one }) => ({
   credentials: one(credentialsTable, {
@@ -269,9 +324,11 @@ export const oauthTokensRelations = relations(oauthTokensTable, ({ one }) => ({
 
 export const quotaUsageTable = agentSchema.table("quota_usage", {
   id: uuid("id").primaryKey().defaultRandom().notNull(),
-  credentialsId: uuid("credentials_id").references(() => credentialsTable.id, {
-    onDelete: "cascade",
-  }).notNull(),
+  credentialsId: uuid("credentials_id")
+    .references(() => credentialsTable.id, {
+      onDelete: "cascade",
+    })
+    .notNull(),
   monthlyReads: integer("monthly_reads").default(0).notNull(),
   monthlyWrites: integer("monthly_writes").default(0).notNull(),
   intervalTweets: integer("interval_tweets").default(0).notNull(),

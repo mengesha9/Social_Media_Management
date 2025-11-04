@@ -109,12 +109,6 @@ export const {
   onboardingTable,
   agentFeedbackTable,
 
-  // Fireflies Admin Dashboard tables
-  firefliesUsersTable,
-  userConversationsDailyTable,
-  teamAnalyticsDailyTable,
-  meetingsTable,
-
   // Cal.com integration tables
   calBookingsTable,
   calWebhookLogsTable,
@@ -122,6 +116,7 @@ export const {
 
   // Meeting Assignment tables
   meetingAssignmentsTable,
+  meetingsTable,
   assignmentStatusEnum,
   assignmentTypeEnum,
 
@@ -151,6 +146,10 @@ export const {
   imageUploadsTable,
   documentUploadsTable,
 
+  // Linkedin Dumps
+  linkedinPostDumpTable,
+  linkedinAuthorDumpTable,
+
   // Support
   supportTable,
 
@@ -169,6 +168,12 @@ export const {
 
   // Linkedin
   linkedinProfilesTable,
+
+  // Lead Magnet / Brand Audit
+  brandAuditsTable,
+  brandAuditAnalyticsTable,
+  brandAuditStatusEnum,
+  brandAuditPlatformEnum,
 
   // Leads
   leadsTable,
@@ -202,22 +207,26 @@ export type {
 } from "./schema/crm/meeting-assignment-schema"
 
 export type {
-  ContactLink,
-  NewContactLink,
-  ContactType,
-} from "./schema/crm/contact-links-schema"
+  LinkedinAuthorExperience,
+  LinkedinAuthorEducation,
+} from "./schema/dumps/linkedin-dump-schema"
+
+export type { ContactLink, NewContactLink, ContactType } from "./schema/crm/contact-links-schema"
 
 export type {
   AgentCredentials,
   TwitterCredentials,
   TwitterCredentialsOAuth,
   LinkedInCredentials,
+  RedditCredentialsOAuth,
   AgentSettings,
   TwitterAgentSettings,
   LinkedinAgentSettings,
+  RedditAgentSettings,
   MemoryAction,
   MemoryStatus,
   MemoryFeedback,
+  BehaviorEnum,
 } from "./schema/sigma/sigma-schema"
 
 export type * from "./schema/actions/action-types"
@@ -235,6 +244,7 @@ export type { AgentError } from "./schema/errors/errors-schema"
 
 export type { DailyReport, NewDailyReport } from "./schema/reports/daily-reports-schema"
 
+export type { BrandAudit, NewBrandAudit } from "./schema/lead-magnet/brand-audit-schema"
 export type { FrequencyConfig } from "./schema/scheduling/scheduling-schema"
 
 export type { PooledTweet, RateLimitInfo } from "./schema/timeline/timeline-pool-schema"

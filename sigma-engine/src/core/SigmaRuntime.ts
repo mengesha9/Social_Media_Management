@@ -2,8 +2,9 @@ import { cacheTable, agentLogsTable, eq, and, db, InferSelectModel, actionsTable
 import { PlatformClient } from "../platforms/PlatformClient"
 import { TwitterClient } from "../platforms/twitter/client"
 import { LinkedInClient } from "../platforms/linkedin/client"
+import { RedditClient } from "../platforms/reddit/client"
 import logger from "@squib/logger"
-import { FullAgent, FullLinkedinAgent, FullTwitterAgent } from "../types/agent"
+import { FullAgent, FullLinkedinAgent, FullTwitterAgent, FullRedditAgent } from "../types/agent"
 import { getAgentProxyConfig } from "../utils/getAgentProxy"
 
 export interface AgentData {
@@ -11,7 +12,7 @@ export interface AgentData {
   name: string
   userId: string
   characterId: string
-  client: "twitter" | "linkedin"
+  client: "twitter" | "linkedin" | "reddit"
   isRunning: boolean
   lastActivity?: Date
   settings: Record<string, any>
@@ -76,14 +77,19 @@ export class SigmaRuntime {
     generateVariations: boolean = false,
     analyzeImages: boolean = false,
     actionId?: string,
+    subreddit?: string,
+    generateAIImages: boolean = false,
+    aiImageCount: number = 1,
+    aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
+    customImagePrompt: string = "",
   ) {
     try {
-      const client = this.platformClient as TwitterClient | LinkedInClient
+      const client = this.platformClient as TwitterClient | LinkedInClient | RedditClient
 
       let post
       if (client instanceof TwitterClient) {
         logger.info(
-          `Creating Twitter post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}`,
+          `Creating Twitter post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}, generateAIImages: ${generateAIImages}`,
         )
         post = await client.createPost(
           context,
@@ -91,9 +97,37 @@ export class SigmaRuntime {
           generateVariations,
           analyzeImages,
           actionId,
+          generateAIImages,
+          aiImageCount,
+          aiImageModel,
+          customImagePrompt,
         )
       } else if (client instanceof LinkedInClient) {
-        post = await client.manualCreatePost(context, imageIds, analyzeImages)
+        logger.info(
+          `Creating LinkedIn post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}, actionId: ${actionId}, generateAIImages: ${generateAIImages}`,
+        )
+        post = await client.manualCreatePost(
+          context,
+          imageIds,
+          analyzeImages,
+          generateVariations,
+          actionId,
+          generateAIImages,
+          aiImageCount,
+          aiImageModel,
+          customImagePrompt,
+        )
+      } else if (client instanceof RedditClient) {
+        logger.info(
+          `Creating Reddit post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, analyzeImages: ${analyzeImages}, subreddit: ${subreddit}`,
+        )
+        // Reddit doesn't support AI image generation, so we only pass the basic parameters
+        post = await client.manualCreatePost(
+          context,
+          imageIds,
+          analyzeImages,
+          subreddit,
+        )
       } else {
         throw new Error(`Unsupported platform client: ${client}`)
       }
@@ -119,20 +153,31 @@ export class SigmaRuntime {
 
   async generateReplyVariations(actionId: string, existingContent: string) {
     try {
-      const client = this.platformClient as TwitterClient
-      if (!(client instanceof TwitterClient)) {
-        throw new Error("Reply variations are only supported for Twitter clients")
+      const client = this.platformClient as TwitterClient | LinkedInClient
+
+      if (client instanceof TwitterClient) {
+        logger.info(
+          `Generating Twitter reply variations for agent ${this.agentData.id}, action ${actionId}`,
+        )
+        const result = await client.generateReplyVariations(actionId, existingContent)
+        return result
+      } else if (client instanceof LinkedInClient) {
+        logger.info(
+          `Generating LinkedIn reply variations for agent ${this.agentData.id}, action ${actionId}`,
+        )
+        const result = await client.generateReplyVariations(actionId, existingContent)
+        return result
+      } else {
+        throw new Error(
+          `Reply variations are not supported for ${this.agentData.client} clients`,
+        )
       }
-      logger.info(
-        `Generating Twitter reply variations for agent ${this.agentData.id}, action ${actionId}`,
-      )
-      const result = await client.generateReplyVariations(actionId, existingContent)
-      return result
     } catch (error) {
       logger.error("Failed to generate reply variations", {
         context: "SigmaRuntime.generateReplyVariations",
         agentId: this.agentData.id,
         userId: this.agentData.userId,
+        platform: this.agentData.client,
         actionId,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
@@ -166,7 +211,8 @@ export class SigmaRuntime {
 
   async approveAction(action: InferSelectModel<typeof actionsTable>) {
     try {
-      switch (action.data.client) {
+      const actionClient = (action as any)?.data?.client
+      switch (actionClient) {
         case "twitter":
           const twitterClient = this.platformClient as TwitterClient
           await twitterClient.approveAction(action)
@@ -175,9 +221,22 @@ export class SigmaRuntime {
           const linkedinClient = this.platformClient as LinkedInClient
           await linkedinClient.approveAction(action)
           break
+        case "reddit":
+          const redditClient = this.platformClient as RedditClient
+          await redditClient.approveAction(action)
+          break
         default:
-          throw new Error(`Unsupported action type: ${action.type}`)
+          throw new Error(`Unsupported action client: ${actionClient}`)
       }
+      
+      logger.info("Action approved successfully", {
+        context: "SigmaRuntime.approveAction",
+        actionId: action.id,
+        actionType: action.type,
+        actionClient: actionClient,
+        agentId: this.agentData.id,
+        timestamp: new Date().toISOString()
+      })
     } catch (error) {
       logger.error("Failed to approve action", {
         context: "SigmaRuntime.approveAction",
@@ -185,7 +244,7 @@ export class SigmaRuntime {
         userId: this.agentData.userId,
         actionId: action.id,
         actionType: action.type,
-        actionClient: action.data?.client,
+        actionClient: (action as any)?.data?.client,
         actionStatus: action.status,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
@@ -331,6 +390,12 @@ export class SigmaRuntime {
         const linkedinClient = new LinkedInClient(agentData as FullLinkedinAgent, this)
         client = linkedinClient
         break
+      case "reddit":
+        const redditProxyConfig = getAgentProxyConfig(agentData.user.metadata)
+        const redditDatabaseScheduler = this.agentManager?.getDatabaseScheduler()
+        const redditClient = new RedditClient(agentData as FullRedditAgent, this, redditProxyConfig, redditDatabaseScheduler)
+        client = redditClient
+        break
       default:
         throw new Error(`Unsupported client type: ${agentData.client}`)
     }
@@ -358,6 +423,40 @@ export class SigmaRuntime {
       })
     } catch (error) {
       logger.error(`Failed to log message for agent ${this.agentData.id}:`, error)
+    }
+  }
+
+  /**
+   * Process subreddit content for potential engagement
+   * Called by RedditFetchClient when new content is fetched
+   */
+  async processSubredditContent(data: {
+    subreddit: string
+    subredditInfo: any
+    posts: any[]
+  }): Promise<void> {
+    try {
+      logger.info(`Processing subreddit content for ${data.subreddit}`, {
+        agentId: this.agentData.id,
+        postCount: data.posts.length,
+        subscribers: data.subredditInfo.subscribers,
+      })
+
+      // Store subreddit data in cache for interaction client to use
+      await this.setCache(`subreddit:${data.subreddit}:info`, data.subredditInfo, 
+        new Date(Date.now() + 1000 * 60 * 60) // Cache for 1 hour
+      )
+      
+      await this.setCache(`subreddit:${data.subreddit}:posts`, data.posts,
+        new Date(Date.now() + 1000 * 60 * 30) // Cache for 30 minutes
+      )
+
+      await this.logInfo("subreddit_content_processed", 
+        `Processed ${data.posts.length} posts from r/${data.subreddit}`)
+    } catch (error) {
+      logger.error(`Failed to process subreddit content for agent ${this.agentData.id}:`, error)
+      await this.logError("process_subreddit_failed", 
+        error instanceof Error ? error.message : "Unknown error")
     }
   }
 }

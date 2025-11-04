@@ -42,7 +42,6 @@ import { cn } from "@/utils/ui/utils"
 import { Skeleton } from "@/components/ui/skeleton"
 import { trackSubscriptionCancelled, trackSubscriptionUpgraded } from "@/lib/posthog-events"
 import { AdditionalAgentsSettingsCard } from "@/components/subscription/additional-agents-settings-card"
-import { LeadCreditsCard } from "@/components/subscription/lead-credits-card"
 
 interface SubscriptionViewProps {
   user: UserInfo
@@ -635,20 +634,395 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
         <p className="text-muted-foreground text-sm mt-1">Manage your subscription plan, billing details, and agent allocation</p>
       </div>
       
-      {/* Additional Services Cards - Show for Pro users and Pro trial users */}
-      {(user.plan === "pro" || (user.plan === "trial" && user.agentLimit === 10)) && (
+      {/* Pro users: 2-column grid layout */}
+      {(user.plan === "pro" || (user.plan === "trial" && user.agentLimit === 10)) ? (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <AdditionalAgentsSettingsCard 
-            user={user} 
+          <AdditionalAgentsSettingsCard
+            user={user}
             onUpdate={() => {
               setRefreshKey(prev => prev + 1)
               setTimeout(() => window.location.reload(), 1500)
             }}
           />
-          <LeadCreditsCard user={user} compact />
+          <Card>
+        <CardHeader>
+          <div className="flex justify-between items-start">
+            <div className="space-y-1.5">
+              <CardTitle>{getPlanDisplayName()}</CardTitle>
+              <CardDescription>
+                {isTrialing
+                  ? `Your free trial gives you access to ${user.agentLimit} agents and ends on ${periodEndDate}.`
+                  : isCancelled 
+                  ? "Your subscription has been cancelled and will expire at the end of your current billing period."
+                  : `You're currently subscribed to the ${user.plan} plan with access to ${user.agentLimit} agents.`
+                }
+              </CardDescription>
         </div>
-      )}
-      
+            {!isCancelled && (user.plan === "standard" || user.plan === "pro" || user.plan === "trial") && (
+              <Button
+                onClick={() => setShowCancelModal(true)}
+                variant="ghost"
+                size="sm"
+                className="text-muted-foreground hover:text-destructive transition-colors"
+              >
+                Cancel Subscription
+              </Button>
+            )}
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <h4 className="text-sm font-medium">Plan Details</h4>
+              <div className="text-muted-foreground text-sm">
+                <div>Plan: {getPlanDisplayName()}</div>
+                <div>Agent Limit: {user.agentLimit}</div>
+                <div>Billing: {user.billingInterval === "yearly" ? "Yearly" : "Monthly"}</div>
+                {isLoadingSubscription ? (
+                  <div>Status: Loading...</div>
+                ) : (
+                  <>
+                    <div>Status: {isTrialing ? "Trial" : (subscriptionInfo?.status ?? "Active")}</div>
+                    {(isCancelled || isTrialing) && periodEndDate && (
+                      <div>{isTrialing ? "Trial ends" : "Expires"} on: {periodEndDate}</div>
+                    )}
+                  </>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <h4 className="text-sm font-medium">Account Info</h4>
+              <div className="text-muted-foreground text-sm">
+                <div>Email: {user.email}</div>
+                {user.stripeCustomerId && (
+                  <div>Customer ID: {user.stripeCustomerId}</div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="border-t pt-4">
+            {isTrialing && !isCancelled ? (
+              <div className="space-y-4">
+                <div className="flex justify-center mb-4">
+                  <div className="inline-flex rounded-lg bg-muted p-1">
+                    <button
+                      onClick={() => setBillingInterval("monthly")}
+                      className={cn(
+                        "px-4 py-2 rounded-md text-sm font-medium transition-all",
+                        billingInterval === "monthly"
+                          ? "bg-background text-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      Monthly
+                    </button>
+                    <button
+                      onClick={() => setBillingInterval("yearly")}
+                      className={cn(
+                        "px-4 py-2 rounded-md text-sm font-medium transition-all",
+                        billingInterval === "yearly"
+                          ? "bg-background text-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      Yearly
+                      <Badge variant="secondary" className="ml-2 -my-1">Save 20%</Badge>
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Only show Standard plan if user is not already on a Standard trial */}
+                  {user.agentLimit !== 3 && (
+                    <div className="border rounded-lg p-4 space-y-3">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h4 className="font-semibold">Standard Plan</h4>
+                          <p className="text-sm text-muted-foreground">3 agents with essential features</p>
+                        </div>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent variant="outline" side="left">
+                            <div className="space-y-2">
+                              <p className="font-semibold">Standard Plan includes:</p>
+                              <ul className="text-xs space-y-1">
+                                <li>• 1 Platform</li>
+                                <li>• Limited Actions</li>
+                                <li>• 5 Images/month</li>
+                                <li>• Digital Twin with RL</li>
+                                <li>• Full Twin Customization</li>
+                                <li>• Email Support</li>
+                              </ul>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      </div>
+                      <p className="text-2xl font-bold">
+                        {billingInterval === "monthly" ? "$250" : "$2,400"}
+                        <span className="text-sm font-normal text-muted-foreground">/{billingInterval === "monthly" ? "month" : "year"}</span>
+                      </p>
+                      {billingInterval === "yearly" && (
+                        <p className="text-sm text-green-600">Save $600/year</p>
+                      )}
+                      <Button
+                        loading={isCheckoutLoading}
+                        onClick={() => handleStripeCheckout("STANDARD")}
+                        className="w-full"
+                        variant="outline"
+                      >
+                        Upgrade to Standard
+                      </Button>
+                    </div>
+                  )}
+                  {/* Only show Pro plan if user is not already on a Pro trial */}
+                  {user.agentLimit !== 10 && (
+                    <div className="border rounded-lg p-4 space-y-3">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h4 className="font-semibold">Pro Plan</h4>
+                          <p className="text-sm text-muted-foreground">Up to 10 agents +$350/month per additional agent</p>
+                        </div>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
+                          </TooltipTrigger>
+                          <TooltipContent variant="outline" side="left">
+                            <div className="space-y-2">
+                              <p className="font-semibold">Pro Plan includes:</p>
+                              <ul className="text-xs space-y-1">
+                                <li>• 1 Platform</li>
+                                <li>• Unlimited Actions</li>
+                                <li>• Unlimited Images</li>
+                                <li>• Digital Twin with RL</li>
+                                <li>• Full Twin Customization</li>
+                                <li>• AI Scheduling</li>
+                                <li>• Hands-off Mode</li>
+                                <li>• Slack Connect</li>
+                                <li>• Additional Agents ($350/ea)</li>
+                              </ul>
+                            </div>
+                          </TooltipContent>
+                        </Tooltip>
+                      </div>
+                      <p className="text-2xl font-bold">
+                        {billingInterval === "monthly" ? "$500" : "$4,800"}
+                        <span className="text-sm font-normal text-muted-foreground">/{billingInterval === "monthly" ? "month" : "year"}</span>
+                      </p>
+                      {billingInterval === "yearly" && (
+                        <p className="text-sm text-green-600">Save $1,200/year</p>
+                      )}
+                      <Button
+                        loading={isCheckoutLoading}
+                        onClick={() => handleStripeCheckout("PRO")}
+                        className="w-full"
+                      >
+                        Upgrade to Pro
+                      </Button>
+                    </div>
+                  )}
+                </div>
+                <div className="mt-4 space-y-2 text-center">
+                  <p className="text-sm text-muted-foreground">
+                    Experience the full power of AI agents during your trial
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Upgrade before {periodEndDate} to seamlessly continue growing your digital presence.
+                  </p>
+                </div>
+              </div>
+            ) : isCancelled ? (
+              // For cancelled subscriptions
+              <div className="space-y-4">
+                {isCancelledTrial ? (
+                  // Cancelled trial - show upgrade options
+                  <>
+                    <div className="flex justify-center mb-2">
+                      <div className="inline-flex rounded-lg bg-muted p-1">
+                        <button
+                          onClick={() => setBillingInterval("monthly")}
+                          className={cn(
+                            "px-4 py-2 rounded-md text-sm font-medium transition-all",
+                            billingInterval === "monthly"
+                              ? "bg-background text-foreground shadow-sm"
+                              : "text-muted-foreground hover:text-foreground"
+                          )}
+                        >
+                          Monthly
+                        </button>
+                        <button
+                          onClick={() => setBillingInterval("yearly")}
+                          className={cn(
+                            "px-4 py-2 rounded-md text-sm font-medium transition-all",
+                            billingInterval === "yearly"
+                              ? "bg-background text-foreground shadow-sm"
+                              : "text-muted-foreground hover:text-foreground"
+                          )}
+                        >
+                          Yearly
+                          <Badge variant="secondary" className="ml-2 -my-1">Save 20%</Badge>
+                        </button>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="border rounded-lg p-4 space-y-2">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <h4 className="font-semibold">Standard Plan</h4>
+                            <p className="text-sm text-muted-foreground">3 agents with essential features</p>
+                          </div>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent variant="outline" side="left">
+                              <div className="space-y-2">
+                                <p className="font-semibold">Standard Plan includes:</p>
+                                <ul className="text-xs space-y-1">
+                                  <li>• 1 Platform</li>
+                                  <li>• Limited Actions</li>
+                                  <li>• 5 Images/month</li>
+                                  <li>• Digital Twin with RL</li>
+                                  <li>• Full Twin Customization</li>
+                                  <li>• Email Support</li>
+                                </ul>
+                              </div>
+                            </TooltipContent>
+                          </Tooltip>
+                        </div>
+                        <p className="text-2xl font-bold">
+                          {billingInterval === "monthly" ? "$250" : "$2,400"}
+                          <span className="text-sm font-normal text-muted-foreground">/{billingInterval === "monthly" ? "month" : "year"}</span>
+                        </p>
+                        {billingInterval === "yearly" && (
+                          <p className="text-sm text-green-600">Save $600/year</p>
+                        )}
+                        <Button
+                          loading={isCheckoutLoading}
+                          onClick={() => handleStripeCheckout("STANDARD")}
+                          className="w-full"
+                          variant="outline"
+                        >
+                          Choose Standard
+                        </Button>
+                      </div>
+                      <div className="border rounded-lg p-4 space-y-2">
+                        <div className="flex items-start justify-between">
+                          <div className="flex-1">
+                            <h4 className="font-semibold">Pro Plan</h4>
+                            <p className="text-sm text-muted-foreground">Up to 10 agents +$350/month per additional agent</p>
+                          </div>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <InfoIcon className="h-4 w-4 text-muted-foreground cursor-help" />
+                            </TooltipTrigger>
+                            <TooltipContent variant="outline" side="left">
+                              <div className="space-y-2">
+                                <p className="font-semibold">Pro Plan includes:</p>
+                                <ul className="text-xs space-y-1">
+                                  <li>• 1 Platform</li>
+                                  <li>• Unlimited Actions</li>
+                                  <li>• Unlimited Images</li>
+                                  <li>• Digital Twin with RL</li>
+                                  <li>• Full Twin Customization</li>
+                                  <li>• AI Scheduling</li>
+                                  <li>• Hands-off Mode</li>
+                                  <li>• Slack Connect</li>
+                                  <li>• Additional Agents ($350/ea)</li>
+                                </ul>
+                              </div>
+                            </TooltipContent>
+                          </Tooltip>
+                        </div>
+                        <p className="text-2xl font-bold">
+                          {billingInterval === "monthly" ? "$500" : "$4,800"}
+                          <span className="text-sm font-normal text-muted-foreground">/{billingInterval === "monthly" ? "month" : "year"}</span>
+                        </p>
+                        {billingInterval === "yearly" && (
+                          <p className="text-sm text-green-600">Save $1,200/year</p>
+                        )}
+                        <Button
+                          loading={isCheckoutLoading}
+                          onClick={() => handleStripeCheckout("PRO")}
+                          className="w-full"
+                        >
+                          Choose Pro
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="mt-4 space-y-2 text-center">
+                      <p className="text-sm text-muted-foreground">
+                        Don't lose your progress! Choose a plan to continue after {periodEndDate}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Your agents and data will remain safe until your trial expires.
+                      </p>
+                    </div>
+                  </>
+                ) : (
+                  // Cancelled paid subscription - show renew button
+                  <>
+                    <Button
+                      onClick={handleRenewSubscription}
+                      loading={isRenewingSubscription || isLoadingSubscription}
+                      className="w-full"
+                    >
+                      Renew Subscription
+                    </Button>
+                    <p className="text-muted-foreground text-xs text-center">
+                      {periodEndDate && `You'll retain access until ${periodEndDate}.`}
+                    </p>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {/* Show plan change options for paid users */}
+                {(user.plan === "standard" || user.plan === "pro") && !isLoadingSubscription && (
+                  <div className="space-y-3">
+                    <h4 className="text-sm font-medium">Change Plan</h4>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {user.plan === "standard" && (
+                        <div className="border rounded-lg p-3 space-y-2">
+                          <h5 className="font-medium text-sm">Upgrade to Pro</h5>
+                          <p className="text-xs text-muted-foreground">Get up to 10 agents</p>
+                          <Button
+                            onClick={() => handlePlanChange("PRO")}
+                            size="sm"
+                            className="w-full"
+                            loading={isCheckoutLoading}
+                          >
+                            Upgrade to Pro
+                          </Button>
+                        </div>
+                      )}
+                      {user.plan === "pro" && (
+                        <div className="border rounded-lg p-3 space-y-2">
+                          <h5 className="font-medium text-sm">Downgrade to Standard</h5>
+                          <p className="text-xs text-muted-foreground">Limited to 3 agents</p>
+                          <Button
+                            onClick={() => handlePlanChange("STANDARD")}
+                            variant="outline"
+                            size="sm"
+                            className="w-full"
+                            loading={isCheckoutLoading}
+                          >
+                            Downgrade to Standard
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+        </div>
+      ) : (
       <Card>
         <CardHeader>
           <div className="flex justify-between items-start">
@@ -1027,6 +1401,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
           </div>
         </CardContent>
       </Card>
+      )}
 
       <Card className="mt-6">
         <CardHeader>
@@ -1101,15 +1476,17 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Cancel Subscription</DialogTitle>
-            <DialogDescription className="space-y-2">
-              <span>Are you sure you want to cancel your {getPlanDisplayName()}?</span>
-              <span className="font-medium block mt-2">What happens when you cancel:</span>
+            <DialogDescription asChild>
+              <div className="space-y-2">
+                <p>Are you sure you want to cancel your {getPlanDisplayName()}?</p>
+                <p className="font-medium">What happens when you cancel:</p>
               <ul className="list-disc list-inside space-y-1 text-sm">
                 <li>You'll keep access until {periodEndDate}</li>
                 <li>Your agents will continue running until then</li>
                 <li>You can renew anytime before expiration</li>
                 <li>After expiration, you'll be downgraded to the free plan (1 agent limit)</li>
               </ul>
+              </div>
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -1137,19 +1514,20 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
             <DialogTitle>
               {pendingPlanChange === "PRO" && user.plan === "standard" ? "Upgrade" : "Change"} to {pendingPlanChange === "PRO" ? "Pro" : "Standard"} Plan
             </DialogTitle>
-            <DialogDescription className="space-y-2">
-              <span>
+            <DialogDescription asChild>
+              <div className="space-y-2">
+                <p>
                 {pendingPlanChange === "PRO" && user.plan === "standard" 
                   ? "You're upgrading from Standard to Pro plan."
                   : pendingPlanChange === "STANDARD" && user.plan === "pro"
                   ? "You're downgrading from Pro to Standard plan."
                   : `You're changing to the ${pendingPlanChange === "PRO" ? "Pro" : "Standard"} plan.`
                 }
-              </span>
+                </p>
               
               {pendingPlanChange === "STANDARD" && user.plan === "pro" && (
                 <>
-                  <span className="font-medium text-destructive block mt-2">Important:</span>
+                    <p className="font-medium text-destructive">Important:</p>
                   <ul className="list-disc list-inside space-y-1 text-sm">
                     <li>Your agent limit will be reduced from 10 to 3</li>
                     <li>If you have more than 3 agents, excess agents will be stopped</li>
@@ -1158,12 +1536,13 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                 </>
               )}
               
-              <span className="font-medium block mt-4">Billing:</span>
+                <p className="font-medium">Billing:</p>
               <ul className="list-disc list-inside space-y-1 text-sm">
                 <li>Changes take effect immediately</li>
                 <li>We'll calculate prorated charges/credits automatically</li>
                 <li>You'll see the adjusted amount on your next invoice</li>
               </ul>
+              </div>
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

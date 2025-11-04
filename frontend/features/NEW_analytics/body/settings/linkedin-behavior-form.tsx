@@ -23,23 +23,41 @@ import {
   ChevronDownIcon,
   MessageSquarePlusIcon,
   XSquareIcon,
+  RulerIcon,
 } from "lucide-react"
 import ActionPreviews from "./action-preview"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Slider } from "@/components/ui/slider"
 import { Button } from "@/components/ui/button"
+import { Separator } from "@/components/ui/separator"
 import updateLinkedinAgentBehavior from "@/mutations/agent/settings/updateLinkedInAgentBehavior"
 import { toast } from "@/utils/toast"
 import { LinkedinAgentSettings } from "@squib/db"
+import { LengthControlSlider } from "@/components/custom/length-control-slider"
 
 export const LinkedInAgentBehaviorForm = () => {
   const { agentData, setAgentData, user } = useAgentAnalytics()
   const settings = agentData.settings?.settings as LinkedinAgentSettings
+  const character = agentData.character
   const isRestrictedPlan = user.plan === "free" || user.plan === "standard"
+  
+  // Get current length constraints from character or use defaults (LinkedIn uses larger ranges)
+  // Character constraints are stored in CHARACTERS, but form expects WORDS (divide by 5)
+  const currentPostLength = character?.postLengthConstraints 
+    ? [Math.round(character.postLengthConstraints.min / 5), Math.round(character.postLengthConstraints.max / 5)] as [number, number]
+    : [150, 300] as [number, number]
+  
+  const currentReplyLength = character?.replyLengthConstraints
+    ? [Math.round(character.replyLengthConstraints.min / 5), Math.round(character.replyLengthConstraints.max / 5)] as [number, number]
+    : [20, 120] as [number, number] // Default: 20-120 words = 100-600 chars
+  
   const form = useForm<z.infer<typeof linkedinAgentBehaviorSchema>>({
     defaultValues: {
       postBehavior: settings.postBehavior,
       maxPostsPerWeek: settings.maxPostsPerWeek,
+      // Length constraints
+      typicalPostLength: currentPostLength,
+      typicalReplyLength: currentReplyLength,
       // Community engagement settings
       communityLikeEnabled: settings.communityLikeEnabled || false,
       communityEngagementRate: settings.communityEngagementRate || 0.3,
@@ -76,6 +94,16 @@ export const LinkedInAgentBehaviorForm = () => {
             communityDelayMaxMinutes: values.communityDelayMaxMinutes,
           },
         },
+        // Update character length constraints (convert words to characters)
+        character: prev.character ? {
+          ...prev.character,
+          postLengthConstraints: values.typicalPostLength 
+            ? { min: values.typicalPostLength[0] * 5, max: values.typicalPostLength[1] * 5 }
+            : prev.character.postLengthConstraints,
+          replyLengthConstraints: values.typicalReplyLength
+            ? { min: values.typicalReplyLength[0] * 5, max: values.typicalReplyLength[1] * 5 }
+            : prev.character.replyLengthConstraints,
+        } : prev.character,
       }))
       form.reset(values)
     }
@@ -114,6 +142,41 @@ export const LinkedInAgentBehaviorForm = () => {
           </Accordion>
           <ActionPreviews form={form} client="linkedin" />
         </div>
+        
+        <Separator className="my-6" />
+        
+        <div className="flex flex-col gap-6">
+          <div className="flex items-center gap-2">
+            <RulerIcon className="size-5 text-primary" />
+            <h3 className="text-lg font-medium">Content Length Settings</h3>
+          </div>
+          
+          <div className="grid grid-cols-1 gap-6">
+            <LengthControlSlider
+              form={form}
+              name="typicalPostLength"
+              label="Typical Post Length"
+              min={50}
+              max={600}
+              step={10}
+              type="post"
+              description="Length in words for your LinkedIn posts (50-600 words)"
+              disabled={isRestrictedPlan}
+            />
+            <LengthControlSlider
+              form={form}
+              name="typicalReplyLength"
+              label="Typical Reply Length"
+              min={15}
+              max={200}
+              step={5}
+              type="reply"
+              description="Length in words for your LinkedIn replies (15-200 words, ~75-1000 characters)"
+              disabled={isRestrictedPlan}
+            />
+          </div>
+        </div>
+        
         <div className="flex items-center gap-2">
           <Button
             type="submit"

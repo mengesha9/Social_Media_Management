@@ -4,9 +4,7 @@ export * from "./schema/sigma/sigma-schema"
 export * from "./schema/actions/action-relations"
 export * from "./schema/actions/action-schema"
 
-export * from "./schema/admin-dashboard/fireflies-schema"
-export * from "./schema/admin-dashboard/fireflies-relations"
-
+export * from "./schema/dumps/linkedin-dump-schema"
 
 export * from "./schema/character/character-relations"
 export * from "./schema/character/character-schema"
@@ -65,6 +63,8 @@ export * from "./schema/support/support-schema"
 
 export * from "./schema/tracking/slack-invitation-schema"
 export * from "./schema/tracking/linkedin-schema"
+
+export * from "./schema/lead-magnet/brand-audit-schema"
 export * from "./schema/tracking/twitter-user-schema"
 
 export * from "./schema/scheduling/scheduling-schema"

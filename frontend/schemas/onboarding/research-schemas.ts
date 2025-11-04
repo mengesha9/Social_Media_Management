@@ -131,6 +131,19 @@ export const researchLocalStorageSchema = z.object({
     .optional(),
   contentTypes: z.string().max(400, "Content types must be less than 400 characters").optional(),
 
+  // Reddit-specific fields
+  targetSubreddits: z.array(z.string()).optional(),
+  sortBy: z.enum(["hot", "new", "top", "rising"]).optional(),
+  avoidNSFW: z.boolean().optional(),
+  engagementLevel: z.enum(["low", "medium", "high"]).optional(),
+  postsMode: z.enum(["off", "approval", "auto"]).optional(),
+  postsMaxPerWeek: z.number().min(0).max(100).optional(),
+  commentsMode: z.enum(["off", "approval", "auto"]).optional(),
+  commentsMaxPerWeek: z.number().min(0).max(500).optional(),
+  upvotesMode: z.enum(["off", "approval", "auto"]).optional(),
+  upvotesMaxPerWeek: z.number().min(0).max(1000).optional(),
+  upvotesEnabled: z.boolean().optional(),
+
   // references
   mainTwitterAccount: z
     .string()
@@ -149,7 +162,15 @@ export const researchLocalStorageSchema = z.object({
         "X usernames can only contain letters, numbers, and underscores",
       ),
   ),
-  linkedinUrl: z.union([z.literal(""), z.string().url({ message: "is an invalid URL" })]),
+  linkedinUrl: z.string()
+    .refine(
+      (val) => {
+        if (val === "") return true;
+        const urlPattern = /^(https?:\/\/)?(www\.)?linkedin\.com\/.+/i;
+        return urlPattern.test(val);
+      },
+      "Please enter a valid LinkedIn URL"
+    ),
   websites: z.array(websiteSchema),
   referenceFiles: z
     .array(
@@ -171,6 +192,7 @@ export const researchLocalStorageSchema = z.object({
   linkedinInfluencers: z.string().max(400, "LinkedIn influencers must be less than 400 characters"),
   peopleToEmulate: z.string().max(400, "People to emulate must be less than 400 characters"),
   competitors: z.string().max(400, "Competitors must be less than 400 characters"),
+
 })
 
 export const researchBasicInformationSchema = z.object({
@@ -275,15 +297,21 @@ const twitterVoiceSchema = baseVoiceSchema.extend({
     .optional(),
 })
 
-// LinkedIn-specific voice schema (excludes reply length)
-const linkedinVoiceSchema = baseVoiceSchema
+const linkedinVoiceSchema = baseVoiceSchema.extend({
+  typicalReplyLength: z
+    .array(z.number().min(10).max(200))
+    .length(2, "Must provide a min and max reply length")
+    .refine(([min, max]) => min < max, "Minimum reply length must be less than maximum")
+    .optional(),
+})
 
 // Platform-agnostic schema for backward compatibility
 export const researchVoiceAndToneSchema = twitterVoiceSchema
 
 // Platform-specific schemas
-export const getVoiceSchemaForPlatform = (platform: "twitter" | "linkedin") => {
-  return platform === "twitter" ? twitterVoiceSchema : linkedinVoiceSchema
+export const getVoiceSchemaForPlatform = (platform: "twitter" | "linkedin" | "reddit") => {
+  // Reddit uses the same schema as Twitter (includes reply length)
+  return platform === "linkedin" ? linkedinVoiceSchema : twitterVoiceSchema
 }
 
 export const researchReferencesSchema = z.object({
@@ -308,7 +336,16 @@ export const researchReferencesSchema = z.object({
       ]),
     )
     .max(MAX_FILE_COUNT, `Maximum ${MAX_FILE_COUNT} files allowed`),
-  linkedinUrl: z.union([z.literal(""), z.string().url({ message: "is an invalid URL" })]),
+  linkedinUrl: z.string()
+    .refine(
+      (val) => {
+        if (val === "") return true;
+        // Accept URLs with or without protocol
+        const urlPattern = /^(https?:\/\/)?(www\.)?linkedin\.com\/.+/i;
+        return urlPattern.test(val);
+      },
+      "Please enter a valid LinkedIn URL"
+    ),
   additionalReferencesInfo: z
     .string()
     .max(400, "Additional references info must be less than 400 characters"),
@@ -318,6 +355,7 @@ export const researchReferencesSchema = z.object({
   peopleToEmulate: z.string().max(400, "People to emulate must be less than 400 characters"),
   competitors: z.string().max(400, "Competitors must be less than 400 characters"),
 })
+
 
 export const researchFullSchema = researchBasicInformationSchema
   .merge(researchGoalsSchema)

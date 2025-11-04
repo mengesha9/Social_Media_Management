@@ -115,7 +115,15 @@ Please respond with ONLY the numbers (1-25) of the 5 selected tweets, separated 
         maxTokens: 100,
         temperature: 0.1,
         provider: "anthropic",
-        modelSize: "medium"
+        modelSize: "medium",
+        tracking: {
+          tags: ["sigma-engine"],
+          metadata: {
+            platform: "twitter",
+            operation: "crawl",
+          },
+          userId: username,
+        }
       })
 
       if (!response) {

@@ -161,59 +161,63 @@ export default function GenerationCheckClient({
 
   useEffect(() => {
     const checkIfGenerationExists = async () => {
-      const response = await fetch(`/api/generation/status?agentId=${onboarding.agentId}`, {
-        method: "GET",
-      })
-      if (!response.ok) {
-        if (response.status === 404) {
-          // Agent was deleted, stop polling and redirect
-          toast({
-            title: "Agent not found",
-            description: "This agent has been deleted. Redirecting...",
-            variant: "destructive",
-          })
-          // Clear the timeout to stop polling
-          if (timeoutRef.current) {
-            clearTimeout(timeoutRef.current)
+      try {
+        const response = await fetch(`/api/generation/status?agentId=${onboarding.agentId}`, {
+          method: "GET",
+        })
+        if (!response.ok) {
+          if (response.status === 404) {
+            // Agent was deleted, stop polling and redirect
+            toast({
+              title: "Agent not found",
+              description: "This agent has been deleted. Redirecting...",
+              variant: "destructive",
+            })
+            // Clear the timeout to stop polling
+            if (timeoutRef.current) {
+              clearTimeout(timeoutRef.current)
+            }
+            // Redirect to dashboard after a brief delay
+            setTimeout(() => {
+              router.push("/dashboard/overview")
+            }, 2000)
+            return
           }
-          // Redirect to dashboard after a brief delay
-          setTimeout(() => {
-            router.push("/dashboard/overview")
-          }, 2000)
+
+          // Other errors - continue polling with longer interval
+          console.warn("Generation status fetch failed:", response.status)
+          // wait longer if it fails, but don't show toast for every network hiccup
+          timeoutRef.current = setTimeout(checkIfGenerationExists, 5000)
           return
         }
-        
-        // Other errors - continue polling with longer interval
-        toast({
-          title: "Error",
-          description: "Failed to fetch generation data",
-          variant: "destructive",
-        })
-        // wait longer if it fails
+
+        const data = await response.json()
+        const fixedData = {
+          ...data,
+          finishedAt:
+            typeof data.finishedAt === "string" ? new Date(data.finishedAt) : data.finishedAt,
+          startedAt: typeof data.startedAt === "string" ? new Date(data.startedAt) : data.startedAt,
+        }
+        setGenerationData(fixedData)
+        const newOpenItem = getStepToOpen(data)
+        if (newOpenItem !== openItem) {
+          setOpenItem(newOpenItem)
+        }
+
+        // Check for insufficient data error and redirect
+        if (data.status === "failed") {
+          setGenerationFailed(true)
+        }
+        if (data.status === "completed") {
+          return
+        }
+        timeoutRef.current = setTimeout(checkIfGenerationExists, 2000)
+      } catch (error) {
+        // Network errors (like during server restart) - silently retry
+        console.warn("Network error fetching generation status:", error)
         timeoutRef.current = setTimeout(checkIfGenerationExists, 5000)
         return
       }
-      const data = await response.json()
-      const fixedData = {
-        ...data,
-        finishedAt:
-          typeof data.finishedAt === "string" ? new Date(data.finishedAt) : data.finishedAt,
-        startedAt: typeof data.startedAt === "string" ? new Date(data.startedAt) : data.startedAt,
-      }
-      setGenerationData(fixedData)
-      const newOpenItem = getStepToOpen(data)
-      if (newOpenItem !== openItem) {
-        setOpenItem(newOpenItem)
-      }
-
-      // Check for insufficient data error and redirect
-      if (data.status === "failed") {
-        setGenerationFailed(true)
-      }
-      if (data.status === "completed") {
-        return
-      }
-      timeoutRef.current = setTimeout(checkIfGenerationExists, 2000)
     }
 
     if (onboarding.generationStatus === "completed") {
@@ -254,7 +258,7 @@ export default function GenerationCheckClient({
         variant: "destructive",
       })
     } else {
-      router.push(`/build-agent/${onboarding.agentId}/research`)
+      router.push(`/build-agent/${onboarding.agentId}/setup`)
     }
     setResetIsLoading(false)
   }
@@ -279,7 +283,7 @@ export default function GenerationCheckClient({
       <section className="mt-12 text-center sm:mt-24">
         <h1 className="mb-2 text-2xl font-medium">
           We are currently building your{" "}
-          {onboarding.platform === "twitter" ? "Twitter" : "LinkedIn"} Persona
+          {onboarding.platform === "twitter" ? "Twitter" : onboarding.platform === "linkedin" ? "LinkedIn" : "Reddit"} Persona
         </h1>
         <p className="text-muted-foreground mb-8 text-sm">
           This step may take up to 15 minutes to complete. Feel free to leave this page and come

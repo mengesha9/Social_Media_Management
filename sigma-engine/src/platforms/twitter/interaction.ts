@@ -9,6 +9,8 @@ import {
   TwitterSuccessData,
   TwitterReplyData,
   TwitterQuoteData,
+  TwitterLikeData,
+  TwitterRepostData,
   PostVariation,
   actionsTable,
   agentMetricsTable,
@@ -16,6 +18,9 @@ import {
   desc,
   eq,
   sql,
+  and,
+  gte,
+  agentUserLogsTable,
 } from "@squib/db"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
@@ -36,6 +41,7 @@ import { ANTHROPIC_KEY } from "../../index"
 import { CONFIG } from "../../config"
 import { TwitterFetchClient } from "./fetch"
 import { NotificationService } from "../../services/notification-service"
+import { buildEnhancedReplyGenerationPromptV3 } from "./replyGenerationPromptV3"
 
 type ActionType = "like" | "reply" | "repost" | "quote"
 
@@ -244,8 +250,8 @@ export class TwitterInteractionClient {
       // Calculate dynamic processing interval
       this.calculateProcessingInterval()
 
-      // Initialize rate limits from settings
-      this.initializeRateLimits()
+      // Initialize rate limits from settings and database
+      await this.initializeRateLimits()
 
       // Initialize quota buckets
       this.initializeQuotaBuckets()
@@ -382,36 +388,101 @@ export class TwitterInteractionClient {
     )
   }
 
-  private initializeRateLimits(): void {
+  private async initializeRateLimits(): Promise<void> {
     const now = new Date()
     const weekStart = new Date(now)
-    weekStart.setDate(now.getDate() - now.getDay()) // Start of current week
+    weekStart.setDate(now.getDate() - now.getDay()) // Start of current week (Sunday)
     weekStart.setHours(0, 0, 0, 0)
 
     const nextWeek = new Date(weekStart)
     nextWeek.setDate(weekStart.getDate() + 7)
 
-    this.rateLimits = {
-      like: {
-        count: 0,
-        limit: this.settings.maxLikesPerWeek,
-        resetAt: nextWeek,
-      },
-      reply: {
-        count: 0,
-        limit: this.settings.maxRepliesPerWeek,
-        resetAt: nextWeek,
-      },
-      repost: {
-        count: 0,
-        limit: this.settings.maxRepostsPerWeek,
-        resetAt: nextWeek,
-      },
-      quote: {
-        count: 0,
-        limit: this.settings.maxQuotesPerWeek,
-        resetAt: nextWeek,
-      },
+    try {
+      // Query database for actual action counts this week
+      const weeklyActions = await db
+        .select({
+          type: actionsTable.type,
+          count: sql<number>`count(*)::int`,
+        })
+        .from(actionsTable)
+        .where(
+          and(
+            eq(actionsTable.agentId, this.agentData.id),
+            eq(actionsTable.client, "twitter"),
+            gte(actionsTable.createdAt, weekStart),
+            eq(actionsTable.status, "approved"),
+          ),
+        )
+        .groupBy(actionsTable.type)
+
+      // Convert query results to a map for easy lookup
+      const countMap = new Map<string, number>(
+        weeklyActions.map((row) => [row.type, row.count]),
+      )
+
+      // Initialize rate limits with actual counts from database
+      this.rateLimits = {
+        like: {
+          count: countMap.get("like") || 0,
+          limit: this.settings.maxLikesPerWeek,
+          resetAt: nextWeek,
+        },
+        reply: {
+          count: countMap.get("reply") || 0,
+          limit: this.settings.maxRepliesPerWeek,
+          resetAt: nextWeek,
+        },
+        repost: {
+          count: countMap.get("repost") || 0,
+          limit: this.settings.maxRepostsPerWeek,
+          resetAt: nextWeek,
+        },
+        quote: {
+          count: countMap.get("quote") || 0,
+          limit: this.settings.maxQuotesPerWeek,
+          resetAt: nextWeek,
+        },
+      }
+
+      logger.info("Twitter rate limits initialized from database", {
+        agentId: this.agentData.id,
+        weekStart: weekStart.toISOString(),
+        counts: {
+          like: `${this.rateLimits.like.count}/${this.rateLimits.like.limit}`,
+          reply: `${this.rateLimits.reply.count}/${this.rateLimits.reply.limit}`,
+          repost: `${this.rateLimits.repost.count}/${this.rateLimits.repost.limit}`,
+          quote: `${this.rateLimits.quote.count}/${this.rateLimits.quote.limit}`,
+        },
+      })
+    } catch (error) {
+      // If database query fails, fall back to starting at 0 (safe fallback)
+      logger.error("Failed to load rate limits from database, starting at 0", {
+        agentId: this.agentData.id,
+        error: error instanceof Error ? error.message : String(error),
+      })
+
+      this.rateLimits = {
+        like: {
+          count: 0,
+          limit: this.settings.maxLikesPerWeek,
+          resetAt: nextWeek,
+        },
+        reply: {
+          count: 0,
+          limit: this.settings.maxRepliesPerWeek,
+          resetAt: nextWeek,
+        },
+        repost: {
+          count: 0,
+          limit: this.settings.maxRepostsPerWeek,
+          resetAt: nextWeek,
+        },
+        quote: {
+          count: 0,
+          limit: this.settings.maxQuotesPerWeek,
+          resetAt: nextWeek,
+        },
+      }
     }
   }
 
@@ -688,6 +759,20 @@ export class TwitterInteractionClient {
               if (bestAction.score >= threshold && bestAction.type !== "none") {
                 const tweetData = batch.find((b) => b.memory === memory)?.tweet
                 if (tweetData && tweetData.id) {
+                  // Check if daily topics are active to log this information
+                  const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
+                  const hasDailyTopics = dailyTopicsData &&
+                    dailyTopicsData.topics &&
+                    dailyTopicsData.topics.length > 0 &&
+                    new Date() <= new Date(dailyTopicsData.expiresAt)
+
+                  logger.info(`🎯 ACTION QUEUED ${hasDailyTopics ? '[WITH DAILY TOPICS]' : '[NO DAILY TOPICS]'}: ${bestAction.type.toUpperCase()} (score: ${bestAction.score})`)
+                  logger.info(`   📝 Tweet: @${tweetData.username}: "${tweetData.text?.substring(0, 80)}..."`)
+                  if (hasDailyTopics && dailyTopicsData) {
+                    logger.info(`   🎲 Daily Topics Active: [${dailyTopicsData.topics.join(", ")}]`)
+                  }
+                  logger.info(`   💭 AI Reasoning: ${bestAction.reasoning}`)
+
                   await this.queueAction({
                     id: `${tweetData.id}_${bestAction.type}_${Date.now()}`,
                     type: bestAction.type as ActionType,
@@ -997,6 +1082,28 @@ export class TwitterInteractionClient {
         ]
       }
 
+      // Check for daily topics (these override normal topic selection)
+      let dailyTopics: string[] | null = null
+      logger.info(`🔍 DEBUG: Checking character.dailyTopics for interaction scoring: ${JSON.stringify(character.dailyTopics)}`)
+      if (character.dailyTopics) {
+        const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
+        logger.info(`🔍 DEBUG: dailyTopicsData: ${JSON.stringify(dailyTopicsData)}`)
+        if (dailyTopicsData && dailyTopicsData.topics && dailyTopicsData.topics.length > 0) {
+          // Check if topics are still valid (not expired)
+          const now = new Date()
+          const expiryDate = new Date(dailyTopicsData.expiresAt)
+          logger.info(`🔍 DEBUG: Current time: ${now.toISOString()}, Expiry time: ${expiryDate.toISOString()}, Is active: ${now <= expiryDate}`)
+          if (now <= expiryDate) {
+            dailyTopics = dailyTopicsData.topics
+            logger.info(`✅ Using ${dailyTopics.length} daily topics for interaction scoring: ${dailyTopics.join(", ")}`)
+          } else {
+            logger.info("⚠️ Daily topics have expired, using normal topic selection")
+          }
+        }
+      } else {
+        logger.info("❌ No daily topics found in character data")
+      }
+
       // Build enhanced context using structured memory context
       const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
       const styleText = [...(character.style?.all || []), ...(character.style?.chat || [])].join(
@@ -1011,12 +1118,20 @@ export class TwitterInteractionClient {
             ? `<basic_context>\nRecent relevant context:\n${contextMemories.map((m) => `- ${m.content}`).join("\n")}\n</basic_context>`
             : `<basic_context>\nNo relevant previous context\n</basic_context>`
 
+      // Build topics text based on daily topics or normal topics
+      let topicsText: string
+      if (dailyTopics && dailyTopics.length > 0) {
+        topicsText = dailyTopics.join(", ")
+      } else {
+        topicsText = character.topics?.join(", ") || ""
+      }
+
       const prompt = `You are ${character.name}, deciding how to engage with a Twitter post.
 
 <character>
 <bio>${bioText}</bio>
 <style>${styleText}</style>
-<topics>${character.topics?.join(", ") || ""}</topics>
+<topics>${topicsText}</topics>
 <adjectives>${character.adjectives?.join(", ") || ""}</adjectives>
 </character>
 
@@ -1033,7 +1148,7 @@ ${contextSections}
 <task>
 Analyze this tweet and decide what actions to take. Consider:
 1. Like: Simple appreciation/agreement (score 1-10)
-2. Reply: Thoughtful response that adds value (score 1-10)  
+2. Reply: Thoughtful response that adds value (score 1-10)
 3. Repost: Amplify the message to your audience (score 1-10)
 4. Quote: Add your perspective/commentary (score 1-10)
 5. None: No engagement needed (score 1-10)
@@ -1041,6 +1156,7 @@ Analyze this tweet and decide what actions to take. Consider:
 For each action, provide a score (1-10) and reasoning. Higher scores mean stronger recommendation.
 Only suggest replies/quotes if you have something meaningful to add.
 Consider your character's expertise, interests, and communication style.
+${dailyTopics && dailyTopics.length > 0 ? `\n\nIMPORTANT: You have daily topics set: ${dailyTopics.join(", ")}. Prioritize engagement with tweets related to these topics.` : ""}
 </task>`
 
       // Use combined scoring and generation for high-quality tweets
@@ -1056,7 +1172,7 @@ Consider your character's expertise, interests, and communication style.
 <character>
 <bio>${bioText}</bio>
 <style>${styleText}</style>
-<topics>${character.topics?.join(", ") || ""}</topics>
+<topics>${topicsText}</topics>
 <adjectives>${character.adjectives?.join(", ") || ""}</adjectives>
 <reply_examples>${
           character.messageExamples
@@ -1094,6 +1210,7 @@ Provide:
 - Alternative actions with scores (optional)
 
 Be authentic to your character. Quality over quantity.
+${dailyTopics && dailyTopics.length > 0 ? `\n\nIMPORTANT: You have daily topics set: ${dailyTopics.join(", ")}. Prioritize engagement with tweets related to these topics.` : ""}
 </task>`
 
         const combinedResponse = await callLLM<z.infer<typeof combinedActionSchema>>(
@@ -1174,168 +1291,66 @@ Be authentic to your character. Quality over quantity.
     thought: string
   }> {
     try {
-      // Enhanced memory integration like post system
-      let memorySections: string[] = []
-      if (this.memoryAdapter) {
-        // Get recent replies to avoid repetition
-        const recentReplies = await this.memoryAdapter.searchMemories({
-          agentId: this.agentData.id,
-          action: "reply",
-          limit: 5,
-          orderBy: "recency",
-        })
+      // Use character's reply length constraints, capping only at Twitter's limit
+      const maxLength = Math.min(character.replyLengthConstraints?.max || 280, 280) // Cap at Twitter's 280 char limit
+      const minLength = character.replyLengthConstraints?.min || 10 // Use character's min or default
 
-        // Get rejected replies to learn from feedback
-        const rejectedReplies = await this.memoryAdapter.searchMemories({
-          agentId: this.agentData.id,
-          action: "reply",
-          limit: 10,
-          orderBy: "recency",
-          status: "rejected",
-        })
-
-        // Get relevant replies for this type of conversation
-        const relevantReplies = await this.memoryAdapter.searchMemories({
-          agentId: this.agentData.id,
-          action: "reply",
-          limit: 5,
-          orderBy: "relevance",
-          query: `Reply to tweet about: ${tweet.text?.substring(0, 100)}`,
-        })
-
-        if (recentReplies.memories.length > 0) {
-          memorySections.push(`Do not repeat content from recent replies:
-          <recent_replies>
-          ${recentReplies.memories.map((memory) => `<reply>${memory.content}</reply>`).join("\n")}
-          </recent_replies>`)
+      // Check for daily topics (these override normal topic selection)
+      let dailyTopics: string[] | null = null
+      logger.info(`🔍 DEBUG: Checking character.dailyTopics for reply generation: ${JSON.stringify(character.dailyTopics)}`)
+      if (character.dailyTopics) {
+        const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
+        logger.info(`🔍 DEBUG: dailyTopicsData for reply: ${JSON.stringify(dailyTopicsData)}`)
+        if (dailyTopicsData && dailyTopicsData.topics && dailyTopicsData.topics.length > 0) {
+          // Check if topics are still valid (not expired)
+          const now = new Date()
+          const expiryDate = new Date(dailyTopicsData.expiresAt)
+          logger.info(`🔍 DEBUG: Reply generation - Current time: ${now.toISOString()}, Expiry time: ${expiryDate.toISOString()}, Is active: ${now <= expiryDate}`)
+          if (now <= expiryDate) {
+            dailyTopics = dailyTopicsData.topics
+            logger.info(`✅ Using ${dailyTopics.length} daily topics for reply generation: ${dailyTopics.join(", ")}`)
+          } else {
+            logger.info("⚠️ Daily topics have expired for reply generation, using normal topic selection")
+          }
         }
-
-        if (rejectedReplies.memories.length > 0) {
-          memorySections.push(`These replies were rejected by the user. Learn from the feedback to avoid more rejections:
-          <rejected_replies>
-          ${rejectedReplies.memories.map((memory) => `<reply>${memory.content}${memory.feedback?.reason ? ` Feedback: "${memory.feedback.reason}"` : ""}</reply>`).join("\n")}
-          </rejected_replies>`)
-        }
-
-        if (relevantReplies.memories.length > 0) {
-          memorySections.push(`These replies are relevant to similar conversations. Use them to understand preferred reply style, but make your response unique:
-          <relevant_replies>
-          ${relevantReplies.memories.map((memory) => `<reply>${memory.content}</reply>`).join("\n")}
-          </relevant_replies>`)
-        }
-
-        // Get relevant document knowledge for reply context
-        const relevantDocumentKnowledge = await this.memoryAdapter.searchMemories({
-          agentId: this.agentData.id,
-          action: "knowledge",
-          platform: "document",
-          limit: 2, // Keep it light for replies - only 2 most relevant chunks
-          orderBy: "relevance",
-          query: `Reply context: ${tweet.text?.substring(0, 150)}`,
-        })
-
-        if (relevantDocumentKnowledge.memories.length > 0) {
-          const docKnowledge = relevantDocumentKnowledge.memories
-            .map((memory) => {
-              const importanceTag =
-                memory.tags?.find((tag) => tag.startsWith("importance:"))?.split(":")[1] || "medium"
-              const sourceTag =
-                memory.tags?.find((tag) => tag.startsWith("source:"))?.split(":")[1] || "document"
-              return `[${importanceTag.toUpperCase()}] ${memory.content} (Source: ${sourceTag})`
-            })
-            .join("\n")
-
-          memorySections.push(`You may reference relevant knowledge from your uploaded documents if it naturally fits the conversation. Keep it conversational and natural:
-          <document_knowledge>
-          ${docKnowledge}
-          </document_knowledge>`)
-        }
+      } else {
+        logger.info("❌ No daily topics found in character data for reply generation")
       }
 
-      const contextText =
-        contextMemories.length > 0
-          ? contextMemories.map((m) => `- ${m.content}`).join("\n")
-          : "No relevant previous context"
+      // Extract daily engagement rules from character
+      let dailyEngagementRules: Array<{ topic: string; guideline: string }> | null = null
+      if (character.dailyEngagementRules && Array.isArray(character.dailyEngagementRules)) {
+        dailyEngagementRules = character.dailyEngagementRules as Array<{ topic: string; guideline: string }>
+        logger.info(`✅ REPLY - Found ${dailyEngagementRules.length} engagement rules`)
+        logger.info(`📋 REPLY - Engagement rules topics: ${dailyEngagementRules.map(r => r.topic).join(", ")}`)
+      } else {
+        logger.info(`❌ REPLY - No engagement rules found in character data`)
+      }
 
-      const bioText = Array.isArray(character.bio) ? character.bio.join(" ") : character.bio
-      const loreText = character.lore?.join(" ") || ""
+      // Extract topic context from the tweet
+      const tweetText = tweet.text || ""
+      const topicContext = {
+        topic: tweetText.substring(0, 100), // Use first 100 chars as topic
+        reasoning: `Replying to @${tweet.username}'s tweet`,
+        keywords: tweetText.split(" ").filter((word) => word.length > 4).slice(0, 5), // Extract 5 keywords
+      }
 
-      // Use chat style for replies (more conversational)
-      const styleAll = character.style?.all?.join(", ") || ""
-      const styleChat = character.style?.chat?.join(", ") || ""
-      const styleText = `${styleAll} ${styleChat}`.trim()
-
-      // Conservative length constraints - replies should be shorter and more focused
-      const maxLength = Math.min(character.replyLengthConstraints?.max || 280, 200) // Cap at 200 chars
-      const minLength = 10 // Minimum meaningful reply
-
-      const prompt = `You are ${character.name}, crafting a thoughtful reply to this tweet. Keep it concise and valuable.
-
-<character>
-<name>${character.name}</name>
-<bio>${bioText}</bio>
-<lore>${loreText}</lore>
-<topics>${character.topics?.join(", ") || ""}</topics>
-<style>${styleText}</style>
-<adjectives>${character.adjectives?.join(", ") || ""}</adjectives>
-<style_guidelines>${styleText}</style_guidelines>
-<reply_examples>${
-        character.messageExamples
-          ?.flat()
-          .filter((ex: any) => ex.content?.text)
-          .slice(0, 3)
-          .map((ex: any) => ex.content.text)
-          .join("\n") || ""
-      }</reply_examples>
-</character>
-
-<original_tweet>
-@${tweet.username}: "${tweet.text}"
-</original_tweet>
-
-<context>
-${contextText}
-</context>
-
-${memorySections.length > 0 ? `<memories>\n${memorySections.join("\n")}\n</memories>` : ""}
-
-<task>
-Write a thoughtful reply that:
-- Adds value to the conversation
-- Reflects your expertise and perspective  
-- Matches your communication style from the guidelines above
-- Is CONCISE and engaging must be between (${minLength} and 25% below the max length of: ${maxLength} characters - Twitter replies should be short!)
-- Feels natural and authentic to your character
-- CRITICAL: Follow style guidelines and avoid patterns from rejected replies
-- CRITICAL: Do not repeat or closely paraphrase recent replies listed above
-- Be helpful, insightful, funny, bland, short, or thought-provoking without being verbose
-
-IMPORTANT: Keep replies SHORT and impactful. Long replies get ignored on Twitter.
-Be human - talk however you want - be short tho
-
-STYLE REQUIREMENTS:
-• SHOULD use clear, simple language.
-• SHOULD be spartan and informative.
-• SHOULD use short, impactful sentences.
-• SHOULD use active voice; avoid passive voice.
-• SHOULD use bullet point lists in social media posts.
-• SHOULD use data and examples to support claims when possible.
-• SHOULD use "you" and "your" to directly address the reader.
-• AVOID using em dashes (—) anywhere in your response. Use only commas, periods, or other standard punctuation. If you need to connect ideas, use a period or a semicolon, but never an em dash.
-• AVOID constructions like "...not just this, but also this".
-• AVOID metaphors and clichés.
-• AVOID generalizations.
-• AVOID common setup language in any sentence, including: in conclusion, in closing, etc.
-• AVOID output warnings or notes, just the output requested.
-• AVOID unnecessary adjectives and adverbs.
-• AVOID hashtags.
-• AVOID semicolons.
-• AVOID markdown.
-• AVOID asterisks.
-• AVOID these words: "can, may, just, that, very, really, literally, actually, certainly, probably, basically, could, maybe, delve, embark, enlightening, esteemed, shed light, craft, crafting, imagine, realm, game-changer, unlock, discover, skyrocket, abyss, not alone, in a world where, revolutionize, disruptive, utilize, utilizing, dive deep, tapestry, illuminate, unveil, pivotal, intricate, elucidate, hence, furthermore, realm, however, harness, exciting, groundbreaking, cutting-edge, remarkable, it, remains to be seen, glimpse into, navigating, landscape, stark, testament, in summary, in conclusion, moreover, boost, skyrocketing, opened up, powerful, inquiries, ever-evolving
-
-Most responses should be 1-2 sentences max. Sound human and don't use dashes or you will fail the game. Have a personality and talk like people do on Twitter.
-</task>`
+      // Use V3 reply generation system
+      const prompt = await buildEnhancedReplyGenerationPromptV3({
+        character,
+        agentData: this.agentData,
+        originalTweet: {
+          authorName: tweet.username || "Unknown",
+          authorHandle: tweet.username || "unknown",
+          content: tweetText,
+          timestamp: typeof tweet.timestamp === "number" ? new Date(tweet.timestamp) : (tweet.timestamp || new Date()),
+        },
+        topicContext,
+        minLength,
+        maxLength,
+        dailyTopics,
+        dailyEngagementRules,
+      })
 
       const response = await callLLM<z.infer<typeof replyGenerationSchema>>(prompt, {
         apiKey: ANTHROPIC_KEY,
@@ -1344,6 +1359,12 @@ Most responses should be 1-2 sentences max. Sound human and don't use dashes or 
         maxTokens: 600, // Reduced from 800 to encourage shorter responses
         temperature: 0.8,
         zodSchema: replyGenerationSchema,
+        tracking: {
+          agentId: this.agentData.id,
+          userId: this.agentData.userId ?? undefined,
+          flowType: "agent-workflow",
+          tags: ["sigma-engine", "channel:twitter", "operation:reply"],
+        },
       })
 
       const reply = response?.reply || "Thanks for sharing this!"
@@ -1639,9 +1660,8 @@ Return your response in this exact JSON format:
       const stylePost = character.style?.post?.join(", ") || ""
       const styleText = `${styleAll} ${stylePost}`.trim()
 
-      // Quotes can be longer than replies but shorter than full posts
-      const maxLength = Math.min(character.postLengthConstraints?.max || 280, 240) // Cap at 240 chars
-      const minLength = 30 // Minimum meaningful quote
+      const maxLength = Math.min(character.postLengthConstraints?.max || 280, 280) 
+      const minLength = character.postLengthConstraints?.min || 30
 
       const prompt = `You are ${character.name}, adding your perspective to this tweet via quote tweet. Be insightful but concise.
 
@@ -1768,7 +1788,7 @@ STYLE REQUIREMENTS:
       }
 
       logger.debug(`Generated quote: ${finalQuote.length} chars - "${finalQuote}"`)
-      
+
       // Create the combined variations array with original as first element
       const allVariations: PostVariation[] = [
         {
@@ -2145,7 +2165,10 @@ Return your response in this exact JSON format:
           try {
             switch (this.getActionControlState(action.type)) {
               case "auto":
-                const result = await this.sendAction(this.scoredActionToTwitterAction(action))
+                const twitterActionData = this.scoredActionToTwitterAction(action)
+                const result = await this.sendAction(twitterActionData)
+                const finalActionData = this.scoredActionToTwitterAction(action, result)
+                
                 const autoActionResult = await db
                   .insert(actionsTable)
                   .values({
@@ -2153,7 +2176,7 @@ Return your response in this exact JSON format:
                     client: "twitter",
                     type: action.type,
                     status: "approved",
-                    data: this.scoredActionToTwitterAction(action, result),
+                    data: finalActionData,
                   })
                   .returning({ id: actionsTable.id })
 
@@ -2173,6 +2196,8 @@ Return your response in this exact JSON format:
                 await this.trackSuccessfulAction(action, result)
                 break
               case "approval":
+                const pendingActionData = this.scoredActionToTwitterAction(action)
+                
                 const pendingActionResult = await db
                   .insert(actionsTable)
                   .values({
@@ -2180,7 +2205,7 @@ Return your response in this exact JSON format:
                     client: "twitter",
                     type: action.type,
                     status: "pending",
-                    data: this.scoredActionToTwitterAction(action),
+                    data: pendingActionData,
                   })
                   .returning()
 
@@ -2192,7 +2217,7 @@ Return your response in this exact JSON format:
                     new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days
                   )
                 }
-                
+
                 // Send SMS notification if enabled
                 if (this.notificationService.isEnabled()) {
                   await this.notificationService.notifyActionCreated(
@@ -2269,7 +2294,10 @@ Return your response in this exact JSON format:
 
           switch (this.getActionControlState(bestAction.type)) {
             case "auto":
-              const result = await this.sendAction(this.scoredActionToTwitterAction(bestAction))
+              const bestTwitterActionData = this.scoredActionToTwitterAction(bestAction)
+              const result = await this.sendAction(bestTwitterActionData)
+              const bestFinalActionData = this.scoredActionToTwitterAction(bestAction, result)
+              
               const autoActionResult = await db
                 .insert(actionsTable)
                 .values({
@@ -2277,7 +2305,7 @@ Return your response in this exact JSON format:
                   client: "twitter",
                   type: bestAction.type,
                   status: "approved",
-                  data: this.scoredActionToTwitterAction(bestAction, result),
+                  data: bestFinalActionData,
                 })
                 .returning({ id: actionsTable.id })
 
@@ -2296,6 +2324,8 @@ Return your response in this exact JSON format:
               break
 
             case "approval":
+              const bestPendingActionData = this.scoredActionToTwitterAction(bestAction)
+              
               const pendingActionResult = await db
                 .insert(actionsTable)
                 .values({
@@ -2303,7 +2333,7 @@ Return your response in this exact JSON format:
                   client: "twitter",
                   type: bestAction.type,
                   status: "pending",
-                  data: this.scoredActionToTwitterAction(bestAction),
+                  data: bestPendingActionData,
                 })
                 .returning()
 
@@ -2314,7 +2344,7 @@ Return your response in this exact JSON format:
                   new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
                 )
               }
-              
+
               // Send SMS notification if enabled
               if (this.notificationService.isEnabled()) {
                 await this.notificationService.notifyActionCreated(
@@ -2371,7 +2401,7 @@ Return your response in this exact JSON format:
           isOriginal: true
         })
       }
-      
+
       // Add the other variations
       if (action.variations && action.variations.length > 0) {
         variations.push(...action.variations)
@@ -2382,14 +2412,14 @@ Return your response in this exact JSON format:
       client: "twitter",
       type: action.type,
 
-      ...(action.type === "quote" && { 
+      ...(action.type === "quote" && {
         content: action.content,
         quotedTweet: action.tweet as Tweet,
         selectedIndex: 0,
         variations: variations
       }),
-      
-      ...(action.type === "reply" && { 
+
+      ...(action.type === "reply" && {
         content: action.content,
         replyingTo: action.tweet as Tweet,
         selectedIndex: 0,
@@ -2581,7 +2611,27 @@ Return your response in this exact JSON format:
         logger.error(`Reply action ${tweetId} failed with error (${error.code}) - ${error.message}`)
         if (error.code === 344) {
           logger.error(`We hit the rate limit, lets make sure we handle this`)
-          // TODO: handle reply rate limit
+          // Log rate limit error to user
+          try {
+            await db.insert(agentUserLogsTable).values({
+              agentId: this.agentData.id,
+              level: "warn",
+              data: {
+                message: "Your agent has been taking too many actions and will chill out for a bit. Reply actions are temporarily paused to avoid rate limits.",
+                code: 429,
+                hasAction: false,
+                data: {
+                  type: "rate_limit",
+                  platform: "twitter",
+                  operation: "reply",
+                  errorCode: error.code,
+                  timestamp: new Date().toISOString(),
+                },
+              },
+            })
+          } catch (logError) {
+            logger.error("Failed to log rate limit error to agentUserLogsTable:", logError)
+          }
         }
         // TODO: handle other errors with a generic message and a retry option
       }
@@ -2604,7 +2654,27 @@ Return your response in this exact JSON format:
         logger.error(`Quote action ${tweetId} failed with error (${error.code}) - ${error.message}`)
         if (error.code === 344) {
           logger.error(`We hit the rate limit, lets make sure we handle this`)
-          // TODO: handle quote rate limit
+          // Log rate limit error to user
+          try {
+            await db.insert(agentUserLogsTable).values({
+              agentId: this.agentData.id,
+              level: "warn",
+              data: {
+                message: "Your agent has been taking too many actions and will chill out for a bit. Quote tweet actions are temporarily paused to avoid rate limits.",
+                code: 429,
+                hasAction: false,
+                data: {
+                  type: "rate_limit",
+                  platform: "twitter",
+                  operation: "quote",
+                  errorCode: error.code,
+                  timestamp: new Date().toISOString(),
+                },
+              },
+            })
+          } catch (logError) {
+            logger.error("Failed to log rate limit error to agentUserLogsTable:", logError)
+          }
         }
         if (error.code === 226) {
           logger.error(`We hit bot protection, lets make sure we handle`)
@@ -3022,9 +3092,12 @@ Return your response in this exact JSON format:
         this.rateLimits[actionType].count = 0
 
         // Set next reset to start of next week
-        const nextWeek = new Date(now)
-        nextWeek.setDate(now.getDate() + (7 - now.getDay()))
-        nextWeek.setHours(0, 0, 0, 0)
+        const weekStart = new Date(now)
+        weekStart.setDate(now.getDate() - now.getDay()) // Start of current week (Sunday)
+        weekStart.setHours(0, 0, 0, 0)
+
+        const nextWeek = new Date(weekStart)
+        nextWeek.setDate(weekStart.getDate() + 7) // Next Sunday
         this.rateLimits[actionType].resetAt = nextWeek
       }
     }
@@ -3233,29 +3306,36 @@ Return your response in this exact JSON format:
       return null
     }
 
-    // Parse enriched content format: @username: text\n[X likes, Y retweets, Z replies]
     let tweetText = memory.content
     let username = "unknown"
     let likes = 0
     let retweets = 0
     let replies = 0
+    let userAvatar: string | undefined = undefined
 
     // Extract username and text
     const contentMatch = memory.content.match(
-      /^@(\w+): ([\s\S]+?)\n\[(\d+) likes, (\d+) retweets, (\d+) replies\]$/,
+      /^@(\w+): ([\s\S]*?)\n\[(\d+) likes, (\d+) retweets, (\d+) replies\](\n\[avatar:([^\]]+)\])?$/,
     )
+    
     if (contentMatch) {
       username = contentMatch[1]
       tweetText = contentMatch[2]
       likes = parseInt(contentMatch[3])
       retweets = parseInt(contentMatch[4])
       replies = parseInt(contentMatch[5])
+      userAvatar = contentMatch[7] || undefined
     } else {
       // Fallback for old format - just extract username if present
       const usernameMatch = memory.content.match(/^@(\w+):/)
       if (usernameMatch) {
         username = usernameMatch[1]
         tweetText = memory.content.substring(usernameMatch[0].length).trim()
+
+        const avatarMatch = memory.content.match(/\[avatar:([^\]]+)\]/)
+        if (avatarMatch) {
+          userAvatar = avatarMatch[1]
+        }
       }
     }
 
@@ -3274,7 +3354,7 @@ Return your response in this exact JSON format:
       photos: [],
       videos: [],
       thread: [],
-      userAvatar: undefined,
+      userAvatar: userAvatar,
       userFollowers: undefined,
       views: undefined,
       conversationId: memory.platformId,
@@ -3302,18 +3382,43 @@ Return your response in this exact JSON format:
       return []
     }
 
+    // Check for daily topics (these override normal topic selection)
+    let dailyTopics: string[] | null = null
+    logger.info(`🔍 [BATCH] Checking character.dailyTopics: ${JSON.stringify(character.dailyTopics)}`)
+    if (character.dailyTopics) {
+      const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
+      if (dailyTopicsData && dailyTopicsData.topics && dailyTopicsData.topics.length > 0) {
+        // Check if topics are still valid (not expired)
+        const now = new Date()
+        const expiryDate = new Date(dailyTopicsData.expiresAt)
+        if (now <= expiryDate) {
+          dailyTopics = dailyTopicsData.topics
+          logger.info(`✅ [BATCH] Using ${dailyTopics.length} daily topics for interaction scoring: ${dailyTopics.join(", ")}`)
+        } else {
+          logger.info("⚠️ [BATCH] Daily topics have expired, using normal topic selection")
+        }
+      }
+    } else {
+      logger.info("❌ [BATCH] No daily topics found in character data")
+    }
+
     // Build character context
     const bioText = character.bio || "No bio available"
     const styleText = character.style
       ? `All: ${character.style.all?.join(", ") || ""}\nPost: ${character.style.post?.join(", ") || ""}`
       : "No style defined"
 
+    // Use daily topics if available, otherwise use normal topics
+    const topicsText = dailyTopics && dailyTopics.length > 0
+      ? dailyTopics.join(", ")
+      : character.topics?.join(", ") || ""
+
     const batchPrompt = `You are ${character.name}, analyzing multiple tweets to decide engagement actions.
 
 <character>
 <bio>${bioText}</bio>
 <style>${styleText}</style>
-<topics>${character.topics?.join(", ") || ""}</topics>
+<topics>${topicsText}</topics>
 <adjectives>${character.adjectives?.join(", ") || ""}</adjectives>
 </character>
 
@@ -3333,10 +3438,11 @@ Engagement: ${tweetData.tweet.likes || 0} likes, ${tweetData.tweet.retweets || 0
 <task>
 For each tweet, provide action scores (1-10) and reasoning:
 - Like: Simple appreciation/agreement
-- Reply: Thoughtful response that adds value  
+- Reply: Thoughtful response that adds value
 - Repost: Amplify message to your audience
 - Quote: Add your perspective/commentary
 - None: No engagement needed
+${dailyTopics && dailyTopics.length > 0 ? `\n\nIMPORTANT: You have daily topics set: ${dailyTopics.join(", ")}. Prioritize engagement with tweets related to these topics. Give higher scores (7+) to tweets about these topics, and lower scores (3-5) to unrelated tweets.` : ""}
 
 Return analysis for all ${tweetsData.length} tweets in order. Focus on quality engagement that matches your character.
 </task>`
@@ -3687,7 +3793,7 @@ Return analysis for all ${tweetsData.length} tweets in order. Focus on quality e
 
       // Generate reply with variations
       const replyResult = await this.generateReply(tweetData, character, contextMemories)
-      
+
       // Prepare the new variations array with original as first element
       const newVariations = [
         {
@@ -3770,7 +3876,7 @@ Return analysis for all ${tweetsData.length} tweets in order. Focus on quality e
 
       // Generate quote with variations
       const quoteResult = await this.generateQuote(tweetData, character, contextMemories)
-      
+
       // Prepare the new variations array with original as first element
       const newVariations = [
         {

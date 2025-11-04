@@ -82,6 +82,7 @@ export type PostVariation = {
   objectives?: string[]
   lengthType?: "shorter" | "standard" | "longer"
   isOriginal?: boolean
+  imageData?: Array<{ id: string; url: string }>
 }
 
 export type TwitterPostData = {
@@ -174,25 +175,127 @@ export type LinkedInPostData = {
 
 export type LinkedInPost = {
   id: string
-  text: string
-  author?: {
-    id: string
-    username?: string
-  }
+  content: string
+  authorId: string
+  authorName: string
+  authorTitle: string
+  authorUrl?: string
+  postId?: string
+  postedAt: Date
 }
 
 export type LinkedInLikeData = {
   type: "like"
-  likedPost: LinkedInPost
+  postId: string
+  post: LinkedInPost
+  reasoning: string
   url?: string
   posted?: LinkedInSuccessData
   isCommunityEngagement?: boolean
 }
 
-export type LinkedInActionData = LinkedInPostData | LinkedInLikeData
+export type LinkedInReplyData = {
+  selectedIndex: number
+  type: "reply"
+  content: string
+  postId: string
+  post: LinkedInPost
+  reasoning: string
+  posted?: LinkedInSuccessData
+  variations: PostVariation[]
+  originalVersion?: PostVariation
+  thought?: string
+  url?: string
+}
+
+export type LinkedInRepostData = {
+  type: "repost"
+  postId: string
+  post: LinkedInPost
+  reasoning: string
+  posted?: LinkedInSuccessData
+  commentary?: string
+  url?: string
+}
+
+export type LinkedInActionData =
+  | LinkedInPostData
+  | LinkedInLikeData
+  | LinkedInReplyData
+  | LinkedInRepostData
 
 export type LinkedInAction = {
   client: "linkedin"
 } & LinkedInActionData
 
-export type Action = TwitterAction | LinkedInAction
+export type RedditPost = {
+  id: string
+  title: string
+  content?: string
+  subreddit: string
+  author: string
+  score: number
+  numComments: number
+  url?: string
+}
+
+export type RedditComment = {
+  id: string
+  content: string
+  author: string
+  score: number
+  parentId: string
+}
+
+export type RedditPostData = {
+  type: "post"
+  subreddit: string
+  title: string
+  content?: string
+  url?: string
+  postType: "text" | "link"
+  variations?: PostVariation[]
+  selectedIndex?: number
+  flairId?: string
+  flairText?: string
+}
+
+export type RedditCommentData = {
+  type: "comment"
+  subreddit: string
+  parentId: string
+  content: string
+  parentPost?: RedditPost
+  variations?: PostVariation[]
+  selectedIndex?: number
+}
+
+export type RedditUpvoteData = {
+  type: "upvote"
+  subreddit: string
+  targetId: string
+  targetType: "post" | "comment"
+  targetPost?: RedditPost
+  targetComment?: RedditComment
+}
+
+export type RedditDownvoteData = {
+  type: "downvote"
+  subreddit: string
+  targetId: string
+  targetType: "post" | "comment"
+  targetPost?: RedditPost
+  targetComment?: RedditComment
+}
+
+export type RedditActionData =
+  | RedditPostData
+  | RedditCommentData
+  | RedditUpvoteData
+  | RedditDownvoteData
+
+export type RedditAction = {
+  client: "reddit"
+} & RedditActionData
+
+export type Action = TwitterAction | LinkedInAction | RedditAction

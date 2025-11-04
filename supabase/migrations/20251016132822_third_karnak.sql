@@ -1,0 +1,1 @@
+ALTER TABLE "linkedin_author_dump" ADD COLUMN "author_url" text;

@@ -243,7 +243,7 @@ function getPostApprovalReminderEmailHtml(data: PostApprovalReminderData): strin
       </div>
       
       <div style="text-align: center; margin: 30px 0;">
-        <a href="${appUrl}/dashboard/agents/${data.agentId || data.agentName.toLowerCase().replace(/\s+/g, '-')}" 
+        <a href="${appUrl}/dashboard/agents/${data.agentId || data.agentName.toLowerCase().replace(/\s+/g, '-')}/analytics" 
            style="background-color: #8b5cf6; color: white; padding: 16px 32px; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold; font-size: 16px;">
           Review Posts Now
         </a>

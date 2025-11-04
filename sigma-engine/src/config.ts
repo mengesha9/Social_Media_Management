@@ -16,7 +16,7 @@ export const CONFIG = {
   twitter: {
     // Set to true in development to immediately start actions without startup delay
     skipStartupDelay: process.env.NODE_ENV === "development", // not used rn
-    createInitialPost: true,
+    createInitialPost: true, // false for now because of initial post generation - don't spam the api
 
     // Controls whether the fetch client automatically fetches timelines on an interval
     // When false, timeline fetching only happens when manually triggered (e.g. by interaction client)
@@ -30,6 +30,29 @@ export const CONFIG = {
       reply: 5, // Reduced from 7 for more consistent actions
       repost: 5, // Reduced from 7 for more consistent actions
       quote: 5, // Reduced from 7 for more consistent actions
+    },
+  },
+  reddit: {
+    createInitialPost: false,
+    
+    // Daily rate limits (hard caps)
+    dailyLimits: {
+      maxPostsPerDay: 3,
+      maxCommentsPerDay: 5,
+      maxUpvotesPerDay: 10,
+    },
+    
+    // Weekly rate limits (softer caps for distribution)
+    weeklyLimits: {
+      maxPostsPerWeek: 21,      // 3 per day × 7 days
+      maxCommentsPerWeek: 35,   // 5 per day × 7 days  
+      maxUpvotesPerWeek: 70,    // 10 per day × 7 days
+    },
+    
+    // Engagement thresholds
+    actionThresholds: {
+      comment: 5,  // Minimum score to consider commenting
+      upvote: 3,   // Minimum score to consider upvoting
     },
   },
   memory: {
@@ -174,7 +197,8 @@ export const CONFIG = {
 
   // Development environment protection
   development: {
-    skipLLMProcessing: process.env.NODE_ENV === "development" && process.env.FORCE_BATCH_PROCESSING !== "true",
+    skipLLMProcessing:
+      process.env.NODE_ENV === "development" && process.env.FORCE_BATCH_PROCESSING !== "true",
     mockLLMResponses: process.env.NODE_ENV === "development",
     devProcessingCooldown: 30 * 60 * 1000, // 30 minutes between processing in dev
   },

@@ -27,12 +27,32 @@ export const updateUser = async (user: z.infer<typeof personalUserInfoSchema>) =
     .returning({ email: usersTable.email })
 
   if (updatedUser.email !== parsedUser.data.email) {
-    // start email change flow
-    const { data: emailChangeData, error: emailChangeError } = await supabase.auth.updateUser({
+    // Update database email immediately (Supabase will handle email confirmation)
+    await db
+      .update(usersTable)
+      .set({
       email: parsedUser.data.email,
     })
+      .where(eq(usersTable.id, data.user.id))
+
+    // Trigger Supabase email change confirmation
+    const { data: emailChangeData, error: emailChangeError } = await supabase.auth.updateUser(
+      {
+        email: parsedUser.data.email,
+      },
+      {
+        emailRedirectTo: `${process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'}/api/auth/callback?next=/dashboard/settings`,
+      }
+    )
 
     if (emailChangeError) {
+      // Rollback database change if Supabase fails
+      await db
+        .update(usersTable)
+        .set({
+          email: updatedUser.email,
+        })
+        .where(eq(usersTable.id, data.user.id))
       return { data: null, error: emailChangeError.message }
     }
     return { data: "email_changed", error: null }

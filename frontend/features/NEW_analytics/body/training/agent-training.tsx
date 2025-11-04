@@ -503,7 +503,7 @@ export default function AgentTraining() {
 
 
   return (
-    <div className="flex flex-col lg:flex-row gap-6 p-4 sm:p-6 h-[calc(100vh-8rem)]">
+    <div className="flex flex-col lg:flex-row gap-6 p-4 sm:p-6">
       {/* Left Side - Knowledge Base Upload */}
       <div className="flex-1 lg:max-w-[50%] flex flex-col min-h-0">
         <UnifiedFileUpload
@@ -525,36 +525,20 @@ export default function AgentTraining() {
                 <BrainIcon className="h-4 w-4 sm:h-5 sm:w-5" />
                 <span className="text-lg sm:text-xl">Chat with {agentData.name}</span>
               </div>
-              <Badge variant={isConnected ? "default" : "secondary"} className="w-fit">
-                {isConnected ? "Connected" : "Connecting..."}
-              </Badge>
             </CardTitle>
-            <CardDescription className="flex items-center gap-2">
+            <CardDescription>
               Interact with your agent to test and improve its responses
-              <TooltipProvider>
-                <Tooltip delayDuration={0}>
-                  <TooltipTrigger asChild>
-                    <span className="inline-flex cursor-help select-none items-center rounded-full border border-current px-2 py-0.5 text-xs gap-1">
-                      Beta
-                      <span>?</span>
-                    </span>
-                  </TooltipTrigger>
-                  <TooltipContent 
-                    side="top"
-                    className="bg-background/95 border-border text-muted-foreground backdrop-blur-sm"
-                  >
-                    <div className="space-y-2">
-                      <p>Chat with your digital twin to understand its personality and capabilities.</p>
-                      <p>Test sales, marketing, and personality responses. Explore what it observes in your feed and trending topics.</p>
-                      <p className="text-xs italic">Note: Responses may be inaccurate as this is an early feature.</p>
-                    </div>
-                  </TooltipContent>
-                </Tooltip>
-              </TooltipProvider>
             </CardDescription>
           </CardHeader>
 
-          <CardContent className="flex flex-1 flex-col overflow-hidden p-3 sm:p-4">
+          <CardContent className="flex flex-1 flex-col overflow-hidden p-3 sm:p-4 relative">
+            {/* Disabled overlay with Coming Soon */}
+            <div className="absolute inset-0 bg-background/60 z-10 flex items-center justify-center">
+              <Badge variant="default" className="text-base px-4 py-2">
+                Coming Soon
+              </Badge>
+            </div>
+
             {/* Messages - Fixed height with proper scrolling */}
             <div
               ref={messagesContainerRef}
@@ -606,12 +590,12 @@ export default function AgentTraining() {
                     }
                   }}
                   className="min-h-[40px] max-h-[100px] flex-1 rounded-lg resize-none"
-                  disabled={!isConnected}
+                  disabled={true}
                   rows={1}
                 />
                 <Button
                   onClick={handleSendMessage}
-                  disabled={!message.trim() || isLoading || !isConnected}
+                  disabled={true}
                   size="sm"
                   className="h-[40px] w-[40px] rounded-full flex-shrink-0 p-0"
                 >

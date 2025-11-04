@@ -157,13 +157,6 @@
       "breakpoints": true
     },
     {
-      "idx": 21,
-      "version": "7",
-      "when": 1749531648000,
-      "tag": "20250610040048_migration_fix",
-      "breakpoints": true
-    },
-    {
       "idx": 22,
       "version": "7",
       "when": 1749533152157,
@@ -462,20 +455,6 @@
       "version": "7",
       "when": 1752543369753,
       "tag": "20250715013609_wide_virginia_dare",
-      "breakpoints": true
-    },
-    {
-      "idx": 63,
-      "version": "7",
-      "when": 1751676251975,
-      "tag": "20250705004411_slim_warbird",
-      "breakpoints": true
-    },
-    {
-      "idx": 64,
-      "version": "7",
-      "when": 1751679917113,
-      "tag": "20250705014517_charming_the_hunter",
       "breakpoints": true
     },
     {
@@ -817,120 +796,197 @@
     {
       "idx": 113,
       "version": "7",
+      "when": 1753724088998,
+      "tag": "20250728173448_opposite_frightful_four",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
       "when": 1753814010362,
       "tag": "20250729183330_wandering_thena",
       "breakpoints": true
     },
     {
-      "idx": 114,
+      "idx": 115,
       "version": "7",
       "when": 1753816035989,
       "tag": "20250729190715_open_chameleon",
       "breakpoints": true
     },
     {
-      "idx": 115,
+      "idx": 116,
       "version": "7",
       "when": 1753817289416,
       "tag": "20250729192809_perpetual_the_enforcers",
       "breakpoints": true
     },
     {
-      "idx": 116,
+      "idx": 117,
       "version": "7",
       "when": 1754095424821,
       "tag": "20250802004344_brown_ikaris",
       "breakpoints": true
     },
     {
-      "idx": 117,
+      "idx": 118,
       "version": "7",
       "when": 1754185761757,
       "tag": "20250803014921_majestic_nemesis",
       "breakpoints": true
     },
     {
-      "idx": 118,
+      "idx": 119,
       "version": "7",
       "when": 1754188834991,
       "tag": "20250803024034_lovely_wolfpack",
       "breakpoints": true
     },
     {
-      "idx": 114,
+      "idx": 120,
       "version": "7",
       "when": 1754231394600,
       "tag": "20250803142954_mute_shaman",
       "breakpoints": true
     },
     {
-      "idx": 115,
+      "idx": 121,
       "version": "7",
       "when": 1754455296613,
       "tag": "20250806044136_naive_ultron",
       "breakpoints": true
     },
     {
-      "idx": 116,
+      "idx": 122,
       "version": "7",
       "when": 1754960290437,
       "tag": "20250812005810_dry_garia",
       "breakpoints": true
     },
     {
-      "idx": 117,
+      "idx": 123,
       "version": "7",
       "when": 1755027943637,
       "tag": "20250812194543_wild_otto_octavius",
       "breakpoints": true
     },
     {
-      "idx": 118,
+      "idx": 124,
       "version": "7",
       "when": 1755029575482,
       "tag": "20250812201255_loud_frightful_four",
       "breakpoints": true
     },
     {
-      "idx": 119,
+      "idx": 125,
       "version": "7",
       "when": 1755049663671,
       "tag": "20250813014743_gigantic_luminals",
       "breakpoints": true
     },
     {
-      "idx": 120,
+      "idx": 126,
       "version": "7",
-      "when": 1755091841200,
-      "tag": "20250813133041_wealthy_mesmero",
+      "when": 1755027943637,
+      "tag": "20250814234955_prod_update_alec",
       "breakpoints": true
     },
     {
-      "idx": 121,
+      "idx": 127,
       "version": "7",
       "when": 1755266158289,
       "tag": "20250815135558_quick_marvel_apes",
       "breakpoints": true
     },
     {
-      "idx": 122,
+      "idx": 128,
       "version": "7",
       "when": 1755266158290,
       "tag": "20250815141455_new_tigra",
       "breakpoints": true
     },
     {
-      "idx": 123,
+      "idx": 129,
       "version": "7",
       "when": 1755284682250,
       "tag": "20250815190442_thin_red_shift",
       "breakpoints": true
     },
     {
-      "idx": 124,
+      "idx": 130,
       "version": "7",
       "when": 1755539627844,
       "tag": "20250818175347_broken_grim_reaper",
+      "breakpoints": true
+    },
+    {
+      "idx": 131,
+      "version": "7",
+      "when": 1757506388016,
+      "tag": "20250910121308_premium_cardiac",
+      "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1757506463926,
+      "tag": "20250910121423_magical_captain_britain",
+      "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1757506535052,
+      "tag": "20250910121535_married_shooting_star",
+      "breakpoints": true
+    },
+    {
+      "idx": 134,
+      "version": "7",
+      "when": 1757506564099,
+      "tag": "20250910121604_brown_triton",
+      "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1757506594278,
+      "tag": "20250910121634_magical_gladiator",
+      "breakpoints": true
+    },
+    {
+      "idx": 136,
+      "version": "7",
+      "when": 1757506652866,
+      "tag": "20250910121732_spooky_morph",
+      "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1757662043462,
+      "tag": "20250912072723_public_mongu",
+      "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1760581012924,
+      "tag": "20251016021652_bizarre_moon_knight",
+      "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1761444246631,
+      "tag": "20251026020406_flowery_ender_wiggin",
+      "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1761800614684,
+      "tag": "20251030050334_cooing_medusa",
       "breakpoints": true
     }
   ]

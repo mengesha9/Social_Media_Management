@@ -12,8 +12,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { EditableText } from "@/components/custom/editable-text"
 import { toast } from "@/utils/toast"
+import { EditableTextWithSelection } from "@/components/custom/editable-text-with-selection"
 
 interface Variation {
   post?: string
@@ -209,7 +209,7 @@ export function EditableTextWithVariations({
       </div>
 
       {/* Editable Text */}
-      <EditableText
+      <EditableTextWithSelection
         value={displayContent}
         onSave={handleSave}
         className={className}

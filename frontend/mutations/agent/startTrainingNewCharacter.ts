@@ -41,7 +41,7 @@ export async function startTrainingNewCharacter(
       .returning()
 
     const initialProgressObject: ProgressData = []
-    if (parsed.data.mainTwitterAccount || parsed.data.otherTwitterAccounts.length > 0) {
+    if (returnedAgent.client === "twitter" && (parsed.data.mainTwitterAccount || parsed.data.otherTwitterAccounts?.length > 0)) {
       initialProgressObject.push({
         label: "Gather X data",
         name: "twitterScrape",
@@ -59,12 +59,16 @@ export async function startTrainingNewCharacter(
         ],
       })
     }
-    if (parsed.data.linkedinUrl) {
+    if (returnedAgent.client === "linkedin" && parsed.data.linkedinUrl) {
       initialProgressObject.push({
         label: "Gather LinkedIn data",
         name: "linkedinScrape",
         data: [{ label: parsed.data.linkedinUrl, name: parsed.data.linkedinUrl, progress: 0 }],
       })
+    }
+    // For Reddit, we can add Reddit-specific data gathering if needed
+    if ((returnedAgent.client as string) === "reddit") {
+      // No external scraping for Reddit initially
     }
     initialProgressObject.push({
       label: "Create initial persona",
@@ -144,25 +148,51 @@ export async function startTrainingNewCharacter(
       ],
     })
 
-    const [returnedOnboarding] = await db
-      .insert(onboardingTable)
-      .values({
-        agentId: returnedAgent.id,
-        platform: returnedAgent.client,
-        userId: user.id,
-        generationStatus: "running",
-        generationStepData: initialProgressObject,
-        generationStartedAt: new Date(),
+    // Handle platform-specific fields
+    let onboardingData: any = {
+      agentId: returnedAgent.id,
+      platform: returnedAgent.client,
+      userId: user.id,
+      generationStatus: "running",
+      generationStepData: initialProgressObject,
+      generationStartedAt: new Date(),
+      personalOrBrand: parsed.data.personalOrBrand as "personal" | "brand",
+      referenceFiles: parsed.data.referenceFiles as BusinessFile[],
+    }
+
+    // For Reddit, we need to handle fields differently since the onboarding table
+    // expects Twitter/LinkedIn specific fields
+    if ((returnedAgent.client as string) === "reddit") {
+      // Store Reddit-specific settings in additionalReferencesInfo as JSON string
+      // until we have a proper platformSettings column
+      // For Reddit, we'll use default settings for now
+      onboardingData = {
+        ...onboardingData,
         ...parsed.data,
-        personalOrBrand: parsed.data.personalOrBrand as "personal" | "brand",
         overallGoals: parsed.data.overallGoals as (
           | "brand awareness"
           | "sales"
           | "funnel"
           | "account growth"
         )[],
-        referenceFiles: parsed.data.referenceFiles as BusinessFile[],
-      })
+      }
+    } else {
+      // For Twitter/LinkedIn, use the existing spread
+      onboardingData = {
+        ...onboardingData,
+        ...parsed.data,
+        overallGoals: parsed.data.overallGoals as (
+          | "brand awareness"
+          | "sales"
+          | "funnel"
+          | "account growth"
+        )[],
+      }
+    }
+
+    const [returnedOnboarding] = await db
+      .insert(onboardingTable)
+      .values(onboardingData)
       .returning({
         id: onboardingTable.id,
       })

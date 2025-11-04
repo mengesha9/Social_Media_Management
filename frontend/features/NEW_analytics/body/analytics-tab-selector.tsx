@@ -10,6 +10,7 @@ import {
   SettingsIcon,
   MoreVerticalIcon,
   CalendarIcon,
+  ImageIcon,
   // ChartBarIcon, // Temporarily disabled - Analytics tab
   // UsersIcon, // Moved to main navigation
 } from "lucide-react"
@@ -17,6 +18,7 @@ import AgentSettings from "./settings/agent-settings"
 import AgentTimeline from "./timeline/agent-timeline"
 import AgentTraining from "./training/agent-training"
 import AgentCalendar from "./calendar/agent-calendar"
+import AgentMedia from "./media/agent-media"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import {
   Drawer,
@@ -80,7 +82,7 @@ export default function AnalyticsTabSelector() {
         }
 
         setActiveTab(
-          value as "actions" | "settings" | "training" | "calendar" | "leads",
+          value as "actions" | "settings" | "training" | "calendar" | "leads" | "media",
         )
         setStartTime(Date.now())
       }}
@@ -107,6 +109,12 @@ export default function AnalyticsTabSelector() {
           <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
             <CalendarIcon className="size-5" />
             Calendar
+          </span>
+        </Tabs.Trigger>
+        <Tabs.Trigger value="media" asChild>
+          <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
+            <ImageIcon className="size-5" />
+            Media
           </span>
         </Tabs.Trigger>
         {/* Moved to Knowledge tab under Agents */}
@@ -163,6 +171,9 @@ export default function AnalyticsTabSelector() {
       <Tabs.Content value="leads">
         <AgentLeads />
       </Tabs.Content>
+      <Tabs.Content value="media">
+        <AgentMedia />
+      </Tabs.Content>
     </Tabs.Root>
   )
 }
@@ -174,6 +185,7 @@ const tabMap = {
   calendar: "Calendar",
   analytics: "Analytics",
   leads: "Leads",
+  media: "Media",
 }
 
 const MobileTabSelector = () => {
@@ -205,7 +217,7 @@ const MobileTabSelector = () => {
     }
   }, [])
 
-  const status = agentStatus?.find((status) => status.id === agentData?.id)?.status ?? "stopped"
+  const status = agentStatus?.find((status) => status.id === agentData?.id)?.status ?? "starting"
 
   return (
     <Drawer open={isDrawerOpen} onOpenChange={setIsDrawerOpen}>
@@ -290,6 +302,23 @@ const MobileTabSelector = () => {
           >
             <CalendarIcon className="size-5" />
             <span className="font-medium">Calendar</span>
+          </button>
+          <button
+            onClick={() => {
+              setActiveTab("media")
+              setIsDrawerOpen(false)
+            }}
+            className={`animate-pop-up-in flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
+              activeTab === "media"
+                ? "bg-muted text-foreground"
+                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            }`}
+            style={{
+              animationDelay: "0.18s",
+            }}
+          >
+            <ImageIcon className="size-5" />
+            <span className="font-medium">Media</span>
           </button>
           {/* Temporarily disabled - Analytics tab */}
           {/* <button

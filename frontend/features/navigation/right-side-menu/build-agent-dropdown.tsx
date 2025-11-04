@@ -61,6 +61,7 @@ async function BuildAgentDropdownInner() {
           <div className="grid grid-cols-2 gap-3">
             <CreateButton client="twitter" userPlan={data.plan} />
             <CreateButton client="linkedin" userPlan={data.plan} />
+            <CreateButton client="reddit" userPlan={data.plan} />
           </div>
 
           {/* Coming soon platforms in stacked list */}

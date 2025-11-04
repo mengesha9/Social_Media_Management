@@ -20,6 +20,8 @@ import {
   agentMetricsTable,
   desc,
   sql,
+  gte,
+  agentUserLogsTable,
 } from "@squib/db"
 import { draftLinkedInPost, sendLinkedInTextPost, sendLinkedInPostWithImages } from "./utils"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
@@ -30,6 +32,7 @@ import { ANTHROPIC_KEY } from "../../index"
 import { CONFIG } from "sigma-engine/src/config"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
 import { getSupabase } from "../../utils/getSupabase"
+import { buildEnhancedPostGenerationPromptV3 } from "./postGenerationPromptV3"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
@@ -50,6 +53,17 @@ export class LinkedInPostClient {
   private memoryAdapter: MemoryAdapter | null = null
   private contextManager: ContextManager | null = null
   private runtime: SigmaRuntime
+
+  // Rate limiting for posts
+  private postRateLimit: {
+    count: number
+    limit: number
+    resetAt: Date
+  } = {
+    count: 0,
+    limit: 0,
+    resetAt: new Date(),
+  }
 
   constructor(agentData: FullLinkedinAgent, runtime: SigmaRuntime) {
     this.agentData = agentData
@@ -74,6 +88,104 @@ export class LinkedInPostClient {
       logger.error("Failed to initialize memory system:", error)
       // Continue without memory system as fallback
     }
+
+    // Initialize post rate limits from database
+    await this.initializePostRateLimit()
+  }
+
+  /**
+   * Initialize post rate limits from database
+   * Queries existing approved posts this week to track against maxPostsPerWeek
+   */
+  private async initializePostRateLimit(): Promise<void> {
+    const now = new Date()
+    const weekStart = new Date(now)
+    weekStart.setDate(now.getDate() - now.getDay()) // Start of current week (Sunday)
+    weekStart.setHours(0, 0, 0, 0)
+
+    const nextWeek = new Date(weekStart)
+    nextWeek.setDate(weekStart.getDate() + 7)
+
+    try {
+      // Query database for actual post count this week
+      const weeklyPosts = await db
+        .select({
+          count: sql<number>`count(*)::int`,
+        })
+        .from(actionsTable)
+        .where(
+          and(
+            eq(actionsTable.agentId, this.agentData.id),
+            eq(actionsTable.client, "linkedin"),
+            eq(actionsTable.type, "post"),
+            gte(actionsTable.createdAt, weekStart),
+            eq(actionsTable.status, "approved"),
+          ),
+        )
+
+      const currentCount = weeklyPosts[0]?.count || 0
+
+      // Initialize rate limit with actual count from database
+      this.postRateLimit = {
+        count: currentCount,
+        limit: this.agentSettings.maxPostsPerWeek,
+        resetAt: nextWeek,
+      }
+
+      logger.info("LinkedIn post rate limit initialized from database", {
+        agentId: this.agentData.id,
+        weekStart: weekStart.toISOString(),
+        currentCount: `${this.postRateLimit.count}/${this.postRateLimit.limit}`,
+      })
+    } catch (error) {
+      logger.error("Failed to initialize LinkedIn post rate limit:", error)
+      // Initialize with zero count on error
+      this.postRateLimit = {
+        count: 0,
+        limit: this.agentSettings.maxPostsPerWeek,
+        resetAt: nextWeek,
+      }
+    }
+  }
+
+  /**
+   * Check if we can create a post based on weekly limit
+   */
+  private canCreatePost(): boolean {
+    // Reset rate limit if week has rolled over
+    const now = new Date()
+    if (now >= this.postRateLimit.resetAt) {
+      const weekStart = new Date(now)
+      weekStart.setDate(now.getDate() - now.getDay()) // Start of current week (Sunday)
+      weekStart.setHours(0, 0, 0, 0)
+
+      const nextWeek = new Date(weekStart)
+      nextWeek.setDate(weekStart.getDate() + 7) // Next Sunday
+
+      this.postRateLimit.count = 0
+      this.postRateLimit.resetAt = nextWeek
+      logger.info("LinkedIn post rate limit reset for new week")
+    }
+
+    const remainingPosts = this.postRateLimit.limit - this.postRateLimit.count
+
+    if (remainingPosts <= 0) {
+      logger.warn("Weekly LinkedIn post limit reached", {
+        agentId: this.agentData.id,
+        count: this.postRateLimit.count,
+        limit: this.postRateLimit.limit,
+        resetAt: this.postRateLimit.resetAt.toISOString(),
+      })
+      return false
+    }
+
+    logger.debug("LinkedIn post rate limit check passed", {
+      remaining: remainingPosts,
+      count: this.postRateLimit.count,
+      limit: this.postRateLimit.limit,
+    })
+
+    return true
   }
 
   /**
@@ -85,6 +197,17 @@ export class LinkedInPostClient {
       logger.warn("Skipping LinkedIn post - already posting")
       return null
     }
+
+    // Check if we can create a post based on weekly limit
+    if (!this.canCreatePost()) {
+      logger.warn("Cannot create LinkedIn post - weekly limit reached", {
+        agentId: this.agentData.id,
+        count: this.postRateLimit.count,
+        limit: this.postRateLimit.limit,
+      })
+      return null
+    }
+
     this.isPosting = true
 
     try {
@@ -133,6 +256,32 @@ export class LinkedInPostClient {
                 )
               : await sendLinkedInTextPost(linkedinContent.text, this.personSub, decryptedToken)
         } catch (error: any) {
+          // Check for rate limit error
+          const isRateLimitError = error?.message?.includes("429") || error?.message?.includes("rate limit") || error?.message?.includes("Too Many Requests")
+          
+          if (isRateLimitError) {
+            logger.error("LinkedIn rate limit error during post creation", error)
+            try {
+              await db.insert(agentUserLogsTable).values({
+                agentId: this.agentData.id,
+                level: "warn",
+                data: {
+                  message: "Your agent has been taking too many actions and will chill out for a bit. Post creation is temporarily paused to avoid rate limits.",
+                  code: 429,
+                  hasAction: false,
+                  data: {
+                    type: "rate_limit",
+                    platform: "linkedin",
+                    operation: "post",
+                    timestamp: new Date().toISOString(),
+                  },
+                },
+              })
+            } catch (logError) {
+              logger.error("Failed to log rate limit error to agentUserLogsTable:", logError)
+            }
+          }
+          
           if (error?.message?.includes("Failed to upload media to LinkedIn")) {
             logger.error("Media upload failed, not posting to LinkedIn", error)
             // Check if it's a video-specific error
@@ -181,6 +330,13 @@ export class LinkedInPostClient {
           })
           .returning({ id: actionsTable.id })
         await this.updateMetrics()
+
+        // Increment the post rate limit counter
+        this.postRateLimit.count++
+        logger.debug("LinkedIn post rate limit updated", {
+          count: this.postRateLimit.count,
+          limit: this.postRateLimit.limit,
+        })
 
         // Update memory to mark as executed
         if (memoryId) {
@@ -298,10 +454,148 @@ export class LinkedInPostClient {
     imageIds: string[],
     analyzeImages: boolean = false,
     generateVariations: boolean = true,
-  ): Promise<void> {
+    actionId?: string,
+    generateAIImages: boolean = false,
+    aiImageCount: number = 1,
+    aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
+    customImagePrompt: string = "",
+  ): Promise<any> {
     this.ensureAuthenticated()
 
     try {
+      // If actionId is provided, this is a regeneration request - update existing action
+      if (actionId && generateVariations) {
+        logger.info(`Regenerating variations for LinkedIn post action ${actionId}`)
+        
+        const existingAction = await db.query.actionsTable.findFirst({
+          where: eq(actionsTable.id, actionId),
+        })
+
+        if (!existingAction) {
+          throw new Error(`Action not found: ${actionId}`)
+        }
+
+        if (existingAction.type !== "post") {
+          throw new Error(`Action ${actionId} is not a post`)
+        }
+
+        const actionData = existingAction.data as any
+        const existingContent = actionData.content?.text || context
+
+        // Generate new variations using the existing content
+        const userContent: UserContentInput = {
+          type: "string",
+          content: existingContent,
+        }
+
+        logger.debug("Regenerating post variations with context: ", userContent)
+        const { post, variations, thought } = await this.handleCreatePost(
+          userContent,
+          false, // Don't re-analyze images for regeneration
+          true,  // Always generate variations for regeneration
+        )
+
+        // Prepare the new variations array with original at index 0
+        const newVariations = [
+          {
+            content: existingContent,
+            thought: "Original version",
+            style: "original",
+            objectives: ["Primary version following character voice and guidelines"],
+            isOriginal: true,
+          },
+          ...(variations || []).map((v: any) => ({
+            content: v.post || v.content,
+            thought: v.thought || "",
+            style: v.style,
+            objectives: v.objectives,
+            lengthType: v.lengthType,
+          })),
+        ]
+
+        // Generate AI images if requested - for EACH variation INCLUDING original
+        logger.info(`🔍 IMAGE GENERATION CHECK (variations regeneration): generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount}, variationCount=${newVariations.length}`)
+        if (generateAIImages && aiImageCount > 0) {
+          logger.info(`🎨 Starting AI image generation for ${newVariations.length} variations (including original) with ${aiImageCount} image(s) each`)
+          try {
+            // Generate images for EACH variation (including the original at index 0)
+            const variationsWithImages = await Promise.all(
+              newVariations.map(async (v: any, index: number) => {
+                try {
+                  const varContent = v.content
+                  const varLabel = v.isOriginal ? "original" : `variation ${index}`
+                  logger.info(`🎨 Generating images for ${varLabel}: "${varContent.substring(0, 50)}..."`)
+                  const varImages = await this.generateImagesFromPost(varContent, aiImageCount, aiImageModel, customImagePrompt)
+                  logger.info(`🎨 Generated ${varImages.length} images for ${varLabel}`)
+                  return {
+                    ...v,
+                    imageData: varImages,
+                  }
+                } catch (error) {
+                  logger.error(`❌ Failed to generate images for variation ${index}:`, error)
+                  return {
+                    ...v,
+                    imageData: [],
+                  }
+                }
+              })
+            )
+            
+            // Update the existing action with variations and their images
+            // The first variation (index 0) is the original with its own unique images
+            await db
+              .update(actionsTable)
+              .set({
+                data: {
+                  ...actionData,
+                  variations: variationsWithImages,
+                  selectedIndex: 0, // Reset to original
+                  imageData: variationsWithImages[0]?.imageData || [], // Original's images
+                },
+              })
+              .where(eq(actionsTable.id, actionId))
+            
+            logger.info(`✅ Successfully attached unique images to all ${variationsWithImages.length} variations (including original)`)
+          } catch (error) {
+            logger.error("❌ Failed to generate AI images:", error)
+            logger.error("❌ Error stack:", error instanceof Error ? error.stack : 'No stack trace')
+            // Don't fail the entire regeneration if image generation fails - just save variations without images
+            await db
+              .update(actionsTable)
+              .set({
+                data: {
+                  ...actionData,
+                  variations: newVariations,
+                  selectedIndex: 0, // Reset to original
+                },
+              })
+              .where(eq(actionsTable.id, actionId))
+          }
+        } else {
+          logger.info(`⏭️ Skipping AI image generation (generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount})`)
+          // Update the existing action with new variations (no images)
+          await db
+            .update(actionsTable)
+            .set({
+              data: {
+                ...actionData,
+                variations: newVariations,
+                selectedIndex: 0, // Reset to original
+              },
+            })
+            .where(eq(actionsTable.id, actionId))
+        }
+
+        logger.info(`✅ Successfully regenerated ${newVariations.length} variations for LinkedIn post ${actionId}`)
+
+        return {
+          actionId: actionId,
+          post: existingContent,
+          variations: newVariations,
+        }
+      }
+
+      // Normal post creation flow
       const userContent: UserContentInput =
         imageIds.length > 0
           ? {
@@ -460,6 +754,117 @@ export class LinkedInPostClient {
           )
         }
 
+        // Generate AI images if requested - for EACH variation if variations exist
+        logger.info(`🔍 IMAGE GENERATION CHECK (pending): generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount}, customPrompt="${customImagePrompt}", hasVariations=${variations && variations.length > 0}`)
+        if (generateAIImages && aiImageCount > 0 && variations && variations.length > 0) {
+          logger.info(`🎨 Starting AI image generation for ${variations.length + 1} variations with ${aiImageCount} image(s) each`)
+          try {
+            // Generate images for the original post
+            const originalImages = await this.generateImagesFromPost(post, aiImageCount, aiImageModel, customImagePrompt)
+            logger.info(`🎨 Generated ${originalImages.length} images for original post`)
+            
+            // Generate images for each variation
+            const variationsWithImages = await Promise.all(
+              variations.map(async (v: any, index: number) => {
+                try {
+                  const varContent = v.post || v.content
+                  logger.info(`🎨 Generating images for variation ${index + 1}: "${varContent.substring(0, 50)}..."`)
+                  const varImages = await this.generateImagesFromPost(varContent, aiImageCount, aiImageModel, customImagePrompt)
+                  logger.info(`🎨 Generated ${varImages.length} images for variation ${index + 1}`)
+                  return {
+                    content: varContent,
+                    thought: v.thought || "",
+                    style: v.style,
+                    objectives: v.objectives,
+                    lengthType: v.lengthType,
+                    imageData: varImages,
+                  }
+                } catch (error) {
+                  logger.error(`❌ Failed to generate images for variation ${index + 1}:`, error)
+                  return {
+                    content: v.post || v.content,
+                    thought: v.thought || "",
+                    style: v.style,
+                    objectives: v.objectives,
+                    lengthType: v.lengthType,
+                    imageData: [],
+                  }
+                }
+              })
+            )
+            
+            // Update action with original images and variations with their own images
+            const updateResult = await db
+              .update(actionsTable)
+              .set({
+                data: {
+                  client: "linkedin",
+                  type: "post",
+                  content: postContent,
+                  variations: [
+                    {
+                      content: post,
+                      thought: thought,
+                      style: "original",
+                      objectives: ["Manual post created by user"],
+                      isOriginal: true,
+                      imageData: originalImages,
+                    },
+                    ...variationsWithImages,
+                  ],
+                  selectedIndex: 0,
+                  imageData: originalImages, // Default to original images
+                } as any,
+              })
+              .where(eq(actionsTable.id, pendingActionResult[0].id))
+              .returning()
+            
+            logger.info(`✅ Successfully attached images to all ${variationsWithImages.length + 1} variations`)
+          } catch (error) {
+            logger.error("❌ Failed to generate AI images:", error)
+            logger.error("❌ Error stack:", error instanceof Error ? error.stack : 'No stack trace')
+            // Don't fail the entire post creation if image generation fails
+          }
+        } else if (generateAIImages && aiImageCount > 0) {
+          // No variations, just generate for single post
+          logger.info(`🎨 Starting AI image generation for ${aiImageCount} image(s) from post: "${post}"`)
+          try {
+            const generatedImages = await this.generateImagesFromPost(post, aiImageCount, aiImageModel, customImagePrompt)
+            logger.info(`🎨 Generated images result:`, JSON.stringify(generatedImages, null, 2))
+            
+            if (generatedImages && generatedImages.length > 0) {
+              logger.info(`🎨 Updating pending action ${pendingActionResult[0].id} with ${generatedImages.length} images`)
+              
+              // Update the action with generated images
+              const updateResult = await db
+                .update(actionsTable)
+                .set({
+                  data: {
+                    client: "linkedin",
+                    type: "post",
+                    content: postContent,
+                    variations: (pendingActionResult[0] as any).data?.variations || [],
+                    selectedIndex: 0,
+                    imageData: generatedImages,
+                  } as any,
+                })
+                .where(eq(actionsTable.id, pendingActionResult[0].id))
+                .returning()
+              
+              logger.info(`✅ Successfully attached ${generatedImages.length} AI-generated images to pending action ${pendingActionResult[0].id}`)
+              logger.info(`✅ Updated action data:`, JSON.stringify(updateResult[0]?.data, null, 2))
+            } else {
+              logger.warn(`⚠️ No images were generated (empty result)`)
+            }
+          } catch (error) {
+            logger.error("❌ Failed to generate AI images:", error)
+            logger.error("❌ Error stack:", error instanceof Error ? error.stack : 'No stack trace')
+            // Don't fail the entire post creation if image generation fails
+          }
+        } else {
+          logger.info(`⏭️ Skipping AI image generation for pending action (generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount})`)
+        }
+
         logger.debug(`Post queued for approval with action ID ${pendingActionResult[0].id}`)
         return
       }
@@ -585,7 +990,34 @@ export class LinkedInPostClient {
         }
       }
 
-      // Select topic and adjective for context
+      // Check for daily topics (these override normal topic selection)
+      let dailyTopics: string[] | null = null
+      if (character.dailyTopics) {
+        const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
+        if (dailyTopicsData && dailyTopicsData.topics && dailyTopicsData.topics.length > 0) {
+          // Check if topics are still valid (not expired)
+          const now = new Date()
+          const expiryDate = new Date(dailyTopicsData.expiresAt)
+          if (now <= expiryDate) {
+            dailyTopics = dailyTopicsData.topics
+            logger.info(`Using ${dailyTopics.length} daily topics for LinkedIn post generation`)
+          } else {
+            logger.info("Daily topics have expired, using normal topic selection")
+          }
+        }
+      }
+
+      // Extract daily engagement rules from character
+      let dailyEngagementRules: Array<{ topic: string; guideline: string }> | null = null
+      if (character.dailyEngagementRules && Array.isArray(character.dailyEngagementRules)) {
+        dailyEngagementRules = character.dailyEngagementRules as Array<{ topic: string; guideline: string }>
+        logger.info(`✅ LINKEDIN POST - Found ${dailyEngagementRules.length} engagement rules`)
+        logger.info(`📋 LINKEDIN POST - Engagement rules topics: ${dailyEngagementRules.map(r => r.topic).join(", ")}`)
+      } else {
+        logger.info(`❌ LINKEDIN POST - No engagement rules found in character data`)
+      }
+
+      // Select topic and adjective for context (V3 will handle daily topics internally)
       const selectedTopic = character.topics?.[Math.floor(Math.random() * character.topics.length)]
       const selectedAdjective =
         character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)]
@@ -597,9 +1029,30 @@ export class LinkedInPostClient {
         useAllTopicsAndAdjectives = true
       }
 
-      // LinkedIn posts can be longer than Twitter
-      const maxLength = 3000
-      const minLength = 150
+      // Get length constraints from character's post length preferences
+      // Use character's post length constraints if available, otherwise use defaults
+      logger.debug(
+        `Character postLengthConstraints from DB:`,
+        JSON.stringify(character.postLengthConstraints),
+      )
+
+      const postLengthConstraints = character.postLengthConstraints || { min: 150, max: 3000 }
+      let minLength = postLengthConstraints.min
+      let maxLength = postLengthConstraints.max
+
+      // Defensive check: ensure min <= max (fix bad data from old bug)
+      if (minLength > maxLength) {
+        logger.warn(
+          `LinkedIn post constraints had min > max (${minLength} > ${maxLength}). Swapping values.`
+        )
+        const temp = minLength
+        minLength = maxLength
+        maxLength = temp
+      }
+
+      logger.info(
+        `Using post length constraints for LinkedIn: min=${minLength}, max=${maxLength} (character has constraints: ${!!character.postLengthConstraints})`,
+      )
 
       const postSchema = z.object({
         post: z.string(),
@@ -641,16 +1094,19 @@ export class LinkedInPostClient {
       while (retryCount < maxRetries && !success) {
         try {
           // Create enhanced prompt with structured memory context
-          const prompt = await this.buildEnhancedPostGenerationPromptV2(
+          const prompt = await buildEnhancedPostGenerationPromptV3({
             character,
             selectedTopic,
             selectedAdjective,
             useAllTopicsAndAdjectives,
-            userContent?.content,
+            userContent: userContent?.content,
             minLength,
             maxLength,
             imageContext,
-          )
+            agentData: this.agentData,
+            dailyTopics,
+            dailyEngagementRules,
+          })
 
           // Generate post using LLM
           const response = await callLLM<z.infer<typeof postSchema>>(prompt, {
@@ -661,6 +1117,12 @@ export class LinkedInPostClient {
             temperature: 0.8,
             maxTimeout: 60000,
             zodSchema: postSchema,
+            tracking: {
+              agentId: this.agentData.id,
+              userId: this.agentData.userId ?? undefined,
+              flowType: "agent-workflow",
+              tags: ["sigma-engine", "channel:linkedin", "operation:compose"],
+            },
           })
 
           if (!response || !response.post || !response.thought) {
@@ -673,18 +1135,58 @@ export class LinkedInPostClient {
           rulesApplied = response.rulesApplied || []
           avoidedPatterns = response.avoidedPatterns || []
 
-          // Validate post length
-          if (generatedPost.length >= minLength && generatedPost.length <= maxLength) {
+          // Validate post length with 20% tolerance to account for natural variation
+          const tolerance = 0.2
+          const minWithTolerance = minLength * (1 - tolerance)
+          const maxWithTolerance = maxLength * (1 + tolerance)
+          
+          if (generatedPost.length >= minWithTolerance && generatedPost.length <= maxWithTolerance) {
             success = true
+            // Log if outside strict bounds but within tolerance
+            if (generatedPost.length < minLength || generatedPost.length > maxLength) {
+              logger.info(
+                `Post length ${generatedPost.length} is within tolerance but outside strict bounds (${minLength}-${maxLength})`,
+              )
+            }
             break // Success!
           } else {
+            // Post is outside acceptable range - try to adjust it
+            logger.info(
+              `Post length ${generatedPost.length} is outside range. Attempting to adjust to ${minLength}-${maxLength} characters`,
+            )
+            
+            try {
+              const adjustedPost = await this.adjustPostLength(
+                generatedPost,
+                generatedPost.length,
+                minLength,
+                maxLength,
+                character,
+              )
+              
+              if (adjustedPost && adjustedPost.length >= minWithTolerance && adjustedPost.length <= maxWithTolerance) {
+                generatedPost = adjustedPost
+                success = true
+                logger.info(
+                  `Successfully adjusted post length from ${response.post.trim().length} to ${adjustedPost.length} characters`,
+                )
+                break // Success after adjustment!
+              } else {
+                logger.warn(
+                  `Adjustment did not produce valid length (${adjustedPost?.length || 0} chars). Will retry generation.`,
+                )
+              }
+            } catch (adjustError) {
+              logger.warn(`Failed to adjust post length:`, adjustError)
+            }
+            
             retryCount++
             logger.warn(
-              `Post length validation failed (${generatedPost.length} chars). Retry ${retryCount}/${maxRetries}`,
+              `Post length validation failed (${generatedPost.length} chars). Target: ${minLength}-${maxLength} (with tolerance: ${minWithTolerance}-${maxWithTolerance}). Retry ${retryCount}/${maxRetries}`,
             )
             if (retryCount >= maxRetries) {
               throw new Error(
-                `Failed to generate post within length constraints after ${maxRetries} attempts. Last attempt: ${generatedPost.length} characters (min: ${minLength}, max: ${maxLength})`,
+                `Failed to generate post within length constraints after ${maxRetries} attempts. Last attempt: ${generatedPost.length} characters (target: ${minLength}-${maxLength})`,
               )
             }
           }
@@ -730,6 +1232,15 @@ export class LinkedInPostClient {
               maxTimeout: 60000,
               temperature: 0.9,
               zodSchema: variationsSchema,
+              tracking: {
+                flowType: "agent-workflow",
+                tags: ["sigma-engine"],
+                metadata: {
+                  platform: "linkedin",
+                  operation: "variations",
+                },
+                userId: this.agentData.userId || this.agentData.id,
+              },
             },
           )
 
@@ -741,7 +1252,9 @@ export class LinkedInPostClient {
           logger.warn("Failed to generate variations, continuing with original post only:", error)
         }
       } else {
-        logger.debug("📝 Skipping variation generation for LinkedIn (not requested) - saving 8k tokens")
+        logger.debug(
+          "📝 Skipping variation generation for LinkedIn (not requested) - saving 8k tokens",
+        )
       }
 
       let memoryId = ""
@@ -1194,6 +1707,19 @@ Respond with your post, thought process, and metadata about rules applied and pa
   }
 
   /**
+   * Increment the post counter (called after manual approval)
+   * Public method so LinkedInClient can call it after approving a post
+   */
+  incrementPostCounter(): void {
+    this.postRateLimit.count++
+    logger.debug("LinkedIn post rate limit incremented (manual approval)", {
+      agentId: this.agentData.id,
+      count: this.postRateLimit.count,
+      limit: this.postRateLimit.limit,
+    })
+  }
+
+  /**
    * Stop the posting client
    */
   stop(): void {
@@ -1248,6 +1774,92 @@ Respond with your post, thought process, and metadata about rules applied and pa
       }
     } catch (error) {
       logger.error(`Failed to update post memory ${memoryId}:`, error)
+    }
+  }
+
+  private async generateImagesFromPost(postContent: string, imageCount: number, model: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3", customPrompt?: string): Promise<Array<{ id: string; url: string }>> {
+    try {
+      logger.info(`🎨 [generateImagesFromPost] Starting for post: "${postContent.substring(0, 100)}...", count: ${imageCount}`)
+      logger.info(`🎨 [generateImagesFromPost] Express API URL: ${process.env.EXPRESS_API_URL}`)
+      logger.info(`🎨 [generateImagesFromPost] User ID: ${this.agentData.userId}, Agent ID: ${this.agentData.id}`)
+      
+      // ALWAYS analyze the post content to ensure unique images for variations
+      // Custom prompt can be used as additional context but shouldn't override content analysis
+      let imagePrompt: string
+      
+      logger.info("🎨 [generateImagesFromPost] Analyzing post content for unique image generation...")
+      const llmResponse = await callLLM(`Analyze this social media post and create a visual concept for an image:
+
+Post: "${postContent}"
+
+${customPrompt && customPrompt.trim() ? `Additional style guidance: ${customPrompt}\n` : ''}
+Create a specific, descriptive image prompt that:
+1. Captures the post's main theme and message
+2. Is suitable for DALL-E 3 image generation
+3. Is professional and engaging
+4. Matches a corporate/professional aesthetic
+${customPrompt && customPrompt.trim() ? '5. Incorporates the style guidance provided above' : ''}
+
+Return ONLY the image prompt, nothing else.`, {
+        apiKey: process.env.OPENAI_API_KEY || "",
+        maxTokens: 200,
+        temperature: 0.8,
+        provider: "openai",
+      })
+      imagePrompt = (typeof llmResponse === 'string' ? llmResponse : "") || ""
+
+      logger.info(`🎨 [generateImagesFromPost] Using prompt: "${imagePrompt}"`)
+
+      // Call image generation API via Express API
+      const apiUrl = `${process.env.EXPRESS_API_URL}/images/generate`
+      logger.info(`🎨 [generateImagesFromPost] Calling Express API: ${apiUrl}`)
+      
+      const response = await fetch(apiUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Express-Secret": process.env.EXPRESS_SECRET || "",
+        },
+        body: JSON.stringify({
+          userId: this.agentData.userId,
+          agentId: this.agentData.id,
+          prompt: imagePrompt,
+          postText: postContent,
+          variantCount: imageCount,
+          styleTemplate: "corporate",
+          model: model,
+        }),
+      })
+
+      logger.info(`🎨 [generateImagesFromPost] Response status: ${response.status}`)
+      
+      if (!response.ok) {
+        const errorText = await response.text()
+        logger.error(`❌ [generateImagesFromPost] API returned error ${response.status}: ${errorText}`)
+        throw new Error(`Image generation failed: ${response.status} - ${errorText}`)
+      }
+
+      const result = await response.json()
+      logger.info(`🎨 [generateImagesFromPost] API response:`, JSON.stringify(result, null, 2))
+      
+      if (!result.success || !result.images) {
+        logger.error(`❌ [generateImagesFromPost] Invalid response structure:`, result)
+        throw new Error("Image generation returned no images")
+      }
+
+      // Return images with IDs and URLs
+      const images = result.images.map((img: any) => ({
+        id: img.id,
+        url: img.signedUrl,
+      }))
+      logger.info(`✅ [generateImagesFromPost] Successfully generated ${images.length} images:`, JSON.stringify(images, null, 2))
+      
+      return images
+    } catch (error) {
+      logger.error("❌ [generateImagesFromPost] FAILED:", error)
+      logger.error("❌ [generateImagesFromPost] Error details:", error instanceof Error ? error.message : String(error))
+      logger.error("❌ [generateImagesFromPost] Stack trace:", error instanceof Error ? error.stack : 'No stack')
+      throw error
     }
   }
 
@@ -1372,6 +1984,93 @@ Respond with your post, thought process, and metadata about rules applied and pa
       logger.error("Failed to get available images:", error)
       return []
     }
+  }
+
+  /**
+   * Adjust post length to fit within user's preferred constraints
+   */
+  private async adjustPostLength(
+    originalPost: string,
+    currentLength: number,
+    minLength: number,
+    maxLength: number,
+    character: InferSelectModel<typeof charactersTable>,
+  ): Promise<string> {
+    const targetLength = Math.floor((minLength + maxLength) / 2)
+    const action = currentLength > maxLength ? "shorten" : "lengthen"
+    
+    logger.info(
+      `Attempting to ${action} post from ${currentLength} to approximately ${targetLength} characters (range: ${minLength}-${maxLength})`,
+    )
+
+    const adjustmentPrompt = `You are editing a LinkedIn post to fit the user's preferred post length.
+
+<original_post>
+${originalPost}
+</original_post>
+
+<task>
+The original post is ${currentLength} characters long, but the user prefers posts to be between ${minLength} and ${maxLength} characters.
+
+${
+  currentLength > maxLength
+    ? `You need to SHORTEN this post to approximately ${targetLength} characters (between ${minLength}-${maxLength} characters).
+
+Guidelines for shortening:
+- Remove less critical details while keeping the core message
+- Maintain the post's professional tone and voice
+- Keep the most important insights and value
+- Ensure it remains coherent and complete
+- DO NOT use hashtags or emojis
+- The shortened version should feel natural, not abrupt`
+    : `You need to EXPAND this post to approximately ${targetLength} characters (between ${minLength}-${maxLength} characters).
+
+Guidelines for expanding:
+- Add relevant details, examples, or insights
+- Maintain the post's professional tone and voice
+- Don't add fluff - only add meaningful content
+- Ensure additions feel natural and valuable
+- DO NOT use hashtags or emojis
+- The expanded version should flow naturally`
+}
+</task>
+
+<character_context>
+Writing style: ${character.style?.post?.join(", ") || "professional"}
+</character_context>
+
+Respond with ONLY the adjusted post text. Do not include any explanations, meta-commentary, or formatting markers.`
+
+    const adjustmentSchema = z.object({
+      adjustedPost: z.string(),
+    })
+
+    const response = await callLLM<z.infer<typeof adjustmentSchema>>(adjustmentPrompt, {
+      apiKey: ANTHROPIC_KEY,
+      provider: "anthropic",
+      modelSize: "large",
+      maxTokens: 2000,
+      temperature: 0.7,
+      maxTimeout: 30000,
+      zodSchema: adjustmentSchema,
+      tracking: {
+        flowType: "agent-workflow",
+        tags: ["sigma-engine", "post-adjustment"],
+        metadata: {
+          platform: "linkedin",
+          operation: "adjust-length",
+          originalLength: currentLength.toString(),
+          targetLength: targetLength.toString(),
+        },
+        userId: this.agentData.userId || this.agentData.id,
+      },
+    })
+
+    if (!response || !response.adjustedPost) {
+      throw new Error("Failed to adjust post length")
+    }
+
+    return response.adjustedPost.trim()
   }
 
   /**

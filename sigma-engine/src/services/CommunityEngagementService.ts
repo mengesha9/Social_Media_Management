@@ -382,14 +382,16 @@ export class CommunityEngagementService {
             // Create the LinkedIn action data structure with proper typing
             const likeData: LinkedInLikeData = {
               type: "like" as const,
-              likedPost: {
+              postId: post.platformPostId,
+              post: {
                 id: post.platformPostId,
-                text: post.postContent || "",
-                author: {
-                  id: post.agentId,
-                  username: `community_post_${post.agentId}`,
-                },
+                content: post.postContent || "",
+                authorId: post.agentId,
+                authorName: "Community User",
+                authorTitle: "Unknown Title", 
+                postedAt: post.createdAt,
               },
+              reasoning: "Community engagement like",
               isCommunityEngagement: true, // Mark as community engagement
             }
 

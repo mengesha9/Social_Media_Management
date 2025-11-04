@@ -36,12 +36,14 @@ import {
   PostVariation,
 } from "@squib/db"
 import HoverArrow from "@/components/custom/hover-arrow"
+import { EditableTextWithSelection } from "@/components/custom/editable-text-with-selection"
+import { updateActionContent } from "@/mutations/agent/updateActionContent"
+import { rewriteText } from "@/mutations/agent/rewriteText"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { EditableText } from "@/components/custom/editable-text"
 import { generateVariations } from "@/mutations/agent/generateVariations"
 import { toast } from "@/utils/toast"
-import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { updateActionMedia } from "@/mutations/agent/updateActionMedia"
 import ImagePreviewGrid from "./image-preview-grid"
 import MediaLibraryPopover from "./media-library-popover"
@@ -81,9 +83,13 @@ const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
       scheduled: "is scheduled to quote",
     },
   }
-  return actionMessage[action.type]?.[
-    action.status as keyof (typeof actionMessage)[typeof action.type]
-  ]
+  // Handle LinkedIn-specific action types only
+  if (action.type in actionMessage) {
+    return actionMessage[action.type as keyof typeof actionMessage]?.[
+      action.status as keyof (typeof actionMessage)[keyof typeof actionMessage]
+    ]
+  }
+  return undefined
 }
 
 export default function FeedItemContentWithVariationsLinkedIn({
@@ -97,17 +103,24 @@ export default function FeedItemContentWithVariationsLinkedIn({
 }) {
   const { agentData, setActions } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
-  const [createdAt, setCreatedAt] = useState(action.createdAt)
+  const [createdAt, setCreatedAt] = useState(action.createdAt && !isNaN(new Date(action.createdAt).getTime()) ? new Date(action.createdAt) : new Date())
 
   // Get the current variations from action data
   const actionData = action.data as any
   const currentVariations = actionData.variations || []
   const currentSelectedIndex = actionData.selectedIndex ?? 0
 
-  // Initialize local state
   const [selectedIndex, setSelectedIndex] = useState<number>(currentSelectedIndex)
   const [localVariations, setLocalVariations] = useState<PostVariation[]>(currentVariations)
   const [isGenerating, setIsGenerating] = useState(false)
+  const [contentRevision, setContentRevision] = useState(0) // Force re-render on content changes
+
+  // Sync localVariations when action.data.variations changes
+  React.useEffect(() => {
+    const actionData = action.data as any
+    const variations = actionData.variations || []
+    setLocalVariations(variations)
+  }, [action, action.data, action.id])
 
   // Check if agent is running
   const currentAgentStatus = agentStatus?.find((status) => status.id === action.agentId)
@@ -138,6 +151,27 @@ export default function FeedItemContentWithVariationsLinkedIn({
       )
     }
   }, [actionData.imageData])
+
+  // Update images when variation changes
+  React.useEffect(() => {
+    const currentVariation = localVariations[selectedIndex]
+    if (currentVariation && currentVariation.imageData && Array.isArray(currentVariation.imageData)) {
+      setUploadedImageUrls(
+        currentVariation.imageData.map((media: any) => ({
+          id: media.id,
+          signedUrl: media.url,
+        })),
+      )
+    } else if (actionData.imageData && Array.isArray(actionData.imageData)) {
+      // Fallback to action imageData if variation doesn't have images
+      setUploadedImageUrls(
+        actionData.imageData.map((media: any) => ({
+          id: media.id,
+          signedUrl: media.url,
+        })),
+      )
+    }
+  }, [selectedIndex, localVariations, actionData.imageData])
 
   const handleMediaLibrarySelect = async (selectedMedia: UserMedia[]) => {
     if (selectedMedia.length === 0) return
@@ -271,6 +305,20 @@ export default function FeedItemContentWithVariationsLinkedIn({
       // Update local state
       setUploadedImageUrls((prev) => prev.filter((img) => img.id !== imageId))
 
+      // Update the current variation's imageData
+      setLocalVariations((prev) => {
+        const newVariations = [...prev]
+        if (newVariations[selectedIndex]) {
+          newVariations[selectedIndex] = {
+            ...newVariations[selectedIndex],
+            imageData: (newVariations[selectedIndex].imageData || []).filter(
+              (img: any) => img.id !== imageId
+            ),
+          }
+        }
+        return newVariations
+      })
+
       // Update actions state
       setActions((prev) => {
         const newActions = [...prev]
@@ -279,6 +327,17 @@ export default function FeedItemContentWithVariationsLinkedIn({
           const currentAction = newActions[index]
           const updatedData = { ...currentAction.data } as any
           updatedData.imageData = updatedImages
+          
+          // Also update variations in the action data
+          if (updatedData.variations && updatedData.variations[selectedIndex]) {
+            updatedData.variations[selectedIndex] = {
+              ...updatedData.variations[selectedIndex],
+              imageData: (updatedData.variations[selectedIndex].imageData || []).filter(
+                (img: any) => img.id !== imageId
+              ),
+            }
+          }
+          
           newActions[index] = {
             ...currentAction,
             data: updatedData,
@@ -305,9 +364,23 @@ export default function FeedItemContentWithVariationsLinkedIn({
     setLocalVariations(actionData.variations || [])
   }, [actionData.variations])
 
+  const handleRewriteSelection = async (
+    selectedText: string,
+    fullText: string,
+    startIndex: number,
+    endIndex: number,
+    customPrompt?: string
+  ) => {
+    const { data, error } = await rewriteText(selectedText, fullText, "post for LinkedIn", customPrompt)
+    if (error || !data) {
+      throw new Error((error as string) || "Failed to rewrite text")
+    }
+    return data
+  }
+
   React.useEffect(() => {
     const interval = setInterval(() => {
-      setCreatedAt(action.createdAt)
+      setCreatedAt(action.createdAt && !isNaN(new Date(action.createdAt).getTime()) ? new Date(action.createdAt) : new Date())
     }, 30000)
     return () => clearInterval(interval)
   }, [action.createdAt])
@@ -322,11 +395,18 @@ export default function FeedItemContentWithVariationsLinkedIn({
         description: `Your agent is generating 4 alternative versions. Action ID: ${action.id}`,
       })
 
+      const hasAIImages = actionData.imageData && actionData.imageData.length > 0
+      const imageCount = hasAIImages ? actionData.imageData.length : 0
+      
       const result = await generateVariations(
         agentData.id,
-        content,
+        displayContent,
         action.type as "post" | "reply" | "quote",
         action.id,
+        hasAIImages, // Only generate images if original post has images
+        imageCount || 1, // Use same count as original, or 1 if generating new
+        "dall-e-3", 
+        "", // No custom prompt for variations - will analyze each variation's content
       )
 
       if (result.error) {
@@ -734,19 +814,32 @@ export default function FeedItemContentWithVariationsLinkedIn({
       {action.type === "post" ? (
         // Post layout
         <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
-          {(actionData as LinkedInAction)?.url ? (
-            <a
-              href={(actionData as LinkedInAction)?.url}
-              target="_blank"
-              className="group/arrow flex w-fit items-center gap-2 text-sm"
-            >
-              <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-                <ExternalLinkIcon className="size-4" />
+          {agentData.credentials ? (
+            (actionData as LinkedInAction)?.url ? (
+              <a
+                href={(actionData as LinkedInAction)?.url}
+                target="_blank"
+                className="group/arrow flex w-fit items-center gap-2 text-sm"
+              >
+                <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+                  <ExternalLinkIcon className="size-4" />
+                </div>
+                <span className="text-muted-foreground">
+                  {(agentData.credentials?.data as LinkedInCredentials).name}
+                </span>
+              </a>
+            ) : (
+              <div className="flex w-fit items-center gap-2 text-sm">
+                <div className="bg-muted text-muted-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+                  {(agentData.credentials?.data as LinkedInCredentials).name?.charAt(0) || (
+                    <UserIcon className="size-4" />
+                  )}
+                </div>
+                <span className="text-muted-foreground">
+                  {(agentData.credentials?.data as LinkedInCredentials).name}
+                </span>
               </div>
-              <span className="text-muted-foreground">
-                {(agentData.credentials?.data as LinkedInCredentials).name}
-              </span>
-            </a>
+            )
           ) : (
             <Link
               href="/dashboard/settings/platforms"
@@ -761,8 +854,12 @@ export default function FeedItemContentWithVariationsLinkedIn({
               </span>
             </Link>
           )}
-          <EditableText
+          <EditableTextWithSelection
+            key={`${action.id}-${selectedIndex}-${displayContent.substring(0, 50)}-${displayContent.length}`}
             value={displayContent}
+            actionId={action.id}
+            editable={action.status !== "approved"}
+            onRewriteSelection={handleRewriteSelection}
             onSave={async (newValue) => {
               const { data, error } = await updateActionContent(
                 action.id,
@@ -790,7 +887,6 @@ export default function FeedItemContentWithVariationsLinkedIn({
                   // Update the variation content
                   if (updatedData.variations && updatedData.variations[selectedIndex]) {
                     updatedData.variations[selectedIndex].content = newValue
-                    setLocalVariations(updatedData.variations)
                   }
 
                   // Update the main content if it's the original
@@ -912,6 +1008,76 @@ export default function FeedItemContentWithVariationsLinkedIn({
           {/* Original tweet being replied to or quoted */}
           <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
             {(() => {
+              // Handle LinkedIn replies differently from Twitter
+              if (action.client === "linkedin" && action.type === "reply") {
+                const linkedInPost = (action.data as LinkedInAction & { type: "reply" }).post
+                if (!linkedInPost) {
+                  return (
+                    <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+                      <p className="text-muted-foreground text-sm">
+                        ⚠️ The original LinkedIn post is no longer available. It may have been
+                        deleted or made private.
+                      </p>
+                      <p className="text-muted-foreground text-xs">
+                        This reply action cannot be completed.
+                      </p>
+                    </div>
+                  )
+                }
+                return (
+                  <>
+                    <div className="mb-2 flex items-center gap-2">
+                      {linkedInPost.authorUrl ? (
+                        <a
+                          href={linkedInPost.authorUrl}
+                          target="_blank"
+                          className="bg-muted text-muted-foreground hover:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold"
+                        >
+                          {linkedInPost.authorName.charAt(0)}
+                        </a>
+                      ) : (
+                        <div className="bg-muted text-muted-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
+                          {linkedInPost.authorName.charAt(0)}
+                        </div>
+                      )}
+                      <div className="flex flex-col">
+                        {linkedInPost.authorUrl ? (
+                          <a
+                            href={linkedInPost.authorUrl}
+                            target="_blank"
+                            className="text-sm font-medium hover:underline"
+                          >
+                            {linkedInPost.authorName}
+                          </a>
+                        ) : (
+                          <span className="text-sm font-medium">{linkedInPost.authorName}</span>
+                        )}
+                        <span className="text-muted-foreground text-xs">
+                          {linkedInPost.authorTitle}
+                        </span>
+                        {linkedInPost.postId && (
+                          <a
+                            href={`https://www.linkedin.com/feed/update/urn:li:activity:${linkedInPost.postId}`}
+                            target="_blank"
+                            className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+                          >
+                            View on LinkedIn
+                            <HoverArrow overrideGroupName />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-foreground mb-2 text-sm whitespace-pre-wrap">
+                      {linkedInPost.content}
+                    </div>
+                    <div className="text-muted-foreground text-xs">
+                      {new Date(linkedInPost.postedAt).toLocaleDateString()}
+                    </div>
+                  </>
+                )
+              }
+
+              // Handle Twitter data for backwards compatibility
               const tweetData =
                 action.type === "quote"
                   ? (action.data as TwitterAction & { type: "quote" }).quotedTweet
@@ -1027,26 +1193,30 @@ export default function FeedItemContentWithVariationsLinkedIn({
             {action.type === "quote" ? "And said" : "And replied with"}
           </span>
           <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
-            {agentData.credentials && (
+            {agentData.credentials?.data && (
               <a
-                href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}`}
+                href={(action.data as LinkedInAction & { type: "reply" }).post?.postId ? `https://www.linkedin.com/feed/update/urn:li:activity:${(action.data as LinkedInAction & { type: "reply" }).post.postId}` : `https://www.linkedin.com/feed/`}
                 target="_blank"
                 className="group/arrow flex w-fit items-center gap-2 text-sm"
               >
                 <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
-                  {(agentData.credentials?.data as TwitterCredentials).username?.charAt(0) || (
+                  {(agentData.credentials.data as LinkedInCredentials).name?.charAt(0) || (
                     <UserIcon className="size-4" />
                   )}
                 </div>
                 <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-                  {`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+                  {(agentData.credentials.data as LinkedInCredentials).name}
                   <HoverArrow overrideGroupName />
                 </span>
               </a>
             )}
 
-            <EditableText
+            <EditableTextWithSelection
+              key={`${action.id}-${selectedIndex}-${displayContent.substring(0, 50)}-${displayContent.length}`}
               value={displayContent}
+              actionId={action.id}
+              editable={action.status !== "approved"}
+              onRewriteSelection={handleRewriteSelection}
               onSave={async (newValue) => {
                 const { data, error } = await updateActionContent(
                   action.id,
@@ -1074,7 +1244,6 @@ export default function FeedItemContentWithVariationsLinkedIn({
                     // Update the variation content
                     if (updatedData.variations && updatedData.variations[selectedIndex]) {
                       updatedData.variations[selectedIndex].content = newValue
-                      setLocalVariations(updatedData.variations)
                     }
 
                     // Update the main content if it's the original

@@ -7,11 +7,11 @@ import {
   AccordionContent,
   AccordionItem,
 } from "@/components/ui/accordion"
+import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import {
   ChevronRight,
   Settings,
-  Blend,
   AppWindowMac,
   Library,
   LogsIcon,
@@ -243,12 +243,6 @@ export default function DashboardNavLinks() {
             </AccordionContent>
           </AccordionItem>
         </Accordion>
-        <DashboardNavLink
-          href="/dashboard/leads"
-          icon={<Blend className="h-5 w-5" />}
-          label="Warehouse"
-          pathname={pathname}
-        />
         <Accordion
           defaultValue={pathname?.startsWith("/dashboard/settings") ? "settings" : undefined}
           type="single"
@@ -386,12 +380,12 @@ const DashboardNavLink = ({
         >
           {label}
           {badge && badge.count > 0 && (
-            <span 
+            <span
               className={`inline-flex items-center justify-center rounded-full h-2 w-2 ${
-                badge.type === "error" 
-                  ? "bg-destructive" 
-                  : badge.type === "warning" 
-                  ? "bg-yellow-500" 
+                badge.type === "error"
+                  ? "bg-destructive"
+                  : badge.type === "warning"
+                  ? "bg-yellow-500"
                   : "bg-blue-500"
               }`}
               title={`${badge.count} ${badge.type}${badge.count > 1 ? 's' : ''}`}
@@ -401,5 +395,28 @@ const DashboardNavLink = ({
         {external && <HoverArrow />}
       </div>
     </Link>
+  )
+}
+
+interface DisabledNavLinkProps {
+  icon: React.ReactNode
+  label: string
+}
+
+const DisabledNavLink = ({ icon, label }: DisabledNavLinkProps) => {
+  return (
+    <div className="z-10 flex items-center gap-2 rounded-md p-0.5 border border-transparent opacity-60 cursor-not-allowed select-none">
+      <div className="flex items-center justify-center rounded-sm border border-transparent p-1.5 text-muted-foreground">
+        {icon}
+      </div>
+      <div className="flex w-full items-center justify-between pr-0.5">
+        <span className="text-muted-foreground text-sm pr-1 font-normal flex items-center gap-1.5">
+          {label}
+        </span>
+        <Badge variant="default" className="text-[10px] px-1 py-0 h-3.5 shrink-0">
+          Coming Soon
+        </Badge>
+      </div>
+    </div>
   )
 }

@@ -1,7 +1,8 @@
+/* eslint-disable */
 "use client"
 
 import { UserInfo, UserInfoWithOnboarding } from "@/types/user"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useSearchParams } from "next/navigation"
 import { useEffect, useState, createContext, useContext, useCallback, useRef } from "react"
 import GenerationCheckClient from "@/features/agent-onboarding/curation/generation-check-client"
 import { fetchOnboardingPostsAndOrReplies } from "@/fetches/agent/getOnboardingPostsAndOrReplies"
@@ -20,7 +21,6 @@ import {
   UserIcon,
   CheckCircle2Icon,
   MessageSquare,
-  MessagesSquare,
   Loader2Icon,
 } from "lucide-react"
 import { Separator } from "@/components/ui/separator"
@@ -40,8 +40,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
 import FeedbackDialogContent from "@/features/agent-onboarding/feedback/feedback-dialog-content"
 import { trackOnboardingStep } from "@/lib/posthog-product-events"
+import { initializeRedditSettingsFromOnboarding } from "@/mutations/agent/settings/initializeRedditSettingsFromOnboarding"
 
-// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 interface CurationPageClientProps {
   user: UserInfo
   onboarding: InferSelectModel<typeof onboardingTable>
@@ -104,12 +104,12 @@ function CurationFeedbackProvider({
 }) {
   const [fullFeedbackState, setFullFeedbackState] = useState<z.infer<typeof fullFeedbackSchema>>([])
   const [didValuesLoad, setDidValuesLoad] = useState(false)
-  const [isAnimatingStepChange, setIsAnimatingStepChange] = useState(false)
+  const [isAnimatingStepChange] = useState(false)
   const [formStep, setFormStep] = useState<number | null>(null)
   const [isRefining, setIsRefining] = useState(onboarding?.generationStatus === "refining")
   const [refinementCount, setRefinementCount] = useState(onboarding?.refinementCount || 0)
   const params = useSearchParams()
-  const router = useRouter()
+  // const router = useRouter()
   const step = params?.get("step")
 
   useEffect(() => {
@@ -276,13 +276,21 @@ export default function CurationPageClient({ user, onboarding }: CurationPageCli
       return
     }
 
+    // Initialize Reddit settings from onboarding data if this is a Reddit agent
+    const initializeSettings = async () => {
+      if ((onboarding?.platform as string) === "reddit" && onboarding?.agentId) {
+        await initializeRedditSettingsFromOnboarding(onboarding.agentId)
+      }
+    }
+
     // Add a small delay to ensure database has been committed
     const timer = setTimeout(() => {
+      initializeSettings()
       loadPostsAndReplies()
     }, 1000)
 
     return () => clearTimeout(timer)
-  }, [onboarding?.generationStatus, user.id, onboarding?.characterId, loadPostsAndReplies])
+  }, [onboarding?.generationStatus, user.id, onboarding?.characterId, onboarding?.platform, onboarding?.agentId, loadPostsAndReplies])
 
   // If generation is not completed, show the generation check
   if (onboarding?.generationStatus !== "completed") {
@@ -377,8 +385,8 @@ function CurationFeedbackUI() {
   }
 
   const SidebarContent = () => (
-    <div className="flex h-full flex-col justify-between gap-2 sm:-mt-6 md:-mt-16">
-      <div className="flex flex-col gap-2 mt-2">
+    <div className="flex h-full flex-col gap-2 sm:-mt-6 md:-mt-16">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto mt-2">
         <Link
           href="/dashboard/overview"
           onClick={() => setIsDrawerOpen(false)}
@@ -394,7 +402,7 @@ function CurationFeedbackUI() {
         <CurationFeedbackMenu setIsDrawerOpen={setIsDrawerOpen} />
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-shrink-0 flex-col gap-2">
         <CurationFeedbackProgress />
       </div>
     </div>
@@ -503,8 +511,8 @@ function CurationRefinementLoader() {
   }, [onboarding.agentId])
 
   const SidebarContent = () => (
-    <div className="flex h-full flex-col justify-between gap-2 sm:-mt-6 md:-mt-16">
-      <div className="flex flex-col gap-2 mt-2">
+    <div className="flex h-full flex-col gap-2 sm:-mt-6 md:-mt-16">
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto mt-2">
         <Link
           href="/dashboard/overview"
           onClick={() => setIsDrawerOpen(false)}
@@ -520,7 +528,7 @@ function CurationRefinementLoader() {
         <CurationFeedbackMenu setIsDrawerOpen={setIsDrawerOpen} />
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-shrink-0 flex-col gap-2">
         <CurationFeedbackProgress />
       </div>
     </div>

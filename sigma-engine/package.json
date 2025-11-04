@@ -5,7 +5,8 @@
   "main": "dist/sigma-engine/src/index.js",
   "type": "module",
   "scripts": {
-    "dev": "tsx watch --clear-screen=false src/index.ts",
+    "dev": "tsx src/index.ts",
+    "dev:watch": "tsx watch --clear-screen=false src/index.ts",
     "build": "tsc && tsc-alias",
     "start": "node dist/sigma-engine/src/index.js",
     "test": "jest",
@@ -17,9 +18,13 @@
     "@squib/encryption": "workspace:*",
     "@squib/llm": "workspace:*",
     "@squib/logger": "workspace:*",
+    "@squib/reddit-oauth": "workspace:*",
+    "@sigma/promptlayer-integration": "workspace:*",
+    "@squib/promptlayer-controller": "workspace:*",
     "@squib/twitter-oauth": "workspace:*",
     "@supabase/supabase-js": "^2.50.3",
     "@types/tough-cookie": "^4.0.5",
+    "apify-client": "^2.12.6",
     "axios": "^1.10.0",
     "cors": "^2.8.5",
     "express": "^4.18.2",
@@ -59,3 +64,5 @@
   "author": "Your Name",
   "license": "MIT"
 }
+
+

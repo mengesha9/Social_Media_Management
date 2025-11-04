@@ -216,3 +216,19 @@ export const notifiedTasksTable = pgTable("notified_tasks", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
 });
+
+// Meetings table - for tracking meetings from various sources (Cal.com, etc.)
+export const meetingsTable = pgTable("meetings", {
+  id: uuid("id").primaryKey().notNull().defaultRandom(),
+  userId: text("user_id"), // Allow null for external participants
+  meetingId: text("meeting_id").unique().notNull(),
+  transcriptId: text("transcript_id"),
+  meetingTitle: text("meeting_title"),
+  meetingLink: text("meeting_link"),
+  transcriptUrl: text("transcript_url"),
+  duration: integer("duration"),
+  date: timestamp("date").notNull(),
+  participantEmails: text("participant_emails").array().notNull().default([]),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});

@@ -5,6 +5,7 @@ import { config } from "dotenv"
 config()
 
 const SCHEMA_ROUTES = [
+  "./src/schema/dumps/linkedin-dump-schema.ts",
   "./src/schema/actions/action-schema.ts",
   "./src/schema/character/character-schema.ts",
   "./src/schema/character/character-curation-schema.ts",
@@ -33,7 +34,6 @@ const SCHEMA_ROUTES = [
   "./src/schema/leads/leads-schema.ts",
   "./src/schema/leads/leads-relations.ts",
   "./src/schema/onboarding/onboarding-schema.ts",
-  "./src/schema/admin-dashboard/fireflies-schema.ts",
   "./src/schema/tracking/agent-feedback-schema.ts",
   "./src/schema/support/support-schema.ts",
   "./src/schema/errors/errors-schema.ts",
@@ -45,6 +45,7 @@ const SCHEMA_ROUTES = [
   "./src/schema/reports/daily-reports-schema.ts",
   "./src/schema/reports/daily-reports-relations.ts",
   "./src/schema/tracking/linkedin-schema.ts",
+  "./src/schema/lead-magnet/brand-audit-schema.ts",
   "./src/schema/tracking/twitter-user-schema.ts",
   "./src/schema/scheduling/scheduling-schema.ts",
   "./src/schema/timeline/timeline-pool-schema.ts",

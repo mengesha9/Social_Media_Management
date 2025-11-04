@@ -9,6 +9,21 @@ if (process.env.NODE_ENV !== "production") {
 const nextConfig: NextConfig = {
   env: {},
   transpilePackages: ["@squib/logger"],
+  serverComponentsExternalPackages: ["@squib/llm", "promptlayer"],
+  webpack: (config, { isServer }) => {
+    if (isServer) {
+      // Ignore optional dependencies from promptlayer that we don't use
+      config.externals = config.externals || []
+      config.externals.push({
+        '@google/genai': 'commonjs @google/genai',
+        '@anthropic-ai/vertex-sdk': 'commonjs @anthropic-ai/vertex-sdk',
+        '@aws-sdk/client-bedrock-runtime': 'commonjs @aws-sdk/client-bedrock-runtime',
+        '@anthropic-ai/bedrock-sdk': 'commonjs @anthropic-ai/bedrock-sdk',
+        '@mistralai/mistralai': 'commonjs @mistralai/mistralai',
+      })
+    }
+    return config
+  },
   images: {
     formats: ['image/avif', 'image/webp'],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],

@@ -24,6 +24,9 @@ import {
   XSquareIcon,
   Users,
   Info,
+  MessageCircleIcon,
+  HeartIcon,
+  RulerIcon,
 } from "lucide-react"
 import { Slider } from "@/components/ui/slider"
 import { Button } from "@/components/ui/button"
@@ -34,16 +37,65 @@ import { Switch } from "@/components/ui/switch"
 import { Badge } from "@/components/ui/badge"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
+import { Separator } from "@/components/ui/separator"
+
+// Lorem ipsum text for preview
+const loremArray =
+  "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate".split(
+    " ",
+  )
+
+const loremIpsumUpTo = (minWords: number, maxWords: number) => {
+  // For LinkedIn, we might need more text, so let's repeat lorem if needed
+  const totalWordsNeeded = maxWords
+  const timesToRepeat = Math.ceil(totalWordsNeeded / loremArray.length)
+  const expandedLoremArray = Array.from({ length: timesToRepeat }, () => loremArray).flat()
+
+  const minWordIndex = Math.min(minWords, expandedLoremArray.length)
+  const maxWordIndex = Math.min(maxWords, expandedLoremArray.length)
+
+  return (
+    <>
+      <span className="text-foreground">{expandedLoremArray.slice(0, minWordIndex).join(" ")}</span>
+      {minWordIndex < maxWordIndex && (
+        <>
+          {" "}
+          <span className="text-muted-foreground/75">
+            {expandedLoremArray.slice(minWordIndex, maxWordIndex).join(" ")}
+          </span>
+        </>
+      )}
+    </>
+  )
+}
 
 export const LinkedInAgentBehaviorFormCompact = () => {
   const { agentData, setAgentData, user } = useAgentAnalytics()
   const settings = agentData.settings?.settings as LinkedinAgentSettings
+  const character = agentData.character
   const isProOrProTrial = user.plan === "pro" || (user.plan === "trial" && user.agentLimit === 10)
   const isRestrictedPlan = !isProOrProTrial
+  
+  // Get current length constraints from character or use defaults (LinkedIn uses larger ranges)
+  // Character constraints are stored in CHARACTERS, but form expects WORDS (divide by 5)
+  const currentPostLength = character?.postLengthConstraints 
+    ? [Math.round(character.postLengthConstraints.min / 5), Math.round(character.postLengthConstraints.max / 5)] as [number, number]
+    : [150, 300] as [number, number]
+  
+  const currentReplyLength = character?.replyLengthConstraints
+    ? [Math.round(character.replyLengthConstraints.min / 5), Math.round(character.replyLengthConstraints.max / 5)] as [number, number]
+    : [20, 120] as [number, number] // Default: 20-120 words = 100-600 chars
+  
   const form = useForm<z.infer<typeof linkedinAgentBehaviorSchema>>({
     defaultValues: {
       postBehavior: settings.postBehavior,
       maxPostsPerWeek: settings.maxPostsPerWeek,
+      replyBehavior: settings.replyBehavior,
+      maxRepliesPerWeek: settings.maxRepliesPerWeek,
+      reactionBehavior: settings.reactionBehavior,
+      maxReactionsPerWeek: settings.maxReactionsPerWeek,
+      typicalPostLength: currentPostLength,
+      typicalReplyLength: currentReplyLength,
       communityLikeEnabled: (settings as any).communityLikeEnabled || false,
       communityEngagementRate: (settings as any).communityEngagementRate || 0.3,
       communityDelayMinMinutes: (settings as any).communityDelayMinMinutes || 2,
@@ -73,6 +125,15 @@ export const LinkedInAgentBehaviorFormCompact = () => {
             ...values,
           },
         },
+        character: prev.character ? {
+          ...prev.character,
+          postLengthConstraints: values.typicalPostLength 
+            ? { min: values.typicalPostLength[0] * 5, max: values.typicalPostLength[1] * 5 }
+            : prev.character.postLengthConstraints,
+          replyLengthConstraints: values.typicalReplyLength
+            ? { min: values.typicalReplyLength[0] * 5, max: values.typicalReplyLength[1] * 5 }
+            : prev.character.replyLengthConstraints,
+        } : prev.character,
       }))
       form.reset(values)
     }
@@ -80,15 +141,16 @@ export const LinkedInAgentBehaviorFormCompact = () => {
 
   return (
     <Form {...form}>
-      <form className="flex flex-col gap-3" onSubmit={form.handleSubmit(onSubmit)}>
+      <form className="flex flex-col gap-3 max-h-[calc(100vh-12rem)] overflow-y-auto pr-2" onSubmit={form.handleSubmit(onSubmit)}>
         {isRestrictedPlan && (
-          <div className="bg-muted/50 border rounded-md p-2 text-xs text-muted-foreground">
+          <div className="bg-muted/50 text-muted-foreground rounded-md border p-2 text-xs">
             <a href="/dashboard/settings/subscription" className="text-primary hover:underline">
               Upgrade to Pro
-            </a> to customize behavior
+            </a>{" "}
+            to customize behavior
           </div>
         )}
-        
+
         <Accordion type="multiple" defaultValue={["post"]} className="space-y-2">
           {/* Community Engagement - Pro Feature (at the top) */}
           <CompactCommunityEngagementItem
@@ -97,7 +159,7 @@ export const LinkedInAgentBehaviorFormCompact = () => {
             isPro={isProOrProTrial}
             onSubmit={onSubmit}
           />
-          
+
           <CompactSettingsItem
             form={form}
             name="postBehavior"
@@ -105,15 +167,49 @@ export const LinkedInAgentBehaviorFormCompact = () => {
             icon={<MessageSquarePlusIcon className="size-3.5" />}
             label="Posts"
             disabled={isRestrictedPlan}
+            lengthControl={{
+              name: "typicalPostLength",
+              min: 50,
+              max: 600,
+              step: 10,
+              unit: "words"
+            }}
+          />
+
+          <CompactSettingsItem
+            form={form}
+            name="replyBehavior"
+            sliderName="maxRepliesPerWeek"
+            icon={<MessageCircleIcon className="size-3.5" />}
+            label="Replies"
+            disabled={isRestrictedPlan}
+            maxValue={21}
+            lengthControl={{
+              name: "typicalReplyLength",
+              min: 15,
+              max: 200,
+              step: 5,
+              unit: "words"
+            }}
+          />
+
+          <CompactSettingsItem
+            form={form}
+            name="reactionBehavior"
+            sliderName="maxReactionsPerWeek"
+            icon={<HeartIcon className="size-3.5" />}
+            label="Reactions"
+            disabled={isRestrictedPlan}
+            maxValue={70}
           />
         </Accordion>
-        
+
         <Button
           type="submit"
           size="sm"
           disabled={!form.formState.isDirty || isRestrictedPlan}
           loading={form.formState.isSubmitting}
-          className="w-full"
+          className="w-full flex-shrink-0"
         >
           Update behavior
         </Button>
@@ -129,6 +225,14 @@ interface CompactSettingsItemProps {
   icon: React.ReactNode
   label: string
   disabled?: boolean
+  maxValue?: number
+  lengthControl?: {
+    name: "typicalPostLength" | "typicalReplyLength"
+    min: number
+    max: number
+    step: number
+    unit: string
+  }
 }
 
 const CompactSettingsItem = ({
@@ -138,11 +242,13 @@ const CompactSettingsItem = ({
   icon,
   label,
   disabled = false,
+  maxValue = 7,
+  lengthControl,
 }: CompactSettingsItemProps) => {
   return (
-    <AccordionItem value={name} className="border rounded-lg">
-      <AccordionTrigger 
-        className={`px-3 py-2.5 text-sm ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:bg-muted/50'}`} 
+    <AccordionItem value={name} className="rounded-lg border">
+      <AccordionTrigger
+        className={`px-3 py-2.5 text-sm ${disabled ? "cursor-not-allowed opacity-50" : "hover:bg-muted/50"}`}
         disabled={disabled}
       >
         <div className="flex items-center gap-2">
@@ -158,50 +264,50 @@ const CompactSettingsItem = ({
             render={({ field }) => (
               <FormItem>
                 <FormControl>
-                  <div className="flex gap-2 p-1 bg-muted/30 rounded-lg">
+                  <div className="grid grid-cols-2 bg-muted/30 gap-2 rounded-lg p-1">
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className={`flex-1 h-8 text-xs px-2 sm:px-3 transition-[background-color,transform,box-shadow] duration-150 ${
-                        field.value === "auto" 
-                          ? "!bg-foreground !text-background hover:!bg-foreground/90" 
+                      className={`col-span-2 h-8 px-2 text-xs transition-[background-color,transform,box-shadow] duration-150 sm:px-3 ${
+                        field.value === "auto"
+                          ? "!bg-foreground !text-background hover:!bg-foreground/90"
                           : "hover:bg-muted"
                       }`}
                       onClick={() => field.onChange("auto")}
                       disabled={disabled}
                     >
-                      <BotIcon className="size-3.5 mr-1.5 hidden sm:inline-block" />
+                      <BotIcon className="mr-1.5 hidden size-3.5 sm:inline-block" />
                       <span>Auto</span>
                     </Button>
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className={`flex-1 h-8 text-xs px-2 sm:px-3 transition-[background-color,transform,box-shadow] duration-150 ${
-                        field.value === "approval" 
-                          ? "!bg-foreground !text-background hover:!bg-foreground/90" 
+                      className={`h-8 flex-1 px-2 text-xs transition-[background-color,transform,box-shadow] duration-150 sm:px-3 ${
+                        field.value === "approval"
+                          ? "!bg-foreground !text-background hover:!bg-foreground/90"
                           : "hover:bg-muted"
                       }`}
                       onClick={() => field.onChange("approval")}
                       disabled={disabled}
                     >
-                      <CheckCircleIcon className="size-3.5 mr-1.5 hidden sm:inline-block" />
-                      <span>Appr</span>
+                      <CheckCircleIcon className="mr-1.5 hidden size-3.5 sm:inline-block" />
+                      <span>Approval</span>
                     </Button>
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className={`flex-1 h-8 text-xs px-2 sm:px-3 transition-[background-color,transform,box-shadow] duration-150 ${
-                        field.value === "disabled" 
-                          ? "!bg-foreground !text-background hover:!bg-foreground/90" 
+                      className={`h-8 flex-1 px-2 text-xs transition-[background-color,transform,box-shadow] duration-150 sm:px-3 ${
+                        field.value === "disabled"
+                          ? "!bg-foreground !text-background hover:!bg-foreground/90"
                           : "hover:bg-muted"
                       }`}
                       onClick={() => field.onChange("disabled")}
                       disabled={disabled}
                     >
-                      <XSquareIcon className="size-3.5 mr-1.5 hidden sm:inline-block" />
+                      <XSquareIcon className="mr-1.5 hidden size-3.5 sm:inline-block" />
                       <span>Off</span>
                     </Button>
                   </div>
@@ -210,20 +316,20 @@ const CompactSettingsItem = ({
               </FormItem>
             )}
           />
-          
+
           <FormField
             control={form.control}
             name={sliderName}
             render={({ field }) => (
               <FormItem>
-                <div className="flex items-center justify-between mb-1">
+                <div className="mb-1 flex items-center justify-between">
                   <FormLabel className="text-xs">Max/week</FormLabel>
-                  <span className="text-xs text-muted-foreground">{field.value}</span>
+                  <span className="text-muted-foreground text-xs">{field.value}</span>
                 </div>
                 <FormControl>
                   <Slider
                     min={1}
-                    max={7}
+                    max={maxValue}
                     step={1}
                     value={[field.value as number]}
                     onValueChange={(value) => field.onChange(value[0])}
@@ -235,6 +341,72 @@ const CompactSettingsItem = ({
               </FormItem>
             )}
           />
+          
+          {lengthControl && (
+            <FormField
+              control={form.control}
+              name={lengthControl.name}
+              render={({ field }) => (
+                <FormItem className="flex flex-col gap-3">
+                  <div className="flex items-center justify-between">
+                    <FormLabel className="text-xs flex items-center gap-1.5">
+                      <RulerIcon className="size-3 text-muted-foreground" />
+                      Post Length ({lengthControl.unit})
+                    </FormLabel>
+                    <span className="text-xs text-muted-foreground">
+                      {field.value ? `${field.value[0]}-${field.value[1]}` : `${lengthControl.min}-${lengthControl.max}`}
+                    </span>
+                  </div>
+                  <FormControl>
+                    <Slider
+                      min={lengthControl.min}
+                      max={lengthControl.max}
+                      step={lengthControl.step}
+                      minStepsBetweenThumbs={1}
+                      twoThumbs
+                      value={field.value ? [field.value[0], field.value[1]] : [lengthControl.min, lengthControl.max]}
+                      onValueChange={(value) => {
+                        field.onChange([value[0], value[1]])
+                      }}
+                      disabled={disabled}
+                      className="h-1"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                  <div className="flex flex-col rounded-md border p-2 pb-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-muted-foreground text-xs">
+                        Post preview
+                      </p>
+                      <div className="flex items-center gap-3 text-xs">
+                        <span className="text-muted-foreground/75 flex items-center gap-1.5">
+                          <div className="bg-muted-foreground/75 h-1.5 w-1.5 rounded-full" /> Maximum
+                        </span>
+                        <span className="flex items-center gap-1.5">
+                          <div className="bg-foreground h-1.5 w-1.5 rounded-full" /> Minimum
+                        </span>
+                      </div>
+                    </div>
+                    <Separator className="my-2" />
+                    {/* for box positioning */}
+                    <div className="relative max-h-32 overflow-auto">
+                      <p className="pointer-events-none break-words whitespace-pre-wrap opacity-0 select-none text-xs">
+                        Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor
+                        incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
+                        exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute
+                        irure dolor in reprehenderit in voluptate
+                      </p>
+                      <div className="absolute top-0 right-0 left-0 break-words whitespace-pre-wrap text-xs">
+                        {field.value
+                          ? loremIpsumUpTo(field.value[0], field.value[1])
+                          : loremIpsumUpTo(lengthControl.min, lengthControl.max)}
+                      </div>
+                    </div>
+                  </div>
+                </FormItem>
+              )}
+            />
+          )}
         </div>
       </AccordionContent>
     </AccordionItem>
@@ -255,17 +427,20 @@ const CompactCommunityEngagementItem = ({
   onSubmit,
 }: CompactCommunityEngagementItemProps) => {
   const isEnabled = form.watch("communityLikeEnabled")
-  
+
   return (
-    <AccordionItem value="community" className="border rounded-lg">
-      <AccordionTrigger 
-        className={`px-3 py-2.5 text-sm ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:bg-muted/50'}`} 
+    <AccordionItem value="community" className="rounded-lg border">
+      <AccordionTrigger
+        className={`px-3 py-2.5 text-sm ${disabled ? "cursor-not-allowed opacity-50" : "hover:bg-muted/50"}`}
         disabled={disabled}
       >
-        <div className="flex items-center gap-2 w-full">
+        <div className="flex w-full items-center gap-2">
           <Users className="size-3.5" />
           <span className="font-medium">Community</span>
-          <Badge variant={isPro ? "default" : "secondary"} className="ml-auto mr-2 text-[10px] px-1.5 h-4">
+          <Badge
+            variant={isPro ? "default" : "secondary"}
+            className="mr-2 ml-auto h-4 px-1.5 text-[10px]"
+          >
             Pro
           </Badge>
         </div>
@@ -273,13 +448,14 @@ const CompactCommunityEngagementItem = ({
       <AccordionContent className="px-3 pb-4">
         <div className="space-y-3">
           {!isPro && (
-            <div className="rounded-md bg-muted/50 p-2 text-xs text-muted-foreground">
+            <div className="bg-muted/50 text-muted-foreground rounded-md p-2 text-xs">
               <a href="/dashboard/settings/subscription" className="text-primary hover:underline">
                 Upgrade to Pro
-              </a> to enable community engagement
+              </a>{" "}
+              to enable community engagement
             </div>
           )}
-          
+
           {isPro && (
             <>
               {/* Enable/Disable Toggle */}
@@ -288,7 +464,7 @@ const CompactCommunityEngagementItem = ({
                   <Label htmlFor="community-toggle-linkedin" className="text-xs font-medium">
                     Enable Community
                   </Label>
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-muted-foreground text-[10px]">
                     Auto-react to posts from other pro agents
                   </p>
                 </div>
@@ -314,7 +490,7 @@ const CompactCommunityEngagementItem = ({
                   )}
                 />
               </div>
-              
+
               {isEnabled && (
                 <>
                   {/* Engagement Rate Slider */}
@@ -323,9 +499,9 @@ const CompactCommunityEngagementItem = ({
                     name="communityEngagementRate"
                     render={({ field }) => (
                       <FormItem>
-                        <div className="flex items-center justify-between mb-1">
+                        <div className="mb-1 flex items-center justify-between">
                           <FormLabel className="text-xs">Engagement Rate</FormLabel>
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-muted-foreground text-xs">
                             {Math.round((field.value || 0.3) * 100)}%
                           </span>
                         </div>
@@ -340,14 +516,14 @@ const CompactCommunityEngagementItem = ({
                             className="h-1"
                           />
                         </FormControl>
-                        <p className="text-[10px] text-muted-foreground mt-1">
+                        <p className="text-muted-foreground mt-1 text-[10px]">
                           Percentage of community posts to engage
                         </p>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-                  
+
                   {/* Delay Range */}
                   <div className="space-y-1.5">
                     <Label className="text-xs">Engagement Delay</Label>
@@ -357,7 +533,7 @@ const CompactCommunityEngagementItem = ({
                         name="communityDelayMinMinutes"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-[10px] text-muted-foreground">
+                            <FormLabel className="text-muted-foreground text-[10px]">
                               Min (minutes)
                             </FormLabel>
                             <FormControl>
@@ -380,7 +556,7 @@ const CompactCommunityEngagementItem = ({
                         name="communityDelayMaxMinutes"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-[10px] text-muted-foreground">
+                            <FormLabel className="text-muted-foreground text-[10px]">
                               Max (minutes)
                             </FormLabel>
                             <FormControl>
@@ -399,7 +575,7 @@ const CompactCommunityEngagementItem = ({
                         )}
                       />
                     </div>
-                    <p className="text-[10px] text-muted-foreground">
+                    <p className="text-muted-foreground text-[10px]">
                       Random delay before engaging
                     </p>
                   </div>

@@ -48,6 +48,24 @@ export default function CredentialSelector() {
         
         // Redirect to Twitter OAuth
         window.location.href = authUrl
+      } else if (agentData.client === "reddit") {
+        const response = await fetch('/api/auth/reddit/oauth', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ 
+            returnUrl, 
+            credentialsId: agentData.credentialsId || undefined 
+          })
+        })
+
+        if (!response.ok) {
+          throw new Error('Failed to initiate OAuth flow')
+        }
+
+        const { authUrl } = await response.json()
+        window.location.href = authUrl
       } else if (agentData.client === "linkedin") {
         // For LinkedIn, navigate to the settings page
         // You can implement LinkedIn OAuth flow similarly if needed
@@ -102,7 +120,7 @@ export default function CredentialSelector() {
         <div className="flex items-center justify-between">
           <div className="flex-1">
             <h3 className="text-base font-semibold flex items-center gap-2">
-              {agentData.client === "twitter" ? "X" : "LinkedIn"} Account
+              {agentData.client === "twitter" ? "X" : agentData.client === "linkedin" ? "LinkedIn" : "Reddit"} Account
               {platformCredentials.length > 0 && (
                 <Badge variant="secondary" className="font-normal">
                   {platformCredentials.length} {platformCredentials.length === 1 ? "account" : "accounts"}
@@ -173,7 +191,7 @@ export default function CredentialSelector() {
                   )}>
                     <AtSignIcon className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                     <span className="truncate">
-                      {dataClient === "twitter" ? credential.data.username : credential.data.name}
+                      {dataClient === "twitter" ? credential.data.username : dataClient === "reddit" ? (credential.data as any).username : (credential.data as any).name}
                     </span>
                   </div>
                   {isCurrentlyActive && (
@@ -185,7 +203,7 @@ export default function CredentialSelector() {
                 <div className="flex items-center gap-2 mt-1">
                   <MailIcon className="h-4 w-4 text-muted-foreground/70 flex-shrink-0" />
                   <span className="text-sm text-muted-foreground truncate">
-                    {credential.data.email}
+                    {(credential.data as any).email || "N/A"}
                   </span>
                 </div>
               </div>

@@ -14,7 +14,7 @@ import { InferSelectModel, charactersTable } from "@squib/db"
 export default async function page({ params }: { params: Promise<{ agent_id: string }> }) {
   const agentId = (await params).agent_id
   const [user, agentData, chartData] = await Promise.all([
-    getUserInfo({ withPreferences: true, withCredentials: true, withCharacters: true, withAgents: true }),
+    getUserInfo({ withPreferences: true, withCredentials: true, withCharacters: true, withAgents: true, withMetadata: true }),
     getAgentInfo(agentId, {
       withSettings: true,
       withCredentials: true,

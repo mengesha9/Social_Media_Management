@@ -697,6 +697,9 @@ export class TwitterClient extends PlatformClient {
 
       const result = await this.postClient.sendPost(content, memoryId, action.id, imageData)
 
+      // Increment post counter after successful approval
+      this.postClient.incrementPostCounter()
+
       // Update action data with result
       actionData.data.posted = result
     } else {
@@ -721,6 +724,10 @@ export class TwitterClient extends PlatformClient {
     generateVariations: boolean = false,
     analyzeImages: boolean = false,
     actionId?: string,
+    generateAIImages: boolean = false,
+    aiImageCount: number = 1,
+    aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
+    customImagePrompt: string = "",
   ): Promise<{ actionId: string; variations?: any[]; post: string } | null> {
     // Use the AI-powered post client for manual post creation
     return await this.postClient.manualCreatePost(
@@ -729,6 +736,10 @@ export class TwitterClient extends PlatformClient {
       generateVariations,
       analyzeImages,
       actionId,
+      generateAIImages,
+      aiImageCount,
+      aiImageModel,
+      customImagePrompt,
     )
   }
 

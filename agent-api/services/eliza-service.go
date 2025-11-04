@@ -310,11 +310,20 @@ func (s *ElizaService) validateOAuthForAction(actionID string) error {
 	return nil
 }
 
-func (s *ElizaService) ApproveActionWithScheduling(actionID string, timeType string, scheduledTime *time.Time) (*time.Time, error) {
+func (s *ElizaService) ApproveActionWithScheduling(actionID string, timeType string, scheduledTime *time.Time, lengthOverride *models.LengthOverride) (*time.Time, error) {
 	// Validate OAuth status first for all approval types
 	err := s.validateOAuthForAction(actionID)
 	if err != nil {
 		return nil, fmt.Errorf("OAuth validation failed: %v", err)
+	}
+
+	// If length override is provided, regenerate content before approving
+	if lengthOverride != nil {
+		fmt.Printf("Regenerating action %s with length override: min=%d, max=%d\n", actionID, lengthOverride.Min, lengthOverride.Max)
+		_, err := s.RegenerateActionContent(actionID, lengthOverride)
+		if err != nil {
+			return nil, fmt.Errorf("failed to regenerate content with length override: %v", err)
+		}
 	}
 
 	switch timeType {
@@ -420,7 +429,6 @@ func (s *ElizaService) scheduleAction(actionID string, scheduledTime time.Time) 
 
 func (s *ElizaService) RejectAction(actionID string, rejectionReason string) error {
 	url := fmt.Sprintf("%s/actions/reject/%s", s.elizaApiUrl, actionID)
-	fmt.Println("Rejecting action", url)
 
 	body := map[string]interface{}{
 		"rejectionReason": rejectionReason,
@@ -428,13 +436,11 @@ func (s *ElizaService) RejectAction(actionID string, rejectionReason string) err
 
 	jsonData, err := json.Marshal(body)
 	if err != nil {
-		fmt.Println("Failed to marshal request body", err)
 		return err
 	}
 
 	request, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonData))
 	if err != nil {
-		fmt.Println("Failed to create request", err)
 		return err
 	}
 	request.Header.Set("Content-Type", "application/json")
@@ -442,30 +448,86 @@ func (s *ElizaService) RejectAction(actionID string, rejectionReason string) err
 	client := &http.Client{}
 	response, err := client.Do(request)
 	if err != nil {
-		fmt.Println("Failed to do request", err)
 		return err
 	}
 	defer response.Body.Close()
 
 	responseBody, err := io.ReadAll(response.Body)
 	if err != nil {
-		fmt.Println("Failed to read response body", err)
 		return err
 	}
 
 	var elizaRejectActionResponse models.ElizaV2BasicResponse
 	err = json.Unmarshal(responseBody, &elizaRejectActionResponse)
 	if err != nil {
-		fmt.Println("Failed to unmarshal response body", err)
 		return err
 	}
 
 	if !elizaRejectActionResponse.Success {
-		fmt.Println("Failed to reject action", elizaRejectActionResponse.Message)
 		return errors.New(elizaRejectActionResponse.Message)
 	}
 
 	return nil
+}
+
+func (s *ElizaService) RegenerateActionContent(actionID string, lengthOverride *models.LengthOverride) (map[string]interface{}, error) {
+	url := fmt.Sprintf("%s/actions/regenerate/%s", s.elizaApiUrl, actionID)
+
+	body := map[string]interface{}{}
+	if lengthOverride != nil {
+		body["lengthOverride"] = map[string]int{
+			"min": lengthOverride.Min,
+			"max": lengthOverride.Max,
+		}
+	}
+
+	jsonData, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonData))
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	// Use a longer timeout for regeneration (30 seconds)
+	client := &http.Client{
+		Timeout: 30 * time.Second,
+	}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	var result map[string]interface{}
+	err = json.Unmarshal(responseBody, &result)
+	if err != nil {
+		return nil, err
+	}
+
+	// Check if the response has success field
+	if success, ok := result["success"].(bool); ok && !success {
+		errorMsg := "Unknown error"
+		if msg, ok := result["message"].(string); ok {
+			errorMsg = msg
+		}
+		return nil, errors.New(errorMsg)
+	}
+
+	return result, nil
 }
 
 func (s *ElizaService) CancelScheduledAction(actionID string) error {
@@ -638,79 +700,224 @@ func (s *ElizaService) getScheduledActions(agentID string) ([]ScheduledActionRes
 	return scheduledActions, nil
 }
 
-func (s *ElizaService) findOptimalPostTime(agentID string) (time.Time, error) {
-	scheduledActions, err := s.getScheduledActions(agentID)
+// getUserTimezone fetches the user's timezone from the database via agentID
+func (s *ElizaService) getUserTimezone(agentID string) (string, error) {
+	url := fmt.Sprintf("%s/actions/timezone/%s", s.expressApiUrl, agentID)
+	request, err := http.NewRequest("GET", url, nil)
 	if err != nil {
+		return "", err
+	}
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Express-Secret", s.expressSecret)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return "", err
+	}
+	defer response.Body.Close()
+
+	if response.StatusCode != 200 {
+		// Default to America/New_York if can't fetch timezone
+		return "America/New_York", nil
+	}
+
+	var result struct {
+		Timezone string `json:"timezone"`
+	}
+
+	if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
+		return "", err
+	}
+
+	return result.Timezone, nil
+}
+
+// isInSleepHours checks if the given time falls in the blocked hours (10pm - 6am) in the user's timezone
+func (s *ElizaService) isInSleepHours(t time.Time, timezone string) bool {
+	location, err := time.LoadLocation(timezone)
+	if err != nil {
+		location = time.UTC
+	}
+
+	// Convert to user's local time
+	localTime := t.In(location)
+	hour := localTime.Hour()
+
+	// Block hours: 22 (10pm) through 5 (5:59am) - 6am is allowed
+	return hour >= 22 || hour < 6
+}
+
+// hasConflictWithScheduled checks if a candidate time conflicts with any scheduled action (within 1 hour)
+func (s *ElizaService) hasConflictWithScheduled(candidateTime time.Time, scheduledTimes []time.Time) bool {
+	oneHour := time.Hour
+	for _, scheduledTime := range scheduledTimes {
+		timeDiff := candidateTime.Sub(scheduledTime)
+		if timeDiff < 0 {
+			timeDiff = -timeDiff
+		}
+		if timeDiff < oneHour {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *ElizaService) findOptimalPostTime(agentID string) (time.Time, error) {
+	// Get user's timezone
+	timezone, err := s.getUserTimezone(agentID)
+	if err != nil {
+		fmt.Printf("[AI-SCHEDULE] Failed to get timezone: %v\n", err)
 		return time.Time{}, err
 	}
 
-	fmt.Printf("Auto-scheduling: Found %d existing scheduled actions for agent %s\n", len(scheduledActions), agentID)
+	location, err := time.LoadLocation(timezone)
+	if err != nil {
+		location = time.UTC
+	}
+
+	scheduledActions, err := s.getScheduledActions(agentID)
+	if err != nil {
+		fmt.Printf("[AI-SCHEDULE] Failed to get scheduled actions: %v\n", err)
+		return time.Time{}, err
+	}
 
 	now := time.Now()
 	oneHour := time.Hour
 
-	// If no scheduled actions exist, start from 1 hour from now
-	if len(scheduledActions) == 0 {
-		randomMinutes := rand.Intn(31) // 0 to 30 minutes
-		finalTime := now.Add(oneHour).Add(time.Duration(randomMinutes) * time.Minute)
-		fmt.Printf("Auto-scheduling: No existing actions, scheduling for %s\n", finalTime.Format(time.RFC3339))
-		return finalTime, nil
-	}
-
-	// Start checking from 1 hour from now
-	candidateTime := now.Add(oneHour)
-
-	// Convert scheduled times to a sorted slice for easier processing
+	// Convert scheduled times to a sorted slice
 	scheduledTimes := make([]time.Time, len(scheduledActions))
 	for i, action := range scheduledActions {
 		scheduledTimes[i] = action.PostAt
 	}
 
-	fmt.Printf("Auto-scheduling: Existing scheduled times: %v\n", scheduledTimes)
+	// Start checking from 1 hour from now (minimum)
+	candidateTime := now.Add(oneHour)
 
-	// Find a time slot where there's no conflict within 1 hour before or after
-	maxIterations := 100 // Prevent infinite loops
+	// Find a valid time slot
+	maxIterations := 200 // Increased to handle more complex scenarios
 	iteration := 0
 
 	for iteration < maxIterations {
-		// Check if this candidate time conflicts with any scheduled action
-		hasConflict := false
+
+		// Check if in sleep hours (10pm - 6am)
+		if s.isInSleepHours(candidateTime, timezone) {
+			// Advance to 6am the next day
+			localTime := candidateTime.In(location)
+			nextMorning := time.Date(localTime.Year(), localTime.Month(), localTime.Day(), 6, 0, 0, 0, location)
+
+			// If we're already past 6am today, go to tomorrow
+			if localTime.Hour() >= 6 {
+				nextMorning = nextMorning.Add(24 * time.Hour)
+			}
+
+			candidateTime = nextMorning
+			continue
+		}
+
+		// Check if at least 1 hour from now
+		if candidateTime.Sub(now) < oneHour {
+			candidateTime = now.Add(oneHour)
+			continue
+		}
+
+		// Check for conflicts with scheduled actions
+		if s.hasConflictWithScheduled(candidateTime, scheduledTimes) {
+			// Find the next scheduled action after this time and move past it
+			closestFutureTime := candidateTime
+			for _, scheduledTime := range scheduledTimes {
+				if scheduledTime.After(candidateTime) && scheduledTime.Before(closestFutureTime.Add(2*oneHour)) {
+					closestFutureTime = scheduledTime
+				}
+			}
+			candidateTime = closestFutureTime.Add(oneHour)
+			iteration++
+			continue
+		}
+
+		// At this point, candidateTime is valid - now apply smart randomness
+		// Calculate safe randomness window based on constraints
+		maxNegativeMinutes := 60 // Start with ±1 hour
+		maxPositiveMinutes := 60
+
+		// Check sleep hours boundary going backwards
+		localCandidate := candidateTime.In(location)
+		candidateHour := localCandidate.Hour()
+
+		// If we're at 6am-7am, limit negative offset to avoid going into sleep hours (before 6am)
+		if candidateHour == 6 {
+			maxNegativeMinutes = localCandidate.Minute() // Can only go back to 6:00am
+		}
+
+		// Check 1-hour spacing going backwards
 		for _, scheduledTime := range scheduledTimes {
-			// Check if candidate time is within 1 hour of any scheduled time
-			timeDiff := candidateTime.Sub(scheduledTime)
-			if timeDiff < 0 {
-				timeDiff = -timeDiff
-			}
-
-			if timeDiff < oneHour {
-				hasConflict = true
-				// Move candidate time to 1 hour after this scheduled time
-				candidateTime = scheduledTime.Add(oneHour)
-				fmt.Printf("Auto-scheduling: Conflict detected, moving to %s\n", candidateTime.Format(time.RFC3339))
-				break
+			if scheduledTime.Before(candidateTime) {
+				gapMinutes := int(candidateTime.Sub(scheduledTime).Minutes())
+				if gapMinutes < 60+maxNegativeMinutes {
+					safeNegative := gapMinutes - 60
+					if safeNegative < maxNegativeMinutes {
+						maxNegativeMinutes = safeNegative
+					}
+				}
 			}
 		}
 
-		if !hasConflict {
-			break
+		// Check sleep hours boundary going forwards (21:59 -> can't go past 22:00)
+		if candidateHour == 21 {
+			minutesUntilSleep := 60 - localCandidate.Minute() // Minutes until 22:00
+			if minutesUntilSleep < maxPositiveMinutes {
+				maxPositiveMinutes = minutesUntilSleep - 1 // Leave 1 minute buffer
+			}
 		}
 
-		// Safety check: don't schedule more than 7 days in the future
-		if candidateTime.Sub(now) > 7*24*time.Hour {
-			candidateTime = now.Add(2 * oneHour) // Default to 2 hours from now
-			fmt.Printf("Auto-scheduling: Hit 7-day limit, defaulting to %s\n", candidateTime.Format(time.RFC3339))
-			break
+		// Check 1-hour spacing going forwards
+		for _, scheduledTime := range scheduledTimes {
+			if scheduledTime.After(candidateTime) {
+				gapMinutes := int(scheduledTime.Sub(candidateTime).Minutes())
+				if gapMinutes < 60+maxPositiveMinutes {
+					safePositive := gapMinutes - 60
+					if safePositive < maxPositiveMinutes {
+						maxPositiveMinutes = safePositive
+					}
+				}
+			}
 		}
 
-		iteration++
+		// Ensure we have at least some randomness possible
+		if maxNegativeMinutes < 0 {
+			maxNegativeMinutes = 0
+		}
+		if maxPositiveMinutes < 0 {
+			maxPositiveMinutes = 0
+		}
+
+		// Apply randomness within safe window
+		var randomMinutes int
+		var finalTime time.Time
+
+		if maxNegativeMinutes > 0 || maxPositiveMinutes > 0 {
+			// Generate random offset within safe range
+			totalRange := maxNegativeMinutes + maxPositiveMinutes
+			randomOffset := rand.Intn(totalRange + 1)
+			randomMinutes = randomOffset - maxNegativeMinutes
+			finalTime = candidateTime.Add(time.Duration(randomMinutes) * time.Minute)
+
+			fmt.Printf("[AI-SCHEDULE] Scheduled for %s (%s)\n",
+				finalTime.In(location).Format("15:04 MST"), timezone)
+			return finalTime, nil
+		} else {
+			// No safe randomness possible, use base time
+			fmt.Printf("[AI-SCHEDULE] Scheduled for %s (%s)\n",
+				candidateTime.In(location).Format("15:04 MST"), timezone)
+			return candidateTime, nil
+		}
 	}
 
-	// Add random 0-30 minutes to the candidate time
-	randomMinutes := rand.Intn(31) // 0 to 30 minutes
-	finalTime := candidateTime.Add(time.Duration(randomMinutes) * time.Minute)
-
-	fmt.Printf("Auto-scheduling: Final scheduled time: %s (added %d random minutes)\n", finalTime.Format(time.RFC3339), randomMinutes)
-	return finalTime, nil
+	// Safety fallback: schedule 2 hours from now if we couldn't find a slot
+	fallbackTime := now.Add(2 * oneHour)
+	fmt.Printf("[AI-SCHEDULE] FALLBACK: Hit iteration limit, scheduled for %s (%s)\n",
+		fallbackTime.In(location).Format("15:04 MST"), timezone)
+	return fallbackTime, nil
 }
 
 func (s *ElizaService) getAgentIDFromAction(actionID string) (string, error) {
@@ -1067,7 +1274,7 @@ func (s *ElizaService) ValidateAgentOwnership(userID, agentID string) (bool, err
 	}
 }
 
-func (s *ElizaService) CreatePost(agentID string, context string, imageIds []string, generateVariations bool, actionId string) ([]byte, error) {
+func (s *ElizaService) CreatePost(agentID string, context string, imageIds []string, generateVariations bool, actionId string, subreddit string, generateAIImages bool, aiImageCount int, aiImageModel string, customImagePrompt string) ([]byte, error) {
 	url := fmt.Sprintf("%s/create-post", s.elizaApiUrl)
 
 	requestBody := map[string]interface{}{
@@ -1076,6 +1283,11 @@ func (s *ElizaService) CreatePost(agentID string, context string, imageIds []str
 		"imageIds":           imageIds,
 		"generateVariations": generateVariations,
 		"actionId":           actionId,
+		"subreddit":          subreddit,
+		"generateAIImages":   generateAIImages,
+		"aiImageCount":       aiImageCount,
+		"aiImageModel":       aiImageModel,
+		"customImagePrompt":  customImagePrompt,
 	}
 
 	jsonBody, err := json.Marshal(requestBody)
@@ -1339,6 +1551,114 @@ func (s *ElizaService) SearchLeadMemories(leadID string, requestBody []byte, use
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
 	request.Header.Set("X-USER-ID", userID)
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+// GenerateRedditPostTitle generates a personable Reddit title from an article URL
+func (s *ElizaService) GenerateRedditPostTitle(requestBody []byte) ([]byte, error) {
+	url := fmt.Sprintf("%s/reddit/generate-post-title", s.elizaApiUrl)
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(requestBody))
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{
+		Timeout: 15 * time.Second, // Allow time for article fetch and LLM call
+	}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+// GenerateSubredditSuggestions generates personalized subreddit suggestions
+func (s *ElizaService) GenerateSubredditSuggestions(requestBody []byte) ([]byte, error) {
+	url := fmt.Sprintf("%s/reddit/generate-subreddit-suggestions", s.elizaApiUrl)
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(requestBody))
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+
+	client := &http.Client{
+		Timeout: 30 * time.Second, // Allow time for LLM call
+	}
+	response, err := client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	if response.StatusCode != 200 {
+		return nil, fmt.Errorf("sigma engine returned status %d: %s", response.StatusCode, string(responseBody))
+	}
+
+	return responseBody, nil
+}
+
+func (s *ElizaService) RewriteText(selectedText string, fullText string, context string, customPrompt string) ([]byte, error) {
+	url := fmt.Sprintf("%s/rewrite-text", s.elizaApiUrl)
+
+	requestBody := map[string]interface{}{
+		"selectedText": selectedText,
+		"fullText":     fullText,
+		"context":      context,
+		"customPrompt": customPrompt,
+	}
+
+	jsonBody, err := json.Marshal(requestBody)
+	if err != nil {
+		return nil, err
+	}
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonBody))
+	if err != nil {
+		return nil, err
+	}
+
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
 
 	client := &http.Client{}
 	response, err := client.Do(request)

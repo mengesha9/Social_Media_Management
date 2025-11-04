@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import { Calendar } from "@/components/ui/calendar"
 import {
   Dialog,
@@ -16,13 +17,29 @@ import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { toast } from "@/utils/toast"
-import { actionsTable, InferSelectModel, TwitterPostData, TwitterReplyData, TwitterQuoteData } from "@squib/db"
+import {
+  actionsTable,
+  InferSelectModel,
+  TwitterPostData,
+  TwitterReplyData,
+  TwitterQuoteData,
+  LinkedInReplyData,
+  LinkedInPostData,
+  LinkedInLikeData,
+  LinkedInRepostData,
+} from "@squib/db"
 import { trackError } from "@/lib/posthog-events"
 import { trackContentInteraction } from "@/lib/posthog-product-events"
 import { format } from "date-fns"
-import { BotIcon, CalendarIcon, ZapIcon } from "lucide-react"
+import { BotIcon, CalendarIcon, ZapIcon, RulerIcon, ChevronDownIcon, RefreshCwIcon } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip"
 import React, { useRef, useState, useEffect } from "react"
+import { LengthControlSlider } from "@/components/custom/length-control-slider"
+import { useForm } from "react-hook-form"
+import { Form } from "@/components/ui/form"
+import { Switch } from "@/components/ui/switch"
+import { Label } from "@/components/ui/label"
+import regenerateActionContent from "@/mutations/agent/actions/regenerateActionContent"
 
 export default function FeedItemFooter({
   action,
@@ -41,33 +58,72 @@ export default function FeedItemFooter({
   const [isLoading, setIsLoading] = useState(false)
   const rejectionRef = useRef<HTMLInputElement>(null)
   const { agentStatus } = useAgentStatus()
-  
+
   // Use provided state or fallback to local state
   const [localIsOpen, setLocalIsOpen] = useState(false)
   const [localIsRejecting, setLocalIsRejecting] = useState(false)
-  
+  const [isRegenerateOpen, setIsRegenerateOpen] = useState(false)
+
   const isOpen = isApproveModalOpen ?? localIsOpen
-  const setIsOpen = setIsApproveModalOpen 
+  const setIsOpen = setIsApproveModalOpen
     ? (open: boolean) => setIsApproveModalOpen(open ? action.id : null)
     : setLocalIsOpen
-    
+
   const isRejectingState = isRejecting ?? localIsRejecting
-  const setIsRejectingState = setIsRejecting 
+  const setIsRejectingState = setIsRejecting
     ? (rejecting: boolean) => setIsRejecting(rejecting ? action.id : null)
     : setLocalIsRejecting
 
   const status = agentStatus?.find((status) => status.id === action.agentId)?.status || "starting"
-  const actionData = action.data as TwitterPostData | TwitterReplyData | TwitterQuoteData
-  
+  const actionData = action.data as
+    | TwitterPostData
+    | TwitterReplyData
+    | TwitterQuoteData
+    | LinkedInPostData
+    | LinkedInReplyData
+    | LinkedInLikeData
+    | LinkedInRepostData
+
   // Check if action has variations
   const hasVariations = (actionData as any).variations && (actionData as any).variations.length > 1
-  
-  // Check if original post data is missing for reply/quote actions
-  const isOriginalPostMissing = 
-    (action.type === "reply" && !(actionData as TwitterReplyData).replyingTo) ||
-    (action.type === "quote" && !(actionData as TwitterQuoteData).quotedTweet) ||
-    (action.type === "repost" && !(actionData as any).repostedTweet) ||
-    (action.type === "like" && !(actionData as any).likedTweet)
+
+  // Check if original post data is missing or too old for reply/quote actions
+  // For LinkedIn replies, only show warning if post is > 1 month old
+  const isOriginalPostMissing = (() => {
+    if (action.client === "linkedin" && action.type === "reply") {
+      const linkedInReplyData = actionData as LinkedInReplyData
+      if (!linkedInReplyData.post) return true
+
+      // Check if post is more than 1 month old
+      // Handle both Date objects and ISO string formats (from JSONB)
+      const postedAtValue = linkedInReplyData.post.postedAt
+      const postDate =
+        typeof postedAtValue === "string"
+          ? new Date(postedAtValue)
+          : postedAtValue instanceof Date
+            ? postedAtValue
+            : new Date(postedAtValue as any)
+
+      const now = new Date()
+      const oneMonthAgo = new Date(now)
+      oneMonthAgo.setMonth(now.getMonth() - 1)
+
+      // Check if date is valid and older than 1 month
+      if (isNaN(postDate.getTime())) {
+        return false // Don't show warning if we can't parse the date
+      }
+
+      return postDate < oneMonthAgo
+    }
+
+    // For Twitter and other clients, use existing logic
+    return (
+      (action.type === "reply" && !(actionData as TwitterReplyData).replyingTo) ||
+      (action.type === "quote" && !(actionData as TwitterQuoteData).quotedTweet) ||
+      (action.type === "repost" && !(actionData as any).repostedTweet) ||
+      (action.type === "like" && !(actionData as any).likedTweet)
+    )
+  })()
 
   // Reset rejecting state when action status changes to rejected
   useEffect(() => {
@@ -78,23 +134,23 @@ export default function FeedItemFooter({
 
   const handleReject = async () => {
     const rejectionReason = rejectionRef.current?.value || undefined
-    
+
     // Track content rejection
     trackContentInteraction(
-      'rejected',
-      actionData.type === 'post' ? 'post' : actionData.type === 'reply' ? 'reply' : 'quote',
-      action.agentId
+      "rejected",
+      actionData.type === "post" ? "post" : actionData.type === "reply" ? "reply" : "quote",
+      action.agentId,
     )
-    
+
     // Optimistically update the UI immediately
-    setActions((prev) => 
-      prev.map((a) => 
-        a.id === action.id 
+    setActions((prev) =>
+      prev.map((a) =>
+        a.id === action.id
           ? { ...a, status: "rejected" as const, rejectionReason: rejectionReason || null }
-          : a
-      )
+          : a,
+      ),
     )
-    
+
     setIsLoading(true)
     try {
       const res = await fetchWithAuthClient(AGENT_ACTION_REJECT_URL(action.id), {
@@ -108,14 +164,12 @@ export default function FeedItemFooter({
       }
     } catch (error) {
       // Revert the optimistic update on error
-      setActions((prev) => 
-        prev.map((a) => 
-          a.id === action.id 
-            ? { ...a, status: "pending" as const, rejectionReason: null }
-            : a
-        )
+      setActions((prev) =>
+        prev.map((a) =>
+          a.id === action.id ? { ...a, status: "pending" as const, rejectionReason: null } : a,
+        ),
       )
-      trackError('content_rejection_failed', 'Failed to reject content', {
+      trackError("content_rejection_failed", "Failed to reject content", {
         agent_id: action.agentId,
         action_id: action.id,
       })
@@ -156,7 +210,6 @@ export default function FeedItemFooter({
             <p>This agent is not running. Please start the agent to reject actions.</p>
           </TooltipContent>
         </Tooltip>
-
       </div>
     )
   }
@@ -165,9 +218,10 @@ export default function FeedItemFooter({
     return (
       <>
         {isOriginalPostMissing && (
-          <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800/50 rounded-md p-2 mb-2">
-            <p className="text-yellow-800 dark:text-yellow-200 text-xs">
-              ⚠️ Warning: The original post may no longer be available. This action might fail when approved.
+          <div className="mb-2 rounded-md border border-yellow-200 bg-yellow-50 p-2 dark:border-yellow-800/50 dark:bg-yellow-900/20">
+            <p className="text-xs text-yellow-800 dark:text-yellow-200">
+              ⚠️ Warning: The original post may no longer be available. This action might fail when
+              approved.
             </p>
           </div>
         )}
@@ -180,7 +234,7 @@ export default function FeedItemFooter({
             className="bg-background-secondary w-full"
           />
         )}
-        <div className="flex justify-between items-center">
+        <div className="flex items-center justify-between">
           <div className="flex gap-2">
             {isRejectingState ? (
               <Button variant="destructive" loading={isLoading} onClick={handleReject} size="sm">
@@ -190,7 +244,9 @@ export default function FeedItemFooter({
               <Dialog open={isOpen} onOpenChange={setIsOpen}>
                 <DialogTrigger asChild>
                   <Button size="sm" loading={isLoading}>
-                    Approve
+                    {action.type === "post" ? "Approve Post" : 
+                     action.type === "reply" ? "Approve Reply" : 
+                     action.type === "quote" ? "Approve Quote" : "Approve"}
                   </Button>
                 </DialogTrigger>
                 <DialogContent className="max-w-2xl!">
@@ -205,6 +261,27 @@ export default function FeedItemFooter({
               </Dialog>
             )}
 
+            {/* Regenerate Button - Only for posts, replies, and quotes */}
+            {(actionData.type === "post" || actionData.type === "reply" || actionData.type === "quote") && (
+              <Dialog open={isRegenerateOpen} onOpenChange={setIsRegenerateOpen}>
+                <DialogTrigger asChild>
+                  <Button size="sm" variant="outline" loading={isLoading}>
+                    <RefreshCwIcon className="size-4 mr-2" />
+                    Regenerate
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-2xl!">
+                  <RegenerateDialog
+                    isLoading={isLoading}
+                    action={action}
+                    actionData={actionData}
+                    setIsLoading={setIsLoading}
+                    setIsOpen={setIsRegenerateOpen}
+                  />
+                </DialogContent>
+              </Dialog>
+            )}
+
             <Button
               onClick={() => setIsRejectingState(!isRejectingState)}
               loading={isLoading}
@@ -213,7 +290,6 @@ export default function FeedItemFooter({
             >
               {isRejectingState ? "Cancel" : "Reject"}
             </Button>
-
           </div>
           <div className="hidden md:block">
             <TooltipProvider>
@@ -254,7 +330,6 @@ export default function FeedItemFooter({
   }
 }
 
-
 const formatTime = (date: Date) => {
   const pad = (n: number) => n.toString().padStart(2, "0")
   return `${pad(date.getHours())}:${pad(date.getMinutes())}`
@@ -269,13 +344,21 @@ const ApproveDialog = ({
 }: {
   isLoading: boolean
   action: InferSelectModel<typeof actionsTable>
-  actionData: TwitterPostData | TwitterReplyData | TwitterQuoteData
+  actionData:
+    | TwitterPostData
+    | TwitterReplyData
+    | TwitterQuoteData
+    | LinkedInPostData
+    | LinkedInReplyData
+    | LinkedInLikeData
+    | LinkedInRepostData
   setIsLoading: (isLoading: boolean) => void
   setIsOpen: (isOpen: boolean) => void
 }) => {
   const [scheduleMode, setScheduleMode] = useState<"instant" | "auto" | "schedule">("auto")
-  const { setActions } = useAgentAnalytics()
+  const { setActions, agentData } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
+  const [enableLengthOverride, setEnableLengthOverride] = useState(false)
 
   const [postDate, setPostDate] = useState(() => {
     const now = new Date()
@@ -283,52 +366,103 @@ const ApproveDialog = ({
     return now
   })
 
+  // Determine if this action type supports length override (posts, replies, quotes)
+  const supportsLengthOverride = 
+    actionData.type === "post" || 
+    actionData.type === "reply" || 
+    actionData.type === "quote"
+  
+  // Get character for default length constraints
+  const character = agentData?.character
+  const platform = action.client || "twitter"
+  
+  // Determine defaults based on action type and platform
+  const getDefaultLengthConstraints = () => {
+    if (!character) return [8, 56] as [number, number]
+    
+    if (platform === "linkedin") {
+      return character.postLengthConstraints 
+        ? [character.postLengthConstraints.min / 5, character.postLengthConstraints.max / 5] as [number, number]
+        : [150, 300] as [number, number]
+    }
+    
+    // Twitter
+    if (actionData.type === "reply") {
+      return character.replyLengthConstraints
+        ? [character.replyLengthConstraints.min / 5, character.replyLengthConstraints.max / 5] as [number, number]
+        : [10, 30] as [number, number]
+    }
+    
+    // Post or quote
+    return character.postLengthConstraints
+      ? [character.postLengthConstraints.min / 5, character.postLengthConstraints.max / 5] as [number, number]
+      : [15, 45] as [number, number]
+  }
+  
+  const form = useForm({
+    defaultValues: {
+      lengthOverride: getDefaultLengthConstraints(),
+    },
+  })
+
   const handleApprove = async () => {
     // Check if agent needs OAuth re-authentication
-    const agentStatusData = agentStatus?.find(a => a.id === action.agentId)
+    const agentStatusData = agentStatus?.find((a) => a.id === action.agentId)
     if (agentStatusData?.statusReason?.includes("OAuth re-authentication required")) {
       toast({
         title: "Re-authentication Required",
         description: "Please re-authenticate your X account before approving actions.",
-        variant: "destructive"
+        variant: "destructive",
       })
       return
     }
-    
+
     // Track content approval
     trackContentInteraction(
-      'approved',
-      actionData.type === 'post' ? 'post' : actionData.type === 'reply' ? 'reply' : 'quote',
-      action.agentId
+      "approved",
+      actionData.type === "post" ? "post" : actionData.type === "reply" ? "reply" : "quote",
+      action.agentId,
     )
-    
+
     // Optimistically update the UI immediately
     // For "instant" mode, set to "approved"; for "auto" and "schedule", set to "scheduled"
     const newStatus = scheduleMode === "instant" ? "approved" : "scheduled"
     // Only set postAt for manual schedule mode; auto mode will get the date from backend
     const newPostAt = scheduleMode === "schedule" ? postDate : null
-    
-    setActions((prev) => 
-      prev.map((a) => 
-        a.id === action.id 
-          ? { 
-              ...a, 
+
+    setActions((prev) =>
+      prev.map((a) =>
+        a.id === action.id
+          ? {
+              ...a,
               status: newStatus as "approved" | "scheduled",
-              postAt: newPostAt
+              postAt: newPostAt,
             }
-          : a
-      )
+          : a,
+      ),
     )
-    
+
     setIsLoading(true)
     setIsOpen(false) // Close the dialog immediately for better UX
-    
+
     try {
+      // Prepare the request body
+      const requestBody: any = {
+        time: scheduleMode === "schedule" ? postDate.toISOString() : scheduleMode,
+      }
+      
+      // Add length override if enabled and supported
+      if (enableLengthOverride && supportsLengthOverride) {
+        const lengthOverride = form.getValues("lengthOverride")
+        requestBody.lengthOverride = {
+          min: Math.round(lengthOverride[0]),
+          max: Math.round(lengthOverride[1]),
+        }
+      }
+      
       const res = await fetchWithAuthClient(AGENT_ACTION_APPROVE_URL(action.id), {
         method: "POST",
-        body: JSON.stringify({
-          time: scheduleMode === "schedule" ? postDate.toISOString() : scheduleMode,
-        }),
+        body: JSON.stringify(requestBody),
       })
       if (!res.ok) {
         // Try to get error details from response
@@ -343,19 +477,15 @@ const ApproveDialog = ({
         }
         throw new Error(errorMessage)
       }
-      
+
       // For scheduled actions, try to get the scheduled time from response
       if (scheduleMode !== "instant") {
         try {
           const data = await res.json()
           if (data && data.postAt) {
             // Update with the actual scheduled time from backend
-            setActions((prev) => 
-              prev.map((a) => 
-                a.id === action.id 
-                  ? { ...a, postAt: new Date(data.postAt) }
-                  : a
-              )
+            setActions((prev) =>
+              prev.map((a) => (a.id === action.id ? { ...a, postAt: new Date(data.postAt) } : a)),
             )
           }
         } catch (e) {
@@ -363,25 +493,41 @@ const ApproveDialog = ({
         }
       }
     } catch (error) {
-      // Revert the optimistic update on error
-      setActions((prev) => 
-        prev.map((a) => 
-          a.id === action.id 
-            ? { ...a, status: "pending" as const, postAt: null }
-            : a
+      // Don't revert immediately - first check if backend set it to "failed" with retry data
+      // Refetch the action to get its true status
+      try {
+        const actionRes = await fetchWithAuthClient(`/api/actions/${action.id}`)
+        if (actionRes.ok) {
+          const actionData = await actionRes.json()
+          if (actionData.action) {
+            // Update with the actual status from backend (might be "failed" with retry data)
+            setActions((prev) => prev.map((a) => (a.id === action.id ? actionData.action : a)))
+
+            // If it's failed, don't show generic error toast - the failed UI will handle it
+            if (actionData.action.status === "failed") {
+              return
+            }
+          }
+        }
+      } catch (refetchError) {
+        // If refetch fails, revert to pending
+        setActions((prev) =>
+          prev.map((a) =>
+            a.id === action.id ? { ...a, status: "pending" as const, postAt: null } : a,
+          ),
         )
-      )
-      
+      }
+
       // Check for OAuth re-authentication errors
       if (error instanceof Error && error.message.includes("OAuth re-authentication required")) {
         // Find agent credentials for OAuth flow
-        const agentStatusData = agentStatus?.find(a => a.id === action.agentId)
+        const agentStatusData = agentStatus?.find((a) => a.id === action.agentId)
         toast({
           title: "Re-authentication Required",
           description: "Your X account credentials have expired. Redirecting to re-authenticate...",
           variant: "destructive",
         })
-        
+
         // Redirect to OAuth flow if we have credentials info
         // Note: This would need to be implemented based on how credentials are stored
         setTimeout(() => {
@@ -389,32 +535,35 @@ const ApproveDialog = ({
         }, 1500)
         return
       }
-      
+
       // Check if this is a deleted/unavailable post error
       let errorMessage = "Check the agent's logs for more information"
       let errorTitle = "Failed to approve action"
-      
-      if (error instanceof Error || (error && typeof error === 'object' && 'message' in error)) {
+
+      if (error instanceof Error || (error && typeof error === "object" && "message" in error)) {
         const errorMsg = error instanceof Error ? error.message : String(error.message || error)
-        
-        if (errorMsg.includes('deleted or not visible') || 
-            errorMsg.includes('You attempted to reply to a Tweet that is deleted') ||
-            errorMsg.includes('Create tweet failed: 403') ||
-            errorMsg.toLowerCase().includes('tweet that is deleted')) {
+
+        if (
+          errorMsg.includes("deleted or not visible") ||
+          errorMsg.includes("You attempted to reply to a Tweet that is deleted") ||
+          errorMsg.includes("Create tweet failed: 403") ||
+          errorMsg.toLowerCase().includes("tweet that is deleted")
+        ) {
           errorTitle = "Post no longer available"
-          errorMessage = action.type === 'reply' 
-            ? "The original post has been deleted or is no longer visible. Your reply cannot be posted."
-            : action.type === 'quote'
-            ? "The original post has been deleted or is no longer visible. Your quote cannot be posted."
-            : action.type === 'repost'
-            ? "The original post has been deleted or is no longer visible. It cannot be reposted."
-            : action.type === 'like'
-            ? "The original post has been deleted or is no longer visible. It cannot be liked."
-            : "The original post has been deleted or is no longer visible. This action cannot be completed."
+          errorMessage =
+            action.type === "reply"
+              ? "The original post has been deleted or is no longer visible. Your reply cannot be posted."
+              : action.type === "quote"
+                ? "The original post has been deleted or is no longer visible. Your quote cannot be posted."
+                : action.type === "repost"
+                  ? "The original post has been deleted or is no longer visible. It cannot be reposted."
+                  : action.type === "like"
+                    ? "The original post has been deleted or is no longer visible. It cannot be liked."
+                    : "The original post has been deleted or is no longer visible. This action cannot be completed."
         }
       }
-      
-      trackError('content_approval_failed', 'Failed to approve content', {
+
+      trackError("content_approval_failed", "Failed to approve content", {
         agent_id: action.agentId,
         action_id: action.id,
       })
@@ -533,6 +682,47 @@ const ApproveDialog = ({
           />
         </div>
       )}
+      
+      {/* Length Override Section - Only for posts, replies, and quotes */}
+      {supportsLengthOverride && (
+        <div className="space-y-3 rounded-md border p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <RulerIcon className="size-4 text-muted-foreground" />
+              <Label htmlFor="length-override" className="text-sm font-medium cursor-pointer">
+                Customize Length (Optional)
+              </Label>
+            </div>
+            <Switch
+              id="length-override"
+              checked={enableLengthOverride}
+              onCheckedChange={setEnableLengthOverride}
+            />
+          </div>
+          
+          {enableLengthOverride && (
+            <Form {...form}>
+              <LengthControlSlider
+                form={form}
+                name="lengthOverride"
+                label={`${actionData.type === "reply" ? "Reply" : "Post"} Length`}
+                min={platform === "linkedin" ? 50 : 8}
+                max={platform === "linkedin" ? 600 : 56}
+                step={platform === "linkedin" ? 10 : 2}
+                type={actionData.type === "reply" ? "reply" : "post"}
+                description={
+                  platform === "linkedin"
+                    ? "Adjust the length in words for this LinkedIn post (50-600 words)"
+                    : actionData.type === "reply"
+                      ? "Adjust the length in words for this reply (8-56 words, ~32-280 characters)"
+                      : "Adjust the length in words for this post (8-56 words, ~32-280 characters)"
+                }
+              />
+            </Form>
+          )}
+        </div>
+      )}
+      
       <DialogFooter>
         <DialogClose asChild>
           <Button variant="ghost" disabled={isLoading}>
@@ -541,6 +731,176 @@ const ApproveDialog = ({
         </DialogClose>
         <Button onClick={handleApprove} loading={isLoading}>
           Approve
+        </Button>
+      </DialogFooter>
+    </>
+  )
+}
+
+const RegenerateDialog = ({
+  isLoading,
+  action,
+  actionData,
+  setIsLoading,
+  setIsOpen,
+}: {
+  isLoading: boolean
+  action: InferSelectModel<typeof actionsTable>
+  actionData:
+    | TwitterPostData
+    | TwitterReplyData
+    | TwitterQuoteData
+    | LinkedInPostData
+    | LinkedInReplyData
+  setIsLoading: (isLoading: boolean) => void
+  setIsOpen: (isOpen: boolean) => void
+}) => {
+  const { setActions, agentData } = useAgentAnalytics()
+  const [enableLengthOverride, setEnableLengthOverride] = useState(false)
+
+  // Get character for default length constraints
+  const character = agentData?.character
+  const platform = action.client || "twitter"
+  
+  // Determine defaults based on action type and platform
+  const getDefaultLengthConstraints = () => {
+    if (!character) return [8, 56] as [number, number]
+    
+    if (platform === "linkedin") {
+      return character.postLengthConstraints 
+        ? [character.postLengthConstraints.min / 5, character.postLengthConstraints.max / 5] as [number, number]
+        : [150, 300] as [number, number]
+    }
+    
+    // Twitter
+    if (actionData.type === "reply") {
+      return character.replyLengthConstraints
+        ? [character.replyLengthConstraints.min / 5, character.replyLengthConstraints.max / 5] as [number, number]
+        : [10, 30] as [number, number]
+    }
+    
+    // Post or quote
+    return character.postLengthConstraints
+      ? [character.postLengthConstraints.min / 5, character.postLengthConstraints.max / 5] as [number, number]
+      : [15, 45] as [number, number]
+  }
+  
+  const form = useForm({
+    defaultValues: {
+      lengthOverride: getDefaultLengthConstraints(),
+    },
+  })
+
+  const handleRegenerate = async () => {
+    setIsLoading(true)
+    setIsOpen(false) // Close dialog immediately for better UX
+
+    try {
+      // Prepare length override if enabled
+      const lengthOverride = enableLengthOverride
+        ? {
+            min: Math.round(form.getValues("lengthOverride")[0]),
+            max: Math.round(form.getValues("lengthOverride")[1]),
+          }
+        : undefined
+
+      // Call regeneration mutation
+      const result = await regenerateActionContent(action.id, lengthOverride)
+
+      if (result.error) {
+        throw new Error(result.error)
+      }
+
+      // Update local state with new content
+      if (result.action) {
+
+        setActions((prev) => {
+          const updatedActions = prev.map((a) =>
+            a.id === action.id ? { ...a, ...result.action } : a
+          )
+          const updatedActionInState = updatedActions.find((a) => a.id === action.id)
+          const finalContent = (updatedActionInState?.data as any)?.content
+          return updatedActions
+        })
+      } else {
+        console.warn("⚠️ No action in result:", result)
+      }
+
+      toast({
+        title: "Content Regenerated",
+        description: "The content has been regenerated with your preferences",
+      })
+    } catch (error) {
+      trackError("content_regeneration_failed", "Failed to regenerate content", {
+        agent_id: action.agentId,
+        action_id: action.id,
+      })
+      toast({
+        title: "Regeneration Failed",
+        description: error instanceof Error ? error.message : "Failed to regenerate content",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>Regenerate Content</DialogTitle>
+        <p className="text-sm text-muted-foreground">
+          Generate new content for this {actionData.type} with optional length adjustments
+        </p>
+      </DialogHeader>
+      
+      {/* Length Override Section */}
+      <div className="space-y-3 rounded-md border p-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <RulerIcon className="size-4 text-muted-foreground" />
+            <Label htmlFor="regen-length-override" className="text-sm font-medium cursor-pointer">
+              Customize Length (Optional)
+            </Label>
+          </div>
+          <Switch
+            id="regen-length-override"
+            checked={enableLengthOverride}
+            onCheckedChange={setEnableLengthOverride}
+          />
+        </div>
+        
+        {enableLengthOverride && (
+          <Form {...form}>
+            <LengthControlSlider
+              form={form}
+              name="lengthOverride"
+              label={`${actionData.type === "reply" ? "Reply" : "Post"} Length`}
+              min={platform === "linkedin" ? 50 : 8}
+              max={platform === "linkedin" ? 600 : 56}
+              step={platform === "linkedin" ? 10 : 2}
+              type={actionData.type === "reply" ? "reply" : "post"}
+              description={
+                platform === "linkedin"
+                  ? "Adjust the length in words for this LinkedIn post (50-600 words)"
+                  : actionData.type === "reply"
+                    ? "Adjust the length in words for this reply (8-56 words, ~32-280 characters)"
+                    : "Adjust the length in words for this post (8-56 words, ~32-280 characters)"
+              }
+            />
+          </Form>
+        )}
+      </div>
+      
+      <DialogFooter>
+        <DialogClose asChild>
+          <Button variant="ghost" disabled={isLoading}>
+            Cancel
+          </Button>
+        </DialogClose>
+        <Button onClick={handleRegenerate} loading={isLoading}>
+          <RefreshCwIcon className="size-4 mr-2" />
+          Regenerate
         </Button>
       </DialogFooter>
     </>

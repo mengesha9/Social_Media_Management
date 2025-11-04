@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk"
 import {
-  FirefliesData,
+  MeetingData,
   ClaudeMeetingAnalysis,
   BasePrompt,
 } from "../prompts/basePrompt"
@@ -23,7 +23,7 @@ class ClaudeService {
 
   // Determines the appropriate prompt strategy based on meeting title keywords,
   // returning specialized prompt builders for demo meetings or general meetings.
-  static getPrompt(data: FirefliesData): BasePrompt {
+  static getPrompt(data: MeetingData): BasePrompt {
     const title = data.transcript.title.toLowerCase()
 
     // Check if this is a demo meeting
@@ -34,15 +34,15 @@ class ClaudeService {
     return new GeneralPrompt()
   }
 
-  // Analyzes Fireflies meeting data using Claude AI to extract participant information,
+  // Analyzes meeting data using Claude AI to extract participant information,
   // meeting classification, and task recommendations, returning structured analysis results.
   async analyzeMeeting(
-    firefliesData: FirefliesData
+    meetingData: MeetingData
   ): Promise<ClaudeMeetingAnalysis | null> {
     try {
       // Get the appropriate prompt based on meeting type
-      const promptBuilder = ClaudeService.getPrompt(firefliesData)
-      const prompt = promptBuilder.buildPrompt(firefliesData)
+      const promptBuilder = ClaudeService.getPrompt(meetingData)
+      const prompt = promptBuilder.buildPrompt(meetingData)
 
       const message = await this.client.messages.create({
         model: "claude-sonnet-4-20250514",

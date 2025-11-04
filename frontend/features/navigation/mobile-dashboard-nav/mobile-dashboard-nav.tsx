@@ -1,6 +1,7 @@
 "use client"
 import AnimatedHamburger from "@/components/custom/animated-hamburger"
 import SquibIcon from "@/components/interface/squib-icon"
+import { Badge } from "@/components/ui/badge"
 import {
   Drawer,
   DrawerContent,
@@ -21,7 +22,6 @@ import {
   SquaresExclude,
   BringToFront,
   Layers,
-  Blend,
   Ellipsis,
   WrenchIcon,
 } from "lucide-react"
@@ -185,17 +185,6 @@ const MobileDrawerLinks = ({ setIsOpen }: { setIsOpen: (isOpen: boolean) => void
         </Link>
         <Separator className="mt-2" />
       </div>
-      <Link
-        href="/dashboard/leads"
-        onClick={() => setIsOpen(false)}
-        className={`animate-pop-up-in ${splitPath === "leads" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}
-        style={{
-          animationDelay: "0.27s",
-        }}
-      >
-        <Blend className="h-5 w-5 flex-shrink-0" />
-        Warehouse
-      </Link>
       <div
         onClick={() => setIsSettingsOpen(!isSettingsOpen)}
         className={`animate-pop-up-in ${isSettingsOpen || splitPath === "settings" ? "text-foreground bg-accent border-border-hover" : "border-transparent"} flex items-center gap-2 rounded-md border px-3 py-2 transition-colors duration-200`}

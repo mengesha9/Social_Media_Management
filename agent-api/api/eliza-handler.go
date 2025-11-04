@@ -2,6 +2,7 @@ package api
 
 import (
 	"agentapi/middleware"
+	"agentapi/models"
 	service "agentapi/services"
 	"encoding/json"
 	"fmt"
@@ -262,7 +263,8 @@ func (h *ElizaHandler) ApproveAction(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var requestData struct {
-		Time interface{} `json:"time"`
+		Time           interface{}            `json:"time"`
+		LengthOverride *models.LengthOverride `json:"lengthOverride"`
 	}
 
 	if len(body) > 0 {
@@ -310,7 +312,7 @@ func (h *ElizaHandler) ApproveAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	finalScheduledTime, err := h.elizaService.ApproveActionWithScheduling(actionID, timeType, scheduledTime)
+	finalScheduledTime, err := h.elizaService.ApproveActionWithScheduling(actionID, timeType, scheduledTime, requestData.LengthOverride)
 	if err != nil {
 		fmt.Println("Failed to approve action with eliza: ", err)
 		http.Error(w, "Failed to approve action", http.StatusInternalServerError)
@@ -323,6 +325,53 @@ func (h *ElizaHandler) ApproveAction(w http.ResponseWriter, r *http.Request) {
 
 	if finalScheduledTime != nil {
 		response["postAt"] = finalScheduledTime.Format(time.RFC3339)
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(response)
+}
+
+func (h *ElizaHandler) RegenerateAction(w http.ResponseWriter, r *http.Request) {
+	vars := mux.Vars(r)
+	actionID := vars["id"]
+
+	if actionID == "" {
+		http.Error(w, "Action ID is required", http.StatusBadRequest)
+		return
+	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	var requestData struct {
+		LengthOverride *models.LengthOverride `json:"lengthOverride"`
+	}
+
+	if len(body) > 0 {
+		err = json.Unmarshal(body, &requestData)
+		if err != nil {
+			fmt.Println("Failed to unmarshal request body", err)
+			http.Error(w, "Failed to unmarshal request body", http.StatusBadRequest)
+			return
+		}
+	}
+
+	// Call the service to regenerate action content
+	action, err := h.elizaService.RegenerateActionContent(actionID, requestData.LengthOverride)
+	if err != nil {
+		fmt.Println("Failed to regenerate action content: ", err)
+		http.Error(w, fmt.Sprintf("Failed to regenerate action content: %v", err), http.StatusInternalServerError)
+		return
+	}
+
+	response := map[string]interface{}{
+		"success": true,
+		"action":  action,
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -674,6 +723,11 @@ func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		ImageIds           []string `json:"imageIds"`
 		GenerateVariations bool     `json:"generateVariations"`
 		ActionId           string   `json:"actionId"`
+		Subreddit          string   `json:"subreddit"`
+		GenerateAIImages   bool     `json:"generateAIImages"`
+		AiImageCount       int      `json:"aiImageCount"`
+		AiImageModel       string   `json:"aiImageModel"`
+		CustomImagePrompt  string   `json:"customImagePrompt"`
 	}
 
 	if len(body) > 0 {
@@ -685,7 +739,7 @@ func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	response, err := h.elizaService.CreatePost(requestData.AgentId, requestData.Context, requestData.ImageIds, requestData.GenerateVariations, requestData.ActionId)
+	response, err := h.elizaService.CreatePost(requestData.AgentId, requestData.Context, requestData.ImageIds, requestData.GenerateVariations, requestData.ActionId, requestData.Subreddit, requestData.GenerateAIImages, requestData.AiImageCount, requestData.AiImageModel, requestData.CustomImagePrompt)
 	if err != nil {
 		fmt.Println("Failed to create post: ", err)
 		http.Error(w, "Failed to create post", http.StatusInternalServerError)
@@ -889,6 +943,78 @@ func (h *ElizaHandler) GenerateQuoteVariations(w http.ResponseWriter, r *http.Re
 		http.Error(w, "Failed to generate quote variations", http.StatusInternalServerError)
 		return
 	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+func (h *ElizaHandler) RewriteText(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		fmt.Println("Failed to read request body", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	var requestData struct {
+		SelectedText string `json:"selectedText"`
+		FullText     string `json:"fullText"`
+		Context      string `json:"context"`
+		CustomPrompt string `json:"customPrompt"`
+	}
+	if len(body) > 0 {
+		err = json.Unmarshal(body, &requestData)
+		if err != nil {
+			fmt.Println("Failed to unmarshal request body", err)
+			http.Error(w, "Failed to unmarshal request body", http.StatusBadRequest)
+			return
+		}
+	}
+	response, err := h.elizaService.RewriteText(requestData.SelectedText, requestData.FullText, requestData.Context, requestData.CustomPrompt)
+	if err != nil {
+		fmt.Println("Failed to rewrite text: ", err)
+		http.Error(w, "Failed to rewrite text", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+// GenerateRedditPostTitle generates a personable Reddit title from an article URL
+func (h *ElizaHandler) GenerateRedditPostTitle(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		log.Printf("Failed to read request body: %v", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	response, err := h.elizaService.GenerateRedditPostTitle(body)
+	if err != nil {
+		log.Printf("Failed to generate Reddit post title: %v", err)
+		http.Error(w, "Failed to generate Reddit post title", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.Write(response)
+}
+
+// GenerateSubredditSuggestions generates personalized subreddit suggestions for an agent
+func (h *ElizaHandler) GenerateSubredditSuggestions(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		log.Printf("Failed to read request body: %v", err)
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	response, err := h.elizaService.GenerateSubredditSuggestions(body)
+	if err != nil {
+		log.Printf("Failed to generate subreddit suggestions: %v", err)
+		http.Error(w, "Failed to generate subreddit suggestions", http.StatusInternalServerError)
+		return
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	w.Write(response)
 }

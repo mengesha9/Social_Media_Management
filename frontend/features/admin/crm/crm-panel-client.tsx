@@ -4,13 +4,14 @@ import React, { useState, useCallback } from "react"
 import type { CRMContact } from "@/types/crm"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Calendar, User, Link2, Users, LayoutDashboard } from "lucide-react"
+import { Calendar, User, Link2, Users, LayoutDashboard, Linkedin } from "lucide-react"
 import ContactFilter from "./components/filters/contact-filter"
 import { IndividualPersonPage } from "./views/individual-profile/index"
 import UnifiedContactView from "./views/unified-contact-view"
 import LinkHistoryPanel from "./components/audit/link-history-panel"
 import { type UnifiedSearchResult } from "@/fetches/crm/getCRMContacts"
 import { UserInfo } from "@/types/user"
+import LinkedInAdminPage from "./views/linkedin/linkedin-admin-page"
 
 const LazyMeetingAssignmentsPanel = React.lazy(() =>
   import("./meeting-assignments/meeting-assignments-panel").then((m) => ({
@@ -63,7 +64,7 @@ interface Contact {
   } | null
 }
 
-type ViewMode = "individual" | "assignments" | "unified" | "contacts" | "dashboards"
+type ViewMode = "individual" | "assignments" | "unified" | "contacts" | "dashboards" | "linkedin"
 
 function ComponentSkeleton({ height = "h-64" }: { height?: string }) {
   return (
@@ -122,6 +123,9 @@ export default function CRMPanelClient({ user }: CRMPanelClientProps) {
                 <Link2 className="h-4 w-4" />
                 <span className="xs:inline hidden sm:inline">Linking</span>
               </TabsTrigger>
+              <TabsTrigger value="linkedin" className="flex items-center gap-1 px-2 py-1 sm:px-4">
+                <span className="xs:inline hidden sm:inline">LinkedIn</span>
+              </TabsTrigger>
             </TabsList>
           </Tabs>
         </div>
@@ -171,10 +175,7 @@ export default function CRMPanelClient({ user }: CRMPanelClientProps) {
             </CardContent>
           </Card>
 
-          <UnifiedContactView
-            selectedContact={unifiedContact}
-            adminUserId={user.id}
-          />
+          <UnifiedContactView selectedContact={unifiedContact} adminUserId={user.id} />
 
           <LinkHistoryPanel
             adminUserId={user.id}
@@ -196,6 +197,12 @@ export default function CRMPanelClient({ user }: CRMPanelClientProps) {
       {viewMode === "dashboards" && (
         <React.Suspense fallback={<ComponentSkeleton height="h-96" />}>
           <LazyCustomerDashboard />
+        </React.Suspense>
+      )}
+
+      {viewMode === "linkedin" && (
+        <React.Suspense fallback={<ComponentSkeleton height="h-96" />}>
+          <LinkedInAdminPage />
         </React.Suspense>
       )}
     </div>

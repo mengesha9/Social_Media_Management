@@ -6,6 +6,7 @@ import {
   onboardingTable,
   postFeedbackDisplayTable,
   userPreferences,
+  userMetadataTable,
 } from "@squib/db"
 import { AgentInfo } from "./agent"
 
@@ -15,7 +16,7 @@ type RawUserInfo = NonNullable<Awaited<ReturnType<typeof getUserInfo>>["data"]>
 // Base user type without optional properties
 export type BaseUserInfo = Omit<
   RawUserInfo,
-  "onboarding" | "credentials" | "postFeedbackDisplay" | "preferences" | "agents"
+  "onboarding" | "credentials" | "postFeedbackDisplay" | "preferences" | "agents" | "metadata"
 >
 
 // Type parameters interface
@@ -25,6 +26,7 @@ export interface UserInfoParams {
   withCredentials?: boolean
   withPostFeedbackDisplay?: boolean
   withPreferences?: boolean
+  withMetadata?: boolean
 }
 
 // Conditional type that includes properties based on parameters
@@ -42,6 +44,9 @@ export type UserInfo<T extends UserInfoParams = {}> = BaseUserInfo &
     : {}) &
   (T extends { withPreferences: true }
     ? { preferences: InferSelectModel<typeof userPreferences> }
+    : {}) &
+  (T extends { withMetadata: true }
+    ? { metadata: InferSelectModel<typeof userMetadataTable> | null }
     : {}) &
   (T extends { withAgents: true }
     ? T extends { withCredentials: true }

@@ -126,7 +126,6 @@ class TaskNotificationService {
     taskData: TaskScheduleData,
     generatedEmail: GeneratedEmail
   ): Promise<boolean> {
-    const reminderTime = new Date(taskData.reminderTimestamp).toLocaleString();
 
     // Calculate overdue status
     const now = Date.now();
@@ -176,10 +175,6 @@ class TaskNotificationService {
           {
             type: "mrkdwn",
             text: `*Contacts:* ${taskData.contactEmails.join(", ") || "None"}`,
-          },
-          {
-            type: "mrkdwn",
-            text: `*Due:* ${reminderTime}${isOverdue ? ` (${overdueStatus})` : ""}`,
           },
         ],
       },

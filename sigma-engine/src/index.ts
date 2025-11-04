@@ -1,6 +1,8 @@
 import express from "express"
 import cors from "cors"
 import logger from "@squib/logger"
+import { setLLMObserver } from "@squib/llm"
+import initPromptLayerController from "@squib/promptlayer-controller"
 import { AgentManager } from "./core/AgentManager"
 import {
   actionsTable,
@@ -28,6 +30,8 @@ import processOnboardingFeedback, { FeedbackRow } from "./onboarding/process-fee
 import { getAgentProxyConfig } from "./utils/getAgentProxy"
 import communityRouter from "./routes/community-routes"
 import oauthRouter from "./routes/oauth-routes"
+import redditRouter from "./routes/reddit-routes"
+import { RewriteService, RewriteServiceError } from "./services/RewriteService"
 
 /**
  * TODO:
@@ -140,7 +144,9 @@ app.post("/create-agent", async (req, res) => {
     return res.status(404).json({ error: "Onboarding not found" })
   }
 
-  const creationClient = new CreationClient(onboarding)
+  const creationClient = new CreationClient(onboarding, {
+    onCleanup: (id) => agentManager.removeCreationClient(id),
+  })
 
   // Store the creation client in AgentManager
   agentManager.setCreationClient(onboardingId, creationClient)
@@ -159,6 +165,11 @@ app.post("/create-post", async (req, res) => {
       generateVariations = false,
       analyzeImages = false,
       actionId,
+      subreddit,
+      generateAIImages = false,
+      aiImageCount = 1,
+      aiImageModel = "dall-e-3",
+      customImagePrompt = "",
     } = req.body
 
     if (!agentId) {
@@ -179,15 +190,20 @@ app.post("/create-post", async (req, res) => {
       generateVariations,
       analyzeImages,
       actionId,
+      subreddit,
+      generateAIImages,
+      aiImageCount,
+      aiImageModel,
+      customImagePrompt,
     )
 
     // If variations were requested and generated, include them in the response
-    if (generateVariations && result && result.variations) {
+    if (generateVariations && result && typeof result === 'object' && 'variations' in result && result.variations) {
       return res.status(200).json({
         success: true,
         post: {
-          actionId: result.actionId,
-          content: result.post,
+          actionId: (result as any).actionId,
+          content: (result as any).post,
           variations: result.variations,
         },
       })
@@ -366,6 +382,36 @@ app.post("/actions/approve/:id", async (req, res) => {
       logger.info(`Successfully started agent ${action.agentId} for action approval`)
     }
 
+    // Allow optional overrides from request body (e.g., Reddit flair)
+    try {
+      const body = req.body || {}
+      const flairId = body?.flairId as string | undefined
+      const flairText = body?.flairText as string | undefined
+      const overrideUrl = body?.url as string | undefined
+      if ((flairId || flairText || overrideUrl) && action?.client === "reddit" && action?.type === "post") {
+        const mergedData = {
+          ...(action.data || {}),
+          flairId: flairId ?? (action.data?.flairId as string | undefined),
+          flairText: flairText ?? (action.data?.flairText as string | undefined),
+          url: overrideUrl ?? (action.data?.url as string | undefined),
+          // If a URL is provided for a subreddit that may require link posts, hint postType
+          postType: overrideUrl ? 'link' : (action.data?.postType || 'text'),
+        }
+        await db
+          .update(actionsTable)
+          .set({ data: mergedData })
+          .where(eq(actionsTable.id, id))
+
+        // Reload action with merged data
+        action = await db.query.actionsTable.findFirst({ where: eq(actionsTable.id, id) })
+      }
+    } catch (mergeErr) {
+      logger.warn("Failed to merge optional approval overrides", {
+        actionId: id,
+        error: mergeErr instanceof Error ? mergeErr.message : String(mergeErr),
+      })
+    }
+
     // Execute the approved action
     await agent.approveAction(action)
 
@@ -499,6 +545,278 @@ app.post("/actions/reject/:id", async (req, res) => {
       success: false,
       error: "Failed to reject action",
       message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Regenerate action content with optional length override
+app.post("/actions/regenerate/:id", async (req, res) => {
+  try {
+    const { id } = req.params
+    const { lengthOverride } = req.body
+
+    if (!id) {
+      return res.status(400).json({ success: false, error: "Action ID is required" })
+    }
+
+    logger.info("Regenerating action content", {
+      context: "index.regenerateAction",
+      actionId: id,
+      lengthOverride,
+      timestamp: new Date().toISOString(),
+    })
+    const action = await db.query.actionsTable.findFirst({
+      where: eq(actionsTable.id, id),
+    })
+
+    if (!action) {
+      return res.status(404).json({ success: false, error: "Action not found" })
+    }
+
+    if (action.status !== "pending") {
+      return res.status(400).json({
+        success: false,
+        error: `Cannot regenerate action with status: ${action.status}`,
+      })
+    }
+
+    // Get agent runtime
+    const agent = agentManager.getAgent(action.agentId)
+    if (!agent) {
+      logger.info(`Agent not running for regeneration ${id}, attempting to start agent ${action.agentId}`)
+      
+      const startResult = await agentManager.startAgent(action.agentId)
+      if (!startResult.success) {
+        logger.error(`Failed to start agent ${action.agentId} for regeneration: ${startResult.error}`)
+        return res.status(500).json({
+          success: false,
+          error: "Failed to start agent for regeneration",
+        })
+      }
+    }
+
+    const runningAgent = agentManager.getAgent(action.agentId)
+    if (!runningAgent) {
+      return res.status(404).json({ success: false, error: "Agent not available for regeneration" })
+    }
+
+    // Convert word length to character length (1 word ≈ 5 characters)
+    // Update character's length constraints temporarily for regeneration
+    const originalCharacter = runningAgent.getAgentData().character
+    const modifiedCharacter = { ...originalCharacter }
+    
+    if (lengthOverride) {
+      const minChars = lengthOverride.min * 5
+      const maxChars = lengthOverride.max * 5
+      
+      // Update constraints based on action type
+      if (action.type === "reply") {
+        modifiedCharacter.replyLengthConstraints = { min: minChars, max: maxChars }
+      } else {
+        modifiedCharacter.postLengthConstraints = { min: minChars, max: maxChars }
+      }
+      
+      logger.info("Regenerating with length override", {
+        context: "index.regenerateAction",
+        actionId: id,
+        actionType: action.type,
+        override: { min: minChars, max: maxChars },
+      })
+    }
+
+    // Get the action data
+    const actionData = action.data as any
+    const actionClient = actionData?.client
+    const actionType = (action.data as any).type
+    let newContent: string
+    const updatedData: any = { ...action.data }
+
+
+    try {
+      // Note: We pass modifiedCharacter directly to generation methods (for replies/quotes)
+      // or temporarily swap the in-memory character (for posts).
+      // No database updates needed - everything happens in memory.
+      //
+      // Potential edge case: If two regeneration requests for the same agent happen
+      // simultaneously, they could interfere. However, this is unlikely in practice
+      // and the finally blocks ensure the character is always restored correctly.
+      
+      // Trigger regeneration based on action type
+      if (actionType === "post") {
+        // For posts, we temporarily swap the character in the agent's runtime.
+        // This works because:
+        // 1. getAgentData() returns a REFERENCE to the agent's data object (not a copy)
+        // 2. The platform client stores this SAME reference (this.agentData = agentData)
+        // 3. On generation, the platform client reads: const character = this.agentData.character
+        // 4. So our modification here is visible to the platform client during generation!
+        const agentData = runningAgent.getAgentData()
+        const originalCharacterRef = agentData.character
+        
+        if (lengthOverride) {
+          // Temporarily replace the character with the modified version
+          // This mutates the shared agentData object that the platform client references
+          agentData.character = modifiedCharacter
+        }
+        
+        try {
+          const result = await runningAgent.createPost(
+            "", // empty context triggers AI generation
+            [], // no images
+            false, // no variations
+            false, // no image analysis
+            id, // pass actionId
+            undefined // no subreddit
+          )
+          
+          // Extract post content based on platform
+          if (typeof result === 'string') {
+            newContent = result
+          } else if (result && typeof result === 'object') {
+            newContent = (result as any).post || (result as any).content || String(result)
+          } else {
+            throw new Error("Unexpected post generation result format")
+          }
+          
+          updatedData.content = newContent
+        } finally {
+          // Always restore the original character, even if generation fails
+          if (lengthOverride) {
+            agentData.character = originalCharacterRef
+          }
+        }
+      } else if (actionType === "reply" || actionType === "comment") {
+        // For replies/comments, we need direct access to the interaction client
+        // This is more complex and requires platform-specific logic
+        const platformClient = runningAgent.getPlatformClient()
+        
+        if (actionClient === "twitter") {
+          const twitterClient = platformClient as any
+          const tweet = actionData.replyingTo || actionData.tweet
+          if (!tweet) {
+            throw new Error("Reply action missing tweet data")
+          }
+          
+          // Access the interaction client from the platform client
+          if (twitterClient.interactionClient) {
+            const result = await twitterClient.interactionClient.generateReply(
+              tweet,
+              modifiedCharacter,
+              []
+            )
+            newContent = result.reply
+            updatedData.content = newContent
+            if (result.variations) {
+              updatedData.variations = result.variations
+            }
+          } else {
+            throw new Error("Twitter interaction client not available")
+          }
+        } else if (actionClient === "linkedin") {
+          const linkedinClient = platformClient as any
+          const post = actionData.post
+          if (!post) {
+            throw new Error("Comment action missing post data")
+          }
+          
+          // Access the interaction client from the platform client
+          if (linkedinClient.interactionClient) {
+            const result = await linkedinClient.interactionClient.generateReply(
+              post,
+              modifiedCharacter,
+              [],
+              { topic: post.content?.substring(0, 100) || "", reasoning: "Regenerating comment", keywords: [] }
+            )
+            newContent = result.reply
+            updatedData.content = newContent
+            if (result.variations) {
+              updatedData.variations = result.variations
+            }
+          } else {
+            throw new Error("LinkedIn interaction client not available")
+          }
+        } else {
+          throw new Error(`Unsupported client for reply regeneration: ${actionClient}`)
+        }
+      } else if (actionType === "quote") {
+        // For quotes, similar to replies
+        const platformClient = runningAgent.getPlatformClient()
+        const twitterClient = platformClient as any
+        const tweet = actionData.quotedTweet || actionData.tweet
+        if (!tweet) {
+          throw new Error("Quote action missing tweet data")
+        }
+        
+        if (twitterClient.interactionClient) {
+          const result = await twitterClient.interactionClient.generateQuote(
+            tweet,
+            modifiedCharacter,
+            []
+          )
+          newContent = result.quote
+          updatedData.content = newContent
+          if (result.variations) {
+            updatedData.variations = result.variations
+          }
+        } else {
+          throw new Error("Twitter interaction client not available for quote")
+        }
+      } else {
+        throw new Error(`Unsupported action type for regeneration: ${actionType}`)
+      }
+
+      await db
+        .update(actionsTable)
+        .set({
+          data: updatedData,
+          updatedAt: new Date(),
+        })
+        .where(eq(actionsTable.id, id))
+
+      // Fetch updated action to return
+      const updatedAction = await db.query.actionsTable.findFirst({
+        where: eq(actionsTable.id, id),
+      })
+
+      logger.info("Action content regenerated successfully", {
+        context: "index.regenerateAction",
+        actionId: id,
+        actionType,
+        actionClient,
+        lengthOverride,
+        timestamp: new Date().toISOString(),
+      })
+
+      return res.status(200).json({
+        success: true,
+        action: updatedAction,
+      })
+    } catch (error) {
+      logger.error("Failed to regenerate action content", {
+        context: "index.regenerateAction",
+        actionId: id,
+        actionType,
+        actionClient,
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+        timestamp: new Date().toISOString(),
+      })
+      
+      return res.status(500).json({
+        success: false,
+        error: `Failed to generate content: ${error instanceof Error ? error.message : "Unknown error"}`,
+      })
+    }
+  } catch (error) {
+    logger.error("Failed to regenerate action:", {
+      context: "index.regenerateAction",
+      error: error instanceof Error ? error.message : String(error),
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString(),
+    })
+    
+    return res.status(500).json({
+      success: false,
+      error: "Failed to regenerate action",
     })
   }
 })
@@ -1545,11 +1863,112 @@ app.post("/leads/:leadId/search-memories", async (req, res) => {
   }
 })
 
+// Rewrite text endpoint
+app.post("/rewrite-text", async (req, res) => {
+  try {
+    const { selectedText, fullText, context, customPrompt } = req.body
+
+    // Input validation
+    if (!selectedText || typeof selectedText !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid input",
+        message: "selectedText is required and must be a string"
+      })
+    }
+
+    if (!fullText || typeof fullText !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid input",
+        message: "fullText is required and must be a string"
+      })
+    }
+
+    // Length validation
+    const MAX_TEXT_LENGTH = 3000
+    if (fullText.length > MAX_TEXT_LENGTH || selectedText.length > MAX_TEXT_LENGTH) {
+      return res.status(400).json({
+        success: false,
+        error: "Text too long",
+        message: `Text exceeds maximum length of ${MAX_TEXT_LENGTH} characters`
+      })
+    }
+
+    if (context && typeof context !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid input",
+        message: "context must be a string"
+      })
+    }
+
+    if (customPrompt && typeof customPrompt !== 'string') {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid input",
+        message: "customPrompt must be a string"
+      })
+    }
+
+    logger.info("Rewrite text request received", {
+      selectedTextLength: selectedText.length,
+      fullTextLength: fullText.length,
+      hasContext: !!context,
+      hasCustomPrompt: !!customPrompt
+    })
+
+    // Create service instance and process rewrite
+    const rewriteService = new RewriteService()
+    const rewrittenText = await rewriteService.rewriteText(
+      selectedText,
+      fullText,
+      context || "",
+      customPrompt || ""
+    )
+
+    logger.info("Rewrite text request completed successfully", {
+      originalLength: selectedText.length,
+      rewrittenLength: rewrittenText.length
+    })
+
+    res.json({
+      success: true,
+      rewrittenText
+    })
+  } catch (error) {
+    // Handle custom service errors with proper status codes
+    if (error instanceof RewriteServiceError) {
+      logger.error("Rewrite service error:", {
+        errorType: error.errorType,
+        statusCode: error.statusCode,
+        message: error.message
+      })
+      return res.status(error.statusCode).json({
+        success: false,
+        error: error.errorType,
+        message: error.userMessage
+      })
+    }
+
+    // Handle unexpected errors
+    logger.error("Unexpected error in rewrite-text endpoint:", error)
+    res.status(500).json({
+      success: false,
+      error: "Internal server error",
+      message: "An unexpected error occurred"
+    })
+  }
+})
+
 // Community routes
 app.use("/community", communityRouter)
 
 // OAuth validation routes
 app.use("/oauth", oauthRouter)
+
+// Reddit routes
+app.use("/reddit", redditRouter)
 
 // Reports routes - DISABLED
 // app.use("/reports", reportsRouter)
@@ -1607,6 +2026,67 @@ app.listen(port, async () => {
 
   // Initialize agent manager to restart any agents that were running when the process was shut down
   try {
+    // Register PromptLayer observer if key provided
+    if (process.env.PROMPTLAYER_API_KEY) {
+      const resolveContext = async ({ userId, agentId }: { userId?: string; agentId?: string }) => {
+        try {
+          const user = userId
+            ? await db.query.usersTable.findFirst({ where: eq(usersTable.id, userId) })
+            : null
+          const agent = agentId
+            ? await db.query.agentsTable.findFirst({ where: eq(agentsTable.id, agentId) })
+            : null
+
+          // Backfill user from agent if missing
+          let resolvedUser = user
+          if (!resolvedUser && agent && (agent as any).userId) {
+            resolvedUser = await db.query.usersTable.findFirst({ where: eq(usersTable.id, (agent as any).userId) })
+          }
+
+          // If platform not on agent and only userId is provided, derive from the user's latest agent
+          let platform = (agent as any)?.client as string | undefined
+          let derivedAgent: any | null = null
+          if (!platform && (resolvedUser as any)?.id && !agent) {
+            derivedAgent = await db.query.agentsTable.findFirst({ where: eq(agentsTable.userId, (resolvedUser as any).id) })
+            platform = (derivedAgent as any)?.client
+          }
+
+          const agentObj = agent
+            ? {
+                id: (agent as any).id,
+                createdAt: (agent as any).createdAt?.toISOString?.(),
+                platform: platform,
+              }
+            : derivedAgent
+            ? {
+                id: (derivedAgent as any).id,
+                createdAt: (derivedAgent as any).createdAt?.toISOString?.(),
+                platform: platform,
+              }
+            : undefined
+
+          return {
+            user: resolvedUser
+              ? {
+                  id: (resolvedUser as any).id,
+                  name: (resolvedUser as any).name ?? undefined,
+                  email: (resolvedUser as any).email ?? undefined,
+                }
+              : undefined,
+            agent: agentObj as any,
+          }
+        } catch {
+          return { user: undefined, agent: undefined }
+        }
+      }
+      const plObserver = initPromptLayerController({
+        apiKey: process.env.PROMPTLAYER_API_KEY!,
+        resolveContext,
+        defaultTags: ["surface:social", process.env.SIGMA_ENVIRONMENT || process.env.NODE_ENV || "dev"],
+      })
+      setLLMObserver(plObserver as any)
+      logger.info("PromptLayer observer registered")
+    }
     await agentManager.initialHealthCheck()
     logger.info("Agent manager initialized")
   } catch (error) {

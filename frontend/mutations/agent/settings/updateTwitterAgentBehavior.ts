@@ -5,7 +5,7 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { fetchWithAuthServerResilient } from "@/lib/fetches/fetchWithAuthServerResilient"
 import { withUpdateLock } from "@/lib/utils/updateLocks"
 import { twitterAgentBehaviorSchema } from "@/schemas/analytics/agent-settings-schema"
-import { db, eq, agentSettingsTable, agentsTable, TwitterAgentSettings, InferSelectModel } from "@squib/db"
+import { db, eq, agentSettingsTable, agentsTable, charactersTable, TwitterAgentSettings, InferSelectModel } from "@squib/db"
 import z from "zod"
 
 export default async function updateTwitterAgentBehavior(
@@ -55,6 +55,7 @@ export default async function updateTwitterAgentBehavior(
           maxRepostsPerWeek: validatedBehavior.data.maxRepostsPerWeek,
           maxLikesPerWeek: validatedBehavior.data.maxLikesPerWeek,
           maxQuotesPerWeek: validatedBehavior.data.maxQuotesPerWeek,
+          canPostImages: validatedBehavior.data.canPostImages,
           // Community engagement settings (Pro feature)
           communityLikeEnabled: validatedBehavior.data.communityLikeEnabled,
           communityEngagementRate: validatedBehavior.data.communityEngagementRate,
@@ -63,6 +64,31 @@ export default async function updateTwitterAgentBehavior(
         } as TwitterAgentSettings,
       })
       .where(eq(agentSettingsTable.agentId, agentId))
+
+    // Update character length constraints if provided
+    // Convert word counts to character counts (1 word ≈ 5 characters)
+    if (agent.characterId && (validatedBehavior.data.typicalPostLength || validatedBehavior.data.typicalReplyLength)) {
+      const updates: any = {}
+      
+      if (validatedBehavior.data.typicalPostLength) {
+        updates.postLengthConstraints = {
+          min: validatedBehavior.data.typicalPostLength[0] * 5,
+          max: validatedBehavior.data.typicalPostLength[1] * 5,
+        }
+      }
+      
+      if (validatedBehavior.data.typicalReplyLength) {
+        updates.replyLengthConstraints = {
+          min: validatedBehavior.data.typicalReplyLength[0] * 5,
+          max: validatedBehavior.data.typicalReplyLength[1] * 5,
+        }
+      }
+      
+      await db
+        .update(charactersTable)
+        .set(updates)
+        .where(eq(charactersTable.id, agent.characterId))
+    }
 
     await fetchWithAuthServerResilient(GO_RESTART_AGENT_URL(agentId), {
       method: "POST",

@@ -6,6 +6,8 @@ import {
   and,
   isNotNull,
   gte,
+  agentsTable,
+  userMetadataTable,
 } from "@squib/db"
 import { Router } from "express"
 import logger from "@squib/logger"
@@ -109,6 +111,40 @@ router.get("/info/:id", async (req, res) => {
   } catch (error) {
     logger.error("Error retrieving action info:", error)
     res.status(500).json({ error: "Failed to retrieve action info" })
+  }
+})
+
+router.get("/timezone/:agentId", async (req, res) => {
+  const { agentId } = req.params
+  if (!agentId) {
+    return res.status(400).json({ error: "Missing agent ID" })
+  }
+
+  try {
+    const agent = await db.query.agentsTable.findFirst({
+      where: eq(agentsTable.id, agentId),
+    })
+
+    if (!agent) {
+      return res.status(404).json({ error: "Agent not found" })
+    }
+
+    if (!agent.userId) {
+      return res.status(404).json({ error: "Agent has no associated user" })
+    }
+
+    const userMetadata = await db.query.userMetadataTable.findFirst({
+      where: eq(userMetadataTable.userId, agent.userId),
+    })
+
+    if (!userMetadata) {
+      return res.json({ timezone: "America/New_York" })
+    }
+
+    res.json({ timezone: userMetadata.timezone })
+  } catch (error) {
+    logger.error("Error retrieving user timezone:", error)
+    res.status(500).json({ error: "Failed to retrieve user timezone" })
   }
 })
 

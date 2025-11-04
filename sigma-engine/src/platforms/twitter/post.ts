@@ -20,6 +20,7 @@ import {
   TwitterActionData,
   TwitterPostData,
   Action,
+  gte,
 } from "@squib/db"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import callLLM from "@squib/llm"
@@ -32,6 +33,7 @@ import { TwitterOAuthClient } from "@squib/twitter-oauth"
 import { DatabaseScheduler } from "../../scheduling/DatabaseScheduler"
 import { NotificationService } from "../../services/notification-service"
 import { FullTwitterAgent } from "../../types/agent"
+import { buildEnhancedPostGenerationPromptV3 } from "./postGenerationPromptV3"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
@@ -59,6 +61,17 @@ export class TwitterPostClient {
   private memoryAdapter: MemoryAdapter | null = null
   private oauthClient: TwitterOAuthClient
   private notificationService: NotificationService
+
+  // Rate limiting for posts
+  private postRateLimit: {
+    count: number
+    limit: number
+    resetAt: Date
+  } = {
+    count: 0,
+    limit: 0,
+    resetAt: new Date(),
+  }
 
   constructor(
     agentData: FullTwitterAgent,
@@ -88,6 +101,104 @@ export class TwitterPostClient {
       logger.error("Failed to initialize memory system:", error)
       // Continue without memory system as fallback
     }
+
+    // Initialize post rate limits from database
+    await this.initializePostRateLimit()
+  }
+
+  /**
+   * Initialize post rate limits from database
+   * Queries existing approved posts this week to track against maxPostsPerWeek
+   */
+  private async initializePostRateLimit(): Promise<void> {
+    const now = new Date()
+    const weekStart = new Date(now)
+    weekStart.setDate(now.getDate() - now.getDay()) // Start of current week (Sunday)
+    weekStart.setHours(0, 0, 0, 0)
+
+    const nextWeek = new Date(weekStart)
+    nextWeek.setDate(weekStart.getDate() + 7)
+
+    try {
+      // Query database for actual post count this week
+      const weeklyPosts = await db
+        .select({
+          count: sql<number>`count(*)::int`,
+        })
+        .from(actionsTable)
+        .where(
+          and(
+            eq(actionsTable.agentId, this.agentData.id),
+            eq(actionsTable.client, "twitter"),
+            eq(actionsTable.type, "post"),
+            gte(actionsTable.createdAt, weekStart),
+            eq(actionsTable.status, "approved"),
+          ),
+        )
+
+      const currentCount = weeklyPosts[0]?.count || 0
+
+      // Initialize rate limit with actual count from database
+      this.postRateLimit = {
+        count: currentCount,
+        limit: this.agentSettings.maxPostsPerWeek,
+        resetAt: nextWeek,
+      }
+
+      logger.info("Twitter post rate limit initialized from database", {
+        agentId: this.agentData.id,
+        weekStart: weekStart.toISOString(),
+        currentCount: `${this.postRateLimit.count}/${this.postRateLimit.limit}`,
+      })
+    } catch (error) {
+      logger.error("Failed to initialize post rate limit:", error)
+      // Initialize with zero count on error
+      this.postRateLimit = {
+        count: 0,
+        limit: this.agentSettings.maxPostsPerWeek,
+        resetAt: nextWeek,
+      }
+    }
+  }
+
+  /**
+   * Check if we can create a post based on weekly limit
+   */
+  private canCreatePost(): boolean {
+    // Reset rate limit if week has rolled over
+    const now = new Date()
+    if (now >= this.postRateLimit.resetAt) {
+      const weekStart = new Date(now)
+      weekStart.setDate(now.getDate() - now.getDay()) // Start of current week (Sunday)
+      weekStart.setHours(0, 0, 0, 0)
+
+      const nextWeek = new Date(weekStart)
+      nextWeek.setDate(weekStart.getDate() + 7) // Next Sunday
+
+      this.postRateLimit.count = 0
+      this.postRateLimit.resetAt = nextWeek
+      logger.info("Post rate limit reset for new week")
+    }
+
+    const remainingPosts = this.postRateLimit.limit - this.postRateLimit.count
+
+    if (remainingPosts <= 0) {
+      logger.warn("Weekly post limit reached", {
+        agentId: this.agentData.id,
+        count: this.postRateLimit.count,
+        limit: this.postRateLimit.limit,
+        resetAt: this.postRateLimit.resetAt.toISOString(),
+      })
+      return false
+    }
+
+    logger.debug("Post rate limit check passed", {
+      remaining: remainingPosts,
+      count: this.postRateLimit.count,
+      limit: this.postRateLimit.limit,
+    })
+
+    return true
   }
 
   /**
@@ -99,6 +210,17 @@ export class TwitterPostClient {
       logger.warn("Skipping Twitter post - already posting")
       return null
     }
+
+    // Check if we can create a post based on weekly limit
+    if (!this.canCreatePost()) {
+      logger.warn("Cannot create post - weekly limit reached", {
+        agentId: this.agentData.id,
+        count: this.postRateLimit.count,
+        limit: this.postRateLimit.limit,
+      })
+      return null
+    }
+
     this.isPosting = true
 
     try {
@@ -148,6 +270,13 @@ export class TwitterPostClient {
           .returning({ id: actionsTable.id })
 
         await this.updateMetrics(imageData && imageData.length > 0)
+
+        // Increment the post rate limit counter
+        this.postRateLimit.count++
+        logger.debug("Post rate limit updated", {
+          count: this.postRateLimit.count,
+          limit: this.postRateLimit.limit,
+        })
 
         // Update memory to mark as executed
         if (memoryId) {
@@ -335,6 +464,33 @@ export class TwitterPostClient {
         }
       }
 
+      // Check for daily topics (these override normal topic selection)
+      let dailyTopics: string[] | null = null
+      if (character.dailyTopics) {
+        const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
+        if (dailyTopicsData && dailyTopicsData.topics && dailyTopicsData.topics.length > 0) {
+          // Check if topics are still valid (not expired)
+          const now = new Date()
+          const expiryDate = new Date(dailyTopicsData.expiresAt)
+          if (now <= expiryDate) {
+            dailyTopics = dailyTopicsData.topics
+            logger.info(`Using ${dailyTopics.length} daily topics for post generation`)
+          } else {
+            logger.info("Daily topics have expired, using normal topic selection")
+          }
+        }
+      }
+
+      // Extract daily engagement rules from character
+      let dailyEngagementRules: Array<{ topic: string; guideline: string }> | null = null
+      if (character.dailyEngagementRules && Array.isArray(character.dailyEngagementRules)) {
+        dailyEngagementRules = character.dailyEngagementRules as Array<{ topic: string; guideline: string }>
+        logger.info(`✅ POST - Found ${dailyEngagementRules.length} engagement rules`)
+        logger.info(`📋 POST - Engagement rules topics: ${dailyEngagementRules.map(r => r.topic).join(", ")}`)
+      } else {
+        logger.info(`❌ POST - No engagement rules found in character data`)
+      }
+
       // Select topic and adjective for context
       const selectedTopic = character.topics?.[Math.floor(Math.random() * character.topics.length)]
       const selectedAdjective =
@@ -347,9 +503,25 @@ export class TwitterPostClient {
         useAllTopicsAndAdjectives = true
       }
 
-      // Get post length constraints (Twitter has 280 character limit)
-      const maxLength = 280
-      const minLength = 60
+      // Get post length constraints from character, capping at Twitter's 280 character limit
+      // Ensure minimum length is at least 40 chars (very short tweets are low quality)
+      // and maximum is at most 280 (Twitter's limit)
+      const rawMaxLength = character.postLengthConstraints?.max || 280
+      const rawMinLength = character.postLengthConstraints?.min || 60
+
+      let maxLength = Math.min(Math.max(rawMaxLength, 100), 280) // At least 100, at most 280
+      let minLength = Math.max(Math.min(rawMinLength, 40), 40) // At least 40
+
+      // Defensive check: ensure min <= max (fix bad data from old bug)
+      if (minLength > maxLength) {
+        logger.warn(
+          `Twitter post constraints had min > max (${minLength} > ${maxLength}). Using defaults.`
+        )
+        minLength = 60
+        maxLength = 280
+      }
+
+      logger.debug(`[TwitterPostClient] Post length constraints: raw(${rawMinLength}-${rawMaxLength}) → adjusted(${minLength}-${maxLength})`)
 
       const postSchema = z.object({
         post: z.string(),
@@ -390,17 +562,20 @@ export class TwitterPostClient {
       // First generate the original post
       while (retryCount < maxRetries && !success) {
         try {
-          // Create enhanced prompt with structured memory context
-          const prompt = await this.buildEnhancedPostGenerationPromptV2(
+          // Create enhanced prompt with structured memory context using V3 system
+          const prompt = await buildEnhancedPostGenerationPromptV3({
             character,
             selectedTopic,
             selectedAdjective,
             useAllTopicsAndAdjectives,
-            userContent?.content,
+            agentData: this.agentData,
+            userContent: userContent?.content,
             minLength,
             maxLength,
             imageContext,
-          )
+            dailyTopics,
+            dailyEngagementRules,
+          })
 
           // Generate post using LLM
           const response = await callLLM<z.infer<typeof postSchema>>(prompt, {
@@ -411,6 +586,12 @@ export class TwitterPostClient {
             maxTimeout: 30000,
             temperature: 0.8,
             zodSchema: postSchema,
+            tracking: {
+              agentId: this.agentData.id,
+              userId: this.agentData.userId ?? undefined,
+              flowType: "agent-workflow",
+              tags: ["sigma-engine", "channel:twitter", "operation:compose"],
+            },
           })
 
           if (!response || !response.post || !response.thought) {
@@ -423,20 +604,41 @@ export class TwitterPostClient {
           rulesApplied = response.rulesApplied || []
           avoidedPatterns = response.avoidedPatterns || []
 
-          // Validate post length
-          if (generatedPost.length >= minLength && generatedPost.length <= maxLength) {
+          // Validate post length with tolerance
+          // Allow 15% tolerance on length constraints to avoid excessive retries
+          const tolerance = 0.15
+          const minWithTolerance = minLength * (1 - tolerance)
+          const maxWithTolerance = maxLength * (1 + tolerance)
+
+          if (generatedPost.length >= minWithTolerance && generatedPost.length <= maxWithTolerance) {
             success = true
+            if (generatedPost.length < minLength || generatedPost.length > maxLength) {
+              logger.info(
+                `Post length (${generatedPost.length} chars) within tolerance of target (${minLength}-${maxLength})`,
+              )
+            }
             break // Success!
           } else {
             retryCount++
             logger.warn(
-              `Post length validation failed (${generatedPost.length} chars). Retry ${retryCount}/${maxRetries}`,
+              `Post length validation failed (${generatedPost.length} chars). Target: ${minLength}-${maxLength} (tolerance: ${minWithTolerance.toFixed(0)}-${maxWithTolerance.toFixed(0)}). Retry ${retryCount}/${maxRetries}`,
             )
 
             if (retryCount >= maxRetries) {
-              throw new Error(
-                `Failed to generate post within length constraints after ${maxRetries} attempts. Last attempt: ${generatedPost.length} characters (min: ${minLength}, max: ${maxLength})`,
-              )
+              // Instead of throwing, use the post anyway if it's not completely unreasonable
+              // This prevents agent crashes from overly strict length validation
+              const isReasonableLength = generatedPost.length >= 40 && generatedPost.length <= 320
+              if (isReasonableLength) {
+                logger.warn(
+                  `Max retries reached, but post length (${generatedPost.length}) is reasonable. Using post anyway to prevent agent crash.`,
+                )
+                success = true
+                break
+              } else {
+                throw new Error(
+                  `Failed to generate post within length constraints after ${maxRetries} attempts. Last attempt: ${generatedPost.length} characters (min: ${minLength}, max: ${maxLength})`,
+                )
+              }
             }
           }
         } catch (error) {
@@ -481,6 +683,15 @@ export class TwitterPostClient {
               maxTimeout: 30000,
               temperature: 0.9,
               zodSchema: variationsSchema,
+              tracking: {
+                flowType: "agent-workflow",
+                tags: ["sigma-engine"],
+                metadata: {
+                  platform: "twitter",
+                  operation: "variations",
+                },
+                userId: this.agentData.userId || this.agentData.id,
+              },
             },
           )
 
@@ -1200,6 +1411,19 @@ Create variations that give the user meaningful options to choose from.`
   }
 
   /**
+   * Increment the post counter (called after manual approval)
+   * Public method so TwitterClient can call it after approving a post
+   */
+  incrementPostCounter(): void {
+    this.postRateLimit.count++
+    logger.debug("Post rate limit incremented (manual approval)", {
+      agentId: this.agentData.id,
+      count: this.postRateLimit.count,
+      limit: this.postRateLimit.limit,
+    })
+  }
+
+  /**
    * Stop the posting client
    */
   async stop(): Promise<void> {
@@ -1233,6 +1457,10 @@ Create variations that give the user meaningful options to choose from.`
     generateVariations: boolean = false,
     analyzeImages: boolean = false,
     actionId?: string,
+    generateAIImages: boolean = false,
+    aiImageCount: number = 1,
+    aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
+    customImagePrompt: string = "",
   ): Promise<{ actionId: string; variations?: any[]; post: string } | null> {
     this.ensureAuthenticated()
 
@@ -1254,6 +1482,11 @@ Create variations that give the user meaningful options to choose from.`
         imageCount: imageIds.length,
         imageIds: imageIds,
         analyzeImages: analyzeImages,
+        generateVariations: generateVariations,
+        generateAIImages: generateAIImages,
+        aiImageCount: aiImageCount,
+        aiImageModel: aiImageModel,
+        customImagePrompt: customImagePrompt,
       })
 
       logger.debug("sending to handleCreatePost with context: ", userContent)
@@ -1294,32 +1527,105 @@ Create variations that give the user meaningful options to choose from.`
           throw new Error("Action is not a post")
         }
 
-        await db
-          .update(actionsTable)
-          .set({
-            client: "twitter",
-            data: {
-              ...existingActionData,
-              variations: [
-                {
-                  content: post,
-                  thought: thought,
-                  style: "original",
-                  objectives: ["Manual post created by user"],
-                  isOriginal: true,
-                },
-                ...variations.map((v: any) => ({
-                  content: v.post || v.content,
-                  thought: v.thought || "",
-                  style: v.style,
-                  objectives: v.objectives,
-                  lengthType: v.lengthType,
-                })),
-              ],
-            },
-          })
-          .where(eq(actionsTable.id, actionId))
-          .returning({ id: actionsTable.id })
+      
+
+        // Generate AI images if requested - for EACH variation
+        logger.info(`🔍 IMAGE GENERATION CHECK: generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount}`)
+        if (generateAIImages && aiImageCount > 0) {
+          logger.info(`🎨 Starting AI image generation for ${variations.length + 1} variations with ${aiImageCount} image(s) each`)
+          try {
+            // Generate images for the original post
+            const originalImages = await this.generateImagesFromPost(post, aiImageCount, aiImageModel, customImagePrompt)
+            logger.info(`🎨 Generated ${originalImages.length} images for original post`)
+            
+            // Generate images for each variation
+            const variationsWithImages = await Promise.all(
+              variations.map(async (v: any, index: number) => {
+                try {
+                  const varContent = v.post || v.content
+                  logger.info(`🎨 Generating images for variation ${index + 1}: "${varContent.substring(0, 50)}..."`)
+                  const varImages = await this.generateImagesFromPost(varContent, aiImageCount, aiImageModel, customImagePrompt)
+                  logger.info(`🎨 Generated ${varImages.length} images for variation ${index + 1}`)
+                  return {
+                    content: varContent,
+                    thought: v.thought || "",
+                    style: v.style,
+                    objectives: v.objectives,
+                    lengthType: v.lengthType,
+                    imageData: varImages,
+                  }
+                } catch (error) {
+                  logger.error(`❌ Failed to generate images for variation ${index + 1}:`, error)
+                  return {
+                    content: v.post || v.content,
+                    thought: v.thought || "",
+                    style: v.style,
+                    objectives: v.objectives,
+                    lengthType: v.lengthType,
+                    imageData: [],
+                  }
+                }
+              })
+            )
+            
+            // Update action with original images and variations with their own images
+            const updateResult = await db
+              .update(actionsTable)
+              .set({
+                data: {
+                  ...existingActionData,
+                  variations: [
+                    {
+                      content: post,
+                      thought: thought,
+                      style: "original",
+                      objectives: ["Manual post created by user"],
+                      isOriginal: true,
+                      imageData: originalImages,
+                    },
+                    ...variationsWithImages,
+                  ],
+                  imageData: originalImages, // Default to original images
+                } as any,
+              })
+              .where(eq(actionsTable.id, actionId))
+              .returning()
+            
+            logger.info(`✅ Successfully attached images to all ${variationsWithImages.length + 1} variations`)
+          } catch (error) {
+            logger.error("❌ Failed to generate AI images:", error)
+            logger.error("❌ Error stack:", error instanceof Error ? error.stack : 'No stack trace')
+            // Don't fail the entire post creation if image generation fails
+          }
+        } else {
+          logger.info(`⏭️ Skipping AI image generation (generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount})`)
+          
+          // Still need to save variations even without images
+          await db
+            .update(actionsTable)
+            .set({
+              data: {
+                ...existingActionData,
+                variations: [
+                  {
+                    content: post,
+                    thought: thought,
+                    style: "original",
+                    objectives: ["Manual post created by user"],
+                    isOriginal: true,
+                  },
+                  ...variations.map((v: any) => ({
+                    content: v.post || v.content,
+                    thought: v.thought || "",
+                    style: v.style,
+                    objectives: v.objectives,
+                    lengthType: v.lengthType,
+                  })),
+                ],
+              } as any,
+            })
+            .where(eq(actionsTable.id, actionId))
+        }
 
         return {
           actionId: actionId,
@@ -1429,6 +1735,118 @@ Create variations that give the user meaningful options to choose from.`
             },
           })
           .returning({ id: actionsTable.id })
+        
+        // Generate AI images if requested - for EACH variation if variations exist
+        logger.info(`🔍 IMAGE GENERATION CHECK (pending): generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount}, customPrompt="${customImagePrompt}", hasVariations=${variations && variations.length > 0}`)
+        if (generateAIImages && aiImageCount > 0 && variations && variations.length > 0) {
+          logger.info(`🎨 Starting AI image generation for ${variations.length + 1} variations with ${aiImageCount} image(s) each`)
+          try {
+            // Generate images for the original post
+            const originalImages = await this.generateImagesFromPost(post, aiImageCount, aiImageModel, customImagePrompt)
+            logger.info(`🎨 Generated ${originalImages.length} images for original post`)
+            
+            // Generate images for each variation
+            const variationsWithImages = await Promise.all(
+              variations.map(async (v: any, index: number) => {
+                try {
+                  const varContent = v.post || v.content
+                  logger.info(`🎨 Generating images for variation ${index + 1}: "${varContent.substring(0, 50)}..."`)
+                  const varImages = await this.generateImagesFromPost(varContent, aiImageCount, aiImageModel, customImagePrompt)
+                  logger.info(`🎨 Generated ${varImages.length} images for variation ${index + 1}`)
+                  return {
+                    content: varContent,
+                    thought: v.thought || "",
+                    style: v.style,
+                    objectives: v.objectives,
+                    lengthType: v.lengthType,
+                    imageData: varImages,
+                  }
+                } catch (error) {
+                  logger.error(`❌ Failed to generate images for variation ${index + 1}:`, error)
+                  return {
+                    content: v.post || v.content,
+                    thought: v.thought || "",
+                    style: v.style,
+                    objectives: v.objectives,
+                    lengthType: v.lengthType,
+                    imageData: [],
+                  }
+                }
+              })
+            )
+            
+            // Update action with original images and variations with their own images
+            const updateResult = await db
+              .update(actionsTable)
+              .set({
+                data: {
+                  client: "twitter",
+                  type: "post",
+                  content: postContent,
+                  variations: [
+                    {
+                      content: post,
+                      thought: thought,
+                      style: "original",
+                      objectives: ["Manual post created by user"],
+                      isOriginal: true,
+                      imageData: originalImages,
+                    },
+                    ...variationsWithImages,
+                  ],
+                  selectedIndex: 0,
+                  imageData: originalImages, // Default to original images
+                } as any,
+              })
+              .where(eq(actionsTable.id, actionResult[0].id))
+              .returning()
+            
+            logger.info(`✅ Successfully attached images to all ${variationsWithImages.length + 1} variations`)
+          } catch (error) {
+            logger.error("❌ Failed to generate AI images:", error)
+            logger.error("❌ Error stack:", error instanceof Error ? error.stack : 'No stack trace')
+            // Don't fail the entire post creation if image generation fails
+          }
+        } else if (generateAIImages && aiImageCount > 0) {
+          // No variations, just generate for single post
+          logger.info(`🎨 Starting AI image generation for ${aiImageCount} image(s) from post: "${post}"`)
+          try {
+            const generatedImages = await this.generateImagesFromPost(post, aiImageCount, aiImageModel, customImagePrompt)
+            logger.info(`🎨 Generated images result:`, JSON.stringify(generatedImages, null, 2))
+            
+            if (generatedImages && generatedImages.length > 0) {
+              logger.info(`🎨 Updating pending action ${actionResult[0].id} with ${generatedImages.length} images`)
+              
+              // Update the action with generated images
+              const updateResult = await db
+                .update(actionsTable)
+                .set({
+                  data: {
+                    client: "twitter",
+                    type: "post",
+                    content: postContent,
+                    variations: (actionResult[0] as any).data?.variations || [],
+                    selectedIndex: 0,
+                    imageData: generatedImages,
+                  } as any,
+                })
+                .where(eq(actionsTable.id, actionResult[0].id))
+                .returning()
+              
+              logger.info(`✅ Successfully attached ${generatedImages.length} AI-generated images to pending action ${actionResult[0].id}`)
+              logger.info(`✅ Updated action data:`, JSON.stringify(updateResult[0]?.data, null, 2))
+            } else {
+              logger.warn(`⚠️ No images were generated (empty result)`)
+            }
+          } catch (error) {
+            logger.error("❌ Failed to generate AI images:", error)
+            logger.error("❌ Error stack:", error instanceof Error ? error.stack : 'No stack trace')
+            // Don't fail the entire post creation if image generation fails
+          }
+        } else {
+          logger.info(`⏭️ Skipping AI image generation for pending action (generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount})`)
+        }
+
         return {
           actionId: actionResult[0].id,
           variations: variations,
@@ -1505,6 +1923,94 @@ Create variations that give the user meaningful options to choose from.`
       }
     } catch (error) {
       logger.error(`Failed to update post memory ${memoryId}:`, error)
+    }
+  }
+
+  private async generateImagesFromPost(postContent: string, imageCount: number, model: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3", customPrompt?: string): Promise<Array<{ id: string; url: string }>> {
+    try {
+      logger.info(`🎨 [generateImagesFromPost] Starting for post: "${postContent}", count: ${imageCount}`)
+      logger.info(`🎨 [generateImagesFromPost] Express API URL: ${process.env.EXPRESS_API_URL}`)
+      logger.info(`🎨 [generateImagesFromPost] User ID: ${this.agentData.userId}, Agent ID: ${this.agentData.id}`)
+      
+      // Use custom prompt if provided, otherwise use LLM to analyze post
+      let imagePrompt: string
+      
+      if (customPrompt && customPrompt.trim()) {
+        logger.info("🎨 [generateImagesFromPost] Using custom prompt provided by user")
+        imagePrompt = customPrompt
+      } else {
+        logger.info("🎨 [generateImagesFromPost] Calling LLM to analyze post...")
+        const llmResponse = await callLLM(`Analyze this social media post and create a visual concept for an image:
+
+Post: "${postContent}"
+
+Create a specific, descriptive image prompt that:
+1. Captures the post's main theme and message
+2. Is suitable for DALL-E 3 image generation
+3. Is professional and engaging
+4. Matches a corporate/professional aesthetic
+
+Return ONLY the image prompt, nothing else.`, {
+          apiKey: process.env.OPENAI_API_KEY || "",
+          maxTokens: 150,
+          temperature: 0.7,
+          provider: "openai",
+        })
+        imagePrompt = (typeof llmResponse === 'string' ? llmResponse : "") || ""
+      }
+
+      logger.info(`🎨 [generateImagesFromPost] Using prompt: "${imagePrompt}"`)
+
+      // Call image generation API via Express API
+      const apiUrl = `${process.env.EXPRESS_API_URL}/images/generate`
+      logger.info(`🎨 [generateImagesFromPost] Calling Express API: ${apiUrl}`)
+      
+      const response = await fetch(apiUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Express-Secret": process.env.EXPRESS_SECRET || "",
+        },
+        body: JSON.stringify({
+          userId: this.agentData.userId,
+          agentId: this.agentData.id,
+          prompt: imagePrompt,
+          postText: postContent,
+          variantCount: imageCount,
+          styleTemplate: "corporate",
+          model: model,
+        }),
+      })
+
+      logger.info(`🎨 [generateImagesFromPost] Response status: ${response.status}`)
+      
+      if (!response.ok) {
+        const errorText = await response.text()
+        logger.error(`❌ [generateImagesFromPost] API returned error ${response.status}: ${errorText}`)
+        throw new Error(`Image generation failed: ${response.status} - ${errorText}`)
+      }
+
+      const result = await response.json()
+      logger.info(`🎨 [generateImagesFromPost] API response:`, JSON.stringify(result, null, 2))
+      
+      if (!result.success || !result.images) {
+        logger.error(`❌ [generateImagesFromPost] Invalid response structure:`, result)
+        throw new Error("Image generation returned no images")
+      }
+
+      // Return images with IDs and URLs
+      const images = result.images.map((img: any) => ({
+        id: img.id,
+        url: img.signedUrl,
+      }))
+      logger.info(`✅ [generateImagesFromPost] Successfully generated ${images.length} images:`, JSON.stringify(images, null, 2))
+      
+      return images
+    } catch (error) {
+      logger.error("❌ [generateImagesFromPost] FAILED:", error)
+      logger.error("❌ [generateImagesFromPost] Error details:", error instanceof Error ? error.message : String(error))
+      logger.error("❌ [generateImagesFromPost] Stack trace:", error instanceof Error ? error.stack : 'No stack')
+      throw error
     }
   }
 

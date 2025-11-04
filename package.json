@@ -8,7 +8,7 @@
     "setup": "pnpm install && pnpm run build:packages && tsx validateEnv.ts && supabase login && supabase link",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "build:packages": "pnpm --filter=@squib/logger run build && pnpm --filter=@squib/db run build && pnpm --filter=@squib/encryption run build && pnpm --filter=@squib/llm run build && pnpm --filter=@squib/twitter-oauth run build",
+    "build:packages": "pnpm --filter=@squib/logger run build && pnpm --filter=@squib/db run build && pnpm --filter=@squib/encryption run build && pnpm --filter=@squib/promptlayer-controller run build && pnpm --filter=@squib/llm run build && pnpm --filter=@squib/twitter-oauth run build && pnpm --filter=@squib/reddit-oauth run build",
     "db-update": "cd packages/db && npx drizzle-kit generate && pnpm build && cd ../../ && supabase migration up"
   },
   "engines": {

@@ -1,6 +1,6 @@
 import logger from "@squib/logger"
 import { FullTwitterAgent } from "../../types/agent"
-import { Tweet, TwitterAgentSettings, TwitterCredentials, PooledTweet } from "@squib/db"
+import { Tweet, TwitterAgentSettings, TwitterCredentials, PooledTweet, db, agentUserLogsTable } from "@squib/db"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
 import { TwitterClient } from "./client"
@@ -194,6 +194,30 @@ export class TwitterFetchClient {
     const isRateLimitError = error.message.includes('Rate limit exceeded') || error.message.includes('Too Many Requests')
     const cooldownPeriod = isRateLimitError ? 15 * 60 * 1000 : CONFIG.twitter.fetchRetryDelay // 15 minutes for rate limits, normal for others
 
+    // Log rate limit error to user
+    if (isRateLimitError && this.retryCount === 1) {
+      try {
+        await db.insert(agentUserLogsTable).values({
+          agentId: this.agentData.id,
+          level: "warn",
+          data: {
+            message: "Your agent has been taking too many actions and will chill out for a bit. We're temporarily pausing timeline fetching to avoid rate limits.",
+            code: 429,
+            hasAction: false,
+            data: {
+              type: "rate_limit",
+              platform: "twitter",
+              operation: "fetch",
+              cooldownMinutes: 15,
+              timestamp: new Date().toISOString(),
+            },
+          },
+        })
+      } catch (logError) {
+        logger.error("Failed to log rate limit error to agentUserLogsTable:", logError)
+      }
+    }
+
     if (this.retryCount <= CONFIG.twitter.maxFetchRetries) {
       logger.info(
         `Retrying fetch after ${isRateLimitError ? '15-minute' : 'normal'} cooldown period (${cooldownPeriod / 1000}s)`,
@@ -363,6 +387,13 @@ export class TwitterFetchClient {
       const legacy = result.legacy || result.tweet?.legacy
       if (!legacy) return null
 
+      const userAvatar = 
+        result.core?.user_results?.result?.legacy?.profile_image_url_https ||
+        result.quoted_status_result?.result?.core?.user_results?.result?.legacy?.profile_image_url_https ||
+        result.retweeted_status_result?.result?.core?.user_results?.result?.legacy?.profile_image_url_https
+
+      const username = result.core?.user_results?.result?.legacy?.screen_name
+
       // Basic tweet data
       const tweet: Tweet = {
         id: legacy.id_str,
@@ -379,8 +410,8 @@ export class TwitterFetchClient {
         videos: [],
         thread: [],
         userId: legacy.user_id_str,
-        username: result.core?.user_results?.result?.legacy?.screen_name,
-        userAvatar: result.core?.user_results?.result?.legacy?.profile_image_url_https,
+        username: username,
+        userAvatar: userAvatar,
         userFollowers: result.core?.user_results?.result?.legacy?.followers_count,
         likes: legacy.favorite_count,
         retweets: legacy.retweet_count,
@@ -543,7 +574,9 @@ export class TwitterFetchClient {
     try {
       // Create a simple memory just to track that we've seen this tweet
       // Include important metadata in the content for the interaction client
-      const enrichedContent = `@${tweet.username}: ${tweet.text || ""}\n[${tweet.likes || 0} likes, ${tweet.retweets || 0} retweets, ${tweet.replies || 0} replies]`
+      // Format: @username: text\n[likes, retweets, replies]\n[avatar:URL]
+      const avatarPart = tweet.userAvatar ? `\n[avatar:${tweet.userAvatar}]` : ''
+      const enrichedContent = `@${tweet.username}: ${tweet.text || ""}\n[${tweet.likes || 0} likes, ${tweet.retweets || 0} retweets, ${tweet.replies || 0} replies]${avatarPart}`
 
       const memoryId = await this.memoryAdapter.createMemory({
         agentId: this.agentData.id,

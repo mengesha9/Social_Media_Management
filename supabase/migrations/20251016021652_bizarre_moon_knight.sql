@@ -1,0 +1,2 @@
+ALTER TABLE "characters" ADD COLUMN "post_length_constraints" jsonb DEFAULT '{"min":24,"max":280}'::jsonb NOT NULL;--> statement-breakpoint
+ALTER TABLE "characters" ADD COLUMN "reply_length_constraints" jsonb DEFAULT '{"min":24,"max":280}'::jsonb NOT NULL;

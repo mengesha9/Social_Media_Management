@@ -62,9 +62,14 @@
       "Bash(cp:*)",
       "WebFetch(domain:learn.microsoft.com)",
       "WebFetch(domain:developer.linkedin.com)",
-      "Bash(git diff:*)"
+      "Bash(git diff:*)",
+      "Bash(tcpdump:*)",
+      "Bash(wait)"
     ],
     "deny": [],
-    "defaultMode": "acceptEdits"
+    "defaultMode": "acceptEdits",
+    "additionalDirectories": [
+      "/Users/mattgacek/Desktop"
+    ]
   }
 }

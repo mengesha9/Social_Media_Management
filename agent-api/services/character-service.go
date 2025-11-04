@@ -205,3 +205,138 @@ func (s *CharacterService) SubmitOverallFeedback(userId string, feedback string,
 
 	return nil
 }
+
+func (s *CharacterService) SetDailyTopics(userId string, agentId string, topics []string, expiresAt string) error {
+	body, err := json.Marshal(map[string]interface{}{
+		"userId":    userId,
+		"agentId":   agentId,
+		"topics":    topics,
+		"expiresAt": expiresAt,
+	})
+
+	if err != nil {
+		return err
+	}
+
+	req, err := http.NewRequest("POST", s.expressApiUrl+"/character/set-daily-topics", bytes.NewBuffer(body))
+	if err != nil {
+		return err
+	}
+
+	req.Header.Set("X-Express-Secret", s.expressSecret)
+	req.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("failed to set daily topics: %s", resp.Status)
+	}
+
+	return nil
+}
+
+func (s *CharacterService) ClearDailyTopics(userId string, agentId string) error {
+	body, err := json.Marshal(map[string]interface{}{
+		"userId":  userId,
+		"agentId": agentId,
+	})
+
+	if err != nil {
+		return err
+	}
+
+	req, err := http.NewRequest("POST", s.expressApiUrl+"/character/clear-daily-topics", bytes.NewBuffer(body))
+	if err != nil {
+		return err
+	}
+
+	req.Header.Set("X-Express-Secret", s.expressSecret)
+	req.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("failed to clear daily topics: %s", resp.Status)
+	}
+
+	return nil
+}
+
+func (s *CharacterService) SetEngagementRules(userId string, agentId string, rules []map[string]string) error {
+	body, err := json.Marshal(map[string]interface{}{
+		"userId":  userId,
+		"agentId": agentId,
+		"rules":   rules,
+	})
+
+	if err != nil {
+		return err
+	}
+
+	req, err := http.NewRequest("POST", s.expressApiUrl+"/character/set-engagement-rules", bytes.NewBuffer(body))
+	if err != nil {
+		return err
+	}
+
+	req.Header.Set("X-Express-Secret", s.expressSecret)
+	req.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("failed to set engagement rules: %s", resp.Status)
+	}
+
+	return nil
+}
+
+func (s *CharacterService) ClearEngagementRules(userId string, agentId string) error {
+	body, err := json.Marshal(map[string]interface{}{
+		"userId":  userId,
+		"agentId": agentId,
+	})
+
+	if err != nil {
+		return err
+	}
+
+	req, err := http.NewRequest("POST", s.expressApiUrl+"/character/clear-engagement-rules", bytes.NewBuffer(body))
+	if err != nil {
+		return err
+	}
+
+	req.Header.Set("X-Express-Secret", s.expressSecret)
+	req.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		return err
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("failed to clear engagement rules: %s", resp.Status)
+	}
+
+	return nil
+}

@@ -126,7 +126,7 @@ export async function refreshAccessToken(
 }
 
 export async function getUserInfo(accessToken: string): Promise<UserInfo> {
-  const response = await fetch('https://api.twitter.com/2/users/me?user.fields=username,name', {
+  const response = await fetch('https://api.twitter.com/2/users/me?user.fields=username,name,profile_image_url', {
     headers: {
       'Authorization': `Bearer ${accessToken}`
     }

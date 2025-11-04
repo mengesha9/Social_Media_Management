@@ -18,6 +18,22 @@
   background-size: 200% 100%;
 }
 
+/* Chrome autofill styling - force theme colors */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 30px var(--input) inset !important;
+  -webkit-text-fill-color: var(--foreground) !important;
+  box-shadow: 0 0 0 30px var(--input) inset !important;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* Ensure password toggle button remains visible on autofill */
+input:-webkit-autofill ~ button {
+  z-index: 10;
+}
+
 /* Performance optimizations */
 /* .section-container {
   contain: layout style paint;

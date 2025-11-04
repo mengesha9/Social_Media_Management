@@ -135,6 +135,18 @@ export async function POST(request: NextRequest) {
       }
     )
 
+    // Update the database to match the new Stripe subscription
+    const newPlan = targetPlan.toLowerCase() as "standard" | "pro"
+    await db
+      .update(usersTable)
+      .set({
+        plan: newPlan,
+        billingInterval: billingInterval,
+      })
+      .where(eq(usersTable.id, user.id))
+
+ 
+
     // Get the upcoming invoice to show proration details
     const upcomingInvoice = await stripe.invoices.retrieveUpcoming({
       customer: userData.stripeCustomerId,

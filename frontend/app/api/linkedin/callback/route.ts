@@ -1,8 +1,8 @@
-import { credentialsTable, db, LinkedInCredentials } from "@squib/db"
-import { eq, and, InferSelectModel, sql } from "drizzle-orm"
+import { credentialsTable, db, LinkedInCredentials, eq, and, sql } from "@squib/db"
 import { encryptToken } from "@squib/encryption"
 import logger from "@squib/logger"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import { autoMapCredentials } from "@/mutations/credentials/autoMapCredentials"
 import { NextRequest, NextResponse } from "next/server"
 import { revalidatePath } from "next/cache"
 import { cookies } from "next/headers" // eslint-disable-line
@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
         userEmail: userData?.email || "unknown",
         error: e instanceof Error ? e.message : String(e),
         stack: e instanceof Error ? e.stack : undefined,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
     }
   }
@@ -47,7 +47,7 @@ export async function GET(req: NextRequest) {
         method: "GET",
         userId: userData?.id || "unknown",
         userEmail: userData?.email || "unknown",
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
     }
 
@@ -75,16 +75,17 @@ export async function GET(req: NextRequest) {
         userId: userData?.id || "unknown",
         userEmail: userData?.email || "unknown",
         errorBody,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
       return NextResponse.json(errorBody, { status: 500 })
     }
 
     const tokens = await tokenResponse.json()
-    const { access_token, expires_in, scope, token_type, id_token } = tokens
+    const { access_token, expires_in, scope, refresh_token, refresh_token_expires_in } = tokens
     const expiresAt = new Date(Date.now() + expires_in * 1000)
+    const refreshTokenExpiresAt = new Date(Date.now() + refresh_token_expires_in * 1000)
 
-    if (!access_token || !scope || !token_type || !expires_in || !id_token) {
+    if (!access_token || !scope || !expires_in || !refresh_token || !refresh_token_expires_in) {
       const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
       logger.error("Missing required tokens from LinkedIn API", {
         endpoint: "/api/linkedin/callback",
@@ -94,11 +95,11 @@ export async function GET(req: NextRequest) {
         missing: [
           !access_token && "access_token",
           !scope && "scope",
-          !token_type && "token_type",
           !expires_in && "expires_in",
-          !id_token && "id_token"
+          !refresh_token && "refresh_token",
+          !refresh_token_expires_in && "refresh_token_expires_in",
         ].filter(Boolean),
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
       return NextResponse.json(
         { error: "Missing required tokens from LinkedIn API" },
@@ -107,10 +108,37 @@ export async function GET(req: NextRequest) {
     }
 
     // Get user profile from LinkedIn
-    const userProfileResponse = await fetch("https://api.linkedin.com/v2/userinfo", {
+    const userProfileResponse = await fetch("https://api.linkedin.com/v2/me", {
       headers: { Authorization: `Bearer ${access_token}` },
     })
+
+    if (!userProfileResponse.ok) {
+      const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
+      logger.error("Failed to get LinkedIn user profile", {
+        endpoint: "/api/linkedin/callback",
+        method: "GET",
+        userId: userData?.id || "unknown",
+        userEmail: userData?.email || "unknown",
+        status: userProfileResponse.status,
+        timestamp: new Date().toISOString(),
+      })
+      return NextResponse.json({ error: "Failed to get user profile" }, { status: 500 })
+    }
+
     const profile = await userProfileResponse.json()
+
+    if (!profile.id) {
+      const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
+      logger.error("LinkedIn profile missing id field", {
+        endpoint: "/api/linkedin/callback",
+        method: "GET",
+        userId: userData?.id || "unknown",
+        userEmail: userData?.email || "unknown",
+        profile: profile,
+        timestamp: new Date().toISOString(),
+      })
+      return NextResponse.json({ error: "Invalid profile data from LinkedIn" }, { status: 500 })
+    }
 
     // add this data to the linkedin credentials table for the user
 
@@ -126,10 +154,13 @@ export async function GET(req: NextRequest) {
         method: "GET",
         userId: dbUser.id,
         userEmail: dbUser.email,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
       return NextResponse.json({ error: "Encryption failed" }, { status: 500 })
     }
+
+    let newCredentialId: string | undefined
+    let autoMappedAgentName: string | null = null
 
     if (state.action === "update" && state.credentialId) {
       // Update specific credential
@@ -138,14 +169,15 @@ export async function GET(req: NextRequest) {
         .set({
           data: {
             client: "linkedin",
-            name: profile.name,
-            picture: profile.picture,
+            name: profile.localizedFirstName + " " + profile.localizedLastName,
+            picture: profile.profilePicture?.displayImage || null,
             email: profile.email,
-            linkedinId: profile.sub,
-            idToken: id_token,
+            linkedinId: profile.id,
+            idToken: refresh_token,
+            refreshToken: refresh_token,
+            refreshTokenExpiresAt: refreshTokenExpiresAt,
             accessToken: encryptedAccessToken,
             expiresAt: expiresAt,
-            tokenType: token_type,
             scope: scope,
           } as LinkedInCredentials,
           updatedAt: new Date(),
@@ -159,7 +191,7 @@ export async function GET(req: NextRequest) {
         where: and(
           eq(credentialsTable.userId, dbUser.id),
           eq(credentialsTable.client, "linkedin"),
-          sql`data->>'linkedinId' = ${profile.sub}`,
+          sql`data->>'linkedinId' = ${profile.id}`,
         ),
       })
 
@@ -171,26 +203,44 @@ export async function GET(req: NextRequest) {
       }
 
       // Create new credential
-      await db.insert(credentialsTable).values({
+      const [newCredential] = await db.insert(credentialsTable).values({
         userId: dbUser.id,
         client: "linkedin",
         data: {
           client: "linkedin",
-          name: profile.name,
-          picture: profile.picture,
+          name: profile.localizedFirstName + " " + profile.localizedLastName,
+          picture: profile.profilePicture?.displayImage || null,
           email: profile.email,
-          linkedinId: profile.sub,
-          idToken: id_token,
+          linkedinId: profile.id,
+          idToken: refresh_token,
+          refreshToken: refresh_token,
+          refreshTokenExpiresAt: refreshTokenExpiresAt,
           accessToken: encryptedAccessToken,
           expiresAt: expiresAt,
-          tokenType: token_type,
           scope: scope,
         },
-      })
+      }).returning({ id: credentialsTable.id })
+
+      newCredentialId = newCredential.id
+
+      // Attempt auto-mapping for new credentials
+      if (newCredentialId) {
+        const autoMapResult = await autoMapCredentials(dbUser.id, newCredentialId, 'linkedin')
+        if (autoMapResult.mapped) {
+          autoMappedAgentName = autoMapResult.agentName
+        }
+      }
     }
 
     revalidatePath("/dashboard/settings/platforms")
-    return NextResponse.redirect(new URL("/dashboard/settings/platforms", req.url))
+
+    // Build redirect URL with auto-mapping parameters if applicable
+    let settingsRedirectPath = "/dashboard/settings/platforms"
+    if (autoMappedAgentName) {
+      settingsRedirectPath += `?autoMapped=true&agent=${encodeURIComponent(autoMappedAgentName)}`
+    }
+
+    return NextResponse.redirect(new URL(settingsRedirectPath, req.url))
   } catch (error) {
     const { data: userData } = await getUserInfo().catch(() => ({ data: null }))
     logger.error("LinkedIn authentication failed", {
@@ -200,7 +250,7 @@ export async function GET(req: NextRequest) {
       userEmail: userData?.email || "unknown",
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     })
     return NextResponse.json({ error: "Authentication failed" }, { status: 500 })
   }

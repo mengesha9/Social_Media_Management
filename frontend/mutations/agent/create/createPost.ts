@@ -7,7 +7,16 @@ import { createOneOffPostSchema, uploadedFileSchema } from "@/schemas/create/upl
 import { agentsTable, InferSelectModel } from "@squib/db"
 import z from "zod"
 
-export async function createPost(data: z.infer<typeof createOneOffPostSchema>, agentId: string, generateVariations: boolean = false, analyzeImages: boolean = false) {
+export async function createPost(
+  data: z.infer<typeof createOneOffPostSchema>, 
+  agentId: string, 
+  generateVariations: boolean = false, 
+  analyzeImages: boolean = false,
+  generateAIImages: boolean = false,
+  aiImageCount: number = 1,
+  aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
+  customImagePrompt: string = ""
+) {
   const validatedData = await createOneOffPostSchema.safeParseAsync(data)
   if (!validatedData.success) {
     return {
@@ -49,13 +58,21 @@ export async function createPost(data: z.infer<typeof createOneOffPostSchema>, a
     }
   }
 
+  // For Reddit, strip images and disable analyzeImages
+  const isReddit = foundAgent.client === "reddit"
+
   startPostCreationJob(
     agentId,
     userData.id,
     validatedData.data.text,
-    images.map((image) => image.id),
+    isReddit ? [] : images.map((image) => image.id),
     generateVariations,
-    analyzeImages,
+    isReddit ? false : analyzeImages,
+    validatedData.data.subreddit,
+    isReddit ? false : generateAIImages,
+    aiImageCount,
+    aiImageModel,
+    customImagePrompt,
   )
 
   return {
@@ -71,6 +88,11 @@ const startPostCreationJob = async (
   uploadedImageIds: string[],
   generateVariations: boolean = false,
   analyzeImages: boolean = false,
+  subreddit?: string,
+  generateAIImages: boolean = false,
+  aiImageCount: number = 1,
+  aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
+  customImagePrompt: string = "",
 ) => {
   if (uploadedImageIds.length !== 0 && analyzeImages) {
     const res = await fetchWithAuthServer(AGENT_GENERATE_IMAGE_SUMMARY_URL, {
@@ -94,6 +116,11 @@ const startPostCreationJob = async (
       imageIds: uploadedImageIds,
       generateVariations: generateVariations,
       analyzeImages: analyzeImages,
+      subreddit: subreddit,
+      generateAIImages: generateAIImages,
+      aiImageCount: aiImageCount,
+      aiImageModel: aiImageModel,
+      customImagePrompt: customImagePrompt,
     }),
   })
 

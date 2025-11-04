@@ -62,6 +62,7 @@ COPY tsconfig.json ./
 COPY express-api/package.json ./express-api/
 COPY packages/db/package.json ./packages/db/
 COPY packages/encryption/package.json ./packages/encryption/
+COPY packages/promptlayer-controller/package.json ./packages/promptlayer-controller/
 COPY packages/llm/package.json ./packages/llm/
 COPY packages/logger/package.json ./packages/logger/
 
@@ -84,6 +85,8 @@ COPY packages/db/src ./packages/db/src
 COPY packages/db/tsconfig.json ./packages/db/tsconfig.json
 COPY packages/encryption/src ./packages/encryption/src
 COPY packages/encryption/tsconfig.json ./packages/encryption/tsconfig.json
+# Copy the whole controller package to ensure tsconfig and any assets are present
+COPY packages/promptlayer-controller ./packages/promptlayer-controller/
 COPY packages/llm/src ./packages/llm/src
 COPY packages/llm/tsconfig.json ./packages/llm/tsconfig.json
 COPY packages/logger/src ./packages/logger/src
@@ -103,6 +106,9 @@ RUN tsc && npx tsc-alias
 
 WORKDIR /app/packages/encryption
 RUN tsc
+
+WORKDIR /app/packages/promptlayer-controller
+RUN tsc && npx tsc-alias
 
 WORKDIR /app/packages/llm
 RUN tsc && npx tsc-alias

@@ -14,6 +14,7 @@ export interface TwitterCredentialsOAuth {
   client: "twitter"
   username: string
   email: string
+  profileImageUrl?: string
   oauthData: {
     clientId: string
     userId: string
@@ -40,7 +41,8 @@ export const userInfoSchema = z.object({
     id: z.string(),
     username: z.string(),
     name: z.string(),
-    email: z.string().optional()
+    email: z.string().optional(),
+    profile_image_url: z.string().optional().nullable(),
   })
 })
 

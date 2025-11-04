@@ -5,8 +5,9 @@ import FeedItem from "./feed-item-twitter"
 import { Loader2Icon } from "lucide-react"
 import ActionOverview from "./timeline-overview"
 import FeedItemLinkedin from "./feed-item-linkedin"
+import FeedItemReddit from "./feed-item-reddit"
 import AnimatedLogoOutline from "@/components/interface/logo/animated-logo-outline"
-import { actionsTable, InferSelectModel, LinkedInActionData, TwitterActionData } from "@squib/db"
+import { actionsTable, InferSelectModel, type LinkedInActionData, type TwitterActionData, type RedditActionData } from "@squib/db"
 import ActionsEmptyState from "./empty-state"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import CreateOneOffPost from "../../create/create-one-off-post"
@@ -21,6 +22,9 @@ import {
   PaginationLink,
 } from "@/components/ui/pagination"
 import { cn } from "@/utils/ui/utils"
+import DailyTopics from "../../agent-daily-config/daily-topics"
+import EngagementRules from "../../agent-daily-config/engagement-rules"
+import { DailyConfigProvider } from "../../agent-daily-config/daily-config-provider"
 
 export default function AgentTimelineFeed() {
   const { actions, isLoading, user, agentData } = useAgentAnalytics()
@@ -35,6 +39,12 @@ export default function AgentTimelineFeed() {
       <div className="max-lg:hidden">
         <ActionOverview />
       </div>
+      <DailyConfigProvider>
+        <div className="space-y-4">
+          <DailyTopics />
+          <EngagementRules />
+        </div>
+      </DailyConfigProvider>
       <CreateOneOffPost />
       {isLoading ? (
         <div className="flex w-full flex-col items-center justify-center gap-4 py-12">
@@ -48,7 +58,7 @@ export default function AgentTimelineFeed() {
           agentId={agentData.id}
           agentName={agentData.name}
           isAgentRunning={isAgentRunning}
-          agentClient={agentData.client === "twitter" ? "X" : "LinkedIn"}
+          agentClient={agentData.client === "twitter" ? "X" : agentData.client === "linkedin" ? "LinkedIn" : "Reddit"}
         />
       )}
     </div>
@@ -93,24 +103,17 @@ const ActionList = () => {
       })
     }
 
+
     prevCountRef.current = newCount
     prevHeightRef.current = newHeight
   }, [actions])
+
 
   return (
     <div className="flex flex-col gap-4">
       {actions.map((action, index) => {
         // Ensure action.data exists and has proper structure
         if (!action.data || typeof action.data !== 'object') {
-          console.error('[AgentTimelineFeed] Invalid action data structure:', {
-            actionId: action.id,
-            client: action.client,
-            type: action.type,
-            status: action.status,
-            dataPresent: !!action.data,
-            dataType: typeof action.data,
-            dataKeys: action.data ? Object.keys(action.data) : [],
-          })
           return null
         }
         
@@ -124,13 +127,13 @@ const ActionList = () => {
               }
             }
             isFocused={focusedIndex === index}
-            registerRef={registerItemRef}
+            registerRef={(actionId, element) => registerItemRef(actionId, element)}
             isApproveModalOpen={isApproveModalOpen === action.id}
             setIsApproveModalOpen={setIsApproveModalOpen}
             isRejecting={isRejectingItem === action.id}
             setIsRejecting={setIsRejectingItem}
           />
-        ) : (
+        ) : action.client === "linkedin" ? (
           <FeedItemLinkedin
             key={action.id}
             action={
@@ -140,7 +143,23 @@ const ActionList = () => {
               }
             }
             isFocused={focusedIndex === index}
-            registerRef={registerItemRef}
+            registerRef={(actionId, element) => registerItemRef(actionId, element)}
+            isApproveModalOpen={isApproveModalOpen === action.id}
+            setIsApproveModalOpen={setIsApproveModalOpen}
+            isRejecting={isRejectingItem === action.id}
+            setIsRejecting={setIsRejectingItem}
+          />
+        ) : (
+          <FeedItemReddit
+            key={action.id}
+            action={
+              action as InferSelectModel<typeof actionsTable> & {
+                data: RedditActionData
+                isNew?: boolean
+              }
+            }
+            isFocused={focusedIndex === index}
+            registerRef={(actionId, element) => registerItemRef(actionId, element)}
             isApproveModalOpen={isApproveModalOpen === action.id}
             setIsApproveModalOpen={setIsApproveModalOpen}
             isRejecting={isRejectingItem === action.id}

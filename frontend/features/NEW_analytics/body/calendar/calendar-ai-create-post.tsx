@@ -313,60 +313,62 @@ export default function CalendarAICreatePost() {
                   )}
                 />
                 
-                <FormField
-                  control={form.control}
-                  name="images"
-                  render={({ field }) => (
-                    <FormItem>
-                          <FormLabel className="mb-2 text-sm font-medium">
-                            Attachments (Optional)
-                          </FormLabel>
-                      <FormControl>
-                        <div className="space-y-3">
-                          <div
-                            {...getRootProps()}
-                            className={`cursor-pointer rounded-lg border-2 border-dashed p-4 text-center transition-colors ${
-                              isDragActive
-                                ? "border-primary bg-primary/5"
-                                : "border-muted-foreground/25 hover:border-primary/50"
-                            }`}
-                          >
-                            <input {...getInputProps()} />
-                            <div className="flex flex-col items-center gap-2">
-                              <ImagePlusIcon className="text-muted-foreground size-5" />
-                              <p className="text-muted-foreground text-sm">
-                                {isDragActive ? "Drop images here" : "Click or drag to add images"}
-                              </p>
-                              <p className="text-muted-foreground text-xs">
-                                {agentData?.client === "linkedin" ? "PNG, JPEG" : "PNG, JPEG"} (max {MAX_IMAGE_COUNT} images, {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB each)
-                              </p>
+                {agentData?.client !== "reddit" && (
+                  <FormField
+                    control={form.control}
+                    name="images"
+                    render={({ field }) => (
+                      <FormItem>
+                            <FormLabel className="mb-2 text-sm font-medium">
+                              Attachments (Optional)
+                            </FormLabel>
+                        <FormControl>
+                          <div className="space-y-3">
+                            <div
+                              {...getRootProps()}
+                              className={`cursor-pointer rounded-lg border-2 border-dashed p-4 text-center transition-colors ${
+                                isDragActive
+                                  ? "border-primary bg-primary/5"
+                                  : "border-muted-foreground/25 hover:border-primary/50"
+                              }`}
+                            >
+                              <input {...getInputProps()} />
+                              <div className="flex flex-col items-center gap-2">
+                                <ImagePlusIcon className="text-muted-foreground size-5" />
+                                <p className="text-muted-foreground text-sm">
+                                  {isDragActive ? "Drop images here" : "Click or drag to add images"}
+                                </p>
+                                <p className="text-muted-foreground text-xs">
+                                  {agentData?.client === "linkedin" ? "PNG, JPEG" : "PNG, JPEG"} (max {MAX_IMAGE_COUNT} images, {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB each)
+                                </p>
+                              </div>
                             </div>
+                            
+                            {field.value.length > 0 && (
+                              <div className="grid grid-cols-2 gap-2">
+                                {field.value.map((image, idx) => {
+                                  const url = image instanceof File ? URL.createObjectURL(image) : image.signedUrl!
+                                  return (
+                                    <FilePreview
+                                      key={`${image.name}_${idx}`}
+                                      fileName={image.name}
+                                      filePath={url}
+                                      fileSize={formatFileSize(image.size)}
+                                      onRemove={async () => {
+                                        const updatedImages = field.value.filter((_, i) => i !== idx)
+                                        field.onChange(updatedImages)
+                                      }}
+                                    />
+                                  )
+                                })}
+                              </div>
+                            )}
                           </div>
-                          
-                          {field.value.length > 0 && (
-                            <div className="grid grid-cols-2 gap-2">
-                              {field.value.map((image, idx) => {
-                                const url = image instanceof File ? URL.createObjectURL(image) : image.signedUrl!
-                                return (
-                                  <FilePreview
-                                    key={`${image.name}_${idx}`}
-                                    fileName={image.name}
-                                    filePath={url}
-                                    fileSize={formatFileSize(image.size)}
-                                    onRemove={async () => {
-                                      const updatedImages = field.value.filter((_, i) => i !== idx)
-                                      field.onChange(updatedImages)
-                                    }}
-                                  />
-                                )
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
+                        </FormControl>
+                      </FormItem>
+                    )}
+                  />
+                )}
                 
                 <Button 
                   type="submit" 

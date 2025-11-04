@@ -60,9 +60,9 @@ export const updateActionContent = async (
     if (onlyUpdateSelection) {
       updatedData.selectedIndex = selectedIndex
     } else {
-      // Ensure variations array exists
-      if (!updatedData.variations || !Array.isArray(updatedData.variations)) {
-        // Initialize variations with just the original if missing
+      // Ensure variations array exists and is not empty
+      if (!updatedData.variations || !Array.isArray(updatedData.variations) || updatedData.variations.length === 0) {
+        // Initialize variations with just the original if missing or empty
         const originalContent = 
           client === "linkedin" ? updatedData.content :
           updatedData.type === "post" && typeof updatedData.content === "object" ? updatedData.content.text :
@@ -75,9 +75,17 @@ export const updateActionContent = async (
         }]
       }
       
-      // Check if we're editing within bounds
+      // Check if we're editing within bounds (after ensuring array is initialized)
       if (selectedIndex >= updatedData.variations.length) {
-        return { data: null, error: "Invalid variation index" }
+        // If index is out of bounds, expand the array
+        console.log(`updateActionContent: Expanding variations array from ${updatedData.variations.length} to ${selectedIndex + 1}`)
+        while (updatedData.variations.length <= selectedIndex) {
+          updatedData.variations.push({
+            content: content,
+            thought: "AI rewritten version",
+            isOriginal: false
+          })
+        }
       }
       
       // Update the specific variation's content

@@ -73,7 +73,10 @@ func main() {
 
 	reportsHandler := api.NewReportsHandler(expressApiUrl, expressSecret)
 
+	brandAuditHandler := api.NewBrandAuditHandler(sigmaApiUrl, sigmaSecret)
 	slackHandler := api.NewSlackHandler(expressApiUrl, expressSecret)
+
+	imageHandler := api.NewImageHandler(expressApiUrl, expressSecret)
 
 	// ! End new creation of handlers and services
 
@@ -112,6 +115,8 @@ func main() {
 	userAuth.HandleFunc("/delta/generate-image-summary", characterHandler.GenerateImageSummary).Methods("POST")
 	userAuth.HandleFunc("/delta/generate-document-summary", characterHandler.GenerateDocumentSummary).Methods("POST")
 
+	userAuth.HandleFunc("/images/generate", imageHandler.GenerateImage).Methods("POST")
+
 	// Onboarding post generation routes (go to Sigma Engine) - user-facing endpoints
 	elizaAuth.HandleFunc("/sigma/onboarding/generate-posts", elizaHandler.GenerateOnboardingPosts).Methods("POST")
 	elizaAuth.HandleFunc("/sigma/onboarding/generate-replies", elizaHandler.GenerateOnboardingReplies).Methods("POST")
@@ -125,6 +130,12 @@ func main() {
 
 	userAuth.HandleFunc("/delta/overall-feedback", characterHandler.SubmitOverallFeedback).Methods("POST")
 
+	userAuth.HandleFunc("/agent/daily-topics/{id}", characterHandler.SetDailyTopics).Methods("POST")
+	userAuth.HandleFunc("/agent/daily-topics/{id}", characterHandler.ClearDailyTopics).Methods("DELETE")
+
+	userAuth.HandleFunc("/agent/engagement-rules/{id}", characterHandler.SetEngagementRules).Methods("POST")
+	userAuth.HandleFunc("/agent/engagement-rules/{id}", characterHandler.ClearEngagementRules).Methods("DELETE")
+
 	userAuth.HandleFunc("/sigma/status", elizaHandler.GetAgentStatus).Methods("GET")
 
 	userAuth.HandleFunc("/sigma/start/{id}", elizaHandler.StartAgent).Methods("POST")
@@ -135,6 +146,8 @@ func main() {
 
 	userAuth.HandleFunc("/sigma/approve/{id}", elizaHandler.ApproveAction).Methods("POST")
 	userAuth.HandleFunc("/sigma/reject/{id}", elizaHandler.RejectAction).Methods("POST")
+	userAuth.HandleFunc("/actions/{id}/regenerate", elizaHandler.RegenerateAction).Methods("POST")
+	userAuth.HandleFunc("/sigma/rewrite-text", elizaHandler.RewriteText).Methods("POST")
 
 	userAuth.HandleFunc("/actions/{id}/cancel", elizaHandler.CancelScheduledAction).Methods("POST")
 
@@ -147,6 +160,10 @@ func main() {
 	userAuth.HandleFunc("/sigma-engine/leads/extract/{agentId}", elizaHandler.ExtractLeads).Methods("GET")
 	userAuth.HandleFunc("/sigma-engine/leads/enrich", elizaHandler.EnrichLead).Methods("POST")
 	userAuth.HandleFunc("/sigma-engine/leads/status/{leadId}", elizaHandler.GetLeadStatus).Methods("GET")
+
+	// Sigma Engine Reddit endpoints
+	userAuth.HandleFunc("/sigma-engine/reddit/generate-post-title", elizaHandler.GenerateRedditPostTitle).Methods("POST")
+	userAuth.HandleFunc("/sigma-engine/reddit/generate-subreddit-suggestions", elizaHandler.GenerateSubredditSuggestions).Methods("POST")
 
 	// Digital Twin Sales Intelligence endpoints
 	userAuth.HandleFunc("/sigma-engine/leads/{leadId}/sales-profile", elizaHandler.GetLeadSalesProfile).Methods("GET")
@@ -171,9 +188,12 @@ func main() {
 
 	m.HandleFunc("/stripe/webhook", stripeHandler.HandleWebhook).Methods("POST")
 
-	m.HandleFunc("/crm/fireflies/webhook", crmHandler.HandleWebhook).Methods("POST")
 	m.HandleFunc("/cal/webhook", calHandler.HandleWebhook).Methods("POST")
 	m.HandleFunc("/crm/contacts/links/history", crmHandler.HandleLinksHistory).Methods("GET")
+
+	m.HandleFunc("/brand-audit/start", brandAuditHandler.StartBrandAudit).Methods("POST")
+	m.HandleFunc("/brand-audit/status/{id}", brandAuditHandler.GetBrandAuditStatus).Methods("GET")
+	m.HandleFunc("/brand-audit/track-cta/{id}", brandAuditHandler.TrackCTAClick).Methods("POST")
 
 	headersOk := handlers.AllowedHeaders([]string{
 		"X-Agent-ID",
@@ -183,7 +203,6 @@ func main() {
 		"accept",
 		"origin",
 		"Stripe-Signature",
-		"x-hub-signature",     // fireflies webhook signature
 		"X-Cal-Signature-256", // cal.com webhook signature
 		"access-control-request-method",
 		"access-control-request-headers",

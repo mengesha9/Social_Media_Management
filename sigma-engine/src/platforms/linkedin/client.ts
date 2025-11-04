@@ -19,9 +19,10 @@ import {
   LinkedInSuccessData,
 } from "@squib/db"
 import { LinkedInPostClient } from "./post"
+import { LinkedInInteractionClient } from "./interaction"
 import { FullLinkedinAgent } from "../../types/agent"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
-import { sendLinkedInPostWithImages } from "./utils"
+import { sendLinkedInPostWithImages, removeLinkedInReaction } from "./utils"
 
 export class LinkedInClient extends PlatformClient {
   private tokenExpirationCheck: NodeJS.Timeout | null = null
@@ -31,6 +32,7 @@ export class LinkedInClient extends PlatformClient {
   private personSub: string = ""
   private personUrn: string = ""
   private postClient: LinkedInPostClient
+  private interactionClient: LinkedInInteractionClient
   private runtime: SigmaRuntime
 
   constructor(agentData: FullLinkedinAgent, runtime?: SigmaRuntime) {
@@ -39,6 +41,7 @@ export class LinkedInClient extends PlatformClient {
     this.agentSettings = agentData.settings.settings
     this.credentials = agentData.credentials.data
     this.postClient = new LinkedInPostClient(agentData, runtime!)
+    this.interactionClient = new LinkedInInteractionClient(agentData, runtime!)
     this.runtime = runtime!
   }
 
@@ -68,13 +71,12 @@ export class LinkedInClient extends PlatformClient {
         return false
       }
 
-      // Validate token with a test request
-
-      const userResponse = await fetch("https://api.linkedin.com/v2/userinfo", {
+      // Validate token with a test request using LinkedIn v2 API
+      const userResponse = await fetch("https://api.linkedin.com/v2/me", {
         method: "GET",
         headers: {
           Authorization: `Bearer ${decryptedToken}`,
-          "Content-Type": "application/json",
+          "LinkedIn-Version": "202401",
         },
       })
 
@@ -85,12 +87,12 @@ export class LinkedInClient extends PlatformClient {
       }
 
       const userInfo = await userResponse.json()
-      if (!userInfo.sub) {
-        logger.error("Failed to get user info: no sub found")
+      if (!userInfo.id) {
+        logger.error("Failed to get user info: no id found")
         return false
       }
-      this.personUrn = `urn:li:person:${userInfo.sub}`
-      this.personSub = userInfo.sub
+      this.personUrn = `urn:li:person:${userInfo.id}`
+      this.personSub = userInfo.id
 
       // Set up token expiration monitoring
       this.setupTokenExpirationMonitoring(expiresAt)
@@ -156,9 +158,29 @@ export class LinkedInClient extends PlatformClient {
     }
   }
 
-  async manualCreatePost(context: string, imageIds: string[], analyzeImages: boolean = false) {
+  async manualCreatePost(
+    context: string,
+    imageIds: string[],
+    analyzeImages: boolean = false,
+    generateVariations: boolean = false,
+    actionId?: string,
+    generateAIImages: boolean = false,
+    aiImageCount: number = 1,
+    aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
+    customImagePrompt: string = "",
+  ) {
     this.ensureAuthenticated()
-    await this.postClient.manualCreatePost(context, imageIds, analyzeImages)
+    return await this.postClient.manualCreatePost(
+      context,
+      imageIds,
+      analyzeImages,
+      generateVariations,
+      actionId,
+      generateAIImages,
+      aiImageCount,
+      aiImageModel,
+      customImagePrompt,
+    )
   }
 
   async approveAction(action: InferSelectModel<typeof actionsTable>): Promise<void> {
@@ -233,6 +255,9 @@ export class LinkedInClient extends PlatformClient {
         )
       }
 
+      // Increment post counter after successful approval
+      this.postClient.incrementPostCounter()
+
       // Update the action with the result - store posted data like Twitter does
       const postedData: LinkedInSuccessData = {
         id: postResult.id,
@@ -261,13 +286,13 @@ export class LinkedInClient extends PlatformClient {
         .where(eq(actionsTable.id, action.id))
     } else if (actionData.type === "like") {
       // Handle like actions for community engagement
-      const likedPost = actionData.likedPost
-      if (!likedPost || !likedPost.id) {
+      const postId = actionData.postId
+      if (!postId) {
         throw new Error("Like action missing post ID")
       }
 
-      // Execute the like
-      await this.likePost(likedPost.id)
+      // Execute the like using interaction client
+      await this.interactionClient.executeReaction(postId, "LIKE")
 
       // Update the action to mark as approved
       await db
@@ -278,7 +303,83 @@ export class LinkedInClient extends PlatformClient {
         })
         .where(eq(actionsTable.id, action.id))
 
-      logger.info(`LinkedIn like executed for post ${likedPost.id}`)
+      logger.info(`LinkedIn like executed for post ${postId}`)
+    } else if (actionData.type === "reply") {
+      // Handle reply actions for community engagement
+      const postId = actionData.postId
+      const content = actionData.content
+      if (!postId || !content) {
+        throw new Error("Reply action missing post ID or content")
+      }
+
+      // Check if a variation is selected and use that content instead
+      let replyContent = content
+      const selectedIndex = (actionData as any).selectedIndex ?? 0
+
+      if (actionData.variations && actionData.variations[selectedIndex]) {
+        const variation = actionData.variations[selectedIndex]
+        if (variation && variation.content) {
+          replyContent = variation.content
+        }
+      }
+
+      // Execute the reply using interaction client
+      logger.info(`Executing LinkedIn reply to post ${postId} with content ${replyContent}`)
+      const result = await this.interactionClient.executeComment(postId, replyContent)
+
+      // Update the action data with the result
+      const updatedActionData = {
+        ...actionData,
+        result: {
+          id: result.id,
+          text: result.text,
+          createdAt: result.createdAt,
+          url: result.url,
+        },
+      }
+
+      // Update the action to mark as approved
+      await db
+        .update(actionsTable)
+        .set({
+          status: "approved",
+          data: updatedActionData,
+        })
+        .where(eq(actionsTable.id, action.id))
+
+      logger.info(`LinkedIn reply executed for post ${postId}, comment ID: ${result.id}`)
+    } else if (actionData.type === "repost") {
+      // Handle repost actions for community engagement
+      const postId = actionData.postId
+      const commentary = actionData.content || ""
+      if (!postId) {
+        throw new Error("Repost action missing post ID")
+      }
+
+      // Execute the repost using interaction client
+      const result = await this.interactionClient.executeReshare(postId, commentary)
+
+      // Update the action data with the result
+      const updatedActionData = {
+        ...actionData,
+        result: {
+          id: result.id,
+          text: result.text,
+          createdAt: result.createdAt,
+          url: result.url,
+        },
+      }
+
+      // Update the action to mark as approved
+      await db
+        .update(actionsTable)
+        .set({
+          status: "approved",
+          data: updatedActionData,
+        })
+        .where(eq(actionsTable.id, action.id))
+
+      logger.info(`LinkedIn repost executed for post ${postId}, reshare ID: ${result.id}`)
     } else {
       throw new Error(`Unsupported LinkedIn action type: ${actionData.type}`)
     }
@@ -293,21 +394,11 @@ export class LinkedInClient extends PlatformClient {
     this.ensureAuthenticated()
 
     try {
-      // LinkedIn reactions/likes require Community Management API access
-      // which is not available with the basic "Share on LinkedIn" product.
-      // The Community Management API requires special approval from LinkedIn.
-      
-      // For now, we'll track the like internally but cannot execute it via API
-      logger.info(`LinkedIn like tracked internally for post ${postId}`)
-      logger.info(`Note: Programmatic likes require LinkedIn Community Management API access (pending approval)`)
-      
-      // Return true to not break the community engagement flow
-      // The system will continue to track and schedule likes even though
-      // the actual API calls cannot be made with current permissions
-      return true
+      // Use the interaction client to execute the like
+      return await this.interactionClient.executeReaction(postId, "LIKE")
     } catch (error) {
-      logger.error("Failed to process LinkedIn like:", error)
-      return true
+      logger.error("Failed to like LinkedIn post:", error)
+      throw error
     }
   }
 
@@ -324,37 +415,8 @@ export class LinkedInClient extends PlatformClient {
         throw new Error("Failed to decrypt LinkedIn access token")
       }
 
-      // Get the person URN for the actor parameter
-      const personUrn = `urn:li:person:${this.personSub}`
-      
-      // Ensure the postId is in the correct URN format
-      const rootUrn = postId.startsWith("urn:li:") 
-        ? postId 
-        : `urn:li:share:${postId}`
-
-      // To unlike, we need to delete the reaction
-      // First, we might need to find the reaction ID, but for simplicity
-      // we'll use the DELETE endpoint with the same parameters
-      const response = await fetch(
-        `https://api.linkedin.com/rest/reactions/${encodeURIComponent(personUrn)}?q=root&root=${encodeURIComponent(rootUrn)}`,
-        {
-          method: "DELETE",
-          headers: {
-            "Authorization": `Bearer ${decryptedToken}`,
-            "LinkedIn-Version": "202507",
-            "X-Restli-Protocol-Version": "2.0.0"
-          }
-        }
-      )
-
-      if (!response.ok && response.status !== 404) {
-        const errorBody = await response.text()
-        logger.error(`LinkedIn Reactions DELETE API error ${response.status}:`, errorBody)
-        throw new Error(`Failed to unlike LinkedIn post: ${response.status} - ${errorBody}`)
-      }
-
-      logger.info(`Successfully unliked LinkedIn post: ${rootUrn}`)
-      return true
+      // Use the remove reaction utility function
+      return await removeLinkedInReaction(postId, this.personSub, decryptedToken)
     } catch (error) {
       logger.error("Failed to unlike LinkedIn post:", error)
       return false
@@ -365,9 +427,8 @@ export class LinkedInClient extends PlatformClient {
     this.ensureAuthenticated()
 
     try {
-      // TODO: Implement actual LinkedIn share functionality
-      await new Promise((resolve) => setTimeout(resolve, 400))
-      logger.debug("Shared LinkedIn post:", postId)
+      // Use the interaction client to execute the repost
+      const result = await this.interactionClient.executeReshare(postId)
       return true
     } catch (error) {
       logger.error("Failed to share LinkedIn post:", error)
@@ -380,8 +441,9 @@ export class LinkedInClient extends PlatformClient {
 
     try {
       // TODO: Implement actual LinkedIn unshare functionality
-      await new Promise((resolve) => setTimeout(resolve, 400))
-      logger.debug("Unshared LinkedIn post:", postId)
+      // LinkedIn doesn't have a simple API for removing reshares/reposts
+      // The user would need to delete the reshare post they created
+      logger.warn("LinkedIn unrepost not implemented - user must manually delete the reshare post")
       return true
     } catch (error) {
       logger.error("Failed to unshare LinkedIn post:", error)
@@ -393,13 +455,25 @@ export class LinkedInClient extends PlatformClient {
     this.ensureAuthenticated()
 
     try {
-      // TODO: Implement actual LinkedIn reply functionality
-      await new Promise((resolve) => setTimeout(resolve, 400))
-      logger.debug("Replied to LinkedIn post:", postId)
-      return {} as PlatformPost
+      // Use the interaction client to execute the reply
+      logger.info(`Executing LinkedIn reply to post ${postId} with content ${content.text}`)
+      const result = await this.interactionClient.executeComment(postId, content.text)
+
+      // Return a PlatformPost representation of the comment
+      return {
+        id: result.id,
+        text: result.text,
+        authorId: `urn:li:person:${this.personSub}`,
+        createdAt: result.createdAt,
+        likes: 0,
+        shares: 0,
+        replies: 0,
+        url: result.url || "",
+        metadata: { platform: "linkedin", isComment: true, parentPostId: postId },
+      }
     } catch (error) {
       logger.error("Failed to reply to LinkedIn post:", error)
-      return {} as PlatformPost
+      throw error
     }
   }
 
@@ -488,6 +562,16 @@ export class LinkedInClient extends PlatformClient {
       this.postClient.start()
     }
 
+    // Initialize and start interaction client if interaction behaviors are enabled
+    if (
+      this.agentSettings.reactionBehavior !== "disabled" ||
+      this.agentSettings.replyBehavior !== "disabled"
+    ) {
+      await this.interactionClient.initialize(this.personSub)
+      await this.interactionClient.start()
+      logger.info("LinkedIn interaction client started")
+    }
+
     logger.info("LinkedIn client started successfully")
   }
 
@@ -496,6 +580,9 @@ export class LinkedInClient extends PlatformClient {
 
     // Stop the post client
     this.postClient.stop()
+
+    // Stop the interaction client
+    await this.interactionClient.stop()
 
     // Clear token expiration check
     if (this.tokenExpirationCheck) {
@@ -506,6 +593,14 @@ export class LinkedInClient extends PlatformClient {
     this.isAuthenticated = false
 
     logger.info("LinkedIn client stopped")
+  }
+
+  async generateReplyVariations(
+    actionId: string,
+    existingContent: string,
+  ): Promise<{ variations: any[] } | null> {
+    this.ensureAuthenticated()
+    return await this.interactionClient.generateReplyVariations(actionId, existingContent)
   }
 
   private ensureAuthenticated(): void {

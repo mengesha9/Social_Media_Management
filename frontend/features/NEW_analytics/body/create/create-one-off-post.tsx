@@ -3,6 +3,7 @@ import React, { useState } from "react"
 import { toast } from "@/utils/toast"
 import { FileRejection, useDropzone } from "react-dropzone"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
+import { Textarea } from "@/components/ui/textarea"
 import { Separator } from "@/components/ui/separator"
 import {
   BookOpenIcon,
@@ -12,12 +13,14 @@ import {
   ChevronDownIcon,
   Sparkles,
   Info,
+  Wand2,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import CreateOneOffSubmitDialog from "./create-one-off-submit-dialog"
+import { deleteImageWithStorage } from "@/mutations/agent/create/deleteImageWithStorage"
 import { useForm } from "react-hook-form"
 import z from "zod"
-import { createOneOffPostSchema } from "@/schemas/create/upload-schema"
+import { createOneOffPostSchema, uploadedFileSchema } from "@/schemas/create/upload-schema"
 import { zodResolver } from "@hookform/resolvers/zod"
 import {
   Form,
@@ -45,6 +48,14 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
+import { RedditAgentSettings } from "@squib/db"
 
 // Image upload constants
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024 // 5MB
@@ -81,11 +92,21 @@ const formatFileName = (name: string, cutoff: number = 25) => {
 }
 
 export default function CreateOneOffPost() {
+  const { agentData } = useAgentAnalytics()
+  const { agentStatus } = useAgentStatus()
+  
+  // Get target subreddits for Reddit agents
+  const targetSubreddits = 
+    agentData?.client === "reddit" 
+      ? (agentData.settings?.settings as RedditAgentSettings)?.targetSubreddits || []
+      : []
+  
   const form = useForm<z.infer<typeof createOneOffPostSchema>>({
     resolver: zodResolver(createOneOffPostSchema),
     defaultValues: {
       text: "",
       images: [],
+      subreddit: agentData?.client === "reddit" ? "auto" : undefined,
     },
   })
   const [isDialogOpen, setIsDialogOpen] = useState(false)
@@ -93,8 +114,11 @@ export default function CreateOneOffPost() {
   const [openValue, setOpenValue] = useState<string[]>([])
   const [generateVariations, setGenerateVariations] = useState(false)
   const [mediaUsage, setMediaUsage] = useState<"attach" | "analyze" | "both">("both")
-  const { agentData } = useAgentAnalytics()
-  const { agentStatus } = useAgentStatus()
+  const [generateAIImages, setGenerateAIImages] = useState(false)
+  const [aiImageCount, setAiImageCount] = useState<1 | 2 | 3>(1)
+  const [aiImageModel, setAiImageModel] = useState<"dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell">("flux-pro")
+  const [useCustomPrompt, setUseCustomPrompt] = useState(false)
+  const [customImagePrompt, setCustomImagePrompt] = useState("")
 
   // Get the appropriate accepted image types based on client
   const acceptedImageTypes =
@@ -182,61 +206,47 @@ export default function CreateOneOffPost() {
 
       const validImages = checkedImages.filter((img): img is File => !!img)
       form.setValue("images", [...form.getValues("images"), ...validImages])
+      
+      // Disable AI image generation when user uploads custom images
+      if (validImages.length > 0) {
+        setGenerateAIImages(false)
+      }
     }
 
     const errorCountSum = Object.values(errorCounts).reduce((acc, curr) => acc + curr, 0)
 
-    // Handle duplicates separately with a warning toast
-    if (errorCounts["duplicates"] > 0) {
+    if (errorCountSum > 0) {
       toast({
-        title: "Duplicate images detected",
-        variant: "warning",
+        title: `${errorCountSum} file${errorCountSum === 1 ? " was" : "s were"} rejected`,
         description: (
-          <span className="text-xs">
-            {errorCounts["duplicates"]} image{errorCounts["duplicates"] === 1 ? " was" : "s were"}{" "}
-            already uploaded and {errorCounts["duplicates"] === 1 ? "has" : "have"} been skipped.
-          </span>
-        ),
-      })
-    }
-
-    // Handle other errors with destructive toast (excluding duplicates)
-    const otherErrorCount = errorCountSum - errorCounts["duplicates"]
-    if (otherErrorCount > 0) {
-      toast({
-        title: "Image upload error",
-        variant: "destructive",
-        description: (
-          <span className="flex flex-col text-xs">
+          <span className="flex flex-col gap-1">
             {errorCounts["file-too-large"] > 0 && (
               <span>
-                {errorCounts["file-too-large"]} image
-                {errorCounts["file-too-large"] === 1 ? " was too large" : "s were too large"}
+                {errorCounts["file-too-large"]} file
+                {errorCounts["file-too-large"] === 1
+                  ? " exceeds"
+                  : "s exceed"}{" "}
+                the {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB size limit or 8000x8000 dimension
+                limit
               </span>
             )}
             {errorCounts["file-too-small"] > 0 && (
               <span>
-                {errorCounts["file-too-small"]} image
-                {errorCounts["file-too-small"] === 1
-                  ? " under 400x400px"
-                  : "s were under 400x400px"}
-              </span>
-            )}
-
-            {errorCounts["file-not-supported"] > 0 && (
-              <span>
-                {errorCounts["file-not-supported"]} file
-                {errorCounts["file-not-supported"] === 1
-                  ? " was not supported"
-                  : "s were not supported"}
+                {errorCounts["file-too-small"]} file
+                {errorCounts["file-too-small"] === 1 ? " is" : "s are"} below the minimum dimension
+                of 400x400
               </span>
             )}
             {errorCounts["file-not-supported"] > 0 && (
               <span>
                 {errorCounts["file-not-supported"]} file
-                {errorCounts["file-not-supported"] === 1
-                  ? " was not supported"
-                  : "s were not supported"}
+                {errorCounts["file-not-supported"] === 1 ? " has" : "s have"} an unsupported format
+              </span>
+            )}
+            {errorCounts["duplicates"] > 0 && (
+              <span>
+                {errorCounts["duplicates"]} duplicate file
+                {errorCounts["duplicates"] === 1 ? " was" : "s were"} already added
               </span>
             )}
             {errorCounts["other"] > 0 && (
@@ -269,6 +279,7 @@ export default function CreateOneOffPost() {
     multiple: true,
   })
 
+
   const handleUpload = async () => {
     setIsSubmitting(true)
     // add images to our supabase
@@ -292,13 +303,20 @@ export default function CreateOneOffPost() {
     // Determine which images to pass based on media usage
     const imagesToPass = mediaUsage === "analyze" ? [] : uploadedImages
     const shouldAnalyze = mediaUsage === "analyze" || mediaUsage === "both"
+    
+    // If user uploaded custom images, don't generate AI images
+    const shouldGenerateAIImages = uploadedImages.length > 0 ? false : generateAIImages
 
     // now start the job to create the post
-    const { data: createData, error: createError } = await createPost(
+    const { data: createData, error: createError} = await createPost(
       { ...formValues, images: imagesToPass },
       agentData.id,
       generateVariations,
       shouldAnalyze,
+      shouldGenerateAIImages, 
+      aiImageCount, 
+      aiImageModel, 
+      useCustomPrompt ? customImagePrompt : "", 
     )
     if (createError || !createData) {
       toast({
@@ -313,14 +331,19 @@ export default function CreateOneOffPost() {
         has_images: formValues.images.length > 0,
         text_length: formValues.text.length,
       })
+      toast({
+        title: "Post generation started",
+        description:
+          "Your AI persona is now crafting your post. This typically takes 2-3 minutes, after which it will appear in your feed.",
+      })
+      form.reset()
     }
-    form.reset()
-    setIsDialogOpen(false)
     setIsSubmitting(false)
+    setIsDialogOpen(false)
   }
 
   return (
-    <div className="flex flex-col gap-4 px-2 md:px-4">
+    <div className="w-full">
       <Accordion type="multiple" value={openValue} onValueChange={setOpenValue}>
         <AccordionItem value="create-post" className="rounded-lg border">
           <AccordionTrigger className="group hover:bg-muted/50 rounded-t-lg px-2 hover:no-underline md:px-4">
@@ -334,8 +357,8 @@ export default function CreateOneOffPost() {
               <ChevronDownIcon className="text-muted-foreground size-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </div>
           </AccordionTrigger>
-          <AccordionContent className="px-2 pb-4 md:px-4">
-            <Alert className="border-info bg-info/5 mb-6">
+          <AccordionContent className="px-2 pb-4 md:px-4 border-t">
+            <Alert className="border-info bg-info/5 mb-4 mt-4">
               <Info className="text-info size-4" />
               <AlertDescription className="text-sm">
                 <span className="font-medium">How it works:</span> Your AI persona will craft a
@@ -369,94 +392,132 @@ export default function CreateOneOffPost() {
                     </FormItem>
                   )}
                 />
-                <FormField
-                  control={form.control}
-                  name="images"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel className="mb-2 text-sm font-medium">
-                        Attachments (Optional)
-                      </FormLabel>
-                      <div className="flex flex-col gap-4 md:grid md:grid-cols-3 md:gap-2">
-                        <div className="flex flex-col gap-2">
-                          <FormControl className="flex-grow">
-                            <div
-                              {...getRootProps()}
-                              className={`flex min-h-[120px] flex-grow cursor-pointer items-center rounded-lg border-2 border-dashed p-4 text-center transition-colors ${
-                                isDragActive
-                                  ? "border-primary bg-primary/5"
-                                  : "border-muted-foreground/25 hover:border-primary/50"
-                              }`}
-                            >
-                              <input {...getInputProps()} />
-                              <div className="flex w-full flex-col items-center gap-2">
-                                <ImagePlusIcon className="text-muted-foreground size-6" />
-                                <p className="text-muted-foreground text-center text-sm">
-                                  {isDragActive
-                                    ? "Drop the images here"
-                                    : "Add images to your post"}
-                                </p>
-                                <p className="text-muted-foreground text-center text-xs">
-                                  Accepted formats:{" "}
-                                  {agentData?.client === "linkedin"
-                                    ? "PNG, JPEG"
-                                    : "PNG, JPEG, GIF, WebP"}{" "}
-                                  (max {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB)
-                                </p>
-                              </div>
-                            </div>
+                {agentData?.client === "reddit" && targetSubreddits.length > 0 && (
+                  <FormField
+                    control={form.control}
+                    name="subreddit"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Target Subreddit</FormLabel>
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value || "auto"}
+                        >
+                          <FormControl>
+                            <SelectTrigger className="w-full">
+                              <SelectValue placeholder="Select subreddit" />
+                            </SelectTrigger>
                           </FormControl>
-                          <GetFromKnowledgeDialog
-                            selectedImages={field.value.map((image) => image.name)}
-                            addImage={(image) => {
-                              field.onChange([...field.value, image])
-                            }}
-                          />
+                          <SelectContent>
+                            <SelectItem value="auto">
+                              <span className="flex items-center gap-2">
+                                <Sparkles className="size-4" />
+                                AI Auto-Select (based on content)
+                              </span>
+                            </SelectItem>
+                            {targetSubreddits.map((subreddit) => (
+                              <SelectItem key={subreddit} value={subreddit}>
+                                r/{subreddit}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
+                {agentData?.client !== "reddit" && (
+                  <FormField
+                    control={form.control}
+                    name="images"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel className="text-sm font-medium">
+                          Attachments (Optional)
+                        </FormLabel>
+                        <div className="flex flex-col gap-4 md:grid md:grid-cols-3 md:gap-2">
+                          <div className="flex flex-col gap-1">
+                            <FormControl className="flex-grow">
+                              <div
+                                {...getRootProps()}
+                                className={`flex min-h-[120px] flex-grow cursor-pointer items-center rounded-lg border-2 border-dashed p-4 text-center transition-colors ${
+                                  isDragActive
+                                    ? "border-primary bg-primary/5"
+                                    : "border-muted-foreground/25 hover:border-primary/50"
+                                }`}
+                              >
+                                <input {...getInputProps()} />
+                                <div className="flex w-full flex-col items-center gap-2">
+                                  <ImagePlusIcon className="text-muted-foreground size-6" />
+                                  <p className="text-muted-foreground text-center text-sm">
+                                    {isDragActive
+                                      ? "Drop the images here"
+                                      : "Add images to your post"}
+                                  </p>
+                                  <p className="text-muted-foreground text-center text-xs">
+                                    Accepted formats:{" "}
+                                    {agentData?.client === "linkedin"
+                                      ? "PNG, JPEG"
+                                      : "PNG, JPEG, GIF, WebP"}{" "}
+                                    (max {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB)
+                                  </p>
+                                </div>
+                              </div>
+                            </FormControl>
+                            <GetFromKnowledgeDialog
+                              selectedImages={field.value.map((image) => image.name)}
+                              addImage={(image) => {
+                                field.onChange([...field.value, image])
+                                // Disable AI image generation when user selects from knowledge base
+                                setGenerateAIImages(false)
+                              }}
+                            />
+                          </div>
+                          <div className="flex flex-col gap-2 md:contents">
+                            {[0, 1].map((slotIdx) => {
+                              if (field.value[slotIdx]) {
+                                const image = field.value[slotIdx]
+                                const fileName = image.name
+                                const fileSize = image.size
+                                const url =
+                                  image instanceof File
+                                    ? URL.createObjectURL(image)
+                                    : image.signedUrl!
+                                return (
+                                  <FilePreview
+                                    key={`${fileName}_${slotIdx}`}
+                                    name={fileName}
+                                    filePath={url}
+                                    fileSize={formatFileSize(fileSize)}
+                                    onRemove={async () => {
+                                      const updatedImages = field.value.filter(
+                                        (_, i) => i !== slotIdx,
+                                      )
+                                      field.onChange(updatedImages)
+                                    }}
+                                  />
+                                )
+                              } else {
+                                return (
+                                  <div
+                                    key={`placeholder_${slotIdx}`}
+                                    className="border-muted-foreground/25 flex min-h-[100px] w-full flex-col items-center justify-center rounded-lg border border-dashed p-4 text-center opacity-60 md:min-w-[80px]"
+                                    aria-disabled="true"
+                                  ></div>
+                                )
+                              }
+                            })}
+                          </div>
                         </div>
-                        <div className="flex flex-col gap-2 md:contents">
-                          {[0, 1].map((slotIdx) => {
-                            if (field.value[slotIdx]) {
-                              const image = field.value[slotIdx]
-                              const fileName = image.name
-                              const fileSize = image.size
-                              const url =
-                                image instanceof File
-                                  ? URL.createObjectURL(image)
-                                  : image.signedUrl!
-                              return (
-                                <FilePreview
-                                  key={`${fileName}_${slotIdx}`}
-                                  name={fileName}
-                                  filePath={url}
-                                  fileSize={formatFileSize(fileSize)}
-                                  onRemove={async () => {
-                                    const updatedImages = field.value.filter(
-                                      (_, i) => i !== slotIdx,
-                                    )
-                                    field.onChange(updatedImages)
-                                  }}
-                                />
-                              )
-                            } else {
-                              // Render dashed outline placeholder
-                              return (
-                                <div
-                                  key={`placeholder_${slotIdx}`}
-                                  className="border-muted-foreground/25 flex min-h-[100px] w-full flex-col items-center justify-center rounded-lg border border-dashed p-4 text-center opacity-60 md:min-w-[80px]"
-                                  aria-disabled="true"
-                                ></div>
-                              )
-                            }
-                          })}
-                        </div>
-                      </div>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                )}
 
                 {/* Media Usage Options - Only show when images are present */}
-                {form.watch("images").length > 0 && (
+                {agentData?.client !== "reddit" && form.watch("images").length > 0 && (
                   <div className="space-y-3">
                     <div className="flex items-center gap-2">
                       <ImagePlusIcon className="size-4" />
@@ -531,30 +592,120 @@ export default function CreateOneOffPost() {
                   </div>
                 )}
 
-                {/* Variation Generation Option */}
-                <div className="flex items-center space-x-2">
-                  <Checkbox
-                    id="generateVariations"
-                    checked={generateVariations}
-                    onCheckedChange={(checked) => setGenerateVariations(checked === true)}
-                  />
-                  <Label
-                    htmlFor="generateVariations"
-                    className="text-sm leading-none font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
-                  >
-                    Generate variations
-                  </Label>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Info className="text-muted-foreground h-4 w-4 cursor-help" />
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>
-                        Generate 4 alternative versions of your post using additional AI processing
-                      </p>
-                    </TooltipContent>
-                  </Tooltip>
-                </div>
+              
+                {agentData?.client !== "reddit" && form.watch("images").length === 0 && (
+                  <div className="space-y-3">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="generateAIImages"
+                        checked={generateAIImages}
+                        onCheckedChange={(checked) => setGenerateAIImages(checked === true)}
+                      />
+                      <Label
+                        htmlFor="generateAIImages"
+                        className="text-sm leading-none font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                      >
+                        Generate AI images from post content
+                      </Label>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Info className="text-muted-foreground h-4 w-4 cursor-help" />
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>
+                            After your post is created, AI will analyze the content and automatically
+                            generate matching images
+                          </p>
+                        </TooltipContent>
+                      </Tooltip>
+                    </div>
+                    {generateAIImages && (
+                      <div className="ml-6 space-y-3">
+                        <div className="space-y-2">
+                          <Label className="text-sm">AI Model</Label>
+                          <Select
+                            value={aiImageModel}
+                            onValueChange={(value) => setAiImageModel(value as "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell")}
+                          >
+                            <SelectTrigger className="w-[200px]">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {/* <SelectItem value="gpt-image-1">GPT Image 1 (Advanced)</SelectItem> */}
+                              <SelectItem value="flux-pro">Flux Pro (Best Quality)</SelectItem>
+                              <SelectItem value="flux-dev">Flux Dev (Balanced)</SelectItem>
+                              <SelectItem value="flux-schnell">Flux Schnell (Fastest)</SelectItem>
+                              <SelectItem value="dall-e-3">DALL-E 3 (Fast)</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-sm">Number of images</Label>
+                          <Select
+                            value={aiImageCount.toString()}
+                            onValueChange={(value) => setAiImageCount(parseInt(value) as 1 | 2 | 3)}
+                          >
+                            <SelectTrigger className="w-[200px]">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="1">1 image</SelectItem>
+                              <SelectItem value="2">2 images</SelectItem>
+                              <SelectItem value="3">3 images</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <div className="flex items-center space-x-2">
+                            <Checkbox
+                              id="useCustomPrompt"
+                              checked={useCustomPrompt}
+                              onCheckedChange={(checked) => setUseCustomPrompt(checked === true)}
+                            />
+                            <Label htmlFor="useCustomPrompt" className="text-sm">
+                              Use custom image prompt
+                            </Label>
+                          </div>
+                          {useCustomPrompt && (
+                            <Textarea
+                              placeholder="Describe the image you want to generate..."
+                              value={customImagePrompt}
+                              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setCustomImagePrompt(e.target.value)}
+                              className="min-h-[80px]"
+                            />
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Variation Generation Option - Not available for Reddit */}
+                {agentData?.client !== "reddit" && (
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="generateVariations"
+                      checked={generateVariations}
+                      onCheckedChange={(checked) => setGenerateVariations(checked === true)}
+                    />
+                    <Label
+                      htmlFor="generateVariations"
+                      className="text-sm leading-none font-medium peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
+                      Generate variations
+                    </Label>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Info className="text-muted-foreground h-4 w-4 cursor-help" />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>
+                          Generate 4 alternative versions of your post using additional AI processing
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                )}
 
                 <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
                   <Button
