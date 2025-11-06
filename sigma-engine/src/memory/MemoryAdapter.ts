@@ -338,8 +338,11 @@ export class MemoryAdapter {
       embedding: row.embedding,
       similarity: row.similarity,
       platformId: row.platformId,
+      targetUserId: row.targetUserId,
+      tags: row.tags,
       feedback: row.feedback,
       createdAt: row.createdAt,
+      executedAt: row.executedAt,
     }
   }
 

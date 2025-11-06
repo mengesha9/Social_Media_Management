@@ -78,6 +78,7 @@ export interface MemoryCreateOptions {
     userContent?: string
     characterName?: string
     characterBio?: string
+    language?: string
   }
 
   // References

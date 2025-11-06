@@ -54,6 +54,7 @@ export const tweetDataSchema = z.object({
   text: z.string(),
   created_at: z.string().optional(),
   author_id: z.string().optional(),
+  lang: z.string().optional(),
   public_metrics: z.object({
     retweet_count: z.number(),
     like_count: z.number(),

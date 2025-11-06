@@ -47,6 +47,7 @@ export default async function createNewAgent(client: "twitter" | "linkedin" | "r
                 enabled: true,
               },
             ],
+            allowedLanguages: ["en"],
           }
         : client === "linkedin"
         ? {

@@ -31,6 +31,7 @@ export type Tweet = {
   permanentUrl?: string
   timeParsed?: Date
   timestamp?: number
+  language?: string
   poll?: {
     id: string
     options: { position: number; label: string; votes: number }[]

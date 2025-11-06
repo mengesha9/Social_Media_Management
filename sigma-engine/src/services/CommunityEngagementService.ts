@@ -259,19 +259,56 @@ export class CommunityEngagementService {
     const engagedPostIds = new Set(existingEngagements.map((e) => e.postId))
     const unengagedPosts = recentPosts.filter((p) => !engagedPostIds.has(p.id))
 
+    let languageFilteredPosts = unengagedPosts
+    if (platform === "twitter") {
+      const allowedLanguages = (agentSettings as TwitterAgentSettings).allowedLanguages
+      if (allowedLanguages) {
+        languageFilteredPosts = unengagedPosts.filter((post) => {
+          if (!post.postContent) return true
+          
+          const content = post.postContent
+          const cleanText = content
+            .replace(/@\w+/g, "")
+            .replace(/https?:\/\/[^\s]+/g, "")
+            .replace(/#\w+/g, "")
+            .trim()
+
+          if (cleanText.length < 10) return true
+
+          const nonLatinScripts = /[\u4e00-\u9fff\u3040-\u309f\u30a0-\u30ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0e00-\u0e7f\u1100-\u11ff\uac00-\ud7af]/
+          if (nonLatinScripts.test(cleanText)) {
+            return false
+          }
+
+          if (allowedLanguages.includes("en")) {
+            const commonEnglishWords = /\b(the|and|is|are|was|were|this|that|with|from|have|has|had)\b/i
+            if (commonEnglishWords.test(cleanText)) {
+              return true
+            }
+          }
+
+          return true
+        })
+
+        if (languageFilteredPosts.length < unengagedPosts.length) {
+          logger.info(
+            `Filtered ${unengagedPosts.length - languageFilteredPosts.length} community posts by language (allowed: ${allowedLanguages.join(", ")})`
+          )
+        }
+      }
+    }
+
     // Randomly select posts to engage with based on engagement rate
-    let postsToEngage = unengagedPosts.filter(() => Math.random() < engagementRate)
+    let postsToEngage = languageFilteredPosts.filter(() => Math.random() < engagementRate)
     
-    // Ensure at least one engagement when there are few posts and none were selected
-    if (postsToEngage.length === 0 && unengagedPosts.length > 0 && unengagedPosts.length <= 3) {
-      // For small numbers of posts, ensure at least one engagement to maintain community activity
-      const randomIndex = Math.floor(Math.random() * unengagedPosts.length)
-      postsToEngage = [unengagedPosts[randomIndex]]
+    if (postsToEngage.length === 0 && languageFilteredPosts.length > 0 && languageFilteredPosts.length <= 3) {
+      const randomIndex = Math.floor(Math.random() * languageFilteredPosts.length)
+      postsToEngage = [languageFilteredPosts[randomIndex]]
       logger.info(`Ensuring minimum engagement for agent ${agentId} with limited posts available`)
     }
 
     logger.info(
-      `Agent ${agentId} will engage with ${postsToEngage.length} out of ${unengagedPosts.length} posts (engagement rate: ${(engagementRate * 100).toFixed(0)}%)`
+      `Agent ${agentId} will engage with ${postsToEngage.length} out of ${languageFilteredPosts.length} posts (engagement rate: ${(engagementRate * 100).toFixed(0)}%)`
     )
 
     // Schedule engagements with random delays

@@ -678,22 +678,30 @@ export class TwitterInteractionClient {
         return
       }
 
-      // Apply smart pre-filtering
       const filteredTweets = this.smartPreFilter(tweetsData)
       const filteredCount = tweetsData.length - filteredTweets.length
       if (filteredCount > 0) {
         logger.info(
-          `🔍 Pre-filtered ${filteredCount} tweets, processing ${filteredTweets.length} tweets`,
+          `Pre-filtered ${filteredCount} tweets, processing ${filteredTweets.length} tweets`,
         )
 
-        // Store decisions for pre-filtered tweets
         for (const tweetData of tweetsData) {
           if (!filteredTweets.includes(tweetData)) {
+            const allowedLanguages = this.settings.allowedLanguages || ["en"]
+            const tweetLang = tweetData.tweet.language?.toLowerCase()
+            let reason = "Pre-filtered: low quality/spam"
+            
+            if (tweetLang && !allowedLanguages.includes(tweetLang)) {
+              reason = `Pre-filtered: language not allowed`
+            } else if (!tweetData.tweet.language && !this.isTextInAllowedLanguage(tweetData.tweet.text || "", allowedLanguages)) {
+              reason = `Pre-filtered: language not allowed`
+            }
+            
             await this.storeDecision(
               tweetData.memory.platformId!,
               "none",
               0,
-              "Pre-filtered: low quality/spam",
+              reason,
             )
           }
         }
@@ -846,10 +854,21 @@ export class TwitterInteractionClient {
       }
     }
 
+    let tweetLanguage: string | undefined = undefined
+    if (memory.tags && Array.isArray(memory.tags)) {
+      const langTag = memory.tags.find((tag: string) => tag.startsWith("lang:"))
+      if (langTag) {
+        tweetLanguage = langTag.replace("lang:", "")
+      }
+    }
+    if (!tweetLanguage && (memory as any).context?.language) {
+      tweetLanguage = (memory as any).context.language
+    }
+
     // Pre-filtering to reduce LLM calls
     // Skip low-quality tweets before expensive LLM processing
-    if (!this.shouldProcessTweet(tweetText, likes, retweets, replies, username)) {
-      await this.storeDecision(memory.platformId, "none", 0, "Pre-filtered: low quality signal")
+    if (!this.shouldProcessTweet(tweetText, likes, retweets, replies, username, tweetLanguage)) {
+      await this.storeDecision(memory.platformId, "none", 0, "Pre-filtered: low quality signal or language not allowed")
       return
     }
 
@@ -2126,6 +2145,19 @@ Return your response in this exact JSON format:
       return
     }
 
+    const allowedLanguages = this.settings.allowedLanguages || ["en"]
+    const tweetLanguage = action.tweet.language?.toLowerCase()
+    
+    if (tweetLanguage && !allowedLanguages.includes(tweetLanguage)) {
+      logger.debug(`Skipping ${action.type} for tweet ${action.tweetId} - language not allowed`)
+      return
+    }
+    
+    if (!tweetLanguage && !this.isTextInAllowedLanguage(action.tweet.text || "", allowedLanguages)) {
+      logger.debug(`Skipping ${action.type} for tweet ${action.tweetId} - text doesn't match allowed languages`)
+      return
+    }
+
     // Store action decision as memory
     const memoryId = await this.storeActionDecisionMemory(action)
     if (memoryId) {
@@ -2751,6 +2783,7 @@ Return your response in this exact JSON format:
     retweets: number,
     replies: number,
     username: string,
+    language?: string,
   ): boolean {
     // Skip very short tweets (likely spam or low-effort)
     if (text.length < 20) return false
@@ -2762,13 +2795,21 @@ Return your response in this exact JSON format:
 
     // Calculate engagement ratio
     const totalEngagement = likes + retweets + replies
-    // Always process tweets that mention us
     if (text.includes(`@${this.credentials.username}`)) return true
 
-    // Always process tweets from high-engagement accounts (likely quality content)
-    if (totalEngagement > 100) return true
+    const allowedLanguages = this.settings.allowedLanguages || ["en"]
+    
+    if (language) {
+      const tweetLang = language.toLowerCase()
+      if (!allowedLanguages.includes(tweetLang)) {
+        return false
+      }
+    } else {
+      if (!this.isTextInAllowedLanguage(text, allowedLanguages)) {
+        return false
+      }
+    }
 
-    // Filter based on character topics if available
     const character = this.agentData.character
     if (character?.topics && character.topics.length > 0) {
       const lowerText = text.toLowerCase()
@@ -2821,6 +2862,63 @@ Return your response in this exact JSON format:
 
     // Process individual accounts for interactions
     return true
+  }
+
+  /**
+   * Simple text-based language detection fallback
+   * Returns true if text is likely in one of the allowed languages
+   */
+  private isTextInAllowedLanguage(text: string, allowedLanguages: string[]): boolean {
+    // Remove mentions, URLs, hashtags for cleaner detection
+    const cleanText = text
+      .replace(/@\w+/g, "")
+      .replace(/https?:\/\/[^\s]+/g, "")
+      .replace(/#\w+/g, "")
+      .trim()
+
+    if (cleanText.length < 10) {
+      // Too short to detect reliably - be conservative and reject if only specific languages are allowed
+      // If English is allowed, allow short text (common for English)
+      // If only non-English is allowed, reject (to avoid false positives)
+      return allowedLanguages.includes("en")
+    }
+
+    // Check for non-Latin scripts (common indicators of non-English languages)
+    const nonLatinScripts = /[\u4e00-\u9fff\u3040-\u309f\u30a0-\u30ff\u0400-\u04ff\u0590-\u05ff\u0600-\u06ff\u0e00-\u0e7f\u1100-\u11ff\uac00-\ud7af]/
+    if (nonLatinScripts.test(cleanText)) {
+      // Check if any allowed language uses non-Latin scripts
+      const nonLatinLanguages = ["ja", "zh", "ko", "th", "ar", "he", "ru", "uk", "bg", "sr", "el"]
+      return allowedLanguages.some(lang => nonLatinLanguages.includes(lang))
+    }
+
+    // Check for English if it's in allowed languages
+    if (allowedLanguages.includes("en")) {
+      const commonEnglishWords = /\b(the|and|is|are|was|were|this|that|with|from|have|has|had|you|your|they|them|their|what|when|where|why|how|can|could|should|would|will|been|being|been)\b/i
+      if (commonEnglishWords.test(cleanText)) {
+        return true
+      }
+    }
+
+    // Check for Spanish if it's in allowed languages
+    if (allowedLanguages.includes("es")) {
+      const commonSpanishWords = /\b(el|la|los|las|de|que|y|a|en|un|una|con|por|para|es|son|está|están|tiene|tienen|fue|fueron|ser|estar|haber|tener|hacer|poder|decir|ir|ver|dar|saber|querer|llegar|pasar|deber|poner|parecer|quedar|hablar|llevar|dejar|seguir|encontrar|llamar|venir|pensar|salir|volver|tomar|conocer|vivir|sentir|tratar|mirar|contar|empezar|esperar|buscar|existir|entrar|trabajar|escribir|subir|perder|recibir|recordar|terminar|permitir|aparecer|conseguir|comenzar|servir|sacar|necesitar|mantener|resultar|leer|caer|cambiar|presentar|crear|abrir|considerar|oír|acabar|convertir|ganar|formar|traer|partir|morir|aceptar|realizar|suponer|comprender|lograr|explicar|preguntar|tocar|reconocer|estudiar|alcanzar|nacer|dirigir|romper|utilizar|mostrar|ocurrir|señalar|jugar|elegir|construir|ocurrir)\b/i
+      if (commonSpanishWords.test(cleanText)) {
+        return true
+      }
+    }
+
+    // Check for French if it's in allowed languages
+    if (allowedLanguages.includes("fr")) {
+      const commonFrenchWords = /\b(le|la|les|de|du|des|et|à|un|une|il|elle|nous|vous|ils|elles|être|avoir|faire|aller|venir|voir|savoir|vouloir|pouvoir|dire|parler|prendre|mettre|donner|trouver|connaître|vivre|falloir|penser|devoir|laisser|passer|rester|entendre|sortir|revenir|arriver|porter|montrer|finir|commencer|appeler|arrêter|attendre|chercher|entrer|regarder|comprendre|continuer|couper|descendre|écrire|essayer|fermer|jouer|manger|ouvrir|partir|perdre|plaire|reprendre|reposer|rester|retourner|sentir|servir|sortir|suivre|tenir|tomber|tourner|travailler|tuer|utiliser)\b/i
+      if (commonFrenchWords.test(cleanText)) {
+        return true
+      }
+    }
+
+    // Default: If we can't confidently detect, be conservative
+    // If English is allowed, allow (to avoid blocking legitimate English tweets)
+    // If only non-English is allowed, reject (to avoid false positives)
+    return allowedLanguages.includes("en")
   }
 
   /**
@@ -3229,11 +3327,26 @@ Return your response in this exact JSON format:
     }
   }
 
-  // Smart pre-filtering to reduce LLM calls
   private smartPreFilter(
     tweetsData: Array<{ tweet: Tweet; memory: Memory }>,
   ): Array<{ tweet: Tweet; memory: Memory }> {
+    const allowedLanguages = this.settings.allowedLanguages || ["en"]
+    
     return tweetsData.filter(({ tweet, memory }) => {
+      const tweetLanguage = tweet.language?.toLowerCase()
+      
+      if (tweetLanguage) {
+        if (!allowedLanguages.includes(tweetLanguage)) {
+          logger.debug(`Filtered tweet ${tweet.id} - language '${tweet.language}' not allowed`)
+          return false
+        }
+      } else {
+        if (!this.isTextInAllowedLanguage(tweet.text || "", allowedLanguages)) {
+          logger.debug(`Filtered tweet ${tweet.id} - text doesn't match allowed languages`)
+          return false
+        }
+      }
+
       // Skip tweets with very low engagement
 
       if ((tweet.likes || 0) < 2 && (tweet.retweets || 0) < 1) {
@@ -3339,6 +3452,24 @@ Return your response in this exact JSON format:
       }
     }
 
+    // Extract language from memory tags (stored as "lang:xx") or context
+    let tweetLanguage: string | undefined = undefined
+    if (memory.tags && Array.isArray(memory.tags)) {
+      const langTag = memory.tags.find((tag: string) => tag.startsWith("lang:"))
+      if (langTag) {
+        tweetLanguage = langTag.replace("lang:", "")
+        logger.info(`Extracted language '${tweetLanguage}' from memory tags for tweet ${memory.platformId}`, {
+          tags: memory.tags,
+          langTag: langTag,
+        })
+      }
+    }
+    // Fallback to context if available (for newly created memories)
+    if (!tweetLanguage && (memory as any).context?.language) {
+      tweetLanguage = (memory as any).context.language
+      logger.info(`Extracted language '${tweetLanguage}' from memory context for tweet ${memory.platformId}`)
+    }
+
     // Create Tweet object
     const tweet: Tweet = {
       id: memory.platformId,
@@ -3348,6 +3479,7 @@ Return your response in this exact JSON format:
       likes: likes,
       retweets: retweets,
       replies: replies,
+      language: tweetLanguage,
       hashtags: [],
       mentions: [],
       urls: [],

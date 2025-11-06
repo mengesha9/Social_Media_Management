@@ -526,6 +526,9 @@ export class TwitterFetchClient {
         replies: tweetData.public_metrics?.reply_count || 0,
         views: tweetData.public_metrics?.impression_count,
         
+        // Language from API
+        language: tweetData.lang || undefined,
+        
         // Media and content
         photos: [],
         videos: [],
@@ -578,7 +581,12 @@ export class TwitterFetchClient {
       const avatarPart = tweet.userAvatar ? `\n[avatar:${tweet.userAvatar}]` : ''
       const enrichedContent = `@${tweet.username}: ${tweet.text || ""}\n[${tweet.likes || 0} likes, ${tweet.retweets || 0} retweets, ${tweet.replies || 0} replies]${avatarPart}`
 
-      const memoryId = await this.memoryAdapter.createMemory({
+      const tags = ["timeline", timelineType, "fetched", `@${tweet.username}`]
+      if (tweet.language) {
+        tags.push(`lang:${tweet.language.toLowerCase()}`)
+      }
+
+      await this.memoryAdapter.createMemory({
         agentId: this.agentData.id,
         action: "fetch",
         content: enrichedContent,
@@ -590,13 +598,10 @@ export class TwitterFetchClient {
           userContent: tweet.text || "",
           topic: timelineType,
           characterName: tweet.username,
+          language: tweet.language,
         },
-        tags: ["timeline", timelineType, "fetched", `@${tweet.username}`],
+        tags: tags,
       })
-
-      logger.debug(
-        `Stored tweet ${tweet.id} from ${timelineType} timeline in memory with ID: ${memoryId}`,
-      )
     } catch (error) {
       logger.error(`Failed to store tweet ${tweet.id} in memory:`, error)
     }

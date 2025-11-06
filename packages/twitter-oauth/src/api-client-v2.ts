@@ -476,7 +476,7 @@ export class TwitterOAuthClient {
   ): Promise<TimelineResponse> {
     const params = new URLSearchParams({
       max_results: maxResults.toString(),
-      "tweet.fields": "created_at,author_id,public_metrics,conversation_id",
+      "tweet.fields": "created_at,author_id,public_metrics,conversation_id,lang",
       "user.fields": "username,name,profile_image_url",
       expansions: "author_id",
     })
