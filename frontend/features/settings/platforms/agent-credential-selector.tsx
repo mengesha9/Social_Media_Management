@@ -8,12 +8,14 @@ import {
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
-import { ChevronDownIcon, UserIcon } from "lucide-react"
+import { ChevronDownIcon, UserIcon, XIcon } from "lucide-react"
 import { updateAgentCredentials } from "@/mutations/credentials/updateAgentCredentials"
+import { removeAgentCredentials } from "@/mutations/credentials/removeAgentCredentials"
 import { toast } from "@/utils/toast"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { Badge } from "@/components/ui/badge"
 import { credentialsTable, agentsTable, InferSelectModel } from "@squib/db"
+import StartStopButton from "@/features/agent/start-stop-button"
 
 type Agent = InferSelectModel<typeof agentsTable> & {
   credentials: InferSelectModel<typeof credentialsTable> | null
@@ -81,9 +83,10 @@ export default function AgentCredentialSelector({
         variant: "destructive",
       })
     } else {
+      const platformName = credential.data.client === "twitter" ? "X" : credential.data.client === "linkedin" ? "LinkedIn" : "Reddit"
       toast({
         title: "Success",
-        description: `Assigned ${credential.data.client === "twitter" ? "X" : "LinkedIn"} account to ${agent.name}`,
+        description: `Assigned ${platformName} account to ${agent.name}`,
       })
       // Refresh the data
       await onAgentUpdate()
@@ -110,12 +113,22 @@ export default function AgentCredentialSelector({
       return
     }
 
-    // Remove credentials from agent by setting a different credential or null
-    // Since we can't set null directly, we'll need to handle this differently
-    toast({
-      title: "Info",
-      description: "To remove credentials from an agent, please delete the credentials or assign a different account",
-    })
+    const { error } = await removeAgentCredentials(agentId)
+    
+    if (error) {
+      toast({
+        title: "Error",
+        description: error,
+        variant: "destructive",
+      })
+    } else {
+      toast({
+        title: "Success",
+        description: `Removed credentials from ${agent.name}`,
+      })
+      // Refresh the data
+      await onAgentUpdate()
+    }
     
     setIsLoading(false)
   }
@@ -136,10 +149,10 @@ export default function AgentCredentialSelector({
             <ChevronDownIcon className="h-3 w-3" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" className="w-56">
+        <DropdownMenuContent align="start" className="w-80">
           {availableAgents.length === 0 ? (
             <div className="px-2 py-3 text-sm text-muted-foreground text-center">
-              No {credential.client === "twitter" ? "X" : "LinkedIn"} agents available
+              No {credential.client === "twitter" ? "X" : credential.client === "linkedin" ? "LinkedIn" : "Reddit"} agents available
             </div>
           ) : (
             availableAgents.map((agent) => (
@@ -189,7 +202,7 @@ export default function AgentCredentialSelector({
           <ChevronDownIcon className="h-3 w-3" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-56">
+      <DropdownMenuContent align="start" className="w-80">
         {connectedAgents.length > 0 && (
           <>
             <div className="px-2 py-1.5 text-sm font-medium">Connected agents</div>
@@ -198,16 +211,33 @@ export default function AgentCredentialSelector({
               const isRunning = status === "running"
               
               return (
-                <div key={agent.id} className="px-2 py-1.5 text-sm flex items-center justify-between">
-                  <span className="flex items-center gap-2">
-                    <UserIcon className="h-3 w-3" />
-                    {agent.name}
+                <div key={agent.id} className="px-2 py-2 text-sm flex items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 flex-1 min-w-0">
+                    <UserIcon className="h-3.5 w-3.5 flex-shrink-0" />
+                    <span className="truncate">{agent.name}</span>
                   </span>
-                  {isRunning && (
-                    <Badge variant="default" className="h-5 text-xs">
-                      Running
-                    </Badge>
-                  )}
+                  <div className="flex items-center gap-1 flex-shrink-0">
+                    {isRunning && (
+                      <Badge variant="default" className="h-5 text-xs bg-green-600 hover:bg-green-700">
+                        Running
+                      </Badge>
+                    )}
+                    <StartStopButton agent={agent} size="sm" />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 w-7 p-0 hover:bg-destructive/10"
+                      onClick={(e) => {
+                        e.preventDefault()
+                        e.stopPropagation()
+                        handleRemoveAgent(agent.id)
+                      }}
+                      disabled={isLoading}
+                      title="Disconnect credentials from this agent"
+                    >
+                      <XIcon className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
                 </div>
               )
             })}
@@ -237,7 +267,7 @@ export default function AgentCredentialSelector({
         
         {availableAgents.length === 0 && connectedAgents.length === 0 && (
           <div className="px-2 py-3 text-sm text-muted-foreground text-center">
-            No {credential.client === "twitter" ? "X" : "LinkedIn"} agents available
+            No {credential.client === "twitter" ? "X" : credential.client === "linkedin" ? "LinkedIn" : "Reddit"} agents available
           </div>
         )}
       </DropdownMenuContent>
