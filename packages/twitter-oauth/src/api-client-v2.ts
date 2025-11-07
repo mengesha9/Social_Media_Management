@@ -207,7 +207,10 @@ export class TwitterOAuthClient {
         "invalid_client",
         "token_revoked",
         "authorization_revoked",
-        "refresh_token_expired"
+        "refresh_token_expired",
+        "invalid_request",
+        "invalid oauth request parameters",
+        "value passed for the token was invalid"
       ]
 
       const requiresReauth = oauthFailurePatterns.some((pattern) =>

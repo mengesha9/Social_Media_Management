@@ -51,7 +51,8 @@ export const usersTable = pgTable("users", {
     weekly_digest?: boolean
     product_updates?: boolean
     first_action?: boolean
-  }>().default({ retention: true, marketing: true, weekly_digest: true, product_updates: true, first_action: true }),
+    reauth_notifications?: boolean
+  }>().default({ retention: true, marketing: true, weekly_digest: true, product_updates: true, first_action: true, reauth_notifications: true }),
   unsubscribeToken: uuid("unsubscribe_token"),
   isAdmin: boolean("is_admin").notNull().default(false),
 })

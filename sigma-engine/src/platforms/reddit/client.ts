@@ -282,6 +282,25 @@ export class RedditClient extends PlatformClient {
         lastActivity: new Date(),
       })
       .where(eq(agentsTable.id, this.agentData.id))
+
+      if (this.agentData.userId) {
+      try {
+        const { sendReauthNotification } = await import("../../utils/sendReauthNotification")
+        await sendReauthNotification(
+          this.agentData.userId,
+          this.agentData.id,
+          "reddit",
+          "reauth_needed",
+          error.message
+        )
+      } catch (emailError) {
+        logger.error("Failed to send reauth notification email:", emailError)
+      }
+    } else {
+      logger.warn("Cannot send reauth notification email: agent has no userId", {
+        agentId: this.agentData.id
+      })
+    }
   }
 
   async start(): Promise<void> {

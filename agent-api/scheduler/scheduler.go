@@ -42,6 +42,7 @@ func (s *Scheduler) runScheduler() {
 	trialExpirationTicker := time.NewTicker(1 * time.Hour)           // check hourly for expired trials
 	retentionEmailTicker := time.NewTicker(1 * time.Hour)            // check hourly for retention emails to catch users at exact thresholds
 	firstActionNotificationTicker := time.NewTicker(5 * time.Minute) // check every 5 minutes for first actions
+	tokenExpirationTicker := time.NewTicker(1 * time.Hour)          // check hourly for token expiration
 	// dailyReportsTicker := time.NewTicker(24 * time.Hour)             // generate daily reports once per day - DISABLED
 	twitterAnalyticsTicker := time.NewTicker(6 * time.Hour)        // update twitter analytics every 6 hours
 	agentLimitEnforcementTicker := time.NewTicker(5 * time.Minute) // check every 5 minutes for agent limit enforcement
@@ -53,6 +54,7 @@ func (s *Scheduler) runScheduler() {
 	defer trialExpirationTicker.Stop()
 	defer retentionEmailTicker.Stop()
 	defer firstActionNotificationTicker.Stop()
+	defer tokenExpirationTicker.Stop()
 	defer agentLimitEnforcementTicker.Stop()
 	defer communityEngagementTicker.Stop()
 	// defer dailyReportsTicker.Stop() - DISABLED
@@ -71,6 +73,8 @@ func (s *Scheduler) runScheduler() {
 			s.checkRetentionEmails()
 		case <-firstActionNotificationTicker.C:
 			s.checkFirstActionNotifications()
+		case <-tokenExpirationTicker.C:
+			s.checkTokenExpiration()
 		// case <-dailyReportsTicker.C:
 		// 	s.generateDailyReports() - DISABLED
 		case <-twitterAnalyticsTicker.C:
@@ -267,6 +271,36 @@ func (s *Scheduler) checkFirstActionNotifications() {
 		log.Printf("✅ First action notification check completed: %s", bodyString)
 	} else {
 		log.Printf("❌ First action notification check failed with status %d: %s", resp.StatusCode, bodyString)
+	}
+}
+
+func (s *Scheduler) checkTokenExpiration() {
+	baseUrl := strings.TrimRight(s.expressApiUrl, "/")
+	endpoint := "/notifications/check-token-expiration"
+	fullUrl := baseUrl + endpoint
+
+	req, err := http.NewRequest("POST", fullUrl, nil)
+	if err != nil {
+		log.Printf("Error creating token expiration check request: %v", err)
+		return
+	}
+	req.Header.Set("X-Express-Secret", s.expressSecret)
+
+	client := &http.Client{Timeout: 5 * time.Minute}
+	resp, err := client.Do(req)
+	if err != nil {
+		log.Printf("Error checking token expiration: %v", err)
+		return
+	}
+	defer resp.Body.Close()
+
+	bodyBytes, _ := io.ReadAll(resp.Body)
+	bodyString := string(bodyBytes)
+
+	if resp.StatusCode == 200 {
+		log.Printf("Token expiration check completed: %s", bodyString)
+	} else {
+		log.Printf("Token expiration check failed with status %d: %s", resp.StatusCode, bodyString)
 	}
 }
 

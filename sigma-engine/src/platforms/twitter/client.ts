@@ -241,17 +241,20 @@ export class TwitterClient extends PlatformClient {
    * Handle OAuth authentication failures - TRY REFRESH FIRST before marking for re-authentication
    */
   private async handleOAuthFailure(error: Error): Promise<void> {
+    let failureError: Error = error instanceof Error ? error : new Error(String(error))
+    const initialAuthFailure = this.isActualAuthFailure(failureError)
+
     logger.error("OAuth error detected - attempting refresh before marking for re-auth", {
       context: 'TwitterClient.handleOAuthFailure',
       agentId: this.agentData.id,
       userId: this.agentData.userId,
       credentialsId: this.agentData.credentials.id,
-      error: error.message,
+      error: failureError.message,
       timestamp: new Date().toISOString()
     })
     
     // FIRST: Try to refresh the token if we have a refresh token
-    if (this.credentials.oauthData.refreshToken) {
+    if (this.credentials.oauthData.refreshToken && !initialAuthFailure) {
       try {
         logger.info("🔄 Attempting token refresh before clearing tokens...", {
           agentId: this.agentData.id,
@@ -270,13 +273,14 @@ export class TwitterClient extends PlatformClient {
       } catch (refreshError) {
         logger.error("❌ Token refresh failed during handleOAuthFailure", {
           agentId: this.agentData.id,
-          originalError: error.message,
+          originalError: failureError.message,
           refreshError: refreshError instanceof Error ? refreshError.message : String(refreshError),
           timestamp: new Date().toISOString()
         })
         
         // Only NOW check if it's truly an auth failure requiring re-auth
-        if (!this.isActualAuthFailure(refreshError)) {
+        const refreshAuthFailure = this.isActualAuthFailure(refreshError)
+        if (!refreshAuthFailure) {
           logger.warn("⚠️ Refresh failed but not due to auth - preserving tokens, agent may recover", {
             agentId: this.agentData.id,
             refreshError: refreshError instanceof Error ? refreshError.message : String(refreshError)
@@ -289,11 +293,19 @@ export class TwitterClient extends PlatformClient {
           agentId: this.agentData.id,
           refreshError: refreshError instanceof Error ? refreshError.message : String(refreshError)
         })
+
+        failureError = refreshError instanceof Error ? refreshError : new Error(String(refreshError))
       }
     } else {
-      logger.warn("⚠️ No refresh token available - cannot attempt refresh", {
-        agentId: this.agentData.id
-      })
+      if (!this.credentials.oauthData.refreshToken) {
+        logger.warn("⚠️ No refresh token available - cannot attempt refresh", {
+          agentId: this.agentData.id
+        })
+      } else if (initialAuthFailure) {
+        logger.info("Detected definitive auth failure - skipping additional refresh attempt", {
+          agentId: this.agentData.id
+        })
+      }
     }
     
     // ONLY NOW clear tokens and mark for re-auth (after refresh attempt failed)
@@ -301,7 +313,7 @@ export class TwitterClient extends PlatformClient {
       logger.error("🚨 Confirmed OAuth failure - marking agent for re-authentication", {
         context: 'TwitterClient.handleOAuthFailure',
         agentId: this.agentData.id,
-        error: error.message
+        error: failureError.message
       })
 
       // Stop the entire runtime to prevent further failed requests
@@ -344,7 +356,7 @@ export class TwitterClient extends PlatformClient {
           event: "oauth_failure",
           payload: {
             agentId: this.agentData.id,
-            error: error.message,
+            error: failureError.message,
             needsReauth: true,
             timestamp: new Date().toISOString(),
           },
@@ -360,6 +372,26 @@ export class TwitterClient extends PlatformClient {
         logger.error("❌ Failed to send OAuth failure broadcast:", broadcastError)
       }
 
+      // Send re-authentication email notification
+      if (this.agentData.userId) {
+        try {
+          const { sendReauthNotification } = await import("../../utils/sendReauthNotification")
+          await sendReauthNotification(
+            this.agentData.userId,
+            this.agentData.id,
+            "twitter",
+            "reauth_needed",
+            failureError.message
+          )
+        } catch (emailError) {
+          logger.error("Failed to send reauth notification email:", emailError)
+        }
+      } else {
+        logger.warn("Cannot send reauth notification email: agent has no userId", {
+          agentId: this.agentData.id
+        })
+      }
+
     } catch (dbError) {
       logger.error("❌ Failed to handle OAuth failure:", dbError)
     }
@@ -370,14 +402,50 @@ export class TwitterClient extends PlatformClient {
    */
   private isActualAuthFailure(error: any): boolean {
     const errorMessage = (error?.message || '').toLowerCase()
-    return [
+    const errorDescription = (error?.error_description || error?.description || '').toLowerCase()
+    const errorCode = (error?.error || '').toLowerCase()
+    const status = typeof error?.status === "number" ? error.status : undefined
+    const code = typeof error?.code === "string" ? error.code.toLowerCase() : undefined
+    const combinedMessage = `${errorMessage} ${errorDescription} ${errorCode} ${code}`.trim()
+    logger.debug("TwitterClient.isActualAuthFailure", {
+      errorMessage,
+      errorDescription,
+      errorCode,
+      code,
+      status,
+      combinedMessage,
+    })
+
+    const patterns = [
       'invalid_token',
       'token_expired', 
       'invalid_grant',
       'invalid_client',
       'token_revoked',
-      'authorization_revoked'
-    ].some(pattern => errorMessage.includes(pattern))
+      'authorization_revoked',
+      'invalid_request',
+      'invalid oauth request parameters',
+      'oauth validation failed'
+    ]
+
+    const matched = patterns.some(pattern => combinedMessage.includes(pattern))
+
+    if (matched) {
+      return true
+    }
+
+    // Treat invalid_request responses from Twitter token refresh as auth failures
+    if (status === 400 && (errorCode === 'invalid_request' || errorMessage.includes('invalid oauth request parameters'))) {
+      logger.warn("TwitterClient.isActualAuthFailure forcing reauth due to status 400 invalid_request", {
+        status,
+        errorCode,
+        errorMessage,
+        errorDescription,
+      })
+      return true
+    }
+
+    return false
   }
 
   async authenticate(): Promise<boolean> {

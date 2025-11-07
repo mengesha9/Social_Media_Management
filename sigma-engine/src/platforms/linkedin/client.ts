@@ -10,6 +10,7 @@ import logger from "@squib/logger"
 import { decryptToken } from "@squib/encryption"
 import {
   actionsTable,
+  agentsTable,
   db,
   eq,
   InferSelectModel,
@@ -23,6 +24,8 @@ import { LinkedInInteractionClient } from "./interaction"
 import { FullLinkedinAgent } from "../../types/agent"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
 import { sendLinkedInPostWithImages, removeLinkedInReaction } from "./utils"
+import { getSupabase } from "../../utils/getSupabase"
+import { sendReauthNotification } from "../../utils/sendReauthNotification"
 
 export class LinkedInClient extends PlatformClient {
   private tokenExpirationCheck: NodeJS.Timeout | null = null
@@ -34,6 +37,8 @@ export class LinkedInClient extends PlatformClient {
   private postClient: LinkedInPostClient
   private interactionClient: LinkedInInteractionClient
   private runtime: SigmaRuntime
+  private reauthNotified: boolean = false
+  private expiringSoonNotified: boolean = false
 
   constructor(agentData: FullLinkedinAgent, runtime?: SigmaRuntime) {
     super()
@@ -52,6 +57,7 @@ export class LinkedInClient extends PlatformClient {
       const creds = this.credentials as LinkedInCredentials
       if (!creds.accessToken || !creds.expiresAt) {
         logger.error("Missing required LinkedIn credentials (accessToken or expiresAt)")
+      await this.markReauthRequired("LinkedIn credentials missing access token or expiry")
         return false
       }
 
@@ -61,6 +67,7 @@ export class LinkedInClient extends PlatformClient {
 
       if (now >= expiresAt) {
         logger.error(`LinkedIn access token expired at ${expiresAt.toISOString()}`)
+      await this.markReauthRequired("LinkedIn access token expired")
         return false
       }
 
@@ -68,6 +75,7 @@ export class LinkedInClient extends PlatformClient {
       const decryptedToken = decryptToken(creds.accessToken)
       if (!decryptedToken) {
         logger.error("Failed to decrypt LinkedIn access token")
+      await this.markReauthRequired("Failed to decrypt LinkedIn access token")
         return false
       }
 
@@ -83,6 +91,7 @@ export class LinkedInClient extends PlatformClient {
       if (!userResponse.ok) {
         const errorBody = await userResponse.text()
         logger.error(`Failed to get user info: ${userResponse.status} ${errorBody}`)
+      await this.markReauthRequired(`LinkedIn token rejected (${userResponse.status})`)
         return false
       }
 
@@ -103,6 +112,7 @@ export class LinkedInClient extends PlatformClient {
     } catch (error) {
       logger.error("LinkedIn authentication failed:", error)
       this.isAuthenticated = false
+      await this.markReauthRequired("LinkedIn authentication failed")
       return false
     }
   }
@@ -114,17 +124,120 @@ export class LinkedInClient extends PlatformClient {
     // Check every hour if we're within 24 hours of expiration
     const checkInterval = Math.min(timeUntilExpiration / 24, 60 * 60 * 1000) // 1 hour max
 
-    this.tokenExpirationCheck = setInterval(() => {
+    this.tokenExpirationCheck = setInterval(async () => {
       const currentTime = new Date()
       if (currentTime >= expiresAt) {
-        // TODO: log to the user
         logger.warn("LinkedIn access token has expired! Agent will stop.")
-        this.stop()
+        await this.markReauthRequired("LinkedIn access token expired")
       } else if (expiresAt.getTime() - currentTime.getTime() < 24 * 60 * 60 * 1000) {
-        // TODO: log to the user
         logger.warn("LinkedIn access token will expire within 24 hours!")
+        const hoursRemaining = Math.floor((expiresAt.getTime() - currentTime.getTime()) / (1000 * 60 * 60))
+        const timeRemaining = hoursRemaining > 0 
+          ? `${hoursRemaining} ${hoursRemaining === 1 ? 'hour' : 'hours'}`
+          : "less than an hour"
+        await this.sendExpiringSoonNotification(timeRemaining)
       }
     }, checkInterval)
+  }
+
+  private async markReauthRequired(reason: string): Promise<void> {
+    if (this.reauthNotified) {
+      return
+    }
+    this.reauthNotified = true
+
+    logger.error("LinkedIn OAuth failure - re-authentication required", {
+      agentId: this.agentData.id,
+      userId: this.agentData.userId,
+      reason,
+      timestamp: new Date().toISOString(),
+    })
+
+    try {
+      if (this.runtime && typeof this.runtime.stop === "function") {
+        await this.runtime.stop()
+      } else {
+        await this.stop()
+      }
+    } catch (stopError) {
+      logger.error("Failed to stop LinkedIn runtime during reauth handling", stopError)
+    }
+
+    try {
+      await db
+        .update(agentsTable)
+        .set({
+          status: "stopped",
+          statusReason: `OAuth re-authentication required: ${reason}`,
+          lastActivity: new Date(),
+        })
+        .where(eq(agentsTable.id, this.agentData.id))
+    } catch (dbError) {
+      logger.error("Failed to update agent status for LinkedIn reauth", dbError)
+    }
+
+    if (this.agentData.userId) {
+      try {
+        const supabase = getSupabase()
+        await supabase.channel(`oauth-failure-${this.agentData.userId}`).send({
+          type: "broadcast",
+          event: "oauth_failure",
+          payload: {
+            agentId: this.agentData.id,
+            error: reason,
+            needsReauth: true,
+            timestamp: new Date().toISOString(),
+          },
+        })
+      } catch (broadcastError) {
+        logger.error("Failed to broadcast LinkedIn OAuth failure", broadcastError)
+      }
+    }
+
+    if (this.agentData.userId) {
+      try {
+        await sendReauthNotification(
+          this.agentData.userId,
+          this.agentData.id,
+          "linkedin",
+          "reauth_needed",
+          reason,
+        )
+      } catch (emailError) {
+        logger.error("Failed to send LinkedIn reauth email", emailError)
+      }
+    } else {
+      logger.warn("Cannot send LinkedIn reauth email - agent has no userId", {
+        agentId: this.agentData.id,
+      })
+    }
+  }
+
+  private async sendExpiringSoonNotification(timeRemaining: string): Promise<void> {
+    if (this.expiringSoonNotified || this.reauthNotified) {
+      return
+    }
+
+    if (!this.agentData.userId) {
+      logger.warn("Cannot send LinkedIn expiring soon email - agent has no userId", {
+        agentId: this.agentData.id,
+      })
+      return
+    }
+
+    try {
+      await sendReauthNotification(
+        this.agentData.userId,
+        this.agentData.id,
+        "linkedin",
+        "expiring_soon",
+        undefined,
+        timeRemaining,
+      )
+      this.expiringSoonNotified = true
+    } catch (error) {
+      logger.error("Failed to send LinkedIn expiring soon email", error)
+    }
   }
 
   async isValid(): Promise<boolean> {

@@ -1,6 +1,8 @@
 import { Router } from "express"
 import { sendAgentFirstActionEmail } from "./sendAgentFirstActionEmail"
 import { checkAndSendFirstActionNotifications } from "./checkFirstActions"
+import { checkTokenExpiration } from "./checkTokenExpiration"
+import { sendReauthEmail } from "./sendReauthEmail"
 import logger from "@squib/logger"
 
 const router = Router()
@@ -40,6 +42,50 @@ router.post("/check-first-actions", async (req, res) => {
     })
   } catch (error) {
     logger.error("[notifications-router] Check first actions error:", error)
+    return res.status(500).json({
+      success: false,
+      error: "Internal server error",
+    })
+  }
+})
+
+router.post("/check-token-expiration", async (req, res) => {
+  try {
+    const result = await checkTokenExpiration()
+    
+    return res.json(result)
+  } catch (error) {
+    logger.error("Check token expiration error:", error)
+    return res.status(500).json({
+      success: false,
+      error: "Internal server error",
+    })
+  }
+})
+
+router.post("/send-reauth-email", async (req, res) => {
+  try {
+    const { userId, agentId, platform, type, reason, timeRemaining } = req.body
+
+    if (!userId || !agentId || !platform || !type) {
+      return res.status(400).json({
+        success: false,
+        error: "Missing required fields: userId, agentId, platform, type",
+      })
+    }
+
+    const result = await sendReauthEmail(
+      userId,
+      agentId,
+      platform,
+      type,
+      reason,
+      timeRemaining
+    )
+    
+    return res.json(result)
+  } catch (error) {
+    logger.error("Send reauth email error:", error)
     return res.status(500).json({
       success: false,
       error: "Internal server error",
