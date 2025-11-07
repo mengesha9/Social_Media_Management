@@ -36,7 +36,6 @@ import StatusBadge from "@/features/agent/agent-card/status-badge"
 import { Separator } from "@/components/ui/separator"
 import AgentAnalytics from "./analytics/agent-analytics"
 import AgentLeads from "./leads/agent-leads"
-import ActionTypeFilterDropdown from "./timeline/filters/action-type-filter-dropdown"
 
 export default function AnalyticsTabSelector() {
   const { activeTab, setActiveTab, agentData } = useAgentAnalytics()
@@ -144,13 +143,6 @@ export default function AnalyticsTabSelector() {
             Settings
           </span>
         </Tabs.Trigger>
-        
-        {/* Filter button aligned to the right */}
-        {activeTab === "actions" && (
-          <div className="ml-auto">
-            <ActionTypeFilterDropdown />
-          </div>
-        )}
       </Tabs.List>
       <MobileTabSelector />
       <Tabs.Content value="actions">
@@ -230,11 +222,6 @@ const MobileTabSelector = () => {
             : "bg-background-elevated w-full rounded-t-lg px-2 shadow-none"
         }`}
       >
-        {/* Filter button on the left for actions tab */}
-        {activeTab === "actions" && (
-          <ActionTypeFilterDropdown />
-        )}
-        
         <div className="flex-1" /> {/* Spacer to push menu to the right */}
         
         {/* Menu button on the right */}

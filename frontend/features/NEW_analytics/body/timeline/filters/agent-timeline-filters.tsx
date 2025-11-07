@@ -1,6 +1,5 @@
 "use client"
 import React from "react"
-import ActionTypeFilterDropdown from "./action-type-filter-dropdown"
 import ActionDateFilter from "./action-date-filter"
 import { AgentActionFilters, useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -21,13 +20,12 @@ const FullSizeFilter = () => {
   const { filters, setFilters, agentData } = useAgentAnalytics()
   return (
     <div className="sticky top-4 mt-4 mr-4 flex h-fit w-80 flex-shrink-0 flex-col gap-4 max-lg:hidden xl:w-100 2xl:w-125">
-      {/* Filters section */}
+      {/* Date Filters section - Action type and status filters are now in tabs at top of feed */}
       <div className="rounded-lg border p-4 space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-medium">Filters</h3>
+          <h3 className="text-sm font-medium">Date Filters</h3>
         </div>
         <div className="space-y-3">
-          <ActionTypeFilterDropdown />
           <ActionDateFilter
             filters={filters}
             setFilters={(filters) => setFilters(filters as AgentActionFilters)}
@@ -55,14 +53,13 @@ const MidsizeFilter = () => {
           <PopoverTrigger asChild>
             <Button variant="outline">
               <FilterIcon />
-              Filters
+              Date Filters
             </Button>
           </PopoverTrigger>
           <PopoverContent
             collisionPadding={24}
             className="flex w-90 flex-col gap-4 max-md:hidden lg:hidden"
           >
-            <ActionTypeFilterDropdown />
             <ActionDateFilter
               filters={filters}
               setFilters={(filters) => setFilters(filters as AgentActionFilters)}

@@ -514,7 +514,7 @@ export default function AnalyticsProvider({
     filterChangeRef.current = true
   }, [filters])
 
-  // for when filters change
+    // for when filters change
   useEffect(() => {
     const fetchActions = async () => {
       try {
@@ -543,31 +543,19 @@ export default function AnalyticsProvider({
         if (filters.endDate) {
           url.searchParams.set("endDate", filters.endDate.toISOString())
         }
-        if (
-          actionData.totalCount === undefined &&
-          user.preferences.analyticsCardView.includes("total_count")
-        ) {
+        if (user.preferences.analyticsCardView.includes("total_count")) {
           url.searchParams.set("totalCount", "true")
         }
         if (user.preferences.analyticsCardView.includes("count_with_filters")) {
           url.searchParams.set("countWithFilters", "true")
         }
-        if (
-          actionData.approvalCount === undefined &&
-          user.preferences.analyticsCardView.includes("approval_count")
-        ) {
+        if (user.preferences.analyticsCardView.includes("approval_count")) {
           url.searchParams.set("approvalCount", "true")
         }
-        if (
-          actionData.approvalRate === undefined &&
-          user.preferences.analyticsCardView.includes("approval_rate")
-        ) {
+        if (user.preferences.analyticsCardView.includes("approval_rate")) {
           url.searchParams.set("approvalRate", "true")
         }
-        if (
-          actionData.pendingCount === undefined &&
-          user.preferences.analyticsCardView.includes("pending_count")
-        ) {
+        if (user.preferences.analyticsCardView.includes("pending_count")) {
           url.searchParams.set("pendingCount", "true")
         }
         // set right at fetch
@@ -594,22 +582,16 @@ export default function AnalyticsProvider({
           updatedAt: typeof data.updatedAt === "string" ? new Date(data.updatedAt) : data.updatedAt,
         }))
         setActionData({
-          totalCount: data.totalCount === undefined ? actionData.totalCount : data.totalCount,
-          countWithFilters:
-            data.countWithFilters === undefined
-              ? actionData.countWithFilters
-              : data.countWithFilters,
-          approvalCount:
-            data.approvalCount === undefined ? actionData.approvalCount : data.approvalCount,
-          approvalRate:
-            data.approvalRate === undefined ? actionData.approvalRate : data.approvalRate,
-          pendingCount:
-            data.pendingCount === undefined ? actionData.pendingCount : data.pendingCount,
+          totalCount: data.totalCount ?? actionData.totalCount,
+          countWithFilters: data.countWithFilters ?? actionData.countWithFilters,
+          approvalCount: data.approvalCount ?? actionData.approvalCount,
+          approvalRate: data.approvalRate ?? actionData.approvalRate,
+          pendingCount: data.pendingCount ?? actionData.pendingCount,
         })
         setActions(fixedData)
         setIsLoading(false)
       } catch (error: any) {
-        // if abort error, do nothing
+      // if abort error, do nothing
         if (typeof window !== 'undefined' && error instanceof DOMException && error.name === "AbortError") {
           return
         }
@@ -631,11 +613,11 @@ export default function AnalyticsProvider({
 
   useEffect(() => {
     const prefetchPages = async () => {
-      if (!visiblePages || visiblePages.length === 0) {
-        setPrefetchedActions({})
+      if (filterChangeRef.current) {
         return
       }
-      if (filterChangeRef.current) {
+      if (!visiblePages || visiblePages.length === 0) {
+        setPrefetchedActions({})
         return
       }
       const newPrefetched: Record<number, ActionInfo[]> = {}
@@ -709,7 +691,7 @@ export default function AnalyticsProvider({
       setPrefetchedActions(newPrefetched)
     }
     prefetchPages()
-  }, [visiblePages, filters, filterChangeRef.current])
+  }, [visiblePages])
 
   useEffect(() => {
     const fetchErrors = async () => {

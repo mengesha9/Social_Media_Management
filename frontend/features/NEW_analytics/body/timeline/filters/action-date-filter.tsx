@@ -3,13 +3,13 @@ import { Calendar } from "@/components/ui/calendar"
 import {
   AgentActionFilters,
   AgentErrorFilters,
-  useAgentAnalytics,
 } from "@/features/NEW_analytics/analytics-provider"
 import React, { useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { format } from "date-fns"
 import { Tooltip, TooltipTrigger, TooltipContent } from "@/components/ui/tooltip"
 import { CalendarIcon, CalendarXIcon } from "lucide-react"
+import { cn } from "@/utils/ui/utils"
 
 const isToday = (start: Date | undefined, end: Date | undefined) => {
   if (!start || !end) return false
@@ -149,8 +149,8 @@ export default function ActionDateFilter({
           />
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-2 xl:grid-cols-2">
-        <div className="flex flex-col">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="flex flex-col min-w-0">
           <span className="text-sm font-medium">After...</span>
           <DatePicker
             isEnd={false}
@@ -158,7 +158,7 @@ export default function ActionDateFilter({
             setValue={(date) => setFilters({ ...filters, startDate: date })}
           />
         </div>
-        <div className="flex flex-col">
+        <div className="flex flex-col min-w-0">
           <span className="text-sm font-medium">Before...</span>
           <DatePicker
             isEnd={true}
@@ -182,14 +182,20 @@ const DatePresetToggle = ({
 }) => {
   return (
     <div
-      className={`${isActive ? "border-primary-border/50 text-foreground bg-primary/10" : "hover:bg-muted bg-background-secondary hover:text-foreground text-muted-foreground cursor-pointer"} flex items-center gap-1 rounded-sm border px-1.5 py-1 text-sm transition-colors duration-75 select-none`}
+      className={cn(
+        "flex items-center gap-1 rounded-sm border px-1.5 py-1 text-sm transition-colors duration-75 select-none cursor-pointer",
+        isActive
+          ? "border-[var(--primary-button-bg)]/50 text-foreground bg-[var(--primary-button-bg)]/10"
+          : "hover:bg-muted bg-background-secondary hover:text-foreground text-muted-foreground"
+      )}
       onClick={onClick}
     >
       <div className="flex size-4 items-center justify-center rounded border">
         <div
-          className={`bg-primary size-3 rounded border transition-all duration-100 ${
+          className={cn(
+            "bg-[var(--primary-button-bg)] size-3 rounded border transition-all duration-100",
             isActive ? "scale-100" : "scale-0"
-          }`}
+          )}
         />
       </div>
       {label}
@@ -207,18 +213,20 @@ const DatePicker = ({
   setValue: (date: Date | undefined) => void
 }) => {
   return (
-    <div className="flex w-full items-center gap-1">
+    <div className="flex w-full items-center gap-1 min-w-0">
       <Popover>
         <PopoverTrigger asChild>
           <Button
             variant="outline"
-            className="data-[empty=true]:text-muted-foreground flex-grow justify-start rounded-sm text-left font-normal"
+            className="data-[empty=true]:text-muted-foreground flex-grow justify-start rounded-sm text-left font-normal min-w-0 truncate"
           >
-            <CalendarIcon />
-            {value ? format(value, "PPP") : <span>Pick a date</span>}
+            <CalendarIcon className="h-4 w-4 flex-shrink-0" />
+            <span className="truncate">
+              {value ? format(value, "PPP") : "Pick a date"}
+            </span>
           </Button>
         </PopoverTrigger>
-        <PopoverContent className="w-fit p-0">
+        <PopoverContent className="w-fit p-0" align="start">
           <Calendar
             mode="single"
             selected={value}
