@@ -670,12 +670,28 @@ Decide quickly:
         },
       })
 
+      // Ensure u/mention for Reddit comments (safety net in case LLM didn't include it)
+      let finalCommentContent = commentResponse?.responseContent || undefined
+      if (finalCommentContent && context.postAuthor) {
+        const mention = `u/${context.postAuthor} `
+        // Check if comment already starts with u/username (with or without space after username)
+        if (!finalCommentContent.startsWith(mention) && !finalCommentContent.startsWith(`u/${context.postAuthor}`)) {
+          finalCommentContent = mention + finalCommentContent
+        } else {
+          logger.info(`✅ [REDDIT] u/mention already present in generated comment`, {
+            agentId: this.agentData.id,
+            postId: context.postId,
+            author: context.postAuthor,
+          })
+        }
+      }
+
       return {
         shouldEngage: true,
         engagementType: 'comment',
         reason: quickResponse.reason,
         confidence: quickResponse.confidence,
-        responseContent: commentResponse?.responseContent || undefined,
+        responseContent: finalCommentContent,
       }
     } catch (error) {
       logger.error("Failed to analyze engagement opportunity", {

@@ -114,13 +114,14 @@ ${engagementGuideline ? `\n\nENGAGEMENT GUIDELINE for "${data.topicContext.topic
 
 <twitter_reply_requirements>
 - YOUR REPLY MUST BE LESS THAN 280 CHARACTERS !! CRITICAL
+- CRITICAL: START your reply with @${data.originalTweet.authorHandle} to tag the original author
 - Write a reply in ${data.character.name}'s voice and style
 - The reply should be authentic and add value to the conversation
 - CRITICAL: Follow all constraints and avoid patterns mentioned in memories
 - CRITICAL: Pay attention to style and structure guidance above
 - Use insights from your bio, lore, and areas of expertise
 - Keep it conversational and genuine for Twitter
-- Length: ${data.minLength}-${data.maxLength} characters (strict Twitter limits)
+- Length: ${data.minLength}-${data.maxLength} characters (strict Twitter limits including the @mention)
 - DO NOT copy or closely paraphrase recent replies
 - First think about what you want to communicate, then write the reply
 - Make it valuable and authentic - replies should feel natural
@@ -128,6 +129,7 @@ ${engagementGuideline ? `\n\nENGAGEMENT GUIDELINE for "${data.topicContext.topic
 - YOUR REPLY MUST BE LESS THAN 280 CHARACTERS !! CRITICAL
 
 Twitter reply formatting:
+- MUST start with @${data.originalTweet.authorHandle} followed by your message
 - Usually no line breaks (unless needed for clarity)
 - Minimal or no emojis (unless character-appropriate)
 - Direct and conversational tone

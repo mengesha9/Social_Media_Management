@@ -780,12 +780,25 @@ export class TwitterInteractionClient {
                     logger.info(`   🎲 Daily Topics Active: [${dailyTopicsData.topics.join(", ")}]`)
                   }
                   logger.info(`   💭 AI Reasoning: ${bestAction.reasoning}`)
+                  let finalContent = bestAction.content
+                  if (bestAction.type === 'reply' && finalContent && tweetData.username) {
+                    const mention = `@${tweetData.username} `
+                    if (!finalContent.startsWith(mention) && !finalContent.startsWith(`@${tweetData.username}`)) {
+                      finalContent = mention + finalContent
+                    } else {
+                      logger.info(`✅ [BATCH] @mention already present in batch reply`)
+                    }
+                    if (finalContent.length > 280) {
+                      const remainingSpace = 280 - mention.length - 3 // -3 for "..."
+                      finalContent = mention + finalContent.substring(mention.length, mention.length + remainingSpace) + "..."
+                    }
+                  }
 
                   await this.queueAction({
                     id: `${tweetData.id}_${bestAction.type}_${Date.now()}`,
                     type: bestAction.type as ActionType,
                     tweetId: tweetData.id,
-                    content: bestAction.content,
+                    content: finalContent,
                     score: bestAction.score,
                     reasoning: bestAction.reasoning,
                     priority: this.calculatePriority(bestAction.score, tweetData),
@@ -1310,9 +1323,15 @@ ${dailyTopics && dailyTopics.length > 0 ? `\n\nIMPORTANT: You have daily topics 
     thought: string
   }> {
     try {
+      // Calculate @mention overhead: "@username " format
+      const username = tweet.username || "user"
+      const mentionLength = `@${username} `.length // e.g., "@elonmusk " = 10 chars
+
       // Use character's reply length constraints, capping only at Twitter's limit
-      const maxLength = Math.min(character.replyLengthConstraints?.max || 280, 280) // Cap at Twitter's 280 char limit
-      const minLength = character.replyLengthConstraints?.min || 10 // Use character's min or default
+      // Subtract mention length to ensure final reply (with @mention) fits in 280 chars
+      const baseMaxLength = Math.min(character.replyLengthConstraints?.max || 280, 280) // Cap at Twitter's 280 char limit
+      const maxLength = baseMaxLength - mentionLength // Reserve space for @mention
+      const minLength = Math.max((character.replyLengthConstraints?.min || 10) - mentionLength, 10) // Adjust min length, but keep it reasonable
 
       // Check for daily topics (these override normal topic selection)
       let dailyTopics: string[] | null = null
@@ -1401,6 +1420,22 @@ ${dailyTopics && dailyTopics.length > 0 ? `\n\nIMPORTANT: You have daily topics 
         finalReply = "Interesting perspective!"
       }
 
+      // Ensure @mention is present (safety net in case LLM didn't include it)
+      const mention = `@${username} `
+      if (!finalReply.startsWith(mention) && !finalReply.startsWith(`@${username}`)) {
+        logger.info(`Adding missing @mention to reply for user @${username}`)
+        finalReply = mention + finalReply
+      }
+
+      // Final length validation with @mention included
+      // Twitter's hard limit is 280 characters, so we must enforce this
+      if (finalReply.length > 280) {
+        logger.warn(`Reply with @mention too long (${finalReply.length} chars), truncating to 280`)
+        // Truncate but keep the @mention intact
+        const remainingSpace = 280 - mention.length - 3 // -3 for "..."
+        finalReply = mention + finalReply.substring(mention.length, mention.length + remainingSpace) + "..."
+      }
+
       // Generate variations
       let variations: PostVariation[] = []
       try {
@@ -1436,13 +1471,28 @@ ${dailyTopics && dailyTopics.length > 0 ? `\n\nIMPORTANT: You have daily topics 
         }
 
         if (variationsResponse && variationsResponse.variations) {
-          variations = variationsResponse.variations.map((v) => ({
-            content: v.reply,
-            thought: v.reasoning,
-            style: v.style || "standard",
-            objectives: v.objectives || ["Engaging reply variation"],
-            lengthType: v.lengthType || "standard",
-          }))
+          variations = variationsResponse.variations.map((v) => {
+            let variationContent = v.reply
+
+            // Ensure each variation also has @mention (safety check)
+            if (!variationContent.startsWith(mention) && !variationContent.startsWith(`@${username}`)) {
+              variationContent = mention + variationContent
+            }
+
+            // Validate variation length with @mention
+            if (variationContent.length > 280) {
+              const remainingSpace = 280 - mention.length - 3
+              variationContent = mention + variationContent.substring(mention.length, mention.length + remainingSpace) + "..."
+            }
+
+            return {
+              content: variationContent,
+              thought: v.reasoning,
+              style: v.style || "standard",
+              objectives: v.objectives || ["Engaging reply variation"],
+              lengthType: v.lengthType || "standard",
+            }
+          })
           logger.info(`✅ Generated ${variations.length} variations for reply`)
         } else {
           logger.warn(`❌ No variations in LLM response for reply`)
@@ -3570,11 +3620,13 @@ Engagement: ${tweetData.tweet.likes || 0} likes, ${tweetData.tweet.retweets || 0
 <task>
 For each tweet, provide action scores (1-10) and reasoning:
 - Like: Simple appreciation/agreement
-- Reply: Thoughtful response that adds value
+- Reply: Thoughtful response that adds value. CRITICAL: If you choose "reply", your content MUST start with @username (e.g., "@neetcode1 Great point about...")
 - Repost: Amplify message to your audience
 - Quote: Add your perspective/commentary
 - None: No engagement needed
 ${dailyTopics && dailyTopics.length > 0 ? `\n\nIMPORTANT: You have daily topics set: ${dailyTopics.join(", ")}. Prioritize engagement with tweets related to these topics. Give higher scores (7+) to tweets about these topics, and lower scores (3-5) to unrelated tweets.` : ""}
+
+IMPORTANT FOR REPLIES: Always start reply content with @username to tag the author (e.g., "@neetcode1 I agree with..."). This is required for Twitter replies!
 
 Return analysis for all ${tweetsData.length} tweets in order. Focus on quality engagement that matches your character.
 </task>`

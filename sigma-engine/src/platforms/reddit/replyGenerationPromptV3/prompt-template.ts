@@ -92,9 +92,10 @@ ${data.isDailyTopicRelated && data.dailyTopics ? `\n\nIMPORTANT - DAILY TOPIC CO
 
 <reddit_requirements>
 - Write a Reddit comment in ${character.name}'s voice
+- CRITICAL: Start your comment with u/${originalPost.author} to tag the post author (e.g., "u/${originalPost.author} Great point about...")
 - Sound like a genuine community member having a conversation
 - Be authentic, casual, and conversational
-- Length: ${data.minLength}-${data.maxLength} characters (keep it concise)
+- Length: ${data.minLength}-${data.maxLength} characters (keep it concise, INCLUDING the u/username tag)
 - Add genuine value through your unique perspective or experience
 - CRITICAL: Follow all constraints and avoid patterns mentioned in memories
 - DO NOT copy or closely paraphrase recent comments listed above
