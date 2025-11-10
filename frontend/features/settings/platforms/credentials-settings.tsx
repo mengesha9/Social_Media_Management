@@ -94,8 +94,7 @@ export default function CredentialsSettings({
   }
 
   const redirectUri = `${redirectUrl}/api/linkedin/callback`
-  const scope =
-    "r_organization_social_feed r_organization_social r_organization_followers r_1st_connections_size r_basicprofile r_member_postAnalytics w_organization_social w_member_social_feed w_organization_social_feed w_member_social r_member_profileAnalytics"
+  const scope = "r_basicprofile w_member_social"
   const createLinkedinAuthUrl = (action: "add" | "update", credentialId?: string) => {
     const state = JSON.stringify({ action, credentialId })
     return `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(state)}`
@@ -461,7 +460,7 @@ export default function CredentialsSettings({
                     )}
 
                     {/* Reauthenticate Button */}
-                    {credential.client === "linkedin" && (
+                    {/* {credential.client === "linkedin" && (
                       <Button
                         variant="outline"
                         size="sm"
@@ -476,7 +475,7 @@ export default function CredentialsSettings({
                       >
                         Reauthenticate
                       </Button>
-                    )}
+                    )} */}
 
                     {/* Delete Button */}
                     <DeleteCredentialDialog

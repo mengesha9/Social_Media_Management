@@ -236,7 +236,7 @@ export async function startGettingLinkedinProfile(
  * This function only sends a request to BrightData - actual scraping is handled by BrightData
  * Results are sent to webhook endpoints in index.ts
  */
-export async function startGettingLinkedinPosts(
+async function startGettingLinkedinPosts(
   profileUrls: string[],
   jobId: string,
 ): Promise<{ success: boolean; snapshotId?: string }> {
@@ -670,7 +670,7 @@ async function uploadImageToLinkedIn(
  * @param videoUrls - Array of video URLs to upload and attach
  * @returns Platform post data
  */
-export async function sendLinkedInPostWithVideos(
+async function sendLinkedInPostWithVideos(
   content: string,
   personSub: string,
   token: string,

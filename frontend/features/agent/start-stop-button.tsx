@@ -32,30 +32,86 @@ export default function StartStopButton({
 
   const handleOAuthReauth = async () => {
     try {
-      // Call the OAuth initiation endpoint with credentials ID and return URL
-      const response = await fetch("/api/auth/twitter/oauth", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          credentialsId: agent.credentials?.id,
-          returnUrl: window.location.pathname + window.location.search,
-        }),
-      })
+      const platform = agent.client || agent.credentials?.data?.client
 
-      if (!response.ok) {
-        throw new Error("Failed to initiate OAuth flow")
+      if (!platform) {
+        throw new Error("Missing agent platform")
       }
 
-      const { authUrl } = await response.json()
+      if (platform === "linkedin") {
+        const credentialId = agent.credentials?.id
+        const clientId = process.env.NEXT_PUBLIC_LINKEDIN_CLIENT_ID
 
-      // Redirect to Twitter OAuth
-      window.location.href = authUrl
+        if (!credentialId) {
+          throw new Error("Missing LinkedIn credential ID")
+        }
+
+        if (!clientId) {
+          throw new Error("Missing LinkedIn client configuration")
+        }
+
+        const scope = "r_basicprofile w_member_social"
+        const appUrl = process.env.NEXT_PUBLIC_APP_URL || window.location.origin || "http://localhost:3001"
+        const redirectUri = `${appUrl}/api/linkedin/callback`
+        const state = JSON.stringify({ action: "update", credentialId })
+
+        const authUrl = `https://www.linkedin.com/oauth/v2/authorization?response_type=code&client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&scope=${encodeURIComponent(scope)}&state=${encodeURIComponent(state)}`
+
+        window.location.href = authUrl
+        return
+      }
+
+      if (platform === "twitter") {
+        // Call the OAuth initiation endpoint with credentials ID and return URL
+        const response = await fetch("/api/auth/twitter/oauth", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            credentialsId: agent.credentials?.id,
+            returnUrl: window.location.pathname + window.location.search,
+          }),
+        })
+
+        if (!response.ok) {
+          throw new Error("Failed to initiate OAuth flow")
+        }
+
+        const { authUrl } = await response.json()
+
+        window.location.href = authUrl
+        return
+      }
+
+      if (platform === "reddit") {
+        const response = await fetch("/api/auth/reddit/oauth", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            credentialsId: agent.credentials?.id,
+            returnUrl: window.location.pathname + window.location.search,
+          }),
+        })
+
+        if (!response.ok) {
+          throw new Error("Failed to initiate Reddit OAuth flow")
+        }
+
+        const { authUrl } = await response.json()
+
+        window.location.href = authUrl
+        return
+      }
+
+      throw new Error("Unsupported platform for re-authentication")
     } catch (error) {
       toast({
         title: "Error",
-        description: "Failed to start re-authentication. Please try again.",
+        description:
+          error instanceof Error ? error.message : "Failed to start re-authentication. Please try again.",
         variant: "destructive",
       })
     }

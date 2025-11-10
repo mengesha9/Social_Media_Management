@@ -115,7 +115,7 @@ export interface FeedbackPattern {
   examples: string[] // Example memories with this feedback
 }
 
-export interface ActionRule {
+interface ActionRule {
   condition: string // When to apply
   action: string // What to do
   confidence: number // 0-1 confidence score

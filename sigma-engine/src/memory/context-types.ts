@@ -94,7 +94,7 @@ export interface MemoryContextResponse {
 /**
  * Action-specific context builders for different platforms
  */
-export interface ActionContextBuilder {
+interface ActionContextBuilder {
   buildContext(params: ActionContextParams): BaseMemoryContext
 }
 
@@ -156,7 +156,7 @@ export interface BaseActionMetadata {
 /**
  * Twitter-specific metadata extensions
  */
-export interface TwitterActionMetadata extends BaseActionMetadata {
+interface TwitterActionMetadata extends BaseActionMetadata {
   platform: "twitter"
   tweetId?: string
   tweetUrl?: string
@@ -186,7 +186,7 @@ export interface TwitterActionMetadata extends BaseActionMetadata {
 /**
  * LinkedIn-specific metadata extensions
  */
-export interface LinkedInActionMetadata extends BaseActionMetadata {
+interface LinkedInActionMetadata extends BaseActionMetadata {
   platform: "linkedin"
   postId?: string
   postUrl?: string
@@ -198,7 +198,7 @@ export interface LinkedInActionMetadata extends BaseActionMetadata {
 /**
  * Twitter interaction-specific metadata
  */
-export interface TwitterInteractionMetadata extends BaseActionMetadata {
+interface TwitterInteractionMetadata extends BaseActionMetadata {
   platform: "twitter"
   actionType: "like" | "reply" | "repost" | "quote"
   targetTweetId: string
@@ -217,7 +217,7 @@ export interface TwitterInteractionMetadata extends BaseActionMetadata {
 /**
  * Memory search query configuration for different action types
  */
-export interface MemorySearchQueries {
+interface MemorySearchQueries {
   successfulExamples: {
     query: string
     limit: number

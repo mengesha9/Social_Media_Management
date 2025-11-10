@@ -5,7 +5,7 @@ import logger from "@squib/logger"
 import { agentsTable, charactersTable, db, eq, InferSelectModel } from "@squib/db"
 import { immediateFeedbackAnalysisSchema } from "./TemporalLearningService"
 
-export async function generateChangeSummaries(
+async function generateChangeSummaries(
   oldCharacter: any,
   newCharacter: any,
   appliedChanges: z.infer<typeof immediateFeedbackAnalysisSchema>,

@@ -7,7 +7,7 @@ import logger from "@squib/logger"
 import { FullAgent, FullLinkedinAgent, FullTwitterAgent, FullRedditAgent } from "../types/agent"
 import { getAgentProxyConfig } from "../utils/getAgentProxy"
 
-export interface AgentData {
+interface AgentData {
   id: string
   name: string
   userId: string

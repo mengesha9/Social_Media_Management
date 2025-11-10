@@ -16,7 +16,7 @@ export class RewriteServiceError extends Error {
   }
 }
 
-export class TimeoutError extends RewriteServiceError {
+class TimeoutError extends RewriteServiceError {
   constructor() {
     super(
       'LLM call timeout',
@@ -27,7 +27,7 @@ export class TimeoutError extends RewriteServiceError {
   }
 }
 
-export class RateLimitError extends RewriteServiceError {
+class RateLimitError extends RewriteServiceError {
   constructor() {
     super(
       'Rate limit exceeded',
@@ -38,7 +38,7 @@ export class RateLimitError extends RewriteServiceError {
   }
 }
 
-export class InvalidResponseError extends RewriteServiceError {
+class InvalidResponseError extends RewriteServiceError {
   constructor(details?: string) {
     super(
       `Invalid response from LLM: ${details || 'unknown'}`,

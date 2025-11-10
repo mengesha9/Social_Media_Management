@@ -33,7 +33,7 @@ export interface RedditPostDecision {
   confidence: number
 }
 
-export interface RedditMemoryContext {
+interface RedditMemoryContext {
   subreddit: string
   postId?: string
   commentId?: string
@@ -42,7 +42,7 @@ export interface RedditMemoryContext {
   timestamp: Date
 }
 
-export interface SubredditMetrics {
+interface SubredditMetrics {
   subreddit: string
   totalPosts: number
   totalComments: number

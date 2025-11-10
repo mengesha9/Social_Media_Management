@@ -11,16 +11,17 @@
     "start": "node dist/sigma-engine/src/index.js",
     "test": "jest",
     "lint": "eslint src --ext .ts,.tsx",
-    "lint:fix": "eslint src --ext .ts,.tsx --fix"
+    "lint:fix": "eslint src --ext .ts,.tsx --fix",
+    "knip": "knip"
   },
   "dependencies": {
+    "@sigma/promptlayer-integration": "workspace:*",
     "@squib/db": "workspace:*",
     "@squib/encryption": "workspace:*",
     "@squib/llm": "workspace:*",
     "@squib/logger": "workspace:*",
-    "@squib/reddit-oauth": "workspace:*",
-    "@sigma/promptlayer-integration": "workspace:*",
     "@squib/promptlayer-controller": "workspace:*",
+    "@squib/reddit-oauth": "workspace:*",
     "@squib/twitter-oauth": "workspace:*",
     "@supabase/supabase-js": "^2.50.3",
     "@types/tough-cookie": "^4.0.5",
@@ -44,14 +45,15 @@
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
     "@types/jest": "^29.5.8",
-    "@types/node": "^20.10.0",
+    "@types/node": "^20.19.9",
     "@types/uuid": "^9.0.7",
     "@typescript-eslint/eslint-plugin": "^6.14.0",
     "@typescript-eslint/parser": "^6.14.0",
     "eslint": "^8.55.0",
     "jest": "^29.7.0",
+    "knip": "^5.62.0",
     "tsc-alias": "^1.8.16",
-    "typescript": "^5.3.3"
+    "typescript": "^5.8.3"
   },
   "engines": {
     "node": ">=18.0.0"
@@ -64,5 +66,3 @@
   "author": "Your Name",
   "license": "MIT"
 }
-
-
