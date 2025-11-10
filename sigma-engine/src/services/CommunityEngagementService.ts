@@ -21,6 +21,11 @@ import {
 } from "@squib/db"
 import logger from "@squib/logger"
 import { agentManager } from "../index"
+import {
+  buildRelevanceProfileFromAgent,
+  evaluateCandidateRelevance,
+} from "../engagement/relevanceGate"
+import getAgentById from "../utils/getAgentById"
 
 export class CommunityEngagementService {
   /**
@@ -223,6 +228,31 @@ export class CommunityEngagementService {
     const minDelay = agentSettings.communityDelayMinMinutes || (platform === "twitter" ? 1 : 2)
     const maxDelay = agentSettings.communityDelayMaxMinutes || (platform === "twitter" ? 10 : 15)
 
+    const agentRecord = await getAgentById(agentId)
+    if (!agentRecord) {
+      logger.warn(`[RelevanceGate][Community] Unable to load agent for relevance gating`, {
+        agentId,
+        platform,
+      })
+      return
+    }
+
+    const credentialsData = agentRecord.credentials?.data as Record<string, any> | undefined
+    const relevanceProfile = buildRelevanceProfileFromAgent(agentRecord, {
+      platformOverride: platform,
+      accountHandles: {
+        twitter: platform === "twitter" ? (credentialsData?.username ?? null) : null,
+        linkedin: platform === "linkedin" ? (credentialsData?.name ?? null) : null,
+      },
+    })
+
+    logger.info("[RelevanceGate][Community] Relevance profile prepared for community scheduling", {
+      agentId,
+      platform,
+      minThemeMatches: relevanceProfile.minThemeMatches,
+      minKeywordHits: relevanceProfile.minKeywordHits,
+    })
+
     // Get recent community posts from all agents (except own posts)
     const recentPosts = await db
       .select()
@@ -298,17 +328,69 @@ export class CommunityEngagementService {
       }
     }
 
+    const relevanceRejectionSummary: Record<string, number> = {}
+    const relevanceFilteredPosts = languageFilteredPosts.filter((post) => {
+      const evaluation = evaluateCandidateRelevance({
+        text: post.postContent || "",
+        profile: relevanceProfile,
+        metadata: {
+          platform,
+          postId: post.id,
+          authorHandle: post.platformPostId,
+          source: "community-post",
+        },
+      })
+
+      if (!evaluation.allowed) {
+        relevanceRejectionSummary[evaluation.reason] =
+          (relevanceRejectionSummary[evaluation.reason] || 0) + 1
+        logger.debug("[RelevanceGate][Community] Skipping community post due to relevance gate", {
+          postId: post.id,
+          platformPostId: post.platformPostId,
+          reason: evaluation.reason,
+          matchedThemes: evaluation.matchedThemes,
+        })
+        return false
+      }
+
+      logger.debug("[RelevanceGate][Community] Community post passed relevance gate", {
+        postId: post.id,
+        platformPostId: post.platformPostId,
+        matchedThemes: evaluation.matchedThemes,
+      })
+
+      return true
+    })
+
+    if (relevanceFilteredPosts.length === 0) {
+      logger.info("[RelevanceGate][Community] No posts passed relevance filter", {
+        agentId,
+        platform,
+        totalCandidates: languageFilteredPosts.length,
+        rejectionSummary: relevanceRejectionSummary,
+      })
+      return
+    }
+
+    logger.info("[RelevanceGate][Community] Relevance filter summary", {
+      agentId,
+      platform,
+      totalCandidates: languageFilteredPosts.length,
+      accepted: relevanceFilteredPosts.length,
+      rejectionSummary: relevanceRejectionSummary,
+    })
+
     // Randomly select posts to engage with based on engagement rate
-    let postsToEngage = languageFilteredPosts.filter(() => Math.random() < engagementRate)
+    let postsToEngage = relevanceFilteredPosts.filter(() => Math.random() < engagementRate)
     
-    if (postsToEngage.length === 0 && languageFilteredPosts.length > 0 && languageFilteredPosts.length <= 3) {
-      const randomIndex = Math.floor(Math.random() * languageFilteredPosts.length)
-      postsToEngage = [languageFilteredPosts[randomIndex]]
+    if (postsToEngage.length === 0 && relevanceFilteredPosts.length > 0 && relevanceFilteredPosts.length <= 3) {
+      const randomIndex = Math.floor(Math.random() * relevanceFilteredPosts.length)
+      postsToEngage = [relevanceFilteredPosts[randomIndex]]
       logger.info(`Ensuring minimum engagement for agent ${agentId} with limited posts available`)
     }
 
     logger.info(
-      `Agent ${agentId} will engage with ${postsToEngage.length} out of ${languageFilteredPosts.length} posts (engagement rate: ${(engagementRate * 100).toFixed(0)}%)`
+      `Agent ${agentId} will engage with ${postsToEngage.length} out of ${relevanceFilteredPosts.length} posts (engagement rate: ${(engagementRate * 100).toFixed(0)}%)`
     )
 
     // Schedule engagements with random delays

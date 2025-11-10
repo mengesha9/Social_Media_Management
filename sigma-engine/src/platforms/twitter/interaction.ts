@@ -42,6 +42,11 @@ import { CONFIG } from "../../config"
 import { TwitterFetchClient } from "./fetch"
 import { NotificationService } from "../../services/notification-service"
 import { buildEnhancedReplyGenerationPromptV3 } from "./replyGenerationPromptV3"
+import {
+  buildRelevanceProfileFromAgent,
+  evaluateCandidateRelevance,
+  PersonaRelevanceProfile,
+} from "../../engagement/relevanceGate"
 
 type ActionType = "like" | "reply" | "repost" | "quote"
 
@@ -213,6 +218,8 @@ export class TwitterInteractionClient {
   private readonly MAX_ACTIONS_PER_PROCESSING = 25 // Increased from 10 for better throughput
   private readonly QUEUE_MAX_SIZE = 100
 
+  private relevanceProfile: PersonaRelevanceProfile | null = null
+
   // Company/Brand filtering configuration
   private readonly BRAND_FILTER_CONFIG = {
     // Engagement threshold above which we check for institutional language
@@ -240,6 +247,29 @@ export class TwitterInteractionClient {
     this.runtime = runtime
     this.fetchClient = fetchClient
     this.notificationService = new NotificationService()
+  }
+
+  private ensureRelevanceProfile(): PersonaRelevanceProfile {
+    if (this.relevanceProfile) {
+      return this.relevanceProfile
+    }
+
+    this.relevanceProfile = buildRelevanceProfileFromAgent(this.agentData, {
+      platformOverride: "twitter",
+      accountHandles: {
+        twitter: this.credentials?.username ?? null,
+      },
+    })
+
+    logger.info("[RelevanceGate][Twitter] Relevance profile initialized", {
+      agentId: this.agentData.id,
+      minThemeMatches: this.relevanceProfile.minThemeMatches,
+      minKeywordHits: this.relevanceProfile.minKeywordHits,
+      allowTerms: this.relevanceProfile.allowTerms.slice(0, 10),
+      blockTerms: this.relevanceProfile.blockTerms.slice(0, 10),
+    })
+
+    return this.relevanceProfile
   }
 
   async initialize(): Promise<void> {
@@ -2043,9 +2073,10 @@ Return your response in this exact JSON format:
         context: {
           reasoning: action.reasoning,
           characterName: this.agentData.character?.name,
+          // Username is stored in content, not needed in context
         },
         platformId: action.tweetId,
-        targetUserId: action.tweet.userId || action.tweet.username || "unknown",
+        targetUserId: action.tweet.userId || undefined, // CRITICAL FIX: Don't fall back to username!
         status: "pending",
         tags: [
           action.type,
@@ -2860,13 +2891,25 @@ Return your response in this exact JSON format:
       }
     }
 
-    const character = this.agentData.character
-    if (character?.topics && character.topics.length > 0) {
-      const lowerText = text.toLowerCase()
-      const hasRelevantTopic = character.topics.some((topic: string) =>
-        lowerText.includes(topic.toLowerCase()),
-      )
-      if (hasRelevantTopic) return true
+    const relevanceProfile = this.ensureRelevanceProfile()
+    const relevanceDecision = evaluateCandidateRelevance({
+      text,
+      profile: relevanceProfile,
+      metadata: {
+        platform: "twitter",
+        authorHandle: username,
+      },
+    })
+
+    if (!relevanceDecision.allowed) {
+      logger.debug("[RelevanceGate][Twitter] Skipping tweet due to relevance gate", {
+        username,
+        reason: relevanceDecision.reason,
+        matchedThemes: relevanceDecision.matchedThemes,
+        matchedKeywords: relevanceDecision.matchedKeywords,
+        snippet: text.slice(0, 160).replace(/\s+/g, " "),
+      })
+      return false
     }
 
     // Always process tweets that mention us (override all other filters)

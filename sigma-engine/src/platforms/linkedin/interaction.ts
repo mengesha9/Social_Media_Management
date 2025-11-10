@@ -1,6 +1,11 @@
 import logger from "@squib/logger"
 import { FullLinkedinAgent } from "../../types/agent"
 import {
+  buildRelevanceProfileFromAgent,
+  evaluateCandidateRelevance,
+  PersonaRelevanceProfile,
+} from "../../engagement/relevanceGate"
+import {
   LinkedinAgentSettings,
   LinkedInCredentials,
   PostVariation,
@@ -12,6 +17,7 @@ import {
   sql,
   and,
   gte,
+  isNotNull,
   linkedinPostDumpTable,
   linkedinAuthorDumpTable,
   InferSelectModel,
@@ -151,12 +157,12 @@ export class LinkedInInteractionClient {
   private readonly MAX_ACTIONS_PER_PROCESSING = 10 // Conservative for LinkedIn
   private readonly QUEUE_MAX_SIZE = 50
 
-  // LinkedIn-specific thresholds (higher than Twitter due to professional nature)
   private readonly ACTION_THRESHOLDS = {
     like: 6, // Higher threshold for LinkedIn reactions
     reply: 7, // Much higher threshold for replies (more personal)
     repost: 8, // Highest threshold for reposts (amplifies to your network)
   }
+
 
   constructor(agentData: FullLinkedinAgent, runtime: SigmaRuntime) {
     this.agentData = agentData
@@ -360,40 +366,74 @@ export class LinkedInInteractionClient {
   }
 
   private async processLinkedInPosts(): Promise<void> {
-    if (!this.memoryAdapter) return
+    logger.info("🔄 [LIKE-DEBUG] Starting LinkedIn post processing...")
+    
+    if (!this.memoryAdapter) {
+      logger.warn("🔄 [LIKE-DEBUG] MemoryAdapter not initialized, cannot process posts")
+      return
+    }
 
     // Skip processing if all behaviors are disabled
     if (
       this.settings.reactionBehavior === "disabled" &&
       this.settings.replyBehavior === "disabled"
     ) {
-      logger.info("All LinkedIn interaction behaviors disabled, skipping processing")
+      logger.info("🔄 [LIKE-DEBUG] ❌ All LinkedIn interaction behaviors disabled, skipping processing")
       return
     }
+    
+    logger.info("🔄 [LIKE-DEBUG] ✅ Behavior settings check passed", {
+      reactionBehavior: this.settings.reactionBehavior,
+      replyBehavior: this.settings.replyBehavior,
+    })
 
     try {
       // Step 1: Generate topics of interest based on character
+      logger.info("🔄 [LIKE-DEBUG] Step 1: Generating topics of interest...")
       const topics = await this.generateTopicsOfInterest()
       if (!topics || topics.length === 0) {
-        logger.info("No topics of interest generated, skipping LinkedIn post processing")
+        logger.warn("🔄 [LIKE-DEBUG] ❌ No topics of interest generated, skipping LinkedIn post processing")
         return
       }
 
-      logger.info(`Generated ${topics.length} topics of interest for LinkedIn interaction`)
+      logger.info(`🔄 [LIKE-DEBUG] ✅ Generated ${topics.length} topics of interest for LinkedIn interaction`, {
+        topics: topics.map(t => ({ topic: t.topic, priority: t.priority }))
+      })
+
+      const relevanceProfile = buildRelevanceProfileFromAgent(this.agentData, {
+        platformOverride: "linkedin",
+        accountHandles: {
+          linkedin: this.credentials?.name ?? null,
+        },
+      })
+
+      logger.info("🔄 [LIKE-DEBUG] Relevance profile established", {
+        minThemeMatches: relevanceProfile.minThemeMatches,
+        minKeywordHits: relevanceProfile.minKeywordHits,
+        allowTerms: relevanceProfile.allowTerms.slice(0, 10),
+        blockTerms: relevanceProfile.blockTerms.slice(0, 10),
+      })
 
       // Step 2: For each topic, find relevant LinkedIn posts
+      logger.info("🔄 [LIKE-DEBUG] Step 2: Finding relevant posts for each topic...")
       let totalPostsProcessed = 0
       for (const topic of topics.slice(0, 3)) {
         // Process top 3 topics to avoid overwhelming
-        if (totalPostsProcessed >= this.MAX_ACTIONS_PER_PROCESSING) break
+        logger.info(`🔄 [LIKE-DEBUG] Processing topic: "${topic.topic}"`)
+        if (totalPostsProcessed >= this.MAX_ACTIONS_PER_PROCESSING) {
+          logger.info(`🔄 [LIKE-DEBUG] Reached max actions per processing (${this.MAX_ACTIONS_PER_PROCESSING}), stopping`)
+          break
+        }
 
-        const relevantPosts = await this.findRelevantLinkedInPosts(topic.topic, topic.keywords)
-        logger.info(`Found ${relevantPosts.length} relevant posts for topic: ${topic.topic}`)
+        const relevantPosts = await this.findRelevantLinkedInPosts(topic.topic, topic.keywords, relevanceProfile)
+        logger.info(`🔄 [LIKE-DEBUG] Found ${relevantPosts.length} relevant posts for topic: ${topic.topic}`)
 
         // Step 3: Score actions for each relevant post
-        for (const post of relevantPosts.slice(0, 3)) {
-          // Top 3 posts per topic
+        for (const post of relevantPosts.slice(0, 5)) {
+          // Top 5 posts per topic - TESTING MODE
           if (totalPostsProcessed >= this.MAX_ACTIONS_PER_PROCESSING) break
+
+          logger.info(`🔄 [LIKE-DEBUG] Evaluating post ${post.postId.substring(0, 20)}... from ${post.authorName}`)
 
           // Skip if we've already processed this post recently
           const existingDecision = await this.getExistingDecision(post.postId)
@@ -531,19 +571,35 @@ Focus on topics that would lead to meaningful professional discussions, not gene
   private async findRelevantLinkedInPosts(
     topic: string,
     keywords: string[],
+    relevanceProfile: PersonaRelevanceProfile,
   ): Promise<LinkedInPost[]> {
     try {
-      // Create search queries optimized for how embeddings were stored
-      // Posts are embedded with their raw content, so we create a natural content-style query
-      const postSearchQuery = `${topic}. ${keywords.join(". ")}. Professional insights and discussion about ${topic}.`
+    // Create search queries optimized for how embeddings were stored
+    // Posts are embedded with their raw content, so we create a natural content-style query
 
-      // Generate embedding for post content search (matches how posts are embedded)
-      const postQueryEmbedding = await this.generateEmbedding(postSearchQuery)
+      const postsWithEmbeddings = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(linkedinPostDumpTable)
+        .where(isNotNull(linkedinPostDumpTable.embedding))
 
-      if (!postQueryEmbedding) {
-        logger.warn("Failed to generate embedding for search query, falling back to text search")
-        // Fallback to simple text search
-        const posts = await db
+
+
+      let candidatePosts: Array<{
+        id: string
+        postId: string
+        content: string | null
+        postedAt: Date | null
+        authorId: string | null
+        authorName: string | null
+        authorTitle: string | null
+        authorUrl: string | null
+        similarity?: number | null
+        authorSimilarity?: number | null
+      }> = []
+
+      if ((postsWithEmbeddings[0]?.count || 0) === 0) {
+        logger.warn("⚠️ No posts with embeddings found! Falling back to raw content without vector filtering")
+        candidatePosts = await db
           .select({
             id: linkedinPostDumpTable.id,
             postId: linkedinPostDumpTable.postId,
@@ -559,130 +615,270 @@ Focus on topics that would lead to meaningful professional discussions, not gene
             linkedinAuthorDumpTable,
             eq(linkedinPostDumpTable.authorId, linkedinAuthorDumpTable.id),
           )
-          .where(
-            sql`LOWER(${linkedinPostDumpTable.content}) LIKE ${`%${keywords[0]?.toLowerCase() || topic.toLowerCase()}%`}`,
+          .orderBy(desc(linkedinPostDumpTable.postedAt))
+          .limit(10)
+      } else {
+        const postSearchQuery = `${topic}. ${keywords.join(". ")}. Professional insights and discussion about ${topic}.`
+        logger.info(`🔍 Searching LinkedIn posts with query: "${postSearchQuery}"`)
+
+        const postQueryEmbedding = await this.generateEmbedding(postSearchQuery)
+
+        if (!postQueryEmbedding) {
+          logger.warn("Failed to generate embedding for search query, using text search fallback")
+          candidatePosts = await db
+            .select({
+              id: linkedinPostDumpTable.id,
+              postId: linkedinPostDumpTable.postId,
+              content: linkedinPostDumpTable.content,
+              postedAt: linkedinPostDumpTable.postedAt,
+              authorId: linkedinPostDumpTable.authorId,
+              authorName: linkedinAuthorDumpTable.name,
+              authorTitle: linkedinAuthorDumpTable.title,
+              authorUrl: linkedinAuthorDumpTable.authorURL,
+            })
+            .from(linkedinPostDumpTable)
+            .innerJoin(
+              linkedinAuthorDumpTable,
+              eq(linkedinPostDumpTable.authorId, linkedinAuthorDumpTable.id),
+            )
+            .where(
+              sql`LOWER(${linkedinPostDumpTable.content}) LIKE ${`%${keywords[0]?.toLowerCase() || topic.toLowerCase()}%`}`,
+            )
+            .orderBy(desc(linkedinPostDumpTable.postedAt))
+            .limit(10)
+        } else {
+          const character = this.agentData.character
+          const characterExpertise = character?.topics?.join(", ") || ""
+          const authorSearchQuery = `Professional with expertise in ${topic}. Experience in ${keywords.join(", ")}. ${
+            characterExpertise ? `Related to ${characterExpertise}` : ""
+          }`
+
+
+
+          const authorQueryEmbedding = await this.generateEmbedding(authorSearchQuery)
+
+           // Use semantic similarity search with embeddings
+
+          const similarityThreshold = 0.3
+
+          logger.info(`🎯 Using similarity threshold: ${similarityThreshold}`)
+
+          candidatePosts = await db
+            .select({
+              id: linkedinPostDumpTable.id,
+              postId: linkedinPostDumpTable.postId,
+              content: linkedinPostDumpTable.content,
+              postedAt: linkedinPostDumpTable.postedAt,
+              authorId: linkedinPostDumpTable.authorId,
+              authorName: linkedinAuthorDumpTable.name,
+              authorTitle: linkedinAuthorDumpTable.title,
+              authorUrl: linkedinAuthorDumpTable.authorURL,
+              similarity:
+                sql<number>`1 - (${linkedinPostDumpTable.embedding} <=> ${JSON.stringify(postQueryEmbedding)})`.as(
+                  "similarity",
+                ),
+              authorSimilarity: authorQueryEmbedding
+                ? sql<number>`1 - (${linkedinAuthorDumpTable.embedding} <=> ${JSON.stringify(authorQueryEmbedding)})`.as(
+                    "author_similarity",
+                  )
+                : sql<number>`0`.as("author_similarity"),
+            })
+            .from(linkedinPostDumpTable)
+            .innerJoin(
+              linkedinAuthorDumpTable,
+              eq(linkedinPostDumpTable.authorId, linkedinAuthorDumpTable.id),
+            )
+            .where(
+              and(
+                isNotNull(linkedinPostDumpTable.embedding),
+                sql`(1 - (${linkedinPostDumpTable.embedding} <=> ${JSON.stringify(postQueryEmbedding)})) > ${similarityThreshold}`,
+              ),
+            )
+            .orderBy(
+              authorQueryEmbedding
+                ? sql`(
+                    (1 - (${linkedinPostDumpTable.embedding} <=> ${JSON.stringify(postQueryEmbedding)})) * 0.7 + 
+                    COALESCE((1 - (${linkedinAuthorDumpTable.embedding} <=> ${JSON.stringify(authorQueryEmbedding)})), 0) * 0.3
+                  ) DESC, ${linkedinPostDumpTable.postedAt} DESC`
+                : sql`(1 - (${linkedinPostDumpTable.embedding} <=> ${JSON.stringify(postQueryEmbedding)})) DESC, ${linkedinPostDumpTable.postedAt} DESC`,
+            )
+            .limit(30)
+
+          logger.info(`📊 Similarity search returned ${candidatePosts.length} posts from database`)
+
+          if (candidatePosts.length > 0) {
+            logger.info(
+              `🎯 Top 5 similarity scores: ${candidatePosts
+                .slice(0, 5)
+                .map(
+                  (p) =>
+                    `[${p.postId ? `${p.postId.substring(0, 8)}...` : "unknown"}] content:${(
+                      p.similarity || 0
+                    ).toFixed(3)} author:${(p.authorSimilarity || 0).toFixed(3)}`,
+                )
+                .join(", ")}`,
+            )
+          }
+        }
+      }
+
+      if (candidatePosts.length === 0) {
+        logger.warn("❌ No LinkedIn posts fetched for relevance evaluation")
+        return []
+      }
+
+      const rejectionSummary: Record<string, number> = {}
+      const gatedPosts = candidatePosts
+        .map((post) => {
+          const evaluation = evaluateCandidateRelevance({
+            text: post.content ?? "",
+            profile: relevanceProfile,
+            metadata: {
+              platform: "linkedin",
+              postId: post.postId ?? undefined,
+              topic,
+              source: "linkedin-post-dump",
+            },
+          })
+
+          const snippet = (post.content || "").slice(0, 160).replace(/\s+/g, " ").trim()
+
+          if (!evaluation.allowed) {
+            rejectionSummary[evaluation.reason] = (rejectionSummary[evaluation.reason] || 0) + 1
+            logger.debug("🔍 [RelevanceGate][LinkedIn] Rejected candidate post", {
+              postId: post.postId,
+              reason: evaluation.reason,
+              matchedThemes: evaluation.matchedThemes,
+              blockedTerms: evaluation.blockedTerms,
+              snippet,
+            })
+            return null
+          }
+
+          logger.debug("🟢 [RelevanceGate][LinkedIn] Post accepted by relevance gate", {
+            postId: post.postId,
+            matchedThemes: evaluation.matchedThemes,
+            matchedKeywords: evaluation.matchedKeywords,
+            snippet,
+          })
+
+          return { post, evaluation }
+        })
+        .filter((entry): entry is { post: typeof candidatePosts[number]; evaluation: ReturnType<typeof evaluateCandidateRelevance> } =>
+          entry !== null,
+        )
+
+      logger.info("✅ LinkedIn relevance gate results", {
+        totalCandidates: candidatePosts.length,
+        accepted: gatedPosts.length,
+        thresholds: {
+          minThemes: relevanceProfile.minThemeMatches,
+          minKeywords: relevanceProfile.minKeywordHits,
+        },
+        rejectionSummary,
+      })
+
+      const sanitizedPosts = gatedPosts.filter(({ post }) => {
+        if (!post.id || !post.postId || !post.content) {
+          logger.debug("⚠️ [RelevanceGate][LinkedIn] Skipping accepted post missing required fields", {
+            postId: post.postId,
+            hasContent: Boolean(post.content),
+            hasAuthor: Boolean(post.authorId),
+          })
+          return false
+        }
+        return true
+      })
+
+      const linkedInPosts: LinkedInPost[] = sanitizedPosts.slice(0, 15).map(({ post }) => ({
+        id: post.id,
+        postId: post.postId,
+        content: post.content ?? "",
+        authorId: post.authorId ?? "",
+        authorName: post.authorName ?? "",
+        authorTitle: post.authorTitle ?? "",
+        authorUrl: post.authorUrl || undefined,
+        postedAt: post.postedAt ? new Date(post.postedAt) : new Date(),
+      }))
+
+      logger.info(
+        `✅ Final result: ${linkedInPosts.length} LinkedIn posts passed deterministic relevance gate`,
+      )
+
+      return linkedInPosts
+    } catch (error) {
+      logger.error(`❌ Failed to find relevant LinkedIn posts for topic ${topic}:`, error)
+      
+      //  fallback - try to get ANY posts
+      try {
+        logger.warn("🚨 Error in main search, attempting emergency fallback...")
+        const emergencyPosts = await db
+          .select({
+            id: linkedinPostDumpTable.id,
+            postId: linkedinPostDumpTable.postId,
+            content: linkedinPostDumpTable.content,
+            postedAt: linkedinPostDumpTable.postedAt,
+            authorId: linkedinPostDumpTable.authorId,
+            authorName: linkedinAuthorDumpTable.name,
+            authorTitle: linkedinAuthorDumpTable.title,
+            authorUrl: linkedinAuthorDumpTable.authorURL,
+          })
+          .from(linkedinPostDumpTable)
+          .innerJoin(
+            linkedinAuthorDumpTable,
+            eq(linkedinPostDumpTable.authorId, linkedinAuthorDumpTable.id),
           )
           .orderBy(desc(linkedinPostDumpTable.postedAt))
           .limit(10)
 
-        return posts.map((post) => ({
-          id: post.id,
-          postId: post.postId,
-          content: post.content,
-          authorId: post.authorId,
-          authorName: post.authorName,
-          authorTitle: post.authorTitle,
-          authorUrl: post.authorUrl || undefined,
-          postedAt: post.postedAt,
-        }))
+        logger.info(`🚑 Emergency fallback found ${emergencyPosts.length} posts`)
+
+        const gatedFallback = emergencyPosts
+          .map((post) => {
+            const evaluation = evaluateCandidateRelevance({
+              text: post.content ?? "",
+              profile: relevanceProfile,
+              metadata: {
+                platform: "linkedin",
+                postId: post.postId ?? undefined,
+                topic,
+                source: "linkedin-post-dump-fallback",
+              },
+            })
+
+            if (!evaluation.allowed) {
+              logger.debug("🔍 [RelevanceGate][LinkedIn] Rejecting fallback post", {
+                postId: post.postId,
+                reason: evaluation.reason,
+              })
+              return null
+            }
+
+            return post
+          })
+          .filter((post): post is (typeof emergencyPosts)[number] => post !== null)
+
+        if (gatedFallback.length === 0) {
+          logger.warn("❌ Emergency fallback returned no posts after relevance filtering")
+          return []
+        }
+
+        return gatedFallback
+          .filter((post) => post.id && post.postId && post.content)
+          .map((post) => ({
+            id: post.id,
+            postId: post.postId,
+            content: post.content ?? "",
+            authorId: post.authorId ?? "",
+            authorName: post.authorName ?? "",
+            authorTitle: post.authorTitle ?? "",
+            authorUrl: post.authorUrl || undefined,
+            postedAt: post.postedAt ? new Date(post.postedAt) : new Date(),
+          }))
+      } catch (fallbackError) {
+        logger.error("💀 Emergency fallback also failed:", fallbackError)
+        return []
       }
-
-      // Create author search query (matches how author embeddings are stored: "Name. Title. Experience: ... Education: ...")
-      const character = this.agentData.character
-      const characterExpertise = character?.topics?.join(", ") || ""
-      const authorSearchQuery = `Professional with expertise in ${topic}. Experience in ${keywords.join(", ")}. ${characterExpertise ? `Related to ${characterExpertise}` : ""}`
-
-      const authorQueryEmbedding = await this.generateEmbedding(authorSearchQuery)
-
-      // Use semantic similarity search with embeddings
-      const similarityThreshold = 0.3 // Lower threshold for better recall
-
-      // Use pgvector cosine similarity search
-      const posts = await db
-        .select({
-          id: linkedinPostDumpTable.id,
-          postId: linkedinPostDumpTable.postId,
-          content: linkedinPostDumpTable.content,
-          postedAt: linkedinPostDumpTable.postedAt,
-          authorId: linkedinPostDumpTable.authorId,
-          authorName: linkedinAuthorDumpTable.name,
-          authorTitle: linkedinAuthorDumpTable.title,
-          authorUrl: linkedinAuthorDumpTable.authorURL,
-          similarity:
-            sql<number>`1 - (${linkedinPostDumpTable.embedding} <=> ${JSON.stringify(postQueryEmbedding)})`.as(
-              "similarity",
-            ),
-          authorSimilarity: authorQueryEmbedding
-            ? sql<number>`1 - (${linkedinAuthorDumpTable.embedding} <=> ${JSON.stringify(authorQueryEmbedding)})`.as(
-                "author_similarity",
-              )
-            : sql<number>`0`.as("author_similarity"),
-        })
-        .from(linkedinPostDumpTable)
-        .innerJoin(
-          linkedinAuthorDumpTable,
-          eq(linkedinPostDumpTable.authorId, linkedinAuthorDumpTable.id),
-        )
-        .where(
-          and(
-            sql`(1 - (${linkedinPostDumpTable.embedding} <=> ${JSON.stringify(postQueryEmbedding)})) > ${similarityThreshold}`,
-            gte(linkedinPostDumpTable.postedAt, new Date(Date.now() - 21 * 24 * 60 * 60 * 1000)), // Last 3 weeks
-          ),
-        )
-        .orderBy(
-          // Order by combination of post similarity and author relevance, with recency as tiebreaker
-          authorQueryEmbedding
-            ? sql`(
-                (1 - (${linkedinPostDumpTable.embedding} <=> ${JSON.stringify(postQueryEmbedding)})) * 0.7 + 
-                COALESCE((1 - (${linkedinAuthorDumpTable.embedding} <=> ${JSON.stringify(authorQueryEmbedding)})), 0) * 0.3
-              ) DESC, ${linkedinPostDumpTable.postedAt} DESC`
-            : sql`(1 - (${linkedinPostDumpTable.embedding} <=> ${JSON.stringify(postQueryEmbedding)})) DESC, ${linkedinPostDumpTable.postedAt} DESC`,
-        )
-        .limit(20) // Get more candidates to filter by author relevance
-
-      logger.debug(`Database returned ${posts.length} posts, now filtering...`)
-      // Filter posts where either content similarity is high or author is relevant
-      // Adjusted thresholds to work better with optimized embedding queries
-      const relevantPosts = posts.filter((post) => {
-        const contentSimilarity = post.similarity || 0
-        const authorRelevance = post.authorSimilarity || 0
-
-        return (
-          contentSimilarity > similarityThreshold + 0.2 ||
-          (contentSimilarity > similarityThreshold + 0.1 &&
-            authorRelevance > similarityThreshold + 0.01) ||
-          (authorRelevance > similarityThreshold + 0.05 &&
-            contentSimilarity > similarityThreshold + 0.2) ||
-          (authorRelevance > similarityThreshold + 0.2 &&
-            contentSimilarity > similarityThreshold + 0.05)
-        )
-      })
-
-      // Convert to LinkedInPost format and limit results
-      const linkedInPosts: LinkedInPost[] = relevantPosts.slice(0, 10).map((post) => ({
-        id: post.id,
-        postId: post.postId,
-        content: post.content,
-        authorId: post.authorId,
-        authorName: post.authorName,
-        authorTitle: post.authorTitle,
-        authorUrl: post.authorUrl || undefined,
-        postedAt: post.postedAt,
-      }))
-
-      logger.debug(
-        `Found ${linkedInPosts.length} semantically similar LinkedIn posts for topic: ${topic}`,
-      )
-      logger.debug(`Post search query: "${postSearchQuery}"`)
-      if (authorQueryEmbedding) {
-        logger.debug(`Author search query: "${authorSearchQuery}"`)
-      }
-      if (linkedInPosts.length > 0) {
-        logger.debug(
-          `Top similarity scores: ${relevantPosts
-            .slice(0, 3)
-            .map(
-              (p) =>
-                `content:${(p.similarity || 0).toFixed(3)} author:${(p.authorSimilarity || 0).toFixed(3)}`,
-            )
-            .join(", ")}`,
-        )
-      }
-
-      return linkedInPosts
-    } catch (error) {
-      logger.error(`Failed to find relevant LinkedIn posts for topic ${topic}:`, error)
-      return []
     }
   }
 
@@ -701,6 +897,7 @@ Focus on topics that would lead to meaningful professional discussions, not gene
       const contextResult = await this.getRelevantContext(post, topicContext)
 
       // Score potential actions using LLM with LinkedIn-specific considerations
+      logger.info(`🔄 [LIKE-DEBUG] 🤖 Asking LLM to score actions for post...`)
       const actionScores = await this.scoreActionsForLinkedInPost(
         post,
         character,
@@ -709,23 +906,36 @@ Focus on topics that would lead to meaningful professional discussions, not gene
         topicContext,
       )
 
+      logger.info(`🔄 [LIKE-DEBUG] 🎯 LLM scoring result:`, {
+        shouldEngage: actionScores.shouldEngage,
+        bestAction: actionScores.bestAction.type,
+        score: actionScores.bestAction.score,
+        reasoning: actionScores.bestAction.reasoning.substring(0, 100) + "...",
+        professionalismScore: actionScores.professionalismScore
+      })
+
       if (!actionScores.shouldEngage) {
-        logger.debug(`AI decided not to engage with LinkedIn post ${post.postId}`)
+        logger.info(`🔄 [LIKE-DEBUG] ❌ AI decided not to engage with LinkedIn post ${post.postId}`)
         await this.storeDecision(post.postId, "none", 0, "AI decided not to engage")
         return
       }
 
       const bestAction = actionScores.bestAction
       if (bestAction.type === "none") {
+        logger.info(`🔄 [LIKE-DEBUG] ❌ Best action is 'none' - skipping post`)
         await this.storeDecision(post.postId, "none", bestAction.score, bestAction.reasoning)
         return
       }
 
       // Check if action meets threshold and rate limits
       const threshold = this.ACTION_THRESHOLDS[bestAction.type as ActionType] || 7
+      logger.info(`🔄 [LIKE-DEBUG] 📊 LinkedIn post ${post.postId} received a score of ${actionScores.bestAction.score} for action type ${actionScores.bestAction.type}. Threshold is ${threshold}.`)
       const canPerformAction = this.canPerformAction(bestAction.type as ActionType)
 
       if (bestAction.score >= threshold && canPerformAction) {
+        logger.info(`🔄 [LIKE-DEBUG] ✅ Action PASSED threshold check! Score ${bestAction.score} >= ${threshold}`)
+        logger.info(`🔄 [LIKE-DEBUG] ✅ Action PASSED rate limit check! Proceeding to queue...`)
+        
         // Generate content and variations for replies
         let content = bestAction.content
         let variations: PostVariation[] = []
@@ -733,8 +943,7 @@ Focus on topics that would lead to meaningful professional discussions, not gene
         let thought = ""
 
         if (bestAction.type === "reply") {
-          logger.info(`= Generating comment content for LinkedIn post ${post.postId}`)
-
+          logger.info(`=☑️ LinkedIn post ${post.postId} passed reply threshold of ${threshold} with a score of ${bestAction.score}. Generating reply...`)
           const replyResult = await this.generateReply(
             post,
             character,
@@ -747,9 +956,12 @@ Focus on topics that would lead to meaningful professional discussions, not gene
           thought = replyResult.thought
 
           logger.info(` Comment generation complete - Content: "${content}"`)
+        } else if (bestAction.type === "like") {
+          logger.info(`🔄 [LIKE-DEBUG] ❤️ Like action selected! Preparing to queue for approval...`)
         }
 
         // Store decision and queue action
+        logger.info(`🔄 [LIKE-DEBUG] 💾 Storing action decision memory for ${bestAction.type}...`)
         const memoryId = await this.storeActionDecisionMemory({
           id: `${post.postId}_${bestAction.type}_${Date.now()}`,
           type: bestAction.type as ActionType,
@@ -780,6 +992,13 @@ Focus on topics that would lead to meaningful professional discussions, not gene
           post,
           memoryId: memoryId || undefined,
         })
+        
+        logger.info(`🔄 [LIKE-DEBUG] ✅ ${bestAction.type} action queued successfully!`, {
+          postId: post.postId,
+          score: bestAction.score,
+          priority: this.calculatePriority(bestAction.score, post),
+          queueLength: this.actionQueue.length
+        })
 
         await this.storeDecision(
           post.postId,
@@ -792,7 +1011,13 @@ Focus on topics that would lead to meaningful professional discussions, not gene
           ? `Rate limit exceeded for ${bestAction.type}`
           : `Score ${bestAction.score} below threshold ${threshold}`
 
-        logger.info(`L Skipping ${bestAction.type} for LinkedIn post ${post.postId}: ${reason}`)
+        logger.info(`🔄 [LIKE-DEBUG] ❌ SKIPPING ${bestAction.type} for LinkedIn post ${post.postId}: ${reason}`)
+        logger.info(`🔄 [LIKE-DEBUG] Details:`, {
+          score: bestAction.score,
+          threshold,
+          canPerformAction,
+          actionType: bestAction.type
+        })
         await this.storeDecision(post.postId, bestAction.type, bestAction.score, reason)
       }
     } catch (error) {
@@ -1231,23 +1456,34 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
   }
 
   private async executeQueuedActions(): Promise<void> {
+    logger.info("🔄 [LIKE-DEBUG] 🚀 executeQueuedActions() called")
+    
     if (this.actionQueue.length === 0) {
-      logger.debug("No LinkedIn actions queued for execution")
+      logger.info("🔄 [LIKE-DEBUG] No LinkedIn actions queued for execution")
       return
     }
+
+    logger.info(`🔄 [LIKE-DEBUG] 📋 Queue has ${this.actionQueue.length} actions before sorting`)
 
     // Sort by priority and process highest priority first
     this.actionQueue.sort((a, b) => b.priority - a.priority)
 
     const actionsToExecute = this.actionQueue.slice(0, 3) // Process up to 3 actions at once
-    logger.info(`=� Executing ${actionsToExecute.length} LinkedIn actions from queue`)
+    logger.info(`🔄 [LIKE-DEBUG] 🎯 Executing ${actionsToExecute.length} LinkedIn actions from queue`, {
+      actionTypes: actionsToExecute.map(a => a.type),
+      priorities: actionsToExecute.map(a => a.priority)
+    })
 
     for (const action of actionsToExecute) {
       try {
+        logger.info(`🔄 [LIKE-DEBUG] Processing ${action.type} action from queue...`)
+        
         // Check if behavior is enabled and not auto (LinkedIn doesn't support auto)
         const behaviorSetting = this.getBehaviorSetting(action.type)
+        logger.info(`🔄 [LIKE-DEBUG] Behavior setting for ${action.type}: ${behaviorSetting}`)
+        
         if (behaviorSetting === "disabled") {
-          logger.info(`Skipping ${action.type} action - behavior disabled`)
+          logger.info(`🔄 [LIKE-DEBUG] ❌ Skipping ${action.type} action - behavior disabled`)
           this.removeActionFromQueue(action.id)
           continue
         }
@@ -1261,12 +1497,16 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
         }
 
         // Check rate limits
-        if (!this.canPerformAction(action.type)) {
-          logger.info(`Rate limit reached for ${action.type}, keeping action in queue`)
+        const canPerform = this.canPerformAction(action.type)
+        logger.info(`🔄 [LIKE-DEBUG] Rate limit check for ${action.type}: ${canPerform}`)
+        
+        if (!canPerform) {
+          logger.info(`🔄 [LIKE-DEBUG] ⏸️ Rate limit reached for ${action.type}, keeping action in queue`)
           continue
         }
 
         // Queue action for approval (LinkedIn doesn't support auto execution)
+        logger.info(`🔄 [LIKE-DEBUG] 📤 Queueing ${action.type} action for approval in database...`)
         await this.queueActionForApproval(action)
         this.removeActionFromQueue(action.id)
 
@@ -1274,8 +1514,9 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
 
         // Update rate limit count
         this.rateLimits[action.type].count++
+        logger.info(`🔄 [LIKE-DEBUG] Updated rate limit count for ${action.type}: ${this.rateLimits[action.type].count}/${this.rateLimits[action.type].limit}`)
       } catch (error) {
-        logger.error(`Failed to execute LinkedIn ${action.type} action:`, error)
+        logger.error(`🔄 [LIKE-DEBUG] ❌ Failed to execute LinkedIn ${action.type} action:`, error)
         this.removeActionFromQueue(action.id)
       }
     }
@@ -1371,7 +1612,9 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
       limit.resetAt = nextWeek
     }
 
-    return limit.count < limit.limit
+    const canPerform = limit.count < limit.limit
+    logger.info(`-☑️ LinkedIn rate limit check for ${actionType}: ${limit.count}/${limit.limit}. Can perform: ${canPerform}`)
+    return canPerform
   }
 
   private calculatePriority(score: number, post: LinkedInPost): number {
@@ -1625,7 +1868,8 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
       if (!decryptedToken) {
         throw new Error("Failed to decrypt LinkedIn access token")
       }
-
+      
+      logger.info(`Sending LinkedIn comment to post ${postId} with content ${content}`)
       const result = await sendLinkedInComment(
         postId,
         content,
