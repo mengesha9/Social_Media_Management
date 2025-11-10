@@ -8,6 +8,7 @@ export const actionStatusEnum = pgEnum("status", [
   "scheduled",
   "approved",
   "failed",
+  "flagged",
 ])
 
 export const actionTypeEnum = pgEnum("action_type", ["post", "quote", "reply", "like", "repost", "comment", "upvote", "downvote"])

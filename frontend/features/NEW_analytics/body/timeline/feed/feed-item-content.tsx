@@ -314,12 +314,14 @@ export default function FeedItemContent({
             })
           }}
           className="w-full text-sm break-words whitespace-pre-wrap"
-            disabled={action.status === "approved"}
+            disabled={action.status === "approved" || action.status === "flagged"}
           />
         )}
         <ImagePreviewGrid
-          images={action.status === "approved" ? [] : uploadedImages}
-          imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : []}
+          images={action.status === "approved" || action.status === "flagged" ? [] : uploadedImages}
+          imageUrls={
+            action.status === "approved" || action.status === "flagged" ? (action.data as any).imageData || [] : []
+          }
           onRemoveImage={(index) => {
             setUploadedImages((prev) => prev.filter((_, i) => i !== index))
           }}
@@ -332,7 +334,7 @@ export default function FeedItemContent({
               setUploadedImages(newImages)
             }}
             onUpload={handleUpload}
-            disabled={action.status === "approved"}
+            disabled={action.status === "approved" || action.status === "flagged"}
           />
           {((action.data as LinkedInAction).posted?.url || (action.data as LinkedInAction).url) ? (
             <a
@@ -434,11 +436,13 @@ export default function FeedItemContent({
             })
           }}
           className="w-full text-sm break-words whitespace-pre-wrap"
-          disabled={action.status === "approved"}
+          disabled={action.status === "approved" || action.status === "flagged"}
         />
         <ImagePreviewGrid
-          images={action.status === "approved" ? [] : uploadedImages}
-          imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : []}
+          images={action.status === "approved" || action.status === "flagged" ? [] : uploadedImages}
+          imageUrls={
+            action.status === "approved" || action.status === "flagged" ? (action.data as any).imageData || [] : []
+          }
           onRemoveImage={(index) => {
             setUploadedImages((prev) => prev.filter((_, i) => i !== index))
           }}
@@ -451,7 +455,7 @@ export default function FeedItemContent({
               setUploadedImages(newImages)
             }}
             onUpload={handleUpload}
-            disabled={action.status === "approved"}
+            disabled={action.status === "approved" || action.status === "flagged"}
           />
           {action.data.client === "twitter" &&
           "posted" in action.data &&
@@ -803,11 +807,13 @@ export default function FeedItemContent({
               })
             }}
             className="w-full text-sm break-words whitespace-pre-wrap"
-            disabled={action.status === "approved"}
+            disabled={action.status === "approved" || action.status === "flagged"}
           />
           <ImagePreviewGrid
-            images={action.status === "approved" ? [] : uploadedImages}
-            imageUrls={action.status === "approved" ? (action.data as any).imageData || [] : []}
+            images={action.status === "approved" || action.status === "flagged" ? [] : uploadedImages}
+            imageUrls={
+              action.status === "approved" || action.status === "flagged" ? (action.data as any).imageData || [] : []
+            }
             onRemoveImage={(index) => {
               setUploadedImages((prev) => prev.filter((_, i) => i !== index))
             }}
@@ -820,7 +826,7 @@ export default function FeedItemContent({
                 setUploadedImages(newImages)
               }}
               onUpload={handleUpload}
-              disabled={action.status === "approved"}
+              disabled={action.status === "approved" || action.status === "flagged"}
             />
             {action.data.client === "twitter" &&
             "posted" in action.data &&

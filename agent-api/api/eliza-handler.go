@@ -419,6 +419,116 @@ func (h *ElizaHandler) RejectAction(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 }
 
+func (h *ElizaHandler) FlagAction(w http.ResponseWriter, r *http.Request) {
+	user := middleware.GetAuthUser(r)
+	if user == nil || user.ID == "" {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	vars := mux.Vars(r)
+	actionID := vars["id"]
+	if actionID == "" {
+		http.Error(w, "Action ID is required", http.StatusBadRequest)
+		return
+	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	var requestData struct {
+		Reason string `json:"reason"`
+	}
+
+	if len(body) > 0 {
+		if err := json.Unmarshal(body, &requestData); err != nil {
+			http.Error(w, "Failed to parse request body", http.StatusBadRequest)
+			return
+		}
+	}
+
+	reason := strings.TrimSpace(requestData.Reason)
+	if len(reason) > 1500 {
+		http.Error(w, "Reason too long (max 1500 characters)", http.StatusBadRequest)
+		return
+	}
+
+	if err := h.elizaService.FlagAction(actionID, user.ID, reason); err != nil {
+		fmt.Println("Failed to flag action: ", err)
+		http.Error(w, "Failed to flag action", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+	})
+}
+
+func (h *ElizaHandler) ResolveFlaggedAction(w http.ResponseWriter, r *http.Request) {
+	user := middleware.GetAuthUser(r)
+	if user == nil || user.ID == "" {
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+
+	vars := mux.Vars(r)
+	actionID := vars["id"]
+	if actionID == "" {
+		http.Error(w, "Action ID is required", http.StatusBadRequest)
+		return
+	}
+
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	var requestData struct {
+		Resolution       string `json:"resolution"`
+		ResolutionReason string `json:"resolutionReason"`
+	}
+
+	if len(body) > 0 {
+		if err := json.Unmarshal(body, &requestData); err != nil {
+			http.Error(w, "Failed to parse request body", http.StatusBadRequest)
+			return
+		}
+	}
+
+	resolution := strings.TrimSpace(strings.ToLower(requestData.Resolution))
+	if resolution == "" {
+		resolution = "pending"
+	}
+
+	if resolution != "pending" {
+		http.Error(w, "Invalid resolution type", http.StatusBadRequest)
+		return
+	}
+
+	if len(requestData.ResolutionReason) > 1500 {
+		http.Error(w, "Resolution reason too long (max 1500 characters)", http.StatusBadRequest)
+		return
+	}
+
+	if err := h.elizaService.ResolveFlaggedAction(actionID, user.ID, resolution, requestData.ResolutionReason); err != nil {
+		fmt.Println("Failed to resolve flagged action: ", err)
+		http.Error(w, "Failed to resolve flagged action", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	json.NewEncoder(w).Encode(map[string]interface{}{
+		"success": true,
+	})
+}
+
 func (h *ElizaHandler) CancelScheduledAction(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	actionID := vars["id"]

@@ -1,7 +1,8 @@
-import { Tabs, TabsContent } from "@/components/ui/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { UserInfo } from "@/types/user"
 import React, { Suspense } from "react"
 import CRMPanel from "./crm/crm-panel"
+import FlaggedActionsPanel from "./flagged/flagged-actions-panel"
 
 export default function AdminPanel({ user }: { user: UserInfo }) {
   return (
@@ -15,9 +16,18 @@ export default function AdminPanel({ user }: { user: UserInfo }) {
       
       <div className="space-y-6">
         <Tabs defaultValue="crm_analytics" className="flex flex-col">
+          <TabsList className="w-fit overflow-x-auto">
+            <TabsTrigger value="crm_analytics">Dashboards</TabsTrigger>
+            <TabsTrigger value="flagged_actions">Flagged Actions</TabsTrigger>
+          </TabsList>
           <TabsContent value="crm_analytics">
             <Suspense fallback={<div>Loading CRM...</div>}>
               <CRMPanel user={user} />
+            </Suspense>
+          </TabsContent>
+          <TabsContent value="flagged_actions">
+            <Suspense fallback={<div>Loading flagged actions...</div>}>
+              <FlaggedActionsPanel />
             </Suspense>
           </TabsContent>
         </Tabs>

@@ -470,6 +470,111 @@ func (s *ElizaService) RejectAction(actionID string, rejectionReason string) err
 	return nil
 }
 
+func (s *ElizaService) FlagAction(actionID string, userID string, reason string) error {
+	url := fmt.Sprintf("%s/actions/flag/%s", s.elizaApiUrl, actionID)
+
+	body := map[string]interface{}{
+		"userId": userID,
+	}
+
+	if strings.TrimSpace(reason) != "" {
+		body["reason"] = reason
+	}
+
+	jsonData, err := json.Marshal(body)
+	if err != nil {
+		return fmt.Errorf("failed to marshal flag payload: %w", err)
+	}
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonData))
+	if err != nil {
+		return fmt.Errorf("failed to create flag request: %w", err)
+	}
+
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+	request.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return fmt.Errorf("failed to execute flag request: %w", err)
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return fmt.Errorf("failed to read flag response: %w", err)
+	}
+
+	if response.StatusCode >= 400 {
+		return fmt.Errorf("flag request failed: status=%d body=%s", response.StatusCode, string(responseBody))
+	}
+
+	var flagResponse models.ElizaV2BasicResponse
+	if err := json.Unmarshal(responseBody, &flagResponse); err != nil {
+		return fmt.Errorf("failed to parse flag response: %w", err)
+	}
+
+	if !flagResponse.Success {
+		return errors.New(flagResponse.Message)
+	}
+
+	return nil
+}
+
+func (s *ElizaService) ResolveFlaggedAction(actionID string, resolvedBy string, resolution string, resolutionReason string) error {
+	url := fmt.Sprintf("%s/actions/flag/%s/resolve", s.elizaApiUrl, actionID)
+
+	body := map[string]interface{}{
+		"resolvedBy": resolvedBy,
+		"resolution": resolution,
+	}
+
+	if strings.TrimSpace(resolutionReason) != "" {
+		body["resolutionReason"] = resolutionReason
+	}
+
+	jsonData, err := json.Marshal(body)
+	if err != nil {
+		return fmt.Errorf("failed to marshal resolve flag payload: %w", err)
+	}
+
+	request, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonData))
+	if err != nil {
+		return fmt.Errorf("failed to create resolve flag request: %w", err)
+	}
+
+	request.Header.Set("X-Sigma-Secret", s.elizaSecret)
+	request.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{}
+	response, err := client.Do(request)
+	if err != nil {
+		return fmt.Errorf("failed to execute resolve flag request: %w", err)
+	}
+	defer response.Body.Close()
+
+	responseBody, err := io.ReadAll(response.Body)
+	if err != nil {
+		return fmt.Errorf("failed to read resolve flag response: %w", err)
+	}
+
+	if response.StatusCode >= 400 {
+		return fmt.Errorf("resolve flag request failed: status=%d body=%s", response.StatusCode, string(responseBody))
+	}
+
+	var resolveResponse models.ElizaV2BasicResponse
+	if err := json.Unmarshal(responseBody, &resolveResponse); err != nil {
+		return fmt.Errorf("failed to parse resolve flag response: %w", err)
+	}
+
+	if !resolveResponse.Success {
+		return errors.New(resolveResponse.Message)
+	}
+
+	return nil
+}
+
 func (s *ElizaService) RegenerateActionContent(actionID string, lengthOverride *models.LengthOverride) (map[string]interface{}, error) {
 	url := fmt.Sprintf("%s/actions/regenerate/%s", s.elizaApiUrl, actionID)
 

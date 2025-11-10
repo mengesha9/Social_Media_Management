@@ -146,6 +146,8 @@ func main() {
 
 	userAuth.HandleFunc("/sigma/approve/{id}", elizaHandler.ApproveAction).Methods("POST")
 	userAuth.HandleFunc("/sigma/reject/{id}", elizaHandler.RejectAction).Methods("POST")
+	userAuth.HandleFunc("/sigma/flag/{id}", elizaHandler.FlagAction).Methods("POST")
+	userAuth.HandleFunc("/sigma/flag/{id}/resolve", elizaHandler.ResolveFlaggedAction).Methods("POST")
 	userAuth.HandleFunc("/actions/{id}/regenerate", elizaHandler.RegenerateAction).Methods("POST")
 	userAuth.HandleFunc("/sigma/rewrite-text", elizaHandler.RewriteText).Methods("POST")
 

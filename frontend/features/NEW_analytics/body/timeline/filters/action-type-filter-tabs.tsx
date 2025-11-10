@@ -22,6 +22,7 @@ const STATUS_OPTIONS = [
   { value: "approved", label: "Posted" },
   { value: "rejected", label: "Rejected" },
   { value: "failed", label: "Failed" },
+  { value: "flagged", label: "Flagged" },
 ] as const
 
 const getPlatformActionTypes = (client: string) => {

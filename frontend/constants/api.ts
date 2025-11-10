@@ -23,6 +23,11 @@ export const AGENT_ACTION_APPROVE_URL = (actionId: string) =>
 export const AGENT_ACTION_REJECT_URL = (actionId: string) =>
   `${GO_API_URL}/sigma/reject/${actionId}`
 
+export const AGENT_ACTION_FLAG_URL = (actionId: string) => `${GO_API_URL}/sigma/flag/${actionId}`
+
+export const AGENT_ACTION_RESOLVE_FLAG_URL = (actionId: string) =>
+  `${GO_API_URL}/sigma/flag/${actionId}/resolve`
+
 export const AGENT_ACTION_CANCEL_URL = (actionId: string) =>
   `${GO_API_URL}/actions/${actionId}/cancel`
 

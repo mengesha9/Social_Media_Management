@@ -332,6 +332,17 @@ app.post("/actions/approve/:id", async (req, res) => {
       logger.error(`Action not found for id ${id}`)
       throw new Error("not_found")
     }
+    if (action.status === "flagged") {
+      logger.warn("Attempted to approve flagged action", {
+        actionId: id,
+        agentId: action.agentId,
+      })
+      return res.status(409).json({
+        success: false,
+        error: "Action is flagged for review and must be resolved before approval",
+      })
+    }
+
     agent = agentManager.getAgent(action.agentId)
     if (!agent) {
       logger.info(`Agent not running for action ${id}, attempting to start agent ${action.agentId}`)
@@ -479,6 +490,10 @@ app.post("/actions/reject/:id", async (req, res) => {
       throw new Error("not_found")
     }
 
+    if (action.status === "flagged") {
+      return res.status(409).json({ success: false, error: "Flagged actions must be resolved before rejection" })
+    }
+
     if (action.status !== "pending") {
       throw new Error("action_not_pending")
     }
@@ -546,6 +561,128 @@ app.post("/actions/reject/:id", async (req, res) => {
       error: "Failed to reject action",
       message: error instanceof Error ? error.message : "Unknown error",
     })
+  }
+})
+
+app.post("/actions/flag/:id", async (req, res) => {
+  const { id } = req.params
+  const { userId, reason } = req.body as { userId?: string; reason?: string }
+
+  if (!id) {
+    return res.status(400).json({ success: false, error: "Action ID is required" })
+  }
+
+  if (!userId) {
+    return res.status(400).json({ success: false, error: "userId is required to flag an action" })
+  }
+
+  const trimmedReason = typeof reason === "string" ? reason.trim().slice(0, 1500) : ""
+
+  try {
+    const action = await db.query.actionsTable.findFirst({
+      where: eq(actionsTable.id, id),
+    })
+
+    if (!action) {
+      return res.status(404).json({ success: false, error: "Action not found" })
+    }
+
+    if (action.status !== "pending") {
+      return res.status(409).json({
+        success: false,
+        error: "Only pending actions can be flagged for review",
+      })
+    }
+
+    await db
+      .update(actionsTable)
+      .set({
+        status: "flagged",
+        flagReason: trimmedReason || null,
+        flaggedBy: userId,
+        flaggedAt: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(eq(actionsTable.id, id))
+
+    logger.info("Action flagged for review", {
+      actionId: id,
+      agentId: action.agentId,
+      flaggedBy: userId,
+      reason: trimmedReason,
+    })
+
+    return res.status(200).json({ success: true })
+  } catch (error) {
+    logger.error("Failed to flag action for review", {
+      actionId: id,
+      userId,
+      error: error instanceof Error ? error.message : String(error),
+    })
+    return res.status(500).json({ success: false, error: "Failed to flag action" })
+  }
+})
+
+app.post("/actions/flag/:id/resolve", async (req, res) => {
+  const { id } = req.params
+  const { resolvedBy, resolutionReason } = req.body as {
+    resolvedBy?: string
+    resolutionReason?: string
+  }
+
+  if (!id) {
+    return res.status(400).json({ success: false, error: "Action ID is required" })
+  }
+
+  if (!resolvedBy) {
+    return res.status(400).json({ success: false, error: "resolvedBy is required" })
+  }
+
+  const trimmedResolutionReason =
+    typeof resolutionReason === "string" ? resolutionReason.trim().slice(0, 1500) : undefined
+
+  try {
+    const action = await db.query.actionsTable.findFirst({
+      where: eq(actionsTable.id, id),
+    })
+
+    if (!action) {
+      return res.status(404).json({ success: false, error: "Action not found" })
+    }
+
+    if (action.status !== "flagged") {
+      return res.status(409).json({
+        success: false,
+        error: "Only flagged actions can be resolved",
+      })
+    }
+
+    await db
+      .update(actionsTable)
+      .set({
+        status: "pending",
+        flagReason: null,
+        flaggedBy: null,
+        flaggedAt: null,
+        updatedAt: new Date(),
+      })
+      .where(eq(actionsTable.id, id))
+
+    logger.info("Flag resolved for action", {
+      actionId: id,
+      agentId: action.agentId,
+      resolvedBy,
+      resolutionReason: trimmedResolutionReason,
+    })
+
+    return res.status(200).json({ success: true })
+  } catch (error) {
+    logger.error("Failed to resolve flagged action", {
+      actionId: id,
+      resolvedBy,
+      error: error instanceof Error ? error.message : String(error),
+    })
+    return res.status(500).json({ success: false, error: "Failed to resolve flagged action" })
   }
 })
 

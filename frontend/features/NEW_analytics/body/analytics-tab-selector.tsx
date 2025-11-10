@@ -36,6 +36,7 @@ import StatusBadge from "@/features/agent/agent-card/status-badge"
 import { Separator } from "@/components/ui/separator"
 import AgentAnalytics from "./analytics/agent-analytics"
 import AgentLeads from "./leads/agent-leads"
+import type { AgentTab } from "../analytics-provider"
 
 export default function AnalyticsTabSelector() {
   const { activeTab, setActiveTab, agentData } = useAgentAnalytics()
@@ -80,9 +81,7 @@ export default function AnalyticsTabSelector() {
           )
         }
 
-        setActiveTab(
-          value as "actions" | "settings" | "training" | "calendar" | "leads" | "media",
-        )
+        setActiveTab(value as AgentTab)
         setStartTime(Date.now())
       }}
     >
@@ -181,7 +180,7 @@ const tabMap = {
 }
 
 const MobileTabSelector = () => {
-  const { agentData, activeTab, setActiveTab } = useAgentAnalytics()
+  const { agentData, activeTab, setActiveTab, user } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
   const barRef = useRef<HTMLDivElement>(null)
   const lastTop = useRef(0)

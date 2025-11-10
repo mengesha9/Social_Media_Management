@@ -5,14 +5,20 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { AGENT_ACTION_APPROVE_URL, AGENT_ACTION_REJECT_URL } from "@/constants/api"
+import {
+  AGENT_ACTION_APPROVE_URL,
+  AGENT_ACTION_FLAG_URL,
+  AGENT_ACTION_REJECT_URL,
+} from "@/constants/api"
 import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
@@ -31,7 +37,7 @@ import {
 import { trackError } from "@/lib/posthog-events"
 import { trackContentInteraction } from "@/lib/posthog-product-events"
 import { format } from "date-fns"
-import { BotIcon, CalendarIcon, ZapIcon, RulerIcon, ChevronDownIcon, RefreshCwIcon } from "lucide-react"
+import { BotIcon, CalendarIcon, ZapIcon, RulerIcon, ChevronDownIcon, RefreshCwIcon, FlagIcon } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from "@/components/ui/tooltip"
 import React, { useRef, useState, useEffect } from "react"
 import { LengthControlSlider } from "@/components/custom/length-control-slider"
@@ -40,6 +46,7 @@ import { Form } from "@/components/ui/form"
 import { Switch } from "@/components/ui/switch"
 import { Label } from "@/components/ui/label"
 import regenerateActionContent from "@/mutations/agent/actions/regenerateActionContent"
+import FlaggedBanner, { FlaggedActionInfo } from "./flagged-banner"
 
 export default function FeedItemFooter({
   action,
@@ -56,6 +63,8 @@ export default function FeedItemFooter({
 }) {
   const { setActions } = useAgentAnalytics()
   const [isLoading, setIsLoading] = useState(false)
+  const [isFlagDialogOpen, setIsFlagDialogOpen] = useState(false)
+  const [flagReason, setFlagReason] = useState("")
   const rejectionRef = useRef<HTMLInputElement>(null)
   const { agentStatus } = useAgentStatus()
 
@@ -183,6 +192,51 @@ export default function FeedItemFooter({
     }
   }
 
+  const handleSubmitFlag = async () => {
+    const trimmedReason = flagReason.trim()
+    setIsLoading(true)
+    try {
+      const res = await fetchWithAuthClient(AGENT_ACTION_FLAG_URL(action.id), {
+        method: "POST",
+        body: JSON.stringify({
+          reason: trimmedReason || undefined,
+        }),
+      })
+      if (!res.ok) {
+        throw new Error(await res.text())
+      }
+
+      trackContentInteraction(
+        "flagged",
+        actionData.type === "post" ? "post" : actionData.type === "reply" ? "reply" : "quote",
+        action.agentId,
+      )
+
+    setActions((prev) => prev.filter((a) => a.id !== action.id))
+      setIsFlagDialogOpen(false)
+      setFlagReason("")
+      toast({
+        title: "Flagged for review",
+        description: "We’ll notify the admin team to review this action.",
+      })
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Failed to flag action for review"
+      trackError("content_flag_failed", "Failed to flag action", {
+        agent_id: action.agentId,
+        action_id: action.id,
+        error: message,
+      })
+      toast({
+        title: "Failed to flag",
+        description: message,
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
   if (status === "starting" || status === "stopped") {
     return (
       <div className="flex gap-2">
@@ -282,6 +336,64 @@ export default function FeedItemFooter({
               </Dialog>
             )}
 
+            <Dialog
+              open={isFlagDialogOpen}
+              onOpenChange={(open) => {
+                if (isLoading) return
+                setIsFlagDialogOpen(open)
+                if (!open) {
+                  setFlagReason("")
+                }
+              }}
+            >
+              <DialogTrigger asChild>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  loading={isLoading}
+                  onClick={() => setIsFlagDialogOpen(true)}
+                >
+                  <FlagIcon className="size-4 mr-2" />
+                  Flag for Admin
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-lg">
+                <DialogHeader>
+                  <DialogTitle>Flag for admin review</DialogTitle>
+                  <DialogDescription>
+                    Let the admin team know why this action needs another look. Add context so they
+                    can approve or reject it confidently.
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="space-y-2">
+                  <Label htmlFor="flag-reason">Reason (optional)</Label>
+                  <Textarea
+                    id="flag-reason"
+                    value={flagReason}
+                    onChange={(event) => setFlagReason(event.target.value)}
+                    placeholder="What should the admin double-check?"
+                    maxLength={1500}
+                    className="h-32 resize-none"
+                  />
+                </div>
+                <DialogFooter className="gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setIsFlagDialogOpen(false)
+                      setFlagReason("")
+                    }}
+                    disabled={isLoading}
+                  >
+                    Cancel
+                  </Button>
+                  <Button onClick={handleSubmitFlag} loading={isLoading}>
+                    Submit flag
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+
             <Button
               onClick={() => setIsRejectingState(!isRejectingState)}
               loading={isLoading}
@@ -325,9 +437,20 @@ export default function FeedItemFooter({
         </div>
       </>
     )
-  } else {
-    return null
   }
+
+  if (action.status === "flagged") {
+    return (
+      <div className="flex flex-col gap-3">
+        <FlaggedBanner action={action} />
+        <p className="text-xs text-muted-foreground">
+          This action is waiting for an admin to review it.
+        </p>
+      </div>
+    )
+  }
+
+  return null
 }
 
 const formatTime = (date: Date) => {

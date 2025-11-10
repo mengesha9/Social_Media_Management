@@ -111,12 +111,12 @@ export default function FeedItem({
         action.data.type === "quote" ? (
           <>
             <FeedItemContentWithVariations
-              editable={action.status !== "approved"}
+              editable={action.status !== "approved" && action.status !== "flagged"}
               agentName={agentData.name}
               action={action}
               content={getApprovedContent(action)}
             />
-            {action.status === "pending" && (
+            {(action.status === "pending" || action.status === "flagged") && (
               <FeedItemFooter 
                 action={action}
                 isApproveModalOpen={isApproveModalOpen}
@@ -134,7 +134,7 @@ export default function FeedItem({
           <>
             <FeedItemHeader agentName={agentData.name} action={action} />
             <FeedItemContent action={action} />
-            {action.status === "pending" && (
+            {(action.status === "pending" || action.status === "flagged") && (
               <>
                 {/* Use specialized footers per action type */}
                 {(action.data as any).type === "like" ? (

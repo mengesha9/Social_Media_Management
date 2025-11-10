@@ -12,6 +12,7 @@ import {
   type SQL,
   actionTypeEnum,
   actionStatusEnum,
+  usersTable,
 } from "@squib/db"
 import logger from "@squib/logger"
 import { NextRequest, NextResponse } from "next/server"
@@ -142,6 +143,31 @@ export async function GET(request: NextRequest) {
       .limit(limit ? parseInt(limit) : 100)
       .offset(offset ? parseInt(offset) : 0)
 
+    const flaggedUserIds = Array.from(
+      new Set(actions.map((action) => action.flaggedBy).filter((id): id is string => Boolean(id))),
+    )
+
+    let flaggedUsersMap: Record<string, { id: string; fullName: string; email: string }> = {}
+
+    if (flaggedUserIds.length > 0) {
+      const flaggedUsers = await db
+        .select({
+          id: usersTable.id,
+          fullName: usersTable.fullName,
+          email: usersTable.email,
+        })
+        .from(usersTable)
+        .where(inArray(usersTable.id, flaggedUserIds))
+
+      flaggedUsersMap = flaggedUsers.reduce<Record<string, { id: string; fullName: string; email: string }>>(
+        (acc, user) => {
+          acc[user.id] = user
+          return acc
+        },
+        {},
+      )
+    }
+
     // Generate signed URLs for any media in the actions
     const { supabase } = await createAdminClient()
     let actionsWithSignedUrls = actions
@@ -235,11 +261,17 @@ export async function GET(request: NextRequest) {
           
           return {
             ...action,
-            data: actionData
+            data: actionData,
+            flaggedByUser: action.flaggedBy ? flaggedUsersMap[action.flaggedBy] ?? null : null,
           }
         })
       )
     }
+
+    actionsWithSignedUrls = actionsWithSignedUrls.map((action) => ({
+      ...action,
+      flaggedByUser: action.flaggedBy ? flaggedUsersMap[action.flaggedBy] ?? null : null,
+    }))
 
     return NextResponse.json({
       data: {

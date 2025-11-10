@@ -44,6 +44,11 @@ export type AgentInfo<T extends AgentInfoParams = {}> = BaseAgentInfo &
 
 export type ActionInfo = InferSelectModel<typeof actionsTable> & {
   isNew?: boolean
+  flaggedByUser?: {
+    id: string
+    fullName: string
+    email: string
+  } | null
 }
 
 export type AgentErrorInfo = InferSelectModel<typeof agentUserLogsTable>

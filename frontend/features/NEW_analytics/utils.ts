@@ -6,6 +6,9 @@ type SupabaseActionInfo = InferSelectModel<typeof actionsTable> & {
   agent_id: string
   rejection_reason: string | null
   post_at: string | null
+  flagged_by: string | null
+  flagged_at: string | null
+  flag_reason: string | null
 }
 
 type SupabaseErrorInfo = InferSelectModel<typeof agentUserLogsTable> & {
@@ -65,6 +68,9 @@ export const parseSupabasePayload = (payload: RealtimePayload) => {
     postAt: payload.new.post_at
       ? new Date(payload.new.post_at + "Z")
       : null,
+    flaggedBy: payload.new.flagged_by,
+    flagReason: payload.new.flag_reason || null,
+    flaggedAt: payload.new.flagged_at ? new Date(payload.new.flagged_at + "Z") : null,
   }
 }
 

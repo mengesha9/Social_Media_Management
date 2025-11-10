@@ -3,10 +3,27 @@ import { Button } from "@/components/ui/button"
 import { InferSelectModel, actionsTable, TwitterRepostData } from "@squib/db"
 import { Textarea } from "@/components/ui/textarea"
 import { toast } from "@/utils/toast"
-import { AGENT_ACTION_APPROVE_URL, AGENT_ACTION_REJECT_URL } from "@/constants/api"
+import {
+  AGENT_ACTION_APPROVE_URL,
+  AGENT_ACTION_FLAG_URL,
+  AGENT_ACTION_REJECT_URL,
+} from "@/constants/api"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { trackError } from "@/lib/posthog-events"
+import { trackContentInteraction } from "@/lib/posthog-product-events"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+import { FlagIcon } from "lucide-react"
+import FlaggedBanner from "./flagged-banner"
 
 interface RepostApprovalFooterProps {
   action: InferSelectModel<typeof actionsTable> & { data: TwitterRepostData }
@@ -22,9 +39,49 @@ export default function RepostApprovalFooter({
   const [isRejecting, setIsRejecting] = useState(false)
   const [showRejectInput, setShowRejectInput] = useState(false)
   const [rejectReason, setRejectReason] = useState("")
+  const [isFlagDialogOpen, setIsFlagDialogOpen] = useState(false)
+  const [flagReason, setFlagReason] = useState("")
 
   // Get the reposted tweet data
   const repostedTweet = (action.data as any).repostedTweet
+
+  const handleSubmitFlag = async () => {
+    const trimmedReason = flagReason.trim()
+    setIsApproving(true)
+    try {
+      const res = await fetchWithAuthClient(AGENT_ACTION_FLAG_URL(action.id), {
+        method: "POST",
+        body: JSON.stringify({ reason: trimmedReason || undefined }),
+      })
+      if (!res.ok) {
+        throw new Error(await res.text())
+      }
+
+      trackContentInteraction("flagged", "repost", action.agentId)
+      setActions((prev) => prev.filter((a) => a.id !== action.id))
+      setIsFlagDialogOpen(false)
+      setFlagReason("")
+      toast({
+        title: "Flagged for admin review",
+        description: "We’ll notify the admin team to review this repost.",
+      })
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : "Failed to flag this repost"
+      trackError("content_flag_failed", "Failed to flag repost", {
+        agent_id: action.agentId,
+        action_id: action.id,
+        error: message,
+      })
+      toast({
+        title: "Flag failed",
+        description: message,
+        variant: "destructive",
+      })
+    } finally {
+      setIsApproving(false)
+    }
+  }
 
   const handleApprove = async () => {
     // Optimistically update the UI
@@ -148,9 +205,19 @@ export default function RepostApprovalFooter({
     }
   }
 
+  if (action.status === "flagged") {
+    return (
+      <div className="space-y-3">
+        <FlaggedBanner action={action} />
+        <p className="text-xs text-muted-foreground">
+          This engagement is paused until an admin reviews it.
+        </p>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-3">
-      {/* Binary Action Buttons - Matches standard footer design */}
       <div className="flex items-center justify-between pt-3 border-t">
         <div className="flex gap-2">
           <Button
@@ -176,10 +243,65 @@ export default function RepostApprovalFooter({
           >
             {showRejectInput ? "Confirm Reject" : "Reject"}
           </Button>
+          <Dialog
+            open={isFlagDialogOpen}
+            onOpenChange={(open) => {
+              if (isApproving || isRejecting) return
+              setIsFlagDialogOpen(open)
+              if (!open) {
+                setFlagReason("")
+              }
+            }}
+          >
+            <DialogTrigger asChild>
+              <Button
+                size="sm"
+                variant="outline"
+                loading={isApproving}
+                onClick={() => setIsFlagDialogOpen(true)}
+              >
+                <FlagIcon className="size-4 mr-2" />
+                Flag for Admin
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-lg">
+              <DialogHeader>
+                <DialogTitle>Flag for admin review</DialogTitle>
+                <DialogDescription>
+                  Explain why this engagement needs another look from an admin.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-2">
+                <Label htmlFor="flag-repost-reason">Reason (optional)</Label>
+                <Textarea
+                  id="flag-repost-reason"
+                  value={flagReason}
+                  onChange={(event) => setFlagReason(event.target.value)}
+                  placeholder="What should the admin double-check?"
+                  maxLength={1500}
+                  className="min-h-[100px]"
+                />
+              </div>
+              <DialogFooter className="gap-2">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setIsFlagDialogOpen(false)
+                    setFlagReason("")
+                  }}
+                  disabled={isApproving}
+                >
+                  Cancel
+                </Button>
+                <Button onClick={handleSubmitFlag} loading={isApproving}>
+                  Submit flag
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
 
-      {/* Rejection reason input */}
       {showRejectInput && (
         <div className="space-y-2">
           <Textarea

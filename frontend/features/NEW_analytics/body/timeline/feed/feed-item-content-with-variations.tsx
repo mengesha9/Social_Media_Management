@@ -946,7 +946,7 @@ export default function FeedItemContentWithVariations({
               })
             }}
             className="w-full text-sm break-words whitespace-pre-wrap"
-            disabled={action.status === "approved"}
+            disabled={action.status === "approved" || action.status === "flagged"}
           />
           {action.data.client === "twitter" &&
             action.data.type === "post" &&
@@ -973,14 +973,14 @@ export default function FeedItemContentWithVariations({
             )}
           {/* Display images - both uploaded and stored */}
           <ImagePreviewGrid
-            images={action.status === "approved" ? [] : uploadedImages}
+            images={action.status === "approved" || action.status === "flagged" ? [] : uploadedImages}
             imageUrls={
-              action.status === "approved"
+              action.status === "approved" || action.status === "flagged"
                 ? actionData.imageData || []
                 : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
             }
             onRemoveImage={(index) => {
-              if (action.status === "approved") return // Cannot remove from approved posts
+              if (action.status === "approved" || action.status === "flagged") return // Cannot remove from approved posts
 
               if (uploadedImages.length > 0) {
                 // Removing from new uploads
@@ -999,13 +999,13 @@ export default function FeedItemContentWithVariations({
           <div className="flex items-center justify-between">
             <MediaLibraryPopover
               onMediaSelect={handleMediaLibrarySelect}
-              disabled={action.status === "approved"}
+              disabled={action.status === "approved" || action.status === "flagged"}
               trigger={
                 <Button
                   variant="ghost"
                   size="sm"
                   className="gap-1"
-                  disabled={action.status === "approved"}
+                  disabled={action.status === "approved" || action.status === "flagged"}
                 >
                   <ImagePlusIcon className="size-4" />
                   {uploadedImageUrls.length > 0 && (
@@ -1131,7 +1131,7 @@ export default function FeedItemContentWithVariations({
               })
             }}
             className="w-full text-sm break-words whitespace-pre-wrap"
-            disabled={action.status === "approved"}
+            disabled={action.status === "approved" || action.status === "flagged"}
           />
 
           {/* Embedded quoted tweet card - Twitter/X style */}
@@ -1228,14 +1228,14 @@ export default function FeedItemContentWithVariations({
 
           {/* Display images - both uploaded and stored */}
           <ImagePreviewGrid
-            images={action.status === "approved" ? [] : uploadedImages}
+            images={action.status === "approved" || action.status === "flagged" ? [] : uploadedImages}
             imageUrls={
-              action.status === "approved"
+              action.status === "approved" || action.status === "flagged"
                 ? actionData.imageData || []
                 : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
             }
             onRemoveImage={(index) => {
-              if (action.status === "approved") return // Cannot remove from approved posts
+              if (action.status === "approved" || action.status === "flagged") return // Cannot remove from approved posts
 
               if (uploadedImages.length > 0) {
                 // Removing from new uploads
@@ -1254,13 +1254,13 @@ export default function FeedItemContentWithVariations({
           <div className="flex items-center justify-between">
             <MediaLibraryPopover
               onMediaSelect={handleMediaLibrarySelect}
-              disabled={action.status === "approved"}
+              disabled={action.status === "approved" || action.status === "flagged"}
               trigger={
                 <Button
                   variant="ghost"
                   size="sm"
                   className="gap-1"
-                  disabled={action.status === "approved"}
+                  disabled={action.status === "approved" || action.status === "flagged"}
                 >
                   <ImagePlusIcon className="size-4" />
                   {uploadedImageUrls.length > 0 && (
@@ -1522,18 +1522,18 @@ export default function FeedItemContentWithVariations({
                 })
               }}
               className="w-full text-sm break-words whitespace-pre-wrap"
-              disabled={action.status === "approved"}
+              disabled={action.status === "approved" || action.status === "flagged"}
             />
             {/* Display images - both uploaded and stored */}
             <ImagePreviewGrid
-              images={action.status === "approved" ? [] : uploadedImages}
+              images={action.status === "approved" || action.status === "flagged" ? [] : uploadedImages}
               imageUrls={
-                action.status === "approved"
+                action.status === "approved" || action.status === "flagged"
                   ? actionData.imageData || []
                   : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
               }
               onRemoveImage={(index) => {
-                if (action.status === "approved") return // Cannot remove from approved posts
+                if (action.status === "approved" || action.status === "flagged") return // Cannot remove from approved posts
 
                 if (uploadedImages.length > 0) {
                   // Removing from new uploads
@@ -1551,13 +1551,13 @@ export default function FeedItemContentWithVariations({
             <div className="flex items-center justify-between">
               <MediaLibraryPopover
                 onMediaSelect={handleMediaLibrarySelect}
-                disabled={action.status === "approved"}
+                disabled={action.status === "approved" || action.status === "flagged"}
                 trigger={
                   <Button
                     variant="ghost"
                     size="sm"
                     className="gap-1"
-                    disabled={action.status === "approved"}
+                    disabled={action.status === "approved" || action.status === "flagged"}
                   >
                     <ImagePlusIcon className="size-4" />
                     {uploadedImageUrls.length > 0 && (

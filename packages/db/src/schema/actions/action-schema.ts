@@ -2,6 +2,7 @@ import { jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core"
 import { agentClientEnum, actionStatusEnum, actionTypeEnum } from "../shared/enums-schema"
 import { agentsTable } from "../sigma/sigma-schema"
 import { Action } from "./action-types"
+import { usersTable } from "../user/user-schema"
 
 export const actionsTable = pgTable("actions", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
@@ -14,6 +15,9 @@ export const actionsTable = pgTable("actions", {
   data: jsonb("data").$type<Action>().notNull(),
   postAt: timestamp("post_at"),
   rejectionReason: text("rejection_reason"),
+  flaggedBy: uuid("flagged_by").references(() => usersTable.id, { onDelete: "set null" }),
+  flaggedAt: timestamp("flagged_at"),
+  flagReason: text("flag_reason"),
   updatedAt: timestamp("updated_at").notNull().defaultNow(),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 })

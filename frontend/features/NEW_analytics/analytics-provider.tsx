@@ -41,7 +41,7 @@ export type AgentTab =
 
 export type AgentActionFilters = {
   actionType: ("post" | "reply" | "like" | "repost" | "quote" | "comment" | "upvote" | "downvote")[]
-  approvalState: ("approved" | "rejected" | "pending" | "scheduled" | "failed")[]
+  approvalState: ("approved" | "rejected" | "pending" | "scheduled" | "failed" | "flagged")[]
   startDate: Date | undefined
   endDate: Date | undefined
 }
@@ -139,7 +139,7 @@ const agentAnalyticsContext = createContext({
   refreshCalendarData: async () => {},
   updateActionStatus: (
     actionId: string,
-    newStatus: "scheduled" | "rejected" | "pending",
+    newStatus: "scheduled" | "rejected" | "pending" | "flagged",
     postAt?: Date,
   ) => {},
   // Agent data refresh
@@ -272,6 +272,10 @@ export default function AnalyticsProvider({
     setActions((prev) => {
       const prevCopy = [...prev]
       const parsedPayload = parseSupabasePayload(payload)
+      const normalizedPayload = {
+        ...parsedPayload,
+        flaggedAt: parsedPayload.flaggedAt ? new Date(parsedPayload.flaggedAt) : null,
+      }
       
       // Validate LinkedIn action data structure for real-time updates
       if (parsedPayload.client === "linkedin" && parsedPayload.data) {
@@ -315,19 +319,19 @@ export default function AnalyticsProvider({
         let shouldKeep = true
         
         if (filters.actionType.length > 0) {
-          if (!filters.actionType.includes(parsedPayload.type)) {
+          if (!filters.actionType.includes(normalizedPayload.type)) {
             shouldKeep = false
           }
         }
         if (filters.approvalState.length > 0) {
-          if (!filters.approvalState.includes(parsedPayload.status)) {
+          if (!filters.approvalState.includes(normalizedPayload.status)) {
             shouldKeep = false
           }
         }
-        if (filters.startDate && parsedPayload.createdAt < filters.startDate) {
+        if (filters.startDate && normalizedPayload.createdAt < filters.startDate) {
           shouldKeep = false
         }
-        if (filters.endDate && parsedPayload.createdAt > filters.endDate) {
+        if (filters.endDate && normalizedPayload.createdAt > filters.endDate) {
           shouldKeep = false
         }
 
@@ -335,8 +339,10 @@ export default function AnalyticsProvider({
           // Merge the update with existing data to preserve any fields not in the update
           prevCopy[index] = {
             ...prevCopy[index],
-            ...parsedPayload,
+            ...normalizedPayload,
           }
+        } else {
+          prevCopy.splice(index, 1)
         }
       }
 
@@ -382,26 +388,31 @@ export default function AnalyticsProvider({
       parsedPayload.data = actionData
     }
 
+    const normalizedPayload = {
+      ...parsedPayload,
+      flaggedAt: parsedPayload.flaggedAt ? new Date(parsedPayload.flaggedAt) : null,
+    }
+
     // check if it fits our current filters
     if (filters.actionType.length > 0) {
-      if (!filters.actionType.includes(parsedPayload.type)) {
+      if (!filters.actionType.includes(normalizedPayload.type)) {
         return
       }
     }
     if (filters.approvalState.length > 0) {
-      if (!filters.approvalState.includes(parsedPayload.status)) {
+      if (!filters.approvalState.includes(normalizedPayload.status)) {
         return
       }
     }
-    if (filters.startDate && parsedPayload.createdAt < filters.startDate) {
+    if (filters.startDate && normalizedPayload.createdAt < filters.startDate) {
       return
     }
-    if (filters.endDate && parsedPayload.createdAt > filters.endDate) {
+    if (filters.endDate && normalizedPayload.createdAt > filters.endDate) {
       return
     }
 
     setActions((prev) => {
-      const newActions = [{ ...parsedPayload, isNew: true }, ...prev]
+      const newActions = [{ ...normalizedPayload, isNew: true }, ...prev]
       if (newActions.length > 100) {
         return newActions.slice(0, 100)
       }
@@ -571,7 +582,7 @@ export default function AnalyticsProvider({
         if (error || !data) {
           throw new Error("Failed to fetch actions")
         }
-        const fixedData = data.actions.map((data: InferSelectModel<typeof actionsTable>) => ({
+    const fixedData = data.actions.map((data: ActionInfo) => ({
           ...data,
           postAt: data.postAt
             ? typeof data.postAt === "string"
@@ -580,6 +591,12 @@ export default function AnalyticsProvider({
             : null,
           createdAt: typeof data.createdAt === "string" ? new Date(data.createdAt) : data.createdAt,
           updatedAt: typeof data.updatedAt === "string" ? new Date(data.updatedAt) : data.updatedAt,
+          flaggedAt: data.flaggedAt
+            ? typeof data.flaggedAt === "string"
+              ? new Date(data.flaggedAt)
+              : data.flaggedAt
+            : null,
+          flaggedByUser: data.flaggedByUser ?? null,
         }))
         setActionData({
           totalCount: data.totalCount ?? actionData.totalCount,
@@ -672,7 +689,7 @@ export default function AnalyticsProvider({
             if (error || !data) {
               throw new Error("Failed to fetch actions")
             }
-            const fixedData = data.actions.map((data: InferSelectModel<typeof actionsTable>) => ({
+            const fixedData = data.actions.map((data: ActionInfo) => ({
               ...data,
               postAt: data.postAt
                 ? typeof data.postAt === "string"
@@ -683,6 +700,12 @@ export default function AnalyticsProvider({
                 typeof data.createdAt === "string" ? new Date(data.createdAt) : data.createdAt,
               updatedAt:
                 typeof data.updatedAt === "string" ? new Date(data.updatedAt) : data.updatedAt,
+              flaggedAt: data.flaggedAt
+                ? typeof data.flaggedAt === "string"
+                  ? new Date(data.flaggedAt)
+                  : data.flaggedAt
+                : null,
+              flaggedByUser: data.flaggedByUser ?? null,
             }))
             newPrefetched[p] = fixedData
           }
@@ -793,7 +816,7 @@ export default function AnalyticsProvider({
         throw new Error("API returned error or no data")
       }
 
-      const transformedActions = data.actions.map((action: any) => ({
+      const transformedActions = data.actions.map((action: ActionInfo) => ({
         ...action,
         postAt: action.postAt
           ? typeof action.postAt === "string"
@@ -804,6 +827,12 @@ export default function AnalyticsProvider({
           typeof action.createdAt === "string" ? new Date(action.createdAt) : action.createdAt,
         updatedAt:
           typeof action.updatedAt === "string" ? new Date(action.updatedAt) : action.updatedAt,
+        flaggedAt: action.flaggedAt
+          ? typeof action.flaggedAt === "string"
+            ? new Date(action.flaggedAt)
+            : action.flaggedAt
+          : null,
+        flaggedByUser: action.flaggedByUser ?? null,
       }))
 
       setCalendarData((prev) => ({
@@ -856,7 +885,7 @@ export default function AnalyticsProvider({
           throw new Error("API returned error or no data")
         }
 
-        const transformedActions = data.actions.map((action: any) => ({
+        const transformedActions = data.actions.map((action: ActionInfo) => ({
           ...action,
           postAt: action.postAt
             ? typeof action.postAt === "string"
@@ -867,6 +896,12 @@ export default function AnalyticsProvider({
             typeof action.createdAt === "string" ? new Date(action.createdAt) : action.createdAt,
           updatedAt:
             typeof action.updatedAt === "string" ? new Date(action.updatedAt) : action.updatedAt,
+          flaggedAt: action.flaggedAt
+            ? typeof action.flaggedAt === "string"
+              ? new Date(action.flaggedAt)
+              : action.flaggedAt
+            : null,
+          flaggedByUser: action.flaggedByUser ?? null,
         }))
 
         const totalCount = data.countWithFilters || 0
@@ -948,7 +983,7 @@ export default function AnalyticsProvider({
   }, [agentData.id, user.id])
 
   const updateActionStatus = useCallback(
-    (actionId: string, newStatus: "scheduled" | "rejected" | "pending", postAt?: Date) => {
+    (actionId: string, newStatus: "scheduled" | "rejected" | "pending" | "flagged", postAt?: Date) => {
       if (newStatus === "scheduled" && postAt) {
         // Move from pending to scheduled
         setCalendarData((prev) => {
@@ -979,7 +1014,7 @@ export default function AnalyticsProvider({
             totalPendingCount: prev.totalPendingCount + 1,
           }
         })
-      } else if (newStatus === "rejected") {
+      } else if (newStatus === "rejected" || newStatus === "flagged") {
         // Remove from pending
         setCalendarData((prev) => ({
           ...prev,
