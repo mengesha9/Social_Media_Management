@@ -13,6 +13,19 @@ export const actionStatusEnum = pgEnum("status", [
 
 export const actionTypeEnum = pgEnum("action_type", ["post", "quote", "reply", "like", "repost", "comment", "upvote", "downvote"])
 
+export const reviewLinkStatusEnum = pgEnum("review_link_status", [
+  "active",
+  "revoked",
+  "expired",
+  "completed",
+])
+
+export const reviewFeedbackTypeEnum = pgEnum("review_feedback_type", [
+  "comment",
+  "approved",
+  "rejected",
+])
+
 export const memoryTypeEnum = pgEnum("memory_type", [
   "message",
   "post",

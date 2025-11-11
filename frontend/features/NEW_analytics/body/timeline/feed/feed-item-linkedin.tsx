@@ -1,17 +1,17 @@
-import { 
-  actionsTable, 
-  InferSelectModel, 
-  LinkedInActionData, 
+import {
+  actionsTable,
+  InferSelectModel,
+  LinkedInActionData,
   LinkedInPostData,
   LinkedInReplyData,
   LinkedInRepostData,
-  PostVariation
+  PostVariation,
 } from "@squib/db"
-import { 
+import {
   HeartIcon,
   MessageSquarePlusIcon,
   MessagesSquareIcon,
-  RepeatIcon
+  RepeatIcon,
 } from "lucide-react"
 import React from "react"
 import { FeedItemHeader, FeedItemRejected, FeedItemScheduled } from "./feed-item-parts"
@@ -171,64 +171,69 @@ export default function FeedItemLinkedin({
     const recoveredData = fallbackData
     
     return (
-      <div 
+      <div
         ref={(el) => registerRef?.(action.id, el)}
         tabIndex={-1}
-        className={`hover:bg-accent/50 group flex gap-2 p-4 outline-none transition-all ${
+        className={`hover:bg-accent/50 group flex flex-col gap-3 p-4 outline-none transition-all ${
           isFocused ? "ring-2 ring-primary/50 bg-accent/30" : ""
-        }`}>
-        <div className="flex h-full flex-col items-center gap-2 pb-4">
-          <div className="bg-background-secondary text-muted-foreground group-hover:text-foreground rounded border p-1.5">
-            {recoveredData.type === "post" && <MessageSquarePlusIcon className="size-5" />}
-            {recoveredData.type === "reply" && <MessagesSquareIcon className="size-5" />}
-            {recoveredData.type === "like" && <HeartIcon className="size-5" />}
-            {recoveredData.type === "repost" && <RepeatIcon className="size-5" />}
+        }`}
+      >
+        <div className="flex gap-2">
+          <div className="flex h-full flex-col items-center gap-2 pb-4">
+            <div className="bg-background-secondary text-muted-foreground group-hover:text-foreground rounded border p-1.5">
+              {recoveredData.type === "post" && <MessageSquarePlusIcon className="size-5" />}
+              {recoveredData.type === "reply" && <MessagesSquareIcon className="size-5" />}
+              {recoveredData.type === "like" && <HeartIcon className="size-5" />}
+              {recoveredData.type === "repost" && <RepeatIcon className="size-5" />}
+            </div>
+            <div className="bg-muted-foreground/30 h-3/4 w-0.5 flex-grow rounded-full" />
           </div>
-          <div className="bg-muted-foreground/30 h-3/4 w-0.5 flex-grow rounded-full" />
-        </div>
-        <div className="flex flex-grow flex-col gap-2">
-          <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded p-2">
-            <p className="text-yellow-800 dark:text-yellow-200 text-xs">
-              ⚠️ This LinkedIn action has incomplete data. Some features may be limited.
-            </p>
+          <div className="flex flex-grow flex-col gap-2">
+            <div className="bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded p-2">
+              <p className="text-yellow-800 dark:text-yellow-200 text-xs">
+                ⚠️ This LinkedIn action has incomplete data. Some features may be limited.
+              </p>
+            </div>
+            <FeedItemHeader agentName={agentData.name} action={action} />
+            <FeedItemContent action={{...action, data: recoveredData}} />
+            {(action.status === "pending" || action.status === "flagged") && (
+              <FeedItemFooter 
+                action={action}
+                isApproveModalOpen={isApproveModalOpen}
+                setIsApproveModalOpen={setIsApproveModalOpen}
+                isRejecting={isRejecting}
+                setIsRejecting={setIsRejecting}
+              />
+            )}
+            {action.status === "rejected" && (
+              <FeedItemRejected rejectionReason={action.rejectionReason} />
+            )}
+            {action.status === "scheduled" && <FeedItemScheduled action={action} />}
           </div>
-          <FeedItemHeader agentName={agentData.name} action={action} />
-          <FeedItemContent action={{...action, data: recoveredData}} />
-          {(action.status === "pending" || action.status === "flagged") && (
-            <FeedItemFooter 
-              action={action}
-              isApproveModalOpen={isApproveModalOpen}
-              setIsApproveModalOpen={setIsApproveModalOpen}
-              isRejecting={isRejecting}
-              setIsRejecting={setIsRejecting}
-            />
-          )}
-          {action.status === "rejected" && (
-            <FeedItemRejected rejectionReason={action.rejectionReason} />
-          )}
-          {action.status === "scheduled" && <FeedItemScheduled action={action} />}
         </div>
       </div>
     )
   }
 
   return (
-    <div 
+    <div
       ref={(el) => registerRef?.(action.id, el)}
       tabIndex={-1}
-      className={`hover:bg-accent/50 group flex gap-2 p-4 outline-none transition-all ${
+      className={`hover:bg-accent/50 group flex flex-col gap-3 p-4 outline-none transition-all ${
         isFocused ? "ring-2 ring-primary/50 bg-accent/30" : ""
-      }`}>
-      <div className="flex h-full flex-col items-center gap-2 pb-4">
-        <div className="bg-background-secondary text-muted-foreground group-hover:text-foreground rounded border p-1.5">
-          {actionData.type === "post" && <MessageSquarePlusIcon className="size-5" />}
-          {actionData.type === "reply" && <MessagesSquareIcon className="size-5" />}
-          {actionData.type === "like" && <HeartIcon className="size-5" />}
-          {actionData.type === "repost" && <RepeatIcon className="size-5" />}
+      }`}
+    >
+      <div className="flex gap-2">
+        <div className="flex h-full flex-col items-center gap-2 pb-4">
+          <div className="bg-background-secondary text-muted-foreground group-hover:text-foreground rounded border p-1.5">
+            {actionData.type === "post" && <MessageSquarePlusIcon className="size-5" />}
+            {actionData.type === "reply" && <MessagesSquareIcon className="size-5" />}
+            {actionData.type === "like" && <HeartIcon className="size-5" />}
+            {actionData.type === "repost" && <RepeatIcon className="size-5" />}
+          </div>
+          <div className="bg-muted-foreground/30 h-3/4 w-0.5 flex-grow rounded-full" />
         </div>
-        <div className="bg-muted-foreground/30 h-3/4 w-0.5 flex-grow rounded-full" />
-      </div>
-      <div className="flex flex-grow flex-col gap-2">
+        <div className="flex flex-grow flex-col gap-2">
         {actionData.type === "post" ||
         actionData.type === "reply" ? (
           <>
@@ -270,6 +275,7 @@ export default function FeedItemLinkedin({
             {action.status === "scheduled" && <FeedItemScheduled action={action} />}
           </>
         )}
+        </div>
       </div>
     </div>
   )

@@ -75,6 +75,8 @@ export const {
   actionsTable,
   actionStatusEnum,
   actionTypeEnum,
+  reviewLinkStatusEnum,
+  reviewFeedbackTypeEnum,
 
   charactersTable,
 
@@ -195,6 +197,10 @@ export const {
   // Community Engagement
   communityPostsTable,
   communityEngagementsTable,
+  // Review Links
+  reviewLinksTable,
+  reviewLinkActionsTable,
+  reviewFeedbackTable,
 } = schema
 
 export type { BusinessFile, ProgressData } from "./schema/onboarding/onboarding-schema"

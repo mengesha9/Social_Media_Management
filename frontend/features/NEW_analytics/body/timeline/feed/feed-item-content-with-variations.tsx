@@ -38,6 +38,7 @@ import MediaLibraryPopover from "./media-library-popover"
 import { UserMedia } from "@/fetches/user/getUserMedia"
 import { processTextContent } from "@/utils/text"
 import { EditableText } from "@/components/custom/editable-text"
+import { ShareReviewLinkDialog } from "./share-review-link-dialog"
 
 const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
   const actionMessage = {
@@ -132,6 +133,38 @@ export default function FeedItemContentWithVariations({
   const canHaveVariations =
     action.type === "post" || action.type === "reply" || action.type === "quote"
   const shouldShowVariations = canHaveVariations && action.status !== "approved"
+  const renderShareButton = () =>
+    action.status === "pending" ? (
+      <ShareReviewLinkDialog action={action} size="sm" variant="outline" />
+    ) : null
+  const renderGenerateButton = () =>
+    shouldShowVariations && !hasVariations ? (
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleGenerateVariations}
+              disabled={!isAgentRunning || isGenerating}
+              className="gap-2 text-xs"
+            >
+              {isGenerating ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <Sparkles className="h-3 w-3" />
+              )}
+              {isGenerating ? "Generating..." : "Generate Variations"}
+            </Button>
+          </TooltipTrigger>
+          {!isAgentRunning && (
+            <TooltipContent>
+              <p>You must start your agent to generate variations</p>
+            </TooltipContent>
+          )}
+        </Tooltip>
+      </TooltipProvider>
+    ) : null
 
   const [uploadedImages, setUploadedImages] = useState<File[]>([])
   const [uploadedImageUrls, setUploadedImageUrls] = useState<
@@ -549,34 +582,10 @@ export default function FeedItemContentWithVariations({
               </span>
             </div>
           </div>
-          {/* Generate Variations button when no variations exist yet */}
-          {shouldShowVariations && !hasVariations && (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={handleGenerateVariations}
-                    disabled={!isAgentRunning || isGenerating}
-                    className="gap-2 text-xs"
-                  >
-                    {isGenerating ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : (
-                      <Sparkles className="h-3 w-3" />
-                    )}
-                    {isGenerating ? "Generating..." : "Generate Variations"}
-                  </Button>
-                </TooltipTrigger>
-                {!isAgentRunning && (
-                  <TooltipContent>
-                    <p>You must start your agent to generate variations</p>
-                  </TooltipContent>
-                )}
-              </Tooltip>
-            </TooltipProvider>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {renderGenerateButton()}
+            {renderShareButton()}
+          </div>
         </div>
 
         {/* Desktop layout for header - only show when no variations */}
@@ -603,34 +612,10 @@ export default function FeedItemContentWithVariations({
                 </span>
               </div>
             </div>
-            {/* Generate Variations button when no variations exist yet */}
-            {shouldShowVariations && !hasVariations && (
-              <TooltipProvider>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={handleGenerateVariations}
-                      disabled={!isAgentRunning || isGenerating}
-                      className="gap-2 text-xs"
-                    >
-                      {isGenerating ? (
-                        <Loader2 className="h-3 w-3 animate-spin" />
-                      ) : (
-                        <Sparkles className="h-3 w-3" />
-                      )}
-                      {isGenerating ? "Generating..." : "Generate Variations"}
-                    </Button>
-                  </TooltipTrigger>
-                  {!isAgentRunning && (
-                    <TooltipContent>
-                      <p>You must start your agent to generate variations</p>
-                    </TooltipContent>
-                  )}
-                </Tooltip>
-              </TooltipProvider>
-            )}
+            <div className="flex items-center gap-2">
+              {renderGenerateButton()}
+              {renderShareButton()}
+            </div>
           </div>
         )}
 
@@ -684,6 +669,7 @@ export default function FeedItemContentWithVariations({
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
+                  {renderShareButton()}
                 </div>
               </div>
 

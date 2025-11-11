@@ -700,6 +700,7 @@ const ApproveDialog = ({
     }
   }
 
+
   const handleDateSelect = (selectedDate: Date) => {
     setPostDate((prev) => {
       const d = new Date(prev)
@@ -845,7 +846,6 @@ const ApproveDialog = ({
           )}
         </div>
       )}
-      
       <DialogFooter>
         <DialogClose asChild>
           <Button variant="ghost" disabled={isLoading}>

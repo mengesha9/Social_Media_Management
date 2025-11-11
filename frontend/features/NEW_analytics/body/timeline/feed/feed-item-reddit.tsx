@@ -123,7 +123,7 @@ export default function FeedItemReddit({
     <motion.div
       layout
       ref={(el) => registerRef?.(action.id, el)}
-      className={`relative flex flex-col gap-2 md:gap-4 ${isFocused ? "ring-2 ring-ring ring-offset-2" : ""}`}
+      className={`relative flex flex-col gap-3 md:gap-4 ${isFocused ? "ring-2 ring-ring ring-offset-2" : ""}`}
     >
       <div className="flex items-start justify-between gap-2">
         <FeedItemHeader agentName={agentData.name} action={action} />

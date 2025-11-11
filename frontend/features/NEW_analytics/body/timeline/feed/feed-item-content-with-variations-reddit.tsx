@@ -21,6 +21,7 @@ import { toast } from "@/utils/toast"
 import { updateActionContent } from "@/mutations/agent/updateActionContent"
 import { rewriteText } from "@/mutations/agent/rewriteText"
 import { updateRedditPostTitle } from "@/mutations/agent/updateRedditPostTitle"
+import { ShareReviewLinkDialog } from "./share-review-link-dialog"
 
 
 export default function FeedItemContentWithVariationsReddit({
@@ -60,6 +61,10 @@ export default function FeedItemContentWithVariationsReddit({
   
   // Variations are not supported for Reddit
   const shouldShowVariations = false
+  const renderShareButton = () =>
+    action.status === "pending" ? (
+      <ShareReviewLinkDialog action={action} size="sm" variant="outline" />
+    ) : null
 
   // Sync localVariations when action.data.variations changes
   React.useEffect(() => {
@@ -221,156 +226,164 @@ export default function FeedItemContentWithVariationsReddit({
 
   // If rendering variations only, just return the button
   if (renderVariationsOnly) {
-    if (!shouldShowVariations) return null
-    
-    return hasVariations ? (
-      <DropdownMenu>
-        <TooltipProvider>
-          <Tooltip delayDuration={0}>
-            <TooltipTrigger asChild>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="border-muted-foreground/30 hover:border-muted-foreground/50 h-7 flex-shrink-0 px-2.5 text-xs font-normal"
-                >
-                  <span className="text-muted-foreground hidden sm:inline">Variation:</span>
-                  <span className="font-medium">
-                    {selectedIndex === 0 ? "Original" : `Option ${selectedIndex + 1}`}
-                  </span>
-                  <ChevronDownIcon className="ml-1.5 h-3 w-3" />
-                </Button>
-              </DropdownMenuTrigger>
-            </TooltipTrigger>
-            <TooltipContent
-              side="bottom"
-              align="center"
-              className="bg-background/95 border-border text-muted-foreground text-xs backdrop-blur-sm"
-            >
-              Choose {action.type} variation
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-        <DropdownMenuContent
-          align="end"
-          className="max-h-[70vh] w-[420px] overflow-y-auto antialiased sm:w-[480px]"
-        >
-          <DropdownMenuLabel className="px-3 py-2 font-medium">
-            {action.type === "post" ? "Post" : (action.type as string) === "comment" ? "Comment" : "Action"}{" "}
-            Variations
-          </DropdownMenuLabel>
-          <DropdownMenuSeparator />
+    if (!shouldShowVariations) {
+      const share = renderShareButton()
+      if (!share) {
+        return null
+      }
+      return <div className="flex items-center justify-end gap-2">{share}</div>
+    }
 
-          {localVariations.map((variation, index) => (
-            <DropdownMenuItem
-              key={index}
-              onClick={async () => {
-                setSelectedIndex(index)
-                // Persist the selection to database
-                const { error } = await updateActionContent(
-                  action.id,
-                  variation.content,
-                  (action.type as string) === "comment" ? "reply" : action.type as "post" | "reply" | "quote",
-                  index,
-                  true // onlyUpdateSelection flag
-                )
-                if (error) {
-                  toast({
-                    title: "Failed to update selection",
-                    description: error,
-                    variant: "destructive",
-                  })
-                } else {
-                  // Update the action in the local state
-                  setActions((prev) => {
-                    return prev.map((a) => {
-                      if (a.id === action.id) {
-                        const updatedData = { ...a.data } as any
-                        updatedData.selectedIndex = index
-                        return { ...a, data: updatedData }
-                      }
-                      return a
-                    })
-                  })
-                }
-              }}
-              className="flex cursor-pointer flex-col items-start gap-1.5 px-3 py-3"
-            >
-              <div className="flex w-full items-center justify-between gap-4">
-                <span className="min-w-[80px] text-sm font-medium">
-                  {variation.isOriginal ? "Original" : `Option ${index + 1}`}
-                </span>
-                <div className="flex flex-wrap items-center justify-end gap-1.5">
-                  {variation.lengthType && (
-                    <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
-                      {variation.lengthType}
+    return hasVariations ? (
+      <div className="flex items-center gap-2">
+        <DropdownMenu>
+          <TooltipProvider>
+            <Tooltip delayDuration={0}>
+              <TooltipTrigger asChild>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="border-muted-foreground/30 hover:border-muted-foreground/50 h-7 flex-shrink-0 px-2.5 text-xs font-normal"
+                  >
+                    <span className="text-muted-foreground hidden sm:inline">Variation:</span>
+                    <span className="font-medium">
+                      {selectedIndex === 0 ? "Original" : `Option ${selectedIndex + 1}`}
                     </span>
-                  )}
-                  {variation.style && (
-                    <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
-                      {variation.style}
-                    </span>
-                  )}
-                </div>
-              </div>
-              {(variation.objectives?.[0] || variation.thought) && (
-                <span className="text-muted-foreground line-clamp-1 text-xs">
-                  {variation.objectives?.[0] || variation.thought}
-                </span>
-              )}
-              <span className="text-muted-foreground/70 text-xs">
-                {variation.content?.length || 0} characters
-              </span>
-            </DropdownMenuItem>
-          ))}
-          
-          <DropdownMenuSeparator />
-          <DropdownMenuItem
-            onClick={handleGenerateVariations}
-            disabled={action.status === "approved" || isGenerating}
-            className="flex cursor-pointer items-center gap-2 px-3 py-2"
+                    <ChevronDownIcon className="ml-1.5 h-3 w-3" />
+                  </Button>
+                </DropdownMenuTrigger>
+              </TooltipTrigger>
+              <TooltipContent
+                side="bottom"
+                align="center"
+                className="bg-background/95 border-border text-muted-foreground text-xs backdrop-blur-sm"
+              >
+                Choose {action.type} variation
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          <DropdownMenuContent
+            align="end"
+            className="max-h-[70vh] w-[420px] overflow-y-auto antialiased sm:w-[480px]"
           >
-            {isGenerating ? (
-              <Loader2 className="h-3 w-3 animate-spin" />
-            ) : (
-              <Sparkles className="h-3 w-3" />
-            )}
-            <span className="text-sm">
-              {isGenerating ? "Generating..." : "Generate New Variations"}
-            </span>
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-    ) : (
-      // Show Generate Variations button when no variations exist
-      <TooltipProvider>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
+            <DropdownMenuLabel className="px-3 py-2 font-medium">
+              {action.type === "post" ? "Post" : (action.type as string) === "comment" ? "Comment" : "Action"}{" "}
+              Variations
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+
+            {localVariations.map((variation, index) => (
+              <DropdownMenuItem
+                key={index}
+                onClick={async () => {
+                  setSelectedIndex(index)
+                  const { error } = await updateActionContent(
+                    action.id,
+                    variation.content,
+                    (action.type as string) === "comment" ? "reply" : (action.type as "post" | "reply" | "quote"),
+                    index,
+                    true,
+                  )
+                  if (error) {
+                    toast({
+                      title: "Failed to update selection",
+                      description: error,
+                      variant: "destructive",
+                    })
+                  } else {
+                    setActions((prev) =>
+                      prev.map((a) => {
+                        if (a.id === action.id) {
+                          const updatedData = { ...a.data } as any
+                          updatedData.selectedIndex = index
+                          return { ...a, data: updatedData }
+                        }
+                        return a
+                      }),
+                    )
+                  }
+                }}
+                className="flex cursor-pointer flex-col items-start gap-1.5 px-3 py-3"
+              >
+                <div className="flex w-full items-center justify-between gap-4">
+                  <span className="min-w-[80px] text-sm font-medium">
+                    {variation.isOriginal ? "Original" : `Option ${index + 1}`}
+                  </span>
+                  <div className="flex flex-wrap items-center justify-end gap-1.5">
+                    {variation.lengthType && (
+                      <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
+                        {variation.lengthType}
+                      </span>
+                    )}
+                    {variation.style && (
+                      <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
+                        {variation.style}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                {(variation.objectives?.[0] || variation.thought) && (
+                  <span className="text-muted-foreground line-clamp-1 text-xs">
+                    {variation.objectives?.[0] || variation.thought}
+                  </span>
+                )}
+                <span className="text-muted-foreground/70 text-xs">
+                  {variation.content?.length || 0} characters
+                </span>
+              </DropdownMenuItem>
+            ))}
+
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
               onClick={handleGenerateVariations}
-              disabled={!isAgentRunning || isGenerating}
-              className="gap-2 text-xs"
+              disabled={action.status === "approved" || isGenerating}
+              className="flex cursor-pointer items-center gap-2 px-3 py-2"
             >
               {isGenerating ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
               ) : (
                 <Sparkles className="h-3 w-3" />
               )}
-              {isGenerating ? "Generating..." : "Generate Variations"}
-            </Button>
-          </TooltipTrigger>
-          {!isAgentRunning && (
-            <TooltipContent>
-              <p>You must start your agent to generate variations</p>
-            </TooltipContent>
-          )}
-        </Tooltip>
-      </TooltipProvider>
+              <span className="text-sm">
+                {isGenerating ? "Generating..." : "Generate New Variations"}
+              </span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        {renderShareButton()}
+      </div>
+    ) : (
+      <div className="flex items-center gap-2">
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleGenerateVariations}
+                disabled={!isAgentRunning || isGenerating}
+                className="gap-2 text-xs"
+              >
+                {isGenerating ? (
+                  <Loader2 className="h-3 w-3 animate-spin" />
+                ) : (
+                  <Sparkles className="h-3 w-3" />
+                )}
+                {isGenerating ? "Generating..." : "Generate Variations"}
+              </Button>
+            </TooltipTrigger>
+            {!isAgentRunning && (
+              <TooltipContent>
+                <p>You must start your agent to generate variations</p>
+              </TooltipContent>
+            )}
+          </Tooltip>
+        </TooltipProvider>
+        {renderShareButton()}
+      </div>
     )
   }
-
   // If rendering content only, skip the variations button
   if (renderContentOnly) {
     return (

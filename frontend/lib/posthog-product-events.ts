@@ -71,7 +71,7 @@ export const trackAgentIssue = (
 
 // Track how often users check analytics (engagement indicator)
 export const trackAnalyticsViewed = (
-  section: 'timeline' | 'metrics' | 'errors' | 'knowledge' | 'training',
+  section: 'timeline' | 'metrics' | 'errors' | 'knowledge' | 'training' | 'feedback',
   agentId: string,
   timeSpent: number
 ) => {

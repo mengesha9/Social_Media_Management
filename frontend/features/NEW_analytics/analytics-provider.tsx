@@ -8,7 +8,17 @@ import {
   documentUploadsTable,
   InferSelectModel,
 } from "@squib/db"
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react"
+import type { Action } from "@squib/db"
+import {
+  Dispatch,
+  SetStateAction,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from "react"
 import {
   parseSupabaseErrorPayload,
   parseSupabasePayload,
@@ -38,6 +48,9 @@ export type AgentTab =
   | "analytics"
   | "leads"
   | "media"
+  | "feedback"
+
+const REVIEW_PAGE_SIZE = 10
 
 export type AgentActionFilters = {
   actionType: ("post" | "reply" | "like" | "repost" | "quote" | "comment" | "upvote" | "downvote")[]
@@ -130,6 +143,20 @@ const agentAnalyticsContext = createContext({
   chartData: [] as AnalyticsChartData,
   hasNextPage: false,
   loadNextPage: async () => {},
+  reviewLinks: [] as AgentReviewLinkSummary[],
+  setReviewLinks: (
+    updater:
+      | AgentReviewLinkSummary[]
+      | ((prev: AgentReviewLinkSummary[]) => AgentReviewLinkSummary[]),
+  ) => {},
+  isReviewLoading: false,
+  refreshReviewLinks: async () => {},
+  reviewFilters: { status: "all", search: "" } as ReviewFilters,
+  setReviewFilters: (
+    filters: ReviewFilters | ((prev: ReviewFilters) => ReviewFilters),
+  ) => {},
+  reviewPagination: { page: 0, limit: REVIEW_PAGE_SIZE, total: 0 } as ReviewPaginationState,
+  setReviewPage: (page: number) => {},
   // Calendar-specific data and functions
   calendarData: {} as CalendarData,
   fetchScheduledActions: async () => {},
@@ -167,6 +194,62 @@ export type AgentErrorData = {
 }
 
 export type AnalyticsChartData = InferSelectModel<typeof agentMetricsTable>[]
+
+export type AgentReviewLinkSummary = {
+  id: string
+  agentId: string
+  token: string
+  status: string
+  expiresAt: string | null
+  recipientEmail: string | null
+  recipientPhone: string | null
+  metadata: Record<string, unknown> | null
+  notes: string | null
+  viewCount: number
+  firstViewedAt: string | null
+  lastViewedAt: string | null
+  createdAt: string
+  updatedAt: string
+  actions: Array<{
+    reviewLinkActionId: string
+    actionId: string
+    sortOrder: number
+    status: string | null
+    type: string | null
+    client: string | null
+    createdAt: string | null
+    updatedAt: string | null
+    postAt: string | null
+    data: Action | null
+  }>
+  feedback: Array<{
+    id: string
+    actionId: string | null
+    feedbackType: "comment" | "approved" | "rejected"
+    comment: string | null
+    authorName: string | null
+    authorEmail: string | null
+    authorPhone: string | null
+    metadata: Record<string, unknown> | null
+    isResolved: boolean
+    submittedAt: string
+    updatedAt: string
+  }>
+  actionCount: number
+  feedbackCount: number
+  unresolvedFeedbackCount: number
+}
+
+export type ReviewFilters = {
+  status: string
+  search: string
+}
+
+export type ReviewPaginationState = {
+  page: number
+  limit: number
+  total: number
+}
 
 export default function AnalyticsProvider({
   children,
@@ -216,6 +299,17 @@ export default function AnalyticsProvider({
   const [page, setPage] = useState(0)
   const [prefetchedActions, setPrefetchedActions] = useState<Record<number, ActionInfo[]>>({})
   const [visiblePages, setVisiblePages] = useState<number[]>([])
+  const [reviewLinks, setReviewLinks] = useState<AgentReviewLinkSummary[]>([])
+  const [isReviewLoading, setIsReviewLoading] = useState(true)
+  const [reviewFilters, setReviewFiltersState] = useState<ReviewFilters>({
+    status: "all",
+    search: "",
+  })
+  const [reviewPagination, setReviewPagination] = useState<ReviewPaginationState>({
+    page: 0,
+    limit: REVIEW_PAGE_SIZE,
+    total: 0,
+  })
   const actionFetchAbortRef = useRef<AbortController | null>(null)
   const errorFetchAbortRef = useRef<AbortController | null>(null)
   const filterChangeRef = useRef(false)
@@ -231,6 +325,171 @@ export default function AnalyticsProvider({
     pendingPage: 0,
   })
   const calendarFetchAbortRef = useRef<AbortController | null>(null)
+
+  const loadReviewLinks = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (!agentData.id) {
+        setReviewLinks([])
+        setReviewPagination((prev) => {
+          if (prev.total === 0 && prev.page === 0) {
+            return prev
+          }
+          return {
+            page: 0,
+            limit: REVIEW_PAGE_SIZE,
+            total: 0,
+          }
+        })
+        if (!options?.silent) {
+          setIsReviewLoading(false)
+        }
+        return
+      }
+
+      if (!options?.silent) {
+        setIsReviewLoading(true)
+      }
+
+      try {
+        const params = new URLSearchParams({
+          limit: String(REVIEW_PAGE_SIZE),
+          page: String(reviewPagination.page),
+        })
+
+        if (reviewFilters.status && reviewFilters.status !== "all") {
+          params.set("status", reviewFilters.status)
+        }
+
+        if (reviewFilters.search) {
+          params.set("search", reviewFilters.search)
+        }
+
+        const response = await fetch(`/api/review/agent/${agentData.id}/links?${params.toString()}`, {
+          method: "GET",
+          cache: "no-store",
+        })
+        const data = (await response.json()) as {
+          success: boolean
+          reviewLinks?: AgentReviewLinkSummary[]
+          totalCount?: number
+          page?: number
+          limit?: number
+          error?: string
+        }
+
+        if (!response.ok || !data?.success || !Array.isArray(data.reviewLinks)) {
+          throw new Error(data?.error || "Failed to load client feedback")
+        }
+
+        setReviewLinks(data.reviewLinks)
+        setReviewPagination((prev) => {
+          const nextPage = typeof data.page === "number" ? data.page : prev.page
+          const nextTotal =
+            typeof data.totalCount === "number"
+              ? data.totalCount
+              : data.reviewLinks?.length ?? prev.total ?? 0
+
+          if (prev.page === nextPage && prev.total === nextTotal) {
+            return prev
+          }
+
+          return {
+            page: nextPage,
+            limit: REVIEW_PAGE_SIZE,
+            total: nextTotal,
+          }
+        })
+      } catch (error) {
+        toast({
+          title: "Unable to load client feedback",
+          description:
+            error instanceof Error ? error.message : "Please try again later.",
+          variant: "destructive",
+        })
+      } finally {
+        if (!options?.silent) {
+          setIsReviewLoading(false)
+        }
+      }
+    },
+    [
+      agentData.id,
+      reviewFilters.search,
+      reviewFilters.status,
+      reviewPagination.page,
+    ],
+  )
+
+  const refreshReviewLinks = useCallback(async () => {
+    await loadReviewLinks({ silent: true })
+  }, [loadReviewLinks])
+
+  const setReviewFilters = useCallback<Dispatch<SetStateAction<ReviewFilters>>>(
+    (updater) => {
+      setReviewFiltersState((prev) => {
+        const next = typeof updater === "function" ? updater(prev) : updater
+        if (next.status !== prev.status || next.search !== prev.search) {
+          setReviewPagination((pagination) => ({
+            ...pagination,
+            page: 0,
+          }))
+        }
+        return next
+      })
+    },
+    [],
+  )
+
+  const setReviewPage = useCallback((pageNumber: number) => {
+    setReviewPagination((prev) => {
+      const nextPage = Math.max(0, pageNumber)
+      if (prev.page === nextPage) {
+        return prev
+      }
+      return {
+        ...prev,
+        page: nextPage,
+      }
+    })
+  }, [])
+
+  useEffect(() => {
+    loadReviewLinks().catch(() => {
+      setIsReviewLoading(false)
+    })
+  }, [loadReviewLinks])
+
+  useEffect(() => {
+    if (activeTab === "feedback") {
+      loadReviewLinks({ silent: true }).catch(() => {})
+    }
+  }, [activeTab, loadReviewLinks])
+
+  useEffect(() => {
+    if (!agentData.id) {
+      return
+    }
+
+    const channel = supabase
+      .channel(`review-links-${agentData.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "review_links",
+          filter: `agent_id=eq.${agentData.id}`,
+        },
+        () => {
+          loadReviewLinks({ silent: true }).catch(() => {})
+        },
+      )
+      .subscribe()
+
+    return () => {
+      supabase.removeChannel(channel)
+    }
+  }, [agentData.id, supabase, loadReviewLinks])
 
   useEffect(() => {
     if (user?.metadata?.timezone) {
@@ -1092,6 +1351,14 @@ export default function AnalyticsProvider({
         refreshCalendarData,
         updateActionStatus,
         refreshAgentData,
+        reviewLinks,
+        setReviewLinks,
+        isReviewLoading,
+        refreshReviewLinks,
+        reviewFilters,
+        setReviewFilters,
+        reviewPagination,
+        setReviewPage,
       }}
     >
       {children}

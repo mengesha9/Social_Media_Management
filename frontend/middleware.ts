@@ -62,7 +62,7 @@ export async function middleware(request: NextRequest) {
   }
 
   // signed in and out can access no matter what
-  const publicRoutes = ["", "contact", "terms", "privacy", "blog", "docs", "about", "pricing", "brand-audit"]
+  const publicRoutes = ["", "contact", "terms", "privacy", "blog", "docs", "about", "pricing", "brand-audit", "review"]
 
   // only signed out can access these routes
   const signedOutRoutes = ["/accounts/sign-in", "/accounts/sign-up", "/accounts/forgot-password"]
@@ -78,10 +78,17 @@ export async function middleware(request: NextRequest) {
   // if it is an api route, allow access only for authenticated users
   if (request.nextUrl.pathname.startsWith("/api/")) {
     // Allow public API routes
-    if (request.nextUrl.pathname.startsWith("/api/get-ip") || 
-        request.nextUrl.pathname.startsWith("/api/brand-audit/")) {
+    if (request.nextUrl.pathname.startsWith("/api/get-ip") || request.nextUrl.pathname.startsWith("/api/brand-audit/")) {
       fullLog("public api route, letting through", request)
       return response
+    }
+    if (request.nextUrl.pathname.startsWith("/api/review/")) {
+      const segments = request.nextUrl.pathname.split("/")
+      const section = segments[3] // /api/review/{section}
+      if (section && section !== "agent" && section !== "links") {
+        fullLog("public review api route, letting through", request)
+        return response
+      }
     }
     if (user.data.user === null) {
       redirectLog("api route, user not signed in, returning 401", request)

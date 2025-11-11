@@ -1,6 +1,6 @@
 "use client"
 import React, { useEffect, useRef, useState } from "react"
-import { useAgentAnalytics } from "../analytics-provider"
+import { useAgentAnalytics, type AgentTab } from "../analytics-provider"
 import { trackAnalyticsViewed } from "@/lib/posthog-product-events"
 import * as Tabs from "@radix-ui/react-tabs"
 import {
@@ -11,6 +11,7 @@ import {
   MoreVerticalIcon,
   CalendarIcon,
   ImageIcon,
+  MessageCircleIcon,
   // ChartBarIcon, // Temporarily disabled - Analytics tab
   // UsersIcon, // Moved to main navigation
 } from "lucide-react"
@@ -36,7 +37,7 @@ import StatusBadge from "@/features/agent/agent-card/status-badge"
 import { Separator } from "@/components/ui/separator"
 import AgentAnalytics from "./analytics/agent-analytics"
 import AgentLeads from "./leads/agent-leads"
-import type { AgentTab } from "../analytics-provider"
+import AgentFeedback from "./feedback/agent-feedback"
 
 export default function AnalyticsTabSelector() {
   const { activeTab, setActiveTab, agentData } = useAgentAnalytics()
@@ -68,17 +69,18 @@ export default function AnalyticsTabSelector() {
         // Track time spent on previous tab
         const timeSpent = Date.now() - startTime
         if (agentData?.id) {
-          trackAnalyticsViewed(
+          const currentView =
             activeTab === "actions"
               ? "timeline"
               : activeTab === "settings"
                 ? "metrics"
                 : activeTab === "training"
                     ? "training"
-                      : "timeline",
-            agentData.id,
-            Math.floor(timeSpent / 1000),
-          )
+                  : activeTab === "feedback"
+                    ? "feedback"
+                    : "timeline"
+
+          trackAnalyticsViewed(currentView, agentData.id, Math.floor(timeSpent / 1000))
         }
 
         setActiveTab(value as AgentTab)
@@ -136,6 +138,12 @@ export default function AnalyticsTabSelector() {
             Leads
           </span>
         </Tabs.Trigger> */}
+        <Tabs.Trigger value="feedback" asChild>
+          <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
+            <MessageCircleIcon className="size-5" />
+            Feedback
+          </span>
+        </Tabs.Trigger>
         <Tabs.Trigger value="settings" asChild>
           <span className="data-[state=active]:text-foreground text-muted-foreground hover:text-foreground relative z-10 flex cursor-pointer items-center gap-1 px-4 py-2 text-lg font-medium">
             <SettingsIcon className="size-5" />
@@ -165,6 +173,9 @@ export default function AnalyticsTabSelector() {
       <Tabs.Content value="media">
         <AgentMedia />
       </Tabs.Content>
+      <Tabs.Content value="feedback">
+        <AgentFeedback />
+      </Tabs.Content>
     </Tabs.Root>
   )
 }
@@ -177,6 +188,9 @@ const tabMap = {
   analytics: "Analytics",
   leads: "Leads",
   media: "Media",
+  feedback: "Feedback",
+  errors: "Errors",
+  knowledge: "Knowledge",
 }
 
 const MobileTabSelector = () => {
@@ -306,6 +320,23 @@ const MobileTabSelector = () => {
             <ImageIcon className="size-5" />
             <span className="font-medium">Media</span>
           </button>
+          <button
+            onClick={() => {
+              setActiveTab("feedback")
+              setIsDrawerOpen(false)
+            }}
+            className={`animate-pop-up-in flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors ${
+              activeTab === "feedback"
+                ? "bg-muted text-foreground"
+                : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+            }`}
+            style={{
+              animationDelay: "0.21s",
+            }}
+          >
+            <MessageCircleIcon className="size-5" />
+            <span className="font-medium">Feedback</span>
+          </button>
           {/* Temporarily disabled - Analytics tab */}
           {/* <button
             onClick={() => {
@@ -337,7 +368,7 @@ const MobileTabSelector = () => {
                 : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             }`}
             style={{
-              animationDelay: "0.21s",
+              animationDelay: "0.24s",
             }}
           >
             <BrainIcon className="size-5" />
@@ -355,7 +386,7 @@ const MobileTabSelector = () => {
                 : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             }`}
             style={{
-              animationDelay: "0.24s",
+              animationDelay: "0.27s",
             }}
           >
             <UsersIcon className="size-5" />
@@ -372,7 +403,7 @@ const MobileTabSelector = () => {
                 : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
             }`}
             style={{
-              animationDelay: "0.27s",
+              animationDelay: "0.3s",
             }}
           >
             <SettingsIcon className="size-5" />

@@ -91,21 +91,22 @@ export default function FeedItem({
         duration: 0.6,
         ease: [0.34, 1.56, 0.64, 1],
       }}
-      className={`hover:bg-accent/50 group flex gap-2 p-4 outline-none transition-all ${
+      className={`hover:bg-accent/50 group flex flex-col gap-3 p-4 outline-none transition-all ${
         isFocused ? "ring-2 ring-primary/50 bg-accent/30" : ""
       }`}
     >
-      <div className="flex h-full flex-col items-center gap-2 pb-4">
-        <div className="bg-background-secondary text-muted-foreground group-hover:text-foreground rounded border p-1.5">
-          {action.data.type === "post" && <MessageSquarePlusIcon className="size-5" />}
-          {action.data.type === "reply" && <MessagesSquareIcon className="size-5" />}
-          {action.data.type === "repost" && <RepeatIcon className="size-5" />}
-          {action.data.type === "like" && <HeartIcon className="size-5" />}
-          {action.data.type === "quote" && <MessageSquareQuoteIcon className="size-5" />}
+      <div className="flex gap-2">
+        <div className="flex h-full flex-col items-center gap-2 pb-4">
+          <div className="bg-background-secondary text-muted-foreground group-hover:text-foreground rounded border p-1.5">
+            {action.data.type === "post" && <MessageSquarePlusIcon className="size-5" />}
+            {action.data.type === "reply" && <MessagesSquareIcon className="size-5" />}
+            {action.data.type === "repost" && <RepeatIcon className="size-5" />}
+            {action.data.type === "like" && <HeartIcon className="size-5" />}
+            {action.data.type === "quote" && <MessageSquareQuoteIcon className="size-5" />}
+          </div>
+          <div className="bg-muted-foreground/30 h-3/4 w-0.5 flex-grow rounded-full" />
         </div>
-        <div className="bg-muted-foreground/30 h-3/4 w-0.5 flex-grow rounded-full" />
-      </div>
-      <div className="flex flex-grow flex-col gap-2">
+        <div className="flex flex-grow flex-col gap-2">
         {action.data.type === "post" ||
         action.data.type === "reply" ||
         action.data.type === "quote" ? (
@@ -178,6 +179,7 @@ export default function FeedItem({
             {action.status === "scheduled" && <FeedItemScheduled action={action} />}
           </>
         )}
+        </div>
       </div>
     </motion.div>
   )
