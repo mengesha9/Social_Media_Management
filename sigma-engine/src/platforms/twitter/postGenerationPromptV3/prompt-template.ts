@@ -17,6 +17,7 @@ export interface PromptTemplateParams {
   maxLength: number
   dailyTopics?: string[] | null
   dailyEngagementRules?: Array<{ topic: string; guideline: string }> | null
+  documentKnowledgeBlock?: string
 }
 
 /**
@@ -122,6 +123,8 @@ ${postExamples}
 
 ${data.memoryInstructions.length > 0 ? `<memories>\n${data.memoryInstructions}\n</memories>` : ""}
 
+${data.documentKnowledgeBlock ? `${data.documentKnowledgeBlock}\n` : ""}
+
 ${data.styleAndStructureInstructions.length > 0 ? `<style_and_structure>\n${data.styleAndStructureInstructions}\n</style_and_structure>` : ""}
 
 ${data.imageContext ? `\n<images>\n${data.imageContext}\n</images>` : ""}
@@ -144,6 +147,8 @@ ${focusInstruction}
 - Make every character count - be punchy and memorable
 - Apply the style rules and avoid the patterns mentioned
 - Track which rules you applied and which patterns you avoided
+- If you use any <document_knowledge> facts, include the corresponding [KB#] marker in the tweet copy
+- Record every [KB#] marker you used in the "knowledgeCitations" output array (or [] if none)
 - YOUR TWEET MUST BE LESS THAN 280 CHARACTERS !! CRITICAL
 
 Twitter-specific formatting:
@@ -173,7 +178,7 @@ GENERAL STYLE REQUIREMENTS (Use most of these):
 Most tweets should be 1-2 sentences max. Sound human and talk like people do on Twitter.
 </twitter_requirements>
 
-Respond with your tweet, thought process, and metadata about rules applied and patterns avoided.`
+Respond with your tweet, thought process, knowledgeCitations array, and metadata about rules applied and patterns avoided.`
 }
 
 

@@ -21,6 +21,9 @@ import {
   TwitterPostData,
   Action,
   gte,
+  KnowledgeCitation,
+  KnowledgeGroundingConfig,
+  KnowledgeGroundingMode,
 } from "@squib/db"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import callLLM from "@squib/llm"
@@ -34,6 +37,8 @@ import { DatabaseScheduler } from "../../scheduling/DatabaseScheduler"
 import { NotificationService } from "../../services/notification-service"
 import { FullTwitterAgent } from "../../types/agent"
 import { buildEnhancedPostGenerationPromptV3 } from "./postGenerationPromptV3"
+import { KnowledgeBaseAdapter, KnowledgeSnippet } from "../../knowledge/KnowledgeBaseAdapter"
+import { stripKnowledgeMarkers } from "../../utils/knowledge"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
@@ -42,6 +47,16 @@ type UserContentInput = {
   url?: string // For URLs
   imageIds?: string[] // For image uploads
 }
+
+type GroundingContext = "auto" | "manual"
+
+type GroundingOverride = {
+  context: GroundingContext
+  enabled?: boolean
+  mode?: KnowledgeGroundingMode
+}
+
+type EffectiveGroundingMode = "off" | KnowledgeGroundingMode
 
 /**
  * Twitter Post Client with OAuth 2.0 Support
@@ -85,6 +100,31 @@ export class TwitterPostClient {
     this.oauthClient = oauthClient
     this.databaseScheduler = databaseScheduler
     this.notificationService = new NotificationService()
+  }
+
+  private static normalizeCitations(value: any): KnowledgeCitation[] {
+    if (!value || !Array.isArray(value)) {
+      return []
+    }
+
+    if (value.length === 0) {
+      return []
+    }
+
+    if (typeof value[0] === "string") {
+      return (value as string[])
+        .map((marker) => (typeof marker === "string" ? marker.trim() : ""))
+        .filter((marker) => marker.length > 0)
+        .map((marker) => ({ marker, sourceName: marker }))
+    }
+
+    return (value as KnowledgeCitation[]).map((citation) => ({
+      marker: citation.marker,
+      sourceName: citation.sourceName || citation.marker,
+      documentId: citation.documentId,
+      sourceSlug: citation.sourceSlug,
+      snippet: citation.snippet,
+    }))
   }
 
   /**
@@ -226,7 +266,19 @@ export class TwitterPostClient {
     try {
       logger.info("Creating Twitter post")
 
-      const { post, memoryId, variations, thought, imageData } = await this.handleCreatePost()
+      const autoGrounding = this.getKnowledgeGroundingDefaults("auto")
+      const {
+        post,
+        memoryId,
+        variations,
+        thought,
+        knowledgeCitations,
+        imageData,
+      } = await this.handleCreatePost(undefined, false, false, {
+        context: "auto",
+        enabled: autoGrounding.enabled,
+        mode: autoGrounding.mode,
+      })
 
       if (imageData && imageData.length > 0) {
         logger.info("📸 Post includes media:", {
@@ -239,6 +291,7 @@ export class TwitterPostClient {
         const postContent: TwitterPostContent = {
           type: "text",
           text: post,
+          knowledgeCitations,
         }
 
         const posted = await this.sendPostToTwitter(postContent, imageData)
@@ -261,6 +314,7 @@ export class TwitterPostClient {
                   style: "original",
                   objectives: ["Primary version following character voice and guidelines"],
                   isOriginal: true,
+                  knowledgeCitations,
                 },
               ],
               selectedIndex: 0,
@@ -288,6 +342,7 @@ export class TwitterPostClient {
         const postContent: TwitterPostContent = {
           type: "text",
           text: post,
+          knowledgeCitations,
         }
 
         const pendingActionResult = await db
@@ -300,6 +355,7 @@ export class TwitterPostClient {
             data: {
               client: "twitter",
               type: "post",
+              memoryId,
               content: postContent,
               variations: [
                 {
@@ -308,6 +364,7 @@ export class TwitterPostClient {
                   style: "original",
                   objectives: ["Primary version following character voice and guidelines"],
                   isOriginal: true,
+                  knowledgeCitations,
                 },
               ],
               selectedIndex: 0,
@@ -355,11 +412,13 @@ export class TwitterPostClient {
     userContent?: UserContentInput,
     generateVariations: boolean = false,
     analyzeImages: boolean = false,
+    groundingOverride: GroundingOverride = { context: "auto" },
   ): Promise<{
     post: string
     memoryId: string
     variations: any[]
     thought: string
+    knowledgeCitations: KnowledgeCitation[]
     imageData?: Array<{ id: string; url: string; summary: ImageSummary; imageId: string }>
   }> {
     try {
@@ -367,6 +426,27 @@ export class TwitterPostClient {
       if (!character) {
         throw new Error("No character data available for agent")
       }
+
+      const groundingContext = groundingOverride.context ?? "auto"
+      const defaultGrounding = this.getKnowledgeGroundingDefaults(groundingContext)
+      const overrideEnabled = groundingOverride.enabled
+      const overrideMode = groundingOverride.mode
+        const knowledgeEnabled =
+          overrideMode != null
+            ? true
+            : overrideEnabled ?? defaultGrounding.enabled
+      const effectiveKnowledgeMode: EffectiveGroundingMode = knowledgeEnabled
+        ? (overrideMode ?? defaultGrounding.mode)
+        : "off"
+
+      logger.info("[TwitterPostClient] Knowledge grounding configuration", {
+        agentId: this.agentData.id,
+        context: groundingContext,
+        enabled: knowledgeEnabled,
+        mode: effectiveKnowledgeMode,
+        overrideEnabled: overrideEnabled !== undefined,
+        overrideMode,
+      })
 
       // Handle image content type by fetching image data and summaries
       let imageContext = ""
@@ -461,6 +541,7 @@ export class TwitterPostClient {
           memoryId: "",
           variations: [],
           thought: "",
+          knowledgeCitations: [],
         }
       }
 
@@ -528,6 +609,7 @@ export class TwitterPostClient {
         thought: z.string(),
         rulesApplied: z.array(z.string()).optional(),
         avoidedPatterns: z.array(z.string()).optional(),
+        knowledgeCitations: z.array(z.string()).optional(),
       })
 
       const variationsSchema = z.object({
@@ -558,6 +640,158 @@ export class TwitterPostClient {
       let retryCount = 0
       const maxRetries = 5
       let success = false
+      let knowledgeCitations: KnowledgeCitation[] = []
+
+      const documentQuery =
+        selectedTopic && selectedAdjective
+          ? `${selectedTopic} ${selectedAdjective} insights`
+          : selectedTopic
+          ? `${selectedTopic} insights`
+          : selectedAdjective
+          ? `${selectedAdjective} content insights`
+          : "general knowledge insights"
+
+      let knowledgeSnippets: KnowledgeSnippet[] = []
+      let knowledgeSourceMap: KnowledgeCitation[] = []
+
+      if (effectiveKnowledgeMode !== "off") {
+        const retrievalMode: "strict" | "loose" =
+          effectiveKnowledgeMode === "strict" ? "strict" : "loose"
+        const knowledgeLimit =
+          groundingContext === "manual"
+            ? effectiveKnowledgeMode === "strict"
+              ? 10
+              : 8
+            : effectiveKnowledgeMode === "strict"
+            ? 8
+            : 6
+
+        try {
+          const knowledgeAdapter = new KnowledgeBaseAdapter(this.memoryAdapter || undefined)
+          const knowledgeResult = await knowledgeAdapter.retrieveKnowledge({
+            agentId: this.agentData.id,
+            query: documentQuery,
+            limit: knowledgeLimit,
+            mode: retrievalMode,
+          })
+
+          knowledgeSnippets = knowledgeResult.snippets
+          knowledgeSourceMap = knowledgeSnippets.map((snippet, index) => {
+            const rawSnippet = snippet.content?.trim() ?? ""
+            const sourceName =
+              (snippet.source?.name && snippet.source?.name.trim().length > 0
+                ? snippet.source?.name.trim()
+                : undefined) ??
+              (snippet.source?.slug ? snippet.source.slug.replace(/_/g, " ") : undefined) ??
+              `Document ${index + 1}`
+
+            return {
+              marker: `KB${index + 1}`,
+              sourceName,
+              documentId: snippet.source?.id,
+              sourceSlug: snippet.source?.slug,
+              snippet: rawSnippet,
+            }
+          })
+
+          logger.info("[TwitterPostClient] Knowledge retrieval summary", {
+            agentId: this.agentData.id,
+            context: groundingContext,
+            mode: retrievalMode,
+            snippetCount: knowledgeSnippets.length,
+          })
+
+          if (retrievalMode === "strict" && knowledgeSnippets.length === 0) {
+            logger.error("[TwitterPostClient] Strict grounding failed: no snippets retrieved", {
+              agentId: this.agentData.id,
+              context: groundingContext,
+              query: documentQuery,
+            })
+            throw new Error(
+              "Knowledge grounding (strict) failed: no approved knowledge matched the request.",
+            )
+          }
+        } catch (error) {
+          if (retrievalMode === "strict") {
+            throw error instanceof Error ? error : new Error(String(error))
+          }
+
+          logger.warn("[TwitterPostClient] Knowledge retrieval failed in loose mode", {
+            agentId: this.agentData.id,
+            context: groundingContext,
+            query: documentQuery,
+            error,
+          })
+
+          knowledgeSnippets = []
+          knowledgeSourceMap = []
+        }
+      } else {
+        logger.debug("[TwitterPostClient] Knowledge grounding disabled for this run", {
+          agentId: this.agentData.id,
+          context: groundingContext,
+        })
+      }
+
+      const documentKnowledgeBlock =
+        effectiveKnowledgeMode !== "off" && knowledgeSnippets.length > 0
+          ? (() => {
+              const docKnowledge = knowledgeSnippets
+                .map((snippet, index) => {
+                  const citation = `KB${index + 1}`
+                  const importance = (snippet.importance || "medium").toUpperCase()
+                  const sourceName =
+                    snippet.source?.name || snippet.source?.slug || "knowledge source"
+                  return `[${citation}] [${importance}] ${snippet.content} (Source: ${sourceName})`
+                })
+                .join("\n")
+
+              const directive =
+                effectiveKnowledgeMode === "strict"
+                  ? "STRICT MODE: You must only use the approved facts in <document_knowledge>. Every factual statement must include the corresponding [KB#] marker. If none of the snippets apply, do not invent facts—rewrite the tweet so it still cites a snippet."
+                  : "Use the approved facts in <document_knowledge> whenever they strengthen the tweet. When you use a fact, include the matching [KB#] marker in the copy."
+
+              return `<document_knowledge_instructions>
+${directive}
+</document_knowledge_instructions>
+<document_knowledge>
+${docKnowledge}
+</document_knowledge>`
+            })()
+          : undefined
+
+      logger.info("[TwitterPostClient] Document knowledge block status", {
+        agentId: this.agentData.id,
+        context: groundingContext,
+        effectiveKnowledgeMode,
+        snippetCount: knowledgeSnippets.length,
+        hasDocumentKnowledgeBlock: !!documentKnowledgeBlock,
+      })
+
+      const normalizeKnowledgeCitations = (value: any): KnowledgeCitation[] => {
+        const baseCitations = TwitterPostClient.normalizeCitations(value)
+        if (baseCitations.length === 0) {
+          return baseCitations
+        }
+
+        return baseCitations.map((citation) => {
+          const match = knowledgeSourceMap.find((entry) => entry.marker === citation.marker)
+          if (!match) {
+            return {
+              ...citation,
+              snippet: citation.snippet,
+            }
+          }
+
+          return {
+            marker: citation.marker,
+            sourceName: match.sourceName,
+            documentId: match.documentId,
+            sourceSlug: match.sourceSlug,
+            snippet: match.snippet ?? citation.snippet,
+          }
+        })
+      }
 
       // First generate the original post
       while (retryCount < maxRetries && !success) {
@@ -575,9 +809,23 @@ export class TwitterPostClient {
             imageContext,
             dailyTopics,
             dailyEngagementRules,
+          knowledgeSnippets,
+          knowledgeMode: effectiveKnowledgeMode,
+          documentKnowledgeBlock,
           })
 
           // Generate post using LLM
+          logger.info("=".repeat(80))
+          logger.info("🤖 CALLING LLM FOR POST GENERATION")
+          logger.info("=".repeat(80))
+          logger.info(`   Provider: Anthropic`)
+          logger.info(`   Model: Claude (large)`)
+          logger.info(`   Max Tokens: 6000`)
+          logger.info(`   Temperature: 0.8`)
+          logger.info(`   Attempt: ${retryCount + 1}/${maxRetries}`)
+          logger.info("=".repeat(80))
+
+          const llmStartTime = Date.now()
           const response = await callLLM<z.infer<typeof postSchema>>(prompt, {
             apiKey: ANTHROPIC_KEY,
             provider: "anthropic",
@@ -590,9 +838,17 @@ export class TwitterPostClient {
               agentId: this.agentData.id,
               userId: this.agentData.userId ?? undefined,
               flowType: "agent-workflow",
-              tags: ["sigma-engine", "channel:twitter", "operation:compose"],
+              tags: ["sigma-engine", "channel:twitter", "operation:compose", `kb:${effectiveKnowledgeMode}`],
             },
           })
+          const llmDuration = Date.now() - llmStartTime
+
+          logger.info("=".repeat(80))
+          logger.info("✅ LLM RESPONSE RECEIVED")
+          logger.info("=".repeat(80))
+          logger.info(`   Duration: ${llmDuration}ms`)
+          logger.info(`   Response valid: ${!!(response && response.post && response.thought)}`)
+          logger.info("-".repeat(80))
 
           if (!response || !response.post || !response.thought) {
             logger.warn("Invalid response format from LLM", response)
@@ -603,6 +859,44 @@ export class TwitterPostClient {
           thought = response.thought.trim()
           rulesApplied = response.rulesApplied || []
           avoidedPatterns = response.avoidedPatterns || []
+          knowledgeCitations = normalizeKnowledgeCitations(response.knowledgeCitations || [])
+
+          if (effectiveKnowledgeMode !== "off") {
+            logger.info("[TwitterPostClient] Knowledge citations returned", {
+              agentId: this.agentData.id,
+              mode: effectiveKnowledgeMode,
+              markers: knowledgeCitations.map((citation) => citation.marker),
+              count: knowledgeCitations.length,
+            })
+
+            if (effectiveKnowledgeMode === "strict" && knowledgeCitations.length === 0) {
+              throw new Error(
+                "Strict knowledge grounding requested but the model returned no [KB#] citations.",
+              )
+            }
+
+            if (effectiveKnowledgeMode === "loose" && knowledgeCitations.length === 0) {
+              logger.warn("[TwitterPostClient] Loose grounding returned no citations", {
+                agentId: this.agentData.id,
+                context: groundingContext,
+              })
+            }
+          }
+
+          logger.info("📝 LLM OUTPUT:")
+          logger.info("-".repeat(80))
+          logger.info(`GENERATED POST (${generatedPost.length} chars):`)
+          logger.info(`"${generatedPost}"`)
+          logger.info("-".repeat(80))
+          logger.info(`THOUGHT PROCESS:`)
+          logger.info(`"${thought}"`)
+          logger.info("-".repeat(80))
+          logger.info(`RULES APPLIED (${rulesApplied.length}):`)
+          rulesApplied.forEach((rule, i) => logger.info(`   ${i + 1}. ${rule}`))
+          logger.info("-".repeat(80))
+          logger.info(`PATTERNS AVOIDED (${avoidedPatterns.length}):`)
+          avoidedPatterns.forEach((pattern, i) => logger.info(`   ${i + 1}. ${pattern}`))
+          logger.info("=".repeat(80))
 
           // Validate post length with tolerance
           // Allow 15% tolerance on length constraints to avoid excessive retries
@@ -685,7 +979,7 @@ export class TwitterPostClient {
               zodSchema: variationsSchema,
               tracking: {
                 flowType: "agent-workflow",
-                tags: ["sigma-engine"],
+                tags: ["sigma-engine", `kb:${effectiveKnowledgeMode}`],
                 metadata: {
                   platform: "twitter",
                   operation: "variations",
@@ -696,7 +990,10 @@ export class TwitterPostClient {
           )
 
           if (variationsResponse && variationsResponse.variations) {
-            variations = variationsResponse.variations
+            variations = variationsResponse.variations.map((variation) => ({
+              ...variation,
+              knowledgeCitations: normalizeKnowledgeCitations((variation as any).knowledgeCitations),
+            }))
             logger.info(`✅ Generated ${variations.length} variations for Twitter post`)
           }
         } catch (error) {
@@ -722,6 +1019,11 @@ export class TwitterPostClient {
               thought: thought,
               userContent: userContent?.content,
               characterName: character.name,
+              groundingMode: effectiveKnowledgeMode,
+              knowledgeCitations:
+                knowledgeCitations.length > 0
+                  ? knowledgeCitations.map((citation) => citation.marker)
+                  : undefined,
             },
             status: "pending",
             tags: [
@@ -729,6 +1031,8 @@ export class TwitterPostClient {
               ...(selectedAdjective ? [selectedAdjective] : []),
               ...(imageData.length > 0 ? ["has_image"] : []),
               ...(variations.length > 0 ? ["has_variations"] : []),
+              ...(knowledgeCitations.length > 0 ? ["has_knowledge_citations"] : []),
+              ...(effectiveKnowledgeMode !== "off" ? [`kb_grounding_${effectiveKnowledgeMode}`] : []),
             ],
             generateEmbedding: true,
           })
@@ -789,6 +1093,7 @@ export class TwitterPostClient {
         memoryId,
         variations,
         thought,
+        knowledgeCitations,
         imageData: imageData.length > 0 ? imageData : undefined,
       }
     } catch (error) {
@@ -836,16 +1141,6 @@ export class TwitterPostClient {
         query: `Post about ${selectedTopic} with a ${selectedAdjective} tone/perspective`,
       })
 
-      // Get relevant document knowledge (low weight, topic-triggered)
-      const relevantDocumentKnowledge = await this.memoryAdapter.searchMemories({
-        agentId: this.agentData.id,
-        action: "knowledge",
-        platform: "document",
-        limit: 3, // Keep it light - only 3 most relevant chunks
-        orderBy: "relevance",
-        query: `${selectedTopic} ${selectedAdjective} knowledge insights`,
-      })
-
       logger.info(
         "recent feedback: " +
           fiveRejectedPosts.memories.map((memory) => memory.feedback?.reason).join("\n"),
@@ -869,6 +1164,16 @@ export class TwitterPostClient {
         ${fiveRelevantPosts.memories.map((memory) => `<post>${memory.content}</post>`).join("\n")}
         </relevant_posts>`)
       }
+
+      // Get relevant document knowledge (low weight, topic-triggered)
+      const relevantDocumentKnowledge = await this.memoryAdapter.searchMemories({
+        agentId: this.agentData.id,
+        action: "knowledge",
+        platform: "document",
+        limit: 3, // Keep it light - only 3 most relevant chunks
+        orderBy: "relevance",
+        query: `${selectedTopic} ${selectedAdjective} knowledge insights`,
+      })
 
       // Add document knowledge as supplementary context (low weight)
       if (relevantDocumentKnowledge.memories.length > 0) {
@@ -1132,13 +1437,16 @@ Create variations that give the user meaningful options to choose from.`
       }
 
       // Use OAuth client to create the tweet with media IDs
+      const sanitizedText = stripKnowledgeMarkers(content.text)
+
       logger.info("🐦 Creating tweet:", {
-        textLength: content.text.length,
+        textLength: sanitizedText.length,
         hasMedia: mediaIds.length > 0,
         mediaCount: mediaIds.length,
+        removedKnowledgeMarkers: sanitizedText.length !== content.text.length,
       })
 
-      const response = await this.oauthClient.createTweet(content.text, mediaIds)
+      const response = await this.oauthClient.createTweet(sanitizedText, mediaIds)
 
       // OAuth API v2 response format (properly typed)
       const tweetId = response.data.id
@@ -1161,11 +1469,12 @@ Create variations that give the user meaningful options to choose from.`
       }
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error)
+      const sanitizedText = stripKnowledgeMarkers(content.text)
       logger.error("Failed to send Twitter post:", {
         error: errorMessage,
         errorStack: error instanceof Error ? error.stack : undefined,
         contentType: content.type,
-        textLength: content.text?.length,
+        textLength: sanitizedText.length,
         hasImageData: !!imageData,
         imageDataCount: imageData?.length || 0,
       })
@@ -1461,6 +1770,8 @@ Create variations that give the user meaningful options to choose from.`
     aiImageCount: number = 1,
     aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
     customImagePrompt: string = "",
+    knowledgeGroundingEnabled?: boolean,
+    knowledgeGroundingMode: KnowledgeGroundingMode = "loose",
   ): Promise<{ actionId: string; variations?: any[]; post: string } | null> {
     this.ensureAuthenticated()
 
@@ -1487,13 +1798,29 @@ Create variations that give the user meaningful options to choose from.`
         aiImageCount: aiImageCount,
         aiImageModel: aiImageModel,
         customImagePrompt: customImagePrompt,
+        knowledgeGroundingEnabled,
+        knowledgeGroundingMode,
       })
 
       logger.debug("sending to handleCreatePost with context: ", userContent)
-      const { post, memoryId, variations, thought, imageData } = await this.handleCreatePost(
+      const manualGroundingOverride: GroundingOverride = {
+        context: "manual",
+        enabled: knowledgeGroundingEnabled,
+        mode: knowledgeGroundingMode,
+      }
+
+      const {
+        post,
+        memoryId,
+        variations,
+        thought,
+        knowledgeCitations,
+        imageData,
+      } = await this.handleCreatePost(
         userContent,
         generateVariations,
         analyzeImages,
+        manualGroundingOverride,
       )
 
       if (imageData && imageData.length > 0) {
@@ -1507,6 +1834,7 @@ Create variations that give the user meaningful options to choose from.`
       const postContent: TwitterPostContent = {
         type: "text",
         text: post,
+        knowledgeCitations,
       }
       logger.info("generateVariations: ", generateVariations, "actionId: ", actionId)
 
@@ -1553,6 +1881,7 @@ Create variations that give the user meaningful options to choose from.`
                     objectives: v.objectives,
                     lengthType: v.lengthType,
                     imageData: varImages,
+                  knowledgeCitations: TwitterPostClient.normalizeCitations(v.knowledgeCitations),
                   }
                 } catch (error) {
                   logger.error(`❌ Failed to generate images for variation ${index + 1}:`, error)
@@ -1563,6 +1892,7 @@ Create variations that give the user meaningful options to choose from.`
                     objectives: v.objectives,
                     lengthType: v.lengthType,
                     imageData: [],
+                  knowledgeCitations: TwitterPostClient.normalizeCitations(v.knowledgeCitations),
                   }
                 }
               })
@@ -1582,6 +1912,7 @@ Create variations that give the user meaningful options to choose from.`
                       objectives: ["Manual post created by user"],
                       isOriginal: true,
                       imageData: originalImages,
+                    knowledgeCitations,
                     },
                     ...variationsWithImages,
                   ],
@@ -1613,6 +1944,7 @@ Create variations that give the user meaningful options to choose from.`
                     style: "original",
                     objectives: ["Manual post created by user"],
                     isOriginal: true,
+                    knowledgeCitations,
                   },
                   ...variations.map((v: any) => ({
                     content: v.post || v.content,
@@ -1620,6 +1952,7 @@ Create variations that give the user meaningful options to choose from.`
                     style: v.style,
                     objectives: v.objectives,
                     lengthType: v.lengthType,
+                    knowledgeCitations: TwitterPostClient.normalizeCitations(v.knowledgeCitations),
                   })),
                 ],
               } as any,
@@ -1658,6 +1991,7 @@ Create variations that give the user meaningful options to choose from.`
                         style: "original",
                         objectives: ["Manual post created by user"],
                         isOriginal: true,
+                        knowledgeCitations,
                       },
                       ...variations.map((v: any) => ({
                         content: v.post || v.content,
@@ -1665,6 +1999,7 @@ Create variations that give the user meaningful options to choose from.`
                         style: v.style,
                         objectives: v.objectives,
                         lengthType: v.lengthType,
+                        knowledgeCitations: TwitterPostClient.normalizeCitations(v.knowledgeCitations),
                       })),
                     ]
                   : [
@@ -1674,6 +2009,7 @@ Create variations that give the user meaningful options to choose from.`
                         style: "original",
                         objectives: ["Manual post created by user"],
                         isOriginal: true,
+                        knowledgeCitations,
                       },
                     ],
               selectedIndex: 0,
@@ -1702,34 +2038,18 @@ Create variations that give the user meaningful options to choose from.`
             data: {
               client: "twitter",
               type: "post",
+              memoryId,
               content: postContent,
-              variations:
-                variations && variations.length > 0
-                  ? [
-                      {
-                        content: post,
-                        thought: thought,
-                        style: "original",
-                        objectives: ["Manual post created by user"],
-                        isOriginal: true,
-                      },
-                      ...variations.map((v: any) => ({
-                        content: v.post || v.content,
-                        thought: v.thought || "",
-                        style: v.style,
-                        objectives: v.objectives,
-                        lengthType: v.lengthType,
-                      })),
-                    ]
-                  : [
-                      {
-                        content: post,
-                        thought: thought,
-                        style: "original",
-                        objectives: ["Manual post created by user"],
-                        isOriginal: true,
-                      },
-                    ],
+              variations: [
+                {
+                  content: post,
+                  thought: thought,
+                  style: "original",
+                  objectives: ["Manual post created by user"],
+                  isOriginal: true,
+                  knowledgeCitations,
+                },
+              ],
               selectedIndex: 0,
               imageData: imageData,
             },
@@ -2017,6 +2337,19 @@ Return ONLY the image prompt, nothing else.`, {
   private ensureAuthenticated(): void {
     if (!this.isAuthenticated) {
       throw new Error("Twitter post client is not authenticated")
+    }
+  }
+
+  private getKnowledgeGroundingDefaults(context: GroundingContext): KnowledgeGroundingConfig {
+    const defaults: KnowledgeGroundingConfig = {
+      enabled: true,
+      mode: "loose",
+    }
+
+    const configured = this.agentSettings.knowledgeGrounding?.[context]
+    return {
+      enabled: configured?.enabled ?? defaults.enabled,
+      mode: configured?.mode ?? defaults.mode,
     }
   }
 

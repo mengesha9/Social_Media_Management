@@ -40,28 +40,40 @@ export default async function updateTwitterAgentBehavior(
       return { error: "Invalid behavior" }
     }
 
+    const updatedSettings: (TwitterAgentSettings & {
+      knowledgeGrounding?: {
+        auto?: { enabled?: boolean; mode?: "loose" | "strict" }
+      }
+    }) = {
+      ...(agentSettings.settings.settings as TwitterAgentSettings),
+      postBehavior: validatedBehavior.data.postBehavior,
+      replyBehavior: validatedBehavior.data.replyBehavior,
+      repostBehavior: validatedBehavior.data.repostBehavior,
+      likeBehavior: validatedBehavior.data.likeBehavior,
+      quoteBehavior: validatedBehavior.data.quoteBehavior,
+      maxPostsPerWeek: validatedBehavior.data.maxPostsPerWeek,
+      maxRepliesPerWeek: validatedBehavior.data.maxRepliesPerWeek,
+      maxRepostsPerWeek: validatedBehavior.data.maxRepostsPerWeek,
+      maxLikesPerWeek: validatedBehavior.data.maxLikesPerWeek,
+      maxQuotesPerWeek: validatedBehavior.data.maxQuotesPerWeek,
+      canPostImages: validatedBehavior.data.canPostImages,
+      // Community engagement settings (Pro feature)
+      communityLikeEnabled: validatedBehavior.data.communityLikeEnabled,
+      communityEngagementRate: validatedBehavior.data.communityEngagementRate,
+      communityDelayMinMinutes: validatedBehavior.data.communityDelayMinMinutes,
+      communityDelayMaxMinutes: validatedBehavior.data.communityDelayMaxMinutes,
+      knowledgeGrounding: {
+        auto: {
+          enabled: validatedBehavior.data.knowledgeGroundingAutoEnabled,
+          mode: validatedBehavior.data.knowledgeGroundingAutoMode,
+        },
+      },
+    }
+
     await db
       .update(agentSettingsTable)
       .set({
-        settings: {
-          ...agentSettings.settings.settings,
-          postBehavior: validatedBehavior.data.postBehavior,
-          replyBehavior: validatedBehavior.data.replyBehavior,
-          repostBehavior: validatedBehavior.data.repostBehavior,
-          likeBehavior: validatedBehavior.data.likeBehavior,
-          quoteBehavior: validatedBehavior.data.quoteBehavior,
-          maxPostsPerWeek: validatedBehavior.data.maxPostsPerWeek,
-          maxRepliesPerWeek: validatedBehavior.data.maxRepliesPerWeek,
-          maxRepostsPerWeek: validatedBehavior.data.maxRepostsPerWeek,
-          maxLikesPerWeek: validatedBehavior.data.maxLikesPerWeek,
-          maxQuotesPerWeek: validatedBehavior.data.maxQuotesPerWeek,
-          canPostImages: validatedBehavior.data.canPostImages,
-          // Community engagement settings (Pro feature)
-          communityLikeEnabled: validatedBehavior.data.communityLikeEnabled,
-          communityEngagementRate: validatedBehavior.data.communityEngagementRate,
-          communityDelayMinMinutes: validatedBehavior.data.communityDelayMinMinutes,
-          communityDelayMaxMinutes: validatedBehavior.data.communityDelayMaxMinutes,
-        } as TwitterAgentSettings,
+        settings: updatedSettings,
       })
       .where(eq(agentSettingsTable.agentId, agentId))
 

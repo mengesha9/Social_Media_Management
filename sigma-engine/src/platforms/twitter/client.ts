@@ -19,6 +19,7 @@ import { TwitterInteractionClient } from "./interaction"
 import { TwitterPostClient } from "./post"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { TwitterOAuthClient } from "@squib/twitter-oauth"
+import { stripKnowledgeMarkers } from "../../utils/knowledge"
 import { oauthTokensTable } from "@squib/db"
 import { getSupabase } from "../../utils/getSupabase"
 
@@ -643,7 +644,8 @@ export class TwitterClient extends PlatformClient {
     replyToTweetId?: string,
     quoteTweetId?: string,
   ): Promise<any> {
-    return await this.oauthClient.createTweet(text, mediaIds, replyToTweetId, quoteTweetId)
+    const sanitizedText = stripKnowledgeMarkers(text)
+    return await this.oauthClient.createTweet(sanitizedText, mediaIds, replyToTweetId, quoteTweetId)
   }
 
   /**
@@ -662,7 +664,8 @@ export class TwitterClient extends PlatformClient {
     }
 
     // Create tweet with uploaded media
-    return await this.oauthClient.createTweet(text, mediaIds, replyToTweetId, quoteTweetId)
+    const sanitizedText = stripKnowledgeMarkers(text)
+    return await this.oauthClient.createTweet(sanitizedText, mediaIds, replyToTweetId, quoteTweetId)
   }
 
   /**
@@ -796,6 +799,8 @@ export class TwitterClient extends PlatformClient {
     aiImageCount: number = 1,
     aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
     customImagePrompt: string = "",
+    knowledgeGroundingEnabled?: boolean,
+    knowledgeGroundingMode: "loose" | "strict" = "loose",
   ): Promise<{ actionId: string; variations?: any[]; post: string } | null> {
     // Use the AI-powered post client for manual post creation
     return await this.postClient.manualCreatePost(
@@ -808,6 +813,8 @@ export class TwitterClient extends PlatformClient {
       aiImageCount,
       aiImageModel,
       customImagePrompt,
+      knowledgeGroundingEnabled,
+      knowledgeGroundingMode,
     )
   }
 

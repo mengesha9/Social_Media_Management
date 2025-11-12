@@ -19,5 +19,12 @@ export function decodeHtmlEntities(text: string): string {
  * Handles undefined/null values gracefully
  */
 export function processTextContent(text: string | undefined | null): string {
-  return decodeHtmlEntities(text || '')
+  const decoded = decodeHtmlEntities(text || '')
+  if (!decoded) return ''
+
+  // Remove knowledge base markers like [KB1], [KB12] from display copy
+  const withoutMarkers = decoded.replace(/\s*\[KB\d+\]/gi, "")
+
+  // Collapse redundant whitespace introduced by marker removal while preserving newlines
+  return withoutMarkers.replace(/[ \t]{2,}/g, " ").replace(/\s+\n/g, "\n").replace(/\n\s+/g, "\n")
 }

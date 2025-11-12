@@ -1,4 +1,4 @@
-import { InferSelectModel } from "@squib/db"
+import { InferSelectModel, KnowledgeGroundingMode } from "@squib/db"
 import { charactersTable } from "@squib/db"
 import logger from "@squib/logger"
 
@@ -15,6 +15,8 @@ export interface PromptTemplateData {
   maxLength: number
   dailyTopics?: string[] | null
   dailyEngagementRules?: Array<{ topic: string; guideline: string }> | null
+  documentKnowledgeBlock?: string
+  knowledgeMode?: KnowledgeGroundingMode | "off"
 }
 
 export function getPromptTemplate(data: PromptTemplateData) {
@@ -105,6 +107,17 @@ This is your content focus - make it valuable and professional.${guidelineSuffix
     focusInstruction = `Create a post about "${data.selectedTopic}" with a ${data.selectedAdjective} tone/perspective.`
   }
 
+  const knowledgeRequirements =
+    data.knowledgeMode && data.knowledgeMode !== "off"
+      ? `
+- ${
+          data.knowledgeMode === "strict"
+            ? "STRICT: Every factual statement must include the corresponding [KB#] marker from <document_knowledge>."
+            : "If you use any <document_knowledge> facts, include the matching [KB#] marker in the post copy."
+        }
+- Record every [KB#] marker you used in the "knowledgeCitations" output array (or [] if none)`
+      : ""
+
   return `You are ${character.name}, creating a LinkedIn post that reflects your professional expertise and unique perspective.
 
 <character>
@@ -126,6 +139,8 @@ ${data.styleAndStructureInstructions.length > 0 ? `<style_and_structure>\n${data
 
 ${data.imageContext ? `\n<images>\n${data.imageContext}\n</images>` : ""}
 
+${data.documentKnowledgeBlock ? `${data.documentKnowledgeBlock}\n` : ""}
+
 <task>
 ${focusInstruction} 
 </task>
@@ -143,6 +158,7 @@ ${focusInstruction}
 - Make the post valuable for professionals in your network
 - Apply the rules listed above and avoid the patterns mentioned
 - Track which rules you applied and which patterns you avoided
+${knowledgeRequirements}
 
 LinkedIn-specific formatting:
 - Use line breaks for readability
@@ -173,5 +189,5 @@ GENERAL STYLE REQUIREMENTS (Use most of these):
 • AVOID these words: "can, may, just, that, very, really, literally, actually, certainly, probably, basically, could, maybe, delve, embark, enlightening, esteemed, shed light, craft, crafting, imagine, realm, game-changer, unlock, discover, skyrocket, abyss, not alone, in a world where, revolutionize, disruptive, utilize, utilizing, dive deep, tapestry, illuminate, unveil, pivotal, intricate, elucidate, hence, furthermore, realm, however, harness, exciting, groundbreaking, cutting-edge, remarkable, it, remains to be seen, glimpse into, navigating, landscape, stark, testament, in summary, in conclusion, moreover, boost, skyrocketing, opened up, powerful, inquiries, ever-evolving
 </linkedin_requirements>
 
-Respond with your post, thought process, and metadata about rules applied and patterns avoided. When responding about rules applied and patterns avoided, respond with a single dimensional list.`
+Respond with your post, thought process, knowledgeCitations array, and metadata about rules applied and patterns avoided. When responding about rules applied and patterns avoided, respond with a single dimensional list.`
 }

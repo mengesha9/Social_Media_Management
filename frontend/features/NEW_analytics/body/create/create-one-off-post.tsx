@@ -41,6 +41,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Switch } from "@/components/ui/switch"
 import GetFromKnowledgeDialog from "./get-from-knowledge-dialog"
 import {
   Accordion,
@@ -91,6 +92,11 @@ const formatFileName = (name: string, cutoff: number = 25) => {
   return [baseName, extension]
 }
 
+type ManualGroundingConfig = {
+  enabled: boolean
+  mode: "loose" | "strict"
+}
+
 export default function CreateOneOffPost() {
   const { agentData } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
@@ -119,6 +125,56 @@ export default function CreateOneOffPost() {
   const [aiImageModel, setAiImageModel] = useState<"dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell">("flux-pro")
   const [useCustomPrompt, setUseCustomPrompt] = useState(false)
   const [customImagePrompt, setCustomImagePrompt] = useState("")
+ 
+  const supportsKnowledgeGrounding =
+    agentData?.client === "twitter" || agentData?.client === "linkedin"
+
+  const settingsWithKnowledge = agentData?.settings?.settings as
+    | {
+        knowledgeGrounding?: {
+          auto?: ManualGroundingConfig
+          manual?: ManualGroundingConfig
+        }
+      }
+    | undefined
+
+  const manualGroundingDefaults = React.useMemo<ManualGroundingConfig>(() => {
+    if (!supportsKnowledgeGrounding) {
+      return {
+        enabled: false,
+        mode: "loose",
+      }
+    }
+
+    const manualConfig = settingsWithKnowledge?.knowledgeGrounding?.manual
+    return {
+      enabled: manualConfig?.enabled ?? true,
+      mode: manualConfig?.mode ?? "loose",
+    }
+  }, [supportsKnowledgeGrounding, settingsWithKnowledge])
+
+  const [useKnowledgeGrounding, setUseKnowledgeGrounding] = useState<boolean>(
+    supportsKnowledgeGrounding ? manualGroundingDefaults.enabled : false,
+  )
+  const [knowledgeGroundingMode, setKnowledgeGroundingMode] = useState<"loose" | "strict">(
+    supportsKnowledgeGrounding ? manualGroundingDefaults.mode : "loose",
+  )
+
+  const hasInitialisedKnowledgeGrounding = React.useRef(false)
+
+  React.useEffect(() => {
+    if (!supportsKnowledgeGrounding || hasInitialisedKnowledgeGrounding.current) return
+    setUseKnowledgeGrounding(manualGroundingDefaults.enabled)
+    setKnowledgeGroundingMode(manualGroundingDefaults.mode)
+    hasInitialisedKnowledgeGrounding.current = true
+  }, [supportsKnowledgeGrounding, manualGroundingDefaults.enabled, manualGroundingDefaults.mode])
+
+  React.useEffect(() => {
+    if (!supportsKnowledgeGrounding) return
+    if (knowledgeGroundingMode === "strict" && !useKnowledgeGrounding) {
+      setUseKnowledgeGrounding(true)
+    }
+  }, [supportsKnowledgeGrounding, knowledgeGroundingMode, useKnowledgeGrounding])
 
   // Get the appropriate accepted image types based on client
   const acceptedImageTypes =
@@ -307,6 +363,27 @@ export default function CreateOneOffPost() {
     // If user uploaded custom images, don't generate AI images
     const shouldGenerateAIImages = uploadedImages.length > 0 ? false : generateAIImages
 
+    const isTwitterAgent = agentData?.client === "twitter"
+    const isLinkedInAgent = agentData?.client === "linkedin"
+
+    const groundingOverrideRequested =
+      supportsKnowledgeGrounding && knowledgeGroundingMode === "strict"
+    const groundingEnabledForRequest = supportsKnowledgeGrounding
+      ? useKnowledgeGrounding || groundingOverrideRequested
+      : false
+    const groundingModeForRequest = supportsKnowledgeGrounding ? knowledgeGroundingMode : "loose"
+
+    // eslint-disable-next-line no-console
+    console.info("[CreateOneOffPost] Grounding request state", {
+      isTwitterAgent,
+      isLinkedInAgent,
+      client: agentData?.client,
+      useKnowledgeGrounding,
+      knowledgeGroundingMode,
+      groundingEnabledForRequest,
+      groundingModeForRequest,
+    })
+
     // now start the job to create the post
     const { data: createData, error: createError} = await createPost(
       { ...formValues, images: imagesToPass },
@@ -316,7 +393,9 @@ export default function CreateOneOffPost() {
       shouldGenerateAIImages, 
       aiImageCount, 
       aiImageModel, 
-      useCustomPrompt ? customImagePrompt : "", 
+      useCustomPrompt ? customImagePrompt : "",
+      groundingEnabledForRequest,
+      groundingModeForRequest,
     )
     if (createError || !createData) {
       toast({
@@ -337,6 +416,10 @@ export default function CreateOneOffPost() {
           "Your AI persona is now crafting your post. This typically takes 2-3 minutes, after which it will appear in your feed.",
       })
       form.reset()
+      if (supportsKnowledgeGrounding) {
+        setUseKnowledgeGrounding(manualGroundingDefaults.enabled)
+        setKnowledgeGroundingMode(manualGroundingDefaults.mode)
+      }
     }
     setIsSubmitting(false)
     setIsDialogOpen(false)
@@ -706,13 +789,84 @@ export default function CreateOneOffPost() {
                     </Tooltip>
                   </div>
                 )}
+ 
+                {supportsKnowledgeGrounding && (
+                  <div className="space-y-4 rounded-lg border p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <h3 className="flex items-center gap-2 text-sm font-medium">
+                          <BookOpenIcon className="size-4" />
+                          Knowledge base
+                        </h3>
+                      </div>
+                      <Switch
+                        id="enableKnowledgeGrounding"
+                        checked={useKnowledgeGrounding}
+                        onCheckedChange={(checked) => {
+                          const enabled = checked === true
+                          setUseKnowledgeGrounding(enabled)
+                          if (!enabled) {
+                            setKnowledgeGroundingMode("loose")
+                          }
+                        }}
+                      />
+                    </div>
+
+                    <RadioGroup
+                      value={knowledgeGroundingMode}
+                      onValueChange={(value) => setKnowledgeGroundingMode(value as "loose" | "strict")}
+                      className="grid gap-3 sm:grid-cols-2"
+                    >
+                      <label
+                        htmlFor="knowledge-loose"
+                        className={`flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-left transition-colors ${
+                          knowledgeGroundingMode === "loose" ? "border-primary bg-primary/5" : ""
+                        } ${!useKnowledgeGrounding ? "pointer-events-none opacity-50" : ""}`}
+                      >
+                        <RadioGroupItem
+                          id="knowledge-loose"
+                          value="loose"
+                          checked={knowledgeGroundingMode === "loose"}
+                          disabled={!useKnowledgeGrounding}
+                        />
+                        <div className="space-y-1">
+                          <span className="text-sm font-medium">Flexible</span>
+                          <p className="text-xs text-muted-foreground">Prefer knowledge base; fall back to persona context if needed.</p>
+                        </div>
+                      </label>
+                      <label
+                        htmlFor="knowledge-strict"
+                        className={`flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-left transition-colors ${
+                          knowledgeGroundingMode === "strict" ? "border-primary bg-primary/5" : ""
+                        } ${!useKnowledgeGrounding ? "pointer-events-none opacity-50" : ""}`}
+                      >
+                        <RadioGroupItem
+                          id="knowledge-strict"
+                          value="strict"
+                          checked={knowledgeGroundingMode === "strict"}
+                          disabled={!useKnowledgeGrounding}
+                        />
+                        <div className="space-y-1">
+                          <span className="text-sm font-medium">Strict</span>
+                          <p className="text-xs text-muted-foreground">Use only approved knowledge base facts; stop if no match.</p>
+                        </div>
+                      </label>
+                    </RadioGroup>
+                  </div>
+                )}
 
                 <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
                   <Button
                     variant="ghost"
                     disabled={isSubmitting}
                     type="button"
-                    onClick={() => form.reset()}
+                    onClick={() => {
+                      form.reset()
+                      if (supportsKnowledgeGrounding) {
+                        setUseKnowledgeGrounding(manualGroundingDefaults.enabled)
+                        setKnowledgeGroundingMode(manualGroundingDefaults.mode)
+                      }
+                    }}
                   >
                     Clear
                   </Button>
@@ -759,6 +913,7 @@ export default function CreateOneOffPost() {
 }
 
 interface FilePreviewProps {
+  
   name: string
   filePath: string
   fileSize: string

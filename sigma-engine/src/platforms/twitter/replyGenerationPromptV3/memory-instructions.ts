@@ -3,6 +3,7 @@ import { MemoryAdapter } from "../../../memory/MemoryAdapter"
 import { FullTwitterAgent } from "../../../types/agent"
 import callLLM from "@squib/llm"
 import { ANTHROPIC_KEY } from "../../../index"
+import { KnowledgeBaseAdapter } from "../../../knowledge/KnowledgeBaseAdapter"
 
 /**
  * Get memory instructions for Twitter reply generation V3
@@ -15,6 +16,7 @@ export async function getMemoryInstructions(
   selectedAdjective: string | null,
 ): Promise<string> {
   const memoryAdapter = new MemoryAdapter()
+  const knowledgeAdapter = new KnowledgeBaseAdapter(memoryAdapter)
   let memorySections: string[] = []
 
   try {
@@ -39,7 +41,7 @@ export async function getMemoryInstructions(
       : "general knowledge insights"
 
     // Fetch reply-specific memories in parallel
-    const [fiveRecentReplies, fiveRejectedReplies, fiveRelevantReplies, relevantDocumentKnowledge] =
+    const [fiveRecentReplies, fiveRejectedReplies, fiveRelevantReplies] =
       await Promise.all([
         // Recent replies to avoid repetition
         memoryAdapter.searchMemories({
@@ -63,18 +65,18 @@ export async function getMemoryInstructions(
           orderBy: "relevance",
           query: topicQuery,
         }) : { memories: [], totalCount: 0, queryTimeMs: 0 },
-        // Document knowledge for authority
-        memoryAdapter.searchMemories({
-          agentId: agentData.id,
-          action: "knowledge",
-          platform: "document",
-          limit: 2, // Even lighter for replies
-          orderBy: "relevance",
-          query: docQuery,
-        }),
       ])
 
-    logger.info(`[Twitter V3 Reply] Memory retrieval complete: ${fiveRecentReplies.memories.length} recent, ${fiveRejectedReplies.memories.length} rejected, ${fiveRelevantReplies.memories.length} relevant, ${relevantDocumentKnowledge.memories.length} knowledge`)
+    const documentKnowledgeResult = await knowledgeAdapter.retrieveKnowledge({
+      agentId: agentData.id,
+      query: docQuery,
+      limit: 3,
+      mode: "loose",
+    })
+
+    logger.info(
+      `[Twitter V3 Reply] Memory retrieval complete: ${fiveRecentReplies.memories.length} recent, ${fiveRejectedReplies.memories.length} rejected, ${fiveRelevantReplies.memories.length} relevant, ${documentKnowledgeResult.snippets.length} knowledge`
+    )
 
     // Build memory sections for consolidation
     if (fiveRecentReplies.memories.length > 0) {
@@ -104,16 +106,16 @@ ${fiveRelevantReplies.memories.map((memory) => memory.content).join("\n")}
     }
 
     // Add document knowledge if available (very light for replies)
-    if (relevantDocumentKnowledge.memories.length > 0) {
-      const docKnowledge = relevantDocumentKnowledge.memories
-        .map((memory) => {
-          const importanceTag =
-            memory.tags?.find((tag) => tag.startsWith("importance:"))?.split(":")[1] || "medium"
-          return `[${importanceTag.toUpperCase()}] ${memory.content}`
+    if (documentKnowledgeResult.snippets.length > 0) {
+      const docKnowledge = documentKnowledgeResult.snippets
+        .map((snippet, index) => {
+          const citation = `KB${index + 1}`
+          const sourceName = snippet.source?.name || snippet.source?.slug || "knowledge source"
+          return `[${citation}] [${snippet.importance.toUpperCase()}] ${snippet.content} (Source: ${sourceName})`
         })
         .join("\n")
 
-      memorySections.push(`You may reference knowledge if it fits naturally (keep it very brief):
+      memorySections.push(`Only reference approved knowledge when responding. If you use a fact below, include the matching [KB#] in your reasoning:
 <document_knowledge>
 ${docKnowledge}
 </document_knowledge>`)
@@ -143,6 +145,7 @@ Output a single concise paragraph (under 80 words) that:
 - Uses directive language suitable for a reply generation prompt
 - Focuses on high-signal distinctions only
 - Keeps it very brief for Twitter's 280 character reply context
+- Reminds the reply generator to cite [KB#] markers when using knowledge facts
 
 OUTPUT: One paragraph, no formatting.
 

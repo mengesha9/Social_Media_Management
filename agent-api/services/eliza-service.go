@@ -1379,7 +1379,20 @@ func (s *ElizaService) ValidateAgentOwnership(userID, agentID string) (bool, err
 	}
 }
 
-func (s *ElizaService) CreatePost(agentID string, context string, imageIds []string, generateVariations bool, actionId string, subreddit string, generateAIImages bool, aiImageCount int, aiImageModel string, customImagePrompt string) ([]byte, error) {
+func (s *ElizaService) CreatePost(
+	agentID string,
+	context string,
+	imageIds []string,
+	generateVariations bool,
+	actionId string,
+	subreddit string,
+	generateAIImages bool,
+	aiImageCount int,
+	aiImageModel string,
+	customImagePrompt string,
+	knowledgeGroundingEnabled *bool,
+	knowledgeGroundingMode string,
+) ([]byte, error) {
 	url := fmt.Sprintf("%s/create-post", s.elizaApiUrl)
 
 	requestBody := map[string]interface{}{
@@ -1393,6 +1406,13 @@ func (s *ElizaService) CreatePost(agentID string, context string, imageIds []str
 		"aiImageCount":       aiImageCount,
 		"aiImageModel":       aiImageModel,
 		"customImagePrompt":  customImagePrompt,
+	}
+
+	if knowledgeGroundingEnabled != nil {
+		requestBody["knowledgeGroundingEnabled"] = *knowledgeGroundingEnabled
+	}
+	if knowledgeGroundingMode != "" {
+		requestBody["knowledgeGroundingMode"] = knowledgeGroundingMode
 	}
 
 	jsonBody, err := json.Marshal(requestBody)

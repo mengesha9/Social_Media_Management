@@ -6,6 +6,7 @@ import { useForm, UseFormReturn } from "react-hook-form"
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/accordion"
 import {
   BotIcon,
+  BookOpenIcon,
   CheckCircleIcon,
   ChevronDownIcon,
   HeartIcon,
@@ -38,10 +40,19 @@ import updateTwitterAgentBehavior from "@/mutations/agent/settings/updateTwitter
 import { toast } from "@/utils/toast"
 import { TwitterAgentSettings } from "@squib/db"
 import { LengthControlSlider } from "@/components/custom/length-control-slider"
+import { Switch } from "@/components/ui/switch"
+
+type GroundingMode = "loose" | "strict"
+type TwitterSettingsWithGrounding = TwitterAgentSettings & {
+  knowledgeGrounding?: {
+    auto?: { enabled?: boolean; mode?: GroundingMode }
+    manual?: { enabled?: boolean; mode?: GroundingMode }
+  }
+}
 
 export const TwitterAgentBehaviorForm = () => {
   const { agentData, setAgentData, user } = useAgentAnalytics()
-  const settings = agentData.settings?.settings as TwitterAgentSettings
+  const settings = agentData.settings?.settings as TwitterSettingsWithGrounding
   const character = agentData.character
   const isRestrictedPlan = user.plan === "free" || user.plan === "standard"
   
@@ -54,6 +65,10 @@ export const TwitterAgentBehaviorForm = () => {
     ? [Math.round(character.replyLengthConstraints.min / 5), Math.round(character.replyLengthConstraints.max / 5)] as [number, number]
     : [10, 30] as [number, number]
   
+  const knowledgeGrounding = settings.knowledgeGrounding ?? {}
+  const autoGrounding = knowledgeGrounding.auto ?? { enabled: true, mode: "loose" as const }
+  const manualGrounding = knowledgeGrounding.manual ?? { enabled: true, mode: "loose" as const }
+
   const form = useForm<z.infer<typeof twitterAgentBehaviorSchema>>({
     defaultValues: {
       postBehavior: settings.postBehavior,
@@ -75,10 +90,20 @@ export const TwitterAgentBehaviorForm = () => {
       communityEngagementRate: settings.communityEngagementRate || 0.3,
       communityDelayMinMinutes: settings.communityDelayMinMinutes || 1,
       communityDelayMaxMinutes: settings.communityDelayMaxMinutes || 10,
+      knowledgeGroundingAutoEnabled: autoGrounding.enabled,
+      knowledgeGroundingAutoMode: autoGrounding.mode,
     },
   })
 
+  const autoGroundingEnabled = form.watch("knowledgeGroundingAutoEnabled")
+
   const onSubmit = async (values: z.infer<typeof twitterAgentBehaviorSchema>) => {
+    const {
+      knowledgeGroundingAutoEnabled,
+      knowledgeGroundingAutoMode,
+      ...restValues
+    } = values
+
     const { error } = await updateTwitterAgentBehavior(agentData.id, values)
     if (error) {
       toast({
@@ -97,21 +122,13 @@ export const TwitterAgentBehaviorForm = () => {
           ...prev.settings!,
           settings: {
             ...prev.settings!.settings,
-            postBehavior: values.postBehavior,
-            maxPostsPerWeek: values.maxPostsPerWeek,
-            replyBehavior: values.replyBehavior,
-            maxRepliesPerWeek: values.maxRepliesPerWeek,
-            repostBehavior: values.repostBehavior,
-            maxRepostsPerWeek: values.maxRepostsPerWeek,
-            likeBehavior: values.likeBehavior,
-            maxLikesPerWeek: values.maxLikesPerWeek,
-            quoteBehavior: values.quoteBehavior,
-            maxQuotesPerWeek: values.maxQuotesPerWeek,
-            // Community engagement settings
-            communityLikeEnabled: values.communityLikeEnabled,
-            communityEngagementRate: values.communityEngagementRate,
-            communityDelayMinMinutes: values.communityDelayMinMinutes,
-            communityDelayMaxMinutes: values.communityDelayMaxMinutes,
+            ...restValues,
+            knowledgeGrounding: {
+              auto: {
+                enabled: knowledgeGroundingAutoEnabled,
+                mode: knowledgeGroundingAutoMode,
+              },
+            },
           },
         },
         // Update character length constraints (convert words to characters)
@@ -210,6 +227,85 @@ export const TwitterAgentBehaviorForm = () => {
               }
               disabled={isRestrictedPlan}
             />
+
+            <AccordionItem value="knowledge-grounding">
+              <AccordionTrigger className="group cursor-pointer px-2 hover:bg-muted">
+                <div className="flex w-full items-center justify-between">
+                  <span className="flex items-center gap-1.5 text-lg font-medium">
+                    <BookOpenIcon className="size-5" />
+                    Knowledge base
+                  </span>
+                  <ChevronDownIcon className="size-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
+                </div>
+              </AccordionTrigger>
+              <AccordionContent>
+                <div className="flex flex-col gap-6 px-4 py-3">
+                  <div className="rounded-lg border p-4">
+                    <FormField
+                      control={form.control}
+                      name="knowledgeGroundingAutoEnabled"
+                      render={({ field }) => (
+                        <FormItem className="flex items-start justify-between gap-4">
+                          <div className="space-y-1">
+                            <FormLabel className="text-base font-medium">Automated posts</FormLabel>
+                            <FormDescription className="text-sm text-muted-foreground">
+                              Controls grounding for scheduled or rule-driven posts.
+                            </FormDescription>
+                          </div>
+                          <FormControl>
+                            <Switch checked={field.value} onCheckedChange={field.onChange} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="knowledgeGroundingAutoMode"
+                      render={({ field }) => (
+                        <FormItem className="mt-4">
+                          <FormLabel className="text-xs uppercase tracking-[0.08em] text-muted-foreground">
+                            Auto mode
+                          </FormLabel>
+                          <FormControl>
+                            <RadioGroup
+                              onValueChange={field.onChange}
+                              value={field.value}
+                              className="flex flex-col gap-3"
+                              disabled={!autoGroundingEnabled}
+                            >
+                              <FormItem className="flex items-start gap-2 rounded-md border p-3">
+                                <FormControl>
+                                  <RadioGroupItem value="loose" disabled={!autoGroundingEnabled} />
+                                </FormControl>
+                                <div className="space-y-1">
+                                  <FormLabel className="text-sm font-medium">Flexible</FormLabel>
+                                  <FormDescription className="text-xs text-muted-foreground">
+                                    Prefer knowledge base; fall back to persona context if needed.
+                                  </FormDescription>
+                                </div>
+                              </FormItem>
+                              <FormItem className="flex items-start gap-2 rounded-md border p-3">
+                                <FormControl>
+                                  <RadioGroupItem value="strict" disabled={!autoGroundingEnabled} />
+                                </FormControl>
+                                <div className="space-y-1">
+                                  <FormLabel className="text-sm font-medium">Strict</FormLabel>
+                                  <FormDescription className="text-xs text-muted-foreground">
+                                    Use only approved knowledge base facts; stop if no match.
+                                  </FormDescription>
+                                </div>
+                              </FormItem>
+                            </RadioGroup>
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                </div>
+              </AccordionContent>
+            </AccordionItem>
           </Accordion>
           <ActionPreviews form={form} client="twitter" />
         </div>

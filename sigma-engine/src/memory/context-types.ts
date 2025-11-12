@@ -35,6 +35,7 @@ export interface MemoryRetrievalConfig {
   includeDocumentKnowledge?: boolean // Include document-derived knowledge
   limit?: number
   searchLimit?: number // Limit per search type
+  hardConstraintLimit?: number // Explicit limit for hard-negative (rejected) memories
 }
 
 /**
@@ -259,6 +260,7 @@ export const DEFAULT_MEMORY_CONFIGS: Record<string, MemoryRetrievalConfig> = {
     includeDocumentKnowledge: true, // Include document memories for post generation
     limit: 15,
     searchLimit: 5,
+    hardConstraintLimit: 25,
   },
   linkedin_post: {
     includeSuccessfulExamples: true,
@@ -271,6 +273,7 @@ export const DEFAULT_MEMORY_CONFIGS: Record<string, MemoryRetrievalConfig> = {
     includeDocumentKnowledge: true, // Include document memories for LinkedIn posts
     limit: 15,
     searchLimit: 5,
+    hardConstraintLimit: 25,
   },
   twitter_like: {
     includeSuccessfulExamples: true,
@@ -282,6 +285,7 @@ export const DEFAULT_MEMORY_CONFIGS: Record<string, MemoryRetrievalConfig> = {
     includeContextualMemories: true,
     limit: 10,
     searchLimit: 3,
+    hardConstraintLimit: 15,
   },
   twitter_reply: {
     includeSuccessfulExamples: true,
@@ -294,6 +298,7 @@ export const DEFAULT_MEMORY_CONFIGS: Record<string, MemoryRetrievalConfig> = {
     includeDocumentKnowledge: true, // Include document memories for replies
     limit: 15,
     searchLimit: 4,
+    hardConstraintLimit: 25,
   },
   twitter_repost: {
     includeSuccessfulExamples: true,
@@ -305,6 +310,7 @@ export const DEFAULT_MEMORY_CONFIGS: Record<string, MemoryRetrievalConfig> = {
     includeContextualMemories: true,
     limit: 10,
     searchLimit: 3,
+    hardConstraintLimit: 15,
   },
   twitter_quote: {
     includeSuccessfulExamples: true,
@@ -316,5 +322,6 @@ export const DEFAULT_MEMORY_CONFIGS: Record<string, MemoryRetrievalConfig> = {
     includeContextualMemories: true,
     limit: 15,
     searchLimit: 4,
+    hardConstraintLimit: 25,
   },
 }

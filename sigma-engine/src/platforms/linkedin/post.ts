@@ -22,6 +22,9 @@ import {
   sql,
   gte,
   agentUserLogsTable,
+  KnowledgeCitation,
+  KnowledgeGroundingMode,
+  KnowledgeGroundingConfig,
 } from "@squib/db"
 import { draftLinkedInPost, sendLinkedInTextPost, sendLinkedInPostWithImages } from "./utils"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
@@ -33,6 +36,10 @@ import { CONFIG } from "sigma-engine/src/config"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
 import { getSupabase } from "../../utils/getSupabase"
 import { buildEnhancedPostGenerationPromptV3 } from "./postGenerationPromptV3"
+import {
+  KnowledgeBaseAdapter,
+  KnowledgeSnippet,
+} from "../../knowledge/KnowledgeBaseAdapter"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
@@ -41,6 +48,16 @@ type UserContentInput = {
   url?: string // For URLs
   imageIds?: string[] // For image uploads
 }
+
+type GroundingContext = "auto" | "manual"
+
+type GroundingOverride = {
+  context: GroundingContext
+  enabled?: boolean
+  mode?: KnowledgeGroundingMode
+}
+
+type EffectiveGroundingMode = "off" | KnowledgeGroundingMode
 
 export class LinkedInPostClient {
   private postingInterval: NodeJS.Timeout | null = null
@@ -63,6 +80,52 @@ export class LinkedInPostClient {
     count: 0,
     limit: 0,
     resetAt: new Date(),
+  }
+
+  private static normalizeCitations(value: any): KnowledgeCitation[] {
+    if (!value || !Array.isArray(value)) {
+      return []
+    }
+
+    if (value.length === 0) {
+      return []
+    }
+
+    if (typeof value[0] === "string") {
+      return (value as string[])
+        .map((marker) => (typeof marker === "string" ? marker.trim() : ""))
+        .filter((marker) => marker.length > 0)
+        .map((marker) => ({ marker, sourceName: marker }))
+    }
+
+    return (value as Array<{ marker?: string; sourceName?: string; snippet?: string }>)
+      .map((entry) => ({
+        marker: typeof entry.marker === "string" ? entry.marker.trim() : "",
+        sourceName:
+          typeof entry.sourceName === "string" && entry.sourceName.trim().length > 0
+            ? entry.sourceName.trim()
+            : typeof entry.marker === "string"
+            ? entry.marker.trim()
+            : "",
+        snippet:
+          typeof entry.snippet === "string" && entry.snippet.trim().length > 0
+            ? entry.snippet.trim()
+            : undefined,
+      }))
+      .filter((entry) => entry.marker.length > 0)
+  }
+
+  private getKnowledgeGroundingDefaults(context: GroundingContext): KnowledgeGroundingConfig {
+    const defaults: KnowledgeGroundingConfig = {
+      enabled: true,
+      mode: "loose",
+    }
+
+    const configured = this.agentSettings.knowledgeGrounding?.[context]
+    return {
+      enabled: configured?.enabled ?? defaults.enabled,
+      mode: configured?.mode ?? defaults.mode,
+    }
   }
 
   constructor(agentData: FullLinkedinAgent, runtime: SigmaRuntime) {
@@ -218,8 +281,11 @@ export class LinkedInPostClient {
         memoryId,
         variations,
         thought,
+        knowledgeCitations,
         imageData,
-      } = await this.handleCreatePost(undefined, false, false) // No variations for auto posts
+      } = await this.handleCreatePost(undefined, false, false, {
+        context: "auto",
+      }) // No variations for auto posts
 
       if (this.agentSettings.postBehavior === "auto") {
         if (!this.credentials.accessToken || this.credentials.accessToken.trim() === "") {
@@ -238,10 +304,12 @@ export class LinkedInPostClient {
                 type: "image",
                 url: imageData.map((img) => img.url),
                 text: content,
+                knowledgeCitations: knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
               }
             : {
                 type: "text",
                 text: content,
+                knowledgeCitations: knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
               }
 
         let posted: PlatformPost
@@ -315,6 +383,8 @@ export class LinkedInPostClient {
                   style: "original",
                   objectives: ["Primary version following character voice and guidelines"],
                   isOriginal: true,
+                  knowledgeCitations:
+                    knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
                 },
                 ...(variations || []).map((v: any) => ({
                   content: v.post || v.content,
@@ -322,6 +392,7 @@ export class LinkedInPostClient {
                   style: v.style,
                   objectives: v.objectives,
                   lengthType: v.lengthType,
+                  knowledgeCitations: LinkedInPostClient.normalizeCitations(v.knowledgeCitations),
                 })),
               ],
               selectedIndex: 0,
@@ -351,10 +422,12 @@ export class LinkedInPostClient {
                 type: "image",
                 url: imageData.map((img) => img.url),
                 text: content,
+                knowledgeCitations: knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
               }
             : {
                 type: "text",
                 text: content,
+                knowledgeCitations: knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
               }
 
         const pendingActionResult = await db
@@ -367,6 +440,7 @@ export class LinkedInPostClient {
             data: {
               client: "linkedin",
               type: "post",
+              memoryId,
               content: linkedinContent,
               variations: [
                 {
@@ -375,6 +449,8 @@ export class LinkedInPostClient {
                   style: "original",
                   objectives: ["Primary version following character voice and guidelines"],
                   isOriginal: true,
+                  knowledgeCitations:
+                    knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
                 },
                 ...(variations || []).map((v: any) => ({
                   content: v.post || v.content,
@@ -382,6 +458,7 @@ export class LinkedInPostClient {
                   style: v.style,
                   objectives: v.objectives,
                   lengthType: v.lengthType,
+                  knowledgeCitations: LinkedInPostClient.normalizeCitations(v.knowledgeCitations),
                 })),
               ],
               selectedIndex: 0,
@@ -459,6 +536,8 @@ export class LinkedInPostClient {
     aiImageCount: number = 1,
     aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
     customImagePrompt: string = "",
+    knowledgeGroundingEnabled?: boolean,
+    knowledgeGroundingMode: "loose" | "strict" = "loose",
   ): Promise<any> {
     this.ensureAuthenticated()
 
@@ -489,10 +568,15 @@ export class LinkedInPostClient {
         }
 
         logger.debug("Regenerating post variations with context: ", userContent)
-        const { post, variations, thought } = await this.handleCreatePost(
+        const { variations, thought } = await this.handleCreatePost(
           userContent,
           false, // Don't re-analyze images for regeneration
           true,  // Always generate variations for regeneration
+          {
+            context: "manual",
+            enabled: knowledgeGroundingEnabled,
+            mode: knowledgeGroundingMode,
+          },
         )
 
         // Prepare the new variations array with original at index 0
@@ -503,6 +587,9 @@ export class LinkedInPostClient {
             style: "original",
             objectives: ["Primary version following character voice and guidelines"],
             isOriginal: true,
+            knowledgeCitations: LinkedInPostClient.normalizeCitations(
+              actionData.content?.knowledgeCitations,
+            ),
           },
           ...(variations || []).map((v: any) => ({
             content: v.post || v.content,
@@ -510,6 +597,7 @@ export class LinkedInPostClient {
             style: v.style,
             objectives: v.objectives,
             lengthType: v.lengthType,
+            knowledgeCitations: LinkedInPostClient.normalizeCitations(v.knowledgeCitations),
           })),
         ]
 
@@ -609,11 +697,17 @@ export class LinkedInPostClient {
             }
 
       logger.debug("Sending to handleCreatePost with context: ", userContent)
-      const { post, memoryId, variations, thought, imageData } = await this.handleCreatePost(
-        userContent,
-        analyzeImages,
-        generateVariations,
-      )
+      const { post, memoryId, variations, thought, knowledgeCitations, imageData } =
+        await this.handleCreatePost(
+          userContent,
+          analyzeImages,
+          generateVariations,
+          {
+            context: "manual",
+            enabled: knowledgeGroundingEnabled,
+            mode: knowledgeGroundingMode,
+          },
+        )
 
       // Create the appropriate content type
       const postContent: LinkedInPostContent =
@@ -622,10 +716,12 @@ export class LinkedInPostClient {
               type: "image",
               url: imageData.map((img) => img.url),
               text: post,
+              knowledgeCitations: knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
             }
           : {
               type: "text",
               text: post,
+              knowledgeCitations: knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
             }
 
       // Check behavior setting
@@ -678,8 +774,8 @@ export class LinkedInPostClient {
             data: {
               client: "linkedin",
               type: "post",
+              memoryId,
               content: postContent,
-              url: posted.url,
               variations: [
                 {
                   content: post,
@@ -687,6 +783,8 @@ export class LinkedInPostClient {
                   style: "original",
                   objectives: ["Manual post created by user"],
                   isOriginal: true,
+                  knowledgeCitations:
+                    knowledgeCitations.length > 0 ? knowledgeCitations : undefined,
                 },
                 ...(variations || []).map((v: any) => ({
                   content: v.post || v.content,
@@ -694,6 +792,7 @@ export class LinkedInPostClient {
                   style: v.style,
                   objectives: v.objectives,
                   lengthType: v.lengthType,
+                  knowledgeCitations: LinkedInPostClient.normalizeCitations(v.knowledgeCitations),
                 })),
               ],
               selectedIndex: 0,
@@ -722,6 +821,7 @@ export class LinkedInPostClient {
             data: {
               client: "linkedin",
               type: "post",
+              memoryId,
               content: postContent,
               variations: [
                 {
@@ -800,6 +900,7 @@ export class LinkedInPostClient {
                 data: {
                   client: "linkedin",
                   type: "post",
+                  memoryId,
                   content: postContent,
                   variations: [
                     {
@@ -842,6 +943,7 @@ export class LinkedInPostClient {
                   data: {
                     client: "linkedin",
                     type: "post",
+                    memoryId,
                     content: postContent,
                     variations: (pendingActionResult[0] as any).data?.variations || [],
                     selectedIndex: 0,
@@ -881,11 +983,13 @@ export class LinkedInPostClient {
     userContent?: UserContentInput,
     analyzeImages: boolean = false,
     generateVariations: boolean = false,
+    groundingOverride: GroundingOverride = { context: "auto" },
   ): Promise<{
     post: string
     memoryId: string
     variations: any[]
     thought: string
+    knowledgeCitations: KnowledgeCitation[]
     imageData?: Array<{ id: string; url: string; summary: ImageSummary; imageId: string }>
   }> {
     try {
@@ -893,6 +997,32 @@ export class LinkedInPostClient {
       if (!character) {
         throw new Error("No character data available for agent")
       }
+
+      const groundingContext = groundingOverride.context ?? "auto"
+      const defaultGrounding = this.getKnowledgeGroundingDefaults(groundingContext)
+      const overrideEnabled = groundingOverride.enabled
+      const overrideMode = groundingOverride.mode
+      const knowledgeEnabled =
+        overrideMode != null
+          ? true
+          : overrideEnabled ?? defaultGrounding.enabled
+      const effectiveKnowledgeMode: EffectiveGroundingMode = knowledgeEnabled
+        ? (overrideMode ?? defaultGrounding.mode)
+        : "off"
+
+      logger.info("[LinkedInPostClient] Knowledge grounding configuration", {
+        agentId: this.agentData.id,
+        context: groundingContext,
+        enabled: knowledgeEnabled,
+        mode: effectiveKnowledgeMode,
+        overrideEnabled: overrideEnabled !== undefined,
+        overrideMode,
+      })
+
+      let knowledgeSnippets: KnowledgeSnippet[] = []
+      let knowledgeSourceMap: KnowledgeCitation[] = []
+      let knowledgeCitations: KnowledgeCitation[] = []
+      let documentKnowledgeBlock: string | undefined
 
       // Handle image content type by fetching image data and summaries
       let imageContext = ""
@@ -1029,6 +1159,157 @@ export class LinkedInPostClient {
         useAllTopicsAndAdjectives = true
       }
 
+      const documentQuery =
+        selectedTopic && selectedAdjective
+          ? `${selectedTopic} ${selectedAdjective} professional insights`
+          : selectedTopic
+          ? `${selectedTopic} professional insights`
+          : selectedAdjective
+          ? `${selectedAdjective} LinkedIn insights`
+          : "general professional insights"
+
+      if (effectiveKnowledgeMode !== "off") {
+        const retrievalMode: "strict" | "loose" =
+          effectiveKnowledgeMode === "strict" ? "strict" : "loose"
+        const knowledgeLimit =
+          groundingContext === "manual"
+            ? effectiveKnowledgeMode === "strict"
+              ? 10
+              : 8
+            : effectiveKnowledgeMode === "strict"
+            ? 8
+            : 6
+
+        try {
+          const knowledgeAdapter = new KnowledgeBaseAdapter(this.memoryAdapter || undefined)
+          const knowledgeResult = await knowledgeAdapter.retrieveKnowledge({
+            agentId: this.agentData.id,
+            query: documentQuery,
+            limit: knowledgeLimit,
+            mode: retrievalMode,
+          })
+
+          knowledgeSnippets = knowledgeResult.snippets
+          knowledgeSourceMap = knowledgeSnippets.map((snippet, index) => {
+            const rawSnippet = snippet.content?.trim() ?? ""
+            const sourceName =
+              (snippet.source?.name && snippet.source?.name.trim().length > 0
+                ? snippet.source?.name.trim()
+                : undefined) ??
+              (snippet.source?.slug ? snippet.source.slug.replace(/_/g, " ") : undefined) ??
+              `Document ${index + 1}`
+
+          return {
+              marker: `KB${index + 1}`,
+              sourceName,
+              documentId: snippet.source?.id,
+              sourceSlug: snippet.source?.slug,
+              snippet: rawSnippet,
+            }
+          })
+
+          logger.info("[LinkedInPostClient] Knowledge retrieval summary", {
+            agentId: this.agentData.id,
+            context: groundingContext,
+            mode: retrievalMode,
+            snippetCount: knowledgeSnippets.length,
+            query: documentQuery,
+          })
+
+          if (retrievalMode === "strict" && knowledgeSnippets.length === 0) {
+            logger.error("[LinkedInPostClient] Strict grounding failed: no snippets retrieved", {
+              agentId: this.agentData.id,
+              context: groundingContext,
+              query: documentQuery,
+            })
+            throw new Error(
+              "Knowledge grounding (strict) failed: no approved knowledge matched the request.",
+            )
+          }
+        } catch (error) {
+          logger.warn("[LinkedInPostClient] Failed to retrieve document knowledge", {
+            agentId: this.agentData.id,
+            context: groundingContext,
+            query: documentQuery,
+            error,
+          })
+          if (effectiveKnowledgeMode === "strict") {
+            throw new Error(
+              `Knowledge grounding (strict) failed: ${
+                error instanceof Error ? error.message : String(error)
+              }`,
+            )
+          }
+          knowledgeSnippets = []
+          knowledgeSourceMap = []
+        }
+      } else {
+        logger.debug("[LinkedInPostClient] Knowledge grounding disabled for this run", {
+          agentId: this.agentData.id,
+          context: groundingContext,
+        })
+      }
+
+      documentKnowledgeBlock =
+        effectiveKnowledgeMode !== "off" && knowledgeSnippets.length > 0
+          ? (() => {
+              const docKnowledge = knowledgeSnippets
+                .map((snippet, index) => {
+                  const citation = `KB${index + 1}`
+                  const importance = (snippet.importance || "medium").toUpperCase()
+                  const sourceName =
+                    snippet.source?.name || snippet.source?.slug || "knowledge source"
+                  return `[${citation}] [${importance}] ${snippet.content} (Source: ${sourceName})`
+                })
+                .join("\n")
+
+              const directive =
+                effectiveKnowledgeMode === "strict"
+                  ? "STRICT MODE: You must only use the approved facts in <document_knowledge>. Every factual statement in the LinkedIn post must include the corresponding [KB#] marker. If none of the snippets apply, do not invent facts—rewrite the post so it still cites a snippet."
+                  : "Use the approved facts in <document_knowledge> whenever they strengthen the LinkedIn post. When you use a fact, include the matching [KB#] marker in the copy."
+
+              return `<document_knowledge_instructions>
+${directive}
+</document_knowledge_instructions>
+<document_knowledge>
+${docKnowledge}
+</document_knowledge>`
+            })()
+          : undefined
+
+      logger.info("[LinkedInPostClient] Document knowledge block status", {
+        agentId: this.agentData.id,
+        context: groundingContext,
+        effectiveKnowledgeMode,
+        snippetCount: knowledgeSnippets.length,
+        hasDocumentKnowledgeBlock: !!documentKnowledgeBlock,
+      })
+
+      const normalizeKnowledgeCitations = (value: any): KnowledgeCitation[] => {
+        const baseCitations = LinkedInPostClient.normalizeCitations(value)
+        if (baseCitations.length === 0) {
+          return baseCitations
+        }
+
+        return baseCitations.map((citation) => {
+          const match = knowledgeSourceMap.find((entry) => entry.marker === citation.marker)
+          if (!match) {
+            return {
+              ...citation,
+              snippet: citation.snippet,
+            }
+          }
+
+          return {
+            marker: citation.marker,
+            sourceName: match.sourceName,
+            documentId: match.documentId,
+            sourceSlug: match.sourceSlug,
+            snippet: match.snippet ?? citation.snippet,
+          }
+        })
+      }
+
       // Get length constraints from character's post length preferences
       // Use character's post length constraints if available, otherwise use defaults
       logger.debug(
@@ -1059,6 +1340,7 @@ export class LinkedInPostClient {
         thought: z.string(),
         rulesApplied: z.array(z.string()).optional(),
         avoidedPatterns: z.array(z.string()).optional(),
+        knowledgeCitations: z.array(z.string()).optional(),
       })
 
       const variationsSchema = z.object({
@@ -1069,6 +1351,7 @@ export class LinkedInPostClient {
           avoidedPatterns: z.array(z.string()).optional(),
           style: z.string().optional(),
           objectives: z.array(z.string()).optional(),
+          knowledgeCitations: z.array(z.string()).optional(),
         }),
         variations: z.array(
           z.object({
@@ -1077,6 +1360,7 @@ export class LinkedInPostClient {
             style: z.string().optional(),
             objectives: z.array(z.string()).optional(),
             lengthType: z.enum(["shorter", "standard", "longer"]).optional(),
+            knowledgeCitations: z.array(z.string()).optional(),
           }),
         ),
       })
@@ -1106,9 +1390,18 @@ export class LinkedInPostClient {
             agentData: this.agentData,
             dailyTopics,
             dailyEngagementRules,
+            knowledgeSnippets,
+            knowledgeMode: effectiveKnowledgeMode,
+            documentKnowledgeBlock,
           })
 
           // Generate post using LLM
+          logger.info("=".repeat(80))
+          logger.info("🤖 CALLING LLM (LinkedIn)")
+          logger.info(`   Model: Claude large, Temp: 0.8, Attempt: ${retryCount + 1}/${maxRetries}`)
+          logger.info("=".repeat(80))
+
+          const llmStart = Date.now()
           const response = await callLLM<z.infer<typeof postSchema>>(prompt, {
             apiKey: ANTHROPIC_KEY,
             provider: "anthropic",
@@ -1125,6 +1418,8 @@ export class LinkedInPostClient {
             },
           })
 
+          logger.info(`✅ LLM RESPONSE (${Date.now() - llmStart}ms)`)
+
           if (!response || !response.post || !response.thought) {
             logger.warn("Invalid response format from LLM", response)
             throw new Error("Invalid response format from LLM")
@@ -1134,6 +1429,40 @@ export class LinkedInPostClient {
           thought = response.thought.trim()
           rulesApplied = response.rulesApplied || []
           avoidedPatterns = response.avoidedPatterns || []
+          knowledgeCitations = normalizeKnowledgeCitations(response.knowledgeCitations || [])
+
+          if (knowledgeCitations.length > 0) {
+            logger.info("[LinkedInPostClient] Knowledge citations returned", {
+              agentId: this.agentData.id,
+              context: groundingContext,
+              mode: effectiveKnowledgeMode,
+              markers: knowledgeCitations.map((citation) => citation.marker),
+              count: knowledgeCitations.length,
+            })
+          } else if (effectiveKnowledgeMode === "strict") {
+            logger.error("[LinkedInPostClient] Strict grounding failed: LLM returned no citations", {
+              agentId: this.agentData.id,
+              context: groundingContext,
+              mode: effectiveKnowledgeMode,
+              query: documentQuery,
+            })
+            throw new Error(
+              "Knowledge grounding (strict) failed: the model did not cite any approved knowledge.",
+            )
+          } else if (effectiveKnowledgeMode === "loose") {
+            logger.warn("[LinkedInPostClient] Loose grounding returned no citations", {
+              agentId: this.agentData.id,
+              context: groundingContext,
+              mode: effectiveKnowledgeMode,
+              query: documentQuery,
+            })
+          }
+
+          logger.info("📝 OUTPUT:")
+          logger.info(`   POST (${generatedPost.length} chars): "${generatedPost.substring(0, 200)}..."`)
+          logger.info(`   THOUGHT: "${thought.substring(0, 150)}..."`)
+          logger.info(`   RULES: ${rulesApplied.length}, AVOIDED: ${avoidedPatterns.length}`)
+          logger.info("=".repeat(80))
 
           // Validate post length with 20% tolerance to account for natural variation
           const tolerance = 0.2
@@ -1245,7 +1574,10 @@ export class LinkedInPostClient {
           )
 
           if (variationsResponse && variationsResponse.variations) {
-            variations = variationsResponse.variations
+            variations = variationsResponse.variations.map((variation) => ({
+              ...variation,
+              knowledgeCitations: normalizeKnowledgeCitations(variation.knowledgeCitations || []),
+            }))
             logger.info(`✅ Generated ${variations.length} variations for LinkedIn post`)
           }
         } catch (error) {
@@ -1273,6 +1605,12 @@ export class LinkedInPostClient {
               thought: thought,
               userContent: userContent?.content,
               characterName: character.name,
+              groundingMode:
+                effectiveKnowledgeMode !== "off" ? effectiveKnowledgeMode : undefined,
+              knowledgeCitations:
+                knowledgeCitations.length > 0
+                  ? knowledgeCitations.map((citation) => citation.marker)
+                  : undefined,
             },
             status: "pending",
             tags: [
@@ -1280,6 +1618,10 @@ export class LinkedInPostClient {
               ...(selectedAdjective ? [selectedAdjective] : []),
               ...(imageData.length > 0 ? ["has_image"] : []),
               ...(variations.length > 0 ? ["has_variations"] : []),
+              ...(knowledgeCitations.length > 0 ? ["has_knowledge_citations"] : []),
+              ...(effectiveKnowledgeMode !== "off"
+                ? [`kb_grounding_${effectiveKnowledgeMode}`]
+                : []),
             ],
             generateEmbedding: true,
           })
@@ -1340,6 +1682,7 @@ export class LinkedInPostClient {
         memoryId,
         variations,
         thought,
+        knowledgeCitations,
         imageData: imageData.length > 0 ? imageData : undefined,
       }
     } catch (error) {

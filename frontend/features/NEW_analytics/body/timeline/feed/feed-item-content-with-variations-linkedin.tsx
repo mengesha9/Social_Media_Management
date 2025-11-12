@@ -13,6 +13,7 @@ import {
   Sparkles,
   Loader2,
   ImagePlusIcon,
+  BookOpenIcon,
 } from "lucide-react"
 import Link from "next/link"
 import {
@@ -34,6 +35,7 @@ import {
   LinkedInAction,
   Tweet,
   PostVariation,
+  KnowledgeCitation,
 } from "@squib/db"
 import HoverArrow from "@/components/custom/hover-arrow"
 import { EditableTextWithSelection } from "@/components/custom/editable-text-with-selection"
@@ -49,6 +51,8 @@ import ImagePreviewGrid from "./image-preview-grid"
 import MediaLibraryPopover from "./media-library-popover"
 import { UserMedia } from "@/fetches/user/getUserMedia"
 import { processTextContent } from "@/utils/text"
+import { Badge } from "@/components/ui/badge"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { ShareReviewLinkDialog } from "./share-review-link-dialog"
 
 const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
@@ -127,8 +131,60 @@ export default function FeedItemContentWithVariationsLinkedIn({
   const currentAgentStatus = agentStatus?.find((status) => status.id === action.agentId)
   const isAgentRunning = currentAgentStatus?.status === "running"
 
-  // Get the display content based on selected index
-  const displayContent = localVariations[selectedIndex]?.content || content
+  const knowledgeCitations = React.useMemo<KnowledgeCitation[]>(() => {
+    const data = action.data as any
+    if (selectedIndex === 0) {
+      if (data.content && typeof data.content === "object") {
+        const contentCitations = data.content.knowledgeCitations || []
+        if (contentCitations.length > 0) {
+          return contentCitations
+        }
+      }
+      if (Array.isArray(data.knowledgeCitations) && data.knowledgeCitations.length > 0) {
+        return data.knowledgeCitations
+      }
+      return []
+    }
+
+    const selectedVariation = localVariations[selectedIndex]
+    if (selectedVariation?.knowledgeCitations?.length) {
+      return selectedVariation.knowledgeCitations
+    }
+
+    if (Array.isArray(data.knowledgeCitations) && data.knowledgeCitations.length > 0) {
+      return data.knowledgeCitations
+    }
+
+    return []
+  }, [action.data, selectedIndex, localVariations])
+
+  const rawContent = React.useMemo(() => {
+    const variationContent = localVariations[selectedIndex]?.content
+    return variationContent != null ? variationContent : content
+  }, [localVariations, selectedIndex, content])
+
+  const displayContent = React.useMemo(() => {
+    return processTextContent(rawContent ?? "")
+  }, [rawContent])
+
+  const citationsForDisplay = React.useMemo(() => {
+    if (knowledgeCitations.length > 0) {
+      return knowledgeCitations
+    }
+
+    const markers = Array.from(new Set((rawContent || "").match(/\[KB\d+\]/gi) || [])).map(
+      (marker) => marker.replace(/[^0-9]/g, ""),
+    )
+
+    if (markers.length === 0) {
+      return []
+    }
+
+    return markers.map((marker) => ({
+      marker: `KB${marker}`,
+      sourceName: `KB${marker}`,
+    }))
+  }, [knowledgeCitations, rawContent])
   const hasVariations = localVariations.length > 1 // More than just the original
 
   // Only show variations button for posts (temporarily disabled for replies and quotes)
@@ -956,23 +1012,28 @@ export default function FeedItemContentWithVariationsLinkedIn({
             editable={action.status !== "approved"}
           />
           <div className="flex items-center justify-between">
-            <MediaLibraryPopover
-              onMediaSelect={handleMediaLibrarySelect}
-              disabled={action.status === "approved" || action.status === "flagged"}
-              trigger={
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="gap-1"
-                  disabled={action.status === "approved" || action.status === "flagged"}
-                >
-                  <ImagePlusIcon className="size-4" />
-                  {uploadedImageUrls.length > 0 && (
-                    <span className="text-xs">({uploadedImageUrls.length})</span>
-                  )}
-                </Button>
-              }
-            />
+            <div className="flex items-center gap-2">
+              <MediaLibraryPopover
+                onMediaSelect={handleMediaLibrarySelect}
+                disabled={action.status === "approved" || action.status === "flagged"}
+                trigger={
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="gap-1"
+                    disabled={action.status === "approved" || action.status === "flagged"}
+                  >
+                    <ImagePlusIcon className="size-4" />
+                    {uploadedImageUrls.length > 0 && (
+                      <span className="text-xs">({uploadedImageUrls.length})</span>
+                    )}
+                  </Button>
+                }
+              />
+              {citationsForDisplay.length > 0 ? (
+                <KnowledgeCitationBadges citations={citationsForDisplay} />
+              ) : null}
+            </div>
             {action.data.client === "linkedin" &&
             "posted" in action.data &&
             ((action.data as LinkedInAction).posted?.url || (action.data as LinkedInAction).url) ? (
@@ -1327,5 +1388,95 @@ export default function FeedItemContentWithVariationsLinkedIn({
         </div>
       )}
     </>
+  )
+}
+
+function KnowledgeCitationBadges({ citations }: { citations: KnowledgeCitation[] | string[] }) {
+  if (!citations || citations.length === 0) return null
+
+  const normalized = React.useMemo(() => {
+    return (citations as Array<KnowledgeCitation | string>)
+      .map((citation) => {
+        if (typeof citation === "string") {
+          const marker = citation.trim()
+          if (!marker) return null
+          return {
+            marker,
+            sourceName: marker,
+          } as KnowledgeCitation
+        }
+
+        if (!citation || typeof citation !== "object") {
+          return null
+        }
+
+        const marker = (citation as any).marker || (citation as any).id || ""
+        if (!marker) {
+          return null
+        }
+
+        return {
+          marker,
+          sourceName:
+            (citation as any).sourceName ||
+            (citation as any).sourceSlug ||
+            (citation as any).documentId ||
+            marker,
+          snippet: (citation as any).snippet,
+        } as KnowledgeCitation
+      })
+      .filter((citation): citation is KnowledgeCitation => !!citation)
+  }, [citations])
+
+  if (normalized.length === 0) return null
+
+  const uniqueCitations = normalized.reduce<KnowledgeCitation[]>((acc, citation) => {
+    if (acc.find((existing) => existing.marker === citation.marker)) {
+      return acc
+    }
+    acc.push(citation)
+    return acc
+  }, [])
+
+  if (uniqueCitations.length === 0) return null
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <Badge
+          variant="outline"
+          className="flex items-center gap-1 px-2 py-1 text-[10px] uppercase tracking-[0.08em]"
+        >
+          <BookOpenIcon className="h-4 w-4" />
+          Sources ×{uniqueCitations.length}
+        </Badge>
+      </PopoverTrigger>
+      <PopoverContent className="w-72 p-4 pb-3">
+        <div className="text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
+          Source details
+        </div>
+        <div className="mt-2 max-h-56 overflow-y-auto pr-2 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:rounded-full [&::-webkit-scrollbar-track]:bg-muted/40 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-muted-foreground/60 [&::-webkit-scrollbar-thumb:hover]:bg-muted-foreground/80">
+          <ul className="space-y-3 text-xs text-muted-foreground">
+            {uniqueCitations.map((citation) => {
+              const key = `${citation.marker}-${citation.sourceName || "source"}`
+              const snippet = citation.snippet?.trim()
+
+              return (
+                <li key={key} className="space-y-1 leading-snug">
+                  <span className="font-medium text-foreground">
+                    {citation.sourceName || citation.sourceSlug || citation.documentId || citation.marker}
+                  </span>
+                  {snippet ? (
+                    <span className="block whitespace-pre-wrap text-muted-foreground/80">{snippet}</span>
+                  ) : (
+                    <span className="block text-muted-foreground/60">No excerpt available.</span>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }

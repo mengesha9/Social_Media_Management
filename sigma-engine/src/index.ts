@@ -161,6 +161,7 @@ app.post("/create-post", async (req, res) => {
     const {
       agentId,
       context,
+      text,
       imageIds,
       generateVariations = false,
       analyzeImages = false,
@@ -170,12 +171,28 @@ app.post("/create-post", async (req, res) => {
       aiImageCount = 1,
       aiImageModel = "dall-e-3",
       customImagePrompt = "",
+      knowledgeGroundingEnabled,
+      knowledgeGroundingMode = "loose",
     } = req.body
+
+    logger.info("[API] /create-post request received", {
+      agentId,
+      hasContext: !!(context ?? text),
+      imageCount: Array.isArray(imageIds) ? imageIds.length : 0,
+      generateVariations,
+      analyzeImages,
+      generateAIImages,
+      aiImageCount,
+      aiImageModel,
+      knowledgeGroundingEnabled,
+      knowledgeGroundingMode,
+    })
 
     if (!agentId) {
       return res.status(400).json({ error: "Missing required fields" })
     }
-    if (!context && !imageIds) {
+    const effectiveContext = context ?? text
+    if (!effectiveContext && !imageIds) {
       return res.status(400).json({ error: "At least one of context or imageIds is required" })
     }
 
@@ -185,7 +202,7 @@ app.post("/create-post", async (req, res) => {
     }
 
     const result = await agent.createPost(
-      context,
+      effectiveContext,
       imageIds,
       generateVariations,
       analyzeImages,
@@ -195,6 +212,8 @@ app.post("/create-post", async (req, res) => {
       aiImageCount,
       aiImageModel,
       customImagePrompt,
+      knowledgeGroundingEnabled,
+      knowledgeGroundingMode,
     )
 
     // If variations were requested and generated, include them in the response
@@ -515,7 +534,29 @@ app.post("/actions/reject/:id", async (req, res) => {
       const agent = agentManager.getAgent(action.agentId)
       if (agent) {
         const cacheKey = `action_memory_${id}`
-        const memoryId = await agent.getCache<string>(cacheKey)
+        let memoryId = await agent.getCache<string>(cacheKey)
+
+        if (!memoryId) {
+          const actionData = action.data as Record<string, any> | null
+          const selectedIndex =
+            typeof actionData?.selectedIndex === "number" ? actionData.selectedIndex : 0
+
+          memoryId =
+            actionData?.memoryId ||
+            actionData?.content?.memoryId ||
+            actionData?.variations?.[selectedIndex]?.memoryId ||
+            actionData?.variations?.[0]?.memoryId
+
+          if (memoryId) {
+            logger.warn(`Recovered memory ID for rejected action ${id} from payload`, {
+              agentId: action.agentId,
+            })
+
+            // Rehydrate the cache to keep future lookups fast
+            await agent.setCache(cacheKey, memoryId, new Date(Date.now() + 24 * 60 * 60 * 1000))
+          }
+        }
+
         if (memoryId) {
           const agentData = agent.getAgentData()
 

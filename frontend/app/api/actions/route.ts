@@ -13,10 +13,61 @@ import {
   actionTypeEnum,
   actionStatusEnum,
   usersTable,
+  KnowledgeCitation,
 } from "@squib/db"
 import logger from "@squib/logger"
 import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
+
+const normalizeKnowledgeCitations = (value: any): KnowledgeCitation[] => {
+  if (!value || !Array.isArray(value)) {
+    return []
+  }
+
+  return value
+    .map((entry) => {
+      if (typeof entry === "string") {
+        const marker = entry.trim()
+        if (!marker) {
+          return null
+        }
+        return {
+          marker,
+          sourceName: marker,
+        } as KnowledgeCitation
+      }
+
+      if (!entry || typeof entry !== "object") {
+        return null
+      }
+
+      const marker = typeof entry.marker === "string" ? entry.marker.trim() : ""
+      if (!marker) {
+        return null
+      }
+
+      return {
+        marker,
+        sourceName:
+          typeof entry.sourceName === "string" && entry.sourceName.trim().length > 0
+            ? entry.sourceName.trim()
+            : marker,
+        snippet:
+          typeof entry.snippet === "string" && entry.snippet.trim().length > 0
+            ? entry.snippet.trim()
+            : undefined,
+        documentId:
+          typeof entry.documentId === "string" && entry.documentId.trim().length > 0
+            ? entry.documentId.trim()
+            : undefined,
+        sourceSlug:
+          typeof entry.sourceSlug === "string" && entry.sourceSlug.trim().length > 0
+            ? entry.sourceSlug.trim()
+            : undefined,
+      }
+    })
+    .filter((entry): entry is KnowledgeCitation => entry !== null)
+}
 
 export async function GET(request: NextRequest) {
   try {
@@ -213,10 +264,30 @@ export async function GET(request: NextRequest) {
             if (!Array.isArray(actionData.variations)) {
               actionData.variations = []
             }
-            
-            // Ensure selectedIndex exists
-            if (typeof actionData.selectedIndex !== 'number') {
-              actionData.selectedIndex = 0
+
+            // Normalize knowledge citations on content and variations for consistent frontend rendering
+            if (actionData.content && typeof actionData.content === "object") {
+              const normalizedContentCitations = normalizeKnowledgeCitations(
+                (actionData.content as any).knowledgeCitations,
+              )
+              actionData.content.knowledgeCitations =
+                normalizedContentCitations.length > 0 ? normalizedContentCitations : undefined
+            }
+
+            actionData.variations = actionData.variations.map((variation: any) => {
+              const normalizedVariationCitations = normalizeKnowledgeCitations(variation?.knowledgeCitations)
+              return {
+                ...variation,
+                knowledgeCitations:
+                  normalizedVariationCitations.length > 0 ? normalizedVariationCitations : undefined,
+              }
+            })
+
+            const normalizedRootCitations = normalizeKnowledgeCitations((actionData as any).knowledgeCitations)
+            if (normalizedRootCitations.length > 0) {
+              actionData.knowledgeCitations = normalizedRootCitations
+            } else if ("knowledgeCitations" in actionData) {
+              delete (actionData as any).knowledgeCitations
             }
           }
           

@@ -20,7 +20,7 @@ function getOpenAIClient() {
 async function generateFluxImage(prompt: string, model: "flux-pro" | "flux-dev" | "flux-schnell"): Promise<string> {
 if(!process.env.REPLICATE_API_KEY) {
   throw new Error("REPLICATE_API_KEY environment variable is required")
-}
+  }
 
   const modelMap: Record<string, { owner: string; name: string }> = {
     "flux-pro": { owner: "black-forest-labs", name: "flux-1.1-pro" },
@@ -196,11 +196,11 @@ export default async function generateImage(req: Request, res: Response) {
           uint8Array = new Uint8Array(imageBuffer)
         } else {
           // Use OpenAI API
-          const response = await openai.images.generate({
+        const response = await openai.images.generate({
             model: model,
-            prompt: enhancedPrompt,
-            n: 1,
-            size: "1024x1024",
+          prompt: enhancedPrompt,
+          n: 1,
+          size: "1024x1024",
             quality: model === "dall-e-3" ? "hd" : "high",
             response_format: model === "dall-e-3" ? "url" : undefined,
           } as any)
@@ -211,19 +211,19 @@ export default async function generateImage(req: Request, res: Response) {
           }
           
           if (model === "dall-e-3") {
-            const imageUrl = response.data[0]?.url
-            if (!imageUrl) {
-              logger.error(`Failed to generate variant ${i + 1}`)
-              continue
-            }
-            
-            const imageResponse = await fetch(imageUrl)
-            if (!imageResponse.ok) {
-              logger.error(`Failed to download image variant ${i + 1}`)
-              continue
-            }
-            
-            const imageBuffer = await imageResponse.arrayBuffer()
+        const imageUrl = response.data[0]?.url
+        if (!imageUrl) {
+          logger.error(`Failed to generate variant ${i + 1}`)
+          continue
+        }
+
+        const imageResponse = await fetch(imageUrl)
+        if (!imageResponse.ok) {
+          logger.error(`Failed to download image variant ${i + 1}`)
+          continue
+        }
+
+        const imageBuffer = await imageResponse.arrayBuffer()
             uint8Array = new Uint8Array(imageBuffer)
           } else {
             const imageBase64 = response.data[0]?.b64_json

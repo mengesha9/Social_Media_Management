@@ -300,7 +300,14 @@ export class CreationPostGenerationService {
     if (categorizedMemories.constraints?.length > 0) {
       const constraints = categorizedMemories.constraints
         .slice(0, 5)
-        .map((m: any) => `- ${m.feedback?.reason || "Avoid this pattern"}`)
+        .map((m: any) => {
+          const reason = (m.feedback?.reason || "Avoid this pattern").toUpperCase()
+          const keywords =
+            Array.isArray(m.feedback?.keywords) && m.feedback.keywords.length > 0
+              ? ` (KEYWORDS: ${m.feedback.keywords.join(", ")})`
+              : ""
+          return `- HARD AVOID: ${reason}${keywords}`
+        })
         .join("\n")
       contextSections.push(`<constraints>\n${constraints}\n</constraints>`)
     }
@@ -401,7 +408,7 @@ Respond with your thought process and the final post.`
         },
         platform: platform,
         tags: ["creation", "post", platform],
-        generateEmbedding: false,
+        generateEmbedding: true,
       })
 
       return memoryId

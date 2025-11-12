@@ -2,6 +2,7 @@ import logger from "@squib/logger"
 import { PlatformPost } from "../PlatformClient"
 import { CONFIG } from "../../config"
 import fs from "fs"
+import { stripKnowledgeMarkers } from "../../utils/knowledge"
 
 /**
  * Ensures a LinkedIn post ID is in the correct URN format
@@ -41,10 +42,12 @@ export async function sendLinkedInTextPost(content: string, personSub: string, t
       textContent = (content as any).text || String(content)
     }
 
+    const sanitizedText = stripKnowledgeMarkers(textContent)
+
     // Use the new Posts API (Content API)
     const postPayload = {
       author: urn,
-      commentary: textContent,
+      commentary: sanitizedText,
       visibility: "PUBLIC",
       distribution: {
         feedDistribution: "MAIN_FEED",
@@ -85,7 +88,7 @@ export async function sendLinkedInTextPost(content: string, personSub: string, t
 
     const post: PlatformPost = {
       id: postId,
-      text: textContent,
+      text: sanitizedText,
       authorId: urn,
       createdAt: new Date(),
       likes: 0,
@@ -688,9 +691,11 @@ async function sendLinkedInPostWithVideos(
       textContent = (content as any).text || String(content)
     }
 
+    const sanitizedText = stripKnowledgeMarkers(textContent)
+
     // If no videos provided, use text-only post
     if (!videoUrls || videoUrls.length === 0) {
-      return sendLinkedInTextPost(textContent, personSub, token)
+      return sendLinkedInTextPost(sanitizedText, personSub, token)
     }
 
     // LinkedIn typically supports only one video per post
@@ -741,7 +746,7 @@ async function sendLinkedInPostWithVideos(
     // Create post with video using the new Posts API (Content API)
     const postPayload = {
       author: urn,
-      commentary: textContent,
+      commentary: sanitizedText,
       visibility: "PUBLIC",
       distribution: {
         feedDistribution: "MAIN_FEED",
@@ -787,7 +792,7 @@ async function sendLinkedInPostWithVideos(
 
     const post: PlatformPost = {
       id: postId,
-      text: textContent,
+      text: sanitizedText,
       authorId: urn,
       createdAt: new Date(),
       likes: 0,
@@ -835,9 +840,11 @@ export async function sendLinkedInPostWithImages(
       textContent = (content as any).text || String(content)
     }
 
+    const sanitizedText = stripKnowledgeMarkers(textContent)
+
     // If no images provided, use text-only post
     if (!imageUrls || imageUrls.length === 0) {
-      return sendLinkedInTextPost(textContent, personSub, token)
+      return sendLinkedInTextPost(sanitizedText, personSub, token)
     }
 
     // Check if any URLs are videos
@@ -848,7 +855,7 @@ export async function sendLinkedInPostWithImages(
       // Note: LinkedIn only supports one video per post
       const videoUrls = imageUrls.filter((url) => isVideoUrl(url))
       logger.info(`Detected video in media URLs, switching to video post handler`)
-      return sendLinkedInPostWithVideos(textContent, personSub, token, videoUrls)
+      return sendLinkedInPostWithVideos(sanitizedText, personSub, token, videoUrls)
     }
 
     // Upload all images and collect asset URNs
@@ -876,7 +883,7 @@ export async function sendLinkedInPostWithImages(
     // For multiple images, we use multiImage content type
     const postPayload = {
       author: urn,
-      commentary: textContent,
+      commentary: sanitizedText,
       visibility: "PUBLIC",
       distribution: {
         feedDistribution: "MAIN_FEED",
@@ -931,7 +938,7 @@ export async function sendLinkedInPostWithImages(
 
     const post: PlatformPost = {
       id: postId,
-      text: textContent,
+      text: sanitizedText,
       authorId: urn,
       createdAt: new Date(),
       likes: 0,

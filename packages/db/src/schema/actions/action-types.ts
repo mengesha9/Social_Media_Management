@@ -41,27 +41,39 @@ export type Tweet = {
   } | null
 }
 
+export type KnowledgeCitation = {
+  marker: string
+  sourceName: string
+  documentId?: string
+  sourceSlug?: string
+  snippet?: string
+}
+
 export type TwitterPostContentText = {
   type: "text"
   text: string
+  knowledgeCitations?: KnowledgeCitation[]
 }
 
 export type TwitterPostContentFile = {
   type: "file"
   filename: string[]
   text: string
+  knowledgeCitations?: KnowledgeCitation[]
 }
 
 export type TwitterPostContentImage = {
   type: "image"
   url: string[]
   text: string
+  knowledgeCitations?: KnowledgeCitation[]
 }
 
 export type TwitterPostContentUrl = {
   type: "url"
   url: string[]
   text: string
+  knowledgeCitations?: KnowledgeCitation[]
 }
 
 export type TwitterPostContent =
@@ -84,6 +96,7 @@ export type PostVariation = {
   lengthType?: "shorter" | "standard" | "longer"
   isOriginal?: boolean
   imageData?: Array<{ id: string; url: string }>
+  knowledgeCitations?: KnowledgeCitation[]
 }
 
 export type TwitterPostData = {
@@ -94,6 +107,7 @@ export type TwitterPostData = {
   variations: PostVariation[]
   imageData?: UserMediaReference[]
   videoData?: UserMediaReference[]
+  memoryId?: string
 }
 
 export type TwitterReplyData = {
@@ -146,12 +160,14 @@ export type LinkedInPostContentText = {
   text: string
   imageData?: UserMediaReference[]
   videoData?: UserMediaReference[]
+  knowledgeCitations?: KnowledgeCitation[]
 }
 
 export type LinkedInPostContentImage = {
   type: "image"
   url: string[]
   text: string
+  knowledgeCitations?: KnowledgeCitation[]
 }
 
 export type LinkedInPostContent = LinkedInPostContentText | LinkedInPostContentImage
@@ -172,6 +188,7 @@ export type LinkedInPostData = {
   variations: PostVariation[]
   imageData?: UserMediaReference[]
   videoData?: UserMediaReference[]
+  memoryId?: string
 }
 
 export type LinkedInPost = {

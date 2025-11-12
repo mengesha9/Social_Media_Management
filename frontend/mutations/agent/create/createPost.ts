@@ -15,7 +15,9 @@ export async function createPost(
   generateAIImages: boolean = false,
   aiImageCount: number = 1,
   aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
-  customImagePrompt: string = ""
+  customImagePrompt: string = "",
+  knowledgeGroundingEnabled?: boolean,
+  knowledgeGroundingMode: "loose" | "strict" = "loose",
 ) {
   const validatedData = await createOneOffPostSchema.safeParseAsync(data)
   if (!validatedData.success) {
@@ -61,7 +63,7 @@ export async function createPost(
   // For Reddit, strip images and disable analyzeImages
   const isReddit = foundAgent.client === "reddit"
 
-  startPostCreationJob(
+  const jobResult = await startPostCreationJob(
     agentId,
     userData.id,
     validatedData.data.text,
@@ -73,7 +75,22 @@ export async function createPost(
     aiImageCount,
     aiImageModel,
     customImagePrompt,
+    knowledgeGroundingEnabled,
+    knowledgeGroundingMode,
   )
+
+  if (!jobResult.success) {
+    let errorMessage = jobResult.error || "Failed to create post"
+    if (errorMessage.toLowerCase().includes("knowledge grounding (strict) failed")) {
+      errorMessage =
+        "Strict knowledge base mode couldn’t find any approved snippets. Switch to Flexible mode or disable knowledge grounding, then try again."
+    }
+
+    return {
+      data: null,
+      error: errorMessage,
+    }
+  }
 
   return {
     data: true,
@@ -93,7 +110,17 @@ const startPostCreationJob = async (
   aiImageCount: number = 1,
   aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
   customImagePrompt: string = "",
-) => {
+  knowledgeGroundingEnabled?: boolean,
+  knowledgeGroundingMode: "loose" | "strict" = "loose",
+): Promise<{ success: true } | { success: false; error?: string }> => {
+  if (process.env.NODE_ENV === "development") {
+    // eslint-disable-next-line no-console
+    console.info("[createPost] startPostCreationJob payload", {
+      knowledgeGroundingEnabled,
+      knowledgeGroundingMode,
+    })
+  }
+
   if (uploadedImageIds.length !== 0 && analyzeImages) {
     const res = await fetchWithAuthServer(AGENT_GENERATE_IMAGE_SUMMARY_URL, {
       method: "POST",
@@ -108,23 +135,47 @@ const startPostCreationJob = async (
   }
 
   // now that summaries are generated (if requested), we tell sigma to start creating the post
-  const res = await fetchWithAuthServer(CREATE_POST_URL, {
-    method: "POST",
-    body: JSON.stringify({
-      agentId: agentId,
-      text: text,
-      imageIds: uploadedImageIds,
-      generateVariations: generateVariations,
-      analyzeImages: analyzeImages,
-      subreddit: subreddit,
-      generateAIImages: generateAIImages,
-      aiImageCount: aiImageCount,
-      aiImageModel: aiImageModel,
-      customImagePrompt: customImagePrompt,
-    }),
-  })
+  try {
+    const res = await fetchWithAuthServer(CREATE_POST_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        agentId: agentId,
+        text: text,
+        imageIds: uploadedImageIds,
+        generateVariations: generateVariations,
+        analyzeImages: analyzeImages,
+        subreddit: subreddit,
+        generateAIImages: generateAIImages,
+        aiImageCount: aiImageCount,
+        aiImageModel: aiImageModel,
+        customImagePrompt: customImagePrompt,
+        knowledgeGroundingEnabled,
+        knowledgeGroundingMode,
+      }),
+    })
 
-  if (!res.ok) {
-    // TODO: add a user log to show this error
+    if (!res.ok) {
+      let errorMessage: string | undefined
+      try {
+        const responseJson = await res.json()
+        errorMessage = responseJson?.message || responseJson?.error
+      } catch (jsonError) {
+        errorMessage = await res.text()
+      }
+
+      return {
+        success: false,
+        error: errorMessage || "Failed to create post",
+      }
+    }
+
+    return { success: true }
+  } catch (error) {
+    const errorMessage =
+      error instanceof Error ? error.message : "Failed to create post"
+    return {
+      success: false,
+      error: errorMessage,
+    }
   }
 }

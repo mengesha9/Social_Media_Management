@@ -47,6 +47,78 @@ const feedbackAnalysisSchema = z.object({
   reasoning: z.string(),
 })
 
+const FEEDBACK_STOP_WORDS = new Set([
+  "the",
+  "and",
+  "for",
+  "with",
+  "about",
+  "this",
+  "that",
+  "your",
+  "you",
+  "please",
+  "dont",
+  "don't",
+  "stop",
+  "talking",
+  "posting",
+  "posts",
+  "post",
+  "content",
+  "should",
+  "really",
+  "more",
+  "less",
+  "need",
+  "would",
+  "could",
+  "just",
+  "make",
+  "into",
+  "like",
+  "very",
+  "also",
+  "keep",
+  "focus",
+  "topic",
+  "topics",
+  "please",
+  "avoid",
+  "maybe",
+  "stop",
+  "talk",
+  "about",
+  "the",
+  "that",
+  "they",
+  "them",
+  "their",
+  "ours",
+  "ourselves",
+])
+
+function extractFeedbackKeywords(feedbackText: string): string[] {
+  const phrases = Array.from(feedbackText.match(/"([^"]+)"/g) || [])
+    .map((match) => match.replace(/^"|"$/g, "").trim().toLowerCase())
+    .filter((phrase) => phrase.length > 2)
+
+  const normalized = feedbackText.toLowerCase().replace(/[^a-z0-9\s]/g, " ")
+  const words = normalized
+    .split(/\s+/)
+    .filter((word) => word.length >= 3 && !FEEDBACK_STOP_WORDS.has(word))
+
+  const keywordSet = new Set<string>()
+  for (const phrase of phrases) {
+    keywordSet.add(phrase)
+  }
+  for (const word of words) {
+    keywordSet.add(word)
+  }
+
+  return Array.from(keywordSet).slice(0, 8)
+}
+
 export class TemporalLearningService {
   private memoryAdapter: MemoryAdapter
   private agentManager: AgentManager
@@ -358,6 +430,43 @@ export class TemporalLearningService {
 
       // Calculate new importance
 
+      const feedbackKeywords =
+        feedback.feedbackText && feedback.feedbackText.trim().length > 0
+          ? extractFeedbackKeywords(feedback.feedbackText)
+          : []
+
+      let updatedTags: string[] | undefined
+      if (feedbackKeywords.length > 0) {
+        const existingTags = new Set(memory.tags || [])
+        let tagsMutated = false
+        for (const keyword of feedbackKeywords) {
+          const avoidTag = `avoid:${keyword}`
+          const feedbackTag = `feedback:${keyword}`
+          if (!existingTags.has(avoidTag)) {
+            existingTags.add(avoidTag)
+            tagsMutated = true
+          }
+          if (!existingTags.has(feedbackTag)) {
+            existingTags.add(feedbackTag)
+            tagsMutated = true
+          }
+        }
+        if (tagsMutated) {
+          updatedTags = Array.from(existingTags)
+          logger.info("Augmented memory tags with rejection keywords", {
+            memoryId,
+            agentId,
+            keywords: feedbackKeywords,
+          })
+        } else {
+          logger.debug("Rejection keywords already present on memory tags", {
+            memoryId,
+            agentId,
+            keywords: feedbackKeywords,
+          })
+        }
+      }
+
       // Create feedback object
       const feedbackObj = {
         score: feedbackScore,
@@ -365,6 +474,7 @@ export class TemporalLearningService {
         reason: feedback.feedbackText || `${feedback.type} feedback`,
         userId: feedback.userId,
         timestamp: new Date(),
+        keywords: feedbackKeywords.length > 0 ? feedbackKeywords : undefined,
         // Store additional analysis if available
         ...(feedback.type === "user_feedback" &&
           feedback.feedbackText &&
@@ -384,6 +494,7 @@ export class TemporalLearningService {
       // Update memory with feedback
       await this.memoryAdapter.updateMemory(memoryId, agentId, {
         feedback: feedbackObj,
+        tags: updatedTags,
       })
 
       logger.debug(`Successfully processed ${feedback.type} feedback for memory ${memoryId}`, {

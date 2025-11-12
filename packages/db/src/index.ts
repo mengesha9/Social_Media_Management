@@ -233,6 +233,8 @@ export type {
   MemoryStatus,
   MemoryFeedback,
   BehaviorEnum,
+  KnowledgeGroundingConfig,
+  KnowledgeGroundingMode,
 } from "./schema/sigma/sigma-schema"
 
 export type * from "./schema/actions/action-types"

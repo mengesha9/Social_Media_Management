@@ -281,6 +281,8 @@ export class LinkedInClient extends PlatformClient {
     aiImageCount: number = 1,
     aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
     customImagePrompt: string = "",
+    knowledgeGroundingEnabled?: boolean,
+    knowledgeGroundingMode: "loose" | "strict" = "loose",
   ) {
     this.ensureAuthenticated()
     return await this.postClient.manualCreatePost(
@@ -293,6 +295,8 @@ export class LinkedInClient extends PlatformClient {
       aiImageCount,
       aiImageModel,
       customImagePrompt,
+      knowledgeGroundingEnabled,
+      knowledgeGroundingMode,
     )
   }
 

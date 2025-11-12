@@ -14,6 +14,7 @@ import {
   MessageSquareQuoteIcon,
   MessagesSquareIcon,
   RepeatIcon,
+  BookOpenIcon,
 } from "lucide-react"
 import FeedItemFooter from "./feed-item-footer"
 import LikeApprovalFooter from "./like-approval-footer"
@@ -24,6 +25,8 @@ import { FeedItemHeader, FeedItemRejected, FeedItemScheduled } from "./feed-item
 import FeedItemContent from "./feed-item-content"
 import FeedItemContentWithVariations from "./feed-item-content-with-variations"
 import { motion } from "framer-motion"
+import { Badge } from "@/components/ui/badge"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
 const getContentText = (content: any): string =>
   typeof content === "string" ? content : content?.text || ""

@@ -828,16 +828,18 @@ func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var requestData struct {
-		AgentId            string   `json:"agentId"`
-		Context            string   `json:"text"`
-		ImageIds           []string `json:"imageIds"`
-		GenerateVariations bool     `json:"generateVariations"`
-		ActionId           string   `json:"actionId"`
-		Subreddit          string   `json:"subreddit"`
-		GenerateAIImages   bool     `json:"generateAIImages"`
-		AiImageCount       int      `json:"aiImageCount"`
-		AiImageModel       string   `json:"aiImageModel"`
-		CustomImagePrompt  string   `json:"customImagePrompt"`
+		AgentId                   string   `json:"agentId"`
+		Context                   string   `json:"text"`
+		ImageIds                  []string `json:"imageIds"`
+		GenerateVariations        bool     `json:"generateVariations"`
+		ActionId                  string   `json:"actionId"`
+		Subreddit                 string   `json:"subreddit"`
+		GenerateAIImages          bool     `json:"generateAIImages"`
+		AiImageCount              int      `json:"aiImageCount"`
+		AiImageModel              string   `json:"aiImageModel"`
+		CustomImagePrompt         string   `json:"customImagePrompt"`
+		KnowledgeGroundingEnabled *bool    `json:"knowledgeGroundingEnabled"`
+		KnowledgeGroundingMode    string   `json:"knowledgeGroundingMode"`
 	}
 
 	if len(body) > 0 {
@@ -849,7 +851,20 @@ func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	response, err := h.elizaService.CreatePost(requestData.AgentId, requestData.Context, requestData.ImageIds, requestData.GenerateVariations, requestData.ActionId, requestData.Subreddit, requestData.GenerateAIImages, requestData.AiImageCount, requestData.AiImageModel, requestData.CustomImagePrompt)
+	response, err := h.elizaService.CreatePost(
+		requestData.AgentId,
+		requestData.Context,
+		requestData.ImageIds,
+		requestData.GenerateVariations,
+		requestData.ActionId,
+		requestData.Subreddit,
+		requestData.GenerateAIImages,
+		requestData.AiImageCount,
+		requestData.AiImageModel,
+		requestData.CustomImagePrompt,
+		requestData.KnowledgeGroundingEnabled,
+		requestData.KnowledgeGroundingMode,
+	)
 	if err != nil {
 		fmt.Println("Failed to create post: ", err)
 		http.Error(w, "Failed to create post", http.StatusInternalServerError)

@@ -82,6 +82,8 @@ export class SigmaRuntime {
     aiImageCount: number = 1,
     aiImageModel: "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell" = "dall-e-3",
     customImagePrompt: string = "",
+    knowledgeGroundingEnabled?: boolean,
+    knowledgeGroundingMode: "loose" | "strict" = "loose",
   ) {
     try {
       const client = this.platformClient as TwitterClient | LinkedInClient | RedditClient
@@ -89,7 +91,7 @@ export class SigmaRuntime {
       let post
       if (client instanceof TwitterClient) {
         logger.info(
-          `Creating Twitter post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}, generateAIImages: ${generateAIImages}`,
+          `Creating Twitter post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}, generateAIImages: ${generateAIImages}, knowledgeGroundingEnabled: ${knowledgeGroundingEnabled}, knowledgeGroundingMode: ${knowledgeGroundingMode}`,
         )
         post = await client.createPost(
           context,
@@ -101,10 +103,12 @@ export class SigmaRuntime {
           aiImageCount,
           aiImageModel,
           customImagePrompt,
+          knowledgeGroundingEnabled,
+          knowledgeGroundingMode,
         )
       } else if (client instanceof LinkedInClient) {
         logger.info(
-          `Creating LinkedIn post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}, actionId: ${actionId}, generateAIImages: ${generateAIImages}`,
+          `Creating LinkedIn post for agent ${this.agentData.id} with context: ${context}, imageIds: ${imageIds}, generateVariations: ${generateVariations}, analyzeImages: ${analyzeImages}, actionId: ${actionId}, generateAIImages: ${generateAIImages}, knowledgeGroundingEnabled: ${knowledgeGroundingEnabled}, knowledgeGroundingMode: ${knowledgeGroundingMode}`,
         )
         post = await client.manualCreatePost(
           context,
@@ -116,6 +120,8 @@ export class SigmaRuntime {
           aiImageCount,
           aiImageModel,
           customImagePrompt,
+          knowledgeGroundingEnabled,
+          knowledgeGroundingMode,
         )
       } else if (client instanceof RedditClient) {
         logger.info(
@@ -143,6 +149,8 @@ export class SigmaRuntime {
         imageCount: imageIds.length,
         generateVariations,
         analyzeImages,
+        knowledgeGroundingEnabled,
+        knowledgeGroundingMode,
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
         timestamp: new Date().toISOString(),
@@ -156,11 +164,11 @@ export class SigmaRuntime {
       const client = this.platformClient as TwitterClient | LinkedInClient
 
       if (client instanceof TwitterClient) {
-        logger.info(
-          `Generating Twitter reply variations for agent ${this.agentData.id}, action ${actionId}`,
-        )
-        const result = await client.generateReplyVariations(actionId, existingContent)
-        return result
+      logger.info(
+        `Generating Twitter reply variations for agent ${this.agentData.id}, action ${actionId}`,
+      )
+      const result = await client.generateReplyVariations(actionId, existingContent)
+      return result
       } else if (client instanceof LinkedInClient) {
         logger.info(
           `Generating LinkedIn reply variations for agent ${this.agentData.id}, action ${actionId}`,

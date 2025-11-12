@@ -6,6 +6,7 @@ import { useForm, UseFormReturn } from "react-hook-form"
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -19,6 +20,7 @@ import {
 } from "@/components/ui/accordion"
 import {
   BotIcon,
+  BookOpenIcon,
   CheckCircleIcon,
   MessageSquarePlusIcon,
   XSquareIcon,
@@ -38,6 +40,7 @@ import { Badge } from "@/components/ui/badge"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 
 // Lorem ipsum text for preview
 const loremArray =
@@ -71,7 +74,11 @@ const loremIpsumUpTo = (minWords: number, maxWords: number) => {
 
 export const LinkedInAgentBehaviorFormCompact = () => {
   const { agentData, setAgentData, user } = useAgentAnalytics()
-  const settings = agentData.settings?.settings as LinkedinAgentSettings
+  const settings = agentData.settings?.settings as LinkedinAgentSettings & {
+    knowledgeGrounding?: {
+      auto?: { enabled?: boolean; mode?: "loose" | "strict" }
+    }
+  }
   const character = agentData.character
   const isProOrProTrial = user.plan === "pro" || (user.plan === "trial" && user.agentLimit === 10)
   const isRestrictedPlan = !isProOrProTrial
@@ -86,6 +93,9 @@ export const LinkedInAgentBehaviorFormCompact = () => {
     ? [Math.round(character.replyLengthConstraints.min / 5), Math.round(character.replyLengthConstraints.max / 5)] as [number, number]
     : [20, 120] as [number, number] // Default: 20-120 words = 100-600 chars
   
+  const knowledgeGrounding = settings.knowledgeGrounding ?? {}
+  const autoGrounding = knowledgeGrounding.auto ?? { enabled: true, mode: "loose" as const }
+
   const form = useForm<z.infer<typeof linkedinAgentBehaviorSchema>>({
     defaultValues: {
       postBehavior: settings.postBehavior,
@@ -100,10 +110,20 @@ export const LinkedInAgentBehaviorFormCompact = () => {
       communityEngagementRate: (settings as any).communityEngagementRate || 0.3,
       communityDelayMinMinutes: (settings as any).communityDelayMinMinutes || 2,
       communityDelayMaxMinutes: (settings as any).communityDelayMaxMinutes || 15,
+      knowledgeGroundingAutoEnabled: autoGrounding.enabled,
+      knowledgeGroundingAutoMode: autoGrounding.mode,
     },
   })
 
+  const autoGroundingEnabled = form.watch("knowledgeGroundingAutoEnabled")
+
   const onSubmit = async (values: z.infer<typeof linkedinAgentBehaviorSchema>) => {
+    const {
+      knowledgeGroundingAutoEnabled,
+      knowledgeGroundingAutoMode,
+      ...restValues
+    } = values
+
     const { error } = await updateLinkedinAgentBehavior(agentData.id, values)
     if (error) {
       toast({
@@ -122,7 +142,13 @@ export const LinkedInAgentBehaviorFormCompact = () => {
           ...prev.settings!,
           settings: {
             ...(prev.settings!.settings as LinkedinAgentSettings),
-            ...values,
+            ...restValues,
+            knowledgeGrounding: {
+              auto: {
+                enabled: knowledgeGroundingAutoEnabled,
+                mode: knowledgeGroundingAutoMode,
+              },
+            },
           },
         },
         character: prev.character ? {
@@ -202,6 +228,78 @@ export const LinkedInAgentBehaviorFormCompact = () => {
             disabled={isRestrictedPlan}
             maxValue={70}
           />
+
+          <AccordionItem value="knowledge-grounding" className="border rounded-lg">
+            <AccordionTrigger className="px-3 py-2.5 text-sm hover:bg-muted/50">
+              <div className="flex items-center gap-2">
+                <BookOpenIcon className="size-3.5" />
+                <span className="font-medium">Knowledge base</span>
+              </div>
+            </AccordionTrigger>
+            <AccordionContent className="px-3 pb-4">
+              <div className="space-y-3 rounded-md border p-3">
+                <FormField
+                  control={form.control}
+                  name="knowledgeGroundingAutoEnabled"
+                  render={({ field }) => (
+                    <FormItem className="flex items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <FormLabel className="text-sm font-medium">Automated posts</FormLabel>
+                        <FormDescription className="text-xs">
+                          When enabled, scheduled LinkedIn posts pull approved snippets.
+                        </FormDescription>
+                      </div>
+                      <FormControl>
+                        <Switch checked={field.value} onCheckedChange={field.onChange} />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="knowledgeGroundingAutoMode"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className="text-xs uppercase text-muted-foreground">Auto mode</FormLabel>
+                      <FormControl>
+                        <RadioGroup
+                          onValueChange={field.onChange}
+                          value={field.value}
+                          className="flex flex-col gap-2"
+                          disabled={!autoGroundingEnabled}
+                        >
+                          <FormItem className="flex items-start gap-2 rounded-md border p-2">
+                            <FormControl>
+                              <RadioGroupItem value="loose" disabled={!autoGroundingEnabled} />
+                            </FormControl>
+                            <div className="space-y-1">
+                              <FormLabel className="text-sm font-medium">Flexible</FormLabel>
+                              <FormDescription className="text-xs">
+                                Prefer knowledge base; fall back to persona context if needed.
+                              </FormDescription>
+                            </div>
+                          </FormItem>
+                          <FormItem className="flex items-start gap-2 rounded-md border p-2">
+                            <FormControl>
+                              <RadioGroupItem value="strict" disabled={!autoGroundingEnabled} />
+                            </FormControl>
+                            <div className="space-y-1">
+                              <FormLabel className="text-sm font-medium">Strict</FormLabel>
+                              <FormDescription className="text-xs">
+                                Use only approved knowledge base facts; stop if no match.
+                              </FormDescription>
+                            </div>
+                          </FormItem>
+                        </RadioGroup>
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </AccordionContent>
+          </AccordionItem>
         </Accordion>
 
         <Button

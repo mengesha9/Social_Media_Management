@@ -40,23 +40,38 @@ export default async function updateLinkedinAgentBehavior(
       return { error: "Invalid behavior" }
     }
 
+    const {
+      knowledgeGroundingAutoEnabled,
+      knowledgeGroundingAutoMode,
+      ...restBehavior
+    } = validatedBehavior.data
+
+    type LinkedinSettingsWithGrounding = LinkedinAgentSettings & {
+      knowledgeGrounding?: {
+        auto?: { enabled?: boolean; mode?: "loose" | "strict" }
+      }
+    }
+
+    const currentSettings = (agentSettings.settings.settings ?? {}) as Partial<LinkedinSettingsWithGrounding>
+
+    const updatedSettings: LinkedinSettingsWithGrounding = {
+      ...currentSettings,
+      ...restBehavior,
+      knowledgeGrounding: {
+        ...(currentSettings.knowledgeGrounding ?? {}),
+        auto: {
+          enabled: knowledgeGroundingAutoEnabled,
+          mode: knowledgeGroundingAutoMode,
+        },
+      },
+      canPostImages: currentSettings.canPostImages ?? true,
+      client: "linkedin",
+    }
+
     await db
       .update(agentSettingsTable)
       .set({
-        settings: {
-          ...agentSettings.settings.settings,
-          postBehavior: validatedBehavior.data.postBehavior,
-          maxPostsPerWeek: validatedBehavior.data.maxPostsPerWeek,
-          replyBehavior: validatedBehavior.data.replyBehavior,
-          maxRepliesPerWeek: validatedBehavior.data.maxRepliesPerWeek,
-          reactionBehavior: validatedBehavior.data.reactionBehavior,
-          maxReactionsPerWeek: validatedBehavior.data.maxReactionsPerWeek,
-          // Community engagement settings (Pro feature)
-          communityLikeEnabled: validatedBehavior.data.communityLikeEnabled,
-          communityEngagementRate: validatedBehavior.data.communityEngagementRate,
-          communityDelayMinMinutes: validatedBehavior.data.communityDelayMinMinutes,
-          communityDelayMaxMinutes: validatedBehavior.data.communityDelayMaxMinutes,
-        } as LinkedinAgentSettings,
+        settings: updatedSettings,
       })
       .where(eq(agentSettingsTable.agentId, agentId))
 

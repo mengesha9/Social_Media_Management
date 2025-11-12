@@ -1,6 +1,7 @@
 import { z } from "zod"
 
 const behaviorEnum = z.enum(["auto", "approval", "disabled"])
+const groundingModeEnum = z.enum(["loose", "strict"])
 
 export const agentSettingsSchema = z.object({
   name: z.string().min(1, "Name is required").max(100),
@@ -23,6 +24,9 @@ export const twitterAgentBehaviorSchema = z.object({
   maxQuotesPerWeek: z.number().min(1).max(126),
 
   canPostImages: z.boolean().default(true),
+
+  knowledgeGroundingAutoEnabled: z.boolean().default(true),
+  knowledgeGroundingAutoMode: groundingModeEnum.default("loose"),
   
   // Length constraints (stored as [min, max] word counts)
   // Twitter's 280 char limit = ~56 words (at 5 chars/word)
@@ -47,6 +51,9 @@ export const linkedinAgentBehaviorSchema = z.object({
 
   reactionBehavior: behaviorEnum,
   maxReactionsPerWeek: z.number().min(1).max(70),
+
+  knowledgeGroundingAutoEnabled: z.boolean().default(true),
+  knowledgeGroundingAutoMode: groundingModeEnum.default("loose"),
   
   // Length constraints (stored as [min, max] word counts)
   typicalPostLength: z.tuple([z.number().min(50).max(600), z.number().min(50).max(600)]).optional(),

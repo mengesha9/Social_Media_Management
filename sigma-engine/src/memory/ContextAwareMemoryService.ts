@@ -54,11 +54,23 @@ export class ContextAwareMemoryService {
         orderBy: "relevance",
       })
 
-      // Categorize memories based on content and feedback
-      const categorizedMemories = await this.categorizeMemories(
+      // Independently fetch recently rejected memories so hard-negative feedback is never lost
+      const rejectedResult = await this.memoryAdapter.searchMemories({
+        agentId: request.context.agentId,
+        action: request.context.actionType,
+        platform: request.context.platform,
+        status: "rejected",
+        limit: request.config?.hardConstraintLimit || 25,
+        orderBy: "recency",
+      })
+
+      const combinedMemories = this.mergeWithRejectedMemories(
         searchResult.memories,
-        request.context,
+        rejectedResult.memories,
       )
+
+      // Categorize memories based on content and feedback
+      const categorizedMemories = await this.categorizeMemories(combinedMemories, request.context)
 
       // Build structured context for LLM prompts
       const structuredContext = await this.buildEnhancedStructuredContext(
@@ -72,8 +84,8 @@ export class ContextAwareMemoryService {
         categorizedMemories,
         structuredContext,
         contextMetrics: {
-          totalMemoriesRetrieved: searchResult.memories.length,
-          searchQueriesExecuted: 1, // Now just one semantic search
+          totalMemoriesRetrieved: combinedMemories.length,
+          searchQueriesExecuted: 2, // semantic search + explicit rejected query
           categoriesPopulated: this.countPopulatedCategories(categorizedMemories),
           retrievalTimeMs,
         },
@@ -82,6 +94,7 @@ export class ContextAwareMemoryService {
       logger.debug("Memory context retrieval completed", {
         platform: request.context.platform,
         actionType: request.context.actionType,
+        rejectedMemoriesAdded: rejectedResult.memories.length,
         totalMemories: response.contextMetrics.totalMemoriesRetrieved,
         timeMs: retrievalTimeMs,
       })
@@ -144,6 +157,30 @@ export class ContextAwareMemoryService {
   }
 
   /**
+   * Combine semantic search results with explicit rejected memories, deduplicating by ID so that
+   * persistent user feedback is always present in downstream categorization.
+   */
+  private mergeWithRejectedMemories(primary: Memory[], rejected: Memory[]): Memory[] {
+    if (rejected.length === 0) {
+      return primary
+    }
+
+    const merged = new Map<string, Memory>()
+
+    for (const memory of primary) {
+      merged.set(memory.id, memory)
+    }
+
+    for (const memory of rejected) {
+      if (!merged.has(memory.id)) {
+        merged.set(memory.id, memory)
+      }
+    }
+
+    return Array.from(merged.values())
+  }
+
+  /**
    * Build enhanced structured context from categorized memories
    */
   private async buildEnhancedStructuredContext(
@@ -197,19 +234,32 @@ ${recentActions}
 
     // Build constraints section
     if (summary.hasConstraints) {
-      const constraints = categorizedMemories.constraints
-        .slice(0, 10) // Constraints are crucial, allow more
-        .map((memory) => {
-          const feedback = memory.feedback?.reason || "Avoid this pattern"
-          const content = memory.content
-          return content ? `- ${feedback} (Example: "${content}")` : `- ${feedback}`
-        })
-        .join("\n")
+      const seenConstraints = new Set<string>()
+      const constraintLines: string[] = []
+
+      for (const memory of categorizedMemories.constraints.slice(0, 10)) {
+        const feedback = memory.feedback?.reason?.toUpperCase() || "AVOID THIS PATTERN"
+        const keywords =
+          memory.feedback?.keywords && memory.feedback.keywords.length > 0
+            ? ` KEYWORDS: ${memory.feedback.keywords.join(", ")}`
+            : ""
+        const content = memory.content
+        const line = content
+          ? `- HARD AVOID: ${feedback}${keywords} (Example: "${content}")`
+          : `- HARD AVOID: ${feedback}${keywords}`
+
+        if (!seenConstraints.has(line)) {
+          seenConstraints.add(line)
+          constraintLines.push(line)
+        }
+      }
+
+      const constraints = constraintLines.join("\n")
 
       sections.push(`<constraints>
-Important things to avoid in ${context.platform} ${context.actionType}s:
-${constraints}
-</constraints>`)
+ Important things to avoid in ${context.platform} ${context.actionType}s:
+ ${constraints}
+ </constraints>`)
     }
 
     // Build topic preferences section

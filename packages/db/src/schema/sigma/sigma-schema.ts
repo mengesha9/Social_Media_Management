@@ -115,6 +115,13 @@ type TimelineOption = {
   enabled: boolean
 }
 
+export type KnowledgeGroundingMode = "loose" | "strict"
+
+export type KnowledgeGroundingConfig = {
+  enabled: boolean
+  mode: KnowledgeGroundingMode
+}
+
 export type TwitterAgentSettings = {
   client: (typeof agentClientEnum.enumValues)[0]
   postBehavior: BehaviorEnum
@@ -137,6 +144,10 @@ export type TwitterAgentSettings = {
   communityDelayMinMinutes?: number // Min delay before liking
   communityDelayMaxMinutes?: number // Max delay before liking
 
+  knowledgeGrounding?: {
+    auto?: KnowledgeGroundingConfig
+    manual?: KnowledgeGroundingConfig
+  }
   allowedLanguages?: string[]
 }
 
@@ -166,6 +177,11 @@ export type LinkedinAgentSettings = {
   communityEngagementRate?: number // 0.1 to 0.5 (10% to 50%)
   communityDelayMinMinutes?: number // Min delay before liking
   communityDelayMaxMinutes?: number // Max delay before liking
+
+  knowledgeGrounding?: {
+    auto?: KnowledgeGroundingConfig
+    manual?: KnowledgeGroundingConfig
+  }
 }
 
 export type RedditAgentSettings = {
@@ -217,6 +233,11 @@ export type MemoryStatus = "pending" | "approved" | "rejected" | "executed"
 export type MemoryFeedback = {
   score: number // -1 to 1, negative for poor feedback, positive for good
   reason?: string
+  keywords?: string[]
+  type?: string
+  userId?: string
+  timestamp?: Date | string
+  analysis?: Record<string, unknown>
 }
 
 export const agentsTable = agentSchema.table("agents", {
