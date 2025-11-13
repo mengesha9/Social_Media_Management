@@ -2040,16 +2040,36 @@ Create variations that give the user meaningful options to choose from.`
               type: "post",
               memoryId,
               content: postContent,
-              variations: [
-                {
-                  content: post,
-                  thought: thought,
-                  style: "original",
-                  objectives: ["Manual post created by user"],
-                  isOriginal: true,
-                  knowledgeCitations,
-                },
-              ],
+              variations:
+                variations && variations.length > 0
+                  ? [
+                      {
+                        content: post,
+                        thought: thought,
+                        style: "original",
+                        objectives: ["Manual post created by user"],
+                        isOriginal: true,
+                        knowledgeCitations,
+                      },
+                      ...variations.map((v: any) => ({
+                        content: v.post || v.content,
+                        thought: v.thought || "",
+                        style: v.style,
+                        objectives: v.objectives,
+                        lengthType: v.lengthType,
+                        knowledgeCitations: TwitterPostClient.normalizeCitations(v.knowledgeCitations),
+                      })),
+                    ]
+                  : [
+                      {
+                        content: post,
+                        thought: thought,
+                        style: "original",
+                        objectives: ["Manual post created by user"],
+                        isOriginal: true,
+                        knowledgeCitations,
+                      },
+                    ],
               selectedIndex: 0,
               imageData: imageData,
             },

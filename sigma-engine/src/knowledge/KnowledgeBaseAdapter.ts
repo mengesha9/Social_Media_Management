@@ -150,7 +150,8 @@ export class KnowledgeBaseAdapter {
         }
 
         if (!source) {
-          const derivedName = extractDocumentNameFromContext(memory.context)
+          const memoryContext = (memory as { context?: unknown } | null)?.context
+          const derivedName = extractDocumentNameFromContext(memoryContext)
           if (derivedName) {
             const derivedSlug = slugifyDocumentName(derivedName)
             const documentRecord = documents[derivedSlug]
