@@ -201,6 +201,17 @@ export const {
   reviewLinksTable,
   reviewLinkActionsTable,
   reviewFeedbackTable,
+
+  // Follow/Unfollow System
+  followSettingsTable,
+  followActivityTable,
+  followCandidatesTable,
+  followSimilarAccountsTable,
+  followPolicyEnum,
+  followModeEnum,
+  followStatusEnum,
+  followSourceEnum,
+  candidateStatusEnum,
 } = schema
 
 export type { BusinessFile, ProgressData } from "./schema/onboarding/onboarding-schema"
@@ -254,6 +265,17 @@ export type { DailyReport, NewDailyReport } from "./schema/reports/daily-reports
 
 export type { BrandAudit, NewBrandAudit } from "./schema/lead-magnet/brand-audit-schema"
 export type { FrequencyConfig } from "./schema/scheduling/scheduling-schema"
+
+export type {
+  FollowSettings,
+  NewFollowSettings,
+  FollowActivity,
+  NewFollowActivity,
+  FollowCandidate,
+  NewFollowCandidate,
+  FollowSimilarAccount,
+  NewFollowSimilarAccount,
+} from "./schema/growth/follow-schema"
 
 export type { PooledTweet, RateLimitInfo } from "./schema/timeline/timeline-pool-schema"
 

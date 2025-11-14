@@ -61,6 +61,14 @@ export default async function page({ params }: { params: Promise<{ agent_id: str
             Back
           </Link>
           <AnalyticsHeader />
+          <div className="flex items-center justify-end">
+            <Link
+              href={`/dashboard/agents/${agentId}/settings/growth`}
+              className="text-sm border rounded-md px-3 py-1 hover:bg-accent transition-colors"
+            >
+              Follower farming
+            </Link>
+          </div>
           <AnalyticsTabSelector />
         </div>
       </AnalyticsProvider>

@@ -3,9 +3,13 @@ import {
   CreateTweetResponse,
   TimelineResponse,
   LikeResponse,
+  FollowResponse,
+  UnfollowResponse,
   createTweetResponseSchema,
   timelineResponseSchema,
   likeResponseSchema,
+  followResponseSchema,
+  unfollowResponseSchema,
   mediaUploadResponseSchema,
 } from "./types.js"
 import { refreshAccessToken } from "./oauth-flow.js"
@@ -16,6 +20,13 @@ function redactToken(token: string | undefined): string {
   if (!token) return "undefined"
   if (token.length <= 8) return "[REDACTED]"
   return `${token.substring(0, 4)}...[REDACTED]...${token.substring(token.length - 4)}`
+}
+
+export class TwitterRateLimitError extends Error {
+  constructor(message: string, public readonly resetAt?: number) {
+    super(message)
+    this.name = "TwitterRateLimitError"
+  }
 }
 
 export class TwitterOAuthClient {
@@ -73,6 +84,69 @@ export class TwitterOAuthClient {
       expiresAtType: typeof this.expiresAt,
       isExpired: this.expiresAt <= new Date(),
     })
+  }
+
+
+  async getLastTweetAtForUsers(
+    userIds: string[],
+    perUserMax: number = 1,
+  ): Promise<Map<string, Date | undefined>> {
+    const result = new Map<string, Date | undefined>()
+    const ids = Array.from(new Set(userIds.filter((id) => /^\d+$/.test(String(id)))))
+    if (ids.length === 0) return result
+
+    // Conservative chunking to avoid hammering the API
+    for (const userId of ids) {
+      try {
+        const params = new URLSearchParams({
+          max_results: String(Math.max(1, Math.min(perUserMax, 5))),
+          "tweet.fields": "created_at",
+          exclude: "replies,retweets",
+        })
+        const url = `https://api.twitter.com/2/users/${userId}/tweets?${params.toString()}`
+        const { response, data } = await this.makeAuthenticatedRequest(url, {
+          method: "GET",
+        })
+
+        if (!response.ok) {
+          if (response.status === 429) {
+            const resetHeader = response.headers.get("x-rate-limit-reset")
+            const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
+            const resetAt =
+              resetEpochSeconds && !Number.isNaN(resetEpochSeconds)
+                ? resetEpochSeconds * 1000
+                : undefined
+            throw new TwitterRateLimitError(
+              `Timeline fetch rate-limited for user ${userId}`,
+              resetAt,
+            )
+          }
+          // If error, set undefined and continue
+          result.set(userId, undefined)
+          continue
+        }
+
+        const tweets = Array.isArray(data?.data) ? data.data : []
+        if (tweets.length === 0) {
+          result.set(userId, undefined)
+        } else {
+          const mostRecent = tweets[0]
+          const createdAt =
+            typeof mostRecent?.created_at === "string"
+              ? new Date(mostRecent.created_at)
+              : undefined
+          result.set(userId, createdAt)
+        }
+      } catch (err) {
+        if (err instanceof TwitterRateLimitError) {
+          throw err
+        }
+        // Swallow non-rate-limit errors per user
+        result.set(userId, undefined)
+      }
+    }
+
+    return result
   }
 
   async ensureValidToken(): Promise<void> {
@@ -440,6 +514,140 @@ export class TwitterOAuthClient {
     return likeResponseSchema.parse(data)
   }
 
+  /**
+   * Follow a user on Twitter
+   * @param targetUserId - The Twitter user ID to follow
+   * @returns FollowResponse with following status
+   * 
+   * Rate Limit: 50 requests per 15 minutes (400 per day max)
+   * Docs: https://developer.twitter.com/en/docs/twitter-api/users/follows/api-reference/post-users-source_user_id-following
+   */
+  async followUser(targetUserId: string): Promise<FollowResponse> {
+    // Check quota before making the request
+    const quotaCheck = await this.quotaManager.checkQuota("write")
+    if (!quotaCheck.allowed) {
+      throw new Error(`Quota exceeded: ${quotaCheck.reason}`)
+    }
+
+    console.log("👥 Attempting to follow user:", { targetUserId })
+
+    const { response, data } = await this.makeAuthenticatedRequest(
+      `https://api.twitter.com/2/users/${this.userId}/following`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          target_user_id: targetUserId,
+        }),
+      }
+    )
+
+    console.log("👥 Follow user response:", {
+      status: response.status,
+      ok: response.ok,
+      data: data,
+      headers: Object.fromEntries(response.headers.entries()),
+    })
+
+    if (!response.ok) {
+      if (response.status === 429) {
+        const resetHeader = response.headers.get("x-rate-limit-reset")
+        const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
+        const resetAt =
+          resetEpochSeconds && !Number.isNaN(resetEpochSeconds)
+            ? resetEpochSeconds * 1000
+            : undefined
+
+        throw new TwitterRateLimitError(
+          `Follow user failed: ${response.status} - ${data.detail || data.title || data.error || JSON.stringify(data)}`,
+          resetAt,
+        )
+      }
+
+      // Log detailed error information for 403 errors
+      if (response.status === 403) {
+        console.error("❌ 403 Forbidden - Detailed error info:", {
+          targetUserId,
+          errorDetail: data.detail,
+          errorTitle: data.title,
+          errorType: data.type,
+          fullError: JSON.stringify(data, null, 2),
+          authenticatingUserId: this.userId,
+          hasValidToken: !!this.accessToken,
+          tokenExpiresAt: this.expiresAt.toISOString(),
+        })
+      }
+      throw new Error(
+        `Follow user failed: ${response.status} - ${data.detail || data.title || data.error || JSON.stringify(data)}`
+      )
+    }
+
+    // Increment quota after successful request
+    await this.quotaManager.incrementQuota("write")
+
+    console.log("✅ Successfully followed user:", { targetUserId })
+    return followResponseSchema.parse(data)
+  }
+
+  /**
+   * Unfollow a user on Twitter
+   * @param targetUserId - The Twitter user ID to unfollow
+   * @returns UnfollowResponse with following status
+   * 
+   * Rate Limit: 50 requests per 15 minutes (400 per day max)
+   * Docs: https://developer.twitter.com/en/docs/twitter-api/users/follows/api-reference/delete-users-source_user_id-following
+   */
+  async unfollowUser(targetUserId: string): Promise<UnfollowResponse> {
+    // Check quota before making the request
+    const quotaCheck = await this.quotaManager.checkQuota("write")
+    if (!quotaCheck.allowed) {
+      throw new Error(`Quota exceeded: ${quotaCheck.reason}`)
+    }
+
+    console.log("👋 Attempting to unfollow user:", { targetUserId })
+
+    const { response, data } = await this.makeAuthenticatedRequest(
+      `https://api.twitter.com/2/users/${this.userId}/following/${targetUserId}`,
+      {
+        method: "DELETE",
+      }
+    )
+
+    console.log("👋 Unfollow user response:", {
+      status: response.status,
+      ok: response.ok,
+      data: data,
+    })
+
+    if (!response.ok) {
+      if (response.status === 429) {
+        const resetHeader = response.headers.get("x-rate-limit-reset")
+        const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
+        const resetAt =
+          resetEpochSeconds && !Number.isNaN(resetEpochSeconds)
+            ? resetEpochSeconds * 1000
+            : undefined
+
+        throw new TwitterRateLimitError(
+          `Unfollow user failed: ${response.status} - ${data.detail || data.error || JSON.stringify(data)}`,
+          resetAt,
+        )
+      }
+
+      throw new Error(
+        `Unfollow user failed: ${response.status} - ${data.detail || data.error || JSON.stringify(data)}`
+      )
+    }
+
+    // Increment quota after successful request
+    await this.quotaManager.incrementQuota("write")
+
+    console.log("✅ Successfully unfollowed user:", { targetUserId })
+    return unfollowResponseSchema.parse(data)
+  }
+
   async retweet(tweetId: string): Promise<any> {
     const { response, data } = await this.makeAuthenticatedRequest(`https://api.twitter.com/2/users/${this.userId}/retweets`, {
       method: "POST",
@@ -537,6 +745,370 @@ export class TwitterOAuthClient {
     })
   }
 
+  /**
+   * Fetch follower IDs for the authenticated user (used for follow-back detection)
+   */
+  async getFollowerIds(limit: number = 1000): Promise<string[]> {
+    const followerIds: string[] = []
+    const maxLimit = Math.max(1, Math.min(limit, 3000)) // safety cap
+
+    let nextToken: string | undefined
+
+    while (followerIds.length < maxLimit) {
+      const remaining = maxLimit - followerIds.length
+      const maxResults = Math.min(remaining, 1000) // Twitter API max per request
+
+      const params = new URLSearchParams({
+        max_results: maxResults.toString(),
+      })
+
+      if (nextToken) {
+        params.set("pagination_token", nextToken)
+      }
+
+      const url = `https://api.twitter.com/2/users/${this.userId}/followers?${params.toString()}`
+
+      const { response, data } = await this.makeAuthenticatedRequest(url, {
+        method: "GET",
+      })
+
+      if (!response.ok) {
+        throw new Error(
+          `Failed to fetch followers: ${response.status} - ${
+            data.detail || data.error || JSON.stringify(data)
+          }`,
+        )
+      }
+
+      const ids =
+        Array.isArray(data?.data) && data.data.length > 0
+          ? data.data
+              .map((user: any) => user.id)
+              .filter((id: unknown): id is string => typeof id === "string" && id.length > 0)
+          : []
+
+      followerIds.push(...ids)
+
+      nextToken = data?.meta?.next_token
+
+      if (!nextToken) {
+        break
+      }
+    }
+
+    return followerIds
+  }
+
+  async getFollowersForUser(
+    targetUserId: string,
+    limit: number = 200
+  ): Promise<Array<{
+    userId: string
+    username: string
+    name: string
+    bio: string
+    profileImageUrl?: string
+    followerCount: number
+    followingCount: number
+    tweetCount: number
+    isVerified: boolean
+    accountCreatedAt?: Date
+  }>> {
+    const followers: Array<{
+      userId: string
+      username: string
+      name: string
+      bio: string
+      profileImageUrl?: string
+      followerCount: number
+      followingCount: number
+      tweetCount: number
+      isVerified: boolean
+      accountCreatedAt?: Date
+    }> = []
+
+    const maxLimit = Math.max(1, Math.min(limit, 1000))
+    let nextToken: string | undefined
+
+    while (followers.length < maxLimit) {
+      const remaining = maxLimit - followers.length
+      const maxResults = Math.min(remaining, 1000)
+
+      const params = new URLSearchParams({
+        max_results: maxResults.toString(),
+        "user.fields": "description,public_metrics,verified,profile_image_url,created_at",
+      })
+
+      if (nextToken) {
+        params.set("pagination_token", nextToken)
+      }
+
+      const url = `https://api.twitter.com/2/users/${targetUserId}/followers?${params.toString()}`
+
+      const { response, data } = await this.makeAuthenticatedRequest(url, {
+        method: "GET",
+      })
+
+      if (!response.ok) {
+        throw new Error(
+          `Failed to fetch followers for user ${targetUserId}: ${response.status} - ${
+            data.detail || data.error || JSON.stringify(data)
+          }`
+        )
+      }
+
+      const batch = Array.isArray(data?.data)
+        ? data.data.map((user: any) => ({
+            userId: String(user.id),
+            username: String(user.username || ""),
+            name: String(user.name || ""),
+            bio: typeof user.description === "string" ? user.description : "",
+            profileImageUrl: typeof user.profile_image_url === "string" ? user.profile_image_url : undefined,
+            followerCount: Number(user.public_metrics?.followers_count ?? 0),
+            followingCount: Number(user.public_metrics?.following_count ?? 0),
+            tweetCount: Number(user.public_metrics?.tweet_count ?? 0),
+            isVerified: Boolean(user.verified),
+            accountCreatedAt: user.created_at ? new Date(user.created_at) : undefined,
+          }))
+        : []
+
+      followers.push(...batch)
+
+      nextToken = data?.meta?.next_token
+      if (!nextToken) {
+        break
+      }
+    }
+
+    return followers
+  }
+
+  async searchUsersByTopic(
+    query: string,
+    maxResults: number = 50,
+  ): Promise<
+    Array<{
+      profile: {
+        userId: string
+        username: string
+        name: string
+        bio: string
+        profileImageUrl?: string
+        followerCount: number
+        followingCount: number
+        tweetCount: number
+        isVerified: boolean
+        accountCreatedAt?: Date
+      }
+      tweetText?: string
+    }>
+  > {
+    const sanitizedQuery = query.trim()
+    if (!sanitizedQuery) {
+      return []
+    }
+
+    const maxLimit = Math.max(10, Math.min(maxResults, 200))
+    const results: Array<{
+      profile: {
+        userId: string
+        username: string
+        name: string
+        bio: string
+        profileImageUrl?: string
+        followerCount: number
+        followingCount: number
+        tweetCount: number
+        isVerified: boolean
+        accountCreatedAt?: Date
+      }
+      tweetText?: string
+    }> = []
+
+    let nextToken: string | undefined
+
+    while (results.length < maxLimit) {
+      const remaining = maxLimit - results.length
+      const maxPerRequest = Math.min(remaining, 100)
+
+      const params = new URLSearchParams({
+        query: sanitizedQuery,
+        max_results: maxPerRequest.toString(),
+        expansions: "author_id",
+        "tweet.fields": "author_id,lang,created_at",
+        "user.fields": "description,public_metrics,verified,profile_image_url,created_at",
+      })
+
+      if (nextToken) {
+        params.set("next_token", nextToken)
+      }
+
+      const url = `https://api.twitter.com/2/tweets/search/recent?${params.toString()}`
+
+      const { response, data } = await this.makeAuthenticatedRequest(url, {
+        method: "GET",
+      })
+
+      if (!response.ok) {
+        if (response.status === 429) {
+          const resetHeader = response.headers.get("x-rate-limit-reset")
+          const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
+          const resetAt =
+            resetEpochSeconds && !Number.isNaN(resetEpochSeconds)
+              ? resetEpochSeconds * 1000
+              : undefined
+
+          throw new TwitterRateLimitError(
+            `Topic search failed: ${response.status} - ${data.detail || data.error || JSON.stringify(data)}`,
+            resetAt,
+          )
+        }
+
+        throw new Error(
+          `Topic search failed: ${response.status} - ${data.detail || data.error || JSON.stringify(data)}`,
+        )
+      }
+
+      const authorContext = new Map<string, string>()
+      if (Array.isArray(data?.data)) {
+        for (const tweet of data.data) {
+          if (typeof tweet?.author_id === "string" && !authorContext.has(tweet.author_id)) {
+            const textSnippet =
+              typeof tweet?.text === "string" ? tweet.text.trim().slice(0, 160) : undefined
+            if (textSnippet) {
+              authorContext.set(tweet.author_id, textSnippet)
+            }
+          }
+        }
+      }
+
+      const users = Array.isArray(data?.includes?.users) ? data.includes.users : []
+      for (const user of users) {
+        if (!user || typeof user.id !== "string") {
+          continue
+        }
+
+        const profile = {
+          userId: user.id,
+          username: String(user.username || ""),
+          name: String(user.name || ""),
+          bio: typeof user.description === "string" ? user.description : "",
+          profileImageUrl:
+            typeof user.profile_image_url === "string" ? user.profile_image_url : undefined,
+          followerCount: Number(user.public_metrics?.followers_count ?? 0),
+          followingCount: Number(user.public_metrics?.following_count ?? 0),
+          tweetCount: Number(user.public_metrics?.tweet_count ?? 0),
+          isVerified: Boolean(user.verified),
+          accountCreatedAt: user.created_at ? new Date(user.created_at) : undefined,
+        }
+
+        const tweetText = authorContext.get(user.id)
+        results.push({ profile, tweetText })
+      }
+
+      nextToken = typeof data?.meta?.next_token === "string" ? data.meta.next_token : undefined
+
+      if (!nextToken) {
+        break
+      }
+    }
+
+    const uniqueMap = new Map<string, { profile: (typeof results)[number]["profile"]; tweetText?: string }>()
+
+    for (const entry of results) {
+      if (!uniqueMap.has(entry.profile.userId)) {
+        uniqueMap.set(entry.profile.userId, entry)
+      }
+    }
+
+    return Array.from(uniqueMap.values())
+  }
+
+  /**
+   * Resolve usernames to user profiles (normalized)
+   */
+  async getUsersByUsernames(
+    usernames: string[],
+  ): Promise<Array<{
+    userId: string
+    username: string
+    name: string
+    bio: string
+    profileImageUrl?: string
+    followerCount: number
+    followingCount: number
+    tweetCount: number
+    isVerified: boolean
+    accountCreatedAt?: Date
+  }>> {
+    const results: Array<{
+      userId: string
+      username: string
+      name: string
+      bio: string
+      profileImageUrl?: string
+      followerCount: number
+      followingCount: number
+      tweetCount: number
+      isVerified: boolean
+      accountCreatedAt?: Date
+    }> = []
+
+    const cleaned = Array.from(
+      new Set(
+        usernames
+          .map((u) => String(u || "").trim().replace(/^@/, ""))
+          .filter((u) => u.length > 0),
+      ),
+    )
+    if (cleaned.length === 0) return results
+
+    for (let i = 0; i < cleaned.length; i += 100) {
+      const batch = cleaned.slice(i, i + 100)
+      const params = new URLSearchParams({
+        usernames: batch.join(","),
+        "user.fields": "description,public_metrics,verified,profile_image_url,created_at",
+      })
+      const url = `https://api.twitter.com/2/users/by?${params.toString()}`
+
+      const { response, data } = await this.makeAuthenticatedRequest(url, {
+        method: "GET",
+      })
+
+      if (!response.ok) {
+        throw new Error(
+          `Failed to resolve usernames: ${response.status} - ${data?.detail || data?.error || JSON.stringify(data)}`,
+        )
+      }
+
+      const batchResults = Array.isArray(data?.data)
+        ? data.data.map((user: any) => ({
+            userId: String(user.id),
+            username: String(user.username || ""),
+            name: String(user.name || ""),
+            bio: typeof user.description === "string" ? user.description : "",
+            profileImageUrl:
+              typeof user.profile_image_url === "string" ? user.profile_image_url : undefined,
+            followerCount: Number(user.public_metrics?.followers_count ?? 0),
+            followingCount: Number(user.public_metrics?.following_count ?? 0),
+            tweetCount: Number(user.public_metrics?.tweet_count ?? 0),
+            isVerified: Boolean(user.verified),
+            accountCreatedAt: user.created_at ? new Date(user.created_at) : undefined,
+          }))
+        : []
+
+      results.push(...batchResults)
+    }
+
+    const unique = new Map<string, (typeof results)[number]>()
+    for (const r of results) {
+      if (!unique.has(r.userId)) {
+        unique.set(r.userId, r)
+      }
+    }
+    return Array.from(unique.values())
+  }
+
   async uploadMedia(
     mediaData: Buffer,
     mediaType: string,
@@ -579,7 +1151,8 @@ export class TwitterOAuthClient {
       })
 
       const formData = new FormData()
-      formData.append("media", new Blob([mediaData], { type: mediaType }))
+      const mediaArray = Uint8Array.from(mediaData)
+      formData.append("media", new Blob([mediaArray], { type: mediaType }))
       if (mediaCategory) {
         formData.append("media_category", mediaCategory)
       }

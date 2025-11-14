@@ -47,6 +47,15 @@ export default async function updateFollowerCounts(params: FollowerCountParam[])
     })
   }
 
+  // Early return if no results to insert
+  if (results.length === 0) {
+    logger.info("No follower counts to update", {
+      context: "updateFollowerCounts",
+      targetTime: targetTime.toISOString()
+    })
+    return
+  }
+
   try {
     // Perform batch upsert - insert or update if conflict on (time, credentialsId)
     await db

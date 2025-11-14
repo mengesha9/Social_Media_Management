@@ -1,0 +1,134 @@
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'candidate_status') THEN
+    CREATE TYPE "public"."candidate_status" AS ENUM('pending', 'followed', 'skipped', 'expired');
+  END IF;
+END $$;--> statement-breakpoint
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'follow_mode') THEN
+    CREATE TYPE "public"."follow_mode" AS ENUM('disabled', 'manual_approval', 'auto');
+  END IF;
+END $$;--> statement-breakpoint
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'follow_policy') THEN
+    CREATE TYPE "public"."follow_policy" AS ENUM('unfollow_all_after_grace', 'keep_mutual_engagers', 'never_unfollow');
+  END IF;
+END $$;--> statement-breakpoint
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'follow_source') THEN
+    CREATE TYPE "public"."follow_source" AS ENUM('post_engagers', 'similar_followers', 'topic_search', 'manual_upload', 'community');
+  END IF;
+END $$;--> statement-breakpoint
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'follow_status') THEN
+    CREATE TYPE "public"."follow_status" AS ENUM('queued', 'followed', 'unfollowed', 'failed', 'skipped');
+  END IF;
+END $$;--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "follow_activity" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"agent_id" uuid NOT NULL,
+	"target_user_id" text NOT NULL,
+	"target_username" text NOT NULL,
+	"target_name" text,
+	"target_bio" text,
+	"target_follower_count" integer,
+	"target_following_count" integer,
+	"status" "follow_status" DEFAULT 'queued' NOT NULL,
+	"followed_at" timestamp with time zone,
+	"unfollowed_at" timestamp with time zone,
+	"source" "follow_source" NOT NULL,
+	"discovered_from" text,
+	"relevance_score" real,
+	"did_follow_back" boolean DEFAULT false,
+	"checked_follow_back_at" timestamp with time zone,
+	"is_whitelisted" boolean DEFAULT false NOT NULL,
+	"whitelisted_at" timestamp with time zone,
+	"whitelisted_reason" text,
+	"error_message" text,
+	"retry_count" integer DEFAULT 0 NOT NULL,
+	"last_attempt_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "follow_candidates" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"agent_id" uuid NOT NULL,
+	"target_user_id" text NOT NULL,
+	"target_username" text NOT NULL,
+	"target_name" text,
+	"target_bio" text,
+	"target_profile_image_url" text,
+	"follower_count" integer,
+	"following_count" integer,
+	"tweet_count" integer,
+	"is_verified" boolean DEFAULT false,
+	"account_created_at" timestamp with time zone,
+	"relevance_score" real NOT NULL,
+	"activity_score" real,
+	"health_score" real,
+	"engagement_score" real,
+	"total_score" real NOT NULL,
+	"discovery_method" "follow_source" NOT NULL,
+	"discovered_from" text,
+	"discovery_context" text,
+	"status" "candidate_status" DEFAULT 'pending' NOT NULL,
+	"follow_activity_id" uuid,
+	"expires_at" timestamp with time zone NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS "follow_settings" (
+	"agent_id" uuid PRIMARY KEY NOT NULL,
+	"enabled" boolean DEFAULT false NOT NULL,
+	"mode" "follow_mode" DEFAULT 'disabled' NOT NULL,
+	"daily_follow_limit" integer DEFAULT 150 NOT NULL,
+	"daily_unfollow_limit" integer DEFAULT 150 NOT NULL,
+	"min_delay_seconds" integer DEFAULT 30 NOT NULL,
+	"max_delay_seconds" integer DEFAULT 120 NOT NULL,
+	"unfollow_policy" "follow_policy" DEFAULT 'unfollow_all_after_grace' NOT NULL,
+	"grace_period_days" integer DEFAULT 7 NOT NULL,
+	"min_relevance_score" real DEFAULT 0.6 NOT NULL,
+	"max_total_following" integer DEFAULT 2000,
+	"pause_on_rate_limit" boolean DEFAULT true NOT NULL,
+	"pause_on_errors" boolean DEFAULT true NOT NULL,
+	"error_threshold" integer DEFAULT 3 NOT NULL,
+	"is_paused" boolean DEFAULT false NOT NULL,
+	"paused_reason" text,
+	"paused_at" timestamp with time zone,
+	"total_followed" integer DEFAULT 0 NOT NULL,
+	"total_unfollowed" integer DEFAULT 0 NOT NULL,
+	"last_follow_at" timestamp with time zone,
+	"last_unfollow_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'follow_activity_agent_id_agents_id_fk') THEN
+    ALTER TABLE "follow_activity" ADD CONSTRAINT "follow_activity_agent_id_agents_id_fk" FOREIGN KEY ("agent_id") REFERENCES "agents"."agents"("id") ON DELETE cascade ON UPDATE no action;
+  END IF;
+END $$;--> statement-breakpoint
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'follow_candidates_agent_id_agents_id_fk') THEN
+    ALTER TABLE "follow_candidates" ADD CONSTRAINT "follow_candidates_agent_id_agents_id_fk" FOREIGN KEY ("agent_id") REFERENCES "agents"."agents"("id") ON DELETE cascade ON UPDATE no action;
+  END IF;
+END $$;--> statement-breakpoint
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'follow_candidates_follow_activity_id_follow_activity_id_fk') THEN
+    ALTER TABLE "follow_candidates" ADD CONSTRAINT "follow_candidates_follow_activity_id_follow_activity_id_fk" FOREIGN KEY ("follow_activity_id") REFERENCES "public"."follow_activity"("id") ON DELETE no action ON UPDATE no action;
+  END IF;
+END $$;--> statement-breakpoint
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'follow_settings_agent_id_agents_id_fk') THEN
+    ALTER TABLE "follow_settings" ADD CONSTRAINT "follow_settings_agent_id_agents_id_fk" FOREIGN KEY ("agent_id") REFERENCES "agents"."agents"("id") ON DELETE cascade ON UPDATE no action;
+  END IF;
+END $$;--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "follow_activity_agent_status_idx" ON "follow_activity" USING btree ("agent_id","status");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "follow_activity_target_user_idx" ON "follow_activity" USING btree ("agent_id","target_user_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "follow_activity_followed_at_idx" ON "follow_activity" USING btree ("followed_at");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "follow_activity_status_idx" ON "follow_activity" USING btree ("status");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "follow_candidates_agent_status_idx" ON "follow_candidates" USING btree ("agent_id","status");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "follow_candidates_score_idx" ON "follow_candidates" USING btree ("agent_id","total_score");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "follow_candidates_target_user_idx" ON "follow_candidates" USING btree ("agent_id","target_user_id");--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS "follow_candidates_expires_at_idx" ON "follow_candidates" USING btree ("expires_at");

@@ -30,6 +30,7 @@ export const REQUIRED_SCOPES = [
   'tweet.write',     // Create and delete tweets
   'users.read',      // Access user information
   'follows.read',    // Read following/followers
+  'follows.write',   // Follow/unfollow users
   'like.read',       // Read likes
   'like.write',      // Like/unlike tweets
   'media.write',     // Upload media files
@@ -100,6 +101,19 @@ export const likeResponseSchema = z.object({
   })
 })
 
+export const followResponseSchema = z.object({
+  data: z.object({
+    following: z.boolean(),
+    pending_follow: z.boolean().optional()
+  })
+})
+
+export const unfollowResponseSchema = z.object({
+  data: z.object({
+    following: z.boolean()
+  })
+})
+
 // v2 media upload response schema
 export const mediaUploadResponseSchemaV2 = z.object({
   data: z.object({
@@ -122,4 +136,6 @@ export type TweetData = z.infer<typeof tweetDataSchema>
 export type CreateTweetResponse = z.infer<typeof createTweetResponseSchema>
 export type TimelineResponse = z.infer<typeof timelineResponseSchema>
 export type LikeResponse = z.infer<typeof likeResponseSchema>
+export type FollowResponse = z.infer<typeof followResponseSchema>
+export type UnfollowResponse = z.infer<typeof unfollowResponseSchema>
 export type MediaUploadResponse = z.infer<typeof mediaUploadResponseSchema>

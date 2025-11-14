@@ -15,6 +15,7 @@ import adminRouter from "./admin/admin-router"
 import communityRouter from "./community/community-router"
 import imageRouter from "./images/images-router"
 import reviewRouter from "./review/review-router"
+import growthRouter from "./growth/growth-router"
 import os from "os"
 import logger from "@squib/logger"
 import { setLLMObserver } from "@squib/llm"
@@ -104,6 +105,7 @@ app.use("/admin", adminRouter)
 app.use("/community", communityRouter)
 app.use("/images", imageRouter)
 app.use("/review", reviewRouter)
+app.use("/growth", growthRouter)
 // app.use("/reports", dailyReportsRouter) - DISABLED
 
 // Error handling middleware

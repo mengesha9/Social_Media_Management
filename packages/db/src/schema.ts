@@ -13,6 +13,8 @@ export * from "./schema/community/community-schema"
 
 export * from "./schema/documents/documents-schema"
 
+export * from "./schema/growth/follow-schema"
+
 export * from "./schema/images/images-schema"
 
 export * from "./schema/leads/leads-schema"

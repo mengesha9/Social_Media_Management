@@ -17,6 +17,7 @@ import { FullTwitterAgent } from "../../types/agent"
 import { TwitterFetchClient } from "./fetch"
 import { TwitterInteractionClient } from "./interaction"
 import { TwitterPostClient } from "./post"
+import { TwitterFollowScheduler } from "./follow-scheduler"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { TwitterOAuthClient } from "@squib/twitter-oauth"
 import { stripKnowledgeMarkers } from "../../utils/knowledge"
@@ -32,6 +33,7 @@ export class TwitterClient extends PlatformClient {
   private fetchClient: TwitterFetchClient
   private interactionClient: TwitterInteractionClient
   private postClient!: TwitterPostClient
+  private followScheduler!: TwitterFollowScheduler
   private proxyConfig: AgentProxyConfig
   private runtime?: any
   private oauthStatusCache = new Map<
@@ -523,6 +525,12 @@ export class TwitterClient extends PlatformClient {
       undefined,
     )
 
+    // Create follow scheduler now that OAuth client is ready
+    this.followScheduler = new TwitterFollowScheduler(
+      this.agentData,
+      this.oauthClient
+    )
+
     if (!this.isAuthenticated) {
       const authenticated = await this.authenticate()
       if (!authenticated) {
@@ -538,6 +546,7 @@ export class TwitterClient extends PlatformClient {
     await this.fetchClient.initialize()
     await this.interactionClient.initialize()
     await this.postClient.initialize()
+    await this.followScheduler.initialize()
 
     const enabledTimelines = this.settings.timelines?.filter((t) => t.enabled) || []
     logger.info(
@@ -563,6 +572,11 @@ export class TwitterClient extends PlatformClient {
       logger.info("Post behavior is disabled - skipping post client")
     }
 
+    // Start follow scheduler (it will check if enabled internally)
+    logger.info("Starting follow scheduler...")
+    await this.followScheduler.start()
+    logger.info("Follow scheduler initialization complete")
+
     logger.info("Twitter client started successfully")
   }
 
@@ -572,6 +586,9 @@ export class TwitterClient extends PlatformClient {
     await this.interactionClient.stop()
     if (this.postClient) {
       await this.postClient.stop()
+    }
+    if (this.followScheduler) {
+      await this.followScheduler.stop()
     }
 
     this.isAuthenticated = false

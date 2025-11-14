@@ -8,6 +8,7 @@ const SCHEMA_ROUTES = [
   "./src/schema/dumps/linkedin-dump-schema.ts",
   "./src/schema/actions/action-schema.ts",
   "./src/schema/character/character-schema.ts",
+  "./src/schema/growth/follow-schema.ts",
   "./src/schema/character/character-curation-schema.ts",
   "./src/schema/character/character-relations.ts",
   "./src/schema/community/community-schema.ts",
