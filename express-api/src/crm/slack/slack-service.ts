@@ -41,14 +41,14 @@ export interface SlackSendResult {
   messageType?: string;
 }
 
-export enum SlackChannel {
+enum SlackChannel {
   CRM_INTERNAL = "crm-internal",
   SALES_ALERTS = "sales-alerts",
   GENERAL = "general",
   DEV_ALERTS = "dev-alerts",
 }
 
-export enum SlackMessageType {
+enum SlackMessageType {
   INTERNAL_MEETING = "internal_meeting",
   SALES_ALERT = "sales_alert",
   SYSTEM_ALERT = "system_alert",

@@ -72,11 +72,8 @@ ENV npm_config_platform=linux
 ENV npm_config_arch=x64
 ENV npm_config_libc=glibc
 
-# Install with platform-specific optional dependencies
-# Force installation of the Linux x64 GNU variant for Docker compatibility
-RUN pnpm install --no-frozen-lockfile --shamefully-hoist && \
-    cd express-api && \
-    pnpm add @anush008/tokenizers @anush008/tokenizers-linux-x64-gnu@0.0.0 --force
+# Install dependencies (including dev) for the configured platform
+RUN pnpm install --no-frozen-lockfile --shamefully-hoist
 
 # Copy source code to proper locations
 COPY express-api/src ./express-api/src

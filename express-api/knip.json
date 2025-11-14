@@ -1,0 +1,38 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "scripts/**/*.ts"
+  ],
+  "project": [
+    "src/**/*.ts",
+    "scripts/**/*.ts"
+  ],
+  "ignore": [
+    "dist/**",
+    "node_modules/**",
+    "test/**"
+  ],
+  "ignoreExportsUsedInFile": {
+    "interface": true,
+    "type": true
+  },
+  "ignoreDependencies": [
+    "@squib/db",
+    "@squib/encryption",
+    "@squib/llm",
+    "@squib/logger",
+    "@squib/promptlayer-controller",
+    "nodemon",
+    "tsx",
+    "tsc-alias"
+  ],
+  "ignoreBinaries": [
+    "tsx",
+    "nodemon",
+    "tsc",
+    "tsc-alias"
+  ],
+  "tags": [
+    "-lintignore"
+  ]
+}

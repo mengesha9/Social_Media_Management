@@ -9,7 +9,7 @@ const stripeCustomerSchema = z.union([
 ])
 
 // Stripe Invoice schema
-export const stripeInvoiceSchema = z.object({
+const stripeInvoiceSchema = z.object({
   id: z.string(),
   customer: stripeCustomerSchema.nullable(),
   total: z.number().optional(),
@@ -19,7 +19,7 @@ export const stripeInvoiceSchema = z.object({
 })
 
 // Stripe Subscription schema
-export const stripeSubscriptionSchema = z.object({
+const stripeSubscriptionSchema = z.object({
   id: z.string(),
   customer: stripeCustomerSchema,
 })

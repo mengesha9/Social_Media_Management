@@ -702,4 +702,4 @@ Task Details:
 }
 
 export default HubSpotTaskService;
-export { TaskScheduleData, HubSpotTaskResponse };
+export { TaskScheduleData };

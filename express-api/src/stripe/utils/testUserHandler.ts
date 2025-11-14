@@ -6,7 +6,7 @@ import logger from "@squib/logger"
  * Creates or finds a test user for Stripe webhook testing
  * This ensures webhooks have a valid user to work with
  */
-export async function ensureTestUser(stripeCustomerId: string) {
+async function ensureTestUser(stripeCustomerId: string) {
   if (!TEST_MODE_CONFIG.enableTestMode) {
     return null
   }

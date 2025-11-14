@@ -266,7 +266,7 @@ export async function checkAndSendRetentionEmails(force: boolean = false) {
   }
 }
 
-export async function sendRetentionEmail(data: RetentionEmailData) {
+async function sendRetentionEmail(data: RetentionEmailData) {
   const apiKey = process.env.SENDGRID_API_KEY
   if (!apiKey) {
     logger.error("[sendRetentionEmail] SENDGRID_API_KEY is not set")
@@ -410,7 +410,7 @@ function getRetentionEmailHtml(data: RetentionEmailData): string {
   })
 }
 
-export async function sendDraftRetentionEmail(data: DraftRetentionEmailData) {
+async function sendDraftRetentionEmail(data: DraftRetentionEmailData) {
   const apiKey = process.env.SENDGRID_API_KEY
   if (!apiKey) {
     logger.error("[sendDraftRetentionEmail] SENDGRID_API_KEY is not set")

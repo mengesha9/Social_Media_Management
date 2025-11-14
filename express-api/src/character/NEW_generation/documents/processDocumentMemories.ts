@@ -2,13 +2,13 @@ import { db, eq, documentUploadsTable, InferSelectModel, agentsTable } from "@sq
 import logger from "@squib/logger"
 import createClient from "../../../utils/createClient"
 
-export interface ProcessDocumentMemoriesOptions {
+interface ProcessDocumentMemoriesOptions {
   documentId: string
   agentId: string
   maxChunksPerDocument?: number
 }
 
-export interface ProcessDocumentMemoriesResult {
+interface ProcessDocumentMemoriesResult {
   success: boolean
   memoriesCreated: number
   documentName: string
@@ -19,7 +19,7 @@ export interface ProcessDocumentMemoriesResult {
  * Process a document and generate memory chunks for RAG retrieval
  * Creates semantic chunks from document content and stores them as knowledge memories
  */
-export async function processDocumentMemories(
+async function processDocumentMemories(
   options: ProcessDocumentMemoriesOptions
 ): Promise<ProcessDocumentMemoriesResult> {
   const { documentId, agentId, maxChunksPerDocument = 15 } = options

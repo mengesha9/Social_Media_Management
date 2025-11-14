@@ -8,5 +8,3 @@ export const INVITATION_ERRORS = {
   INTERNAL_ERROR: 'Internal server error occurred.',
   MISSING_SLACK_TOKEN: 'Slack configuration is missing or invalid.'
 } as const
-
-export type InvitationErrorCode = keyof typeof INVITATION_ERRORS

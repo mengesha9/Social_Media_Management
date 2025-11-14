@@ -15,7 +15,7 @@ interface PostApprovalReminderData {
   pendingPostsCount: number
 }
 
-export async function sendPostApprovalReminderEmail(userId: string) {
+async function sendPostApprovalReminderEmail(userId: string) {
   const apiKey = process.env.SENDGRID_API_KEY
   if (!apiKey) {
     logger.error("[sendPostApprovalReminderEmail] SENDGRID_API_KEY is not set")

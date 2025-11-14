@@ -179,7 +179,7 @@ export async function stopAllRunningAgents(userId: string, reason: string = "Pla
 /**
  * Gets the count of active agents for a user
  */
-export async function getActiveAgentCount(userId: string): Promise<number> {
+async function getActiveAgentCount(userId: string): Promise<number> {
   const agents = await db.query.agentsTable.findMany({
     where: eq(agentsTable.userId, userId),
   })
@@ -190,7 +190,7 @@ export async function getActiveAgentCount(userId: string): Promise<number> {
 /**
  * Checks if a user can create more agents based on their plan limit
  */
-export async function canCreateAgent(userId: string): Promise<{ canCreate: boolean; currentCount: number; limit: number; message?: string }> {
+async function canCreateAgent(userId: string): Promise<{ canCreate: boolean; currentCount: number; limit: number; message?: string }> {
   const user = await db.query.usersTable.findFirst({
     where: eq(usersTable.id, userId),
   })

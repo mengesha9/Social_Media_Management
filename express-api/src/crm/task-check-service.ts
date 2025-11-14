@@ -139,4 +139,3 @@ class TaskCheckService {
 }
 
 export default TaskCheckService;
-export { TaskCheckResult };

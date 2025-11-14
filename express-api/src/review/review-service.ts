@@ -135,21 +135,6 @@ export async function createReviewLink(input: CreateReviewLinkInput) {
   }
 }
 
-export async function getReviewLinkByToken(token: string): Promise<ReviewLinkRecord | null> {
-  const link = await db.query.reviewLinksTable.findFirst({
-    where: eq(reviewLinksTable.token, token),
-  })
-
-  return link ?? null
-}
-
-export async function listFeedbackForReviewLink(reviewLinkId: string) {
-  return db
-    .select()
-    .from(reviewFeedbackTable)
-    .where(eq(reviewFeedbackTable.reviewLinkId, reviewLinkId))
-}
-
 export async function revokeReviewLink(reviewLinkId: string) {
   await db
     .update(reviewLinksTable)
