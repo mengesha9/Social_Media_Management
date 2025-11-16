@@ -498,6 +498,12 @@ export default function AnalyticsProvider({
   }, [user?.metadata?.timezone])
 
   useEffect(() => {
+    if (user?.metadata?.timezone) {
+      localStorage.setItem("user_timezone", user.metadata.timezone)
+    }
+  }, [user?.metadata?.timezone])
+
+  useEffect(() => {
     const fetchImages = async () => {
       // add signedUrls to images if not present
       const needsSignedUrls = agentData.images.filter((img) => !(img as ImageUpload).signedUrl)

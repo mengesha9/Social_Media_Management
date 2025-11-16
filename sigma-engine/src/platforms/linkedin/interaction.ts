@@ -163,7 +163,6 @@ export class LinkedInInteractionClient {
     repost: 8, // Highest threshold for reposts (amplifies to your network)
   }
 
-
   constructor(agentData: FullLinkedinAgent, runtime: SigmaRuntime) {
     this.agentData = agentData
     this.settings = agentData.settings.settings

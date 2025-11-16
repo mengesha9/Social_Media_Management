@@ -1114,6 +1114,9 @@ export default function FeedItemContentWithVariations({
 
           <EditableText
             value={displayContent}
+            actionId={action.id}
+            editable={editable} // Use the editable prop from parent
+            onRewriteSelection={handleRewriteSelection}
             onSave={async (newValue) => {
               const { data, error } = await updateActionContent(
                 action.id,
@@ -1130,7 +1133,7 @@ export default function FeedItemContentWithVariations({
                 throw new Error(error || "Failed to update content")
               }
 
-              // Update local state to reflect the changes
+              // Update ONLY global state - let useEffect sync to local state
               setActions((prev) => {
                 const newActions = [...prev]
                 const index = newActions.findIndex((a) => a.id === action.id)
@@ -1138,10 +1141,20 @@ export default function FeedItemContentWithVariations({
                   const currentAction = newActions[index]
                   const updatedData = { ...currentAction.data } as any
 
-                  // Update the variation content
-                  if (updatedData.variations && updatedData.variations[selectedIndex]) {
-                    updatedData.variations[selectedIndex].content = newValue
-                    setLocalVariations(updatedData.variations)
+                  // Initialize variations if they don't exist
+                  if (!updatedData.variations || updatedData.variations.length === 0) {
+                    updatedData.variations = [{
+                      content: newValue,
+                      thought: "Original version",
+                      isOriginal: true
+                    }]
+                    updatedData.selectedIndex = 0
+                  } else {
+                    // Update the existing variation content
+                    updatedData.variations[selectedIndex] = {
+                      ...updatedData.variations[selectedIndex],
+                      content: newValue
+                    }
                   }
 
                   // Update the main content if it's the original
@@ -1316,6 +1329,261 @@ export default function FeedItemContentWithVariations({
                 <KnowledgeCitationBadges citations={citationsForDisplay} />
               ) : null}
             </div>
+            {action.data.client === "twitter" &&
+            "posted" in action.data &&
+            (action.data as TwitterAction).posted?.tweetId ? (
+              <a
+                href={
+                  (action.data as TwitterAction).posted?.url ||
+                  `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${(action.data as TwitterAction).posted?.tweetId}`
+                }
+                target="_blank"
+                className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
+              >
+                View on X
+                <HoverArrow overrideGroupName />
+              </a>
+            ) : undefined}
+          </div>
+        </div>
+      ) : action.type === "quote" ? (
+        // QUOTE layout - Shows your commentary first with quoted tweet embedded inside (like Twitter/X)
+        <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
+          {agentData.credentials && (
+            <a
+              href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}`}
+              target="_blank"
+              className="group/arrow flex w-fit items-center gap-2 text-sm"
+            >
+              <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold overflow-hidden">
+                {(agentData.credentials?.data as any).profileImageUrl ? (
+                  <img
+                    src={(agentData.credentials?.data as any).profileImageUrl}
+                    alt={`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+                    className="h-8 w-8 rounded-full object-cover"
+                    onError={(e) => {
+                      const target = e.currentTarget as HTMLImageElement
+                      target.style.display = 'none'
+                      const fallback = target.nextElementSibling as HTMLElement
+                      fallback.style.display = 'flex'
+                    }}
+                  />
+                ) : null}
+                <div 
+                  className="hidden h-8 w-8 items-center justify-center"
+                  style={{ display: (agentData.credentials?.data as any).profileImageUrl ? 'none' : 'flex' }}
+                >
+                  {(agentData.credentials?.data as TwitterCredentials).username?.charAt(0) || (
+                    <UserIcon className="size-4" />
+                  )}
+                </div>
+              </div>
+              <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
+                {`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+                <HoverArrow overrideGroupName />
+              </span>
+            </a>
+          )}
+
+          <EditableText
+            value={displayContent}
+            onSave={async (newValue) => {
+              const { data, error } = await updateActionContent(
+                action.id,
+                newValue,
+                action.type as "post" | "reply" | "quote",
+                selectedIndex,
+              )
+              if (error || !data) {
+                toast({
+                  title: "Error",
+                  description: error || "Failed to update content",
+                  variant: "destructive",
+                })
+                throw new Error(error || "Failed to update content")
+              }
+
+              // Update local state to reflect the changes
+              setActions((prev) => {
+                const newActions = [...prev]
+                const index = newActions.findIndex((a) => a.id === action.id)
+                if (index !== -1) {
+                  const currentAction = newActions[index]
+                  const updatedData = { ...currentAction.data } as any
+
+                  // Update the variation content
+                  if (updatedData.variations && updatedData.variations[selectedIndex]) {
+                    updatedData.variations[selectedIndex].content = newValue
+                    setLocalVariations(updatedData.variations)
+                  }
+
+                  // Update the main content if it's the original
+                  if (selectedIndex === 0) {
+                    if (
+                      typeof updatedData.content === "object" &&
+                      updatedData.content.text !== undefined
+                    ) {
+                      updatedData.content.text = newValue
+                    } else {
+                      updatedData.content = { type: "text", text: newValue }
+                    }
+                  }
+
+                  newActions[index] = {
+                    ...currentAction,
+                    data: updatedData,
+                  }
+                }
+                return newActions
+              })
+
+              toast({
+                title: "Content updated",
+                description:
+                  selectedIndex === 0
+                    ? `The original quote content has been updated successfully.`
+                    : `Variation ${selectedIndex + 1} has been updated successfully.`,
+              })
+            }}
+            className="w-full text-sm break-words whitespace-pre-wrap"
+            disabled={action.status === "approved"}
+          />
+
+          {/* Embedded quoted tweet card - Twitter/X style */}
+          {(() => {
+            const quotedTweet = (action.data as TwitterAction & { type: "quote" }).quotedTweet
+            
+            if (!quotedTweet) {
+              return (
+                <div className="border border-border rounded-lg p-3 bg-muted/30">
+                  <p className="text-muted-foreground text-sm">
+                    ⚠️ The quoted tweet is no longer available.
+                  </p>
+                </div>
+              )
+            }
+            
+            const formatNumber = (number: number) => {
+              if (number >= 1000000) return (number / 1000000).toFixed(1) + "M"
+              if (number >= 1000) return (number / 1000).toFixed(1) + "K"
+              return number.toLocaleString()
+            }
+            
+            return (
+              <div 
+                className="border border-border rounded-lg p-3 bg-muted/30 hover:bg-muted/50 transition-colors cursor-pointer" 
+                onClick={() => window.open(`https://x.com/${quotedTweet.username}/status/${quotedTweet.id}`, '_blank')}
+              >
+                <a
+                  href={`https://x.com/${quotedTweet.username}`}
+                  target="_blank"
+                  className="group/arrow flex w-fit items-center gap-2 text-sm mb-2"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  {quotedTweet.userAvatar ? (
+                    <img 
+                      src={quotedTweet.userAvatar} 
+                      className="bg-muted h-6 w-6 rounded-full object-cover" 
+                      onError={(e) => {
+                        const target = e.currentTarget as HTMLImageElement
+                        target.style.display = 'none'
+                        const fallback = target.nextElementSibling as HTMLElement
+                        if (fallback) fallback.style.display = 'flex'
+                      }}
+                    />
+                  ) : null}
+                  <div 
+                    className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold"
+                    style={{ display: quotedTweet.userAvatar ? 'none' : 'flex' }}
+                  >
+                    {quotedTweet.username?.charAt(0) || <UserIcon className="size-3" />}
+                  </div>
+                  <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1 text-sm font-medium">
+                    @{quotedTweet.username}
+                  </span>
+                </a>
+                <p className="text-sm break-words whitespace-pre-wrap mb-2">
+                  {processTextContent(quotedTweet.text)}
+                </p>
+                {quotedTweet.photos?.length > 0 && (
+                  <div className="flex items-center gap-2 mb-2">
+                    {quotedTweet.photos.slice(0, 2).map((photo: Tweet["photos"][0]) => (
+                      <img
+                        key={photo.url}
+                        src={photo.url}
+                        className="h-20 w-20 rounded object-cover"
+                        alt=""
+                      />
+                    ))}
+                  </div>
+                )}
+                <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                  {quotedTweet.replies !== undefined && (
+                    <span className="flex items-center gap-1">
+                      <MessagesSquareIcon className="size-3" />
+                      {formatNumber(quotedTweet.replies)}
+                    </span>
+                  )}
+                  {quotedTweet.retweets !== undefined && (
+                    <span className="flex items-center gap-1">
+                      <RepeatIcon className="size-3" />
+                      {formatNumber(quotedTweet.retweets)}
+                    </span>
+                  )}
+                  {quotedTweet.likes !== undefined && (
+                    <span className="flex items-center gap-1">
+                      <HeartIcon className="size-3" />
+                      {formatNumber(quotedTweet.likes)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )
+          })()}
+
+          {/* Display images - both uploaded and stored */}
+          <ImagePreviewGrid
+            images={action.status === "approved" ? [] : uploadedImages}
+            imageUrls={
+              action.status === "approved"
+                ? actionData.imageData || []
+                : uploadedImageUrls.map((img) => ({ url: img.signedUrl, id: img.id }))
+            }
+            onRemoveImage={(index) => {
+              if (action.status === "approved") return // Cannot remove from approved posts
+
+              if (uploadedImages.length > 0) {
+                // Removing from new uploads
+                setUploadedImages((prev) => prev.filter((_, i) => i !== index))
+              } else {
+                // Removing from existing uploads
+                const imageToRemove = uploadedImageUrls[index]
+                if (imageToRemove) {
+                  handleDeleteImage(imageToRemove.id)
+                }
+              }
+            }}
+            editable={action.status !== "approved"}
+          />
+          {/* Media library and posted info for quotes */}
+          <div className="flex items-center justify-between">
+            <MediaLibraryPopover
+              onMediaSelect={handleMediaLibrarySelect}
+              disabled={action.status === "approved"}
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="gap-1"
+                  disabled={action.status === "approved"}
+                >
+                  <ImagePlusIcon className="size-4" />
+                  {uploadedImageUrls.length > 0 && (
+                    <span className="text-xs">({uploadedImageUrls.length})</span>
+                  )}
+                </Button>
+              }
+            />
             {action.data.client === "twitter" &&
             "posted" in action.data &&
             (action.data as TwitterAction).posted?.tweetId ? (

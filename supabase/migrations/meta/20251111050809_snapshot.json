@@ -1,6 +1,11 @@
 {
+<<<<<<<< HEAD:supabase/migrations/meta/20251111050809_snapshot.json
   "id": "ba654720-94f7-457f-b6f3-e1bf1a84e213",
   "prevId": "26ce4aea-7592-456c-9a96-7e97201bbc73",
+========
+  "id": "1ae094ef-e2a0-4ada-b1bd-969bcb0d4f28",
+  "prevId": "8347f10d-3a9c-4e23-aea5-3a64f7acdecd",
+>>>>>>>> main:supabase/migrations/meta/20250910121732_snapshot.json
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -27,12 +32,15 @@
           "primaryKey": false,
           "notNull": true
         },
+<<<<<<<< HEAD:supabase/migrations/meta/20251111050809_snapshot.json
         "author_url": {
           "name": "author_url",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
+========
+>>>>>>>> main:supabase/migrations/meta/20250910121732_snapshot.json
         "experience": {
           "name": "experience",
           "type": "jsonb",
@@ -47,12 +55,15 @@
           "notNull": true,
           "default": "'[]'::jsonb"
         },
+<<<<<<<< HEAD:supabase/migrations/meta/20251111050809_snapshot.json
         "embedding": {
           "name": "embedding",
           "type": "vector(1024)",
           "primaryKey": false,
           "notNull": false
         },
+========
+>>>>>>>> main:supabase/migrations/meta/20250910121732_snapshot.json
         "updated_at": {
           "name": "updated_at",
           "type": "timestamp",
@@ -92,6 +103,7 @@
           "primaryKey": false,
           "notNull": true
         },
+<<<<<<<< HEAD:supabase/migrations/meta/20251111050809_snapshot.json
         "embedding": {
           "name": "embedding",
           "type": "vector(1024)",
@@ -104,6 +116,8 @@
           "primaryKey": false,
           "notNull": true
         },
+========
+>>>>>>>> main:supabase/migrations/meta/20250910121732_snapshot.json
         "author_id": {
           "name": "author_id",
           "type": "uuid",
