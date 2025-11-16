@@ -363,27 +363,6 @@ export default function CreateOneOffPost() {
     // If user uploaded custom images, don't generate AI images
     const shouldGenerateAIImages = uploadedImages.length > 0 ? false : generateAIImages
 
-    const isTwitterAgent = agentData?.client === "twitter"
-    const isLinkedInAgent = agentData?.client === "linkedin"
-
-    const groundingOverrideRequested =
-      supportsKnowledgeGrounding && knowledgeGroundingMode === "strict"
-    const groundingEnabledForRequest = supportsKnowledgeGrounding
-      ? useKnowledgeGrounding || groundingOverrideRequested
-      : false
-    const groundingModeForRequest = supportsKnowledgeGrounding ? knowledgeGroundingMode : "loose"
-
-    // eslint-disable-next-line no-console
-    console.info("[CreateOneOffPost] Grounding request state", {
-      isTwitterAgent,
-      isLinkedInAgent,
-      client: agentData?.client,
-      useKnowledgeGrounding,
-      knowledgeGroundingMode,
-      groundingEnabledForRequest,
-      groundingModeForRequest,
-    })
-
     // now start the job to create the post
     const { data: createData, error: createError} = await createPost(
       { ...formValues, images: imagesToPass },
@@ -392,10 +371,8 @@ export default function CreateOneOffPost() {
       shouldAnalyze,
       shouldGenerateAIImages, 
       aiImageCount, 
-      aiImageModel, 
+      aiImageModel === "gpt-image-1" ? "gpt-image-1" : "dall-e-3", 
       useCustomPrompt ? customImagePrompt : "",
-      groundingEnabledForRequest,
-      groundingModeForRequest,
     )
     if (createError || !createData) {
       toast({
