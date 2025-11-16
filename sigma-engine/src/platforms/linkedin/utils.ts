@@ -4,21 +4,7 @@ import { CONFIG } from "../../config"
 import fs from "fs"
 import { stripKnowledgeMarkers } from "../../utils/knowledge"
 
-/**
- * Ensures a LinkedIn post ID is in the correct URN format
- * Preserves existing URN format if already present, otherwise defaults to ugcPost format
- * which is more commonly used for social actions like comments and reactions
- */
-function ensureLinkedInUrn(postId: string): string {
-  // If it's already a URN, return as-is
-  if (postId.startsWith("urn:li:")) {
-    return postId
-  }
 
-  // Default to ugcPost format for social actions (comments, reactions, etc.)
-  // This is the format that LinkedIn's social action APIs typically expect
-  return `urn:li:ugcPost:${postId}`
-}
 
 /**
  * Ensures a LinkedIn post ID is in the correct URN format
