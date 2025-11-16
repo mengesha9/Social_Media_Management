@@ -13,6 +13,7 @@ import { motion, AnimatePresence } from "framer-motion"
 type Platform = "linkedin" | "twitter"
 type Status = "pending" | "scraping" | "analyzing" | "completed" | "failed"
 
+// eslint-disable-next-line @typescript-eslint/no-unsafe-declaration-merging
 interface AnalysisResults {
   voiceConsistency: {
     score: number

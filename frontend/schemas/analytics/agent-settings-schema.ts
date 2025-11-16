@@ -33,11 +33,6 @@ export const twitterAgentBehaviorSchema = z.object({
   typicalPostLength: z.tuple([z.number().min(8).max(56), z.number().min(8).max(56)]).optional(),
   typicalReplyLength: z.tuple([z.number().min(8).max(56), z.number().min(8).max(56)]).optional(),
   
-  // Length constraints (stored as [min, max] word counts)
-  // Twitter's 280 char limit = ~56 words (at 5 chars/word)
-  typicalPostLength: z.tuple([z.number().min(8).max(56), z.number().min(8).max(56)]).optional(),
-  typicalReplyLength: z.tuple([z.number().min(8).max(56), z.number().min(8).max(56)]).optional(),
-  
   // Community engagement settings (Pro feature)
   communityLikeEnabled: z.boolean().default(false).optional(),
   communityEngagementRate: z.number().min(0.1).max(0.5).default(0.3).optional(),
