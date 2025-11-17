@@ -1,4 +1,4 @@
-import { researchGoalsCheckboxItems } from "@/types/onboarding-goal-object"
+import researchGoalsCheckboxItems from "@/types/onboarding-goal-object"
 import { z } from "zod"
 
 // for file uploads

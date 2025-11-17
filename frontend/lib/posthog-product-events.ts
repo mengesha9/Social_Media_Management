@@ -14,15 +14,6 @@ export const trackOnboardingStep = (step: 'research' | 'config' | 'curation' | '
   })
 }
 
-// Time to first value - when user sees their first AI-generated content
-export const trackFirstContentGenerated = (agentId: string, contentType: 'post' | 'reply', timeToGenerate: number) => {
-  posthog.capture('first_content_generated', {
-    agent_id: agentId,
-    content_type: contentType,
-    time_to_generate_seconds: timeToGenerate,
-    timestamp: new Date().toISOString(),
-  })
-}
 
 // Track when user first starts an agent (activation moment)
 export const trackFirstAgentStarted = (agentId: string, timeFromSignup: number) => {
@@ -53,21 +44,6 @@ export const trackContentInteraction = (
   })
 }
 
-// Track agent performance issues that might cause churn
-export const trackAgentIssue = (
-  issueType: 'credential_expired' | '2fa_required' | 'rate_limited' | 'generation_failed' | 'api_error',
-  agentId: string,
-  severity: 'low' | 'medium' | 'high',
-  resolved: boolean
-) => {
-  posthog.capture('agent_issue', {
-    issue_type: issueType,
-    agent_id: agentId,
-    severity,
-    resolved,
-    timestamp: new Date().toISOString(),
-  })
-}
 
 // Track how often users check analytics (engagement indicator)
 export const trackAnalyticsViewed = (
@@ -133,118 +109,17 @@ export const trackTrialBehavior = (
   })
 }
 
-// Track what drives upgrades
-export const trackUpgradeReason = (
-  trigger: 'agent_limit' | 'feature_locked' | 'trial_expired' | 'voluntary',
-  fromPlan: string,
-  toPlan: string,
-  monthlyValue: number
-) => {
-  posthog.capture('upgrade_reason', {
-    trigger,
-    from_plan: fromPlan,
-    to_plan: toPlan,
-    monthly_recurring_revenue: monthlyValue,
-    timestamp: new Date().toISOString(),
-  })
-}
-
-// Track churn risk indicators
-export const trackChurnRisk = (
-  indicator: 'agent_stopped_long_time' | 'low_content_approval_rate' | 'frequent_errors' | 'no_login_days',
-  severity: 'low' | 'medium' | 'high',
-  details?: Record<string, any>
-) => {
-  posthog.capture('churn_risk_indicator', {
-    indicator,
-    severity,
-    ...details,
-    timestamp: new Date().toISOString(),
-  })
-}
 
 // ============================================
 // USER SATISFACTION EVENTS
 // ============================================
 
-// Track content quality perception
-export const trackContentQualityFeedback = (
-  rating: 1 | 2 | 3 | 4 | 5,
-  contentType: 'post' | 'reply',
-  agentId: string,
-  feedback?: string
-) => {
-  posthog.capture('content_quality_feedback', {
-    rating,
-    content_type: contentType,
-    agent_id: agentId,
-    feedback,
-    timestamp: new Date().toISOString(),
-  })
-}
-
-// Track support interactions
-export const trackSupportInteraction = (
-  type: 'documentation_viewed' | 'support_ticket_created' | 'chat_initiated' | 'faq_searched',
-  topic?: string,
-  resolved?: boolean
-) => {
-  posthog.capture('support_interaction', {
-    type,
-    topic,
-    resolved,
-    timestamp: new Date().toISOString(),
-  })
-}
 
 // ============================================
 // PLATFORM-SPECIFIC EVENTS
 // ============================================
 
-// Track platform performance differences
-export const trackPlatformMetrics = (
-  platform: 'twitter' | 'linkedin',
-  metric: 'post_success_rate' | 'engagement_rate' | 'follower_growth',
-  value: number,
-  agentId: string
-) => {
-  posthog.capture('platform_metric', {
-    platform,
-    metric,
-    value,
-    agent_id: agentId,
-    timestamp: new Date().toISOString(),
-  })
-}
 
 // ============================================
 // SESSION & BEHAVIORAL TRACKING
 // ============================================
-
-// Track user session depth
-export const trackSessionDepth = (
-  pagesViewed: number,
-  actionsPerformed: number,
-  sessionDuration: number
-) => {
-  posthog.capture('session_depth', {
-    pages_viewed: pagesViewed,
-    actions_performed: actionsPerformed,
-    session_duration_minutes: sessionDuration / 60000,
-    timestamp: new Date().toISOString(),
-  })
-}
-
-// Track feature stickiness
-export const trackFeatureStickiness = (
-  feature: string,
-  daysUsedInLastWeek: number,
-  totalUsageCount: number
-) => {
-  posthog.capture('feature_stickiness', {
-    feature,
-    days_used_in_last_week: daysUsedInLastWeek,
-    total_usage_count: totalUsageCount,
-    timestamp: new Date().toISOString(),
-  })
-}

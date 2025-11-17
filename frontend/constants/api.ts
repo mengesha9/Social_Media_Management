@@ -6,12 +6,6 @@ if (!GO_API_URL) {
 
 export const GO_RESTART_AGENT_URL = (agentId: string) => `${GO_API_URL}/sigma/restart/${agentId}`
 
-export const AGENT_ADMIN_STATUS_URL = `${GO_API_URL}/admin/agent-status`
-
-export const AGENT_ADMIN_START_URL = (agentId: string) =>
-  `${GO_API_URL}/admin/start-agent/${agentId}`
-export const AGENT_ADMIN_STOP_URL = (agentId: string) => `${GO_API_URL}/admin/stop-agent/${agentId}`
-
 export const AGENT_API_START_URL = (agentId: string) => `${GO_API_URL}/sigma/start/${agentId}`
 export const AGENT_API_STOP_URL = (agentId: string) => `${GO_API_URL}/sigma/stop/${agentId}`
 
@@ -44,13 +38,8 @@ export const AGENT_GENERATE_DOCUMENT_SUMMARY_URL = `${GO_API_URL}/delta/generate
 
 export const CREATE_POST_URL = `${GO_API_URL}/sigma/create-post`
 
-export const GENERATE_IMAGE_URL = `${GO_API_URL}/images/generate`
-
 export const GENERATE_REPLY_VARIATIONS_URL = `${GO_API_URL}/sigma/generate-reply-variations`
 
 export const GENERATE_QUOTE_VARIATIONS_URL = `${GO_API_URL}/sigma/generate-quote-variations`
-
-export const REPORTS_GENERATE_ALL_URL = `${GO_API_URL}/reports/generate-all`
-export const REPORTS_AGENT_LATEST_URL = (agentId: string) => `${GO_API_URL}/reports/agent/${agentId}/latest`
 
 export const REWRITE_TEXT_URL = `${GO_API_URL}/sigma/rewrite-text`

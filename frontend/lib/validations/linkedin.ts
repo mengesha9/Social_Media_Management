@@ -42,5 +42,3 @@ export const createLinkedinPostSchema = z.object({
 
 export type CreateLinkedinAuthorInput = z.infer<typeof createLinkedinAuthorSchema>
 export type CreateLinkedinPostInput = z.infer<typeof createLinkedinPostSchema>
-export type LinkedinAuthorExperience = z.infer<typeof linkedinAuthorExperienceSchema>
-export type LinkedinAuthorEducation = z.infer<typeof linkedinAuthorEducationSchema>

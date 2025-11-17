@@ -109,30 +109,3 @@ async function executeWithTimeout<T>(
 
   return Promise.race([fn(), timeoutPromise])
 }
-
-/**
- * Clear all locks (useful for cleanup or testing)
- */
-export function clearAllLocks(): void {
-  updateLocks.clear()
-  
-  // Clear all debounce timers
-  for (const timer of debounceTimers.values()) {
-    clearTimeout(timer)
-  }
-  debounceTimers.clear()
-}
-
-/**
- * Check if a resource is currently locked
- */
-export function isLocked(lockKey: string): boolean {
-  return updateLocks.has(lockKey)
-}
-
-/**
- * Get all currently locked resources
- */
-export function getLockedResources(): string[] {
-  return Array.from(updateLocks.keys())
-}

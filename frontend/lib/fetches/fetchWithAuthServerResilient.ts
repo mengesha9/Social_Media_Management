@@ -129,11 +129,3 @@ async function fetchWithAuthServerAttempt(input: RequestInfo | URL, init?: Reque
 function sleep(ms: number): Promise<void> {
   return new Promise(resolve => setTimeout(resolve, ms))
 }
-
-/**
- * Legacy fetchWithAuthServer for backward compatibility
- * Now uses resilient version with minimal retries
- */
-export const fetchWithAuthServer = async (input: RequestInfo | URL, init?: RequestInit) => {
-  return fetchWithAuthServerResilient(input, init, { maxRetries: 1 })
-}

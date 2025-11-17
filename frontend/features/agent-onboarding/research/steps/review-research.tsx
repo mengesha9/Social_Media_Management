@@ -12,7 +12,7 @@ import {
   TagIcon,
   UserIcon,
 } from "lucide-react"
-import { researchGoalsCheckboxItems } from "@/types/onboarding-goal-object"
+import researchGoalsCheckboxItems from "@/types/onboarding-goal-object"
 import { Button } from "@/components/ui/button"
 import { startTrainingNewCharacter } from "@/mutations/agent/startTrainingNewCharacter"
 import { researchFullSchema } from "@/schemas/onboarding/research-schemas"

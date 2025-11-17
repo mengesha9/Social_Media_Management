@@ -21,14 +21,6 @@ interface TimeTrackingContextType {
 
 const TimeTrackingContext = createContext<TimeTrackingContextType | null>(null)
 
-export const useTimeTracking = () => {
-  const context = useContext(TimeTrackingContext)
-  if (!context) {
-    throw new Error('useTimeTracking must be used within a TimeTrackingProvider')
-  }
-  return context
-}
-
 interface TimeTrackingProviderProps {
   children: React.ReactNode
 }
