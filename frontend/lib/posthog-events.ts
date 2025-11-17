@@ -90,31 +90,3 @@ export const trackError = (errorType: string, errorMessage: string, context?: Re
     timestamp: new Date().toISOString(),
   })
 }
-
-// User Identification
-export const identifyUser = (userId: string, traits?: Record<string, any>) => {
-  posthog.identify(userId, traits)
-}
-
-// Group Analytics (for company/organization tracking)
-export const setUserGroup = (groupType: string, groupId: string, groupProperties?: Record<string, any>) => {
-  posthog.group(groupType, groupId, groupProperties)
-}
-
-// Feature Flag helpers
-export const isFeatureEnabled = (flagKey: string): boolean => {
-  return posthog.isFeatureEnabled(flagKey) ?? false
-}
-
-export const getFeatureFlagPayload = (flagKey: string): any => {
-  return posthog.getFeatureFlagPayload(flagKey)
-}
-
-// A/B Test helpers
-export const trackExperimentViewed = (experimentName: string, variant: string) => {
-  posthog.capture('$experiment_started', {
-    experiment: experimentName,
-    variant,
-    timestamp: new Date().toISOString(),
-  })
-}

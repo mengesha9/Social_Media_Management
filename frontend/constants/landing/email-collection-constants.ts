@@ -1,1 +1,0 @@
-export const EMAIL_COLLECTION_MAX_LENGTH = 100

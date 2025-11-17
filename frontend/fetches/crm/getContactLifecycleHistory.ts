@@ -39,8 +39,10 @@ export interface ContactLifecycleJourney {
 
 /**
  * Get lifecycle history for a specific contact
+ * Note: This function is kept for type exports but the function itself is unused
+ * The client-side fetchContactLifecycleHistory is used instead
  */
-export async function getContactLifecycleHistory(contactId: string): Promise<{ data: ContactLifecycleJourney | null; error: string | null }> {
+async function getContactLifecycleHistory(contactId: string): Promise<{ data: ContactLifecycleJourney | null; error: string | null }> {
   try {
     // Get contact details
     const contact = await db.query.crmContactsTable.findFirst({
@@ -122,147 +124,6 @@ export async function getContactLifecycleHistory(contactId: string): Promise<{ d
     return { 
       data: null, 
       error: error instanceof Error ? error.message : "Unknown error" 
-    };
-  }
-}
-
-/**
- * Get lifecycle history for multiple contacts with pagination
- */
-export async function getContactsLifecycleHistory(
-  options: {
-    limit?: number;
-    offset?: number;
-    stage?: string;
-    dateFrom?: Date;
-    dateTo?: Date;
-  } = {}
-): Promise<{ data: ContactLifecycleJourney[] | null; error: string | null; total: number }> {
-  try {
-    const { limit = 50, offset = 0, stage } = options;
-
-    // Build where conditions
-    // TODO: will clean this up later
-    const conditions = [];
-    if (stage) {
-      conditions.push(eq(crmContactsTable.lifecycleStage, stage as "lead" | "customer" | "other" | "future" | "demo" | "networking" | "internal" | "hiring" | "quickchat" | "discover" | "catchall"));
-    }
-
-    // Get contacts with their latest lifecycle stage
-    const contacts = await db.query.crmContactsTable.findMany({
-      where: conditions.length > 0 ? and(...conditions) : undefined,
-      limit,
-      offset,
-      orderBy: [desc(crmContactsTable.updatedAt)],
-    });
-
-    // Get history for all these contacts
-    const journeys: ContactLifecycleJourney[] = [];
-    
-    for (const contact of contacts) {
-      const historyResult = await getContactLifecycleHistory(contact.id);
-      if (historyResult.data) {
-        journeys.push(historyResult.data);
-      }
-    }
-
-    // Get total count for pagination
-    const totalResult = await db
-      .select({ count: sql`count(*)` })
-      .from(crmContactsTable)
-      .where(conditions.length > 0 ? and(...conditions) : undefined);
-    
-    const total = Number(totalResult[0]?.count || 0);
-
-    return { data: journeys, error: null, total };
-  } catch (error) {
-    return { 
-      data: null, 
-      error: error instanceof Error ? error.message : "Unknown error",
-      total: 0
-    };
-  }
-}
-
-/**
- * Get lifecycle stage conversion funnel data
- */
-interface LifecycleFunnelData {
-  stageDistribution: { stage: string | null; count: number }[];
-  transitions: { from: string | null; to: string; count: number }[];
-  avgTimeInStage: { stage: string; avgDays: number }[];
-}
-
-export async function getLifecycleFunnelData(): Promise<{ data: LifecycleFunnelData | null; error: string | null }> {
-  try {
-    // Get current stage distribution
-    const stageDistribution = await db
-      .select({
-        stage: crmContactsTable.lifecycleStage,
-        count: sql`count(*)`
-      })
-      .from(crmContactsTable)
-      .groupBy(crmContactsTable.lifecycleStage);
-
-    // Get stage transition data
-    const transitions = await db
-      .select({
-        fromStage: crmContactLifecycleHistoryTable.previousStage,
-        toStage: crmContactLifecycleHistoryTable.newStage,
-        count: sql`count(*)`
-      })
-      .from(crmContactLifecycleHistoryTable)
-      .where(isNotNull(crmContactLifecycleHistoryTable.previousStage))
-      .groupBy(
-        crmContactLifecycleHistoryTable.previousStage,
-        crmContactLifecycleHistoryTable.newStage
-      );
-
-    // Calculate average time in each stage using a subquery
-    const avgTimeInStage = await db.execute(sql`
-      WITH stage_durations AS (
-        SELECT 
-          new_stage,
-          changed_at,
-          LEAD(changed_at) OVER (PARTITION BY contact_id ORDER BY changed_at) as next_changed_at
-        FROM crm_contact_lifecycle_history
-      ),
-      stage_durations_filtered AS (
-        SELECT 
-          new_stage,
-          EXTRACT(epoch FROM (next_changed_at - changed_at)) / 86400 as duration_days
-        FROM stage_durations
-        WHERE next_changed_at IS NOT NULL
-      )
-      SELECT 
-        new_stage as stage,
-        AVG(duration_days) as avg_days
-      FROM stage_durations_filtered
-      GROUP BY new_stage
-    `);
-
-    return {
-      data: {
-        stageDistribution: stageDistribution.map(row => ({
-          stage: row.stage,
-          count: Number(row.count)
-        })),
-        transitions: transitions.map(row => ({
-          from: row.fromStage,
-          to: row.toStage,
-          count: Number(row.count)
-        })),
-        avgTimeInStage: (avgTimeInStage as unknown as { stage: string; avg_days: number }[]).map((row: { stage: string; avg_days: number }) => ({
-          stage: row.stage,
-          avgDays: Number(row.avg_days) || 0
-        }))
-      },
-      error: null
-    };
-  } catch (error) {
-    return { 
-      data: null, 
-      error: error instanceof Error ? error.message : "Unknown error"
     };
   }
 } 

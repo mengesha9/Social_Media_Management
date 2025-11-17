@@ -28,45 +28,6 @@ export function FeedItemRejected({ rejectionReason }: { rejectionReason: string 
   )
 }
 
-export function FeedItemFailed({ 
-  action,
-  onRetry 
-}: { 
-  action: InferSelectModel<typeof actionsTable>
-  onRetry?: () => void
-}) {
-  const actionData = action.data as any
-  const errorCode = actionData?.errorCode
-  const errorMessage = actionData?.errorMessage || "This action failed to execute."
-
-  return (
-    <div className="border-destructive/30 bg-destructive/10 rounded-md border p-3">
-      <div className="flex items-start gap-2">
-        <AlertCircle className="text-destructive h-4 w-4 mt-0.5 flex-shrink-0" />
-        <div className="flex-grow">
-          <p className="text-destructive text-xs font-medium mb-1">
-            Action Failed
-          </p>
-          <p className="text-destructive/80 text-xs">
-            {errorMessage}
-          </p>
-        </div>
-        {onRetry && (
-          <Button
-            variant="outline"
-            className="w-fit flex-shrink-0 border-destructive/30 hover:bg-destructive/20"
-            size="sm"
-            onClick={onRetry}
-          >
-            <RefreshCw className="h-3 w-3 mr-1" />
-            Retry
-          </Button>
-        )}
-      </div>
-    </div>
-  )
-}
-
 export function FeedItemScheduled({ action }: { action: InferSelectModel<typeof actionsTable> }) {
   const { setActions, user } = useAgentAnalytics()
   const [isLoading, setIsLoading] = useState(false)

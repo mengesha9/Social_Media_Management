@@ -31,10 +31,6 @@
     "@next/env",
     "@sentry/cli", 
     "drizzle-orm",
-    "next",
-    "tsc",
-    "sentry-cli",
-    "knip",
     "eslint",
     "eslint-config-next",
     "eslint-plugin-drizzle", 
@@ -44,7 +40,22 @@
     "prettier-plugin-tailwindcss",
     "tailwindcss",
     "tsx",
-    "typescript-eslint"
+    "typescript-eslint",
+    "@squib/db",
+    "@squib/encryption",
+    "@squib/llm",
+    "@squib/logger",
+    "@squib/reddit-oauth",
+    "@squib/twitter-oauth",
+    "tw-animate-css",
+    "postcss",
+    "@types/chrome"
+  ],
+  "ignoreBinaries": [
+    "next",
+    "sentry-cli",
+    "tsc",
+    "knip"
   ],
   "ignoreExportsUsedInFile": true,
   "includeEntryExports": false

@@ -1,7 +1,7 @@
 import { LightBulbIcon } from "@heroicons/react/24/outline"
 import { ChartBarIcon, ChartLineIcon, ShoppingBagIcon } from "lucide-react"
 
-export const researchGoalsCheckboxItems = [
+const researchGoalsCheckboxItems = [
   {
     value: "brand awareness",
     label: "Brand Awareness",

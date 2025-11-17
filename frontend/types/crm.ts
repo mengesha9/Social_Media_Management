@@ -48,19 +48,6 @@ export interface CRMCompany {
   postalCode?: string | null;
 }
 
-export interface CRMStats {
-  totalContacts: number;
-  totalCompanies: number;
-  contactsByLifecycleStage: Record<string, number>;
-  contactsByLeadSource: Record<string, number>;
-  lastSyncInfo?: {
-    completedAt: string;
-    contactsProcessed: number;
-    companiesProcessed: number;
-    status: string;
-  } | null;
-}
-
 export interface CRMContactsFilters {
   search?: string;
   lifecycleStage?: string;
@@ -79,9 +66,4 @@ export interface CRMContactsResponse {
   data: CRMContact[] | null;
   error: string | null;
   total: number;
-}
-
-export interface CRMStatsResponse {
-  data: CRMStats | null;
-  error: string | null;
 } 
