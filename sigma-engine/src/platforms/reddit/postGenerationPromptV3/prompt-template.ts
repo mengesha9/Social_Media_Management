@@ -14,6 +14,16 @@ export interface PromptTemplateData {
   maxLength: number
   dailyTopics?: string[] | null
   dailyEngagementRules?: Array<{ topic: string; guideline: string }> | null
+  toneDistribution?: {
+    professional: number
+    conversational: number
+    educational: number
+    inspirational: number
+    playful: number
+    philosophical: number
+    tactical: number
+  } | null
+  activePresetName?: string
 }
 
 export function getPromptTemplate(data: PromptTemplateData): string {
@@ -91,6 +101,36 @@ This is NOT optional - the daily topic takes absolute priority.${guidelineSuffix
       : "Create an authentic post that fits the subreddit."
   }
 
+  // Build tone distribution guidance if preset is active
+  const toneGuidance = data.toneDistribution && data.activePresetName
+    ? `
+<tone_preset>
+Active Preset: "${data.activePresetName}"
+
+CRITICAL TONE REQUIREMENTS - You MUST blend these tones in your writing according to the specified percentages:
+
+${data.toneDistribution.professional > 0 ? `• ${data.toneDistribution.professional}% Professional (Knowledgeable, credible, but still casual)` : ''}
+${data.toneDistribution.conversational > 0 ? `• ${data.toneDistribution.conversational}% Conversational (Friendly, relatable, everyday language)` : ''}
+${data.toneDistribution.educational > 0 ? `• ${data.toneDistribution.educational}% Educational (Informative, helpful, clear explanations)` : ''}
+${data.toneDistribution.inspirational > 0 ? `• ${data.toneDistribution.inspirational}% Inspirational (Motivating, positive, encouraging)` : ''}
+${data.toneDistribution.playful > 0 ? `• ${data.toneDistribution.playful}% Playful (Witty, humorous, lighthearted)` : ''}
+${data.toneDistribution.philosophical > 0 ? `• ${data.toneDistribution.philosophical}% Philosophical (Thoughtful, reflective, contemplative)` : ''}
+${data.toneDistribution.tactical > 0 ? `• ${data.toneDistribution.tactical}% Tactical (Practical, actionable, how-to focused)` : ''}
+
+HOW TO APPLY THIS BLEND:
+- Think of each percentage as the "weight" that tone should have in your post
+- Higher percentages mean more emphasis on that tone's characteristics
+- Lower percentages mean subtle hints or touches of that tone
+- Keep it natural and Reddit-appropriate (casual, not overly formal)
+- The post should feel authentic, like a real person sharing with their community
+- Example: If 40% Conversational and 30% Educational, be friendly while teaching
+- Example: If 30% Playful and 20% Philosophical, add humor to thoughtful insights
+
+This tone blend defines your voice for this post. Apply it naturally throughout.
+</tone_preset>
+`
+    : ""
+
   return `You are ${character.name}, creating a Reddit post for r/${data.subreddit} that reflects your genuine voice and perspective.
 
 <character>
@@ -101,6 +141,8 @@ This is NOT optional - the daily topic takes absolute priority.${guidelineSuffix
   <adjectives>${adjectivesText}</adjectives>
   <style_guidelines>${styleGuidelines}</style_guidelines>
 </character>
+
+${toneGuidance}
 
 ${postExamples ? `<post_examples>\n- ${postExamples}\n</post_examples>` : ""}
 

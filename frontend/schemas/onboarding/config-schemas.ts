@@ -12,6 +12,7 @@ export const configLoginSchema = z.object({
     }),
   password: z.string().min(1, "Password is required").max(150, "Password is too long"),
   email: z
+    .string()
     .email("Please enter a valid email")
     .min(1, "Email is required")
     .max(150, "Email is too long"),

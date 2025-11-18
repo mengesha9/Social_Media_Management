@@ -6,6 +6,7 @@ import {
   createLinkedinAuthorSchema,
   type CreateLinkedinAuthorInput,
 } from "@/lib/validations/linkedin"
+import logger from "@squib/logger"
 import Together from "together-ai"
 
 const togetherKey = process.env.TOGETHER_API_KEY
@@ -70,7 +71,10 @@ export async function createLinkedInAuthor(input: CreateLinkedinAuthorInput) {
 
     return { data: author, error: null }
   } catch (error) {
-    console.error("Error creating LinkedIn author:", error)
+    logger.error("Error creating LinkedIn author", { 
+      error: error instanceof Error ? error.message : String(error),
+      authorName: input.name
+    })
     if (error instanceof Error) {
       return { data: null, error: error.message }
     }

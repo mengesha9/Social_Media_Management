@@ -118,7 +118,7 @@ export async function generateVariations(
       const errorText = await response.text()
       return {
         data: null,
-        error: "Failed to generate variations",
+        error: errorText || "Failed to generate variations",
       }
     }
 

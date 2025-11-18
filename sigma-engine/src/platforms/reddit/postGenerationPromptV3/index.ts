@@ -3,6 +3,7 @@ import { FullRedditAgent } from "../../../types/agent"
 import { getMemoryInstructions } from "./memory-instructions"
 import { getStyleAndStructureInstructions } from "./style-and-structure"
 import { getPromptTemplate } from "./prompt-template"
+import logger from "@squib/logger"
 
 export interface PostGenerationPromptV3Params {
   character: InferSelectModel<typeof charactersTable>
@@ -16,6 +17,16 @@ export interface PostGenerationPromptV3Params {
   maxLength?: number
   dailyTopics?: string[] | null
   dailyEngagementRules?: Array<{ topic: string; guideline: string }> | null
+  toneDistribution?: {
+    professional: number
+    conversational: number
+    educational: number
+    inspirational: number
+    playful: number
+    philosophical: number
+    tactical: number
+  } | null
+  activePresetName?: string
 }
 
 export async function buildEnhancedPostGenerationPromptV3(
@@ -33,11 +44,38 @@ export async function buildEnhancedPostGenerationPromptV3(
     maxLength,
   } = params
 
+  const finalMinLength = minLength || 100
+  const finalMaxLength = maxLength || 300
+
+  logger.info("=".repeat(80))
+  logger.info("🚀 REDDIT V3 POST GENERATION STARTED")
+  logger.info("=".repeat(80))
+  logger.info(`   Character: ${character.name}`)
+  logger.info(`   Topic: ${selectedTopic || 'any'}`)
+  logger.info(`   Adjective: ${selectedAdjective || 'any'}`)
+  logger.info(`   User Content: ${userContent ? `"${userContent.substring(0, 50)}..."` : 'none'}`)
+  logger.info(`   Subreddit: r/${subreddit}`)
+  logger.info(`   Length: ${finalMinLength}-${finalMaxLength} chars`)
+  
+  if (params.toneDistribution && params.activePresetName) {
+    logger.info(`   Tone Preset: "${params.activePresetName}"`)
+    logger.info(`   Distribution: Professional ${params.toneDistribution.professional}% | Conversational ${params.toneDistribution.conversational}% | Educational ${params.toneDistribution.educational}% | Inspirational ${params.toneDistribution.inspirational}% | Playful ${params.toneDistribution.playful}% | Philosophical ${params.toneDistribution.philosophical}% | Tactical ${params.toneDistribution.tactical}%`)
+  } else {
+    logger.info(`   Tone Preset: None (using character adjectives)`)
+  }
+  logger.info("=".repeat(80))
+
   // PARALLEL EXECUTION - key performance optimization
   const [memoryInstructions, styleAndStructureInstructions] = await Promise.all([
     getMemoryInstructions(agentData, selectedTopic, selectedAdjective),
     getStyleAndStructureInstructions(character),
   ])
+
+  logger.info("-".repeat(80))
+  logger.info("✅ V3 COMPONENTS GENERATED:")
+  logger.info(`   Memory Instructions: ${memoryInstructions.length} chars`)
+  logger.info(`   Style Instructions: ${styleAndStructureInstructions.length} chars`)
+  logger.info("-".repeat(80))
 
   const prompt = getPromptTemplate({
     character,
@@ -48,11 +86,23 @@ export async function buildEnhancedPostGenerationPromptV3(
     subreddit,
     memoryInstructions,
     styleAndStructureInstructions,
-    minLength: minLength || 100, // Reddit default: shorter than LinkedIn
-    maxLength: maxLength || 300, // Reddit default: much shorter than LinkedIn
+    minLength: finalMinLength,
+    maxLength: finalMaxLength,
     dailyTopics: params.dailyTopics,
     dailyEngagementRules: params.dailyEngagementRules,
+    toneDistribution: params.toneDistribution,
+    activePresetName: params.activePresetName,
   })
+
+  logger.info("=".repeat(80))
+  logger.info("✅ FINAL PROMPT ASSEMBLED")
+  logger.info("=".repeat(80))
+  logger.info(`   Total Length: ${prompt.length} characters`)
+  logger.info("-".repeat(80))
+  logger.info("📝 FULL PROMPT BEING SENT TO LLM:")
+  logger.info("-".repeat(80))
+  logger.info(prompt)
+  logger.info("=".repeat(80))
 
   return prompt
 }

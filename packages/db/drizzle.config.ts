@@ -51,6 +51,8 @@ const SCHEMA_ROUTES = [
   "./src/schema/scheduling/scheduling-schema.ts",
   "./src/schema/timeline/timeline-pool-schema.ts",
   "./src/schema/user/user-media-schema.ts",
+  "./src/schema/tone/tone-schema.ts",
+  "./src/schema/tone/tone-relations.ts",
 ]
 
 export default defineConfig({

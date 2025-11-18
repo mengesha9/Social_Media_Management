@@ -803,6 +803,27 @@ Generate ONE natural, conversational title that delves slightly into the article
       subreddit = targetSubreddits[Math.floor(Math.random() * targetSubreddits.length)]
     }
 
+    // Check for active tone preset to influence post generation
+    const { TonePresetManager } = await import("../../services/TonePresetManager")
+    const tonePresetManager = new TonePresetManager()
+    const activePreset = await tonePresetManager.getActivePreset(this.agentData.id)
+
+    // Determine tone distribution for prompt
+    let toneDistributionForPrompt: any = null
+    
+    if (activePreset) {
+      // Use tone preset for manual post
+      const platformOverride = activePreset.platformOverrides?.reddit
+      toneDistributionForPrompt = platformOverride || activePreset.toneDistribution
+      
+      logger.info(` Using active tone preset for Reddit manual post: "${activePreset.name}"`, {
+        presetId: activePreset.id,
+        primaryTone: activePreset.primaryTone,
+        secondaryTone: activePreset.secondaryTone,
+        platform: platformOverride ? 'reddit-override' : 'base',
+      })
+    }
+
     // Build V3 prompt with user content
     const prompt = await buildEnhancedPostGenerationPromptV3({
       character,
@@ -814,6 +835,8 @@ Generate ONE natural, conversational title that delves slightly into the article
       subreddit,
       minLength: 100,
       maxLength: 300,
+      toneDistribution: toneDistributionForPrompt,
+      activePresetName: activePreset?.name,
     })
 
     // Add simplified output instruction for manual posts
@@ -914,19 +937,63 @@ Rules:
       logger.info(`❌ REDDIT POST - No engagement rules found in character data`)
     }
 
-    // Select random topic and adjective for variety (V3 will handle daily topics internally)
-    const selectedTopic = character.topics && character.topics.length > 0
-      ? character.topics[Math.floor(Math.random() * character.topics.length)]
-      : null
-    const selectedAdjective = character.adjectives && character.adjectives.length > 0
-      ? character.adjectives[Math.floor(Math.random() * character.adjectives.length)]
-      : null
+    // Check for active tone preset to influence post generation
+    const { TonePresetManager } = await import("../../services/TonePresetManager")
+    const tonePresetManager = new TonePresetManager()
+    const activePreset = await tonePresetManager.getActivePreset(this.agentData.id)
+
+    // Select topic and adjective for context
+    let selectedTopic: string | undefined
+    let selectedAdjective: string | undefined
+
+    // Determine tone distribution for prompt
+    let toneDistributionForPrompt: any = null
+    
+    if (activePreset) {
+      // Use tone preset to influence selection
+      const platformOverride = activePreset.platformOverrides?.reddit
+      toneDistributionForPrompt = platformOverride || activePreset.toneDistribution
+      
+      logger.info(`🎨 Using active tone preset for Reddit post generation: "${activePreset.name}"`, {
+        presetId: activePreset.id,
+        primaryTone: activePreset.primaryTone,
+        secondaryTone: activePreset.secondaryTone,
+        platform: platformOverride ? 'reddit-override' : 'base',
+      })
+      
+      logger.info(`📊 Tone distribution breakdown:`, {
+        professional: `${toneDistributionForPrompt.professional}%`,
+        conversational: `${toneDistributionForPrompt.conversational}%`,
+        educational: `${toneDistributionForPrompt.educational}%`,
+        inspirational: `${toneDistributionForPrompt.inspirational}%`,
+        playful: `${toneDistributionForPrompt.playful}%`,
+        philosophical: `${toneDistributionForPrompt.philosophical}%`,
+        tactical: `${toneDistributionForPrompt.tactical}%`,
+      })
+
+      // Select topic normally
+      selectedTopic = character.topics && character.topics.length > 0
+        ? character.topics[Math.floor(Math.random() * character.topics.length)]
+        : undefined
+
+      // Use primary tone as the adjective to influence post style
+      selectedAdjective = activePreset.primaryTone
+    } else {
+      // No preset: use current random selection (backward compatible)
+      logger.info(`🎲 No active tone preset, using random topic/adjective selection`)
+      selectedTopic = character.topics && character.topics.length > 0
+        ? character.topics[Math.floor(Math.random() * character.topics.length)]
+        : undefined
+      selectedAdjective = character.adjectives && character.adjectives.length > 0
+        ? character.adjectives[Math.floor(Math.random() * character.adjectives.length)]
+        : undefined
+    }
 
     // Build V3 prompt using the modular system (V3 handles daily topics shuffling)
     const prompt = await buildEnhancedPostGenerationPromptV3({
       character,
-      selectedTopic,
-      selectedAdjective,
+      selectedTopic: selectedTopic || null,
+      selectedAdjective: selectedAdjective || null,
       useAllTopicsAndAdjectives: false,
       agentData: this.agentData,
       subreddit,
@@ -934,6 +1001,8 @@ Rules:
       maxLength: 300,
       dailyTopics,
       dailyEngagementRules,
+      toneDistribution: toneDistributionForPrompt,
+      activePresetName: activePreset?.name,
     })
 
     // Append subreddit requirements to the V3 prompt

@@ -3,6 +3,7 @@
 import checkIsAdmin from "@/fetches/checkIsAdmin"
 import { db, linkedinPostDumpTable } from "@squib/db"
 import { createLinkedinPostSchema, type CreateLinkedinPostInput } from "@/lib/validations/linkedin"
+import logger from "@squib/logger"
 import Together from "together-ai"
 
 const togetherKey = process.env.TOGETHER_API_KEY
@@ -48,7 +49,11 @@ export async function addLinkedInPost(input: CreateLinkedinPostInput) {
 
     return { data: post, error: null }
   } catch (error) {
-    console.error("Error creating LinkedIn post:", error)
+    logger.error("Error creating LinkedIn post", { 
+      error: error instanceof Error ? error.message : String(error),
+      authorId: input.authorId,
+      postId: input.postId
+    })
     if (error instanceof Error) {
       return { data: null, error: error.message }
     }

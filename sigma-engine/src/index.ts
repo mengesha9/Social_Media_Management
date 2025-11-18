@@ -442,6 +442,28 @@ app.post("/actions/approve/:id", async (req, res) => {
       })
     }
 
+    // Track tone analytics if variants exist
+    try {
+      const actionData = action.data as any
+      const variations = actionData.variations
+      const selectedIndex = actionData.selectedIndex ?? 0
+      
+      if (variations && variations.length > 0 && variations[selectedIndex]?.tone?.label) {
+        const { ToneAnalyticsTracker } = await import("./services/ToneAnalyticsTracker")
+        const tracker = new ToneAnalyticsTracker()
+        
+        await tracker.trackVariantSelection(id, variations[selectedIndex].tone.label)
+        await tracker.trackVariantPublished(id)
+        
+        logger.info("Tracked tone variant approval", {
+          actionId: id,
+          selectedTone: variations[selectedIndex].tone.label,
+        })
+      }
+    } catch (trackError) {
+      logger.warn("Failed to track tone analytics", { error: trackError })
+    }
+
     // Execute the approved action
     await agent.approveAction(action)
 
@@ -1438,6 +1460,209 @@ app.post("/linkedin/webhook/timeline/:jobId", async (req, res) => {
       success: false,
       message: "Error processing LinkedIn timeline webhook",
       error: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+// Tone analytics endpoints
+app.get("/tone-analytics/:agentId", async (req, res) => {
+  try {
+    const { agentId } = req.params
+    const { timeframe = "month" } = req.query
+
+    const { AdaptiveToneLearner } = await import("./services/AdaptiveToneLearner")
+    const learner = new AdaptiveToneLearner()
+
+    const analysis = await learner.analyzeTonePerformance(
+      agentId,
+      timeframe as "week" | "month",
+    )
+
+    if (!analysis) {
+      return res.json({
+        success: true,
+        message: "Not enough data yet. Generate at least 10 posts with tone variants.",
+        data: null,
+      })
+    }
+
+    return res.json({ success: true, data: analysis })
+  } catch (error) {
+    logger.error("Failed to get tone analytics", { error })
+    return res.status(500).json({
+      success: false,
+      error: "Failed to get tone analytics",
+    })
+  }
+})
+
+app.post("/tone-presets", async (req, res) => {
+  try {
+    const { agentId, name, toneDistribution, primaryTone, secondaryTone, platformOverrides } = req.body
+
+    const { TonePresetManager } = await import("./services/TonePresetManager")
+    const manager = new TonePresetManager()
+
+    const presetId = await manager.createPreset({
+      agentId,
+      name,
+      toneDistribution,
+      primaryTone,
+      secondaryTone,
+      platformOverrides,
+    })
+
+    return res.json({ success: true, presetId })
+  } catch (error) {
+    logger.error("Failed to create tone preset", { error })
+    return res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to create tone preset",
+    })
+  }
+})
+
+app.get("/tone-presets/:agentId", async (req, res) => {
+  try {
+    const { agentId } = req.params
+
+    const { TonePresetManager } = await import("./services/TonePresetManager")
+    const manager = new TonePresetManager()
+
+    const presets = await manager.getAllPresets(agentId)
+
+    return res.json({ success: true, presets })
+  } catch (error) {
+    logger.error("Failed to get tone presets", { error })
+    return res.status(500).json({
+      success: false,
+      error: "Failed to get tone presets",
+    })
+  }
+})
+
+app.post("/tone-presets/:presetId/activate", async (req, res) => {
+  try {
+    const { presetId } = req.params
+    const { agentId } = req.body
+
+    const { TonePresetManager } = await import("./services/TonePresetManager")
+    const manager = new TonePresetManager()
+
+    await manager.activatePreset(agentId, presetId)
+
+    return res.json({ success: true })
+  } catch (error) {
+    logger.error("Failed to activate tone preset", { error })
+    return res.status(500).json({
+      success: false,
+      error: "Failed to activate tone preset",
+    })
+  }
+})
+
+app.post("/tone-presets/deactivate-all", async (req, res) => {
+  try {
+    const { agentId } = req.body
+
+    if (!agentId) {
+      return res.status(400).json({
+        success: false,
+        error: "agentId is required",
+      })
+    }
+
+    const { TonePresetManager } = await import("./services/TonePresetManager")
+    const manager = new TonePresetManager()
+
+    await manager.deactivateAllPresets(agentId)
+
+    return res.json({ success: true })
+  } catch (error) {
+    logger.error("Failed to deactivate all tone presets", { error })
+    return res.status(500).json({
+      success: false,
+      error: "Failed to deactivate all tone presets",
+    })
+  }
+})
+
+app.delete("/tone-presets/:presetId", async (req, res) => {
+  try {
+    const { presetId } = req.params
+
+    const { TonePresetManager } = await import("./services/TonePresetManager")
+    const manager = new TonePresetManager()
+
+    await manager.deletePreset(presetId)
+
+    return res.json({ success: true })
+  } catch (error) {
+    logger.error("Failed to delete tone preset", { error })
+    return res.status(500).json({
+      success: false,
+      error: "Failed to delete tone preset",
+    })
+  }
+})
+
+app.get("/tone-analytics/:agentId", async (req, res) => {
+  try {
+    const { agentId } = req.params
+    const { timeframe = "month" } = req.query
+
+    const { AdaptiveToneLearner } = await import("./services/AdaptiveToneLearner")
+    const learner = new AdaptiveToneLearner()
+
+    const analysis = await learner.analyzeTonePerformance(
+      agentId,
+      timeframe as "week" | "month",
+    )
+
+    return res.json({ success: true, analysis })
+  } catch (error) {
+    logger.error("Failed to get tone analytics", { error })
+    return res.status(500).json({
+      success: false,
+      error: "Failed to get tone analytics",
+    })
+  }
+})
+
+app.post("/tone-analytics/apply-recommendations", async (req, res) => {
+  try {
+    const { agentId, timeframe = "month" } = req.body
+
+    const { AdaptiveToneLearner } = await import("./services/AdaptiveToneLearner")
+    const learner = new AdaptiveToneLearner()
+
+    await learner.applyRecommendedWeights(agentId, timeframe as "week" | "month")
+
+    return res.json({ success: true })
+  } catch (error) {
+    logger.error("Failed to apply tone recommendations", { error })
+    return res.status(500).json({
+      success: false,
+      error: error instanceof Error ? error.message : "Failed to apply recommendations",
+    })
+  }
+})
+
+app.post("/tone-analytics/track-selection", async (req, res) => {
+  try {
+    const { actionId, toneLabel } = req.body
+
+    const { ToneAnalyticsTracker } = await import("./services/ToneAnalyticsTracker")
+    const tracker = new ToneAnalyticsTracker()
+
+    await tracker.trackVariantSelection(actionId, toneLabel)
+
+    return res.json({ success: true })
+  } catch (error) {
+    logger.error("Failed to track tone selection", { error })
+    return res.status(500).json({
+      success: false,
+      error: "Failed to track tone selection",
     })
   }
 })
