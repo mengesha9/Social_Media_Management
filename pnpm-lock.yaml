@@ -649,7 +649,6 @@ importers:
         version: 29.5.14
       '@types/node':
         specifier: ^20.19.9
-        specifier: ^20.19.9
         version: 20.19.9
       '@types/uuid':
         specifier: ^9.0.7
@@ -669,14 +668,10 @@ importers:
       knip:
         specifier: ^5.62.0
         version: 5.62.0(@types/node@20.19.9)(typescript@5.8.3)
-      knip:
-        specifier: ^5.62.0
-        version: 5.62.0(@types/node@20.19.9)(typescript@5.8.3)
       tsc-alias:
         specifier: ^1.8.16
         version: 1.8.16
       typescript:
-        specifier: ^5.8.3
         specifier: ^5.8.3
         version: 5.8.3
 
@@ -12510,8 +12505,7 @@ snapshots:
       - supports-color
       - ts-node
 
-  create-require@1.1.1:
-    optional: true
+  create-require@1.1.1: {}
 
   cross-spawn@7.0.6:
     dependencies:
