@@ -212,6 +212,10 @@ export const {
   followStatusEnum,
   followSourceEnum,
   candidateStatusEnum,
+
+  // Tone Variant System
+  tonePresetsTable,
+  toneAnalyticsTable,
 } = schema
 
 export type { BusinessFile, ProgressData } from "./schema/onboarding/onboarding-schema"
@@ -278,6 +282,14 @@ export type {
 } from "./schema/growth/follow-schema"
 
 export type { PooledTweet, RateLimitInfo } from "./schema/timeline/timeline-pool-schema"
+
+export type {
+  ToneLabel,
+  ToneDistribution,
+  ToneAttributes,
+  PlatformOverrides,
+  EngagementMetrics,
+} from "./schema/tone/tone-schema"
 
 // Add cleanup handler for proper connection closing
 // Handle Next.js fast refresh and server restarts

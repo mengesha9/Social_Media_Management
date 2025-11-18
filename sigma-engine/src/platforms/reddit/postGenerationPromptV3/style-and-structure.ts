@@ -1,5 +1,6 @@
 import { InferSelectModel, charactersTable } from "@squib/db"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
 
 const ANTHROPIC_KEY = process.env.ANTHROPIC_API_KEY || ""
 
@@ -322,7 +323,9 @@ Generate instructions that feel authentic to this character's established style 
       ? styleInstructions
       : "Use varied post structures and maintain casual, authentic tone with genuine community insights."
   } catch (error) {
-    console.warn("Failed to generate style instructions with AI:", error)
+    logger.warn("Failed to generate style instructions with AI", { 
+      error: error instanceof Error ? error.message : String(error)
+    })
     const fallbackStructures = selectedStructures.slice(0, 3).join(", ")
     const fallbackMoods = selectedMoods.slice(0, 2).join(", ")
     return `Style: ${styleGuidelines || "Casual and authentic"}. Structure: Vary between ${fallbackStructures}. Mood: Incorporate ${fallbackMoods} tones. Keep posts genuine, concise, and true to your voice as a community member.`

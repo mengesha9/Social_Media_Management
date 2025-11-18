@@ -124,12 +124,13 @@ export default function FeedItemContentWithVariationsReddit({
             thought: "Original version",
             isOriginal: true
           },
-          ...result.data.map((v: any) => ({
+          ...result.data.map((v) => ({
             content: v.post || v.reply || v.content,
             thought: v.thought || "",
             style: v.style,
             objectives: v.objectives,
-            lengthType: v.lengthType
+            lengthType: v.lengthType,
+            tone: v.tone
           }))
         ]
         

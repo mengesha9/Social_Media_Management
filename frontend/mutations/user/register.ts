@@ -6,6 +6,7 @@ import { getPrivateEnv } from "@/utils/getPrivateEnv"
 import { sendRegisterMessage } from "@/utils/slack/sendRegisterMessage"
 import { sendWelcomeEmail } from "@/utils/sendWelcomeEmail"
 import { sendVerificationEmailOnSignup } from "@/utils/sendVerificationEmailOnSignup"
+import logger from "@squib/logger"
 import Stripe from "stripe"
 import { z } from "zod"
 import { db, userMetadataTable } from "@squib/db"
@@ -24,10 +25,10 @@ export default async function register(
   values: RegistrationData,
   locationData: LocationData | null,
 ) {
-  console.log('[REGISTER] Starting registration for:', values.email)
+  logger.info("Starting registration", { email: values.email })
   const stripeSk = getPrivateEnv("STRIPE_SK")
   if (!stripeSk) {
-    console.error('[REGISTER] STRIPE_SK is not set')
+    logger.error("STRIPE_SK is not set")
     return { data: null, error: "STRIPE_SK is not set" }
   }
 
@@ -41,7 +42,7 @@ export default async function register(
 
   const validationResult = signUpSchema.safeParse(values)
   if (!validationResult.success) {
-    console.error('[REGISTER] Validation failed:', validationResult.error)
+    logger.error("Registration validation failed", { error: validationResult.error })
     return { data: null, error: "Invalid input data" }
   }
 
@@ -51,18 +52,18 @@ export default async function register(
 
   let customer: Stripe.Customer | null = null
   try {
-    console.log('[REGISTER] Creating Stripe customer for:', userData.email)
+    logger.info("Creating Stripe customer", { email: userData.email })
     customer = await stripe.customers.create({
       email: userData.email,
       name: userData.fullName,
     })
     if (!customer) {
-      console.error('[REGISTER] Failed to create Stripe customer')
+      logger.error("Failed to create Stripe customer")
       return { data: null, error: "Failed to create stripe customer" }
     }
-    console.log('[REGISTER] Stripe customer created:', customer.id)
+    logger.info("Stripe customer created", { customerId: customer.id })
 
-    console.log('[REGISTER] Signing up user with Supabase...')
+    logger.info("Signing up user with Supabase")
     const response = await supabase.auth.signUp({
       email: userData.email,
       password: userData.password,
@@ -79,16 +80,16 @@ export default async function register(
     })
 
     if (response.error) {
-      console.error('[REGISTER] Supabase signup error:', response.error)
+      logger.error("Supabase signup error", { error: response.error })
       throw new Error(response.error.code)
     }
 
     if (!response.data.user) {
-      console.error('[REGISTER] User not created - no user data returned')
+      logger.error("User not created - no user data returned")
       throw new Error("User not created")
     }
     
-    console.log('[REGISTER] User created successfully:', response.data.user.id)
+    logger.info("User created successfully", { userId: response.data.user.id })
 
     if (process.env.NODE_ENV === "production") {
       sendRegisterMessage(response.data.user)
@@ -102,7 +103,7 @@ export default async function register(
     })
 
     if (locationData) {
-      console.log('[REGISTER] Inserting user metadata:', locationData)
+      logger.info("Inserting user metadata", { country: locationData.country, city: locationData.city })
       await db.insert(userMetadataTable).values({
         userId: response.data.user.id,
         timezone: locationData.timezone,
@@ -111,7 +112,7 @@ export default async function register(
         city: locationData.city,
         zip: locationData.zip,
       })
-      console.log('[REGISTER] User metadata inserted successfully')
+      logger.info("User metadata inserted successfully")
     }
 
     if (!verificationEmailResult.success) {
@@ -124,28 +125,27 @@ export default async function register(
       // Don't fail the registration if welcome email fails
     }
 
-    console.log('[REGISTER] Registration completed successfully for:', userData.email)
+    logger.info("Registration completed successfully", { email: userData.email })
     return { data: true, error: null }
   } catch (error) {
-    console.error('[REGISTER] Registration failed with error:', error)
+    logger.error("Registration failed with error", { error: error instanceof Error ? error.message : String(error) })
     if (customer) {
-      console.log('[REGISTER] Cleaning up Stripe customer:', customer.id)
+      logger.info("Cleaning up Stripe customer", { customerId: customer.id })
       // cleanup
       try {
         await stripe.customers.del(customer.id)
       } catch (cleanupError) {
-        console.error('[REGISTER] Failed to cleanup Stripe customer:', cleanupError)
+        logger.error("Failed to cleanup Stripe customer", { error: cleanupError instanceof Error ? cleanupError.message : String(cleanupError) })
       }
     }
     if (error instanceof Error) {
-      console.error('[REGISTER] Error message:', error.message)
       // Provide a user-friendly error message for common issues
       if (error.message.includes('Expired API Key') || error.message.includes('api_key_expired')) {
         return { data: null, error: "Registration temporarily unavailable. Please contact support." }
       }
       return { data: null, error: error.message }
     }
-    console.error('[REGISTER] Unknown error type')
+    logger.error("Unknown error type during registration")
     return { data: null, error: "Failed to create user account" }
   }
 }

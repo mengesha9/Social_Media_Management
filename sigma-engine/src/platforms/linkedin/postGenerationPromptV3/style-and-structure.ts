@@ -1,6 +1,7 @@
 import { InferSelectModel } from "@squib/db"
 import { charactersTable } from "@squib/db"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
 import { ANTHROPIC_KEY } from "../../../index"
 
 /**
@@ -83,7 +84,9 @@ Generate instructions that feel authentic to this character's established style 
       ? styleInstructions
       : "Use varied post structures and maintain professional tone with clear, actionable insights."
   } catch (error) {
-    console.warn("Failed to generate style instructions with AI:", error)
+    logger.warn("Failed to generate style instructions with AI", { 
+      error: error instanceof Error ? error.message : String(error)
+    })
     // Fallback to basic instructions with random structure and mood selection
     const fallbackStructures = selectedStructures.slice(0, 3).join(", ")
     const fallbackMoods = selectedMoods.slice(0, 2).join(", ")

@@ -73,3 +73,6 @@ export * from "./schema/scheduling/scheduling-schema"
 export * from "./schema/timeline/timeline-pool-schema"
 export * from "./schema/review/review-schema"
 export * from "./schema/review/review-relations"
+
+export * from "./schema/tone/tone-schema"
+export * from "./schema/tone/tone-relations"

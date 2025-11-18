@@ -14,6 +14,7 @@ import {
   Loader2,
   ImagePlusIcon,
   BookOpenIcon,
+  LayoutGrid,
 } from "lucide-react"
 import Link from "next/link"
 import {
@@ -26,6 +27,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   InferSelectModel,
   actionsTable,
@@ -54,6 +56,8 @@ import { processTextContent } from "@/utils/text"
 import { Badge } from "@/components/ui/badge"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { ShareReviewLinkDialog } from "./share-review-link-dialog"
+import { ToneComparisonModal } from "./tone-comparison-modal"
+import { CompactToneDisplay } from "@/components/custom/tone-attributes-display"
 
 const getActionMessage = (action: InferSelectModel<typeof actionsTable>) => {
   const actionMessage = {
@@ -157,6 +161,18 @@ export default function FeedItemContentWithVariationsLinkedIn({
 
     return []
   }, [action.data, selectedIndex, localVariations])
+
+  // Debug tone data
+  React.useEffect(() => {
+    if (localVariations.length > 0) {
+      console.log('[LINKEDIN TONE DEBUG] Variations:', {
+        count: localVariations.length,
+        tones: localVariations.map((v, i) => ({ index: i, tone: v.tone?.label, hasTone: !!v.tone })),
+        selectedIndex,
+        selectedTone: localVariations[selectedIndex]?.tone?.label,
+      })
+    }
+  }, [localVariations, selectedIndex])
 
   const rawContent = React.useMemo(() => {
     const variationContent = localVariations[selectedIndex]?.content
@@ -480,8 +496,8 @@ export default function FeedItemContentWithVariationsLinkedIn({
     setIsGenerating(true)
     try {
       toast({
-        title: "Generating variations...",
-        description: `Your agent is generating 4 alternative versions. Action ID: ${action.id}`,
+        title: "Generating tone variants...",
+        description: "Creating distinct tones for LinkedIn",
       })
 
       const hasAIImages = actionData.imageData && actionData.imageData.length > 0
@@ -511,12 +527,13 @@ export default function FeedItemContentWithVariationsLinkedIn({
             thought: "Original version",
             isOriginal: true,
           },
-          ...result.data.map((v: any) => ({
+          ...result.data.map((v) => ({
             content: v.post || v.reply || v.quote || v.content,
             thought: v.thought || "",
             style: v.style,
             objectives: v.objectives,
             lengthType: v.lengthType,
+            tone: v.tone,
           })),
         ]
 
@@ -543,15 +560,15 @@ export default function FeedItemContentWithVariationsLinkedIn({
         })
 
         toast({
-          title: "✨ Variations generated!",
-          description: `Created ${result.data.length} alternative versions. Use the dropdown to select one.`,
+          title: "✨ Tone variants generated!",
+          description: `Created ${result.data.length} variations with distinct tones. Navigate to explore different voices.`,
         })
       } else {
         throw new Error("No variations returned from server")
       }
     } catch (error) {
       toast({
-        title: "Error generating variations",
+        title: "Error generating tone variants",
         description: error instanceof Error ? error.message : "Please try again later.",
         variant: "destructive",
       })
@@ -560,9 +577,10 @@ export default function FeedItemContentWithVariationsLinkedIn({
     }
   }
 
-  const handleVariationNavigation = async (direction: "prev" | "next") => {
-    const newIndex =
-      direction === "prev"
+  const handleVariationNavigation = async (direction: "prev" | "next" | number) => {
+    const newIndex = typeof direction === "number"
+      ? direction
+      : direction === "prev"
         ? Math.max(0, selectedIndex - 1)
         : Math.min(localVariations.length - 1, selectedIndex + 1)
 
@@ -709,8 +727,8 @@ export default function FeedItemContentWithVariationsLinkedIn({
                       </TooltipTrigger>
                       <TooltipContent>
                         {!isAgentRunning
-                          ? "Start your agent to generate variations"
-                          : "Generate new variations"}
+                          ? "Start your agent to generate tone variants"
+                          : "Generate new tone variants with different voices"}
                       </TooltipContent>
                     </Tooltip>
                   </TooltipProvider>
@@ -718,136 +736,157 @@ export default function FeedItemContentWithVariationsLinkedIn({
                 </div>
               </div>
 
-              {/* Second line: action text aligned with style and arrows */}
-              <div className="flex items-center justify-between">
-                <div className="flex flex-wrap items-center gap-1 text-sm">
-                  <p className="font-medium">{`${agentName}${action.status === "rejected" ? "'s" : ""}`}</p>
-                  <span className="text-muted-foreground whitespace-nowrap">
-                    {getActionMessage(action)}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  {localVariations[selectedIndex]?.style && (
-                    <span className="bg-muted rounded px-1.5 py-0.5 text-xs font-medium">
-                      {localVariations[selectedIndex].style}
+              {/* Second line: action text */}
+              <div className="flex flex-wrap items-center gap-1 text-sm">
+                <p className="font-medium">{`${agentName}${action.status === "rejected" ? "'s" : ""}`}</p>
+                <span className="text-muted-foreground whitespace-nowrap">
+                  {getActionMessage(action)}
+                </span>
+              </div>
+
+              {/* Tab-based tone selector - PRD requirement */}
+              <div className="flex items-center gap-2 pt-2">
+                <Tabs
+                  value={selectedIndex.toString()}
+                  onValueChange={(value) => handleVariationNavigation(parseInt(value))}
+                  className="flex-1"
+                >
+                  <div className="flex items-center gap-2">
+                    <TabsList className="h-auto bg-muted/50 p-1 flex-wrap">
+                      {localVariations.map((variation, index) => (
+                        <TabsTrigger
+                          key={index}
+                          value={index.toString()}
+                          className="gap-1.5 px-2.5 py-1.5 text-xs data-[state=active]:bg-background data-[state=active]:shadow-sm"
+                        >
+                          {variation.tone?.label === "original" ? (
+                            <span className="font-medium">Original</span>
+                          ) : variation.tone?.label ? (
+                            <>
+                              <div
+                                className={`h-2 w-2 rounded-full ${
+                                  variation.tone.label === "professional"
+                                    ? "bg-blue-500"
+                                    : variation.tone.label === "conversational"
+                                    ? "bg-green-500"
+                                    : variation.tone.label === "inspirational"
+                                    ? "bg-purple-500"
+                                    : variation.tone.label === "educational"
+                                    ? "bg-yellow-600"
+                                    : variation.tone.label === "playful"
+                                    ? "bg-pink-500"
+                                    : variation.tone.label === "philosophical"
+                                    ? "bg-indigo-500"
+                                    : variation.tone.label === "tactical"
+                                    ? "bg-orange-500"
+                                    : "bg-gray-500"
+                                }`}
+                              />
+                              <span className="capitalize font-medium">{variation.tone.label}</span>
+                            </>
+                          ) : variation.style ? (
+                            <span className="capitalize">{variation.style}</span>
+                          ) : (
+                            <span>V{index + 1}</span>
+                          )}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+                    <ToneComparisonModal
+                      variations={localVariations}
+                      selectedIndex={selectedIndex}
+                      onSelect={(index) => handleVariationNavigation(index)}
+                      trigger={
+                        <Button variant="outline" size="sm" className="h-8 gap-1.5 px-3">
+                          <LayoutGrid className="h-3.5 w-3.5" />
+                          <span className="text-xs font-medium hidden sm:inline">Compare All</span>
+                        </Button>
+                      }
+                    />
+                  </div>
+                </Tabs>
+              </div>
+
+              {/* Tone description for selected variant */}
+              {localVariations[selectedIndex]?.tone?.description && (
+                <div className="text-xs text-muted-foreground border-l-2 border-primary/30 pl-3 py-1">
+                  <span className="font-medium">{localVariations[selectedIndex].tone.description}</span>
+                  {localVariations[selectedIndex].tone.attributes && (
+                    <span className="ml-2">
+                      • Formality: {localVariations[selectedIndex].tone.attributes.formality}
+                      • Emotion: {localVariations[selectedIndex].tone.attributes.emotion}
                     </span>
                   )}
-                  <div className="flex items-center gap-1">
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleVariationNavigation("prev")}
-                            disabled={selectedIndex === 0}
-                            className="hover:bg-muted h-7 w-7 rounded-full p-0"
-                          >
-                            <ChevronLeftIcon className="h-4 w-4" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>Previous variation</TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleVariationNavigation("next")}
-                            disabled={selectedIndex === localVariations.length - 1}
-                            className="hover:bg-muted h-7 w-7 rounded-full p-0"
-                          >
-                            <ChevronRightIcon className="h-4 w-4" />
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>Next variation</TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </div>
                 </div>
-              </div>
+              )}
             </div>
 
             {/* Mobile layout for variations */}
             <div className="flex w-full flex-col gap-2 sm:hidden">
-              {/* Mobile variations controls */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
-                  <span className="text-muted-foreground text-xs whitespace-nowrap">
-                    Variation {selectedIndex + 1} of {localVariations.length}
-                  </span>
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={handleGenerateVariations}
-                          disabled={!isAgentRunning || isGenerating}
-                          className="h-7 gap-1 px-2"
-                        >
-                          {isGenerating ? (
-                            <Loader2 className="h-3 w-3 animate-spin" />
-                          ) : (
-                            <Sparkles className="h-3 w-3" />
-                          )}
-                          <span className="hidden text-xs sm:inline">
-                            {isGenerating ? "Generating..." : "Regenerate"}
-                          </span>
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        {!isAgentRunning
-                          ? "Start your agent to generate variations"
-                          : "Generate new variations"}
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                {renderShareButton()}
-                </div>
-
-                <div className="flex items-center gap-1">
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleVariationNavigation("prev")}
-                          disabled={selectedIndex === 0}
-                          className="hover:bg-muted h-7 w-7 rounded-full p-0"
-                        >
-                          <ChevronLeftIcon className="h-4 w-4" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>Previous variation</TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleVariationNavigation("next")}
-                          disabled={selectedIndex === localVariations.length - 1}
-                          className="hover:bg-muted h-7 w-7 rounded-full p-0"
-                        >
-                          <ChevronRightIcon className="h-4 w-4" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>Next variation</TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                </div>
+              {/* Mobile tone badges */}
+              <div className="flex flex-wrap gap-1.5">
+                {localVariations.map((variation, index) => (
+                  <button
+                    key={index}
+                    onClick={() => handleVariationNavigation(index)}
+                    className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-all ${
+                      index === selectedIndex
+                        ? "bg-primary text-primary-foreground shadow-sm"
+                        : "bg-muted text-muted-foreground hover:bg-muted/80"
+                    }`}
+                  >
+                    {variation.tone?.label === "original" ? (
+                      <span>Original</span>
+                    ) : variation.tone?.label ? (
+                      <>
+                        <div
+                          className={`h-1.5 w-1.5 rounded-full ${
+                            variation.tone.label === "professional"
+                              ? "bg-blue-500"
+                              : variation.tone.label === "conversational"
+                              ? "bg-green-500"
+                              : variation.tone.label === "inspirational"
+                              ? "bg-purple-500"
+                              : variation.tone.label === "educational"
+                              ? "bg-yellow-600"
+                              : variation.tone.label === "playful"
+                              ? "bg-pink-500"
+                              : variation.tone.label === "philosophical"
+                              ? "bg-indigo-500"
+                              : variation.tone.label === "tactical"
+                              ? "bg-orange-500"
+                              : "bg-gray-500"
+                          }`}
+                        />
+                        <span className="capitalize">{variation.tone.label}</span>
+                      </>
+                    ) : variation.style ? (
+                      <span className="capitalize">{variation.style}</span>
+                    ) : (
+                      <span>V{index + 1}</span>
+                    )}
+                  </button>
+                ))}
               </div>
 
-              {localVariations[selectedIndex]?.style && (
-                <span className="bg-muted self-start rounded px-1.5 py-0.5 text-xs font-medium">
-                  {localVariations[selectedIndex].style}
-                </span>
+              {/* Mobile comparison button */}
+              <ToneComparisonModal
+                variations={localVariations}
+                selectedIndex={selectedIndex}
+                onSelect={(index) => handleVariationNavigation(index)}
+                trigger={
+                  <Button variant="outline" size="sm" className="w-full h-8 gap-1.5">
+                    <LayoutGrid className="h-3.5 w-3.5" />
+                    <span className="text-xs font-medium">Compare All Variations</span>
+                  </Button>
+                }
+              />
+
+              {/* Tone description on mobile */}
+              {localVariations[selectedIndex]?.tone?.description && (
+                <div className="text-xs text-muted-foreground bg-muted/30 rounded p-2">
+                  <span className="font-medium">{localVariations[selectedIndex].tone.description}</span>
+                </div>
               )}
             </div>
           </>

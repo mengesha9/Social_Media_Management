@@ -1,6 +1,7 @@
 import { FullRedditAgent } from "../../../types/agent"
 import { MemoryAdapter } from "../../../memory/MemoryAdapter"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
 
 const ANTHROPIC_KEY = process.env.ANTHROPIC_API_KEY || ""
 
@@ -85,7 +86,9 @@ export async function getMemoryInstructions(
       memorySections.push(`<document_knowledge>${docKnowledge}</document_knowledge>`)
     }
   } catch (error) {
-    console.warn("Failed to retrieve memory context:", error)
+    logger.warn("Failed to retrieve memory context", { 
+      error: error instanceof Error ? error.message : String(error)
+    })
   }
 
   // LLM CONSOLIDATION - reduces tokens and improves signal
@@ -141,7 +144,9 @@ ${memorySections.join("\n\n")}`
         ? consolidatedMemory
         : "No specific memory guidance available."
     } catch (error) {
-      console.warn("Failed to consolidate memory with LLM:", error)
+      logger.warn("Failed to consolidate memory with LLM", { 
+        error: error instanceof Error ? error.message : String(error)
+      })
       return "No specific memory guidance available."
     }
   }

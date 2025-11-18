@@ -17,12 +17,44 @@ import AgentDangerZoneForm from "./danger-zone"
 import { Button } from "@/components/ui/button"
 import updateAgentName from "@/mutations/agent/settings/updateAgentName"
 import { toast } from "@/utils/toast"
+import Link from "next/link"
+import { ChevronRightIcon } from "lucide-react"
 // import { TwitterAgentBehaviorForm } from "./twitter-behavior-form" // Moved to Actions tab
 
 export default function AgentSettings() {
   const { agentData } = useAgentAnalytics()
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
+      <div className="space-y-3">
+        <h2 className="text-lg font-semibold">Advanced Settings</h2>
+        <div className="grid gap-3">
+          <Link
+            href={`/dashboard/agents/${agentData.id}/settings/tone`}
+            className="border rounded-md p-4 hover:bg-accent transition-colors flex items-center justify-between group"
+          >
+            <div>
+              <div className="font-medium">Tone Variants</div>
+              <div className="text-sm text-muted-foreground">
+                Manage tone profiles, view performance analytics, and enable auto-learning.
+              </div>
+            </div>
+            <ChevronRightIcon className="size-5 text-muted-foreground group-hover:text-foreground transition-colors" />
+          </Link>
+          <Link
+            href={`/dashboard/agents/${agentData.id}/settings/growth`}
+            className="border rounded-md p-4 hover:bg-accent transition-colors flex items-center justify-between group"
+          >
+            <div>
+              <div className="font-medium">Growth (Follow/Unfollow)</div>
+              <div className="text-sm text-muted-foreground">
+                Configure follow policies, upload candidate lists, and manage whitelist.
+              </div>
+            </div>
+            <ChevronRightIcon className="size-5 text-muted-foreground group-hover:text-foreground transition-colors" />
+          </Link>
+        </div>
+      </div>
+      <Separator />
       <AgentNameForm />
       <Separator />
       {/* Twitter and LinkedIn behavior forms moved to Actions tab */}

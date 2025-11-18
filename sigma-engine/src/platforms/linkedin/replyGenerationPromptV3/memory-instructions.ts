@@ -1,6 +1,7 @@
 import { MemoryAdapter } from "../../../memory/MemoryAdapter"
 import { FullLinkedinAgent } from "../../../types/agent"
 import callLLM from "@squib/llm"
+import logger from "@squib/logger"
 import { ANTHROPIC_KEY } from "../../../index"
 
 /**
@@ -88,7 +89,9 @@ export async function getMemoryInstructions(
     }
   } catch (error) {
     // If memory retrieval fails, continue without memory context
-    console.warn("Failed to retrieve memory context:", error)
+    logger.warn("Failed to retrieve memory context", { 
+      error: error instanceof Error ? error.message : String(error)
+    })
   }
 
   // Use LLM to generate consolidated memory context
@@ -149,7 +152,9 @@ ${memorySections.join("\n\n")}`
         ? consolidatedMemory
         : "No specific memory guidance available."
     } catch (error) {
-      console.warn("Failed to consolidate memory with LLM:", error)
+      logger.warn("Failed to consolidate memory with LLM", { 
+        error: error instanceof Error ? error.message : String(error)
+      })
       return "No specific memory guidance available."
     }
   }

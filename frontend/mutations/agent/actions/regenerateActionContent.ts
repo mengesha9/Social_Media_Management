@@ -40,7 +40,10 @@ export default async function regenerateActionContent(
       action: updatedAction,
     }
   } catch (error) {
-    console.error("Error regenerating action content:", error)
+    logger.error("Error regenerating action content", { 
+      error: error instanceof Error ? error.message : String(error),
+      actionId
+    })
     return {
       error: error instanceof Error ? error.message : "Failed to regenerate content",
     }

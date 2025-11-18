@@ -118,7 +118,7 @@ export default function CreateOneOffPost() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [openValue, setOpenValue] = useState<string[]>([])
-  const [generateVariations, setGenerateVariations] = useState(false)
+  const [generateVariations, setGenerateVariations] = useState(true) // Default to ON per PRD
   const [mediaUsage, setMediaUsage] = useState<"attach" | "analyze" | "both">("both")
   const [generateAIImages, setGenerateAIImages] = useState(false)
   const [aiImageCount, setAiImageCount] = useState<1 | 2 | 3>(1)

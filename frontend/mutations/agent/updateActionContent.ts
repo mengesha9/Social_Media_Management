@@ -1,6 +1,7 @@
 "use server"
 import { db, actionsTable, eq, InferSelectModel, agentsTable } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
+import logger from "@squib/logger"
 
 export const updateActionContent = async (
   actionId: string,
@@ -59,6 +60,17 @@ export const updateActionContent = async (
     // If only updating selection, just set the selectedIndex
     if (onlyUpdateSelection) {
       updatedData.selectedIndex = selectedIndex
+      
+      // Track tone variant selection if tone metadata exists
+      const selectedVariation = updatedData.variations?.[selectedIndex]
+      if (selectedVariation?.tone?.label) {
+        // Import dynamically to avoid circular dependencies
+        import("@/mutations/agent/tone/trackToneSelection")
+          .then(({ trackToneSelection }) => 
+            trackToneSelection(actionId, selectedVariation.tone.label)
+          )
+          .catch(() => {}) // Silent fail - don't block user action
+      }
     } else {
       // Ensure variations array exists and is not empty
       if (!updatedData.variations || !Array.isArray(updatedData.variations) || updatedData.variations.length === 0) {
@@ -78,7 +90,11 @@ export const updateActionContent = async (
       // Check if we're editing within bounds (after ensuring array is initialized)
       if (selectedIndex >= updatedData.variations.length) {
         // If index is out of bounds, expand the array
-        console.log(`updateActionContent: Expanding variations array from ${updatedData.variations.length} to ${selectedIndex + 1}`)
+        logger.info("Expanding variations array", { 
+          currentLength: updatedData.variations.length, 
+          newLength: selectedIndex + 1,
+          actionId
+        })
         while (updatedData.variations.length <= selectedIndex) {
           updatedData.variations.push({
             content: content,

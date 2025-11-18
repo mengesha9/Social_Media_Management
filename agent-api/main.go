@@ -78,6 +78,9 @@ func main() {
 
 	imageHandler := api.NewImageHandler(expressApiUrl, expressSecret)
 
+	toneService := service.NewToneService(sigmaSecret, sigmaApiUrl)
+	toneHandler := api.NewToneHandler(toneService)
+
 	// ! End new creation of handlers and services
 
 	m := mux.NewRouter()
@@ -170,6 +173,15 @@ func main() {
 	// Digital Twin Sales Intelligence endpoints
 	userAuth.HandleFunc("/sigma-engine/leads/{leadId}/sales-profile", elizaHandler.GetLeadSalesProfile).Methods("GET")
 	userAuth.HandleFunc("/sigma-engine/leads/{leadId}/search-memories", elizaHandler.SearchLeadMemories).Methods("POST")
+
+	// Tone management endpoints
+	userAuth.HandleFunc("/tone/analytics/{agentId}", toneHandler.GetToneAnalytics).Methods("GET")
+	userAuth.HandleFunc("/tone/presets/{agentId}", toneHandler.GetTonePresets).Methods("GET")
+	userAuth.HandleFunc("/tone/presets", toneHandler.CreateTonePreset).Methods("POST")
+	userAuth.HandleFunc("/tone/presets/{presetId}/activate", toneHandler.ActivateTonePreset).Methods("POST")
+	userAuth.HandleFunc("/tone/presets/{presetId}", toneHandler.DeleteTonePreset).Methods("DELETE")
+	userAuth.HandleFunc("/tone/analytics/apply-recommendations", toneHandler.ApplyToneRecommendations).Methods("POST")
+	userAuth.HandleFunc("/tone/analytics/track-selection", toneHandler.TrackToneSelection).Methods("POST")
 
 	userAuth.HandleFunc("/users/verify", authHandler.VerifyUser).Methods("POST")
 

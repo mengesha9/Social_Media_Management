@@ -1,4 +1,5 @@
 import { db, agentsTable, and, eq, isNull } from "@squib/db"
+import logger from "@squib/logger"
 
 type AutoMapResult =
   | { mapped: true; agentName: string; error: null }
@@ -37,7 +38,12 @@ export async function autoMapCredentials(
 
     return { mapped: false, agentName: null, error: null }
   } catch (error) {
-    console.error("Auto-mapping credentials failed:", error)
+    logger.error("Auto-mapping credentials failed", { 
+      error: error instanceof Error ? error.message : String(error),
+      userId,
+      credentialsId,
+      client
+    })
     return {
       mapped: false,
       agentName: null,

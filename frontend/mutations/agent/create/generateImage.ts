@@ -3,6 +3,7 @@
 import { GENERATE_IMAGE_URL } from "@/constants/api"
 import { fetchWithAuthServer } from "@/lib/fetches/fetchWithAuthServer"
 import { uploadedFileSchema } from "@/schemas/create/upload-schema"
+import logger from "@squib/logger"
 import z from "zod"
 
 type StyleTemplate = "corporate" | "lifestyle" | "product" | "abstract"
@@ -89,7 +90,11 @@ export async function generateImage(params: GenerateImageParams) {
       error: null,
     }
   } catch (error) {
-    console.error("Error generating images:", error)
+    logger.error("Error generating images", { 
+      error: error instanceof Error ? error.message : String(error),
+      agentId,
+      prompt: prompt.substring(0, 100)
+    })
     return {
       data: null,
       error: error instanceof Error ? error.message : "An unexpected error occurred",

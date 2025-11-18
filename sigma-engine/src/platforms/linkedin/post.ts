@@ -579,27 +579,17 @@ export class LinkedInPostClient {
           },
         )
 
-        // Prepare the new variations array with original at index 0
-        const newVariations = [
-          {
-            content: existingContent,
-            thought: "Original version",
-            style: "original",
-            objectives: ["Primary version following character voice and guidelines"],
-            isOriginal: true,
-            knowledgeCitations: LinkedInPostClient.normalizeCitations(
-              actionData.content?.knowledgeCitations,
-            ),
-          },
-          ...(variations || []).map((v: any) => ({
-            content: v.post || v.content,
-            thought: v.thought || "",
-            style: v.style,
-            objectives: v.objectives,
-            lengthType: v.lengthType,
-            knowledgeCitations: LinkedInPostClient.normalizeCitations(v.knowledgeCitations),
-          })),
-        ]
+        // Variations already include the original at index 0 from handleCreatePost
+        const newVariations = (variations || []).map((v: any) => ({
+          content: v.content,
+          thought: v.thought || "",
+          tone: v.tone,
+          style: v.style,
+          objectives: v.objectives,
+          lengthType: v.lengthType,
+          isOriginal: v.isOriginal,
+          knowledgeCitations: v.knowledgeCitations || [],
+        }))
 
         // Generate AI images if requested - for EACH variation INCLUDING original
         logger.info(`🔍 IMAGE GENERATION CHECK (variations regeneration): generateAIImages=${generateAIImages}, aiImageCount=${aiImageCount}, variationCount=${newVariations.length}`)
@@ -616,14 +606,28 @@ export class LinkedInPostClient {
                   const varImages = await this.generateImagesFromPost(varContent, aiImageCount, aiImageModel, customImagePrompt)
                   logger.info(`🎨 Generated ${varImages.length} images for ${varLabel}`)
                   return {
-                    ...v,
+                    content: v.content,
+                    thought: v.thought,
+                    tone: v.tone,
+                    style: v.style,
+                    objectives: v.objectives,
+                    lengthType: v.lengthType,
+                    isOriginal: v.isOriginal,
                     imageData: varImages,
+                    knowledgeCitations: v.knowledgeCitations || [],
                   }
                 } catch (error) {
                   logger.error(`❌ Failed to generate images for variation ${index}:`, error)
                   return {
-                    ...v,
+                    content: v.content,
+                    thought: v.thought,
+                    tone: v.tone,
+                    style: v.style,
+                    objectives: v.objectives,
+                    lengthType: v.lengthType,
+                    isOriginal: v.isOriginal,
                     imageData: [],
+                    knowledgeCitations: v.knowledgeCitations || [],
                   }
                 }
               })
@@ -642,6 +646,27 @@ export class LinkedInPostClient {
                 },
               })
               .where(eq(actionsTable.id, actionId))
+            
+            // Track tone analytics for generated variants
+            if (variationsWithImages.some((v: any) => v.tone?.label)) {
+              try {
+                const { ToneAnalyticsTracker } = await import("../../services/ToneAnalyticsTracker")
+                const tracker = new ToneAnalyticsTracker()
+                await tracker.trackVariantGeneration(
+                  this.agentData.id,
+                  actionId,
+                  variationsWithImages,
+                  "linkedin",
+                )
+                logger.info("Tracked LinkedIn tone analytics (with images)", {
+                  actionId,
+                  variantCount: variationsWithImages.length,
+                  tones: variationsWithImages.map((v: any) => v.tone?.label).filter(Boolean),
+                })
+              } catch (trackError) {
+                logger.warn("Failed to track LinkedIn tone variant generation", { error: trackError })
+              }
+            }
             
             logger.info(`✅ Successfully attached unique images to all ${variationsWithImages.length} variations (including original)`)
           } catch (error) {
@@ -672,6 +697,27 @@ export class LinkedInPostClient {
               },
             })
             .where(eq(actionsTable.id, actionId))
+          
+          // Track tone analytics for generated variants
+          if (newVariations.some((v: any) => v.tone?.label)) {
+            try {
+              const { ToneAnalyticsTracker } = await import("../../services/ToneAnalyticsTracker")
+              const tracker = new ToneAnalyticsTracker()
+              await tracker.trackVariantGeneration(
+                this.agentData.id,
+                actionId,
+                newVariations,
+                "linkedin",
+              )
+              logger.info("Tracked LinkedIn tone analytics in bypass path", {
+                actionId,
+                variantCount: newVariations.length,
+                tones: newVariations.map((v: any) => v.tone?.label).filter(Boolean),
+              })
+            } catch (trackError) {
+              logger.warn("Failed to track LinkedIn tone variant generation in bypass", { error: trackError })
+            }
+          }
         }
 
         logger.info(`✅ Successfully regenerated ${newVariations.length} variations for LinkedIn post ${actionId}`)
@@ -844,6 +890,22 @@ export class LinkedInPostClient {
             },
           })
           .returning({ id: actionsTable.id })
+
+        // Track tone analytics for generated variants
+        if (variations && variations.length > 0 && variations.some((v: any) => v.tone?.label)) {
+          try {
+            const { ToneAnalyticsTracker } = await import("../../services/ToneAnalyticsTracker")
+            const tracker = new ToneAnalyticsTracker()
+            await tracker.trackVariantGeneration(
+              this.agentData.id,
+              pendingActionResult[0].id,
+              variations,
+              "linkedin",
+            )
+          } catch (trackError) {
+            logger.warn("Failed to track tone variant generation", { error: trackError })
+          }
+        }
 
         // Store memory ID mapping for later use in approval/rejection
         if (memoryId) {
@@ -1148,10 +1210,33 @@ export class LinkedInPostClient {
         logger.info(`❌ LINKEDIN POST - No engagement rules found in character data`)
       }
 
+      // Check for active tone preset to influence initial post generation
+      const { TonePresetManager } = await import("../../services/TonePresetManager")
+      const tonePresetManager = new TonePresetManager()
+      const activePreset = await tonePresetManager.getActivePreset(this.agentData.id)
+
       // Select topic and adjective for context (V3 will handle daily topics internally)
-      const selectedTopic = character.topics?.[Math.floor(Math.random() * character.topics.length)]
-      const selectedAdjective =
-        character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)]
+      let selectedTopic: string | undefined
+      let selectedAdjective: string | undefined
+
+      if (activePreset) {
+        // Use tone preset to influence selection
+        logger.info(`🎨 Using active tone preset for initial LinkedIn post generation: "${activePreset.name}"`, {
+          primaryTone: activePreset.primaryTone,
+          secondaryTone: activePreset.secondaryTone,
+        })
+
+        // Select topic normally (or could bias based on tone in future)
+        selectedTopic = character.topics?.[Math.floor(Math.random() * character.topics.length)]
+
+        // Use primary tone as the adjective to influence post style
+        selectedAdjective = activePreset.primaryTone
+      } else {
+        // No preset: use current random selection (backward compatible)
+        logger.info(`🎲 No active tone preset, using random topic/adjective selection`)
+        selectedTopic = character.topics?.[Math.floor(Math.random() * character.topics.length)]
+        selectedAdjective = character.adjectives?.[Math.floor(Math.random() * character.adjectives.length)]
+      }
 
       // Determine if we should use all topics and adjectives for user content
       let useAllTopicsAndAdjectives = false
@@ -1540,54 +1625,97 @@ ${docKnowledge}
 
       // Only generate variations if explicitly requested
       if (generateVariations) {
+        logger.info("⚡️ TONE VARIANT SYSTEM ACTIVE - LINKEDIN")
         try {
-          logger.info("🍨 Generating post variations (user-requested)")
-          const variationsPrompt = this.buildVariationsPrompt(
+          const { ToneVariantGenerator } = await import("../../services/ToneVariantGenerator")
+          const { ToneAnalyticsTracker } = await import("../../services/ToneAnalyticsTracker")
+          
+          const toneGenerator = new ToneVariantGenerator()
+          const analyticsTracker = new ToneAnalyticsTracker()
+          
+          const toneVariants = await toneGenerator.generateToneVariants({
+            agentData: this.agentData,
             character,
-            generatedPost,
-            thought,
-            selectedTopic,
-            selectedAdjective,
-            minLength,
-            maxLength,
-          )
-
-          const variationsResponse = await callLLM<z.infer<typeof variationsSchema>>(
-            variationsPrompt,
-            {
-              apiKey: ANTHROPIC_KEY,
-              provider: "anthropic",
-              modelSize: "large",
-              maxTokens: 8000,
-              maxTimeout: 60000,
-              temperature: 0.9,
-              zodSchema: variationsSchema,
-              tracking: {
-                flowType: "agent-workflow",
-                tags: ["sigma-engine"],
-                metadata: {
-                  platform: "linkedin",
-                  operation: "variations",
-                },
-                userId: this.agentData.userId || this.agentData.id,
-              },
+            originalContent: generatedPost,
+            originalThought: thought,
+            platform: "linkedin",
+            variantCount: 3,
+            context: {
+              topic: selectedTopic,
+              adjective: selectedAdjective,
             },
-          )
+          })
 
-          if (variationsResponse && variationsResponse.variations) {
-            variations = variationsResponse.variations.map((variation) => ({
-              ...variation,
-              knowledgeCitations: normalizeKnowledgeCitations(variation.knowledgeCitations || []),
-            }))
-            logger.info(`✅ Generated ${variations.length} variations for LinkedIn post`)
+          variations = toneVariants.map((variant) => ({
+            content: variant.content,
+            thought: variant.thought,
+            tone: variant.tone,
+            objectives: variant.objectives,
+            lengthType: variant.lengthType,
+            knowledgeCitations: [],
+          }))
+          
+          logger.info(`✅ TONE VARIANTS GENERATED: ${variations.length} variants`, {
+            tones: variations.map(v => v.tone?.label),
+          })
+          
+          // Add original post as first variation with tone preset metadata (if used)
+          let originalToneMetadata: any
+          
+          if (activePreset) {
+            // Use the platform-specific override if available, otherwise use base distribution
+            const platformOverride = activePreset.platformOverrides?.linkedin
+            const toneDistribution = platformOverride || activePreset.toneDistribution
+            
+            originalToneMetadata = {
+              label: "original",
+              description: `Generated using the "${activePreset.name}" tone profile`,
+              presetName: activePreset.name,
+              presetId: activePreset.id,
+              toneDistribution,
+              primaryTone: activePreset.primaryTone,
+              secondaryTone: activePreset.secondaryTone,
+              vocabularyHints: [],
+              syntaxPreference: `${activePreset.primaryTone} tone via preset`,
+              emojiPreference: "none" as const,
+            }
+            
+            logger.info(`📊 Original LinkedIn post metadata includes tone preset: "${activePreset.name}"`, {
+              distribution: toneDistribution,
+            })
+          } else {
+            // No preset: use the selected adjective as the tone
+            originalToneMetadata = {
+              label: "original",
+              description: "Original generated version",
+              presetName: null,
+              presetId: null,
+              toneDistribution: null,
+              primaryTone: selectedAdjective || "default",
+              secondaryTone: null,
+              vocabularyHints: [],
+              syntaxPreference: "Default character style",
+              emojiPreference: "none" as const,
+            }
+            
+            logger.info(`📊 Original LinkedIn post metadata: default tone (${selectedAdjective || "default"})`)
           }
+          
+          variations.unshift({
+            content: generatedPost,
+            thought,
+            tone: originalToneMetadata,
+            objectives: ["Primary version following character voice"],
+            lengthType: "standard" as const,
+            knowledgeCitations,
+            isOriginal: true,
+          })
         } catch (error) {
-          logger.warn("Failed to generate variations, continuing with original post only:", error)
+          logger.error("❌ TONE VARIANT GENERATION FAILED:", error)
+          throw error
         }
       } else {
-        logger.debug(
-          "📝 Skipping variation generation for LinkedIn (not requested) - saving 8k tokens",
-        )
+        logger.debug("📝 Skipping variation generation for LinkedIn (not requested)")
       }
 
       let memoryId = ""

@@ -49,6 +49,20 @@ export type KnowledgeCitation = {
   snippet?: string
 }
 
+export type ToneMetadata = {
+  label: string
+  description: string
+  attributes: {
+    formality: number
+    emotion: number
+    directness: number
+    complexity: number
+  }
+  vocabularyHints: string[]
+  syntaxPreference: string
+  emojiPreference: "none" | "minimal" | "moderate"
+}
+
 export type TwitterPostContentText = {
   type: "text"
   text: string
@@ -91,6 +105,7 @@ export type TwitterSuccessData = {
 export type PostVariation = {
   content: string
   thought: string
+  tone?: ToneMetadata
   style?: string
   objectives?: string[]
   lengthType?: "shorter" | "standard" | "longer"

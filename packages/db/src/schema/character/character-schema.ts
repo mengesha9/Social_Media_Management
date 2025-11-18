@@ -2,6 +2,7 @@ import { MessageExample } from "../../types/agent"
 import { pgTable, text, uuid, jsonb, timestamp, AnyPgColumn } from "drizzle-orm/pg-core"
 import { usersTable } from "../user/user-schema"
 import { agentsTable } from "../sigma/sigma-schema"
+import { ToneLabel, ToneDistribution } from "../tone/tone-schema"
 
 export const charactersTable = pgTable("characters", {
   id: uuid("id").primaryKey().notNull().defaultRandom(),
@@ -49,5 +50,19 @@ export const charactersTable = pgTable("characters", {
   dailyEngagementRules: jsonb("daily_engagement_rules")
     .$type<Array<{ topic: string; guideline: string }>>()
     .default([]),
+  preferredTones: jsonb("preferred_tones")
+    .$type<ToneLabel[]>()
+    .default(["professional", "conversational", "educational"]),
+  toneWeights: jsonb("tone_weights")
+    .$type<ToneDistribution>()
+    .default({
+      professional: 30,
+      conversational: 30,
+      educational: 20,
+      inspirational: 10,
+      playful: 5,
+      philosophical: 3,
+      tactical: 2,
+    }),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 })
