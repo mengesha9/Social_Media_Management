@@ -17,6 +17,16 @@ export interface PromptTemplateData {
   dailyEngagementRules?: Array<{ topic: string; guideline: string }> | null
   documentKnowledgeBlock?: string
   knowledgeMode?: KnowledgeGroundingMode | "off"
+  toneDistribution?: {
+    professional: number
+    conversational: number
+    educational: number
+    inspirational: number
+    playful: number
+    philosophical: number
+    tactical: number
+  } | null
+  activePresetName?: string
 }
 
 export function getPromptTemplate(data: PromptTemplateData) {
@@ -118,6 +128,35 @@ This is your content focus - make it valuable and professional.${guidelineSuffix
 - Record every [KB#] marker you used in the "knowledgeCitations" output array (or [] if none)`
       : ""
 
+  // Build tone distribution guidance if preset is active
+  const toneGuidance = data.toneDistribution && data.activePresetName
+    ? `
+<tone_preset>
+Active Preset: "${data.activePresetName}"
+
+CRITICAL TONE REQUIREMENTS - You MUST blend these tones in your writing according to the specified percentages:
+
+${data.toneDistribution.professional > 0 ? `• ${data.toneDistribution.professional}% Professional (Corporate, concise, authoritative tone)` : ''}
+${data.toneDistribution.conversational > 0 ? `• ${data.toneDistribution.conversational}% Conversational (Approachable, relatable, friendly tone)` : ''}
+${data.toneDistribution.educational > 0 ? `• ${data.toneDistribution.educational}% Educational (Informative, structured, clear teaching tone)` : ''}
+${data.toneDistribution.inspirational > 0 ? `• ${data.toneDistribution.inspirational}% Inspirational (Motivational, storytelling, uplifting tone)` : ''}
+${data.toneDistribution.playful > 0 ? `• ${data.toneDistribution.playful}% Playful (Lighthearted, witty, humorous touches)` : ''}
+${data.toneDistribution.philosophical > 0 ? `• ${data.toneDistribution.philosophical}% Philosophical (Reflective, abstract, contemplative depth)` : ''}
+${data.toneDistribution.tactical > 0 ? `• ${data.toneDistribution.tactical}% Tactical (Instructional, bullet-driven, actionable steps)` : ''}
+
+HOW TO APPLY THIS BLEND:
+- Think of each percentage as the "weight" that tone should have in your post
+- Higher percentages mean more emphasis on that tone's characteristics
+- Lower percentages mean subtle hints or touches of that tone
+- The post should feel like a natural blend, not sections with different tones
+- Example: If 30% Professional and 30% Conversational, balance formal expertise with approachable language
+- Example: If 20% Educational and 10% Inspirational, teach clearly while adding motivational elements
+
+This tone blend defines your voice for this post. Apply it consistently throughout.
+</tone_preset>
+`
+    : ""
+
   return `You are ${character.name}, creating a LinkedIn post that reflects your professional expertise and unique perspective.
 
 <character>
@@ -128,6 +167,8 @@ This is your content focus - make it valuable and professional.${guidelineSuffix
   <adjectives>${adjectivesText}</adjectives>
   <style_guidelines>${styleGuidelines}</style_guidelines>
 </character>
+
+${toneGuidance}
 
 <post_examples>
 ${postExamples}

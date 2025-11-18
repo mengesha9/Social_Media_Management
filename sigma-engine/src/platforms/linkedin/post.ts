@@ -1219,11 +1219,29 @@ export class LinkedInPostClient {
       let selectedTopic: string | undefined
       let selectedAdjective: string | undefined
 
+      // Determine tone distribution for prompt
+      let toneDistributionForPrompt: any = null
+      
       if (activePreset) {
         // Use tone preset to influence selection
-        logger.info(`🎨 Using active tone preset for initial LinkedIn post generation: "${activePreset.name}"`, {
+        const platformOverride = activePreset.platformOverrides?.linkedin
+        toneDistributionForPrompt = platformOverride || activePreset.toneDistribution
+        
+        logger.info(`🎨 Using active tone preset for LinkedIn post generation: "${activePreset.name}"`, {
+          presetId: activePreset.id,
           primaryTone: activePreset.primaryTone,
           secondaryTone: activePreset.secondaryTone,
+          platform: platformOverride ? 'linkedin-override' : 'base',
+        })
+        
+        logger.info(`📊 Tone distribution breakdown:`, {
+          professional: `${toneDistributionForPrompt.professional}%`,
+          conversational: `${toneDistributionForPrompt.conversational}%`,
+          educational: `${toneDistributionForPrompt.educational}%`,
+          inspirational: `${toneDistributionForPrompt.inspirational}%`,
+          playful: `${toneDistributionForPrompt.playful}%`,
+          philosophical: `${toneDistributionForPrompt.philosophical}%`,
+          tactical: `${toneDistributionForPrompt.tactical}%`,
         })
 
         // Select topic normally (or could bias based on tone in future)
@@ -1479,6 +1497,8 @@ ${docKnowledge}
             knowledgeSnippets,
             knowledgeMode: effectiveKnowledgeMode,
             documentKnowledgeBlock,
+            toneDistribution: toneDistributionForPrompt,
+            activePresetName: activePreset?.name,
           })
 
           // Generate post using LLM

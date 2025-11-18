@@ -22,6 +22,16 @@ export interface PostGenerationPromptV3Params {
   knowledgeSnippets?: KnowledgeSnippet[]
   knowledgeMode?: KnowledgeGroundingMode | "off"
   documentKnowledgeBlock?: string
+  toneDistribution?: {
+    professional: number
+    conversational: number
+    educational: number
+    inspirational: number
+    playful: number
+    philosophical: number
+    tactical: number
+  } | null
+  activePresetName?: string
 }
 
 export async function buildEnhancedPostGenerationPromptV3(
@@ -51,6 +61,14 @@ export async function buildEnhancedPostGenerationPromptV3(
   logger.info(`   User Content: ${userContent ? `"${userContent.substring(0, 50)}..."` : 'none'}`)
   logger.info(`   Image Context: ${imageContext ? 'YES' : 'NO'}`)
   logger.info(`   Length: ${finalMinLength}-${finalMaxLength} chars`)
+  
+  if (params.toneDistribution && params.activePresetName) {
+    logger.info(`    Tone Preset: "${params.activePresetName}"`)
+    logger.info(`    Distribution: Professional ${params.toneDistribution.professional}% | Conversational ${params.toneDistribution.conversational}% | Educational ${params.toneDistribution.educational}% | Inspirational ${params.toneDistribution.inspirational}% | Playful ${params.toneDistribution.playful}% | Philosophical ${params.toneDistribution.philosophical}% | Tactical ${params.toneDistribution.tactical}%`)
+  } else {
+    logger.info(`    Tone Preset: None (using character adjectives)`)
+  }
+  
   if (params.knowledgeMode === "off") {
     logger.info("   Knowledge Grounding: OFF")
   } else if (params.documentKnowledgeBlock) {
@@ -93,6 +111,8 @@ export async function buildEnhancedPostGenerationPromptV3(
     dailyEngagementRules: params.dailyEngagementRules,
     documentKnowledgeBlock: params.documentKnowledgeBlock,
     knowledgeMode: params.knowledgeMode,
+    toneDistribution: params.toneDistribution,
+    activePresetName: params.activePresetName,
   })
 
   logger.info("=".repeat(80))
