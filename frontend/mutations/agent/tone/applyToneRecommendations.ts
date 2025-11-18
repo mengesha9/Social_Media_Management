@@ -1,6 +1,6 @@
 "use server"
 
-import { db, charactersTable, eq } from "@squib/db"
+import { db, charactersTable, eq, agentsTable, InferSelectModel } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { getToneAnalytics } from "@/fetches/agent/getToneAnalytics"
 import logger from "@squib/logger"
@@ -13,7 +13,7 @@ export async function applyToneRecommendations(agentId: string, timeframe: "week
       return { data: null, error: "Unauthorized" }
     }
 
-    const agent = user.agents.find((agent) => agent.id === agentId)
+    const agent = user.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
     if (!agent) {
       return { data: null, error: "Agent not found" }
     }

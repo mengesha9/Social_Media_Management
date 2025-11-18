@@ -124,8 +124,8 @@ export default function FeedItemContentWithVariationsReddit({
             thought: "Original version",
             isOriginal: true
           },
-          ...result.data.map((v) => ({
-            content: v.post || v.reply || v.content,
+          ...result.data.map((v: any) => ({
+            content: v.post || v.reply || v.content || "",
             thought: v.thought || "",
             style: v.style,
             objectives: v.objectives,

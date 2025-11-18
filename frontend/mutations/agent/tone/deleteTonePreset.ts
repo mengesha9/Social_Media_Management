@@ -1,6 +1,6 @@
 "use server"
 
-import { db, tonePresetsTable, eq } from "@squib/db"
+import { db, tonePresetsTable, eq, agentsTable, InferSelectModel } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import logger from "@squib/logger"
 
@@ -21,7 +21,7 @@ export async function deleteTonePreset(presetId: string) {
       return { data: null, error: "Preset not found" }
     }
 
-    const ownsAgent = user.agents.some((agent) => agent.id === preset.agentId)
+    const ownsAgent = user.agents.some((agent: InferSelectModel<typeof agentsTable>) => agent.id === preset.agentId)
     if (!ownsAgent) {
       return { data: null, error: "Unauthorized" }
     }

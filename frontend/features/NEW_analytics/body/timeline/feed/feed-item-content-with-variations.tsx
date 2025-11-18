@@ -184,18 +184,6 @@ export default function FeedItemContentWithVariations({
   }, [knowledgeCitations, rawContent])
   const hasVariations = localVariations.length > 1 // More than just the original
 
-  // Debug tone data
-  React.useEffect(() => {
-    if (localVariations.length > 0) {
-      console.log('[TONE DEBUG] Variations:', {
-        count: localVariations.length,
-        tones: localVariations.map((v, i) => ({ index: i, tone: v.tone?.label, hasTone: !!v.tone })),
-        selectedIndex,
-        selectedTone: localVariations[selectedIndex]?.tone?.label,
-      })
-    }
-  }, [localVariations, selectedIndex])
-
   // Enable variations only for posts (replies and quotes disabled for now)
   const canHaveVariations =
     action.type === "post" || action.type === "reply" || action.type === "quote"
@@ -508,8 +496,8 @@ export default function FeedItemContentWithVariations({
             thought: "Original version",
             isOriginal: true,
           },
-          ...result.data.map((v) => ({
-            content: v.post || v.reply || v.quote || v.content,
+          ...result.data.map((v: any) => ({
+            content: v.post || v.reply || v.quote || v.content || "",
             thought: v.thought || "",
             style: v.style,
             objectives: v.objectives,

@@ -1,6 +1,6 @@
 "use server"
 
-import { db, tonePresetsTable, eq, type ToneDistribution, type ToneLabel } from "@squib/db"
+import { db, tonePresetsTable, eq, type ToneDistribution, type ToneLabel, agentsTable, InferSelectModel } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import logger from "@squib/logger"
 
@@ -34,7 +34,7 @@ export async function createTonePreset({
       return { data: null, error: "Unauthorized" }
     }
 
-    const ownsAgent = user.agents.some((agent) => agent.id === agentId)
+    const ownsAgent = user.agents.some((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
     if (!ownsAgent) {
       return { data: null, error: "Agent not found" }
     }
