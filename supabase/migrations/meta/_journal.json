@@ -50,6 +50,13 @@
       "when": 1763516619373,
       "tag": "20251119014339_broken_silver_fox",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1763516851747,
+      "tag": "20251119014731_noisy_princess_powerful",
+      "breakpoints": true
     }
   ]
 }
