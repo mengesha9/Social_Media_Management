@@ -43,6 +43,13 @@
       "when": 1763516397605,
       "tag": "20251119013957_curious_firebird",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1763516619373,
+      "tag": "20251119014339_broken_silver_fox",
+      "breakpoints": true
     }
   ]
 }
