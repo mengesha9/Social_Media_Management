@@ -45,14 +45,23 @@ export const usersTable = pgTable("users", {
   hasUsedTrial: boolean("has_used_trial").notNull().default(false),
   trialAvailability: boolean("trial_availability").notNull().default(true),
   billingInterval: billingIntervals("billing_interval").notNull().default("monthly"),
-  emailPreferences: jsonb("email_preferences").$type<{
-    retention?: boolean
-    marketing?: boolean
-    weekly_digest?: boolean
-    product_updates?: boolean
-    first_action?: boolean
-    reauth_notifications?: boolean
-  }>().default({ retention: true, marketing: true, weekly_digest: true, product_updates: true, first_action: true, reauth_notifications: true }),
+  emailPreferences: jsonb("email_preferences")
+    .$type<{
+      retention?: boolean
+      marketing?: boolean
+      weekly_digest?: boolean
+      product_updates?: boolean
+      first_action?: boolean
+      reauth_notifications?: boolean
+    }>()
+    .default({
+      retention: true,
+      marketing: true,
+      weekly_digest: true,
+      product_updates: true,
+      first_action: true,
+      reauth_notifications: true,
+    }),
   unsubscribeToken: uuid("unsubscribe_token"),
   isAdmin: boolean("is_admin").notNull().default(false),
 })
@@ -81,4 +90,14 @@ export const userPreferences = pgTable("user_preferences", {
     .array()
     .notNull()
     .default(["total_count", "count_with_filters", "approval_count"]),
+})
+
+export const testTable = pgTable("test_table", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
+})
+
+export const testTable2 = pgTable("test_table_two", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: text("name").notNull(),
 })
