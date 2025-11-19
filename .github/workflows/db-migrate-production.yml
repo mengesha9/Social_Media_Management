@@ -1,0 +1,96 @@
+name: Database Migration - Production
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "packages/db/src/schema/**"
+      - ".github/workflows/db-migrate-production.yml"
+
+jobs:
+  migrate:
+    name: Generate and Apply Migrations to Production Database
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: true
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v2
+        with:
+          version: 10.11.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Build workspace packages
+        run: pnpm run build:packages
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Generate migration files
+        working-directory: packages/db
+        run: |
+          echo "Generating migration files from schema changes..."
+          pnpm run db:generate
+
+          # Check if any migration files were generated
+          if [ -z "$(ls -A ../../supabase/migrations/*.sql 2>/dev/null | tail -1)" ]; then
+            echo "No new migrations generated"
+            echo "SKIP_APPLY=true" >> $GITHUB_ENV
+          else
+            echo "New migrations generated:"
+            ls -lt ../../supabase/migrations/*.sql | head -5
+            echo "SKIP_APPLY=false" >> $GITHUB_ENV
+          fi
+
+      - name: Link to Supabase Production project
+        if: env.SKIP_APPLY != 'true'
+        run: |
+          supabase link --project-ref ${{ secrets.SUPABASE_PRODUCTION_PROJECT_REF }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+
+      - name: Apply migrations to Production database
+        if: env.SKIP_APPLY != 'true'
+        run: |
+          echo "Applying migrations to production database..."
+          supabase db push --db-url ${{ secrets.SUPABASE_PRODUCTION_DB_URL }}
+          echo "Migrations applied successfully!"
+
+      - name: Commit generated migration files
+        if: env.SKIP_APPLY != 'true'
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+
+          # Force add migration files (they are gitignored to prevent developer commits)
+          # This ensures only CI can commit migrations, preventing merge conflicts
+          git add -f supabase/migrations/*.sql
+          git add -f supabase/migrations/meta/
+
+          # Check if there are changes to commit
+          if git diff --staged --quiet; then
+            echo "No migration files to commit"
+          else
+            git commit -m "chore(db): auto-generate migrations for production [skip ci]"
+            git push
+          fi

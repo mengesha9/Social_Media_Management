@@ -3,3 +3,7 @@
 
 # Explicitly set LF for shell scripts
 *.sh text eol=lf
+
+# Always prefer remote (CI-generated) versions for migrations
+supabase/migrations/*.sql merge=theirs
+supabase/migrations/meta/*.json merge=theirs

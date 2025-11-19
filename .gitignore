@@ -47,3 +47,9 @@ go
 _tmp_*
 
 llm-errors
+
+# I think we need this ignored
+supabase/migrations/
+supabase/migrations/meta/
+supabase/.branches
+supabase/.temp
