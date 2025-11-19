@@ -15,6 +15,13 @@
       "when": 1763511597868,
       "tag": "20251119001957_wealthy_wolfpack",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1763512714044,
+      "tag": "20251119003834_organic_wolfsbane",
+      "breakpoints": true
     }
   ]
 }
