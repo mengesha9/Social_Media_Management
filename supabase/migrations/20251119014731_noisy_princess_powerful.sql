@@ -1,1 +1,0 @@
-DROP TABLE "last_test_table" CASCADE;
