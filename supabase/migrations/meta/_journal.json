@@ -5,57 +5,8 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1763511371679,
-      "tag": "20251119001611_futuristic_shockwave",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1763511597868,
-      "tag": "20251119001957_wealthy_wolfpack",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1763512714044,
-      "tag": "20251119003834_organic_wolfsbane",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1763513403286,
-      "tag": "20251119005003_happy_sharon_ventura",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1763514263118,
-      "tag": "20251119010423_unknown_zemo",
-      "breakpoints": true
-    },
-    {
-      "idx": 5,
-      "version": "7",
-      "when": 1763516397605,
-      "tag": "20251119013957_curious_firebird",
-      "breakpoints": true
-    },
-    {
-      "idx": 6,
-      "version": "7",
-      "when": 1763516619373,
-      "tag": "20251119014339_broken_silver_fox",
-      "breakpoints": true
-    },
-    {
-      "idx": 7,
-      "version": "7",
-      "when": 1763516851747,
-      "tag": "20251119014731_noisy_princess_powerful",
+      "when": 1763517032292,
+      "tag": "20251119015032_motionless_ender_wiggin",
       "breakpoints": true
     }
   ]
