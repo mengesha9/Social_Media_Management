@@ -1,0 +1,1 @@
+DROP TABLE "second_to_last_test_table" CASCADE;
