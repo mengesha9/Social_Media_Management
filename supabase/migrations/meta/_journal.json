@@ -8,6 +8,13 @@
       "when": 1763511371679,
       "tag": "20251119001611_futuristic_shockwave",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1763511597868,
+      "tag": "20251119001957_wealthy_wolfpack",
+      "breakpoints": true
     }
   ]
 }
