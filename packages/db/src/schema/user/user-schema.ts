@@ -91,8 +91,3 @@ export const userPreferences = pgTable("user_preferences", {
     .notNull()
     .default(["total_count", "count_with_filters", "approval_count"]),
 })
-
-export const lastTestTable = pgTable("last_test_table", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  name: text("name").notNull(),
-})
