@@ -36,25 +36,32 @@ export function TwitterAccountSwitchModal({
         </DialogHeader>
 
         <div className="mt-4 space-y-4">
+          <div className="bg-muted/50 border border-border rounded-lg p-4">
+            <p className="text-sm font-medium mb-2">Important: To add a different X account</p>
+            <p className="text-muted-foreground text-sm">
+              You must log out of your current X account first. Otherwise, Twitter will automatically use your currently logged-in account.
+            </p>
+          </div>
+
           <div className="space-y-3">
             <div className="flex items-start gap-3">
               <div className="bg-primary/10 text-primary flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-sm font-medium">
                 <CheckCircleIcon className="h-3 w-3" />
               </div>
-              <div className="space-y-1">
-                <p className="text-sm font-medium">Step 1: Log Out of X (Recommended)</p>
+              <div className="space-y-1 flex-1">
+                <p className="text-sm font-medium">Step 1: Log Out of X (Required)</p>
                 <p className="text-muted-foreground text-sm">
-                  This will allow you to connect a different Twitter account
+                  Log out of your current X account to allow connecting a different account. This opens in a new tab.
                 </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="mt-2 gap-2"
-                    onClick={() => window.open("https://twitter.com/logout", "_blank")}
-                  >
-                    <ExternalLinkIcon className="h-3 w-3" />
-                    Open Twitter Logout
-                  </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="mt-2 gap-2"
+                  onClick={() => window.open("https://twitter.com/logout", "_blank")}
+                >
+                  <ExternalLinkIcon className="h-3 w-3" />
+                  Open Twitter Logout Page
+                </Button>
               </div>
             </div>
 
@@ -63,22 +70,22 @@ export function TwitterAccountSwitchModal({
                 <div className="bg-muted text-muted-foreground flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-sm">
                   <ExternalLinkIcon className="h-3 w-3" />
                 </div>
-                <div className="space-y-1">
-                  <p className="text-sm font-medium">Step 2: Login Via the OAuth Flow</p>
+                <div className="space-y-1 flex-1">
+                  <p className="text-sm font-medium">Step 2: Connect New Account</p>
                   <p className="text-muted-foreground text-sm">
-                    If you did not complete step 1, manually sign out of Twitter first, then return here.
+                    After logging out, click below to start the OAuth flow. You'll be able to sign in with a different X account.
                   </p>
-                <Button
-                  className="mt-2 gap-2"
-                  onClick={() => {
-                    onOpenChange(false)
-                    // Pass true to force a new login prompt
-                    onProceedWithOAuth(true)
-                  }}
-                >
-                  <TwitterIcon className="h-4 w-4" />
-                  Connect to X Account
-                </Button>
+                  <Button
+                    className="mt-2 gap-2"
+                    onClick={() => {
+                      onOpenChange(false)
+                      // Pass true to force a new login prompt
+                      onProceedWithOAuth(true)
+                    }}
+                  >
+                    <TwitterIcon className="h-4 w-4" />
+                    Connect to X Account
+                  </Button>
                 </div>
               </div>
             </div>

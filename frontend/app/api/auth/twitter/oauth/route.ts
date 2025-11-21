@@ -25,12 +25,16 @@ export async function POST(request: NextRequest) {
     // Validate environment variables and generate authorization URL
     const config = validateTwitterOAuthConfig()
     
+    const shouldForceLogin = forceLogin !== undefined 
+      ? forceLogin 
+      : !credentialsId
+    
     const authUrl = generateAuthorizationUrl(
       config.clientId,
       config.redirectUri,
       codeChallenge,
       state,
-      forceLogin
+      shouldForceLogin
     )
 
     // Create response with temporary cookies to store PKCE parameters

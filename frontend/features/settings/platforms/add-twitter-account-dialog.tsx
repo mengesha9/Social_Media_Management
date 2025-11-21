@@ -108,9 +108,7 @@ export default function AddTwitterAccountDialog({
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          // Force re-authentication when user has existing credentials
-          // This helps users add multiple accounts by prompting for login
-          forceLogin: forceNewAccount || hasExistingTwitterCredentials
+          forceLogin: true
         }),
       })
 

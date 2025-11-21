@@ -69,7 +69,7 @@ export default function CredentialsSettings({
     const agentName = searchParams?.get("agent")
 
     if (error === "duplicate_account") {
-      toast.error("This LinkedIn account is already connected to your profile")
+      toast.error("This account is already connected to your profile")
       // Remove error from URL
       const newUrl = new URL(window.location.href)
       newUrl.searchParams.delete("error")

@@ -94,6 +94,47 @@ export async function GET(request: NextRequest) {
     // Get user info from Twitter
     const userInfo = await getUserInfo(tokens.access_token)
 
+    // Check for duplicate account (only for new accounts, not re-authentication)
+    if (!credentialsId) {
+      const existingCredentials = await db
+        .select()
+        .from(credentialsTable)
+        .where(
+          and(
+            eq(credentialsTable.userId, user.id),
+            eq(credentialsTable.client, 'twitter')
+          )
+        )
+
+      for (const existingCredential of existingCredentials) {
+        const existingData = existingCredential.data as any
+        
+        if (existingData?.oauthData?.userId === userInfo.data.id) {
+          const response = NextResponse.redirect(
+            new URL(`${returnUrl}?error=duplicate_account`, request.url)
+          )
+          response.cookies.delete('twitter_oauth_state')
+          response.cookies.delete('twitter_oauth_code_verifier')
+          response.cookies.delete('twitter_oauth_credentials_id')
+          response.cookies.delete('twitter_oauth_return_url')
+          response.cookies.delete('twitter_oauth_migration')
+          return response
+        }
+        
+        if (!existingData?.oauthData && existingData?.username?.toLowerCase() === userInfo.data.username.toLowerCase()) {
+          const response = NextResponse.redirect(
+            new URL(`${returnUrl}?error=duplicate_account`, request.url)
+          )
+          response.cookies.delete('twitter_oauth_state')
+          response.cookies.delete('twitter_oauth_code_verifier')
+          response.cookies.delete('twitter_oauth_credentials_id')
+          response.cookies.delete('twitter_oauth_return_url')
+          response.cookies.delete('twitter_oauth_migration')
+          return response
+        }
+      }
+    }
+
     // Store credentials in database (tokens will be stored separately in oauthTokensTable)
     const credentialsData = {
       client: 'twitter' as const,
