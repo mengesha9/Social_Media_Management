@@ -118,8 +118,8 @@ export function DocsTableOfContents({ content }: DocsTableOfContentsProps) {
   }
 
   return (
-    <div className="hidden shrink-0 pr-6 pl-4 md:block md:w-48 lg:w-64">
-      <div className="sticky top-36 z-40 space-y-1">
+    <div className="w-full">
+      <div className="space-y-1">
         <h3 className="text-foreground mb-4 text-sm font-semibold tracking-wide">
           On this page
         </h3>

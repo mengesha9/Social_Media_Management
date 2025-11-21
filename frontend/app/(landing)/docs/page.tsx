@@ -21,7 +21,7 @@ export default async function DocsPage() {
   const docs = await getAllDocs()
 
   return (
-    <div className="flex justify-center pt-20 ">
+    <div className="flex justify-center pt-20">
       <div className="max-w-7xl px-4 pb-16">
         <div className="mb-8">
           <h1 className="text-4xl font-bold tracking-tight mb-4 text-foreground">Documentation</h1>

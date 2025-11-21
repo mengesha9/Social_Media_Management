@@ -15,7 +15,7 @@ export async function DocsSidebar({
 
   return (
     <div className={cn("w-full", className)}>
-      <div className="sticky z-40 p-6">
+      <div>
         <h2 className="text-foreground mb-4 text-sm font-semibold tracking-wide">
           Documentation
         </h2>
