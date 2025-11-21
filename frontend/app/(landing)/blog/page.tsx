@@ -8,10 +8,14 @@ export const metadata: Metadata = {
   description:
     "Latest insights, tutorials, and updates from the Squib team. Learn about AI agents, automation, and building the future of digital business.",
   keywords: "squib blog, AI agents, automation, tutorials, digital business",
+  alternates: {
+    canonical: "https://www.heysquib.com/blog",
+  },
   openGraph: {
     title: "Blog | Squib",
     description: "Latest insights, tutorials, and updates from the Squib team.",
     type: "website",
+    url: "https://www.heysquib.com/blog",
   },
 }
 

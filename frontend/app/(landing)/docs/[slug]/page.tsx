@@ -26,10 +26,14 @@ export async function generateMetadata({ params }: DocPageProps): Promise<Metada
   return {
     title: `${doc.title} - Persona by Squib Documentation`,
     description: doc.description || `Learn more about ${doc.title} in the Persona by Squib documentation.`,
+    alternates: {
+      canonical: `https://www.heysquib.com/docs/${slug}`,
+    },
     openGraph: {
       title: `${doc.title} - Persona by Squib Documentation`,
       description: doc.description || `Learn more about ${doc.title} in the Persona by Squib documentation.`,
       type: "article",
+      url: `https://www.heysquib.com/docs/${slug}`,
     },
   }
 }
@@ -44,6 +48,11 @@ export async function generateStaticParams() {
 
 export default async function DocPage({ params }: DocPageProps) {
   const { slug } = await params
+  
+  if (!slug || slug.trim() === "") {
+    notFound()
+  }
+  
   const doc = await getDocBySlug(slug)
 
   if (!doc) {

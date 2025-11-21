@@ -6,10 +6,14 @@ import type { Metadata } from "next"
 export const metadata: Metadata = {
   title: "Documentation - Persona by Squib",
   description: "Everything you need to know about using Persona by Squib to build and deploy AI-powered digital twins for social media automation.",
+  alternates: {
+    canonical: "https://www.heysquib.com/docs",
+  },
   openGraph: {
     title: "Documentation - Persona by Squib",
     description: "Everything you need to know about using Persona by Squib to build and deploy AI-powered digital twins for social media automation.",
     type: "website",
+    url: "https://www.heysquib.com/docs",
   },
 }
 

@@ -25,10 +25,14 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
     title: post.metaTitle || post.title,
     description: post.metaDescription || post.excerpt || `Read ${post.title} on Squib Blog`,
     keywords: post.keywords,
+    alternates: {
+      canonical: `https://www.heysquib.com/blog/${slug}`,
+    },
     openGraph: {
       title: post.metaTitle || post.title,
       description: post.metaDescription || post.excerpt || `Read ${post.title} on Squib Blog`,
       type: "article",
+      url: `https://www.heysquib.com/blog/${slug}`,
       images: post.featuredImage
         ? [
             {
@@ -51,6 +55,11 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { slug } = await params
+  
+  if (!slug || slug.trim() === "") {
+    notFound()
+  }
+  
   const { data: post, error } = await getBlogPost(slug)
 
   if (error || !post) {

@@ -1,4 +1,5 @@
 import { getBlogPosts } from "@/fetches/blog/blog-fetches"
+import { getAllDocSlugs } from "@/lib/docs"
 import { MetadataRoute } from "next"
 
 interface RouteInfo {
@@ -8,7 +9,7 @@ interface RouteInfo {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = "https://heysquib.com"
+  const baseUrl = "https://www.heysquib.com"
 
   // Static routes with custom metadata
   const staticRoutes: RouteInfo[] = [
@@ -19,6 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/contact", changeFrequency: "monthly", priority: 0.5 },
     { path: "/terms", changeFrequency: "yearly", priority: 0.3 },
     { path: "/privacy", changeFrequency: "yearly", priority: 0.3 },
+    { path: "/brand-audit", changeFrequency: "monthly", priority: 0.7 },
   ]
 
   // Discover dynamic routes (you can extend this to fetch from database)
@@ -39,15 +41,25 @@ async function getDynamicRoutes(): Promise<RouteInfo[]> {
   const routes: RouteInfo[] = []
 
   try {
+    // Get blog posts
     const blogPosts = await getBlogPosts(100)
-    if (!blogPosts.data || blogPosts.error) {
-      return routes
+    if (blogPosts.data && !blogPosts.error) {
+      blogPosts.data.forEach((post) => {
+        routes.push({
+          path: `/blog/${post.slug}`,
+          changeFrequency: "weekly",
+          priority: 0.6,
+        })
+      })
     }
-    blogPosts.data.forEach((post) => {
+
+    // Get documentation pages
+    const docSlugs = getAllDocSlugs()
+    docSlugs.forEach((slug) => {
       routes.push({
-        path: `/blog/${post.slug}`,
+        path: `/docs/${slug}`,
         changeFrequency: "weekly",
-        priority: 0.6,
+        priority: 0.7,
       })
     })
   } catch (error) {

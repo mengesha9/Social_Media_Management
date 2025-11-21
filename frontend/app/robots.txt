@@ -7,9 +7,17 @@ Sitemap: https://www.heysquib.com/sitemap.xml
 
 # Block unnecessary crawling
 Disallow: /api/
-Disallow: /_next/
+Disallow: /_next/static/
+Disallow: /_next/image
+Disallow: /_next/data/
 Disallow: /admin/
-Disallow: /testing/ 
+Disallow: /testing/
+Disallow: /dashboard/
 Disallow: /accounts/sign-in
 Disallow: /accounts/sign-up
 Disallow: /accounts/forgot-password
+Disallow: /accounts/update-password
+Disallow: /accounts/payment-success
+Disallow: /chat/
+Disallow: /build-agent/
+Disallow: /ingest/

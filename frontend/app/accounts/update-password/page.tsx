@@ -14,8 +14,20 @@
  * @since 1.0.0
  */
 
+import type { Metadata } from "next"
 import AuthPageWrapper from "@/features/accounts/auth-page-wrapper"
 import UpdatePassword from "@/features/accounts/update-password"
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+    googleBot: {
+      index: false,
+      follow: false,
+    },
+  },
+}
 
 /**
  * Update Password Page Component

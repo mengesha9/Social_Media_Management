@@ -1,8 +1,20 @@
+import type { Metadata } from "next"
 import PaymentSuccessClient from "@/features/accounts/payment-success-client"
 import { CheckCircle } from "lucide-react"
 import React from "react"
 import styles from "@/styles/auth-styles.module.css"
 import Logo from "@/components/interface/logo"
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+    googleBot: {
+      index: false,
+      follow: false,
+    },
+  },
+}
 
 export default function page() {
   return (

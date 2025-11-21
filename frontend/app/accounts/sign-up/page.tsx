@@ -1,5 +1,17 @@
+import type { Metadata } from "next"
 import AuthPageWrapper from "@/features/accounts/auth-page-wrapper"
 import SignUpPage from "@/features/accounts/sign-up-page"
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+    googleBot: {
+      index: false,
+      follow: false,
+    },
+  },
+}
 
 export default function AccountsSignUpPage() {
   return (

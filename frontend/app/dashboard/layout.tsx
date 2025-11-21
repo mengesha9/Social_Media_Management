@@ -1,8 +1,20 @@
+import type { Metadata } from "next"
 import { AgentStatusProvider } from "@/context/agent-status/agent-status-provider"
 import { TimeTrackingProvider } from "@/context/time-tracking/time-tracking-provider"
 import { TimezoneCache } from "@/components/timezone-cache"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import React from "react"
+
+export const metadata: Metadata = {
+  robots: {
+    index: false,
+    follow: false,
+    googleBot: {
+      index: false,
+      follow: false,
+    },
+  },
+}
 
 export default async function layout({ children }: { children: React.ReactNode }) {
   const { data: user } = await getUserInfo({ withMetadata: true })
