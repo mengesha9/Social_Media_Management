@@ -7,6 +7,7 @@ export interface PromptTemplateData {
   selectedAdjective: string | null
   useAllTopicsAndAdjectives: boolean
   userContent?: string
+  ephemeralContext?: string | null
   subreddit: string
   memoryInstructions: string
   styleAndStructureInstructions: string
@@ -147,6 +148,18 @@ ${toneGuidance}
 ${postExamples ? `<post_examples>\n- ${postExamples}\n</post_examples>` : ""}
 
 ${data.memoryInstructions && data.memoryInstructions !== "No specific memory guidance available." ? `<memories>\n${data.memoryInstructions}\n</memories>` : ""}
+
+${data.ephemeralContext ? `
+<current_context>
+CRITICAL: The following reflects ${character.name}'s current circumstances and recent activities.
+You MUST explicitly reference or mention this context in your post - make it a clear part of your content.
+
+${data.ephemeralContext}
+
+This context is temporary and time-sensitive. Incorporate it directly into your post content.
+DO NOT ignore this context - it should be visible in what you write about the topic.
+</current_context>
+` : ""}
 
 ${data.styleAndStructureInstructions ? `<style_and_structure>\n${data.styleAndStructureInstructions}\n</style_and_structure>` : ""}
 

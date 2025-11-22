@@ -12,6 +12,7 @@ export interface PostGenerationPromptV3Params {
   useAllTopicsAndAdjectives: boolean
   agentData: FullRedditAgent
   userContent?: string
+  ephemeralContext?: string | null
   subreddit: string
   minLength?: number
   maxLength?: number
@@ -39,6 +40,7 @@ export async function buildEnhancedPostGenerationPromptV3(
     useAllTopicsAndAdjectives,
     agentData,
     userContent,
+    ephemeralContext,
     subreddit,
     minLength,
     maxLength,
@@ -54,6 +56,7 @@ export async function buildEnhancedPostGenerationPromptV3(
   logger.info(`   Topic: ${selectedTopic || 'any'}`)
   logger.info(`   Adjective: ${selectedAdjective || 'any'}`)
   logger.info(`   User Content: ${userContent ? `"${userContent.substring(0, 50)}..."` : 'none'}`)
+  logger.info(`   Ephemeral Context: ${ephemeralContext ? `"${ephemeralContext.substring(0, 50)}..."` : 'none'}`)
   logger.info(`   Subreddit: r/${subreddit}`)
   logger.info(`   Length: ${finalMinLength}-${finalMaxLength} chars`)
   
@@ -83,6 +86,7 @@ export async function buildEnhancedPostGenerationPromptV3(
     selectedAdjective,
     useAllTopicsAndAdjectives,
     userContent,
+    ephemeralContext,
     subreddit,
     memoryInstructions,
     styleAndStructureInstructions,

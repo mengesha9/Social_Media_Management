@@ -413,6 +413,7 @@ export class TwitterPostClient {
     generateVariations: boolean = false,
     analyzeImages: boolean = false,
     groundingOverride: GroundingOverride = { context: "auto" },
+    providedEphemeralContext?: string,
   ): Promise<{
     post: string
     memoryId: string
@@ -665,6 +666,27 @@ export class TwitterPostClient {
       let success = false
       let knowledgeCitations: KnowledgeCitation[] = []
 
+      // Determine ephemeral context: use provided OR fetch persisted from database
+      let ephemeralContext = providedEphemeralContext || undefined
+      
+      // If no ephemeral context provided, check for persisted context in database
+      if (!ephemeralContext && character.ephemeralContext) {
+        const expiresAt = new Date(character.ephemeralContext.expiresAt)
+        const now = new Date()
+        
+        if (expiresAt > now) {
+          ephemeralContext = character.ephemeralContext.text
+          logger.info("[TwitterPostClient] Using persisted ephemeral context", {
+            characterId: character.id,
+            expiresAt: character.ephemeralContext.expiresAt,
+          })
+        } else {
+          logger.info("[TwitterPostClient] Persisted ephemeral context expired", {
+            characterId: character.id,
+          })
+        }
+      }
+
       const documentQuery =
         selectedTopic && selectedAdjective
           ? `${selectedTopic} ${selectedAdjective} insights`
@@ -827,14 +849,15 @@ ${docKnowledge}
             useAllTopicsAndAdjectives,
             agentData: this.agentData,
             userContent: userContent?.content,
+            ephemeralContext,
             minLength,
             maxLength,
             imageContext,
             dailyTopics,
             dailyEngagementRules,
-          knowledgeSnippets,
-          knowledgeMode: effectiveKnowledgeMode,
-          documentKnowledgeBlock,
+            knowledgeSnippets,
+            knowledgeMode: effectiveKnowledgeMode,
+            documentKnowledgeBlock,
           })
 
           // Generate post using LLM
@@ -1841,6 +1864,7 @@ Create variations that give the user meaningful options to choose from.`
     customImagePrompt: string = "",
     knowledgeGroundingEnabled?: boolean,
     knowledgeGroundingMode: KnowledgeGroundingMode = "loose",
+    ephemeralContext?: string,
   ): Promise<{ actionId: string; variations?: any[]; post: string } | null> {
     this.ensureAuthenticated()
 
@@ -1869,6 +1893,7 @@ Create variations that give the user meaningful options to choose from.`
         customImagePrompt: customImagePrompt,
         knowledgeGroundingEnabled,
         knowledgeGroundingMode,
+        hasEphemeralContext: !!ephemeralContext,
       })
 
       logger.debug("sending to handleCreatePost with context: ", userContent)
@@ -1890,6 +1915,7 @@ Create variations that give the user meaningful options to choose from.`
         generateVariations,
         analyzeImages,
         manualGroundingOverride,
+        ephemeralContext,
       )
 
       if (imageData && imageData.length > 0) {

@@ -16,6 +16,7 @@ export interface PostGenerationPromptV3Params {
   useAllTopicsAndAdjectives: boolean
   agentData: FullTwitterAgent
   userContent?: string
+  ephemeralContext?: string | null
   minLength?: number
   maxLength?: number
   imageContext?: string
@@ -55,6 +56,7 @@ export async function buildEnhancedPostGenerationPromptV3(
     logger.info(`   Topic: ${params.selectedTopic || 'any'}`)
     logger.info(`   Adjective: ${params.selectedAdjective || 'any'}`)
     logger.info(`   User Content: ${params.userContent ? `"${params.userContent.substring(0, 50)}..."` : 'none'}`)
+    logger.info(`   Ephemeral Context: ${params.ephemeralContext ? `"${params.ephemeralContext.substring(0, 50)}..."` : 'none'}`)
     logger.info(`   Image Context: ${params.imageContext ? 'YES' : 'NO'}`)
     logger.info(`   Length: ${minLength}-${maxLength} chars`)
     logger.info("=".repeat(80))
@@ -86,6 +88,7 @@ export async function buildEnhancedPostGenerationPromptV3(
       selectedAdjective: params.selectedAdjective,
       useAllTopicsAndAdjectives: params.useAllTopicsAndAdjectives,
       userContent: params.userContent,
+      ephemeralContext: params.ephemeralContext,
       imageContext: params.imageContext,
       memoryInstructions,
       styleAndStructureInstructions,

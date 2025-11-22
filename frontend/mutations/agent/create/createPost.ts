@@ -18,6 +18,7 @@ export async function createPost(
   customImagePrompt: string = "",
   knowledgeGroundingEnabled?: boolean,
   knowledgeGroundingMode: "loose" | "strict" = "loose",
+  ephemeralContext?: string,
 ) {
   const validatedData = await createOneOffPostSchema.safeParseAsync(data)
   if (!validatedData.success) {
@@ -77,6 +78,7 @@ export async function createPost(
     customImagePrompt,
     knowledgeGroundingEnabled,
     knowledgeGroundingMode,
+    ephemeralContext,
   )
 
   if (!jobResult.success) {
@@ -112,12 +114,15 @@ const startPostCreationJob = async (
   customImagePrompt: string = "",
   knowledgeGroundingEnabled?: boolean,
   knowledgeGroundingMode: "loose" | "strict" = "loose",
+  ephemeralContext?: string,
 ): Promise<{ success: true } | { success: false; error?: string }> => {
   if (process.env.NODE_ENV === "development") {
     // eslint-disable-next-line no-console
     console.info("[createPost] startPostCreationJob payload", {
       knowledgeGroundingEnabled,
       knowledgeGroundingMode,
+      hasEphemeralContext: !!ephemeralContext,
+      ephemeralContextPreview: ephemeralContext ? ephemeralContext.substring(0, 50) : "none",
     })
   }
 
@@ -136,25 +141,26 @@ const startPostCreationJob = async (
 
   // now that summaries are generated (if requested), we tell sigma to start creating the post
   try {
-    const res = await fetchWithAuthServer(CREATE_POST_URL, {
-      method: "POST",
-      body: JSON.stringify({
-        agentId: agentId,
-        text: text,
-        imageIds: uploadedImageIds,
-        generateVariations: generateVariations,
-        analyzeImages: analyzeImages,
-        subreddit: subreddit,
-        generateAIImages: generateAIImages,
-        aiImageCount: aiImageCount,
-        aiImageModel: aiImageModel,
-        customImagePrompt: customImagePrompt,
-        knowledgeGroundingEnabled,
-        knowledgeGroundingMode,
-      }),
-    })
+  const res = await fetchWithAuthServer(CREATE_POST_URL, {
+    method: "POST",
+    body: JSON.stringify({
+      agentId: agentId,
+      text: text,
+      imageIds: uploadedImageIds,
+      generateVariations: generateVariations,
+      analyzeImages: analyzeImages,
+      subreddit: subreddit,
+      generateAIImages: generateAIImages,
+      aiImageCount: aiImageCount,
+      aiImageModel: aiImageModel,
+      customImagePrompt: customImagePrompt,
+      knowledgeGroundingEnabled,
+      knowledgeGroundingMode,
+        ephemeralContext: ephemeralContext && ephemeralContext.trim() ? ephemeralContext.trim() : undefined,
+    }),
+  })
 
-    if (!res.ok) {
+  if (!res.ok) {
       let errorMessage: string | undefined
       try {
         const responseJson = await res.json()

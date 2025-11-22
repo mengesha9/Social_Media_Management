@@ -780,10 +780,29 @@ Generate ONE natural, conversational title that delves slightly into the article
   /**
    * Generate a manual post from user context (used for one-off posts from UI)
    */
-  async generatePost(context?: string, imageIds?: string[], analyzeImages?: boolean, userSelectedSubreddit?: string): Promise<any> {
+  async generatePost(context?: string, imageIds?: string[], analyzeImages?: boolean, userSelectedSubreddit?: string, ephemeralContext?: string): Promise<any> {
     const character = this.agentData.character
     const settings = this.agentData.settings.settings
     const targetSubreddits = settings.targetSubreddits
+
+    // Determine ephemeral context: use persisted from database if not provided
+    // Check for persisted ephemeral context in database
+    if (character.ephemeralContext) {
+      const expiresAt = new Date(character.ephemeralContext.expiresAt)
+      const now = new Date()
+      
+      if (expiresAt > now) {
+        ephemeralContext = character.ephemeralContext.text
+        logger.info("[RedditPostClient] Using persisted ephemeral context", {
+          characterId: character.id,
+          expiresAt: character.ephemeralContext.expiresAt,
+        })
+      } else {
+        logger.info("[RedditPostClient] Persisted ephemeral context expired", {
+          characterId: character.id,
+        })
+      }
+    }
 
     // If no context provided, use the private generatePost method
     if (!context) {
@@ -832,6 +851,7 @@ Generate ONE natural, conversational title that delves slightly into the article
       useAllTopicsAndAdjectives: true,
       agentData: this.agentData,
       userContent: context,
+      ephemeralContext,
       subreddit,
       minLength: 100,
       maxLength: 300,

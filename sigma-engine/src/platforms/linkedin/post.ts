@@ -128,6 +128,7 @@ export class LinkedInPostClient {
     }
   }
 
+
   constructor(agentData: FullLinkedinAgent, runtime: SigmaRuntime) {
     this.agentData = agentData
     this.agentSettings = agentData.settings.settings
@@ -538,6 +539,7 @@ export class LinkedInPostClient {
     customImagePrompt: string = "",
     knowledgeGroundingEnabled?: boolean,
     knowledgeGroundingMode: "loose" | "strict" = "loose",
+    ephemeralContext?: string,
   ): Promise<any> {
     this.ensureAuthenticated()
 
@@ -753,6 +755,7 @@ export class LinkedInPostClient {
             enabled: knowledgeGroundingEnabled,
             mode: knowledgeGroundingMode,
           },
+          ephemeralContext,
         )
 
       // Create the appropriate content type
@@ -1046,6 +1049,7 @@ export class LinkedInPostClient {
     analyzeImages: boolean = false,
     generateVariations: boolean = false,
     groundingOverride: GroundingOverride = { context: "auto" },
+    providedEphemeralContext?: string,
   ): Promise<{
     post: string
     memoryId: string
@@ -1474,6 +1478,28 @@ ${docKnowledge}
       let rulesApplied: string[] = []
       let avoidedPatterns: string[] = []
       let variations: any[] = []
+      
+      // Determine ephemeral context: use provided OR fetch persisted from database
+      let ephemeralContext = providedEphemeralContext || undefined
+      
+      // If no ephemeral context provided, check for persisted context in database
+      if (!ephemeralContext && character.ephemeralContext) {
+        const expiresAt = new Date(character.ephemeralContext.expiresAt)
+        const now = new Date()
+        
+        if (expiresAt > now) {
+          ephemeralContext = character.ephemeralContext.text
+          logger.info("[LinkedInPostClient] Using persisted ephemeral context", {
+            characterId: character.id,
+            expiresAt: character.ephemeralContext.expiresAt,
+          })
+        } else {
+          logger.info("[LinkedInPostClient] Persisted ephemeral context expired", {
+            characterId: character.id,
+          })
+        }
+      }
+
       let retryCount = 0
       const maxRetries = 5
       let success = false
@@ -1488,6 +1514,7 @@ ${docKnowledge}
             selectedAdjective,
             useAllTopicsAndAdjectives,
             userContent: userContent?.content,
+            ephemeralContext,
             minLength,
             maxLength,
             imageContext,

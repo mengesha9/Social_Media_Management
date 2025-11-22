@@ -283,6 +283,7 @@ export class LinkedInClient extends PlatformClient {
     customImagePrompt: string = "",
     knowledgeGroundingEnabled?: boolean,
     knowledgeGroundingMode: "loose" | "strict" = "loose",
+    ephemeralContext?: string,
   ) {
     this.ensureAuthenticated()
     return await this.postClient.manualCreatePost(
@@ -297,6 +298,7 @@ export class LinkedInClient extends PlatformClient {
       customImagePrompt,
       knowledgeGroundingEnabled,
       knowledgeGroundingMode,
+      ephemeralContext,
     )
   }
 

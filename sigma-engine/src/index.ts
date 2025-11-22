@@ -173,6 +173,7 @@ app.post("/create-post", async (req, res) => {
       customImagePrompt = "",
       knowledgeGroundingEnabled,
       knowledgeGroundingMode = "loose",
+      ephemeralContext,
     } = req.body
 
     logger.info("[API] /create-post request received", {
@@ -186,6 +187,8 @@ app.post("/create-post", async (req, res) => {
       aiImageModel,
       knowledgeGroundingEnabled,
       knowledgeGroundingMode,
+      hasEphemeralContext: !!ephemeralContext,
+      ephemeralContextPreview: ephemeralContext ? ephemeralContext.substring(0, 50) + "..." : "none",
     })
 
     if (!agentId) {
@@ -214,6 +217,7 @@ app.post("/create-post", async (req, res) => {
       customImagePrompt,
       knowledgeGroundingEnabled,
       knowledgeGroundingMode,
+      ephemeralContext,
     )
 
     // If variations were requested and generated, include them in the response

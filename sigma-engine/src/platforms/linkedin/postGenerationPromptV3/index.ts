@@ -14,6 +14,7 @@ export interface PostGenerationPromptV3Params {
   useAllTopicsAndAdjectives: boolean
   agentData: FullLinkedinAgent
   userContent?: string
+  ephemeralContext?: string | null
   minLength?: number
   maxLength?: number
   imageContext?: string
@@ -44,6 +45,7 @@ export async function buildEnhancedPostGenerationPromptV3(
     useAllTopicsAndAdjectives,
     agentData,
     userContent,
+    ephemeralContext,
     minLength,
     maxLength,
     imageContext,
@@ -59,6 +61,7 @@ export async function buildEnhancedPostGenerationPromptV3(
   logger.info(`   Topic: ${selectedTopic || 'any'}`)
   logger.info(`   Adjective: ${selectedAdjective || 'any'}`)
   logger.info(`   User Content: ${userContent ? `"${userContent.substring(0, 50)}..."` : 'none'}`)
+  logger.info(`   Ephemeral Context: ${ephemeralContext ? `"${ephemeralContext.substring(0, 50)}..."` : 'none'}`)
   logger.info(`   Image Context: ${imageContext ? 'YES' : 'NO'}`)
   logger.info(`   Length: ${finalMinLength}-${finalMaxLength} chars`)
   
@@ -102,6 +105,7 @@ export async function buildEnhancedPostGenerationPromptV3(
     selectedAdjective,
     useAllTopicsAndAdjectives,
     userContent,
+    ephemeralContext: ephemeralContext || undefined,
     imageContext,
     memoryInstructions,
     styleAndStructureInstructions,

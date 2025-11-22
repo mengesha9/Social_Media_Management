@@ -8,6 +8,7 @@ export interface PromptTemplateData {
   selectedAdjective: string | null
   useAllTopicsAndAdjectives: boolean
   userContent?: string
+  ephemeralContext?: string | null
   imageContext?: string
   memoryInstructions: string
   styleAndStructureInstructions: string
@@ -175,6 +176,18 @@ ${postExamples}
 </post_examples>
 
 ${data.memoryInstructions.length > 0 ? `<memories>\n${data.memoryInstructions}\n</memories>` : ""}
+
+${data.ephemeralContext ? `
+<current_context>
+CRITICAL: The following reflects ${character.name}'s current circumstances and recent activities.
+You MUST explicitly reference or mention this context in your post - make it a clear part of your content.
+
+${data.ephemeralContext}
+
+This context is temporary and time-sensitive. Incorporate it directly into your post content.
+DO NOT ignore this context - it should be visible in what you write.
+</current_context>
+` : ""}
 
 ${data.styleAndStructureInstructions.length > 0 ? `<style_and_structure>\n${data.styleAndStructureInstructions}\n</style_and_structure>` : ""}
 

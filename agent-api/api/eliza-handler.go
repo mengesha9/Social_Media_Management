@@ -840,6 +840,7 @@ func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		CustomImagePrompt         string   `json:"customImagePrompt"`
 		KnowledgeGroundingEnabled *bool    `json:"knowledgeGroundingEnabled"`
 		KnowledgeGroundingMode    string   `json:"knowledgeGroundingMode"`
+		EphemeralContext          string   `json:"ephemeralContext"`
 	}
 
 	if len(body) > 0 {
@@ -848,6 +849,11 @@ func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 			fmt.Println("Failed to unmarshal request body", err)
 			http.Error(w, "Failed to unmarshal request body", http.StatusBadRequest)
 			return
+		}
+		
+		// Log ephemeral context if present
+		if requestData.EphemeralContext != "" {
+			fmt.Printf("[CreatePost] Received ephemeral context: %s\n", requestData.EphemeralContext)
 		}
 	}
 
@@ -864,6 +870,7 @@ func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 		requestData.CustomImagePrompt,
 		requestData.KnowledgeGroundingEnabled,
 		requestData.KnowledgeGroundingMode,
+		requestData.EphemeralContext,
 	)
 	if err != nil {
 		fmt.Println("Failed to create post: ", err)

@@ -1392,6 +1392,7 @@ func (s *ElizaService) CreatePost(
 	customImagePrompt string,
 	knowledgeGroundingEnabled *bool,
 	knowledgeGroundingMode string,
+	ephemeralContext string,
 ) ([]byte, error) {
 	url := fmt.Sprintf("%s/create-post", s.elizaApiUrl)
 
@@ -1413,6 +1414,10 @@ func (s *ElizaService) CreatePost(
 	}
 	if knowledgeGroundingMode != "" {
 		requestBody["knowledgeGroundingMode"] = knowledgeGroundingMode
+	}
+	if ephemeralContext != "" {
+		fmt.Printf("[ElizaService] Forwarding ephemeral context to Sigma: %s\n", ephemeralContext)
+		requestBody["ephemeralContext"] = ephemeralContext
 	}
 
 	jsonBody, err := json.Marshal(requestBody)

@@ -606,11 +606,12 @@ export class RedditClient extends PlatformClient {
     context?: string,
     imageIds?: string[],
     analyzeImages?: boolean,
-    subreddit?: string
+    subreddit?: string,
+    ephemeralContext?: string,
   ): Promise<InferSelectModel<typeof actionsTable>> {
     try {
       // For Reddit, images are not supported for posting – ignore any provided images and analysis flags
-      const generatedPost = await this.postClient.generatePost(context, [], false, subreddit)
+      const generatedPost = await this.postClient.generatePost(context, [], false, subreddit, ephemeralContext)
       
       // Create the action
       const [action] = await db

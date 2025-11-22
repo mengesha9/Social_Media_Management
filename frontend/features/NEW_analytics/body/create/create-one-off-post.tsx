@@ -100,13 +100,13 @@ type ManualGroundingConfig = {
 export default function CreateOneOffPost() {
   const { agentData } = useAgentAnalytics()
   const { agentStatus } = useAgentStatus()
-  
+
   // Get target subreddits for Reddit agents
-  const targetSubreddits = 
-    agentData?.client === "reddit" 
+  const targetSubreddits =
+    agentData?.client === "reddit"
       ? (agentData.settings?.settings as RedditAgentSettings)?.targetSubreddits || []
       : []
-  
+
   const form = useForm<z.infer<typeof createOneOffPostSchema>>({
     resolver: zodResolver(createOneOffPostSchema),
     defaultValues: {
@@ -125,17 +125,17 @@ export default function CreateOneOffPost() {
   const [aiImageModel, setAiImageModel] = useState<"dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell">("flux-pro")
   const [useCustomPrompt, setUseCustomPrompt] = useState(false)
   const [customImagePrompt, setCustomImagePrompt] = useState("")
- 
+
   const supportsKnowledgeGrounding =
     agentData?.client === "twitter" || agentData?.client === "linkedin"
 
   const settingsWithKnowledge = agentData?.settings?.settings as
     | {
-        knowledgeGrounding?: {
-          auto?: ManualGroundingConfig
-          manual?: ManualGroundingConfig
-        }
+      knowledgeGrounding?: {
+        auto?: ManualGroundingConfig
+        manual?: ManualGroundingConfig
       }
+    }
     | undefined
 
   const manualGroundingDefaults = React.useMemo<ManualGroundingConfig>(() => {
@@ -160,6 +160,16 @@ export default function CreateOneOffPost() {
     supportsKnowledgeGrounding ? manualGroundingDefaults.mode : "loose",
   )
 
+  // Additional context state
+  const [showAdditionalContext, setShowAdditionalContext] = useState(false)
+  const [additionalContext, setAdditionalContext] = useState("")
+  const [rememberContext, setRememberContext] = useState(false)
+  const [contextDuration, setContextDuration] = useState<number>(7)
+  const [existingContext, setExistingContext] = useState<{
+    text: string
+    expiresAt: string
+  } | null>(null)
+
   const hasInitialisedKnowledgeGrounding = React.useRef(false)
 
   React.useEffect(() => {
@@ -175,6 +185,25 @@ export default function CreateOneOffPost() {
       setUseKnowledgeGrounding(true)
     }
   }, [supportsKnowledgeGrounding, knowledgeGroundingMode, useKnowledgeGrounding])
+
+  // Fetch existing ephemeral context
+  React.useEffect(() => {
+    const fetchExistingContext = async () => {
+      if (!agentData?.characterId) return
+      try {
+        const response = await fetch(`/api/agent/characters/${agentData.characterId}/ephemeral-context`)
+        if (response.ok) {
+          const data = await response.json()
+          if (data.context) {
+            setExistingContext(data.context)
+          }
+        }
+      } catch (error) {
+        console.error("Failed to fetch existing context:", error)
+      }
+    }
+    fetchExistingContext()
+  }, [agentData?.characterId])
 
   // Get the appropriate accepted image types based on client
   const acceptedImageTypes =
@@ -262,7 +291,7 @@ export default function CreateOneOffPost() {
 
       const validImages = checkedImages.filter((img): img is File => !!img)
       form.setValue("images", [...form.getValues("images"), ...validImages])
-      
+
       // Disable AI image generation when user uploads custom images
       if (validImages.length > 0) {
         setGenerateAIImages(false)
@@ -338,8 +367,36 @@ export default function CreateOneOffPost() {
 
   const handleUpload = async () => {
     setIsSubmitting(true)
+
+    // Save additional context if requested
+    const formValues = form.getValues()
+    const contextToSave = additionalContext.trim()
+
+    if (rememberContext && contextToSave && agentData?.characterId) {
+      try {
+        await fetch(`/api/agent/characters/${agentData.characterId}/ephemeral-context`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            text: contextToSave,
+            durationDays: contextDuration,
+          }),
+        })
+        // Update existing context state
+        setExistingContext({
+          text: contextToSave,
+          expiresAt: new Date(Date.now() + contextDuration * 24 * 60 * 60 * 1000).toISOString(),
+        })
+      } catch (error) {
+        toast({
+          title: "Failed to save context",
+          description: "The post will still be created, but context won't persist.",
+          variant: "default",
+        })
+      }
+    }
+
     // add images to our supabase
-    let formValues = form.getValues()
     let uploadedImages: any[] = []
 
     if (formValues.images.length !== 0) {
@@ -359,20 +416,23 @@ export default function CreateOneOffPost() {
     // Determine which images to pass based on media usage
     const imagesToPass = mediaUsage === "analyze" ? [] : uploadedImages
     const shouldAnalyze = mediaUsage === "analyze" || mediaUsage === "both"
-    
+
     // If user uploaded custom images, don't generate AI images
     const shouldGenerateAIImages = uploadedImages.length > 0 ? false : generateAIImages
 
     // now start the job to create the post
-    const { data: createData, error: createError} = await createPost(
+    const { data: createData, error: createError } = await createPost(
       { ...formValues, images: imagesToPass },
       agentData.id,
       generateVariations,
       shouldAnalyze,
-      shouldGenerateAIImages, 
-      aiImageCount, 
-      aiImageModel === "gpt-image-1" ? "gpt-image-1" : "dall-e-3", 
+      shouldGenerateAIImages,
+      aiImageCount,
+      aiImageModel === "gpt-image-1" ? "gpt-image-1" : "dall-e-3",
       useCustomPrompt ? customImagePrompt : "",
+      useKnowledgeGrounding,
+      knowledgeGroundingMode,
+      additionalContext.trim() || undefined, // Pass additional context as ephemeral context
     )
     if (createError || !createData) {
       toast({
@@ -396,6 +456,12 @@ export default function CreateOneOffPost() {
       if (supportsKnowledgeGrounding) {
         setUseKnowledgeGrounding(manualGroundingDefaults.enabled)
         setKnowledgeGroundingMode(manualGroundingDefaults.mode)
+      }
+      // Reset additional context state unless it was saved
+      if (!rememberContext) {
+        setAdditionalContext("")
+        setRememberContext(false)
+        setContextDuration(7)
       }
     }
     setIsSubmitting(false)
@@ -422,7 +488,8 @@ export default function CreateOneOffPost() {
               <Info className="text-info size-4" />
               <AlertDescription className="text-sm">
                 <span className="font-medium">How it works:</span> Your AI persona will craft a
-                unique post based on your instructions. This typically takes 2-3 minutes, after
+                unique post based on your instructions. Include any temporary context (events, launches, travel)
+                and the AI will naturally incorporate it. This typically takes 2-3 minutes, after
                 which the post will automatically appear in your feed.
               </AlertDescription>
             </Alert>
@@ -452,6 +519,109 @@ export default function CreateOneOffPost() {
                     </FormItem>
                   )}
                 />
+
+                {/* Additional Context Section */}
+                <div className="flex flex-col gap-3">
+                  {/* Checkbox to show/hide additional context */}
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="showAdditionalContext"
+                      checked={showAdditionalContext}
+                      onCheckedChange={(checked) => setShowAdditionalContext(checked as boolean)}
+                    />
+                    <label
+                      htmlFor="showAdditionalContext"
+                      className="text-sm font-medium leading-none cursor-pointer"
+                    >
+                      Add additional context (optional)
+                    </label>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Info className="size-3.5 text-muted-foreground cursor-help" />
+                      </TooltipTrigger>
+                      <TooltipContent className="max-w-xs">
+                        <p className="text-xs">
+                          Add temporary context like "speaking at a conference next week" or "just launched our new product". This helps the AI create more relevant posts without changing your core persona.
+                        </p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+
+                  {/* Additional Context Field (shown when checkbox is checked) */}
+                  {showAdditionalContext && (
+                    <div className="flex flex-col gap-3 rounded-lg border border-border/50 bg-muted/30 p-4">
+                      {existingContext && (
+                        <div className="flex items-start gap-2 rounded-md bg-primary/10 p-3 text-sm">
+                          <Info className="size-4 text-primary mt-0.5 shrink-0" />
+                          <div className="flex-1">
+                            <p className="font-medium text-primary">Active Context</p>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              "{existingContext.text.substring(0, 80)}
+                              {existingContext.text.length > 80 ? "..." : ""}"
+                            </p>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              Expires: {new Date(existingContext.expiresAt).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="flex flex-col gap-2">
+                        <label className="text-sm font-medium">Additional Context</label>
+                        <Textarea
+                          placeholder="Example: Speaking at a tech conference next week, or: Just launched our new AI-powered analytics tool"
+                          value={additionalContext}
+                          onChange={(e) => setAdditionalContext(e.target.value)}
+                          className="min-h-[80px] resize-none"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                          This context will be explicitly mentioned in your generated post.
+                        </p>
+                      </div>
+
+                      <Separator />
+
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          id="rememberContext"
+                          checked={rememberContext}
+                          onCheckedChange={(checked) => setRememberContext(checked as boolean)}
+                        />
+                        <label
+                          htmlFor="rememberContext"
+                          className="text-sm font-medium leading-none cursor-pointer"
+                        >
+                          Remember this context for future posts
+                        </label>
+                      </div>
+
+                      {rememberContext && (
+                        <div className="flex flex-col gap-2 pl-6">
+                          <label className="text-sm text-muted-foreground">Duration</label>
+                          <Select
+                            value={contextDuration.toString()}
+                            onValueChange={(value) => setContextDuration(parseInt(value))}
+                          >
+                            <SelectTrigger className="w-[200px]">
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="1">1 day</SelectItem>
+                              <SelectItem value="3">3 days</SelectItem>
+                              <SelectItem value="7">7 days</SelectItem>
+                              <SelectItem value="14">14 days</SelectItem>
+                              <SelectItem value="30">30 days</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          <p className="text-xs text-muted-foreground">
+                            This context will be used for all posts during this period.
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
                 {agentData?.client === "reddit" && targetSubreddits.length > 0 && (
                   <FormField
                     control={form.control}
@@ -501,11 +671,10 @@ export default function CreateOneOffPost() {
                             <FormControl className="flex-grow">
                               <div
                                 {...getRootProps()}
-                                className={`flex min-h-[120px] flex-grow cursor-pointer items-center rounded-lg border-2 border-dashed p-4 text-center transition-colors ${
-                                  isDragActive
+                                className={`flex min-h-[120px] flex-grow cursor-pointer items-center rounded-lg border-2 border-dashed p-4 text-center transition-colors ${isDragActive
                                     ? "border-primary bg-primary/5"
                                     : "border-muted-foreground/25 hover:border-primary/50"
-                                }`}
+                                  }`}
                               >
                                 <input {...getInputProps()} />
                                 <div className="flex w-full flex-col items-center gap-2">
@@ -604,9 +773,8 @@ export default function CreateOneOffPost() {
                     >
                       <label
                         htmlFor="attach"
-                        className={`hover:bg-muted/50 flex min-h-[2.5rem] cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
-                          mediaUsage === "attach" ? "border-primary bg-primary/5" : ""
-                        }`}
+                        className={`hover:bg-muted/50 flex min-h-[2.5rem] cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${mediaUsage === "attach" ? "border-primary bg-primary/5" : ""
+                          }`}
                       >
                         <RadioGroupItem
                           value="attach"
@@ -621,9 +789,8 @@ export default function CreateOneOffPost() {
 
                       <label
                         htmlFor="analyze"
-                        className={`hover:bg-muted/50 flex min-h-[2.5rem] cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
-                          mediaUsage === "analyze" ? "border-primary bg-primary/5" : ""
-                        }`}
+                        className={`hover:bg-muted/50 flex min-h-[2.5rem] cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${mediaUsage === "analyze" ? "border-primary bg-primary/5" : ""
+                          }`}
                       >
                         <RadioGroupItem
                           value="analyze"
@@ -638,9 +805,8 @@ export default function CreateOneOffPost() {
 
                       <label
                         htmlFor="both"
-                        className={`hover:bg-muted/50 flex min-h-[2.5rem] cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
-                          mediaUsage === "both" ? "border-primary bg-primary/5" : ""
-                        }`}
+                        className={`hover:bg-muted/50 flex min-h-[2.5rem] cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${mediaUsage === "both" ? "border-primary bg-primary/5" : ""
+                          }`}
                       >
                         <RadioGroupItem value="both" id="both" checked={mediaUsage === "both"} />
                         <div className="flex-1">
@@ -652,7 +818,7 @@ export default function CreateOneOffPost() {
                   </div>
                 )}
 
-              
+
                 {agentData?.client !== "reddit" && form.watch("images").length === 0 && (
                   <div className="space-y-3">
                     <div className="flex items-center space-x-2">
@@ -766,7 +932,7 @@ export default function CreateOneOffPost() {
                     </Tooltip>
                   </div>
                 )}
- 
+
                 {supportsKnowledgeGrounding && (
                   <div className="space-y-4 rounded-lg border p-4">
                     <div className="flex items-start justify-between gap-3">
@@ -796,9 +962,8 @@ export default function CreateOneOffPost() {
                     >
                       <label
                         htmlFor="knowledge-loose"
-                        className={`flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-left transition-colors ${
-                          knowledgeGroundingMode === "loose" ? "border-primary bg-primary/5" : ""
-                        } ${!useKnowledgeGrounding ? "pointer-events-none opacity-50" : ""}`}
+                        className={`flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-left transition-colors ${knowledgeGroundingMode === "loose" ? "border-primary bg-primary/5" : ""
+                          } ${!useKnowledgeGrounding ? "pointer-events-none opacity-50" : ""}`}
                       >
                         <RadioGroupItem
                           id="knowledge-loose"
@@ -813,9 +978,8 @@ export default function CreateOneOffPost() {
                       </label>
                       <label
                         htmlFor="knowledge-strict"
-                        className={`flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-left transition-colors ${
-                          knowledgeGroundingMode === "strict" ? "border-primary bg-primary/5" : ""
-                        } ${!useKnowledgeGrounding ? "pointer-events-none opacity-50" : ""}`}
+                        className={`flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-left transition-colors ${knowledgeGroundingMode === "strict" ? "border-primary bg-primary/5" : ""
+                          } ${!useKnowledgeGrounding ? "pointer-events-none opacity-50" : ""}`}
                       >
                         <RadioGroupItem
                           id="knowledge-strict"
@@ -890,7 +1054,7 @@ export default function CreateOneOffPost() {
 }
 
 interface FilePreviewProps {
-  
+
   name: string
   filePath: string
   fileSize: string

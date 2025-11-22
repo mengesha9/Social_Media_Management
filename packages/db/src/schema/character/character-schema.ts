@@ -50,6 +50,14 @@ export const charactersTable = pgTable("characters", {
   dailyEngagementRules: jsonb("daily_engagement_rules")
     .$type<Array<{ topic: string; guideline: string }>>()
     .default([]),
+  ephemeralContext: jsonb("ephemeral_context")
+    .$type<{
+      text: string
+      createdAt: string
+      expiresAt: string
+      usedInPosts?: string[]
+    } | null>()
+    .default(null),
   preferredTones: jsonb("preferred_tones")
     .$type<ToneLabel[]>()
     .default(["professional", "conversational", "educational"]),
