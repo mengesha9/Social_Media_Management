@@ -850,7 +850,7 @@ func (h *ElizaHandler) CreatePost(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Failed to unmarshal request body", http.StatusBadRequest)
 			return
 		}
-		
+
 		// Log ephemeral context if present
 		if requestData.EphemeralContext != "" {
 			fmt.Printf("[CreatePost] Received ephemeral context: %s\n", requestData.EphemeralContext)
