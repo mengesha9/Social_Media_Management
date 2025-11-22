@@ -7,10 +7,12 @@ import { Users, FileText, Database } from "lucide-react"
 import { AuthorForm } from "@/components/admin/linkedin/author-form"
 import { AuthorList } from "@/components/admin/linkedin/author-list"
 import { PostForm } from "@/components/admin/linkedin/post-form"
+import { PostList } from "@/components/admin/linkedin/post-list"
 
 export default function LinkedInAdminPage() {
   const [activeTab, setActiveTab] = useState("posts")
   const [refreshAuthors, setRefreshAuthors] = useState(0)
+  const [refreshPosts, setRefreshPosts] = useState(0)
 
   const handleAuthorCreated = () => {
     setRefreshAuthors((prev) => prev + 1)
@@ -22,7 +24,7 @@ export default function LinkedInAdminPage() {
   }
 
   const handlePostCreated = () => {
-    // Could add post refresh logic here if needed
+    setRefreshPosts((prev) => prev + 1)
   }
 
   return (
@@ -99,6 +101,10 @@ export default function LinkedInAdminPage() {
                 </CardContent>
               </Card>
             </div>
+          </div>
+          
+          <div>
+            <PostList onRefresh={refreshPosts} />
           </div>
         </TabsContent>
 

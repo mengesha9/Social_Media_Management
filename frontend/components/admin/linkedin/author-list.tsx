@@ -125,7 +125,7 @@ export function AuthorList({ onRefresh }: AuthorListProps) {
         ) : (
           <div className="space-y-4">
             {authors.map((author) => (
-              <Card key={author.id} className="border-l-4 border-l-blue-500">
+              <Card key={author.id} className="border-l-4 border-l-primary">
                 <CardContent className="pt-4">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
@@ -137,7 +137,7 @@ export function AuthorList({ onRefresh }: AuthorListProps) {
                             href={author.authorURL}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-sm text-blue-600 underline hover:text-blue-800"
+                            className="text-sm text-primary underline hover:text-primary/80"
                           >
                             View LinkedIn Profile
                           </Link>
