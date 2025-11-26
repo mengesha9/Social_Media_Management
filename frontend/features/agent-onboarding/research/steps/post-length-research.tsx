@@ -27,7 +27,7 @@ export default function PostLengthResearch({
 
   const form = useForm({
     defaultValues,
-    resolver: zodResolver(postLengthSchema),
+    resolver: zodResolver(postLengthSchema as any),
   })
 
   const onSubmit = async (data: z.infer<typeof postLengthSchema>) => {
@@ -89,7 +89,7 @@ export default function PostLengthResearch({
           </form>
         </Form>
       </div>
-      <div className="mt-2 flex items-center justify-start sm:justify-end gap-2">
+      <div className="mt-2 flex items-center justify-start gap-2 sm:justify-end">
         <Button
           variant="outline"
           onClick={() => handleSetFormStep(2)}

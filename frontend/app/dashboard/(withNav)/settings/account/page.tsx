@@ -2,6 +2,8 @@ import AccountSettingsWrapper from "@/features/settings/account/account-settings
 import { AccountSettingsSkeleton } from "@/features/settings/account/account-settings-skeleton"
 import React, { Suspense } from "react"
 
+export const dynamic = "force-dynamic"
+
 export default function page() {
   return (
     <div className="flex flex-grow flex-col gap-3">

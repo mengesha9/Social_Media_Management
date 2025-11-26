@@ -17,16 +17,13 @@ import {
 import { Separator } from "@/components/ui/separator"
 import { toast } from "@/utils/toast"
 import { createClient } from "@/lib/supabase/client"
-import {
-  securitySchema,
-  SecuritySchemaType,
-} from "@/schemas/settings/settings-page-schemas"
+import { securitySchema, SecuritySchemaType } from "@/schemas/settings/settings-page-schemas"
 
 export default function SecuritySettings() {
   const supabase = createClient()
 
   const form = useForm<SecuritySchemaType>({
-    resolver: zodResolver(securitySchema),
+    resolver: zodResolver(securitySchema as any),
     defaultValues: {
       currentPassword: "",
       password: "",
@@ -108,15 +105,15 @@ export default function SecuritySettings() {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-semibold">Security settings</h2>
-        <p className="text-muted-foreground text-sm mt-1">
+        <p className="text-muted-foreground mt-1 text-sm">
           Enter your current password, then choose a new one.
         </p>
       </div>
-      
+
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-          <div className="rounded-lg border bg-card">
-            <div className="p-6 space-y-6">
+          <div className="bg-card rounded-lg border">
+            <div className="space-y-6 p-6">
               {/* Current password */}
               <FormField
                 control={form.control}
@@ -139,9 +136,9 @@ export default function SecuritySettings() {
                   </FormItem>
                 )}
               />
-              
+
               <Separator />
-              
+
               {/* New password */}
               <FormField
                 control={form.control}
@@ -152,16 +149,18 @@ export default function SecuritySettings() {
                       <FormLabel className="text-sm font-medium">New password</FormLabel>
                       <div className="max-w-md">
                         <FormControl>
-                          <PasswordInput 
+                          <PasswordInput
                             withBackground
-                            {...field} 
-                            placeholder="Set a new password" 
+                            {...field}
+                            placeholder="Set a new password"
                           />
                         </FormControl>
                       </div>
                       <FormMessage />
-                      <div className="mt-3 space-y-2 rounded-lg bg-muted/50 p-4">
-                        <p className="text-xs font-medium text-muted-foreground mb-2">Password requirements:</p>
+                      <div className="bg-muted/50 mt-3 space-y-2 rounded-lg p-4">
+                        <p className="text-muted-foreground mb-2 text-xs font-medium">
+                          Password requirements:
+                        </p>
                         <PasswordCheckItem
                           label="At least 8 characters"
                           condition={checks.longEnough}
@@ -174,18 +173,15 @@ export default function SecuritySettings() {
                           label="One special character"
                           condition={checks.hasSpecial}
                         />
-                        <PasswordCheckItem
-                          label="One number"
-                          condition={checks.hasNumber}
-                        />
+                        <PasswordCheckItem label="One number" condition={checks.hasNumber} />
                       </div>
                     </div>
                   </FormItem>
                 )}
               />
-              
+
               <Separator />
-              
+
               {/* Confirm password */}
               <FormField
                 control={form.control}
@@ -209,8 +205,8 @@ export default function SecuritySettings() {
                 )}
               />
             </div>
-            
-            <div className="border-t bg-muted/50 px-6 py-4">
+
+            <div className="bg-muted/50 border-t px-6 py-4">
               <div className="flex justify-end gap-3">
                 <Button
                   variant="outline"
@@ -220,8 +216,8 @@ export default function SecuritySettings() {
                 >
                   Cancel
                 </Button>
-                <Button 
-                  type="submit" 
+                <Button
+                  type="submit"
                   disabled={!form.formState.isDirty}
                   loading={form.formState.isSubmitting}
                 >

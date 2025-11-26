@@ -31,7 +31,7 @@ export default function ReferencesResearch({
   const config = getPlatformConfig(platform)
   const form = useForm({
     defaultValues,
-    resolver: zodResolver(researchReferencesSchema),
+    resolver: zodResolver(researchReferencesSchema as any),
   })
 
   const onSubmit = async (data: z.infer<typeof researchReferencesSchema>) => {
@@ -143,7 +143,7 @@ export default function ReferencesResearch({
                       maxItems={10}
                       maxLength={28}
                       value={field.value}
-                      formErrors={form.formState.errors.otherTwitterAccounts}
+                      formErrors={form.formState.errors.otherTwitterAccounts as any}
                       onValueChange={(value) => {
                         handleInputChange(value, "otherTwitterAccounts")
                         field.onChange(value)
@@ -200,7 +200,7 @@ export default function ReferencesResearch({
                     displayLikeURLs
                     maxLength={255}
                     value={field.value}
-                    formErrors={form.formState.errors.websites}
+                    formErrors={form.formState.errors.websites as any}
                     onValueChange={(value) => {
                       handleInputChange(value, "websites")
                       field.onChange(value)
@@ -264,7 +264,7 @@ export default function ReferencesResearch({
           </form>
         </Form>
       </div>
-      <div className="mt-2 flex items-center justify-start sm:justify-end gap-2">
+      <div className="mt-2 flex items-center justify-start gap-2 sm:justify-end">
         <Button
           variant="outline"
           onClick={() => {

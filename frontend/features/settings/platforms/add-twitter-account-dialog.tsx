@@ -54,7 +54,7 @@ export default function AddTwitterAccountDialog({
   setIsOpen,
 }: TwitterAccountDialogProps) {
   const form = useForm<z.infer<typeof configLoginSchema>>({
-    resolver: zodResolver(configLoginSchema),
+    resolver: zodResolver(configLoginSchema as any),
     defaultValues: {
       username: "",
       password: "",
@@ -81,8 +81,8 @@ export default function AddTwitterAccountDialog({
 
   const handleConnectOAuth = async () => {
     // Check if user already has ANY Twitter credentials (OAuth or regular)
-    const hasExistingTwitterCredentials = existingCredentials.some(cred => {
-      return cred.data.client === 'twitter'
+    const hasExistingTwitterCredentials = existingCredentials.some((cred) => {
+      return cred.data.client === "twitter"
     })
 
     // If they have existing Twitter credentials, show the account switch modal
@@ -102,26 +102,26 @@ export default function AddTwitterAccountDialog({
 
     try {
       // Call the OAuth initiation endpoint
-      const response = await fetch('/api/auth/twitter/oauth', {
-        method: 'POST',
+      const response = await fetch("/api/auth/twitter/oauth", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          forceLogin: true
+          forceLogin: true,
         }),
       })
 
       if (!response.ok) {
-        throw new Error('Failed to initiate OAuth flow')
+        throw new Error("Failed to initiate OAuth flow")
       }
 
       const { authUrl } = await response.json()
-      
+
       // Redirect to Twitter OAuth
       window.location.href = authUrl
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to start OAuth flow')
+      setError(err instanceof Error ? err.message : "Failed to start OAuth flow")
       setIsConnectingOAuth(false)
     }
   }
@@ -187,8 +187,8 @@ export default function AddTwitterAccountDialog({
             error,
             username: actualUsername,
             cookieCount: cookies.length,
-            cookieDomains: [...new Set(cookies.map(c => c.domain))]
-          }
+            cookieDomains: [...new Set(cookies.map((c) => c.domain))],
+          },
         })
         // Handle specific cookie errors
         if (error === "INVALID_COOKIES") {
@@ -196,15 +196,17 @@ export default function AddTwitterAccountDialog({
             extra: {
               username: actualUsername,
               cookieCount: cookies.length,
-              sampleCookie: cookies[0] ? {
-                key: cookies[0].key,
-                domain: cookies[0].domain,  
-                path: cookies[0].path,
-                secure: cookies[0].secure,
-                httpOnly: cookies[0].httpOnly,
-                sameSite: cookies[0].sameSite
-              } : null
-            }
+              sampleCookie: cookies[0]
+                ? {
+                    key: cookies[0].key,
+                    domain: cookies[0].domain,
+                    path: cookies[0].path,
+                    secure: cookies[0].secure,
+                    httpOnly: cookies[0].httpOnly,
+                    sameSite: cookies[0].sameSite,
+                  }
+                : null,
+            },
           })
           setError(
             "The cookies are invalid or have expired. Please collect new cookies from the extension.",
@@ -215,8 +217,8 @@ export default function AddTwitterAccountDialog({
               username: actualUsername,
               cookieCount: cookies.length,
               hasAuthToken: cookies.some((c) => c.key === "auth_token"),
-              hasCt0: cookies.some(c => c.key === "ct0")
-            }
+              hasCt0: cookies.some((c) => c.key === "ct0"),
+            },
           })
           setError("Failed to validate the cookies. Please try again or collect new cookies.")
         } else {
@@ -227,8 +229,8 @@ export default function AddTwitterAccountDialog({
               username: actualUsername,
               cookieCount: cookies.length,
               hasAuthToken: cookies.some((c) => c.key === "auth_token"),
-              hasCt0: cookies.some(c => c.key === "ct0")
-            }
+              hasCt0: cookies.some((c) => c.key === "ct0"),
+            },
           })
           setError("Failed to save Twitter account with cookies")
         }
@@ -248,8 +250,8 @@ export default function AddTwitterAccountDialog({
           errorMessage: err instanceof Error ? err.message : String(err),
           errorStack: err instanceof Error ? err.stack : undefined,
           username: form.getValues().username,
-          timestamp: new Date().toISOString()
-        }
+          timestamp: new Date().toISOString(),
+        },
       })
       setError(err instanceof Error ? err.message : "Failed to import cookies")
     } finally {
@@ -316,245 +318,246 @@ export default function AddTwitterAccountDialog({
   }
 
   // Check if user already has ANY Twitter credentials (OAuth or regular)
-  const hasExistingTwitterCredentials = existingCredentials.some(cred => {
-    return cred.data.client === 'twitter'
+  const hasExistingTwitterCredentials = existingCredentials.some((cred) => {
+    return cred.data.client === "twitter"
   })
 
   return (
     <>
       <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
         <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Add Twitter account</AlertDialogTitle>
-          <AlertDialogDescription></AlertDialogDescription>
-        </AlertDialogHeader>
-        
-        {/* OAuth 2.0 Section */}
-        <div className="bg-card border border-border rounded-lg p-4 space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="bg-muted text-muted-foreground rounded-md p-2">
-              <ShieldCheckIcon className="size-5" />
-            </div>
-            <div>
-              <h4 className="font-medium text-foreground">Official Twitter API (Recommended)</h4>
-              <p className="text-sm text-foreground-secondary">
-                Connect using Twitter's official OAuth 2.0 API for improved reliability and security.
-              </p>
-            </div>
-          </div>
-          <Button
-            onClick={handleConnectOAuth}
-            disabled={isConnectingOAuth || isLoading || isImportingCookies}
-            loading={isConnectingOAuth}
-            variant="primary"
-            className="w-full"
-          >
-            <TwitterIcon className="size-4 mr-2" />
-            Connect with Twitter OAuth
-          </Button>
-          {hasExistingTwitterCredentials && (
-            <p className="text-xs text-muted-foreground text-center">
-              Tip: If you see the wrong account, you'll be prompted to sign out first
-            </p>
-          )}
-        </div>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Add Twitter account</AlertDialogTitle>
+            <AlertDialogDescription></AlertDialogDescription>
+          </AlertDialogHeader>
 
-        {/* Only show manual credential form and extension sections if user has existing Twitter credentials */}
-        {hasExistingTwitterCredentials && (
-          <>
-            <div className="flex items-center gap-3 px-4">
-              <Separator className="flex-1" />
-              <span className="text-muted-foreground text-sm">OR</span>
-              <Separator className="flex-1" />
-            </div>
-
-            <div className="flex flex-col items-center justify-center gap-4 p-4">
-              <div className="bg-muted/50 text-muted-foreground rounded-md border p-3">
-                <LockIcon className="size-8" />
+          {/* OAuth 2.0 Section */}
+          <div className="bg-card border-border space-y-3 rounded-lg border p-4">
+            <div className="flex items-center gap-3">
+              <div className="bg-muted text-muted-foreground rounded-md p-2">
+                <ShieldCheckIcon className="size-5" />
               </div>
-              <div className="space-y-2 text-center">
-                <h4 className="text-lg font-medium text-foreground">Security. Always.</h4>
-                <p className="text-muted-foreground max-w-sm text-sm leading-relaxed">
-                  Your credentials are encrypted using industry-standard AES-256 encryption before being
-                  stored. We never store your password in plain text, and all data transmission occurs
-                  over secure HTTPS connections.
+              <div>
+                <h4 className="text-foreground font-medium">Official Twitter API (Recommended)</h4>
+                <p className="text-foreground-secondary text-sm">
+                  Connect using Twitter's official OAuth 2.0 API for improved reliability and
+                  security.
                 </p>
               </div>
             </div>
-            <Form {...form}>
-              <form
-                onSubmit={form.handleSubmit(handleSubmit)}
-                className="bg-background-elevated flex flex-col gap-2 rounded-lg border px-4 py-3"
-                id="add-twitter-account-form"
-              >
-                <FormField
-                  control={form.control}
-                  name="username"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Username</FormLabel>
-                      <FormControl>
-                        <Input className="bg-background-secondary" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Email</FormLabel>
-                      <FormControl>
-                        <Input className="bg-background-secondary" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Password</FormLabel>
-                      <FormControl>
-                        <PasswordInput className="bg-background-secondary" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </form>
-            </Form>
+            <Button
+              onClick={handleConnectOAuth}
+              disabled={isConnectingOAuth || isLoading || isImportingCookies}
+              loading={isConnectingOAuth}
+              variant="primary"
+              className="w-full"
+            >
+              <TwitterIcon className="mr-2 size-4" />
+              Connect with Twitter OAuth
+            </Button>
+            {hasExistingTwitterCredentials && (
+              <p className="text-muted-foreground text-center text-xs">
+                Tip: If you see the wrong account, you'll be prompted to sign out first
+              </p>
+            )}
+          </div>
 
-            {EXTENSION_ID && (
-              <>
-                <div className="flex items-center gap-3 px-4">
-                  <Separator className="flex-1" />
-                  <span className="text-muted-foreground text-sm">THEN</span>
-                  <Separator className="flex-1" />
-                </div>
-                <div>
-                  <span className="flex items-center gap-3 px-4 text-muted-foreground text-sm">
-                    <InfoIcon className="h-6 w-6" />
-                    Open the Squib Chrome Extension and follow the instructions to add your Twitter
-                    account.
-                  </span>
-                </div>
+          {/* Only show manual credential form and extension sections if user has existing Twitter credentials */}
+          {hasExistingTwitterCredentials && (
+            <>
+              <div className="flex items-center gap-3 px-4">
+                <Separator className="flex-1" />
+                <span className="text-muted-foreground text-sm">OR</span>
+                <Separator className="flex-1" />
+              </div>
 
-                <div className="px-4">
-                  {!isCheckingExtension &&
-                  (!isExtensionInstalled || !isChromeBrowser || !isTabActive) ? (
-                    <>
-                      {!isChromeBrowser ? (
-                        <a
-                          href={`https://chrome.google.com/webstore/detail/${EXTENSION_ID}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring inline-flex w-full items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
-                        >
-                          <ChromeIcon className="h-4 w-4" />
-                          Get Chrome & Add Extension
-                        </a>
-                      ) : !isExtensionInstalled ? (
-                        <a
-                          href={`https://chrome.google.com/webstore/detail/${EXTENSION_ID}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring inline-flex w-full items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
-                        >
-                          <ChromeIcon className="h-4 w-4" />
-                          Add Squib Chrome Extension
-                        </a>
-                      ) : !isTabActive ? (
-                        <TooltipProvider>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <Button variant="outline" className="w-full gap-2" disabled>
-                                <ChromeIcon className="h-4 w-4" />
-                                Import cookies from Squib Extension
-                              </Button>
-                            </TooltipTrigger>
+              <div className="flex flex-col items-center justify-center gap-4 p-4">
+                <div className="bg-muted/50 text-muted-foreground rounded-md border p-3">
+                  <LockIcon className="size-8" />
+                </div>
+                <div className="space-y-2 text-center">
+                  <h4 className="text-foreground text-lg font-medium">Security. Always.</h4>
+                  <p className="text-muted-foreground max-w-sm text-sm leading-relaxed">
+                    Your credentials are encrypted using industry-standard AES-256 encryption before
+                    being stored. We never store your password in plain text, and all data
+                    transmission occurs over secure HTTPS connections.
+                  </p>
+                </div>
+              </div>
+              <Form {...form}>
+                <form
+                  onSubmit={form.handleSubmit(handleSubmit)}
+                  className="bg-background-elevated flex flex-col gap-2 rounded-lg border px-4 py-3"
+                  id="add-twitter-account-form"
+                >
+                  <FormField
+                    control={form.control}
+                    name="username"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Username</FormLabel>
+                        <FormControl>
+                          <Input className="bg-background-secondary" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="email"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Email</FormLabel>
+                        <FormControl>
+                          <Input className="bg-background-secondary" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="password"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>Password</FormLabel>
+                        <FormControl>
+                          <PasswordInput className="bg-background-secondary" {...field} />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </form>
+              </Form>
+
+              {EXTENSION_ID && (
+                <>
+                  <div className="flex items-center gap-3 px-4">
+                    <Separator className="flex-1" />
+                    <span className="text-muted-foreground text-sm">THEN</span>
+                    <Separator className="flex-1" />
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground flex items-center gap-3 px-4 text-sm">
+                      <InfoIcon className="h-6 w-6" />
+                      Open the Squib Chrome Extension and follow the instructions to add your
+                      Twitter account.
+                    </span>
+                  </div>
+
+                  <div className="px-4">
+                    {!isCheckingExtension &&
+                    (!isExtensionInstalled || !isChromeBrowser || !isTabActive) ? (
+                      <>
+                        {!isChromeBrowser ? (
+                          <a
+                            href={`https://chrome.google.com/webstore/detail/${EXTENSION_ID}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring inline-flex w-full items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+                          >
+                            <ChromeIcon className="h-4 w-4" />
+                            Get Chrome & Add Extension
+                          </a>
+                        ) : !isExtensionInstalled ? (
+                          <a
+                            href={`https://chrome.google.com/webstore/detail/${EXTENSION_ID}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="border-input bg-background hover:bg-accent hover:text-accent-foreground focus-visible:ring-ring inline-flex w-full items-center justify-center gap-2 rounded-md border px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+                          >
+                            <ChromeIcon className="h-4 w-4" />
+                            Add Squib Chrome Extension
+                          </a>
+                        ) : !isTabActive ? (
+                          <TooltipProvider>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <Button variant="outline" className="w-full gap-2" disabled>
+                                  <ChromeIcon className="h-4 w-4" />
+                                  Import cookies from Squib Extension
+                                </Button>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p className="max-w-xs">
+                                  Please switch to the Squib platform tab to import cookies
+                                </p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        ) : null}
+                      </>
+                    ) : (
+                      <TooltipProvider>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              variant="outline"
+                              className="w-full gap-2"
+                              onClick={handleImportCookies}
+                              disabled={
+                                accounts.length === 0 ||
+                                isImportingCookies ||
+                                isCheckingExtension ||
+                                !isTabActive
+                              }
+                              loading={isImportingCookies}
+                            >
+                              <ChromeIcon className="h-4 w-4" />
+                              Import cookies from Squib Extension
+                            </Button>
+                          </TooltipTrigger>
+                          {accounts.length === 0 && !isCheckingExtension && (
+                            <TooltipContent>
+                              <p className="max-w-xs">
+                                No Twitter accounts found in extension. Please collect cookies using
+                                the Squib Extension first.
+                              </p>
+                            </TooltipContent>
+                          )}
+                          {!isTabActive && (
                             <TooltipContent>
                               <p className="max-w-xs">
                                 Please switch to the Squib platform tab to import cookies
                               </p>
                             </TooltipContent>
-                          </Tooltip>
-                        </TooltipProvider>
-                      ) : null}
-                    </>
-                  ) : (
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="outline"
-                            className="w-full gap-2"
-                            onClick={handleImportCookies}
-                            disabled={
-                              accounts.length === 0 ||
-                              isImportingCookies ||
-                              isCheckingExtension ||
-                              !isTabActive
-                            }
-                            loading={isImportingCookies}
-                          >
-                            <ChromeIcon className="h-4 w-4" />
-                            Import cookies from Squib Extension
-                          </Button>
-                        </TooltipTrigger>
-                        {accounts.length === 0 && !isCheckingExtension && (
-                          <TooltipContent>
-                            <p className="max-w-xs">
-                              No Twitter accounts found in extension. Please collect cookies using the
-                              Squib Extension first.
-                            </p>
-                          </TooltipContent>
-                        )}
-                        {!isTabActive && (
-                          <TooltipContent>
-                            <p className="max-w-xs">
-                              Please switch to the Squib platform tab to import cookies
-                            </p>
-                          </TooltipContent>
-                        )}
-                      </Tooltip>
-                    </TooltipProvider>
-                  )}
-                </div>
-              </>
-            )}
-          </>
-        )}
-        {error && (
-          <div className="bg-destructive-background text-destructive-foreground border-destructive-border flex items-center gap-2 rounded-lg border p-3 text-sm">
-            <InfoIcon className="h-5 w-5 flex-shrink-0" />
-            <span>{error}</span>
-          </div>
-        )}
-        <AlertDialogFooter>
-          <AlertDialogCancel asChild>
-            <Button disabled={isLoading || isImportingCookies} variant="ghost">
-              Cancel
-            </Button>
-          </AlertDialogCancel>
-          {!EXTENSION_ID && hasExistingTwitterCredentials && (
-            <Button
-              type="submit"
-              form="add-twitter-account-form"
-              disabled={isLoading}
-              loading={isLoading}
-            >
-              Add Account
-            </Button>
+                          )}
+                        </Tooltip>
+                      </TooltipProvider>
+                    )}
+                  </div>
+                </>
+              )}
+            </>
           )}
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-    
+          {error && (
+            <div className="bg-destructive-background text-destructive-foreground border-destructive-border flex items-center gap-2 rounded-lg border p-3 text-sm">
+              <InfoIcon className="h-5 w-5 flex-shrink-0" />
+              <span>{error}</span>
+            </div>
+          )}
+          <AlertDialogFooter>
+            <AlertDialogCancel asChild>
+              <Button disabled={isLoading || isImportingCookies} variant="ghost">
+                Cancel
+              </Button>
+            </AlertDialogCancel>
+            {!EXTENSION_ID && hasExistingTwitterCredentials && (
+              <Button
+                type="submit"
+                form="add-twitter-account-form"
+                disabled={isLoading}
+                loading={isLoading}
+              >
+                Add Account
+              </Button>
+            )}
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <TwitterAccountSwitchModal
         open={showAccountSwitchModal}
         onOpenChange={setShowAccountSwitchModal}

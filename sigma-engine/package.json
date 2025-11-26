@@ -15,6 +15,7 @@
     "knip": "knip"
   },
   "dependencies": {
+    "@flowglad/node": "^0.22.0",
     "@sigma/promptlayer-integration": "workspace:*",
     "@squib/db": "workspace:*",
     "@squib/encryption": "workspace:*",

@@ -3,10 +3,7 @@
 import React, { useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import {
-  ContactFormData,
-  contactFormSchema,
-} from "@/schemas/landing/contact-form-schema"
+import { ContactFormData, contactFormSchema } from "@/schemas/landing/contact-form-schema"
 import { submitContactForm } from "@/mutations/landing/submit-contact-form"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -28,7 +25,7 @@ export default function ContactForm({ onSuccess }: ContactFormProps) {
     formState: { errors },
     reset,
   } = useForm<ContactFormData>({
-    resolver: zodResolver(contactFormSchema),
+    resolver: zodResolver(contactFormSchema as any),
   })
 
   const onSubmit = async (data: ContactFormData) => {
@@ -46,8 +43,7 @@ export default function ContactForm({ onSuccess }: ContactFormProps) {
       } else {
         toast({
           title: "Message sent!",
-          description:
-            "We've received your message and will get back to you wickedly fast.",
+          description: "We've received your message and will get back to you wickedly fast.",
           variant: "success",
         })
         reset()
@@ -85,9 +81,7 @@ export default function ContactForm({ onSuccess }: ContactFormProps) {
           className={errors.name ? "border-destructive" : ""}
           disabled={isSubmitting}
         />
-        {errors.name && (
-          <p className="text-destructive text-sm">{errors.name.message}</p>
-        )}
+        {errors.name && <p className="text-destructive text-sm">{errors.name.message}</p>}
       </div>
 
       <div className="flex flex-col gap-2">
@@ -102,16 +96,11 @@ export default function ContactForm({ onSuccess }: ContactFormProps) {
           className={errors.email ? "border-destructive" : ""}
           disabled={isSubmitting}
         />
-        {errors.email && (
-          <p className="text-destructive text-sm">{errors.email.message}</p>
-        )}
+        {errors.email && <p className="text-destructive text-sm">{errors.email.message}</p>}
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label
-          htmlFor="message"
-          className="text-foreground text-sm font-medium"
-        >
+        <Label htmlFor="message" className="text-foreground text-sm font-medium">
           Message *
         </Label>
         <Textarea
@@ -122,9 +111,7 @@ export default function ContactForm({ onSuccess }: ContactFormProps) {
           className={errors.message ? "border-destructive" : ""}
           disabled={isSubmitting}
         />
-        {errors.message && (
-          <p className="text-destructive text-sm">{errors.message.message}</p>
-        )}
+        {errors.message && <p className="text-destructive text-sm">{errors.message.message}</p>}
       </div>
 
       <Button type="submit" disabled={isSubmitting} className="w-full">

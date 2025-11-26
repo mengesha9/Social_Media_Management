@@ -27,7 +27,7 @@ export default function EmailRequest() {
 
   // Manage form state locally using React Hook Form
   const form = useForm<EmailFormValues>({
-    resolver: zodResolver(emailSchema),
+    resolver: zodResolver(emailSchema as any),
     defaultValues: {
       email: email || "",
     },
@@ -64,21 +64,14 @@ export default function EmailRequest() {
             <FormItem className="space-y-2">
               <FormLabel>Email</FormLabel>
               <FormControl>
-                <Input
-                  type="email"
-                  placeholder="Enter your email"
-                  withBackground
-                  {...field}
-                />
+                <Input type="email" placeholder="Enter your email" withBackground {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
 
-        {error && (
-          <div className="text-destructive text-sm font-medium">{error}</div>
-        )}
+        {error && <div className="text-destructive text-sm font-medium">{error}</div>}
 
         <Button
           type="submit"

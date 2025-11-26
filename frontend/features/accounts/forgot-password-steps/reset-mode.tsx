@@ -72,13 +72,12 @@ export default function ResetMode() {
   // Password validation states - managed locally
   const [passwordLongEnough, setPasswordLongEnough] = useState(false)
   const [passwordCapitalLetter, setPasswordCapitalLetter] = useState(false)
-  const [passwordSpecialCharacter, setPasswordSpecialCharacter] =
-    useState(false)
+  const [passwordSpecialCharacter, setPasswordSpecialCharacter] = useState(false)
   const [passwordNumber, setPasswordNumber] = useState(false)
 
   // Form state managed by React Hook Form
   const form = useForm<PasswordFormValues>({
-    resolver: zodResolver(passwordSchema),
+    resolver: zodResolver(passwordSchema as any),
     defaultValues: {
       password: "",
       confirmPassword: "",
@@ -111,8 +110,7 @@ export default function ResetMode() {
       // Set form error for confirmPassword field instead of using toast
       form.setError("confirmPassword", {
         type: "manual",
-        message:
-          "Passwords do not match. Please make sure both passwords are identical.",
+        message: "Passwords do not match. Please make sure both passwords are identical.",
       })
       return
     }
@@ -122,8 +120,7 @@ export default function ResetMode() {
     if (result.success) {
       toast({
         title: "Password Successfully Updated",
-        description:
-          "Your password has been reset. Please log in with your new password.",
+        description: "Your password has been reset. Please log in with your new password.",
         variant: "default",
       })
 
@@ -135,8 +132,7 @@ export default function ResetMode() {
     } else {
       toast({
         title: "Error",
-        description:
-          result.message || "An error occurred while updating your password",
+        description: result.message || "An error occurred while updating your password",
         variant: "destructive",
       })
     }
@@ -168,11 +164,7 @@ export default function ResetMode() {
             <FormItem>
               <FormLabel>Password</FormLabel>
               <FormControl>
-                <PasswordInput
-                  withBackground
-                  placeholder="Enter a password..."
-                  {...field}
-                />
+                <PasswordInput withBackground placeholder="Enter a password..." {...field} />
               </FormControl>
               <FormMessage />
               <div className="mt-4 flex flex-col gap-2">
@@ -204,29 +196,21 @@ export default function ResetMode() {
             <FormItem className="space-y-2">
               <FormLabel>Confirm Password</FormLabel>
               <FormControl>
-                <PasswordInput
-                  withBackground
-                  placeholder="Enter a password..."
-                  {...field}
-                />
+                <PasswordInput withBackground placeholder="Enter a password..." {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
 
-        {error && (
-          <div className="text-destructive text-sm font-medium">{error}</div>
-        )}
+        {error && <div className="text-destructive text-sm font-medium">{error}</div>}
 
         <Button
           type="submit"
           className="mt-4 w-full"
           variant="primary"
           loading={isLoading}
-          disabled={
-            isLoading || !watchPassword || !form.watch("confirmPassword")
-          }
+          disabled={isLoading || !watchPassword || !form.watch("confirmPassword")}
         >
           Reset Password
         </Button>

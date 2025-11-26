@@ -678,7 +678,7 @@ export class LinkedInClient extends PlatformClient {
 
     if (this.agentSettings.postBehavior !== "disabled") {
       await this.postClient.initialize(this.personSub)
-      this.postClient.start()
+      await this.postClient.start()
     }
 
     // Initialize and start interaction client if interaction behaviors are enabled

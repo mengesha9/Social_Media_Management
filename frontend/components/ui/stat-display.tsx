@@ -9,12 +9,12 @@ interface StatDisplayProps {
   className?: string
 }
 
-export function StatDisplay({ 
-  icon: Icon, 
-  label, 
-  value, 
+export function StatDisplay({
+  icon: _Icon,
+  label,
+  value,
   size = "small",
-  className 
+  className
 }: StatDisplayProps) {
   const isLarge = size === "large"
   

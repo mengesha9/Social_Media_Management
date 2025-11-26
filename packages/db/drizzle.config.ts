@@ -20,6 +20,7 @@ const SCHEMA_ROUTES = [
   "./src/schema/crm/meeting-assignment-relations.ts",
   "./src/schema/crm/contact-links-schema.ts",
   "./src/schema/crm/contact-links-relations.ts",
+  "./src/schema/flowglad/flowglad-checkouts-schema.ts",
   "./src/schema/metrics/metrics-schema.ts",
   "./src/schema/notifications/notification-schema.ts",
   "./src/schema/notifications/notification-relations.ts",

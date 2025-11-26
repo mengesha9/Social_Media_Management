@@ -257,6 +257,15 @@ export class LinkedInPostClient {
    */
   async createPost(): Promise<PlatformPost | null> {
     this.ensureAuthenticated()
+
+    // Check if posting is disabled
+    if (this.agentSettings.postBehavior === "disabled") {
+      logger.info("Skipping LinkedIn post - posting is disabled", {
+        agentId: this.agentData.id,
+      })
+      return null
+    }
+
     if (this.isPosting) {
       logger.warn("Skipping LinkedIn post - already posting")
       return null
@@ -2177,9 +2186,15 @@ Respond with your post, thought process, and metadata about rules applied and pa
   /**
    * Set up automated posting interval based on agent settings
    */
-  setupPostingInterval(): void {
+  async setupPostingInterval(): Promise<void> {
     if (!this.agentSettings) {
       logger.warn("No agent settings found, skipping posting interval setup")
+      return
+    }
+
+    // Check if posting is disabled via postBehavior setting
+    if (this.agentSettings.postBehavior === "disabled") {
+      logger.info("Posting disabled (postBehavior = disabled)")
       return
     }
 
@@ -2187,6 +2202,23 @@ Respond with your post, thought process, and metadata about rules applied and pa
     if (maxPostsPerWeek <= 0) {
       logger.info("Posting disabled (maxPostsPerWeek = 0)")
       return
+    }
+
+    // Check if agent is engagement-only (cannot post)
+    if (process.env.USE_FLOWGLAD === "true" && this.agentData.userId) {
+      try {
+        const { isAgentLimited } = await import("../../services/flowglad")
+        const isLimited = await isAgentLimited(this.agentData.userId, this.agentData.id)
+        if (isLimited) {
+          logger.info("Agent is engagement-only, skipping posting interval setup", {
+            agentId: this.agentData.id,
+            userId: this.agentData.userId,
+          })
+          return
+        }
+      } catch (error) {
+        logger.error("Failed to check if agent is limited, continuing with posting setup:", error)
+      }
     }
 
     // Calculate interval in milliseconds
@@ -2219,9 +2251,9 @@ Respond with your post, thought process, and metadata about rules applied and pa
   /**
    * Start the posting client
    */
-  start(): void {
+  async start(): Promise<void> {
     logger.info("Starting LinkedIn post client...")
-    this.setupPostingInterval()
+    await this.setupPostingInterval()
     logger.info("LinkedIn post client started successfully")
   }
 
@@ -2384,6 +2416,8 @@ Return ONLY the image prompt, nothing else.`, {
 
   private ensureAuthenticated(): void {
     if (!this.isAuthenticated) {
+      logger.error(`LinkedIn post client is not authenticated, agent:${this.agentData.id}`)
+      this.stop()
       throw new Error("LinkedIn post client is not authenticated")
     }
   }

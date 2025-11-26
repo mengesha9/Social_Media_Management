@@ -39,7 +39,6 @@ import Stripe from "stripe"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { VisaIcon, MastercardIcon, AmexIcon, DiscoverIcon, GenericCardIcon } from "./payment-icons"
 import { cn } from "@/utils/ui/utils"
-import { Skeleton } from "@/components/ui/skeleton"
 import { trackSubscriptionCancelled, trackSubscriptionUpgraded } from "@/lib/posthog-events"
 import { AdditionalAgentsSettingsCard } from "@/components/subscription/additional-agents-settings-card"
 
@@ -954,7 +953,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                     </div>
                     <div className="mt-4 space-y-2 text-center">
                       <p className="text-sm text-muted-foreground">
-                        Don't lose your progress! Choose a plan to continue after {periodEndDate}
+                        Don&apos;t lose your progress! Choose a plan to continue after {periodEndDate}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         Your agents and data will remain safe until your trial expires.
@@ -1334,7 +1333,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                     </div>
                     <div className="mt-4 space-y-2 text-center">
                       <p className="text-sm text-muted-foreground">
-                        Don't lose your progress! Choose a plan to continue after {periodEndDate}
+                        Don&apos;t lose your progress! Choose a plan to continue after {periodEndDate}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         Your agents and data will remain safe until your trial expires.
@@ -1481,10 +1480,10 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                 <p>Are you sure you want to cancel your {getPlanDisplayName()}?</p>
                 <p className="font-medium">What happens when you cancel:</p>
               <ul className="list-disc list-inside space-y-1 text-sm">
-                <li>You'll keep access until {periodEndDate}</li>
+                <li>You&apos;ll keep access until {periodEndDate}</li>
                 <li>Your agents will continue running until then</li>
                 <li>You can renew anytime before expiration</li>
-                <li>After expiration, you'll be downgraded to the free plan (1 agent limit)</li>
+                <li>After expiration, you&apos;ll be downgraded to the free plan (1 agent limit)</li>
               </ul>
               </div>
             </DialogDescription>
@@ -1531,7 +1530,7 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                   <ul className="list-disc list-inside space-y-1 text-sm">
                     <li>Your agent limit will be reduced from 10 to 3</li>
                     <li>If you have more than 3 agents, excess agents will be stopped</li>
-                    <li>You'll lose access to Pro features (AI Scheduling, Hands-off Mode, etc.)</li>
+                    <li>You&apos;ll lose access to Pro features (AI Scheduling, Hands-off Mode, etc.)</li>
                   </ul>
                 </>
               )}
@@ -1539,8 +1538,8 @@ export default function SubscriptionView({ user }: SubscriptionViewProps) {
                 <p className="font-medium">Billing:</p>
               <ul className="list-disc list-inside space-y-1 text-sm">
                 <li>Changes take effect immediately</li>
-                <li>We'll calculate prorated charges/credits automatically</li>
-                <li>You'll see the adjusted amount on your next invoice</li>
+                <li>We&apos;ll calculate prorated charges/credits automatically</li>
+                <li>You&apos;ll see the adjusted amount on your next invoice</li>
               </ul>
               </div>
             </DialogDescription>

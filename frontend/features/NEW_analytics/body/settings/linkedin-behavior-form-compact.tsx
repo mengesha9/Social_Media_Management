@@ -3,6 +3,7 @@ import React from "react"
 import { useAgentAnalytics } from "../../analytics-provider"
 import z from "zod"
 import { useForm, UseFormReturn } from "react-hook-form"
+import { useBilling } from "@flowglad/react"
 import {
   Form,
   FormControl,
@@ -73,15 +74,33 @@ const loremIpsumUpTo = (minWords: number, maxWords: number) => {
 }
 
 export const LinkedInAgentBehaviorFormCompact = () => {
-  const { agentData, setAgentData, user } = useAgentAnalytics()
+  const { agentData, setAgentData } = useAgentAnalytics()
   const settings = agentData.settings?.settings as LinkedinAgentSettings & {
     knowledgeGrounding?: {
       auto?: { enabled?: boolean; mode?: "loose" | "strict" }
     }
   }
   const character = agentData.character
-  const isProOrProTrial = user.plan === "pro" || (user.plan === "trial" && user.agentLimit === 10)
-  const isRestrictedPlan = !isProOrProTrial
+
+  // Determine if agent is engagement-only
+  const { catalog, currentSubscriptions } = useBilling()
+  const subscription = currentSubscriptions?.find((subscription) =>
+    subscription.subscriptionItems?.some(
+      (item) =>
+        !item.expiredAt &&
+        (item.metadata?.agentId === agentData.id ||
+          item.metadata?.agentId1 === agentData.id ||
+          item.metadata?.agentId2 === agentData.id),
+    ),
+  )
+  const priceId = subscription?.priceId
+  const product = catalog?.products?.find((product) => product.defaultPrice.id === priceId)
+  const isAgentLimited =
+    product?.features.some(
+      (feature) =>
+        feature.type === "usage_credit_grant" &&
+        feature.slug?.toLowerCase().includes("engagement_only"),
+    ) ?? false
   
   // Get current length constraints from character or use defaults (LinkedIn uses larger ranges)
   // Character constraints are stored in CHARACTERS, but form expects WORDS (divide by 5)
@@ -168,21 +187,18 @@ export const LinkedInAgentBehaviorFormCompact = () => {
   return (
     <Form {...form}>
       <form className="flex flex-col gap-3 max-h-[calc(100vh-12rem)] overflow-y-auto pr-2" onSubmit={form.handleSubmit(onSubmit)}>
-        {isRestrictedPlan && (
+        {isAgentLimited && (
           <div className="bg-muted/50 text-muted-foreground rounded-md border p-2 text-xs">
-            <a href="/dashboard/settings/subscription" className="text-primary hover:underline">
-              Upgrade to Pro
-            </a>{" "}
-            to customize behavior
+            This agent is engagement-only. Posting and replying controls are disabled.
           </div>
         )}
 
         <Accordion type="multiple" defaultValue={["post"]} className="space-y-2">
-          {/* Community Engagement - Pro Feature (at the top) */}
+          {/* Community Engagement - Full Access Feature (at the top) */}
           <CompactCommunityEngagementItem
             form={form}
-            disabled={!isProOrProTrial}
-            isPro={isProOrProTrial}
+            disabled={isAgentLimited}
+            isFullAccess={!isAgentLimited}
             onSubmit={onSubmit}
           />
 
@@ -192,7 +208,7 @@ export const LinkedInAgentBehaviorFormCompact = () => {
             sliderName="maxPostsPerWeek"
             icon={<MessageSquarePlusIcon className="size-3.5" />}
             label="Posts"
-            disabled={isRestrictedPlan}
+            disabled={isAgentLimited}
             lengthControl={{
               name: "typicalPostLength",
               min: 50,
@@ -208,7 +224,7 @@ export const LinkedInAgentBehaviorFormCompact = () => {
             sliderName="maxRepliesPerWeek"
             icon={<MessageCircleIcon className="size-3.5" />}
             label="Replies"
-            disabled={isRestrictedPlan}
+            disabled={isAgentLimited}
             maxValue={21}
             lengthControl={{
               name: "typicalReplyLength",
@@ -225,7 +241,7 @@ export const LinkedInAgentBehaviorFormCompact = () => {
             sliderName="maxReactionsPerWeek"
             icon={<HeartIcon className="size-3.5" />}
             label="Reactions"
-            disabled={isRestrictedPlan}
+            disabled={false}
             maxValue={70}
           />
 
@@ -305,7 +321,7 @@ export const LinkedInAgentBehaviorFormCompact = () => {
         <Button
           type="submit"
           size="sm"
-          disabled={!form.formState.isDirty || isRestrictedPlan}
+          disabled={!form.formState.isDirty}
           loading={form.formState.isSubmitting}
           className="w-full flex-shrink-0"
         >
@@ -514,14 +530,14 @@ const CompactSettingsItem = ({
 interface CompactCommunityEngagementItemProps {
   form: UseFormReturn<z.infer<typeof linkedinAgentBehaviorSchema>>
   disabled: boolean
-  isPro: boolean
+  isFullAccess: boolean
   onSubmit: (values: z.infer<typeof linkedinAgentBehaviorSchema>) => Promise<void>
 }
 
 const CompactCommunityEngagementItem = ({
   form,
   disabled,
-  isPro,
+  isFullAccess,
   onSubmit,
 }: CompactCommunityEngagementItemProps) => {
   const isEnabled = form.watch("communityLikeEnabled")
@@ -536,25 +552,25 @@ const CompactCommunityEngagementItem = ({
           <Users className="size-3.5" />
           <span className="font-medium">Community</span>
           <Badge
-            variant={isPro ? "default" : "secondary"}
+            variant={isFullAccess ? "default" : "secondary"}
             className="mr-2 ml-auto h-4 px-1.5 text-[10px]"
           >
-            Pro
+            Full Access
           </Badge>
         </div>
       </AccordionTrigger>
       <AccordionContent className="px-3 pb-4">
         <div className="space-y-3">
-          {!isPro && (
+          {!isFullAccess && (
             <div className="bg-muted/50 text-muted-foreground rounded-md p-2 text-xs">
               <a href="/dashboard/settings/subscription" className="text-primary hover:underline">
-                Upgrade to Pro
+                Upgrade to Full Access
               </a>{" "}
               to enable community engagement
             </div>
           )}
 
-          {isPro && (
+          {isFullAccess && (
             <>
               {/* Enable/Disable Toggle */}
               <div className="flex items-center justify-between">

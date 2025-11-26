@@ -1,4 +1,3 @@
-import { db, sql } from "@squib/db"
 import logger from "@squib/logger"
 
 /**
@@ -15,7 +14,6 @@ export async function markLinkAsUsed(agentId: string, url: string): Promise<void
   try {
     // Use a simple approach: store in memory cache with timestamp
     // For production, you might want to use Redis or a dedicated table
-    const key = `used_link:${agentId}:${url}`
     const expiresAt = new Date(Date.now() + USED_LINKS_EXPIRY_HOURS * 60 * 60 * 1000)
     
     // For now, we'll track this in the agent's memory/context

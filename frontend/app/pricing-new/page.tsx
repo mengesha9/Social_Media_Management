@@ -1,0 +1,301 @@
+"use client"
+
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
+import {
+  Loader2,
+  CheckCircle,
+  X,
+  Sparkles,
+  Image,
+  Brain,
+  InfoIcon,
+} from "lucide-react"
+import { toast } from "@/utils/toast"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useState, useEffect } from "react"
+import { cn } from "@/utils/ui/utils"
+import LandingNav from "@/features/landing/navigation/landing-navigation"
+import LandingFooter from "@/features/landing/landing-footer"
+import { PricingModelDetailsRecord } from "@flowglad/node/resources/shared"
+
+type Feature = {
+  text: string
+  included: boolean
+  icon: React.ElementType
+}
+type Plan = {
+  id: string
+  name: string
+  price: string
+  trialPeriodDays?: number
+  badge?: string
+  description: string
+  features: Feature[]
+}
+
+export default function PricingPageNew() {
+  const [pricing, setPricing] = useState<PricingModelDetailsRecord | null>(null)
+  const [isLoadingPricing, setIsLoadingPricing] = useState(true)
+  const [isLoading, setIsLoading] = useState<"standard" | "premium" | "agency" | null>(null)
+  const [selectedPlan, setSelectedPlan] = useState<"standard" | "premium" | "agency">("premium")
+
+  useEffect(() => {
+    async function fetchPricing() {
+      try {
+        const response = await fetch("/api/flowglad/pricing")
+        if (!response.ok) {
+          throw new Error("Failed to fetch pricing")
+        }
+        const data = await response.json()
+        setPricing(data)
+      } catch (error) {
+        setPricing(null)
+      } finally {
+        setIsLoadingPricing(false)
+      }
+    }
+    fetchPricing()
+  }, [])
+
+  const billingInterval = "monthly"
+  const handleSignup = async (planType: "standard" | "premium" | "agency") => {
+    try {
+      setIsLoading(planType)
+      // Redirect to signup with plan info
+      window.location.href = `/accounts/sign-up?plan=${planType}&billing=${billingInterval}`
+    } catch (error) {
+      toast({
+        title: "Failed to redirect",
+        description: "Please try again later",
+        variant: "destructive",
+      })
+    } finally {
+      setIsLoading(null)
+    }
+  }
+
+  if (isLoadingPricing) {
+    return (
+      <>
+        <LandingNav />
+        <main className="bg-background-secondary flex min-h-screen items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin" />
+        </main>
+        <LandingFooter />
+      </>
+    )
+  }
+
+  if (!pricing) {
+    return (
+      <>
+        <LandingNav />
+        <main className="bg-background-secondary flex min-h-screen items-center justify-center">
+          <div>Unable to load pricing at this time.</div>
+        </main>
+        <LandingFooter />
+      </>
+    )
+  }
+
+  const filteredPlans: PricingModelDetailsRecord.Product[] =
+    pricing.products?.filter(
+      (plan: PricingModelDetailsRecord.Product) =>
+        plan.defaultPrice.unitPrice > 0 && !plan.name.includes("(no trial)"),
+    ) || []
+
+  const getPlanId = (plan: PricingModelDetailsRecord.Product) => {
+    if (plan.name.toLowerCase().includes("engagement only")) {
+      return "standard"
+    } else if (plan.name.toLowerCase().includes("full access")) {
+      return "premium"
+    } else if (plan.name.toLowerCase().includes("agency")) {
+      return "agency"
+    }
+    return null
+  }
+  const stringifyPrice = (price: number) => {
+    return "$" + (price / 100).toFixed(2).toString()
+  }
+  const capitalize = (str: string) => {
+    return str.replace(
+      /\w\S*/g,
+      (txt) => txt.charAt(0).toUpperCase() + txt.substring(1).toLowerCase(),
+    )
+  }
+  const plans: Plan[] = filteredPlans.map(
+    (plan: PricingModelDetailsRecord.Product): Plan => ({
+      id: getPlanId(plan) || "",
+      name: capitalize(plan.name),
+      price: stringifyPrice(plan.defaultPrice.unitPrice),
+      trialPeriodDays: plan.defaultPrice.trialPeriodDays ?? undefined,
+      description: plan.description || "",
+      features: plan.features.map((feature: any) => ({
+        text: feature.name,
+        included: true,
+        icon: Image,
+      })),
+    }),
+  )
+
+  return (
+    <>
+      <LandingNav />
+      <main className="bg-background-secondary min-h-screen">
+        <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-12 sm:space-y-6 sm:px-6 sm:py-16 lg:px-8 lg:py-24">
+          <div className="space-y-4 text-center">
+            <h1 className="text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
+              Choose Your Plan
+            </h1>
+            <p className="text-muted-foreground mx-auto max-w-2xl text-lg sm:text-xl">
+              Start with a 3-day free trial. No credit card required.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-3">
+            {plans.map((plan) => (
+              <Card
+                key={plan.id}
+                className={cn(
+                  "relative cursor-pointer transition-all",
+                  selectedPlan === plan.id && "ring-primary ring-2",
+                  plan.id === "pro" && "border-primary",
+                  plan.id === "agency" && "border-gradient-to-r from-purple-500 to-pink-500",
+                )}
+                onClick={() => setSelectedPlan(plan.id as "standard" | "premium" | "agency")}
+              >
+                {plan.badge && (
+                  <Badge className="absolute -top-3 left-1/2 -translate-x-1/2 transform">
+                    {plan.badge}
+                  </Badge>
+                )}
+
+                <CardHeader className="p-4 sm:p-6">
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <CardTitle className="text-xl sm:text-2xl">{plan.name}</CardTitle>
+                      <CardDescription className="text-sm sm:text-base">
+                        {plan.description}
+                      </CardDescription>
+                    </div>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <InfoIcon className="text-muted-foreground h-4 w-4 cursor-help" />
+                      </TooltipTrigger>
+                      <TooltipContent side="left">
+                        <div className="space-y-2">
+                          <p className="font-semibold">{plan.name} Plan Features:</p>
+                          <ul className="space-y-1 text-xs">
+                            {plan.features
+                              .filter((f) => f.included)
+                              .map((feature, idx) => (
+                                <li key={idx} className="flex items-start gap-1">
+                                  <CheckCircle className="mt-0.5 h-3 w-3 flex-shrink-0 text-green-500" />
+                                  <span>{feature.text}</span>
+                                </li>
+                              ))}
+                          </ul>
+                        </div>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                  <div className="mt-3 sm:mt-4">
+                    <span className="text-3xl font-bold sm:text-4xl">{plan.price}</span>
+                    <span className="text-muted-foreground text-sm sm:text-base">
+                      /{billingInterval === "monthly" ? "month" : "year"}
+                    </span>
+                    {/* {billingInterval === "yearly" && plan.id !== "agency" && (
+                      <div className="text-muted-foreground mt-1 text-sm">
+                        <span className="line-through">{plan.monthlyPrice} × 12</span>
+                        <span className="ml-2 text-green-600">Save $600/year</span>
+                      </div>
+                    )} */}
+                  </div>
+                </CardHeader>
+
+                <CardContent className="space-y-4 px-4 pt-0 pb-3 sm:px-6 sm:pb-4">
+                  <div className="space-y-2">
+                    {plan.features.map((feature, idx) => (
+                      <div key={idx} className="flex items-center gap-2 sm:gap-3">
+                        {feature.included ? (
+                          <CheckCircle className="h-4 w-4 flex-shrink-0 text-green-500 sm:h-5 sm:w-5" />
+                        ) : (
+                          <X className="text-muted-foreground h-4 w-4 flex-shrink-0 sm:h-5 sm:w-5" />
+                        )}
+                        <span
+                          className={cn(
+                            "text-xs sm:text-sm",
+                            !feature.included && "text-muted-foreground",
+                          )}
+                        >
+                          {feature.text}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="pt-2">
+                    <Button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleSignup(plan.id as "standard" | "premium" | "agency")
+                      }}
+                      disabled={isLoading !== null}
+                      className="w-full"
+                      size="lg"
+                      variant={plan.id === "premium" ? "primary" : "outline"}
+                    >
+                      {isLoading === plan.id ? (
+                        <>
+                          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                          Processing...
+                        </>
+                      ) : (
+                        <>
+                          {plan.trialPeriodDays
+                            ? `Start ${plan.trialPeriodDays}-Day Free Trial`
+                            : "Purchase"}
+                        </>
+                      )}
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+
+          <div className="bg-muted/50 mt-12 rounded-lg p-6 sm:p-8">
+            <h3 className="mb-3 text-center text-base font-semibold sm:mb-4 sm:text-lg">
+              What's Included in All Plans
+            </h3>
+            <div className="flex justify-center">
+              <div className="grid max-w-4xl grid-cols-1 gap-4 sm:gap-6 md:grid-cols-2">
+                <div className="flex items-start gap-3">
+                  <Brain className="text-primary mt-0.5 h-4 w-4 flex-shrink-0 sm:h-5 sm:w-5" />
+                  <div>
+                    <p className="text-sm font-medium sm:text-base">Digital Twin Technology</p>
+                    <p className="text-muted-foreground text-xs sm:text-sm">
+                      Proprietary reinforcement learning that creates your authentic AI persona
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <Sparkles className="text-primary mt-0.5 h-4 w-4 flex-shrink-0 sm:h-5 sm:w-5" />
+                  <div>
+                    <p className="text-sm font-medium sm:text-base">Full Customization</p>
+                    <p className="text-muted-foreground text-xs sm:text-sm">
+                      Complete control over your digital twin's personality and behavior
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
+      <LandingFooter />
+    </>
+  )
+}

@@ -12,7 +12,9 @@ export default async function deleteAgent(agentId: string) {
       return { error: "Could not get user info" }
     }
 
-    const agent = user.agents.find((agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId)
+    const agent = user.agents.find(
+      (agent: InferSelectModel<typeof agentsTable>) => agent.id === agentId,
+    )
     if (!agent) {
       return { error: "Agent not found" }
     }

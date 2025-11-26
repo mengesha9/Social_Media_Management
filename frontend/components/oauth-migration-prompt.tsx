@@ -101,7 +101,7 @@ export function OAuthMigrationPrompt({
           <Alert>
             <InfoIcon className="h-4 w-4" />
             <AlertDescription>
-              <strong>Important:</strong> We've upgraded to OAuth 2.0 for improved security and stability. This one-time migration will seamlessly upgrade your agents to use secure, token-based authentication instead of passwords.
+              <strong>Important:</strong> We&apos;ve upgraded to OAuth 2.0 for improved security and stability. This one-time migration will seamlessly upgrade your agents to use secure, token-based authentication instead of passwords.
             </AlertDescription>
           </Alert>
 
@@ -141,7 +141,7 @@ export function OAuthMigrationPrompt({
                 </div>
                 <div>
                   <div className="font-medium text-foreground">Twitter Official Standard</div>
-                  <div className="text-muted-foreground">Uses Twitter's recommended authentication method</div>
+                  <div className="text-muted-foreground">Uses Twitter&apos;s recommended authentication method</div>
                 </div>
               </div>
             </div>

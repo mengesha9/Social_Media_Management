@@ -226,7 +226,7 @@ export async function GET(request: NextRequest) {
     if (supabase) {
       actionsWithSignedUrls = await Promise.all(
         actions.map(async (action) => {
-          let actionData = action.data as any
+          const actionData = action.data as any
           
           // Validate and fix LinkedIn action data structure
           if (action.client === "linkedin" && actionData) {

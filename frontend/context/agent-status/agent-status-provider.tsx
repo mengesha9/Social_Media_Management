@@ -43,8 +43,6 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
   const oauthChannelRef = useRef<RealtimeChannel | null>(null)
   const [twoFactorOpen, setTwoFactorOpen] = useState<boolean>(false)
   const [twoFactorError, setTwoFactorError] = useState<string | null>(null)
-  const enforcementInProgressRef = useRef<boolean>(false)
-  const lastEnforcementRef = useRef<number>(0)
 
   const fetchAgentStatus = async () => {
     if (!userIdRef.current) {
@@ -98,91 +96,30 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
     userIdRef.current = user.id
   }
 
-  // Check and enforce agent limits when dashboard loads
-  const enforceAgentLimits = async () => {
-    // Prevent concurrent enforcement calls (race condition protection)
-    if (enforcementInProgressRef.current) {
-      console.log("Enforcement already in progress, skipping")
-      return
-    }
-    
-    // Debounce enforcement calls - don't run more than once per 10 seconds
-    const now = Date.now()
-    const timeSinceLastEnforcement = now - lastEnforcementRef.current
-    if (timeSinceLastEnforcement < 10000) {
-      console.log(`Skipping enforcement, last run was ${timeSinceLastEnforcement}ms ago`)
-      return
-    }
-    
-    enforcementInProgressRef.current = true
-    lastEnforcementRef.current = now
-    
-    try {
-      const response = await fetch("/api/agents/enforce-limits", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-      })
-
-      if (!response.ok) {
-        console.error("Failed to enforce agent limits")
-        return
-      }
-
-      const result = await response.json()
-      
-      if (result.enforced) {
-        // Agents were stopped due to plan restrictions
-        toast({
-          title: "Agents Stopped",
-          description: result.message,
-          variant: "destructive",
-        })
-        
-        // Refresh agent status immediately to reflect the changes
-        await fetchAgentStatus()
-      }
-    } catch (error) {
-      console.error("Error enforcing agent limits:", error)
-    } finally {
-      enforcementInProgressRef.current = false
-    }
-  }
-
   // get agent status every 5 seconds for more responsive updates
   useEffect(() => {
     setUserRef().then(() => {
-      // First enforce limits, then fetch status
-      enforceAgentLimits().then(() => {
-        fetchAgentStatus()
-      })
-      
+      fetchAgentStatus()
+
       // Subscribe to OAuth failures for this user
       if (userIdRef.current) {
         const oauthChannel = supabase
           .channel(`oauth-failure-${userIdRef.current}`)
-          .on('broadcast', { event: 'oauth_failure' }, onChannelMessage)
+          .on("broadcast", { event: "oauth_failure" }, onChannelMessage)
           .subscribe()
-        
+
         // Store references for cleanup
         oauthChannelRef.current = oauthChannel
       }
     })
-    
+
     // Check status every 5 seconds
     timerRef.current = setInterval(() => {
       fetchAgentStatus()
     }, 5000)
-    
-    // Enforce limits periodically (every 30 seconds) to catch any edge cases
-    const enforcementInterval = setInterval(() => {
-      enforceAgentLimits()
-    }, 30000)
-    
+
     return () => {
       clearInterval(timerRef.current!)
-      clearInterval(enforcementInterval)
       abortControllerRef.current?.abort()
       // Cleanup OAuth channel
       if (oauthChannelRef.current) {
@@ -191,7 +128,16 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
     }
   }, [])
 
-  const onChannelMessage = (payload: { event: string; payload: { message?: string; agentId?: string; needsReauth?: boolean; error?: string; status?: string } }) => {
+  const onChannelMessage = (payload: {
+    event: string
+    payload: {
+      message?: string
+      agentId?: string
+      needsReauth?: boolean
+      error?: string
+      status?: string
+    }
+  }) => {
     // Handle 2FA messages
     if (payload.event === "sigma" && payload.payload.message) {
       if (payload.payload.message === "2fa-needed") {
@@ -212,31 +158,35 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
     }
 
     // Handle OAuth failures
-    if (payload.event === "oauth_failure" && payload.payload.agentId && payload.payload.needsReauth) {
+    if (
+      payload.event === "oauth_failure" &&
+      payload.payload.agentId &&
+      payload.payload.needsReauth
+    ) {
       const { agentId, error } = payload.payload
-      
+
       // Immediately update agent status
-      setAgentStatus(prev => 
-        prev?.map(agent => 
-          agent.id === agentId 
-            ? { 
-                ...agent, 
-                status: "stopped" as const, 
-                statusReason: "OAuth re-authentication required: " + (error || "Token expired")
-              }
-            : agent
-        ) || []
+      setAgentStatus(
+        (prev) =>
+          prev?.map((agent) =>
+            agent.id === agentId
+              ? {
+                  ...agent,
+                  status: "stopped" as const,
+                  statusReason: "OAuth re-authentication required: " + (error || "Token expired"),
+                }
+              : agent,
+          ) || [],
       )
-      
+
       // Show immediate toast notification
       toast({
         title: "Re-authentication Required",
         description: "Your X account needs to be reconnected. Click the agent to re-authenticate.",
         variant: "destructive",
-        duration: 10000
+        duration: 10000,
       })
     }
-
   }
 
   const handleStartAgent = async (agentId: string) => {
@@ -266,7 +216,7 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
               })
               if (res.status !== 200) {
                 setStatus(agentId, "stopped")
-                
+
                 // Try to parse error message from response
                 let errorMessage = "Please try again later"
                 try {
@@ -279,7 +229,7 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
                 } catch (e) {
                   // Use default error message if parsing fails
                 }
-                
+
                 toast({
                   title: "Cannot start agent",
                   description: errorMessage,
@@ -296,34 +246,34 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
                 if (agentIndex !== -1) {
                   prevCopy[agentIndex] = {
                     ...prevCopy[agentIndex],
-                    status: "running"
+                    status: "running",
                     // Don't override lastActivity - it should come from server data
                   }
                 }
                 return prevCopy
               })
-              
+
               toast({
                 title: "Agent started",
                 description: "Agent started successfully",
               })
               // Track successful agent start
-              trackAgentStarted(agentId, 'Agent')
+              trackAgentStarted(agentId, "Agent")
               channelRef.current?.unsubscribe()
               channelRef.current = null
             } catch (apiError) {
               setStatus(agentId, "stopped")
-              
+
               let errorMessage = "Please try again later"
               if (apiError instanceof Error) {
                 errorMessage = apiError.message
               }
-              
+
               // Track agent start failure
-              trackError('agent_start_failed', errorMessage, {
+              trackError("agent_start_failed", errorMessage, {
                 agent_id: agentId,
               })
-              
+
               toast({
                 title: "Error starting agent",
                 description: errorMessage,
@@ -365,7 +315,7 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
     try {
       // Optimistic update - immediately show as starting (stopping state)
       setStatus(agentId, "starting")
-      
+
       const res = await fetchWithAuthClient(AGENT_API_STOP_URL(agentId), {
         method: "POST",
       })
@@ -373,14 +323,14 @@ export function AgentStatusProvider({ children }: AgentStatusProviderProps) {
       if (res.status !== 200) {
         throw new Error(await res.text())
       }
-      
+
       toast({
         title: "Agent stopped",
         description: "Agent stopped successfully",
       })
       // Track successful agent stop
-      trackAgentStopped(agentId, 'Agent', 'user_requested')
-      
+      trackAgentStopped(agentId, "Agent", "user_requested")
+
       // Immediately update to stopped for instant feedback
       setStatus(agentId, "stopped")
     } catch (error) {

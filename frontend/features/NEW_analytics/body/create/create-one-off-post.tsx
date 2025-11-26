@@ -108,7 +108,7 @@ export default function CreateOneOffPost() {
       : []
 
   const form = useForm<z.infer<typeof createOneOffPostSchema>>({
-    resolver: zodResolver(createOneOffPostSchema),
+    resolver: zodResolver(createOneOffPostSchema as any),
     defaultValues: {
       text: "",
       images: [],
@@ -122,7 +122,9 @@ export default function CreateOneOffPost() {
   const [mediaUsage, setMediaUsage] = useState<"attach" | "analyze" | "both">("both")
   const [generateAIImages, setGenerateAIImages] = useState(false)
   const [aiImageCount, setAiImageCount] = useState<1 | 2 | 3>(1)
-  const [aiImageModel, setAiImageModel] = useState<"dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell">("flux-pro")
+  const [aiImageModel, setAiImageModel] = useState<
+    "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell"
+  >("flux-pro")
   const [useCustomPrompt, setUseCustomPrompt] = useState(false)
   const [customImagePrompt, setCustomImagePrompt] = useState("")
 
@@ -131,11 +133,11 @@ export default function CreateOneOffPost() {
 
   const settingsWithKnowledge = agentData?.settings?.settings as
     | {
-      knowledgeGrounding?: {
-        auto?: ManualGroundingConfig
-        manual?: ManualGroundingConfig
+        knowledgeGrounding?: {
+          auto?: ManualGroundingConfig
+          manual?: ManualGroundingConfig
+        }
       }
-    }
     | undefined
 
   const manualGroundingDefaults = React.useMemo<ManualGroundingConfig>(() => {
@@ -191,7 +193,9 @@ export default function CreateOneOffPost() {
     const fetchExistingContext = async () => {
       if (!agentData?.characterId) return
       try {
-        const response = await fetch(`/api/agent/characters/${agentData.characterId}/ephemeral-context`)
+        const response = await fetch(
+          `/api/agent/characters/${agentData.characterId}/ephemeral-context`,
+        )
         if (response.ok) {
           const data = await response.json()
           if (data.context) {
@@ -308,10 +312,8 @@ export default function CreateOneOffPost() {
             {errorCounts["file-too-large"] > 0 && (
               <span>
                 {errorCounts["file-too-large"]} file
-                {errorCounts["file-too-large"] === 1
-                  ? " exceeds"
-                  : "s exceed"}{" "}
-                the {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB size limit or 8000x8000 dimension
+                {errorCounts["file-too-large"] === 1 ? " exceeds" : "s exceed"} the{" "}
+                {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB size limit or 8000x8000 dimension
                 limit
               </span>
             )}
@@ -363,7 +365,6 @@ export default function CreateOneOffPost() {
     maxSize: MAX_IMAGE_SIZE,
     multiple: true,
   })
-
 
   const handleUpload = async () => {
     setIsSubmitting(true)
@@ -483,14 +484,14 @@ export default function CreateOneOffPost() {
               <ChevronDownIcon className="text-muted-foreground size-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </div>
           </AccordionTrigger>
-          <AccordionContent className="px-2 pb-4 md:px-4 border-t">
-            <Alert className="border-info bg-info/5 mb-4 mt-4">
+          <AccordionContent className="border-t px-2 pb-4 md:px-4">
+            <Alert className="border-info bg-info/5 mt-4 mb-4">
               <Info className="text-info size-4" />
               <AlertDescription className="text-sm">
                 <span className="font-medium">How it works:</span> Your AI persona will craft a
-                unique post based on your instructions. Include any temporary context (events, launches, travel)
-                and the AI will naturally incorporate it. This typically takes 2-3 minutes, after
-                which the post will automatically appear in your feed.
+                unique post based on your instructions. Include any temporary context (events,
+                launches, travel) and the AI will naturally incorporate it. This typically takes 2-3
+                minutes, after which the post will automatically appear in your feed.
               </AlertDescription>
             </Alert>
             <Form {...form}>
@@ -531,17 +532,19 @@ export default function CreateOneOffPost() {
                     />
                     <label
                       htmlFor="showAdditionalContext"
-                      className="text-sm font-medium leading-none cursor-pointer"
+                      className="cursor-pointer text-sm leading-none font-medium"
                     >
                       Add additional context (optional)
                     </label>
                     <Tooltip>
                       <TooltipTrigger asChild>
-                        <Info className="size-3.5 text-muted-foreground cursor-help" />
+                        <Info className="text-muted-foreground size-3.5 cursor-help" />
                       </TooltipTrigger>
                       <TooltipContent className="max-w-xs">
                         <p className="text-xs">
-                          Add temporary context like "speaking at a conference next week" or "just launched our new product". This helps the AI create more relevant posts without changing your core persona.
+                          Add temporary context like "speaking at a conference next week" or "just
+                          launched our new product". This helps the AI create more relevant posts
+                          without changing your core persona.
                         </p>
                       </TooltipContent>
                     </Tooltip>
@@ -549,17 +552,17 @@ export default function CreateOneOffPost() {
 
                   {/* Additional Context Field (shown when checkbox is checked) */}
                   {showAdditionalContext && (
-                    <div className="flex flex-col gap-3 rounded-lg border border-border/50 bg-muted/30 p-4">
+                    <div className="border-border/50 bg-muted/30 flex flex-col gap-3 rounded-lg border p-4">
                       {existingContext && (
-                        <div className="flex items-start gap-2 rounded-md bg-primary/10 p-3 text-sm">
-                          <Info className="size-4 text-primary mt-0.5 shrink-0" />
+                        <div className="bg-primary/10 flex items-start gap-2 rounded-md p-3 text-sm">
+                          <Info className="text-primary mt-0.5 size-4 shrink-0" />
                           <div className="flex-1">
-                            <p className="font-medium text-primary">Active Context</p>
-                            <p className="text-xs text-muted-foreground mt-1">
+                            <p className="text-primary font-medium">Active Context</p>
+                            <p className="text-muted-foreground mt-1 text-xs">
                               "{existingContext.text.substring(0, 80)}
                               {existingContext.text.length > 80 ? "..." : ""}"
                             </p>
-                            <p className="text-xs text-muted-foreground mt-1">
+                            <p className="text-muted-foreground mt-1 text-xs">
                               Expires: {new Date(existingContext.expiresAt).toLocaleDateString()}
                             </p>
                           </div>
@@ -574,7 +577,7 @@ export default function CreateOneOffPost() {
                           onChange={(e) => setAdditionalContext(e.target.value)}
                           className="min-h-[80px] resize-none"
                         />
-                        <p className="text-xs text-muted-foreground">
+                        <p className="text-muted-foreground text-xs">
                           This context will be explicitly mentioned in your generated post.
                         </p>
                       </div>
@@ -589,7 +592,7 @@ export default function CreateOneOffPost() {
                         />
                         <label
                           htmlFor="rememberContext"
-                          className="text-sm font-medium leading-none cursor-pointer"
+                          className="cursor-pointer text-sm leading-none font-medium"
                         >
                           Remember this context for future posts
                         </label>
@@ -597,7 +600,7 @@ export default function CreateOneOffPost() {
 
                       {rememberContext && (
                         <div className="flex flex-col gap-2 pl-6">
-                          <label className="text-sm text-muted-foreground">Duration</label>
+                          <label className="text-muted-foreground text-sm">Duration</label>
                           <Select
                             value={contextDuration.toString()}
                             onValueChange={(value) => setContextDuration(parseInt(value))}
@@ -613,7 +616,7 @@ export default function CreateOneOffPost() {
                               <SelectItem value="30">30 days</SelectItem>
                             </SelectContent>
                           </Select>
-                          <p className="text-xs text-muted-foreground">
+                          <p className="text-muted-foreground text-xs">
                             This context will be used for all posts during this period.
                           </p>
                         </div>
@@ -629,10 +632,7 @@ export default function CreateOneOffPost() {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Target Subreddit</FormLabel>
-                        <Select
-                          onValueChange={field.onChange}
-                          value={field.value || "auto"}
-                        >
+                        <Select onValueChange={field.onChange} value={field.value || "auto"}>
                           <FormControl>
                             <SelectTrigger className="w-full">
                               <SelectValue placeholder="Select subreddit" />
@@ -671,10 +671,11 @@ export default function CreateOneOffPost() {
                             <FormControl className="flex-grow">
                               <div
                                 {...getRootProps()}
-                                className={`flex min-h-[120px] flex-grow cursor-pointer items-center rounded-lg border-2 border-dashed p-4 text-center transition-colors ${isDragActive
+                                className={`flex min-h-[120px] flex-grow cursor-pointer items-center rounded-lg border-2 border-dashed p-4 text-center transition-colors ${
+                                  isDragActive
                                     ? "border-primary bg-primary/5"
                                     : "border-muted-foreground/25 hover:border-primary/50"
-                                  }`}
+                                }`}
                               >
                                 <input {...getInputProps()} />
                                 <div className="flex w-full flex-col items-center gap-2">
@@ -773,8 +774,9 @@ export default function CreateOneOffPost() {
                     >
                       <label
                         htmlFor="attach"
-                        className={`hover:bg-muted/50 flex min-h-[2.5rem] cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${mediaUsage === "attach" ? "border-primary bg-primary/5" : ""
-                          }`}
+                        className={`hover:bg-muted/50 flex min-h-[2.5rem] cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
+                          mediaUsage === "attach" ? "border-primary bg-primary/5" : ""
+                        }`}
                       >
                         <RadioGroupItem
                           value="attach"
@@ -789,8 +791,9 @@ export default function CreateOneOffPost() {
 
                       <label
                         htmlFor="analyze"
-                        className={`hover:bg-muted/50 flex min-h-[2.5rem] cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${mediaUsage === "analyze" ? "border-primary bg-primary/5" : ""
-                          }`}
+                        className={`hover:bg-muted/50 flex min-h-[2.5rem] cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
+                          mediaUsage === "analyze" ? "border-primary bg-primary/5" : ""
+                        }`}
                       >
                         <RadioGroupItem
                           value="analyze"
@@ -805,8 +808,9 @@ export default function CreateOneOffPost() {
 
                       <label
                         htmlFor="both"
-                        className={`hover:bg-muted/50 flex min-h-[2.5rem] cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${mediaUsage === "both" ? "border-primary bg-primary/5" : ""
-                          }`}
+                        className={`hover:bg-muted/50 flex min-h-[2.5rem] cursor-pointer items-center space-x-3 rounded-lg border p-4 transition-colors ${
+                          mediaUsage === "both" ? "border-primary bg-primary/5" : ""
+                        }`}
                       >
                         <RadioGroupItem value="both" id="both" checked={mediaUsage === "both"} />
                         <div className="flex-1">
@@ -817,7 +821,6 @@ export default function CreateOneOffPost() {
                     </RadioGroup>
                   </div>
                 )}
-
 
                 {agentData?.client !== "reddit" && form.watch("images").length === 0 && (
                   <div className="space-y-3">
@@ -839,8 +842,8 @@ export default function CreateOneOffPost() {
                         </TooltipTrigger>
                         <TooltipContent>
                           <p>
-                            After your post is created, AI will analyze the content and automatically
-                            generate matching images
+                            After your post is created, AI will analyze the content and
+                            automatically generate matching images
                           </p>
                         </TooltipContent>
                       </Tooltip>
@@ -851,7 +854,16 @@ export default function CreateOneOffPost() {
                           <Label className="text-sm">AI Model</Label>
                           <Select
                             value={aiImageModel}
-                            onValueChange={(value) => setAiImageModel(value as "dall-e-3" | "gpt-image-1" | "flux-pro" | "flux-dev" | "flux-schnell")}
+                            onValueChange={(value) =>
+                              setAiImageModel(
+                                value as
+                                  | "dall-e-3"
+                                  | "gpt-image-1"
+                                  | "flux-pro"
+                                  | "flux-dev"
+                                  | "flux-schnell",
+                              )
+                            }
                           >
                             <SelectTrigger className="w-[200px]">
                               <SelectValue />
@@ -896,7 +908,9 @@ export default function CreateOneOffPost() {
                             <Textarea
                               placeholder="Describe the image you want to generate..."
                               value={customImagePrompt}
-                              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setCustomImagePrompt(e.target.value)}
+                              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
+                                setCustomImagePrompt(e.target.value)
+                              }
                               className="min-h-[80px]"
                             />
                           )}
@@ -926,7 +940,8 @@ export default function CreateOneOffPost() {
                       </TooltipTrigger>
                       <TooltipContent>
                         <p>
-                          Generate 4 alternative versions of your post using additional AI processing
+                          Generate 4 alternative versions of your post using additional AI
+                          processing
                         </p>
                       </TooltipContent>
                     </Tooltip>
@@ -957,13 +972,16 @@ export default function CreateOneOffPost() {
 
                     <RadioGroup
                       value={knowledgeGroundingMode}
-                      onValueChange={(value) => setKnowledgeGroundingMode(value as "loose" | "strict")}
+                      onValueChange={(value) =>
+                        setKnowledgeGroundingMode(value as "loose" | "strict")
+                      }
                       className="grid gap-3 sm:grid-cols-2"
                     >
                       <label
                         htmlFor="knowledge-loose"
-                        className={`flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-left transition-colors ${knowledgeGroundingMode === "loose" ? "border-primary bg-primary/5" : ""
-                          } ${!useKnowledgeGrounding ? "pointer-events-none opacity-50" : ""}`}
+                        className={`flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-left transition-colors ${
+                          knowledgeGroundingMode === "loose" ? "border-primary bg-primary/5" : ""
+                        } ${!useKnowledgeGrounding ? "pointer-events-none opacity-50" : ""}`}
                       >
                         <RadioGroupItem
                           id="knowledge-loose"
@@ -973,13 +991,16 @@ export default function CreateOneOffPost() {
                         />
                         <div className="space-y-1">
                           <span className="text-sm font-medium">Flexible</span>
-                          <p className="text-xs text-muted-foreground">Prefer knowledge base; fall back to persona context if needed.</p>
+                          <p className="text-muted-foreground text-xs">
+                            Prefer knowledge base; fall back to persona context if needed.
+                          </p>
                         </div>
                       </label>
                       <label
                         htmlFor="knowledge-strict"
-                        className={`flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-left transition-colors ${knowledgeGroundingMode === "strict" ? "border-primary bg-primary/5" : ""
-                          } ${!useKnowledgeGrounding ? "pointer-events-none opacity-50" : ""}`}
+                        className={`flex cursor-pointer flex-col gap-2 rounded-lg border p-3 text-left transition-colors ${
+                          knowledgeGroundingMode === "strict" ? "border-primary bg-primary/5" : ""
+                        } ${!useKnowledgeGrounding ? "pointer-events-none opacity-50" : ""}`}
                       >
                         <RadioGroupItem
                           id="knowledge-strict"
@@ -989,7 +1010,9 @@ export default function CreateOneOffPost() {
                         />
                         <div className="space-y-1">
                           <span className="text-sm font-medium">Strict</span>
-                          <p className="text-xs text-muted-foreground">Use only approved knowledge base facts; stop if no match.</p>
+                          <p className="text-muted-foreground text-xs">
+                            Use only approved knowledge base facts; stop if no match.
+                          </p>
                         </div>
                       </label>
                     </RadioGroup>
@@ -1054,7 +1077,6 @@ export default function CreateOneOffPost() {
 }
 
 interface FilePreviewProps {
-
   name: string
   filePath: string
   fileSize: string

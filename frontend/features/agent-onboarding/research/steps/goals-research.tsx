@@ -35,7 +35,7 @@ export default function GoalsResearch({
   const { handleInputChange, handleSetFormStep } = useResearch()
   const form = useForm({
     defaultValues,
-    resolver: zodResolver(researchGoalsSchema),
+    resolver: zodResolver(researchGoalsSchema as any),
   })
   const selectedGoals = form.watch("overallGoals")
 
@@ -100,7 +100,7 @@ export default function GoalsResearch({
                                 onCheckedChange={(checked) => {
                                   const newValues = checked
                                     ? [...field.value, item.value]
-                                    : field.value?.filter((value) => value !== item.value)
+                                    : field.value?.filter((value: string) => value !== item.value)
                                   field.onChange(newValues)
                                   handleInputChange(newValues, "overallGoals")
                                 }}
@@ -345,7 +345,7 @@ export default function GoalsResearch({
           </form>
         </Form>
       </div>
-      <div className="mt-2 flex items-center justify-start sm:justify-end gap-2">
+      <div className="mt-2 flex items-center justify-start gap-2 sm:justify-end">
         <Button variant="outline" onClick={() => handleSetFormStep(0)}>
           <ChevronLeftIcon className="size-4" />
           Back

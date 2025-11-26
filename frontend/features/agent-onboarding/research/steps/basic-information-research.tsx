@@ -47,7 +47,7 @@ export default function BasicInformationResearch({
 
   const form = useForm({
     defaultValues,
-    resolver: zodResolver(researchBasicInformationSchema),
+    resolver: zodResolver(researchBasicInformationSchema as any),
   })
   const personalOrBrand = form.watch("personalOrBrand") as "personal" | "brand" | ""
   const isPersonal = personalOrBrand === "personal"
@@ -391,7 +391,7 @@ export default function BasicInformationResearch({
           </form>
         </Form>
       </div>
-      <div className="mt-2 flex items-center justify-start sm:justify-end gap-2">
+      <div className="mt-2 flex items-center justify-start gap-2 sm:justify-end">
         <Button type="submit" form="target-form" loading={form.formState.isSubmitting}>
           Save & Continue
           <ChevronRightIcon className="size-4" />

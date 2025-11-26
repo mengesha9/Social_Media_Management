@@ -3,6 +3,8 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import AdminPanel from "@/features/admin/admin-panel"
 import { redirect } from "next/navigation"
 
+export const dynamic = "force-dynamic"
+
 export default async function AdminPage() {
   const isAdmin = await checkIsAdmin()
   

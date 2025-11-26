@@ -8,6 +8,7 @@ import { TemporalLearningService } from "../memory/TemporalLearningService"
 import { CreationClient } from "../creation/client"
 import { DatabaseScheduler } from "../scheduling/DatabaseScheduler"
 import { TimelinePoolManager } from "../utils/TimelinePoolManager"
+import { getConcurrentAgentLimit } from "../services/flowglad"
 
 export interface AgentStatus {
   id: string
@@ -55,7 +56,7 @@ export class AgentManager {
     // Removed broad patterns like "unauthorized", "forbidden", "access denied" that could be temporary
     "OAuth validation failed",
     "Token expired and no refresh token available",
-    "OAuth re-authentication required", 
+    "OAuth re-authentication required",
     "invalid_token",
     "token_expired",
     "invalid_grant",
@@ -146,7 +147,7 @@ export class AgentManager {
         logger.error("Agent not found in database", {
           context: "AgentManager.startAgent",
           agentId,
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         })
         return {
           success: false,
@@ -160,7 +161,7 @@ export class AgentManager {
           agentId,
           userId: agentData.userId,
           status: agentData.status,
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         })
         return {
           success: false,
@@ -174,7 +175,7 @@ export class AgentManager {
           agentId,
           userId: agentData.userId,
           status: agentData.status,
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         })
         return {
           success: false,
@@ -192,70 +193,6 @@ export class AgentManager {
         return {
           success: false,
           error: "Agent configuration error: no user ID",
-        }
-      }
-      
-      const user = await db.query.usersTable.findFirst({
-        where: eq(usersTable.id, agentData.userId),
-      })
-
-      if (!user) {
-        logger.error("User not found when trying to start agent", {
-          context: "AgentManager.startAgent",
-          agentId,
-          userId: agentData.userId,
-        })
-        return {
-          success: false,
-          error: "User not found",
-        }
-      }
-
-      // Check if user's plan allows running agents
-      if (user.concurrentAgentLimit === 0) {
-        logger.warn("User's plan does not allow running agents", {
-          context: "AgentManager.startAgent",
-          agentId,
-          userId: agentData.userId,
-          userPlan: user.plan,
-          concurrentAgentLimit: user.concurrentAgentLimit,
-        })
-        
-        // Update agent status to reflect this
-        await db
-          .update(agentsTable)
-          .set({
-            status: "stopped",
-            statusReason: `Cannot start - ${user.plan === "free" ? "Free plan" : "Expired plan"} does not allow running agents`,
-          })
-          .where(eq(agentsTable.id, agentId))
-        
-        return {
-          success: false,
-          error: `Your ${user.plan || "current"} plan does not allow running agents. Please upgrade to start agents.`,
-        }
-      }
-
-      // Check if user has already reached their concurrent agent limit
-      const runningAgents = await db.query.agentsTable.findMany({
-        where: and(
-          eq(agentsTable.userId, agentData.userId!), // We already checked userId is not null above
-          eq(agentsTable.status, "running")
-        ),
-      })
-
-      if (runningAgents.length >= user.concurrentAgentLimit) {
-        logger.warn("User has reached concurrent agent limit", {
-          context: "AgentManager.startAgent",
-          agentId,
-          userId: agentData.userId,
-          runningAgents: runningAgents.length,
-          concurrentAgentLimit: user.concurrentAgentLimit,
-        })
-        
-        return {
-          success: false,
-          error: `You have reached your concurrent agent limit of ${user.concurrentAgentLimit}. Please stop another agent first or upgrade your plan.`,
         }
       }
 
@@ -299,7 +236,7 @@ export class AgentManager {
         userId: agentData?.userId || "unknown",
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
       // Make sure to release lock on error
 
@@ -354,7 +291,7 @@ export class AgentManager {
           attempt,
           maxAttempts: CONFIG.manager.maxStartRetries + 1,
           errorMessage,
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
         })
 
         // Don't retry for authentication failures or cancellation
@@ -432,7 +369,7 @@ export class AgentManager {
         agentId,
         userId: agentData.userId,
         errorMessage,
-        timestamp: new Date().toISOString()
+        timestamp: new Date().toISOString(),
       })
 
       // Handle specific error types

@@ -49,7 +49,7 @@ const renderErrorAlert = (error: string) => {
 
 const SignInPage = () => {
   const form = useForm<z.infer<typeof signInSchema>>({
-    resolver: zodResolver(signInSchema),
+    resolver: zodResolver(signInSchema as any),
     defaultValues: {
       email: "",
       password: "",
@@ -73,7 +73,7 @@ const SignInPage = () => {
       })
       if (error) {
         setError(error.code ?? "An unexpected error occurred")
-        trackError('sign_in_failed', error.message || 'Sign in failed', {
+        trackError("sign_in_failed", error.message || "Sign in failed", {
           error_code: error.code,
           email: values.email,
         })
@@ -81,14 +81,14 @@ const SignInPage = () => {
       }
       if (!data.user) {
         setError("generic_failed")
-        trackError('sign_in_failed', 'No user data returned', {
+        trackError("sign_in_failed", "No user data returned", {
           email: values.email,
         })
         return
       }
 
       // Track successful sign in
-      trackSignIn('email')
+      trackSignIn("email")
 
       // Check if there's a redirect URL in the search params
       const redirectTo = searchParams?.get("redirectTo")

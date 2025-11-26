@@ -36,6 +36,7 @@ export class TwitterClient extends PlatformClient {
   private followScheduler!: TwitterFollowScheduler
   private proxyConfig: AgentProxyConfig
   private runtime?: any
+  private databaseScheduler?: any
   private oauthStatusCache = new Map<
     string,
     { isValid: boolean; lastCheck: number; error?: string }
@@ -53,6 +54,7 @@ export class TwitterClient extends PlatformClient {
     this.settings = agentData.settings.settings
     this.proxyConfig = proxyConfig || { enabled: false }
     this.runtime = runtime
+    this.databaseScheduler = databaseScheduler
 
     // Ensure we have OAuth credentials
     if (!("oauthData" in this.credentials)) {
@@ -522,7 +524,7 @@ export class TwitterClient extends PlatformClient {
       this.agentData,
       this.runtime,
       this.oauthClient,
-      undefined,
+      this.databaseScheduler,
     )
 
     // Create follow scheduler now that OAuth client is ready

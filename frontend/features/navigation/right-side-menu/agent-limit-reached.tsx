@@ -19,18 +19,18 @@ export default function AgentLimitReached({
 }: AgentLimitReachedProps) {
   const handleClick = () => {
     if (userPlan === "free") {
-      window.location.href = "/dashboard/agents/checkout"
+      if (process.env.NEXT_PUBLIC_USE_FLOWGLAD === "true") {
+        window.location.href = "/dashboard/agents/checkout-new"
+      } else {
+        window.location.href = "/dashboard/agents/checkout"
+      }
     }
   }
 
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button 
-          disabled={userPlan !== "free"} 
-          variant="outline"
-          onClick={handleClick}
-        >
+        <Button disabled={userPlan !== "free"} variant="outline" onClick={handleClick}>
           <AlertCircle className="mr-1 h-4 w-4 text-orange-500" />
           Agent Limit Reached ({currentCount}/{limit})
         </Button>

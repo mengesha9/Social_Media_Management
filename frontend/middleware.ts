@@ -62,7 +62,19 @@ export async function middleware(request: NextRequest) {
   }
 
   // signed in and out can access no matter what
-  const publicRoutes = ["", "contact", "terms", "privacy", "blog", "docs", "about", "pricing", "brand-audit", "review"]
+  const publicRoutes = [
+    "",
+    "contact",
+    "terms",
+    "privacy",
+    "blog",
+    "docs",
+    "about",
+    "pricing",
+    "brand-audit",
+    "pricing-new",
+    "review"
+  ]
 
   // only signed out can access these routes
   const signedOutRoutes = ["/accounts/sign-in", "/accounts/sign-up", "/accounts/forgot-password"]
@@ -78,7 +90,11 @@ export async function middleware(request: NextRequest) {
   // if it is an api route, allow access only for authenticated users
   if (request.nextUrl.pathname.startsWith("/api/")) {
     // Allow public API routes
-    if (request.nextUrl.pathname.startsWith("/api/get-ip") || request.nextUrl.pathname.startsWith("/api/brand-audit/")) {
+    if (
+      request.nextUrl.pathname.startsWith("/api/get-ip") ||
+      request.nextUrl.pathname.startsWith("/api/brand-audit/") ||
+      request.nextUrl.pathname.startsWith("/api/flowglad/pricing")
+    ) {
       fullLog("public api route, letting through", request)
       return response
     }

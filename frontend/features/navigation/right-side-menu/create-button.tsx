@@ -11,7 +11,13 @@ import { Loader2 } from "lucide-react"
 import { trackAgentCreated, trackError } from "@/lib/posthog-events"
 import { trackTrialBehavior } from "@/lib/posthog-product-events"
 
-export default function CreateButton({ client, userPlan }: { client: "twitter" | "linkedin" | "reddit", userPlan?: string }) {
+export default function CreateButton({
+  client,
+  userPlan,
+}: {
+  client: "twitter" | "linkedin" | "reddit"
+  userPlan?: string
+}) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
 
@@ -32,7 +38,7 @@ export default function CreateButton({ client, userPlan }: { client: "twitter" |
     try {
       const { data, error } = await createNewAgent(client)
       if (error || !data) {
-        trackError('agent_creation_failed', error?.message || 'Failed to create agent', {
+        trackError("agent_creation_failed", error?.message || "Failed to create agent", {
           client,
         })
         toast({

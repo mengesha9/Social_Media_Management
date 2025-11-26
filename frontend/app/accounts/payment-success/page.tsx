@@ -5,6 +5,8 @@ import React from "react"
 import styles from "@/styles/auth-styles.module.css"
 import Logo from "@/components/interface/logo"
 
+export const dynamic = "force-dynamic"
+
 export const metadata: Metadata = {
   robots: {
     index: false,

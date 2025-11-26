@@ -13,14 +13,18 @@ export default function MobileNav({ children }: { children: React.ReactNode }) {
   const navLinks = [
     { label: "Product", href: "/#workflow", id: "workflow" },
     { label: "Solution", href: "/#timeline", id: "timeline" },
-    { label: "Pricing", href: "/pricing", id: "pricing" },
+    {
+      label: "Pricing",
+      href: process.env.NEXT_PUBLIC_USE_FLOWGLAD === "true" ? "/pricing-new" : "/pricing",
+      id: "pricing",
+    },
     { label: "Free Brand Audit", href: "/brand-audit", id: "brand-audit" },
     { label: "Blog", href: "/blog", id: "blog" },
     { label: "Docs", href: "/docs", id: "docs" },
   ]
 
   const handleScrollToSection = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
-    if (window.location.pathname === '/') {
+    if (window.location.pathname === "/") {
       e.preventDefault()
       const element = document.getElementById(id)
       if (element) {
@@ -29,7 +33,7 @@ export default function MobileNav({ children }: { children: React.ReactNode }) {
         const offsetPosition = elementPosition + window.scrollY - offset
         window.scrollTo({
           top: offsetPosition,
-          behavior: 'smooth'
+          behavior: "smooth",
         })
       }
     }
@@ -75,7 +79,11 @@ export default function MobileNav({ children }: { children: React.ReactNode }) {
                   style={{
                     transitionDelay: isOpen ? `${index * 0.05 + 0.12}s` : ".24s",
                   }}
-                  onClick={(e) => id && id !== 'blog' && id !== 'docs' && id !== 'brand-audit' && id !== 'pricing' ? handleScrollToSection(e, id) : setIsOpen(false)}
+                  onClick={(e) =>
+                    id && id !== "blog" && id !== "docs" && id !== "brand-audit" && id !== "pricing"
+                      ? handleScrollToSection(e, id)
+                      : setIsOpen(false)
+                  }
                   className={` ${isOpen ? "translate-y-0 opacity-100" : "translate-y-6 opacity-5"} border-border text-foreground-secondary hover:text-foreground flex flex-row items-center gap-2 border-b py-4 transition-[transform,opacity,color] duration-100`}
                 >
                   {label}

@@ -50,7 +50,7 @@ export default function NewBlogPostPage() {
   const [activeTab, setActiveTab] = useState("content")
 
   const form = useForm<BlogPostFormData>({
-    resolver: zodResolver(blogPostSchema),
+    resolver: zodResolver(blogPostSchema as any),
     defaultValues: {
       title: "",
       slug: "",

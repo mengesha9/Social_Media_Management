@@ -30,6 +30,7 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import React, { useEffect, useRef, useState } from "react"
 import { format } from "date-fns"
+import CreateButtonNew from "@/features/navigation/right-side-menu/create-button-new"
 
 type GenerationData = {
   status: "running" | "completed" | "failed" | "pending" | "refining"
@@ -94,7 +95,11 @@ const BuildNewAgentButton = ({ user }: { user: UserInfo }) => {
   if (!agentCheck.canCreate) {
     const handleClick = () => {
       if (user.plan === "free") {
-        window.location.href = "/dashboard/agents/checkout"
+        if (process.env.NEXT_PUBLIC_USE_FLOWGLAD === "true") {
+          window.location.href = "/dashboard/agents/checkout-new"
+        } else {
+          window.location.href = "/dashboard/agents/checkout"
+        }
       }
     }
 
@@ -131,8 +136,19 @@ const BuildNewAgentButton = ({ user }: { user: UserInfo }) => {
       <PopoverContent className="w-80 p-4">
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
-            <CreateButton client="twitter" />
-            <CreateButton client="linkedin" />
+            {process.env.NEXT_PUBLIC_USE_FLOWGLAD === "true" ? (
+              <>
+                <CreateButtonNew client="twitter" />
+                <CreateButtonNew client="linkedin" />
+                <CreateButtonNew client="reddit" />
+              </>
+            ) : (
+              <>
+                <CreateButton client="twitter" />
+                <CreateButton client="linkedin" />
+                <CreateButton client="reddit" />
+              </>
+            )}
           </div>
         </div>
       </PopoverContent>
@@ -283,7 +299,12 @@ export default function GenerationCheckClient({
       <section className="mt-12 text-center sm:mt-24">
         <h1 className="mb-2 text-2xl font-medium">
           We are currently building your{" "}
-          {onboarding.platform === "twitter" ? "Twitter" : onboarding.platform === "linkedin" ? "LinkedIn" : "Reddit"} Persona
+          {onboarding.platform === "twitter"
+            ? "Twitter"
+            : onboarding.platform === "linkedin"
+              ? "LinkedIn"
+              : "Reddit"}{" "}
+          Persona
         </h1>
         <p className="text-muted-foreground mb-8 text-sm">
           This step may take up to 15 minutes to complete. Feel free to leave this page and come

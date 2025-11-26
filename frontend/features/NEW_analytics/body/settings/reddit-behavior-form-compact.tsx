@@ -3,6 +3,7 @@ import React from "react"
 import { useAgentAnalytics } from "../../analytics-provider"
 import z from "zod"
 import { useForm, UseFormReturn } from "react-hook-form"
+import { useBilling } from "@flowglad/react"
 import {
   Form,
   FormControl,
@@ -37,13 +38,30 @@ import { Badge } from "@/components/ui/badge"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { RedditSubredditControls } from "../timeline/filters/reddit-subreddit-controls"
-import { Separator } from "@/components/ui/separator"
 
 export const RedditAgentBehaviorFormCompact = () => {
-  const { agentData, setAgentData, user } = useAgentAnalytics()
+  const { agentData, setAgentData } = useAgentAnalytics()
   const settings = agentData.settings?.settings as RedditAgentSettings
-  const isProOrProTrial = user.plan === "pro" || (user.plan === "trial" && user.agentLimit === 10)
-  const isRestrictedPlan = !isProOrProTrial
+
+  // Determine if agent is engagement-only
+  const { catalog, currentSubscriptions } = useBilling()
+  const subscription = currentSubscriptions?.find((subscription) =>
+    subscription.subscriptionItems?.some(
+      (item) =>
+        !item.expiredAt &&
+        (item.metadata?.agentId === agentData.id ||
+          item.metadata?.agentId1 === agentData.id ||
+          item.metadata?.agentId2 === agentData.id),
+    ),
+  )
+  const priceId = subscription?.priceId
+  const product = catalog?.products?.find((product) => product.defaultPrice.id === priceId)
+  const isAgentLimited =
+    product?.features.some(
+      (feature) =>
+        feature.type === "usage_credit_grant" &&
+        feature.slug?.toLowerCase().includes("engagement_only"),
+    ) ?? false
   const form = useForm<z.infer<typeof redditAgentBehaviorSchema>>({
     defaultValues: {
       postBehavior: settings?.postBehavior || "approval",
@@ -89,14 +107,12 @@ export const RedditAgentBehaviorFormCompact = () => {
   return (
     <Form {...form}>
       <form className="flex flex-col gap-3 max-h-[calc(100vh-12rem)] overflow-y-auto pr-2" onSubmit={form.handleSubmit(onSubmit)}>
-        {isRestrictedPlan && (
+        {isAgentLimited && (
           <div className="bg-muted/50 border rounded-md p-2 text-xs text-muted-foreground">
-            <a href="/dashboard/settings/subscription" className="text-primary hover:underline">
-              Upgrade to Pro
-            </a> to customize behavior
+            This agent is engagement-only. Posting and commenting controls are disabled.
           </div>
         )}
-        
+
         {/* Subreddit Controls Section - Always visible at top */}
         <div className="border rounded-lg p-3 space-y-2">
           <div className="flex items-center gap-2 mb-2">
@@ -105,48 +121,48 @@ export const RedditAgentBehaviorFormCompact = () => {
           </div>
           <RedditSubredditControls className="mt-2" />
         </div>
-        
+
         <Accordion type="multiple" defaultValue={["post"]} className="space-y-2">
-          {/* Community Engagement - Pro Feature (at the top) */}
+          {/* Community Engagement - Full Access Feature (at the top) */}
           <CompactCommunityEngagementItem
             form={form}
-            disabled={!isProOrProTrial}
-            isPro={isProOrProTrial}
+            disabled={isAgentLimited}
+            isFullAccess={!isAgentLimited}
             onSubmit={onSubmit}
           />
-          
+
           <CompactSettingsItem
             form={form}
             name="postBehavior"
             sliderName="maxPostsPerWeek"
             icon={<MessageSquarePlusIcon className="size-3.5" />}
             label="Posts"
-            disabled={isRestrictedPlan}
+            disabled={isAgentLimited}
           />
-          
+
           <CompactSettingsItem
             form={form}
             name="commentBehavior"
             sliderName="maxCommentsPerWeek"
             icon={<MessageSquareIcon className="size-3.5" />}
             label="Comments"
-            disabled={isRestrictedPlan}
+            disabled={isAgentLimited}
           />
-          
+
           <CompactSettingsItem
             form={form}
             name="upvoteBehavior"
             sliderName="maxUpvotesPerWeek"
             icon={<ThumbsUpIcon className="size-3.5" />}
             label="Upvotes"
-            disabled={isRestrictedPlan}
+            disabled={false}
           />
         </Accordion>
-        
+
         <Button
           type="submit"
           size="sm"
-          disabled={!form.formState.isDirty || isRestrictedPlan}
+          disabled={!form.formState.isDirty}
           loading={form.formState.isSubmitting}
           className="w-full flex-shrink-0"
         >
@@ -282,43 +298,43 @@ const CompactSettingsItem = ({
 interface CompactCommunityEngagementItemProps {
   form: UseFormReturn<z.infer<typeof redditAgentBehaviorSchema>>
   disabled: boolean
-  isPro: boolean
+  isFullAccess: boolean
   onSubmit: (values: z.infer<typeof redditAgentBehaviorSchema>) => Promise<void>
 }
 
 const CompactCommunityEngagementItem = ({
   form,
   disabled,
-  isPro,
+  isFullAccess,
   onSubmit,
 }: CompactCommunityEngagementItemProps) => {
   const isEnabled = form.watch("communityUpvoteEnabled")
-  
+
   return (
     <AccordionItem value="community" className="border rounded-lg">
-      <AccordionTrigger 
-        className={`px-3 py-2.5 text-sm ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:bg-muted/50'}`} 
+      <AccordionTrigger
+        className={`px-3 py-2.5 text-sm ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:bg-muted/50'}`}
         disabled={disabled}
       >
         <div className="flex items-center gap-2 w-full">
           <Users className="size-3.5" />
           <span className="font-medium">Community</span>
-          <Badge variant={isPro ? "default" : "secondary"} className="ml-auto mr-2 text-[10px] px-1.5 h-4">
-            Pro
+          <Badge variant={isFullAccess ? "default" : "secondary"} className="ml-auto mr-2 text-[10px] px-1.5 h-4">
+            Full Access
           </Badge>
         </div>
       </AccordionTrigger>
       <AccordionContent className="px-3 pb-4">
         <div className="space-y-3">
-          {!isPro && (
+          {!isFullAccess && (
             <div className="rounded-md bg-muted/50 p-2 text-xs text-muted-foreground">
               <a href="/dashboard/settings/subscription" className="text-primary hover:underline">
-                Upgrade to Pro
+                Upgrade to Full Access
               </a> to enable community engagement
             </div>
           )}
-          
-          {isPro && (
+
+          {isFullAccess && (
             <>
               {/* Enable/Disable Toggle */}
               <div className="flex items-center justify-between">

@@ -9,6 +9,7 @@ import { ChevronDownIcon, AlertCircle, ChevronRightIcon } from "lucide-react"
 import { Suspense } from "react"
 import CreateButton from "./create-button"
 import AgentLimitReached from "./agent-limit-reached"
+import CreateButtonNew from "./create-button-new"
 
 export default function BuildAgentDropdown() {
   return (
@@ -59,9 +60,19 @@ async function BuildAgentDropdownInner() {
       <PopoverContent className="w-80 p-4">
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-3">
-            <CreateButton client="twitter" userPlan={data.plan} />
-            <CreateButton client="linkedin" userPlan={data.plan} />
-            <CreateButton client="reddit" userPlan={data.plan} />
+            {process.env.NEXT_PUBLIC_USE_FLOWGLAD === "true" ? (
+              <>
+                <CreateButtonNew client="twitter" userPlan={data.plan} />
+                <CreateButtonNew client="linkedin" userPlan={data.plan} />
+                <CreateButtonNew client="reddit" userPlan={data.plan} />
+              </>
+            ) : (
+              <>
+                <CreateButton client="twitter" userPlan={data.plan} />
+                <CreateButton client="linkedin" userPlan={data.plan} />
+                <CreateButton client="reddit" userPlan={data.plan} />
+              </>
+            )}
           </div>
 
           {/* Coming soon platforms in stacked list */}
@@ -118,4 +129,3 @@ const BuildAgentDropdownLoading = () => {
     </Button>
   )
 }
-

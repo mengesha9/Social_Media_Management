@@ -51,7 +51,7 @@ export function PostForm({ onSuccess, onCreateAuthor }: PostFormProps) {
   const [loadingAuthors, setLoadingAuthors] = useState(true)
 
   const form = useForm<CreateLinkedinPostInput>({
-    resolver: zodResolver(createLinkedinPostSchema),
+    resolver: zodResolver(createLinkedinPostSchema as any),
     defaultValues: {
       content: "",
       authorId: "",
@@ -136,10 +136,7 @@ export function PostForm({ onSuccess, onCreateAuthor }: PostFormProps) {
                   <FormLabel>Author</FormLabel>
                   <div className="flex gap-2">
                     <div className="flex-1">
-                      <Select 
-                        onValueChange={field.onChange} 
-                        value={field.value}
-                      >
+                      <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger className="w-full">
                             <SelectValue placeholder="Select an author" />

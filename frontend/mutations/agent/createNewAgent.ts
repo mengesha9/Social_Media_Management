@@ -4,7 +4,10 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { agentSettingsTable, agentsTable, db } from "@squib/db"
 import type { AgentSettings } from "@squib/db"
 
-export default async function createNewAgent(client: "twitter" | "linkedin" | "reddit") {
+export default async function createNewAgent(
+  client: "twitter" | "linkedin" | "reddit",
+  engagementOnly: boolean = false,
+) {
   try {
     const { data: user, error } = await getUserInfo()
     if (!user || error) {
@@ -26,11 +29,11 @@ export default async function createNewAgent(client: "twitter" | "linkedin" | "r
       client === "twitter"
         ? {
             client: "twitter",
-            postBehavior: "approval",
+            postBehavior: engagementOnly ? "disabled" : "approval",
             replyBehavior: "approval",
-            repostBehavior: "approval",
+            repostBehavior: engagementOnly ? "disabled" : "approval",
             likeBehavior: "approval",
-            quoteBehavior: "approval",
+            quoteBehavior: engagementOnly ? "disabled" : "approval",
             canPostImages: true,
             maxPostsPerWeek: 7,
             maxRepliesPerWeek: 7,
@@ -50,36 +53,36 @@ export default async function createNewAgent(client: "twitter" | "linkedin" | "r
             allowedLanguages: ["en"],
           }
         : client === "linkedin"
-        ? {
-            client: "linkedin",
-            postBehavior: "approval",
-            replyBehavior: "approval",
-            reactionBehavior: "approval",
-            canPostImages: true,
-            maxPostsPerWeek: 7,
-            maxRepliesPerWeek: 7,
-            maxReactionsPerWeek: 7,
-          }
-        : {
-            client: "reddit",
-            postBehavior: "approval",
-            commentBehavior: "approval" as "auto" | "approval" | "disabled",
-            upvoteBehavior: "approval" as "auto" | "approval" | "disabled",
-            maxPostsPerDay: 3,
-            maxPostsPerWeek: 21,
-            maxCommentsPerDay: 5,
-            maxCommentsPerWeek: 35,
-            maxUpvotesPerDay: 10,
-            maxUpvotesPerWeek: 70,
-            targetSubreddits: ["AskReddit", "technology", "programming"], // Default subreddits
-            karmaTargets: {
-              beginner: ["AskReddit", "CasualConversation"],
-              primary: ["technology", "programming"]
-            },
-            minKarmaToEngage: 10,
-            avoidNSFW: true,
-            engagementLevel: "medium" as "low" | "medium" | "high"
-          }
+          ? {
+              client: "linkedin",
+              postBehavior: engagementOnly ? "disabled" : "approval",
+              replyBehavior: "approval",
+              reactionBehavior: "approval",
+              canPostImages: true,
+              maxPostsPerWeek: 7,
+              maxRepliesPerWeek: 7,
+              maxReactionsPerWeek: 7,
+            }
+          : {
+              client: "reddit",
+              postBehavior: engagementOnly ? "disabled" : "approval",
+              commentBehavior: "approval" as "auto" | "approval" | "disabled",
+              upvoteBehavior: "approval" as "auto" | "approval" | "disabled",
+              maxPostsPerDay: 3,
+              maxPostsPerWeek: 21,
+              maxCommentsPerDay: 5,
+              maxCommentsPerWeek: 35,
+              maxUpvotesPerDay: 10,
+              maxUpvotesPerWeek: 70,
+              targetSubreddits: ["AskReddit", "technology", "programming"], // Default subreddits
+              karmaTargets: {
+                beginner: ["AskReddit", "CasualConversation"],
+                primary: ["technology", "programming"],
+              },
+              minKarmaToEngage: 10,
+              avoidNSFW: true,
+              engagementLevel: "medium" as "low" | "medium" | "high",
+            }
 
     const [agentSettingsId] = await db
       .insert(agentSettingsTable)

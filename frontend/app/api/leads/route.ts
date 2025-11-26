@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server"
 import logger from "@squib/logger"
-import { db, eq, leadsTable, leadEnrichmentJobsTable } from "@squib/db"
+import { db, eq, leadsTable } from "@squib/db"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 
 export async function GET(request: NextRequest) {

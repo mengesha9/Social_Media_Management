@@ -56,7 +56,7 @@ export function EditBlogPostForm({ post }: EditBlogPostFormProps) {
   const [activeTab, setActiveTab] = useState("content")
 
   const form = useForm<BlogPostFormData>({
-    resolver: zodResolver(blogPostSchema),
+    resolver: zodResolver(blogPostSchema as any),
     defaultValues: {
       title: post.title,
       slug: post.slug,

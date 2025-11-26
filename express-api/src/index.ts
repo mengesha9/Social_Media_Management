@@ -21,6 +21,9 @@ import logger from "@squib/logger"
 import { setLLMObserver } from "@squib/llm"
 import initPromptLayerController from "@squib/promptlayer-controller"
 import { db, usersTable, agentsTable, eq } from "@squib/db"
+import { createExpressMiddleware } from "@trpc/server/adapters/express"
+import { appRouter } from "./trpc/router"
+import { createContext } from "./trpc/context"
 
 config({
   path: `../.env`,
@@ -33,17 +36,73 @@ export const OPENAI_CHAR_KEY = process.env.OPENAI_API_KEY!
 const app = express()
 const port = 8081
 
-// Apply CORS first
+// Apply CORS first - matching agent-api configuration
+const allowedOrigins = [
+  "http://agents.localhost.com:3000",
+  "http://agents.localhost.com:8080",
+  "http://localhost:3000",
+  "http://localhost:3001",
+  "http://localhost:3002",
+  "http://localhost:3005",
+  "http://localhost:8080",
+  "http://localhost:8081",
+  "http://eliza:3000",
+  "http://sigma-engine:3000",
+  "https://www.heysquib.com",
+  "https://squib.vercel.app",
+  "https://squib-git-dev-setup-squib.vercel.app",
+  "https://api.heysquib.com",
+  "https://squib-git-env-config-squib.vercel.app",
+  "https://squib-git-main-squib.vercel.app",
+  "https://dev.heysquib.com",
+  "https://heysquib.com",
+  "https://app.heysquib.com",
+  "https://preview.heysquib.com",
+]
+
 app.use(
   cors({
-    origin: "*", // Allow all origins for development
-    methods: ["GET", "POST", "PUT", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization", "X-USER-ID", "X-Express-Secret"],
+    origin: (origin, callback) => {
+      // Allow requests with no origin (like mobile apps or curl)
+      if (!origin) return callback(null, true)
+
+      // Check exact match or wildcard Vercel domains
+      if (allowedOrigins.includes(origin) || origin.endsWith(".vercel.app")) {
+        return callback(null, true)
+      }
+
+      callback(new Error("Not allowed by CORS"))
+    },
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: [
+      "X-Agent-ID",
+      "Content-Type",
+      "Authorization",
+      "Accept",
+      "Origin",
+      "Stripe-Signature",
+      "X-Cal-Signature-256",
+      "X-Express-Secret",
+      "X-Sigma-Secret",
+      "X-USER-ID",
+    ],
+    credentials: true,
+    exposedHeaders: ["Content-Length", "Content-Type"],
+    maxAge: 86400, // 24 hours
   }),
 )
 
 app.use(express.json({ limit: "100mb" }))
 app.use(express.urlencoded({ extended: true, limit: "100mb" }))
+
+// Mount tRPC endpoint (BEFORE the X-Express-Secret middleware)
+app.use(
+  "/trpc",
+  createExpressMiddleware({
+    router: appRouter,
+    createContext,
+  }),
+)
 
 app.get("/health", (req, res) => {
   res.json({
@@ -64,7 +123,9 @@ app.use((req, res, next) => {
       path: req.path,
       hasSecret: !!apiKey,
       secretMatch: apiKey === process.env.EXPRESS_SECRET,
-      expectedSecret: process.env.EXPRESS_SECRET ? `${process.env.EXPRESS_SECRET.substring(0, 10)}...` : "NOT SET",
+      expectedSecret: process.env.EXPRESS_SECRET
+        ? `${process.env.EXPRESS_SECRET.substring(0, 10)}...`
+        : "NOT SET",
       providedSecret: apiKey ? `${apiKey.substring(0, 10)}...` : "missing",
     })
   }
@@ -132,14 +193,18 @@ app.listen(port, "0.0.0.0", () => {
           // Backfill user from agent if missing
           let resolvedUser = user
           if (!resolvedUser && agent && (agent as any).userId) {
-            resolvedUser = await db.query.usersTable.findFirst({ where: eq(usersTable.id, (agent as any).userId) })
+            resolvedUser = await db.query.usersTable.findFirst({
+              where: eq(usersTable.id, (agent as any).userId),
+            })
           }
 
           // If platform not on agent and only userId is provided, derive from the user's latest agent
           let platform = (agent as any)?.client as string | undefined
           let derivedAgent: any | null = null
           if (!platform && (resolvedUser as any)?.id && !agent) {
-            derivedAgent = await db.query.agentsTable.findFirst({ where: eq(agentsTable.userId, (resolvedUser as any).id) })
+            derivedAgent = await db.query.agentsTable.findFirst({
+              where: eq(agentsTable.userId, (resolvedUser as any).id),
+            })
             platform = (derivedAgent as any)?.client
           }
 
@@ -150,12 +215,12 @@ app.listen(port, "0.0.0.0", () => {
                 platform: platform,
               }
             : derivedAgent
-            ? {
-                id: (derivedAgent as any).id,
-                createdAt: (derivedAgent as any).createdAt?.toISOString?.(),
-                platform: platform,
-              }
-            : undefined
+              ? {
+                  id: (derivedAgent as any).id,
+                  createdAt: (derivedAgent as any).createdAt?.toISOString?.(),
+                  platform: platform,
+                }
+              : undefined
 
           return {
             user: resolvedUser
@@ -174,7 +239,10 @@ app.listen(port, "0.0.0.0", () => {
       const plObserver = initPromptLayerController({
         apiKey: process.env.PROMPTLAYER_API_KEY!,
         resolveContext,
-        defaultTags: ["surface:social", process.env.SIGMA_ENVIRONMENT || process.env.NODE_ENV || "dev"],
+        defaultTags: [
+          "surface:social",
+          process.env.SIGMA_ENVIRONMENT || process.env.NODE_ENV || "dev",
+        ],
       })
       setLLMObserver(plObserver as any)
       logger.info("PromptLayer observer registered (express-api)")

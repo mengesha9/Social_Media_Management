@@ -88,9 +88,8 @@ export async function POST(request: NextRequest) {
     const activeSubscription = subscriptions.data[0]
     
     // Determine the new price ID based on target plan and billing interval
-    let newPriceId: string
     const priceKey = `${targetPlan}${billingInterval === 'yearly' ? '_YEARLY' : ''}` as keyof typeof PRICE_IDS
-    newPriceId = PRICE_IDS[priceKey]
+    const newPriceId = PRICE_IDS[priceKey]
 
     if (!newPriceId) {
       logger.error("Invalid plan configuration - price ID not found", {

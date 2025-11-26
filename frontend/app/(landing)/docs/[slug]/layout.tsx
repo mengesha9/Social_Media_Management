@@ -1,11 +1,8 @@
 type DocLayoutProps = {
   children: React.ReactNode
-  params: Promise<{
-    slug: string
-  }>
 }
 
-export default async function DocLayout({ children, params }: DocLayoutProps) {
+export default async function DocLayout({ children }: DocLayoutProps) {
   return (
     <div className="min-h-[calc(100vh-4rem)]">
       {/* Main Content */}

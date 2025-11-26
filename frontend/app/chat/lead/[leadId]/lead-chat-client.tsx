@@ -5,12 +5,11 @@ import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import { 
-  ArrowLeftIcon, 
-  SendIcon, 
-  ExternalLinkIcon, 
-  BotIcon, 
-  UserIcon, 
+import {
+  ArrowLeftIcon,
+  SendIcon,
+  ExternalLinkIcon,
+  UserIcon,
   SparklesIcon,
   MessageCircleIcon,
   LoaderIcon,
@@ -688,15 +687,15 @@ export default function LeadChatClient({ lead, user }: LeadChatClientProps) {
                 {conversationStarters.length > 0 && (
                   <div className="space-y-3">
                     <p className="text-sm font-medium text-muted-foreground">
-                      Ask about their business, products they're building, sales insights, or discovery questions for calls:
+                      Ask about their business, products they&apos;re building, sales insights, or discovery questions for calls:
                     </p>
                     <div className="space-y-2">
                       {conversationStarters.slice(0, 3).map((starter, index) => (
-                        <div 
-                          key={index} 
+                        <div
+                          key={index}
                           className="text-sm p-3 rounded-lg bg-muted/40 border border-muted/60 text-foreground/80 text-left max-w-xl mx-auto leading-relaxed"
                         >
-                          "{starter}"
+                          &quot;{starter}&quot;
                         </div>
                       ))}
                     </div>

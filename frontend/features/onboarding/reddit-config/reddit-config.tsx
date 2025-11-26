@@ -3,11 +3,24 @@
 import { z } from "zod"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Form, FormField, FormItem, FormLabel, FormControl, FormMessage } from "@/components/ui/form"
+import {
+  Form,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormControl,
+  FormMessage,
+} from "@/components/ui/form"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Separator } from "@/components/ui/separator"
 import { useState, useEffect } from "react"
 import { toast } from "sonner"
@@ -33,10 +46,10 @@ export default function RedditConfig({ agentId }: { agentId: string }) {
   const [saving, setSaving] = useState(false)
   const [suggestions, setSuggestions] = useState<string[]>([])
   const [loadingSuggestions, setLoadingSuggestions] = useState(true)
-  
+
   // Use input type for form values; transform on submit
   const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(formSchema as any),
     defaultValues: {
       targetSubreddits: "technology, programming",
       engagementLevel: "medium",
@@ -67,18 +80,19 @@ export default function RedditConfig({ agentId }: { agentId: string }) {
 
   const addSubreddit = (subreddit: string) => {
     const current = form.getValues("targetSubreddits")
-    const currentList = current.split(",").map(s => s.trim()).filter(Boolean)
-    
+    const currentList = current
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+
     // Don't add if already exists
     if (currentList.includes(subreddit)) {
       toast.info(`r/${subreddit} is already in your list`)
       return
     }
-    
-    const newValue = currentList.length > 0 
-      ? `${current.trim()}, ${subreddit}`
-      : subreddit
-    
+
+    const newValue = currentList.length > 0 ? `${current.trim()}, ${subreddit}` : subreddit
+
     form.setValue("targetSubreddits", newValue)
     toast.success(`Added r/${subreddit}`)
   }
@@ -106,7 +120,7 @@ export default function RedditConfig({ agentId }: { agentId: string }) {
       <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
         <div>
           <h3 className="text-base font-medium">Reddit Configuration</h3>
-          <p className="text-sm text-muted-foreground">Choose subreddits and engagement level</p>
+          <p className="text-muted-foreground text-sm">Choose subreddits and engagement level</p>
         </div>
         <Separator />
         <FormField
@@ -116,7 +130,11 @@ export default function RedditConfig({ agentId }: { agentId: string }) {
             <FormItem>
               <FormLabel>Target subreddits (comma-separated)</FormLabel>
               <FormControl>
-                <Input placeholder="AskReddit, technology, programming" value={field.value} onChange={field.onChange} />
+                <Input
+                  placeholder="AskReddit, technology, programming"
+                  value={field.value}
+                  onChange={field.onChange}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -126,17 +144,15 @@ export default function RedditConfig({ agentId }: { agentId: string }) {
         {/* Personalized Suggestions */}
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <Sparkles className="size-4 text-primary" />
+            <Sparkles className="text-primary size-4" />
             <h4 className="text-sm font-medium">Suggested for You</h4>
           </div>
-          <p className="text-xs text-muted-foreground">
-            Based on your expertise and interests
-          </p>
-          
+          <p className="text-muted-foreground text-xs">Based on your expertise and interests</p>
+
           {loadingSuggestions ? (
             <div className="flex flex-wrap gap-2">
               {[1, 2, 3, 4, 5, 6].map((i) => (
-                <div key={i} className="h-7 w-24 bg-muted animate-pulse rounded-full" />
+                <div key={i} className="bg-muted h-7 w-24 animate-pulse rounded-full" />
               ))}
             </div>
           ) : (
@@ -145,10 +161,10 @@ export default function RedditConfig({ agentId }: { agentId: string }) {
                 <Badge
                   key={subreddit}
                   variant="secondary"
-                  className="cursor-pointer hover:bg-primary hover:text-primary-foreground transition-colors"
+                  className="hover:bg-primary hover:text-primary-foreground cursor-pointer transition-colors"
                   onClick={() => addSubreddit(subreddit)}
                 >
-                  <Plus className="size-3 mr-1" />
+                  <Plus className="mr-1 size-3" />
                   r/{subreddit}
                 </Badge>
               ))}
@@ -157,7 +173,7 @@ export default function RedditConfig({ agentId }: { agentId: string }) {
         </div>
 
         <Separator />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormField
             control={form.control}
             name="engagementLevel"
@@ -187,7 +203,7 @@ export default function RedditConfig({ agentId }: { agentId: string }) {
               <FormItem>
                 <FormLabel>Avoid NSFW</FormLabel>
                 <FormControl>
-                  <div className="h-9 flex items-center">
+                  <div className="flex h-9 items-center">
                     <Switch checked={field.value} onCheckedChange={field.onChange} />
                   </div>
                 </FormControl>
@@ -196,10 +212,10 @@ export default function RedditConfig({ agentId }: { agentId: string }) {
             )}
           />
         </div>
-        <Button type="submit" loading={saving}>Save</Button>
+        <Button type="submit" loading={saving}>
+          Save
+        </Button>
       </form>
     </Form>
   )
 }
-
-

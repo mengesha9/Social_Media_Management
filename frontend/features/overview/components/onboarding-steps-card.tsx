@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation"
 import { cn } from "@/utils/ui/utils"
 import { useState, useEffect } from "react"
 import CreateButton from "@/features/navigation/right-side-menu/create-button"
+import CreateButtonNew from "@/features/navigation/right-side-menu/create-button-new"
 
 interface OnboardingStepsCardProps {
   agent?: AgentInfo<{ withCredentials: true; withIsDraft: true }>
@@ -185,9 +186,13 @@ export function OnboardingStepsCard({
                     step.status === "disabled" && "bg-muted text-muted-foreground",
                   )}
                 >
-                  {step.status === "completed" ? <CheckIcon className="h-4 w-4 md:h-5 md:w-5" /> : step.id}
+                  {step.status === "completed" ? (
+                    <CheckIcon className="h-4 w-4 md:h-5 md:w-5" />
+                  ) : (
+                    step.id
+                  )}
                 </div>
-                <div className="flex-1 min-w-0">
+                <div className="min-w-0 flex-1">
                   <p
                     className={cn(
                       "text-xs font-medium md:text-sm",
@@ -226,9 +231,19 @@ export function OnboardingStepsCard({
                             <div className="space-y-3">
                               <h4 className="text-sm font-medium">Choose your platform</h4>
                               <div className="grid grid-cols-3 gap-3">
-                                <CreateButton client="twitter" userPlan={userPlan} />
-                                <CreateButton client="linkedin" userPlan={userPlan} />
-                                <CreateButton client="reddit" userPlan={userPlan} />
+                                {process.env.NEXT_PUBLIC_USE_FLOWGLAD === "true" ? (
+                                  <>
+                                    <CreateButtonNew client="twitter" userPlan={userPlan} />
+                                    <CreateButtonNew client="linkedin" userPlan={userPlan} />
+                                    <CreateButtonNew client="reddit" userPlan={userPlan} />
+                                  </>
+                                ) : (
+                                  <>
+                                    <CreateButton client="twitter" userPlan={userPlan} />
+                                    <CreateButton client="linkedin" userPlan={userPlan} />
+                                    <CreateButton client="reddit" userPlan={userPlan} />
+                                  </>
+                                )}
                               </div>
                             </div>
                           </PopoverContent>
@@ -368,9 +383,19 @@ export function OnboardingStepsCard({
                               <div className="space-y-3">
                                 <h4 className="text-sm font-medium">Choose your platform</h4>
                                 <div className="grid grid-cols-3 gap-3">
-                                  <CreateButton client="twitter" userPlan={userPlan} />
-                                  <CreateButton client="linkedin" userPlan={userPlan} />
-                                  <CreateButton client="reddit" userPlan={userPlan} />
+                                  {process.env.NEXT_PUBLIC_USE_FLOWGLAD === "true" ? (
+                                    <>
+                                      <CreateButtonNew client="twitter" userPlan={userPlan} />
+                                      <CreateButtonNew client="linkedin" userPlan={userPlan} />
+                                      <CreateButtonNew client="reddit" userPlan={userPlan} />
+                                    </>
+                                  ) : (
+                                    <>
+                                      <CreateButton client="twitter" userPlan={userPlan} />
+                                      <CreateButton client="linkedin" userPlan={userPlan} />
+                                      <CreateButton client="reddit" userPlan={userPlan} />
+                                    </>
+                                  )}
                                 </div>
                               </div>
                             </PopoverContent>

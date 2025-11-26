@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { db } from "@squib/db"
 import { actionsTable, agentsTable } from "@squib/db"
-import { eq, sql } from "drizzle-orm"
+import { eq } from "drizzle-orm"
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import * as Sentry from "@sentry/nextjs"
 import logger from "@squib/logger"
@@ -50,7 +50,6 @@ export async function POST(request: NextRequest) {
       
       if (actionData.imageData && Array.isArray(actionData.imageData)) {
         // Filter out the deleted media IDs
-        const originalCount = actionData.imageData.length
         const cleanedImageData = actionData.imageData.filter(
           (media: any) => !mediaIds.includes(media.id)
         )

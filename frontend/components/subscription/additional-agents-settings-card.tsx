@@ -1,13 +1,12 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Minus, Plus, Users, Loader2, AlertCircle, CheckCircle, Info } from "lucide-react"
+import { Minus, Plus, Users, Loader2, AlertCircle, Info } from "lucide-react"
 import { UserInfo } from "@/types/user"
 import { toast } from "@/utils/toast"
-import { cn } from "@/utils/ui/utils"
 import {
   Tooltip,
   TooltipContent,
@@ -23,14 +22,14 @@ interface AdditionalAgentsSettingsCardProps {
 export function AdditionalAgentsSettingsCard({ user, onUpdate }: AdditionalAgentsSettingsCardProps) {
   // Show for Pro users and Pro trial users (Pro trial has agentLimit of 10)
   const isProOrProTrial = user.plan === "pro" || (user.plan === "trial" && user.agentLimit === 10)
-  
-  if (!isProOrProTrial) {
-    return null
-  }
 
   const initialAgents = user.concurrentAgentLimit || 1
   const [targetAgents, setTargetAgents] = useState(initialAgents)
   const [isLoading, setIsLoading] = useState(false)
+
+  if (!isProOrProTrial) {
+    return null
+  }
   
   // Calculate active additional agent subscriptions
   // Pro plan comes with 1 agent, so additional agents = current - 1

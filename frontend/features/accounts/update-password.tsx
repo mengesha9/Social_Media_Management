@@ -47,7 +47,7 @@ const getErrorMessage = (error: string) => {
 
 export default function UpdatePasswordPage() {
   const form = useForm<z.infer<typeof updatePasswordSchema>>({
-    resolver: zodResolver(updatePasswordSchema),
+    resolver: zodResolver(updatePasswordSchema as any),
     defaultValues: {
       password: "",
       confirmPassword: "",

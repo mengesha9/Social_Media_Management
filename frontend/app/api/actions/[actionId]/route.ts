@@ -65,7 +65,7 @@ export async function GET(
 
     // Process media URLs if needed
     const supabase = createAdminClient()
-    let actionData = action.data as any
+    const actionData = action.data as any
 
     // Process variations if present
     if (actionData.variations && Array.isArray(actionData.variations)) {

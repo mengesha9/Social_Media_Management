@@ -5,13 +5,7 @@ import { toast } from "@/utils/toast"
 import { FileRejection, useDropzone } from "react-dropzone"
 import TextareaWithLimit from "@/components/ui/textarea-with-limit"
 import { Separator } from "@/components/ui/separator"
-import {
-  Sparkles,
-  ImagePlusIcon,
-  XIcon,
-  ChevronDownIcon,
-  Info,
-} from "lucide-react"
+import { Sparkles, ImagePlusIcon, XIcon, ChevronDownIcon, Info } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import CreateOneOffSubmitDialog from "../create/create-one-off-submit-dialog"
 import { useForm } from "react-hook-form"
@@ -67,7 +61,7 @@ const formatFileSize = (size: number) => {
 
 export default function CalendarAICreatePost() {
   const form = useForm<z.infer<typeof createOneOffPostSchema>>({
-    resolver: zodResolver(createOneOffPostSchema),
+    resolver: zodResolver(createOneOffPostSchema as any),
     defaultValues: {
       text: "",
       images: [],
@@ -77,11 +71,10 @@ export default function CalendarAICreatePost() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [openValue, setOpenValue] = useState<string[]>([])
   const { agentData } = useAgentAnalytics()
-  
+
   // Get the appropriate accepted image types based on client
-  const acceptedImageTypes = agentData?.client === "linkedin" 
-    ? ACCEPTED_IMAGE_TYPES_LINKEDIN 
-    : ACCEPTED_IMAGE_TYPES_TWITTER
+  const acceptedImageTypes =
+    agentData?.client === "linkedin" ? ACCEPTED_IMAGE_TYPES_LINKEDIN : ACCEPTED_IMAGE_TYPES_TWITTER
 
   const onDrop = async (acceptedFiles: File[], rejectedFiles: FileRejection[]) => {
     // Handle rejected files
@@ -159,19 +152,29 @@ export default function CalendarAICreatePost() {
     if (totalErrors > 0) {
       const errorMessages = []
       if (errorCounts["duplicates"] > 0) {
-        errorMessages.push(`${errorCounts["duplicates"]} duplicate file${errorCounts["duplicates"] > 1 ? "s" : ""}`)
+        errorMessages.push(
+          `${errorCounts["duplicates"]} duplicate file${errorCounts["duplicates"] > 1 ? "s" : ""}`,
+        )
       }
       if (errorCounts["file-too-large"] > 0) {
-        errorMessages.push(`${errorCounts["file-too-large"]} file${errorCounts["file-too-large"] > 1 ? "s" : ""} too large`)
+        errorMessages.push(
+          `${errorCounts["file-too-large"]} file${errorCounts["file-too-large"] > 1 ? "s" : ""} too large`,
+        )
       }
       if (errorCounts["file-too-small"] > 0) {
-        errorMessages.push(`${errorCounts["file-too-small"]} image${errorCounts["file-too-small"] > 1 ? "s" : ""} under 400x400px`)
+        errorMessages.push(
+          `${errorCounts["file-too-small"]} image${errorCounts["file-too-small"] > 1 ? "s" : ""} under 400x400px`,
+        )
       }
       if (errorCounts["file-not-supported"] > 0) {
-        errorMessages.push(`${errorCounts["file-not-supported"]} unsupported file${errorCounts["file-not-supported"] > 1 ? "s" : ""}`)
+        errorMessages.push(
+          `${errorCounts["file-not-supported"]} unsupported file${errorCounts["file-not-supported"] > 1 ? "s" : ""}`,
+        )
       }
       if (errorCounts["other"] > 0) {
-        errorMessages.push(`${errorCounts["other"]} file${errorCounts["other"] > 1 ? "s" : ""} rejected`)
+        errorMessages.push(
+          `${errorCounts["other"]} file${errorCounts["other"] > 1 ? "s" : ""} rejected`,
+        )
       }
 
       toast({
@@ -202,7 +205,7 @@ export default function CalendarAICreatePost() {
   const handleUpload = async () => {
     setIsSubmitting(true)
     let formValues = form.getValues()
-    
+
     // Double-check that we have content before proceeding
     if (!formValues.text.trim()) {
       toast({
@@ -214,7 +217,7 @@ export default function CalendarAICreatePost() {
       setIsDialogOpen(false)
       return
     }
-    
+
     if (formValues.images.length !== 0) {
       const { data, error } = await uploadImagesToSupabase(formValues.images, agentData.id)
       if (!data || error) {
@@ -238,7 +241,7 @@ export default function CalendarAICreatePost() {
         variant: "destructive",
       })
     } else {
-      trackFeatureUsed('manual_content_creation', {
+      trackFeatureUsed("manual_content_creation", {
         agent_id: agentData.id,
         has_images: formValues.images.length > 0,
         text_length: formValues.text.length,
@@ -248,7 +251,7 @@ export default function CalendarAICreatePost() {
         description: "Your post is being created and will appear in your feed soon.",
       })
     }
-    
+
     form.reset()
     setIsDialogOpen(false)
     setIsSubmitting(false)
@@ -261,11 +264,11 @@ export default function CalendarAICreatePost() {
           <AccordionTrigger className="group hover:bg-muted/50 rounded-t-lg px-4 hover:no-underline">
             <div className="flex w-full items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="rounded-full bg-primary/10 p-2">
-                  <Sparkles className="h-4 w-4 text-primary" />
+                <div className="bg-primary/10 rounded-full p-2">
+                  <Sparkles className="text-primary h-4 w-4" />
                 </div>
                 <div className="flex flex-col items-start">
-                  <h3 className="font-semibold text-base">AI Post Creator</h3>
+                  <h3 className="text-base font-semibold">AI Post Creator</h3>
                   <p className="text-muted-foreground text-xs">
                     Let your AI persona craft the perfect post
                   </p>
@@ -274,23 +277,26 @@ export default function CalendarAICreatePost() {
               <ChevronDownIcon className="text-muted-foreground size-4 transition-transform duration-200 group-data-[state=open]:rotate-180" />
             </div>
           </AccordionTrigger>
-          <AccordionContent className="px-4 pb-4 border-t">
-            <Alert className="border-info bg-info/5 mb-4 mt-4">
+          <AccordionContent className="border-t px-4 pb-4">
+            <Alert className="border-info bg-info/5 mt-4 mb-4">
               <Info className="text-info size-4" />
               <AlertDescription className="text-xs">
-                Your AI persona will create a unique post based on your instructions. This takes 2-3 minutes, 
-                then the post will appear in your feed for scheduling.
+                Your AI persona will create a unique post based on your instructions. This takes 2-3
+                minutes, then the post will appear in your feed for scheduling.
               </AlertDescription>
             </Alert>
-            
+
             <Form {...form}>
-              <form onSubmit={(e) => {
-                e.preventDefault()
-                // Only submit if text is not empty
-                if (form.watch("text").trim()) {
-                  form.handleSubmit(handleSubmit)()
-                }
-              }} className="space-y-4">
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault()
+                  // Only submit if text is not empty
+                  if (form.watch("text").trim()) {
+                    form.handleSubmit(handleSubmit)()
+                  }
+                }}
+                className="space-y-4"
+              >
                 <FormField
                   control={form.control}
                   name="text"
@@ -312,16 +318,16 @@ export default function CalendarAICreatePost() {
                     </FormItem>
                   )}
                 />
-                
+
                 {agentData?.client !== "reddit" && (
                   <FormField
                     control={form.control}
                     name="images"
                     render={({ field }) => (
                       <FormItem>
-                            <FormLabel className="mb-2 text-sm font-medium">
-                              Attachments (Optional)
-                            </FormLabel>
+                        <FormLabel className="mb-2 text-sm font-medium">
+                          Attachments (Optional)
+                        </FormLabel>
                         <FormControl>
                           <div className="space-y-3">
                             <div
@@ -336,18 +342,25 @@ export default function CalendarAICreatePost() {
                               <div className="flex flex-col items-center gap-2">
                                 <ImagePlusIcon className="text-muted-foreground size-5" />
                                 <p className="text-muted-foreground text-sm">
-                                  {isDragActive ? "Drop images here" : "Click or drag to add images"}
+                                  {isDragActive
+                                    ? "Drop images here"
+                                    : "Click or drag to add images"}
                                 </p>
                                 <p className="text-muted-foreground text-xs">
-                                  {agentData?.client === "linkedin" ? "PNG, JPEG" : "PNG, JPEG"} (max {MAX_IMAGE_COUNT} images, {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB each)
+                                  {agentData?.client === "linkedin" ? "PNG, JPEG" : "PNG, JPEG"}{" "}
+                                  (max {MAX_IMAGE_COUNT} images,{" "}
+                                  {(MAX_IMAGE_SIZE / 1024 / 1024).toFixed(0)}MB each)
                                 </p>
                               </div>
                             </div>
-                            
+
                             {field.value.length > 0 && (
                               <div className="grid grid-cols-2 gap-2">
                                 {field.value.map((image, idx) => {
-                                  const url = image instanceof File ? URL.createObjectURL(image) : image.signedUrl!
+                                  const url =
+                                    image instanceof File
+                                      ? URL.createObjectURL(image)
+                                      : image.signedUrl!
                                   return (
                                     <FilePreview
                                       key={`${image.name}_${idx}`}
@@ -355,7 +368,9 @@ export default function CalendarAICreatePost() {
                                       filePath={url}
                                       fileSize={formatFileSize(image.size)}
                                       onRemove={async () => {
-                                        const updatedImages = field.value.filter((_, i) => i !== idx)
+                                        const updatedImages = field.value.filter(
+                                          (_, i) => i !== idx,
+                                        )
                                         field.onChange(updatedImages)
                                       }}
                                     />
@@ -369,13 +384,9 @@ export default function CalendarAICreatePost() {
                     )}
                   />
                 )}
-                
-                <Button 
-                  type="submit" 
-                  className="w-full" 
-                  disabled={!form.watch("text").trim()}
-                >
-                  <Sparkles className="h-4 w-4 mr-2" />
+
+                <Button type="submit" className="w-full" disabled={!form.watch("text").trim()}>
+                  <Sparkles className="mr-2 h-4 w-4" />
                   Generate AI Post
                 </Button>
               </form>
@@ -383,7 +394,7 @@ export default function CalendarAICreatePost() {
           </AccordionContent>
         </AccordionItem>
       </Accordion>
-      
+
       <CreateOneOffSubmitDialog
         open={isDialogOpen}
         onOpenChange={setIsDialogOpen}

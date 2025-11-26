@@ -15,7 +15,6 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
-  AGENT_ACTION_APPROVE_URL,
   AGENT_ACTION_FLAG_URL,
   AGENT_ACTION_REJECT_URL,
 } from "@/constants/api"
@@ -23,6 +22,7 @@ import { useAgentStatus } from "@/context/agent-status/agent-status-provider"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { toast } from "@/utils/toast"
+import { trpc } from "@/lib/trpc/react"
 import {
   actionsTable,
   InferSelectModel,
@@ -528,6 +528,8 @@ const ApproveDialog = ({
     },
   })
 
+  const approveMutation = trpc.actions.approve.useMutation()
+
   const handleApprove = async () => {
     // Check if agent needs OAuth re-authentication
     const agentStatusData = agentStatus?.find((a) => a.id === action.agentId)
@@ -569,51 +571,26 @@ const ApproveDialog = ({
     setIsOpen(false) // Close the dialog immediately for better UX
 
     try {
-      // Prepare the request body
-      const requestBody: any = {
-        time: scheduleMode === "schedule" ? postDate.toISOString() : scheduleMode,
-      }
-      
-      // Add length override if enabled and supported
-      if (enableLengthOverride && supportsLengthOverride) {
-        const lengthOverride = form.getValues("lengthOverride")
-        requestBody.lengthOverride = {
-          min: Math.round(lengthOverride[0]),
-          max: Math.round(lengthOverride[1]),
-        }
-      }
-      
-      const res = await fetchWithAuthClient(AGENT_ACTION_APPROVE_URL(action.id), {
-        method: "POST",
-        body: JSON.stringify(requestBody),
-      })
-      if (!res.ok) {
-        // Try to get error details from response
-        let errorMessage = "Failed to approve action"
-        try {
-          const errorData = await res.text()
-          if (errorData) {
-            errorMessage = errorData
+      // Prepare length override if enabled and supported
+      const lengthOverride = enableLengthOverride && supportsLengthOverride
+        ? {
+            min: Math.round(form.getValues("lengthOverride")[0]),
+            max: Math.round(form.getValues("lengthOverride")[1]),
           }
-        } catch (e) {
-          // If we can't parse the error, use the default message
-        }
-        throw new Error(errorMessage)
-      }
+        : undefined
 
-      // For scheduled actions, try to get the scheduled time from response
-      if (scheduleMode !== "instant") {
-        try {
-          const data = await res.json()
-          if (data && data.postAt) {
-            // Update with the actual scheduled time from backend
-            setActions((prev) =>
-              prev.map((a) => (a.id === action.id ? { ...a, postAt: new Date(data.postAt) } : a)),
-            )
-          }
-        } catch (e) {
-          // Response might not be JSON or might not have postAt - that's okay
-        }
+      // Call tRPC mutation
+      const result = await approveMutation.mutateAsync({
+        id: action.id,
+        time: scheduleMode === "schedule" ? postDate.toISOString() : scheduleMode,
+        lengthOverride,
+      })
+
+      // For scheduled actions, update with the scheduled time from response
+      if (scheduleMode !== "instant" && result.postAt) {
+        setActions((prev) =>
+          prev.map((a) => (a.id === action.id ? { ...a, postAt: new Date(result.postAt) } : a)),
+        )
       }
     } catch (error) {
       // Don't revert immediately - first check if backend set it to "failed" with retry data
@@ -642,17 +619,15 @@ const ApproveDialog = ({
       }
 
       // Check for OAuth re-authentication errors
-      if (error instanceof Error && error.message.includes("OAuth re-authentication required")) {
-        // Find agent credentials for OAuth flow
-        const agentStatusData = agentStatus?.find((a) => a.id === action.agentId)
+      const errorMsg = error instanceof Error ? error.message : String(error)
+      if (errorMsg.includes("OAuth re-authentication required")) {
         toast({
           title: "Re-authentication Required",
           description: "Your X account credentials have expired. Redirecting to re-authenticate...",
           variant: "destructive",
         })
 
-        // Redirect to OAuth flow if we have credentials info
-        // Note: This would need to be implemented based on how credentials are stored
+        // Redirect to OAuth flow
         setTimeout(() => {
           window.location.href = `/auth/twitter/oauth?returnUrl=${encodeURIComponent(window.location.pathname)}`
         }, 1500)
@@ -663,27 +638,23 @@ const ApproveDialog = ({
       let errorMessage = "Check the agent's logs for more information"
       let errorTitle = "Failed to approve action"
 
-      if (error instanceof Error || (error && typeof error === "object" && "message" in error)) {
-        const errorMsg = error instanceof Error ? error.message : String(error.message || error)
-
-        if (
-          errorMsg.includes("deleted or not visible") ||
-          errorMsg.includes("You attempted to reply to a Tweet that is deleted") ||
-          errorMsg.includes("Create tweet failed: 403") ||
-          errorMsg.toLowerCase().includes("tweet that is deleted")
-        ) {
-          errorTitle = "Post no longer available"
-          errorMessage =
-            action.type === "reply"
-              ? "The original post has been deleted or is no longer visible. Your reply cannot be posted."
-              : action.type === "quote"
-                ? "The original post has been deleted or is no longer visible. Your quote cannot be posted."
-                : action.type === "repost"
-                  ? "The original post has been deleted or is no longer visible. It cannot be reposted."
-                  : action.type === "like"
-                    ? "The original post has been deleted or is no longer visible. It cannot be liked."
-                    : "The original post has been deleted or is no longer visible. This action cannot be completed."
-        }
+      if (
+        errorMsg.includes("deleted or not visible") ||
+        errorMsg.includes("You attempted to reply to a Tweet that is deleted") ||
+        errorMsg.includes("Create tweet failed: 403") ||
+        errorMsg.toLowerCase().includes("tweet that is deleted")
+      ) {
+        errorTitle = "Post no longer available"
+        errorMessage =
+          action.type === "reply"
+            ? "The original post has been deleted or is no longer visible. Your reply cannot be posted."
+            : action.type === "quote"
+              ? "The original post has been deleted or is no longer visible. Your quote cannot be posted."
+              : action.type === "repost"
+                ? "The original post has been deleted or is no longer visible. It cannot be reposted."
+                : action.type === "like"
+                  ? "The original post has been deleted or is no longer visible. It cannot be liked."
+                  : "The original post has been deleted or is no longer visible. This action cannot be completed."
       }
 
       trackError("content_approval_failed", "Failed to approve content", {

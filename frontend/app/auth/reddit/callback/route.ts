@@ -6,7 +6,7 @@ import {
 import { updateRedditOAuthCredentials } from '@/mutations/credentials/updateRedditOAuthCredentials'
 import { autoMapCredentials } from '@/mutations/credentials/autoMapCredentials'
 import { createClient } from '@/lib/supabase/server'
-import { agentsTable, db, eq, inArray, and, credentialsTable } from '@squib/db'
+import { agentsTable, db, eq } from '@squib/db'
 import logger from '@squib/logger'
 
 export async function GET(request: NextRequest) {

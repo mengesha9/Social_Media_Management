@@ -202,8 +202,31 @@ export class DatabaseScheduler {
       await this.completeScheduledPost(scheduledPost, actionResult)
 
     } catch (error) {
-      logger.error(`Failed to execute scheduled post ${scheduledPost.id}:`, error)
-      await this.failScheduledPost(scheduledPost.id, error)
+      const errorMessage = error instanceof Error ? error.message : String(error)
+
+      // Check if this is an authentication error
+      const isAuthError = errorMessage.includes("not authenticated") ||
+                          errorMessage.includes("OAuth re-authentication required") ||
+                          errorMessage.includes("Authentication failed")
+
+      if (isAuthError) {
+        logger.error(`Authentication error for agent ${scheduledPost.agentId}, cancelling schedules:`, errorMessage)
+
+        // Cancel all schedules for this agent since authentication is broken
+        await this.cancelAgentSchedules(scheduledPost.agentId)
+
+        // Stop the agent gracefully
+        try {
+          await this.agentManager.stopAgent(scheduledPost.agentId)
+          logger.info(`Stopped agent ${scheduledPost.agentId} due to authentication failure`)
+        } catch (stopError) {
+          logger.error(`Failed to stop agent ${scheduledPost.agentId}:`, stopError)
+        }
+      } else {
+        // For non-auth errors, just mark as failed and continue
+        logger.error(`Failed to execute scheduled post ${scheduledPost.id}:`, error)
+        await this.failScheduledPost(scheduledPost.id, error)
+      }
     }
   }
 

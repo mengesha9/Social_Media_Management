@@ -64,7 +64,8 @@
       "WebFetch(domain:developer.linkedin.com)",
       "Bash(git diff:*)",
       "Bash(tcpdump:*)",
-      "Bash(wait)"
+      "Bash(wait)",
+      "Bash(git push:*)"
     ],
     "deny": [],
     "defaultMode": "acceptEdits",

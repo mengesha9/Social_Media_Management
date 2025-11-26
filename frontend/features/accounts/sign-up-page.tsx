@@ -105,7 +105,7 @@ const getUsersLocationData = async () => {
 
 export default function SignUpPage() {
   const form = useForm<z.infer<typeof signUpSchema>>({
-    resolver: zodResolver(signUpSchema),
+    resolver: zodResolver(signUpSchema as any),
     defaultValues: {
       fullName: "",
       email: "",
@@ -125,12 +125,12 @@ export default function SignUpPage() {
       const locationData = await getUsersLocationData()
 
       const result = await register(values, locationData)
-      console.log('Registration result:', result)
+      console.log("Registration result:", result)
 
       if (result.error) {
-        console.error('Registration error:', result.error)
+        console.error("Registration error:", result.error)
         setError(result.error)
-        trackError('sign_up_failed', result.error, {
+        trackError("sign_up_failed", result.error, {
           email: values.email,
           full_name: values.fullName,
         })
@@ -138,12 +138,12 @@ export default function SignUpPage() {
       }
 
       // Track successful sign up
-      trackSignUp('email')
+      trackSignUp("email")
 
       router.push("/dashboard/overview")
     } catch (error) {
       setError("An unexpected error occurred")
-      trackError('sign_up_failed', 'Unexpected error occurred', {
+      trackError("sign_up_failed", "Unexpected error occurred", {
         email: values.email,
         full_name: values.fullName,
       })

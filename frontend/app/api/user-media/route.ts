@@ -5,7 +5,7 @@ import { getUserInfo } from "@/fetches/user/getUserInfo"
 import { db, userMediaTable, eq, desc } from "@squib/db"
 import * as Sentry from "@sentry/nextjs"
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
     // Get user info
     const { data: user, error: userError } = await getUserInfo()

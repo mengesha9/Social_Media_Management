@@ -13,7 +13,7 @@ const DesktopNav = memo(function DesktopNav() {
 
   useEffect(() => {
     const supabase = createClient()
-    
+
     // Get initial user
     supabase.auth.getUser().then(({ data }) => {
       setUser(data.user)
@@ -21,7 +21,9 @@ const DesktopNav = memo(function DesktopNav() {
     })
 
     // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null)
     })
 
@@ -31,7 +33,7 @@ const DesktopNav = memo(function DesktopNav() {
 
   useEffect(() => {
     let ticking = false
-    
+
     const handleScroll = () => {
       if (!ticking) {
         window.requestAnimationFrame(() => {
@@ -42,76 +44,109 @@ const DesktopNav = memo(function DesktopNav() {
       }
     }
 
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => window.removeEventListener('scroll', handleScroll)
+    window.addEventListener("scroll", handleScroll, { passive: true })
+    return () => window.removeEventListener("scroll", handleScroll)
   }, [])
 
   return (
-    <div className={`fixed top-0 z-50 w-full transition-all duration-300 ${
-      isScrolled ? 'bg-background-secondary/80 backdrop-blur-md' : 'bg-background-secondary'
-    }`}>
+    <div
+      className={`fixed top-0 z-50 w-full transition-all duration-300 ${
+        isScrolled ? "bg-background-secondary/80 backdrop-blur-md" : "bg-background-secondary"
+      }`}
+    >
       <nav className="relative mx-auto flex w-full max-w-screen-2xl items-center justify-between px-8 py-4">
         <div className="flex items-center gap-8">
           <Link href="/" className="flex items-center">
             <SquibIcon className="w-24" />
           </Link>
-          
+
           <ul className="flex items-center gap-6">
             <li>
-              <Link href="/#workflow" className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white text-sm font-medium transition-colors" onClick={(e) => {
-                if (window.location.pathname === '/') {
-                  e.preventDefault()
-                  const element = document.getElementById('workflow')
-                  if (element) {
-                    const offset = 80 // Account for fixed navbar height
-                    const elementPosition = element.getBoundingClientRect().top
-                    const offsetPosition = elementPosition + window.scrollY - offset
-                    window.scrollTo({
-                      top: offsetPosition,
-                      behavior: 'smooth'
-                    })
+              <Link
+                href="/#workflow"
+                className="text-sm font-medium text-gray-700 transition-colors hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+                onClick={(e) => {
+                  if (window.location.pathname === "/") {
+                    e.preventDefault()
+                    const element = document.getElementById("workflow")
+                    if (element) {
+                      const offset = 80 // Account for fixed navbar height
+                      const elementPosition = element.getBoundingClientRect().top
+                      const offsetPosition = elementPosition + window.scrollY - offset
+                      window.scrollTo({
+                        top: offsetPosition,
+                        behavior: "smooth",
+                      })
+                    }
                   }
-                }
-              }}>
+                }}
+              >
                 Product
               </Link>
             </li>
             <li>
-              <Link href="/#timeline" className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white text-sm font-medium transition-colors" onClick={(e) => {
-                if (window.location.pathname === '/') {
-                  e.preventDefault()
-                  const element = document.getElementById('timeline')
-                  if (element) {
-                    const offset = 80 // Account for fixed navbar height
-                    const elementPosition = element.getBoundingClientRect().top
-                    const offsetPosition = elementPosition + window.scrollY - offset
-                    window.scrollTo({
-                      top: offsetPosition,
-                      behavior: 'smooth'
-                    })
+              <Link
+                href="/#timeline"
+                className="text-sm font-medium text-gray-700 transition-colors hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+                onClick={(e) => {
+                  if (window.location.pathname === "/") {
+                    e.preventDefault()
+                    const element = document.getElementById("timeline")
+                    if (element) {
+                      const offset = 80 // Account for fixed navbar height
+                      const elementPosition = element.getBoundingClientRect().top
+                      const offsetPosition = elementPosition + window.scrollY - offset
+                      window.scrollTo({
+                        top: offsetPosition,
+                        behavior: "smooth",
+                      })
+                    }
                   }
-                }
-              }}>
+                }}
+              >
                 Solution
               </Link>
             </li>
+            {process.env.NEXT_PUBLIC_USE_FLOWGLAD === "true" ? (
+              <li>
+                <Link
+                  href="/pricing-new"
+                  className="text-sm font-medium text-gray-700 transition-colors hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+                >
+                  Pricing
+                </Link>
+              </li>
+            ) : (
+              <li>
+                <Link
+                  href="/pricing"
+                  className="text-sm font-medium text-gray-700 transition-colors hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+                >
+                  Pricing
+                </Link>
+              </li>
+            )}
             <li>
-              <Link href="/pricing" className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white text-sm font-medium transition-colors">
-                Pricing
-              </Link>
-            </li>
-            <li>
-              <Link href="/blog" className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white text-sm font-medium transition-colors">
+              <Link
+                href="/blog"
+                className="text-sm font-medium text-gray-700 transition-colors hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+              >
                 Blog
               </Link>
             </li>
             <li>
-              <Link href="/docs" className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white text-sm font-medium transition-colors">
+              <Link
+                href="/docs"
+                className="text-sm font-medium text-gray-700 transition-colors hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+              >
                 Docs
               </Link>
             </li>
             <li>
-              <Link href="/brand-audit" className="text-gray-300 hover:text-white text-sm transition-colors">
+              <Link
+                href="/brand-audit"
+                className="text-sm text-gray-300 transition-colors hover:text-white"
+              >
                 Free Brand Audit
               </Link>
             </li>
@@ -121,7 +156,7 @@ const DesktopNav = memo(function DesktopNav() {
         <div className="flex items-center gap-4">
           {loading ? (
             // Show nothing while loading to prevent flicker
-            <div className="w-32 h-9" />
+            <div className="h-9 w-32" />
           ) : user ? (
             // Show dashboard button for logged-in users
             <HeaderButton
@@ -129,7 +164,7 @@ const DesktopNav = memo(function DesktopNav() {
               size="sm"
               hoverEffect={false}
               shadowEffect={false}
-              className="!bg-primary !text-white hover:!bg-primary/90"
+              className="!bg-primary hover:!bg-primary/90 !text-white"
               action="link"
               href="/dashboard/overview"
             >
@@ -138,7 +173,10 @@ const DesktopNav = memo(function DesktopNav() {
           ) : (
             // Show sign in and contact sales for logged-out users
             <>
-              <Link href="/accounts/sign-in" className="text-gray-700 dark:text-gray-300 hover:text-gray-900 dark:hover:text-white text-sm font-medium transition-colors">
+              <Link
+                href="/accounts/sign-in"
+                className="text-sm font-medium text-gray-700 transition-colors hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+              >
                 Sign in
               </Link>
               <HeaderButton
@@ -146,7 +184,7 @@ const DesktopNav = memo(function DesktopNav() {
                 size="sm"
                 hoverEffect={false}
                 shadowEffect={false}
-                className="!bg-white !text-black !border-white hover:!bg-gray-100"
+                className="!border-white !bg-white !text-black hover:!bg-gray-100"
                 action="link"
                 href="/contact"
               >
@@ -160,6 +198,6 @@ const DesktopNav = memo(function DesktopNav() {
   )
 })
 
-DesktopNav.displayName = 'DesktopNav'
+DesktopNav.displayName = "DesktopNav"
 
 export default DesktopNav

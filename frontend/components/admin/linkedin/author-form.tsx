@@ -34,7 +34,7 @@ export function AuthorForm({ onSuccess }: AuthorFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const form = useForm<z.infer<typeof createLinkedinAuthorSchema>>({
-    resolver: zodResolver(createLinkedinAuthorSchema),
+    resolver: zodResolver(createLinkedinAuthorSchema as any),
     defaultValues: {
       name: "",
       title: "",

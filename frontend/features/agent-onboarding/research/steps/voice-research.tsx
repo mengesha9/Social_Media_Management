@@ -29,7 +29,7 @@ export default function VoiceResearch({
   const schema = getVoiceSchemaForPlatform(platform)
   const form = useForm({
     defaultValues,
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schema as any),
   })
 
   const onSubmit = async (data: z.infer<typeof schema>) => {
@@ -38,21 +38,21 @@ export default function VoiceResearch({
     console.log("Form data received:", data)
     console.log("Form is valid:", form.formState.isValid)
     console.log("Form errors:", form.formState.errors)
-    
+
     // Save all form data before navigating
     Object.entries(data).forEach(([key, value]) => {
       console.log(`Saving field ${key}:`, value)
       handleInputChange(value, key as any)
     })
-    
+
     // Small delay to ensure state updates are processed
     console.log("Waiting for state updates...")
-    await new Promise(resolve => setTimeout(resolve, 100))
-    
+    await new Promise((resolve) => setTimeout(resolve, 100))
+
     // For Twitter and Reddit, skip post length step (3) and go directly to references (4)
     // For LinkedIn, go to post length step (3)
     const nextStep = platform === "twitter" || platform === "reddit" ? 4 : 3
-    console.log(`Navigating to step ${nextStep} (${nextStep === 4 ? 'References' : 'Post Length'})`)
+    console.log(`Navigating to step ${nextStep} (${nextStep === 4 ? "References" : "Post Length"})`)
     console.log("=== Calling handleSetFormStep ===")
     handleSetFormStep(nextStep)
     console.log("=== Navigation call completed ===")
@@ -362,7 +362,7 @@ export default function VoiceResearch({
           </form>
         </Form>
       </div>
-      <div className="mt-2 flex items-center justify-start sm:justify-end gap-2">
+      <div className="mt-2 flex items-center justify-start gap-2 sm:justify-end">
         <Button variant="outline" onClick={() => handleSetFormStep(1)}>
           <ChevronLeftIcon className="size-4" />
           Back
@@ -444,12 +444,12 @@ const SliderInputWithPreview = ({
     if (fieldName === "typicalPostLength") {
       return {
         main: "Set the typical length range for your agent's posts in words.",
-        sub: "This helps your agent create content that matches your preferred style - shorter for quick insights, longer for detailed thoughts."
+        sub: "This helps your agent create content that matches your preferred style - shorter for quick insights, longer for detailed thoughts.",
       }
     } else if (fieldName === "typicalReplyLength") {
       return {
         main: "Set the typical length range for your agent's replies in words.",
-        sub: "Shorter replies for quick responses, longer for thoughtful engagement. This only applies to Twitter."
+        sub: "Shorter replies for quick responses, longer for thoughtful engagement. This only applies to Twitter.",
       }
     }
     return { main: "", sub: "" }
@@ -463,9 +463,7 @@ const SliderInputWithPreview = ({
       name={name as "typicalPostLength" | "typicalReplyLength"}
       render={({ field }) => (
         <FormItem className="flex flex-col gap-4">
-          <FormLabel>
-            {label}
-          </FormLabel>
+          <FormLabel>{label}</FormLabel>
           <Slider
             min={minValue}
             max={maxValue}

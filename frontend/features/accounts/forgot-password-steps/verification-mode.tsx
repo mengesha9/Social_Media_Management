@@ -9,12 +9,7 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form"
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSeparator,
-  InputOTPSlot,
-} from "@/components/ui/input-otp"
+import { InputOTP, InputOTPGroup, InputOTPSeparator, InputOTPSlot } from "@/components/ui/input-otp"
 import {
   ForgotPasswordContext,
   VerificationFormValues,
@@ -26,14 +21,8 @@ import { useContext, useEffect } from "react"
 import { useForm } from "react-hook-form"
 
 export default function VerificationMode() {
-  const {
-    email,
-    isLoading,
-    error,
-    setError,
-    verifyPasswordResetCode,
-    setEmailSent,
-  } = useContext(ForgotPasswordContext)!
+  const { email, isLoading, error, setError, verifyPasswordResetCode, setEmailSent } =
+    useContext(ForgotPasswordContext)!
 
   // Add refresh confirmation when in verification mode
   useEffect(() => {
@@ -61,7 +50,7 @@ export default function VerificationMode() {
 
   // Manage form state locally using React Hook Form
   const form = useForm<VerificationFormValues>({
-    resolver: zodResolver(verificationSchema),
+    resolver: zodResolver(verificationSchema as any),
     defaultValues: {
       email: email || "",
       token: "",
@@ -84,8 +73,7 @@ export default function VerificationMode() {
       } else {
         toast({
           title: "Verification Failed",
-          description:
-            result.message || "An error occurred during verification",
+          description: result.message || "An error occurred during verification",
           variant: "destructive",
         })
       }
@@ -125,9 +113,7 @@ export default function VerificationMode() {
           )}
         />
 
-        {error && (
-          <div className="text-destructive text-sm font-medium">{error}</div>
-        )}
+        {error && <div className="text-destructive text-sm font-medium">{error}</div>}
 
         <Button
           type="submit"

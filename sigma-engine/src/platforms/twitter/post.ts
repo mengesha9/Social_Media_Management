@@ -246,6 +246,15 @@ export class TwitterPostClient {
    */
   async createPost(): Promise<TwitterSuccessData | null> {
     this.ensureAuthenticated()
+
+    // Check if posting is disabled
+    if (this.agentSettings.postBehavior === "disabled") {
+      logger.info("Skipping Twitter post - posting is disabled", {
+        agentId: this.agentData.id,
+      })
+      return null
+    }
+
     if (this.isPosting) {
       logger.warn("Skipping Twitter post - already posting")
       return null
@@ -1715,9 +1724,15 @@ Create variations that give the user meaningful options to choose from.`
     }
   }
 
-  setupPostingInterval(): void {
+  async setupPostingInterval(): Promise<void> {
     if (!this.agentSettings) {
       logger.warn("No agent settings found, skipping posting interval setup")
+      return
+    }
+
+    // Check if posting is disabled via postBehavior setting
+    if (this.agentSettings.postBehavior === "disabled") {
+      logger.info("Posting disabled (postBehavior = disabled)")
       return
     }
 
@@ -1725,6 +1740,23 @@ Create variations that give the user meaningful options to choose from.`
     if (maxPostsPerWeek <= 0) {
       logger.info("Posting disabled (maxPostsPerWeek = 0)")
       return
+    }
+
+    // Check if agent is engagement-only (cannot post)
+    if (process.env.USE_FLOWGLAD === "true" && this.agentData.userId) {
+      try {
+        const { isAgentLimited } = await import("../../services/flowglad")
+        const isLimited = await isAgentLimited(this.agentData.userId, this.agentData.id)
+        if (isLimited) {
+          logger.info("Agent is engagement-only, skipping posting interval setup", {
+            agentId: this.agentData.id,
+            userId: this.agentData.userId,
+          })
+          return
+        }
+      } catch (error) {
+        logger.error("Failed to check if agent is limited, continuing with posting setup:", error)
+      }
     }
 
     // Use DatabaseScheduler if available, otherwise fallback to setInterval
@@ -1780,7 +1812,8 @@ Create variations that give the user meaningful options to choose from.`
       `Setting up legacy Twitter posting interval: ${maxPostsPerWeek} posts/week (every ${Math.round(intervalMs / 1000 / 60)} minutes)`,
     )
 
-    if (CONFIG.twitter.createInitialPost) {
+    // Only create initial post if posting is enabled (defensive check for legacy path)
+    if (CONFIG.twitter.createInitialPost && this.agentSettings.postBehavior !== "disabled") {
       logger.info("Initial post enabled, will post in 5 seconds")
       setTimeout(() => {
         this.createPost()
@@ -1805,9 +1838,9 @@ Create variations that give the user meaningful options to choose from.`
   /**
    * Start the posting client
    */
-  start(): void {
+  async start(): Promise<void> {
     logger.info("Starting Twitter post client...")
-    this.setupPostingInterval()
+    await this.setupPostingInterval()
     logger.info("Twitter post client started successfully")
   }
 
@@ -2502,6 +2535,8 @@ Return ONLY the image prompt, nothing else.`, {
 
   private ensureAuthenticated(): void {
     if (!this.isAuthenticated) {
+      logger.error(`Twitter post client is not authenticated, agent:${this.agentData.id}`)
+      this.stop()
       throw new Error("Twitter post client is not authenticated")
     }
   }

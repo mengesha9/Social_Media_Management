@@ -31,6 +31,7 @@ import { getAgentProxyConfig } from "./utils/getAgentProxy"
 import communityRouter from "./routes/community-routes"
 import oauthRouter from "./routes/oauth-routes"
 import redditRouter from "./routes/reddit-routes"
+import { getConcurrentAgentLimit, isAgentLimited } from "./services/flowglad"
 import { RewriteService, RewriteServiceError } from "./services/RewriteService"
 
 /**
@@ -188,7 +189,9 @@ app.post("/create-post", async (req, res) => {
       knowledgeGroundingEnabled,
       knowledgeGroundingMode,
       hasEphemeralContext: !!ephemeralContext,
-      ephemeralContextPreview: ephemeralContext ? ephemeralContext.substring(0, 50) + "..." : "none",
+      ephemeralContextPreview: ephemeralContext
+        ? ephemeralContext.substring(0, 50) + "..."
+        : "none",
     })
 
     if (!agentId) {
@@ -202,6 +205,20 @@ app.post("/create-post", async (req, res) => {
     const agent = agentManager.getAgent(agentId)
     if (!agent) {
       return res.status(404).json({ error: "Agent not found" })
+    }
+
+    const agentData = agent.getAgentData()
+    const userId = agentData.userId
+    const platform = agentData.client
+    if (!userId) {
+      return res.status(400).json({ error: "User ID is required" })
+    }
+    if (process.env.USE_FLOWGLAD === "true") {
+      const isLimited = await isAgentLimited(userId, agentId)
+      if (isLimited) {
+        logger.info("[create-post] Agent is limited, blocked request")
+        return res.status(403).json({ error: "Agent is limited" })
+      }
     }
 
     const result = await agent.createPost(
@@ -221,7 +238,13 @@ app.post("/create-post", async (req, res) => {
     )
 
     // If variations were requested and generated, include them in the response
-    if (generateVariations && result && typeof result === 'object' && 'variations' in result && result.variations) {
+    if (
+      generateVariations &&
+      result &&
+      typeof result === "object" &&
+      "variations" in result &&
+      result.variations
+    ) {
       return res.status(200).json({
         success: true,
         post: {
@@ -293,6 +316,20 @@ app.post("/generate-quote-variations", async (req, res) => {
     const agent = agentManager.getAgent(agentId)
     if (!agent) {
       return res.status(404).json({ error: "Agent not found" })
+    }
+
+    const agentData = agent.getAgentData()
+    const userId = agentData.userId
+    const platform = agentData.client
+    if (!userId) {
+      return res.status(400).json({ error: "User ID is required" })
+    }
+    if (process.env.USE_FLOWGLAD === "true") {
+      const isLimited = await isAgentLimited(userId, agentId)
+      if (isLimited) {
+        logger.info("[generate-quote-variations] Agent is limited, blocked request")
+        return res.status(403).json({ error: "Agent is limited" })
+      }
     }
 
     const result = await agent.generateQuoteVariations(actionId, existingContent)
@@ -422,19 +459,20 @@ app.post("/actions/approve/:id", async (req, res) => {
       const flairId = body?.flairId as string | undefined
       const flairText = body?.flairText as string | undefined
       const overrideUrl = body?.url as string | undefined
-      if ((flairId || flairText || overrideUrl) && action?.client === "reddit" && action?.type === "post") {
+      if (
+        (flairId || flairText || overrideUrl) &&
+        action?.client === "reddit" &&
+        action?.type === "post"
+      ) {
         const mergedData = {
           ...(action.data || {}),
           flairId: flairId ?? (action.data?.flairId as string | undefined),
           flairText: flairText ?? (action.data?.flairText as string | undefined),
           url: overrideUrl ?? (action.data?.url as string | undefined),
           // If a URL is provided for a subreddit that may require link posts, hint postType
-          postType: overrideUrl ? 'link' : (action.data?.postType || 'text'),
+          postType: overrideUrl ? "link" : action.data?.postType || "text",
         }
-        await db
-          .update(actionsTable)
-          .set({ data: mergedData })
-          .where(eq(actionsTable.id, id))
+        await db.update(actionsTable).set({ data: mergedData }).where(eq(actionsTable.id, id))
 
         // Reload action with merged data
         action = await db.query.actionsTable.findFirst({ where: eq(actionsTable.id, id) })
@@ -451,14 +489,14 @@ app.post("/actions/approve/:id", async (req, res) => {
       const actionData = action.data as any
       const variations = actionData.variations
       const selectedIndex = actionData.selectedIndex ?? 0
-      
+
       if (variations && variations.length > 0 && variations[selectedIndex]?.tone?.label) {
         const { ToneAnalyticsTracker } = await import("./services/ToneAnalyticsTracker")
         const tracker = new ToneAnalyticsTracker()
-        
+
         await tracker.trackVariantSelection(id, variations[selectedIndex].tone.label)
         await tracker.trackVariantPublished(id)
-        
+
         logger.info("Tracked tone variant approval", {
           actionId: id,
           selectedTone: variations[selectedIndex].tone.label,
@@ -536,7 +574,9 @@ app.post("/actions/reject/:id", async (req, res) => {
     }
 
     if (action.status === "flagged") {
-      return res.status(409).json({ success: false, error: "Flagged actions must be resolved before rejection" })
+      return res
+        .status(409)
+        .json({ success: false, error: "Flagged actions must be resolved before rejection" })
     }
 
     if (action.status !== "pending") {
@@ -787,11 +827,15 @@ app.post("/actions/regenerate/:id", async (req, res) => {
     // Get agent runtime
     const agent = agentManager.getAgent(action.agentId)
     if (!agent) {
-      logger.info(`Agent not running for regeneration ${id}, attempting to start agent ${action.agentId}`)
-      
+      logger.info(
+        `Agent not running for regeneration ${id}, attempting to start agent ${action.agentId}`,
+      )
+
       const startResult = await agentManager.startAgent(action.agentId)
       if (!startResult.success) {
-        logger.error(`Failed to start agent ${action.agentId} for regeneration: ${startResult.error}`)
+        logger.error(
+          `Failed to start agent ${action.agentId} for regeneration: ${startResult.error}`,
+        )
         return res.status(500).json({
           success: false,
           error: "Failed to start agent for regeneration",
@@ -808,18 +852,18 @@ app.post("/actions/regenerate/:id", async (req, res) => {
     // Update character's length constraints temporarily for regeneration
     const originalCharacter = runningAgent.getAgentData().character
     const modifiedCharacter = { ...originalCharacter }
-    
+
     if (lengthOverride) {
       const minChars = lengthOverride.min * 5
       const maxChars = lengthOverride.max * 5
-      
+
       // Update constraints based on action type
       if (action.type === "reply") {
         modifiedCharacter.replyLengthConstraints = { min: minChars, max: maxChars }
       } else {
         modifiedCharacter.postLengthConstraints = { min: minChars, max: maxChars }
       }
-      
+
       logger.info("Regenerating with length override", {
         context: "index.regenerateAction",
         actionId: id,
@@ -835,7 +879,6 @@ app.post("/actions/regenerate/:id", async (req, res) => {
     let newContent: string
     const updatedData: any = { ...action.data }
 
-
     try {
       // Note: We pass modifiedCharacter directly to generation methods (for replies/quotes)
       // or temporarily swap the in-memory character (for posts).
@@ -844,7 +887,7 @@ app.post("/actions/regenerate/:id", async (req, res) => {
       // Potential edge case: If two regeneration requests for the same agent happen
       // simultaneously, they could interfere. However, this is unlikely in practice
       // and the finally blocks ensure the character is always restored correctly.
-      
+
       // Trigger regeneration based on action type
       if (actionType === "post") {
         // For posts, we temporarily swap the character in the agent's runtime.
@@ -855,13 +898,13 @@ app.post("/actions/regenerate/:id", async (req, res) => {
         // 4. So our modification here is visible to the platform client during generation!
         const agentData = runningAgent.getAgentData()
         const originalCharacterRef = agentData.character
-        
+
         if (lengthOverride) {
           // Temporarily replace the character with the modified version
           // This mutates the shared agentData object that the platform client references
           agentData.character = modifiedCharacter
         }
-        
+
         try {
           const result = await runningAgent.createPost(
             "", // empty context triggers AI generation
@@ -869,18 +912,18 @@ app.post("/actions/regenerate/:id", async (req, res) => {
             false, // no variations
             false, // no image analysis
             id, // pass actionId
-            undefined // no subreddit
+            undefined, // no subreddit
           )
-          
+
           // Extract post content based on platform
-          if (typeof result === 'string') {
+          if (typeof result === "string") {
             newContent = result
-          } else if (result && typeof result === 'object') {
+          } else if (result && typeof result === "object") {
             newContent = (result as any).post || (result as any).content || String(result)
           } else {
             throw new Error("Unexpected post generation result format")
           }
-          
+
           updatedData.content = newContent
         } finally {
           // Always restore the original character, even if generation fails
@@ -892,20 +935,20 @@ app.post("/actions/regenerate/:id", async (req, res) => {
         // For replies/comments, we need direct access to the interaction client
         // This is more complex and requires platform-specific logic
         const platformClient = runningAgent.getPlatformClient()
-        
+
         if (actionClient === "twitter") {
           const twitterClient = platformClient as any
           const tweet = actionData.replyingTo || actionData.tweet
           if (!tweet) {
             throw new Error("Reply action missing tweet data")
           }
-          
+
           // Access the interaction client from the platform client
           if (twitterClient.interactionClient) {
             const result = await twitterClient.interactionClient.generateReply(
               tweet,
               modifiedCharacter,
-              []
+              [],
             )
             newContent = result.reply
             updatedData.content = newContent
@@ -921,14 +964,18 @@ app.post("/actions/regenerate/:id", async (req, res) => {
           if (!post) {
             throw new Error("Comment action missing post data")
           }
-          
+
           // Access the interaction client from the platform client
           if (linkedinClient.interactionClient) {
             const result = await linkedinClient.interactionClient.generateReply(
               post,
               modifiedCharacter,
               [],
-              { topic: post.content?.substring(0, 100) || "", reasoning: "Regenerating comment", keywords: [] }
+              {
+                topic: post.content?.substring(0, 100) || "",
+                reasoning: "Regenerating comment",
+                keywords: [],
+              },
             )
             newContent = result.reply
             updatedData.content = newContent
@@ -949,12 +996,12 @@ app.post("/actions/regenerate/:id", async (req, res) => {
         if (!tweet) {
           throw new Error("Quote action missing tweet data")
         }
-        
+
         if (twitterClient.interactionClient) {
           const result = await twitterClient.interactionClient.generateQuote(
             tweet,
             modifiedCharacter,
-            []
+            [],
           )
           newContent = result.quote
           updatedData.content = newContent
@@ -1004,7 +1051,7 @@ app.post("/actions/regenerate/:id", async (req, res) => {
         stack: error instanceof Error ? error.stack : undefined,
         timestamp: new Date().toISOString(),
       })
-      
+
       return res.status(500).json({
         success: false,
         error: `Failed to generate content: ${error instanceof Error ? error.message : "Unknown error"}`,
@@ -1017,7 +1064,7 @@ app.post("/actions/regenerate/:id", async (req, res) => {
       stack: error instanceof Error ? error.stack : undefined,
       timestamp: new Date().toISOString(),
     })
-    
+
     return res.status(500).json({
       success: false,
       error: "Failed to regenerate action",
@@ -1052,52 +1099,6 @@ app.post("/agents/start/:id", async (req, res) => {
       return res.status(404).json({
         success: false,
         error: "User not found",
-      })
-    }
-
-    // Get all running agents for this user
-    const runningAgents = await db.query.agentsTable.findMany({
-      where: and(eq(agentsTable.userId, user.id), eq(agentsTable.status, "running")),
-    })
-
-    // Check if user has reached their concurrent agent limit
-    if (runningAgents.length >= user.concurrentAgentLimit) {
-      logger.warn(
-        `User ${user.id} has reached concurrent agent limit (${user.concurrentAgentLimit})`,
-      )
-
-      // Different messages based on plan
-      let errorMessage = ""
-      if (user.plan === "standard" || user.plan === "trial") {
-        errorMessage =
-          "You are able to run 1 concurrent agent at a time on your plan - upgrade to run more."
-      } else if (user.plan === "pro") {
-        errorMessage = `You've reached your limit of ${user.concurrentAgentLimit} concurrent agents. Purchase additional agent slots to run more agents simultaneously.`
-      } else {
-        errorMessage = "You've reached your concurrent agent limit."
-      }
-
-      await db.insert(agentUserLogsTable).values({
-        agentId: agentId,
-        level: "error",
-        data: {
-          code: 429,
-          message: "Concurrent agent limit reached",
-          hasAction: false,
-          data: {
-            currentRunning: runningAgents.length,
-            limit: user.concurrentAgentLimit,
-            plan: user.plan,
-          },
-        },
-      })
-
-      return res.status(429).json({
-        success: false,
-        error: "Concurrent agent limit reached",
-        message: errorMessage,
-        currentRunning: runningAgents.length,
-        limit: user.concurrentAgentLimit,
       })
     }
 
@@ -1477,10 +1478,7 @@ app.get("/tone-analytics/:agentId", async (req, res) => {
     const { AdaptiveToneLearner } = await import("./services/AdaptiveToneLearner")
     const learner = new AdaptiveToneLearner()
 
-    const analysis = await learner.analyzeTonePerformance(
-      agentId,
-      timeframe as "week" | "month",
-    )
+    const analysis = await learner.analyzeTonePerformance(agentId, timeframe as "week" | "month")
 
     if (!analysis) {
       return res.json({
@@ -1502,7 +1500,8 @@ app.get("/tone-analytics/:agentId", async (req, res) => {
 
 app.post("/tone-presets", async (req, res) => {
   try {
-    const { agentId, name, toneDistribution, primaryTone, secondaryTone, platformOverrides } = req.body
+    const { agentId, name, toneDistribution, primaryTone, secondaryTone, platformOverrides } =
+      req.body
 
     const { TonePresetManager } = await import("./services/TonePresetManager")
     const manager = new TonePresetManager()
@@ -1618,10 +1617,7 @@ app.get("/tone-analytics/:agentId", async (req, res) => {
     const { AdaptiveToneLearner } = await import("./services/AdaptiveToneLearner")
     const learner = new AdaptiveToneLearner()
 
-    const analysis = await learner.analyzeTonePerformance(
-      agentId,
-      timeframe as "week" | "month",
-    )
+    const analysis = await learner.analyzeTonePerformance(agentId, timeframe as "week" | "month")
 
     return res.json({ success: true, analysis })
   } catch (error) {
@@ -2276,19 +2272,19 @@ app.post("/rewrite-text", async (req, res) => {
     const { selectedText, fullText, context, customPrompt } = req.body
 
     // Input validation
-    if (!selectedText || typeof selectedText !== 'string') {
+    if (!selectedText || typeof selectedText !== "string") {
       return res.status(400).json({
         success: false,
         error: "Invalid input",
-        message: "selectedText is required and must be a string"
+        message: "selectedText is required and must be a string",
       })
     }
 
-    if (!fullText || typeof fullText !== 'string') {
+    if (!fullText || typeof fullText !== "string") {
       return res.status(400).json({
         success: false,
         error: "Invalid input",
-        message: "fullText is required and must be a string"
+        message: "fullText is required and must be a string",
       })
     }
 
@@ -2298,23 +2294,23 @@ app.post("/rewrite-text", async (req, res) => {
       return res.status(400).json({
         success: false,
         error: "Text too long",
-        message: `Text exceeds maximum length of ${MAX_TEXT_LENGTH} characters`
+        message: `Text exceeds maximum length of ${MAX_TEXT_LENGTH} characters`,
       })
     }
 
-    if (context && typeof context !== 'string') {
+    if (context && typeof context !== "string") {
       return res.status(400).json({
         success: false,
         error: "Invalid input",
-        message: "context must be a string"
+        message: "context must be a string",
       })
     }
 
-    if (customPrompt && typeof customPrompt !== 'string') {
+    if (customPrompt && typeof customPrompt !== "string") {
       return res.status(400).json({
         success: false,
         error: "Invalid input",
-        message: "customPrompt must be a string"
+        message: "customPrompt must be a string",
       })
     }
 
@@ -2322,7 +2318,7 @@ app.post("/rewrite-text", async (req, res) => {
       selectedTextLength: selectedText.length,
       fullTextLength: fullText.length,
       hasContext: !!context,
-      hasCustomPrompt: !!customPrompt
+      hasCustomPrompt: !!customPrompt,
     })
 
     // Create service instance and process rewrite
@@ -2331,17 +2327,17 @@ app.post("/rewrite-text", async (req, res) => {
       selectedText,
       fullText,
       context || "",
-      customPrompt || ""
+      customPrompt || "",
     )
 
     logger.info("Rewrite text request completed successfully", {
       originalLength: selectedText.length,
-      rewrittenLength: rewrittenText.length
+      rewrittenLength: rewrittenText.length,
     })
 
     res.json({
       success: true,
-      rewrittenText
+      rewrittenText,
     })
   } catch (error) {
     // Handle custom service errors with proper status codes
@@ -2349,12 +2345,12 @@ app.post("/rewrite-text", async (req, res) => {
       logger.error("Rewrite service error:", {
         errorType: error.errorType,
         statusCode: error.statusCode,
-        message: error.message
+        message: error.message,
       })
       return res.status(error.statusCode).json({
         success: false,
         error: error.errorType,
-        message: error.userMessage
+        message: error.userMessage,
       })
     }
 
@@ -2363,7 +2359,7 @@ app.post("/rewrite-text", async (req, res) => {
     res.status(500).json({
       success: false,
       error: "Internal server error",
-      message: "An unexpected error occurred"
+      message: "An unexpected error occurred",
     })
   }
 })
@@ -2447,14 +2443,18 @@ app.listen(port, async () => {
           // Backfill user from agent if missing
           let resolvedUser = user
           if (!resolvedUser && agent && (agent as any).userId) {
-            resolvedUser = await db.query.usersTable.findFirst({ where: eq(usersTable.id, (agent as any).userId) })
+            resolvedUser = await db.query.usersTable.findFirst({
+              where: eq(usersTable.id, (agent as any).userId),
+            })
           }
 
           // If platform not on agent and only userId is provided, derive from the user's latest agent
           let platform = (agent as any)?.client as string | undefined
           let derivedAgent: any | null = null
           if (!platform && (resolvedUser as any)?.id && !agent) {
-            derivedAgent = await db.query.agentsTable.findFirst({ where: eq(agentsTable.userId, (resolvedUser as any).id) })
+            derivedAgent = await db.query.agentsTable.findFirst({
+              where: eq(agentsTable.userId, (resolvedUser as any).id),
+            })
             platform = (derivedAgent as any)?.client
           }
 
@@ -2465,12 +2465,12 @@ app.listen(port, async () => {
                 platform: platform,
               }
             : derivedAgent
-            ? {
-                id: (derivedAgent as any).id,
-                createdAt: (derivedAgent as any).createdAt?.toISOString?.(),
-                platform: platform,
-              }
-            : undefined
+              ? {
+                  id: (derivedAgent as any).id,
+                  createdAt: (derivedAgent as any).createdAt?.toISOString?.(),
+                  platform: platform,
+                }
+              : undefined
 
           return {
             user: resolvedUser
@@ -2489,7 +2489,10 @@ app.listen(port, async () => {
       const plObserver = initPromptLayerController({
         apiKey: process.env.PROMPTLAYER_API_KEY!,
         resolveContext,
-        defaultTags: ["surface:social", process.env.SIGMA_ENVIRONMENT || process.env.NODE_ENV || "dev"],
+        defaultTags: [
+          "surface:social",
+          process.env.SIGMA_ENVIRONMENT || process.env.NODE_ENV || "dev",
+        ],
       })
       setLLMObserver(plObserver as any)
       logger.info("PromptLayer observer registered")

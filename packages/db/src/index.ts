@@ -168,6 +168,9 @@ export const {
   // Reports
   dailyReportsTable,
 
+  // Flowglad
+  flowgladCheckoutsTable,
+
   // Linkedin
   linkedinProfilesTable,
 

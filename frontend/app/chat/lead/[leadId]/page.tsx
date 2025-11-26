@@ -59,7 +59,7 @@ export default async function LeadChatPage({ params }: PageProps) {
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center">
             <h1 className="text-2xl font-bold mb-2">Lead Not Found</h1>
-            <p className="text-muted-foreground">This lead could not be found or you don't have access to it.</p>
+            <p className="text-muted-foreground">This lead could not be found or you don&apos;t have access to it.</p>
           </div>
         </div>
       )
@@ -71,7 +71,7 @@ export default async function LeadChatPage({ params }: PageProps) {
         <div className="flex items-center justify-center min-h-screen">
           <div className="text-center">
             <h1 className="text-2xl font-bold mb-2">Access Denied</h1>
-            <p className="text-muted-foreground">You don't have access to this lead.</p>
+            <p className="text-muted-foreground">You don&apos;t have access to this lead.</p>
           </div>
         </div>
       )

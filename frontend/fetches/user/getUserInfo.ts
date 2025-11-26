@@ -60,7 +60,13 @@ export async function getUserInfo(
     withMetadata: false,
   },
 ) {
-  const client = await createClient()
+  let client
+  try {
+    client = await createClient()
+  } catch {
+    return { data: null, error: "Unable to create client" }
+  }
+
   const { data, error } = await client.auth.getUser()
 
   if (error || !data.user) {
