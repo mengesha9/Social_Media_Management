@@ -61,6 +61,9 @@ export default defineConfig({
   dialect: "postgresql",
   schemaFilter: ["public"],
   tablesFilter: "*",
+  dbCredentials: {
+    url: "postgresql://postgres:postgres@127.0.0.1:54322/postgres",
+  },
   migrations: {
     prefix: "timestamp",
     table: "__drizzle_migrations__",

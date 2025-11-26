@@ -48,8 +48,3 @@ _tmp_*
 
 llm-errors
 
-# Supabase: migrations are managed by CI, developers should not commit local changes
-# Note: Existing tracked files will remain tracked, but new files won't be added locally
-supabase/migrations/
-supabase/.branches
-supabase/.temp
