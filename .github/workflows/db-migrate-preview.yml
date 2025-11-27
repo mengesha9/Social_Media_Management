@@ -48,9 +48,11 @@ jobs:
 
       - name: Generate migration files
         working-directory: packages/db
+        env:
+          CI: true
         run: |
           echo "Generating migration files from schema changes..."
-          pnpm run db:generate
+          yes '' | pnpm run db:generate || [ $? -eq 141 ]
 
           # Check if any migration files were generated
           if [ -z "$(ls -A ../../supabase/migrations/*.sql 2>/dev/null | tail -1)" ]; then
