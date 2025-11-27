@@ -65,6 +65,7 @@ COPY packages/encryption/package.json ./packages/encryption/
 COPY packages/promptlayer-controller/package.json ./packages/promptlayer-controller/
 COPY packages/llm/package.json ./packages/llm/
 COPY packages/logger/package.json ./packages/logger/
+COPY packages/trpc/package.json ./packages/trpc/
 
 # Install all dependencies first (including dev)
 # Add platform config to handle native modules
@@ -88,6 +89,8 @@ COPY packages/llm/src ./packages/llm/src
 COPY packages/llm/tsconfig.json ./packages/llm/tsconfig.json
 COPY packages/logger/src ./packages/logger/src
 COPY packages/logger/tsconfig.json ./packages/logger/tsconfig.json
+COPY packages/trpc/src ./packages/trpc/src
+COPY packages/trpc/tsconfig.json ./packages/trpc/tsconfig.json
 
 # # Copy tokenizer vocabulary file to both potential locations
 # COPY express-api/bert-base-uncased-tokenizer.json ./express-api/bert-base-uncased-tokenizer.json
@@ -108,6 +111,9 @@ WORKDIR /app/packages/promptlayer-controller
 RUN tsc && npx tsc-alias
 
 WORKDIR /app/packages/llm
+RUN tsc && npx tsc-alias
+
+WORKDIR /app/packages/trpc
 RUN tsc && npx tsc-alias
 
 WORKDIR /app/express-api  
