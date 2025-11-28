@@ -162,6 +162,36 @@ app.post("/create-agent", async (req, res) => {
   res.json({ success: true, message: "Agent creation started" })
 })
 
+app.post("/update-agent", async (req, res) => {
+  const { onboardingId, changedFields } = req.body
+
+  if (!onboardingId) {
+    return res.status(400).json({ error: "Missing onboardingId" })
+  }
+
+  if (!changedFields || !Array.isArray(changedFields) || changedFields.length === 0) {
+    return res.status(400).json({ error: "Missing or invalid changedFields array" })
+  }
+
+  logger.info(`[API] /update-agent request received for onboarding: ${onboardingId}`)
+  logger.info(`[API] Changed fields: ${changedFields.join(", ")}`)
+
+  const { partiallyRegenerateCharacter } = await import("./creation/partialUpdate")
+
+  const result = await partiallyRegenerateCharacter({
+    onboardingId,
+    changedFields,
+  })
+
+  if (!result.success) {
+    logger.error(`[API] Partial regeneration failed: ${result.error}`)
+    return res.status(500).json({ error: result.error })
+  }
+
+  logger.info(`[API] ✅ Partial regeneration completed successfully`)
+  res.json({ success: true, message: "Character updated successfully" })
+})
+
 app.post("/create-post", async (req, res) => {
   try {
     const {

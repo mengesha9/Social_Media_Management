@@ -61,6 +61,7 @@ export default function ArrayInput({
   displayLikeURLs = false,
   formErrors,
   itemValidationSchema,
+  disabled = false,
   ...props
 }: React.ComponentProps<"input"> & {
   maxItems: number
@@ -75,7 +76,7 @@ export default function ArrayInput({
   const containerRef = useRef<HTMLDivElement>(null)
 
   const handleAddItem = () => {
-    if (currentInput.length === 0) return
+    if (disabled || currentInput.length === 0) return
 
     if (itemValidationSchema) {
       try {
@@ -100,6 +101,7 @@ export default function ArrayInput({
   }
 
   const handleInputChange = (inputValue: string) => {
+    if (disabled) return
     setCurrentInput(inputValue)
     // Clear validation error when user starts typing
     if (validationError) {
@@ -108,6 +110,7 @@ export default function ArrayInput({
   }
 
   const handleRemoveItem = (index: number) => {
+    if (disabled) return
     onValueChange(value.filter((_, i) => i !== index))
   }
 
@@ -116,6 +119,7 @@ export default function ArrayInput({
       <div className="flex items-center gap-2">
         <Input
           {...props}
+          disabled={disabled}
           value={currentInput}
           onChange={(e) => handleInputChange(e.target.value)}
           onKeyDown={(e) => {
@@ -129,7 +133,7 @@ export default function ArrayInput({
           variant="outline"
           size="icon-input"
           onClick={handleAddItem}
-          disabled={currentInput.length === 0 || value.length >= maxItems}
+          disabled={disabled || currentInput.length === 0 || value.length >= maxItems}
           className="flex-shrink-0 rounded-md"
           type="button"
         >
@@ -144,7 +148,7 @@ export default function ArrayInput({
               formErrors?.[index]
                 ? "border-destructive bg-destructive-background text-destructive-foreground"
                 : ""
-            }`}
+            } ${disabled ? "opacity-60" : ""}`}
             style={{
               maxWidth: containerRef.current?.clientWidth,
             }}
@@ -158,6 +162,7 @@ export default function ArrayInput({
               size="icon-sm"
               type="button"
               onClick={() => handleRemoveItem(index)}
+              disabled={disabled}
             >
               <XIcon className="size-4" />
             </Button>
@@ -165,7 +170,9 @@ export default function ArrayInput({
         ))}
         <span className="text-muted-foreground text-sm">
           {value.length === 0
-            ? `Press enter or click the (+) button to add items`
+            ? disabled
+              ? ""
+              : `Press enter or click the (+) button to add items`
             : `${value.length}/${maxItems} items`}
         </span>
       </div>

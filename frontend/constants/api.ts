@@ -29,6 +29,7 @@ export const AGENT_ACTION_REGENERATE_URL = (actionId: string) =>
   `${GO_API_URL}/actions/${actionId}/regenerate`
 
 export const CREATE_NEW_CHARACTER_URL = `${GO_API_URL}/delta/create`
+export const UPDATE_CHARACTER_URL = `${GO_API_URL}/delta/update`
 
 export const AGENT_START_FEEDBACK_REFINEMENT_URL = `${GO_API_URL}/sigma/onboarding/process-feedback`
 

@@ -15,14 +15,26 @@ import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import AgentDangerZoneForm from "./danger-zone"
 import { Button } from "@/components/ui/button"
+import { ChevronDownIcon } from "lucide-react"
 import updateAgentName from "@/mutations/agent/settings/updateAgentName"
 import { toast } from "@/utils/toast"
 import Link from "next/link"
 import { ChevronRightIcon } from "lucide-react"
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
+import { BasicInformationSettings } from "./basic-information-settings"
+import { GoalsSettings } from "./goals-settings"
+import { VoiceAndToneSettings } from "./voice-and-tone-settings"
+import { ReferencesSettings } from "./references-settings"
 // import { TwitterAgentBehaviorForm } from "./twitter-behavior-form" // Moved to Actions tab
 
 export default function AgentSettings() {
-  const { agentData } = useAgentAnalytics()
+    const { agentData } = useAgentAnalytics()
+
   return (
     <div className="flex flex-col gap-6">
       <div className="space-y-3">
@@ -56,6 +68,88 @@ export default function AgentSettings() {
       </div>
       <Separator />
       <AgentNameForm />
+      <Separator />
+      <Accordion type="single" collapsible className="flex flex-col gap-4">
+        <AccordionItem
+          value="basic-information"
+          className="overflow-hidden rounded-xl border bg-card"
+        >
+          <AccordionTrigger className="group w-full rounded-t-xl px-4 py-4 text-left hover:bg-muted/50 hover:no-underline md:px-6">
+            <div className="flex w-full items-center justify-between gap-4">
+              <div className="flex flex-col">
+                <span className="text-base font-semibold">Basic Information</span>
+                <span className="text-sm text-muted-foreground">
+                  Manage your persona&apos;s foundational profile details
+                </span>
+              </div>
+              <ChevronDownIcon className="size-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+            </div>
+          </AccordionTrigger>
+          <AccordionContent className="border-t px-4 pb-5 pt-4 md:px-6">
+            <BasicInformationSettings />
+          </AccordionContent>
+        </AccordionItem>
+
+        <AccordionItem
+          value="goals"
+          className="overflow-hidden rounded-xl border bg-card"
+        >
+          <AccordionTrigger className="group w-full rounded-t-xl px-4 py-4 text-left hover:bg-muted/50 hover:no-underline md:px-6">
+            <div className="flex w-full items-center justify-between gap-4">
+              <div className="flex flex-col">
+                <span className="text-base font-semibold">Goals & Objectives</span>
+                <span className="text-sm text-muted-foreground">
+                  Define what you want to achieve with your persona
+                </span>
+              </div>
+              <ChevronDownIcon className="size-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+            </div>
+          </AccordionTrigger>
+          <AccordionContent className="border-t px-4 pb-5 pt-4 md:px-6">
+            <GoalsSettings />
+          </AccordionContent>
+        </AccordionItem>
+
+        <AccordionItem
+          value="voice-and-tone"
+          className="overflow-hidden rounded-xl border bg-card"
+        >
+          <AccordionTrigger className="group w-full rounded-t-xl px-4 py-4 text-left hover:bg-muted/50 hover:no-underline md:px-6">
+            <div className="flex w-full items-center justify-between gap-4">
+              <div className="flex flex-col">
+                <span className="text-base font-semibold">Voice & Personality</span>
+                <span className="text-sm text-muted-foreground">
+                  Configure your persona&apos;s communication style and tone
+                </span>
+              </div>
+              <ChevronDownIcon className="size-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+            </div>
+          </AccordionTrigger>
+          <AccordionContent className="border-t px-4 pb-5 pt-4 md:px-6">
+            <VoiceAndToneSettings />
+          </AccordionContent>
+        </AccordionItem>
+
+        <AccordionItem
+          value="references"
+          className="overflow-hidden rounded-xl border bg-card"
+        >
+          <AccordionTrigger className="group w-full rounded-t-xl px-4 py-4 text-left hover:bg-muted/50 hover:no-underline md:px-6">
+            <div className="flex w-full items-center justify-between gap-4">
+              <div className="flex flex-col">
+                <span className="text-base font-semibold">Knowledge & References</span>
+                <span className="text-sm text-muted-foreground">
+                  Manage reference accounts, websites, and additional context
+                </span>
+              </div>
+              <ChevronDownIcon className="size-4 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180" />
+            </div>
+          </AccordionTrigger>
+          <AccordionContent className="border-t px-4 pb-5 pt-4 md:px-6">
+            <ReferencesSettings />
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
       <Separator />
       {/* Twitter and LinkedIn behavior forms moved to Actions tab */}
       <AgentDangerZoneForm />

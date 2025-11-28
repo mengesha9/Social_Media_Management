@@ -52,6 +52,39 @@ func (h *CharacterHandler) CreateCharacter(w http.ResponseWriter, r *http.Reques
 	w.Write(responseBody)
 }
 
+func (h *CharacterHandler) UpdateCharacter(w http.ResponseWriter, r *http.Request) {
+	body, err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	var requestBody struct {
+		OnboardingId  string   `json:"onboardingId"`
+		ChangedFields []string `json:"changedFields"`
+	}
+
+	err = json.Unmarshal(body, &requestBody)
+	if err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	fmt.Println("Updating character for onboarding:", requestBody.OnboardingId)
+	fmt.Println("Changed fields:", requestBody.ChangedFields)
+
+	responseBody, err := h.characterService.UpdateCharacter(requestBody.OnboardingId, requestBody.ChangedFields)
+	if err != nil {
+		fmt.Println("Failed to update character: ", err)
+		http.Error(w, "Failed to update character", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	w.Write(responseBody)
+}
+
 func (h *CharacterHandler) GeneratePosts(w http.ResponseWriter, r *http.Request) {
 	// get user id from auth
 	user := middleware.GetAuthUser(r)

@@ -69,6 +69,46 @@ func (s *CharacterService) CreateCharacter(onboardingId string) ([]byte, error) 
 	return body, nil
 }
 
+func (s *CharacterService) UpdateCharacter(onboardingId string, changedFields []string) ([]byte, error) {
+	body, err := json.Marshal(map[string]interface{}{
+		"onboardingId":  onboardingId,
+		"changedFields": changedFields,
+	})
+
+	if err != nil {
+		return nil, err
+	}
+
+	fmt.Println("sending request to sigma-engine /update-agent")
+
+	req, err := http.NewRequest("POST", s.elizaUrl+"/update-agent", bytes.NewBuffer(body))
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Set("X-Sigma-Secret", s.elizaSecret)
+	req.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{}
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("failed to update character: %s", resp.Status)
+	}
+
+	body, err = io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, err
+	}
+
+	return body, nil
+}
+
 func (s *CharacterService) GeneratePosts(userId string) ([]byte, error) {
 	// Delegate to eliza service which has proper sigma-engine integration
 	body, err := json.Marshal(map[string]interface{}{

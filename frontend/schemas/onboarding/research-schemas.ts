@@ -286,6 +286,15 @@ const baseVoiceSchema = z.object({
     .max(400, "Professional tone must be less than 400 characters")
     .optional(),
   contentTypes: z.string().max(400, "Content types must be less than 400 characters").optional(),
+  commentStyle: z.string().max(400, "Comment style must be less than 400 characters").optional(),
+  storytellingApproach: z
+    .string()
+    .max(400, "Storytelling approach must be less than 400 characters")
+    .optional(),
+  thoughtLeadershipStyle: z
+    .string()
+    .max(400, "Thought leadership style must be less than 400 characters")
+    .optional(),
 })
 
 // Twitter-specific voice schema (includes reply length)

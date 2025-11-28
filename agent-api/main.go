@@ -130,6 +130,7 @@ func main() {
 	userAuth.HandleFunc("/sigma/onboarding/process-feedback", elizaHandler.ProcessOnboardingFeedback).Methods("POST")
 
 	userAuth.HandleFunc("/delta/create", characterHandler.CreateCharacter).Methods("POST")
+	userAuth.HandleFunc("/delta/update", characterHandler.UpdateCharacter).Methods("POST")
 
 	userAuth.HandleFunc("/delta/overall-feedback", characterHandler.SubmitOverallFeedback).Methods("POST")
 

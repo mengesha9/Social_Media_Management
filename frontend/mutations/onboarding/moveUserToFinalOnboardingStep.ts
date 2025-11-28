@@ -41,7 +41,9 @@ export const moveUserToFinalOnboardingStep = async (agentId: string) => {
         isDraft: false,
       })
       .where(eq(agentsTable.id, foundOnboarding.agentId!)),
-    db.delete(onboardingTable).where(eq(onboardingTable.id, foundOnboarding.id)),
+    // NOTE: DO NOT delete onboarding data - it's needed for settings editing
+    // Users need to be able to edit their onboarding responses in settings
+    // db.delete(onboardingTable).where(eq(onboardingTable.id, foundOnboarding.id)),
     db.delete(postFeedbackDisplayTable).where(eq(postFeedbackDisplayTable.agentId, agentId)),
     db
       .delete(charactersTable)
