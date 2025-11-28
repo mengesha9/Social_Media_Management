@@ -190,14 +190,28 @@ export const FeedItemHeader = ({
   agentName: string
   action: InferSelectModel<typeof actionsTable>
 }) => {
-  const [createdAt, setCreatedAt] = useState(action.createdAt)
+  const getValidDate = (dateValue: string | Date | null | undefined): Date | null => {
+    if (!dateValue) return null
+    const date = dateValue instanceof Date ? dateValue : new Date(dateValue)
+    return isNaN(date.getTime()) ? null : date
+  }
+
+  const [createdAt, setCreatedAt] = useState<Date | null>(getValidDate(action.createdAt))
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setCreatedAt(action.createdAt)
+      setCreatedAt(getValidDate(action.createdAt))
     }, 30000)
     return () => clearInterval(interval)
   }, [action.createdAt])
+
+  const formattedDistance = createdAt
+    ? formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")
+    : "just now"
+
+  const formattedTime = createdAt
+    ? format(createdAt, "h:mm a").toLowerCase()
+    : ""
 
   return (
     <div className="flex flex-col">
@@ -207,10 +221,10 @@ export const FeedItemHeader = ({
             className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
             suppressHydrationWarning
           >
-            {formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")}
+            {formattedDistance}
           </p>
           <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
-            {format(createdAt, "h:mm a").toLowerCase()}
+            {formattedTime}
           </span>
         </div>
       </div>
