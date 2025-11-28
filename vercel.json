@@ -1,5 +1,5 @@
 {
-  "buildCommand": "pnpm --filter @squib/db build && pnpm --filter @squib/encryption build && pnpm --filter @squib/logger build && pnpm --filter @squib/twitter-oauth build && pnpm --filter @squib/flowglad build && cd frontend && pnpm build",
+  "buildCommand": "pnpm --filter @squib/logger build && pnpm --filter @squib/trpc build && pnpm --filter @squib/db build && pnpm --filter @squib/encryption build && pnpm --filter @squib/promptlayer-controller build && pnpm --filter @squib/llm build && pnpm --filter @squib/twitter-oauth build && pnpm --filter @squib/reddit-oauth build && pnpm --filter @squib/flowglad build && cd frontend && pnpm build",
   "outputDirectory": "frontend/.next",
   "installCommand": "pnpm install --no-frozen-lockfile",
   "framework": "nextjs",
