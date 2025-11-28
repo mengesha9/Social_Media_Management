@@ -225,7 +225,7 @@ function detectToxicity(content: string): number {
 async function classifyIntent(
   content: string,
   character: InferSelectModel<typeof charactersTable>
-): Promise<{ intent: string; shouldRespond: boolean; reasoning: string }> {
+): Promise<{ intent: "question" | "agreement" | "criticism" | "neutral" | "promotion"; shouldRespond: boolean; reasoning: string }> {
   const prompt = `You are analyzing a reply to determine if the AI agent should respond.
 
 Agent: ${character.name}

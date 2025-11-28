@@ -52,7 +52,7 @@ jobs:
           CI: true
         run: |
           echo "Generating migration files from schema changes..."
-          yes | pnpm run db:generate || [ $? -eq 141 ]
+          printf '\n%.0s' {1..100} | pnpm run db:generate
 
           # Check if any migration files were generated
           if [ -z "$(ls -A ../../supabase/migrations/*.sql 2>/dev/null | tail -1)" ]; then

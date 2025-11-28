@@ -70,7 +70,7 @@ export const BasicInformationSettings = () => {
   const form = useForm<z.infer<typeof researchBasicInformationSchema>>({
     resolver: zodResolver(researchBasicInformationSchema),
     defaultValues: {
-      personalOrBrand: "",
+      personalOrBrand: "personal",
       name: "",
       shortDescription: "",
       background: "",
@@ -87,7 +87,7 @@ export const BasicInformationSettings = () => {
   useEffect(() => {
     if (onboardingData) {
       form.reset({
-        personalOrBrand: onboardingData.personalOrBrand || "",
+        personalOrBrand: (onboardingData.personalOrBrand || "personal") as "personal" | "brand",
         name: onboardingData.name || "",
         shortDescription: onboardingData.shortDescription || "",
         background: onboardingData.background || "",
@@ -101,7 +101,7 @@ export const BasicInformationSettings = () => {
     }
   }, [onboardingData, form])
 
-  const personalOrBrand = form.watch("personalOrBrand") as "personal" | "brand" | ""
+  const personalOrBrand = form.watch("personalOrBrand")
   const isPersonal = personalOrBrand === "personal"
 
   const onSubmit = async (values: z.infer<typeof researchBasicInformationSchema>) => {

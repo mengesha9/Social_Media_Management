@@ -85,7 +85,6 @@ export default function ArrayInput({
       } catch (error) {
         if (error instanceof z.ZodError) {
           setValidationError(
-            // @ts-expect-error - zod error is not typed
             `"${currentInput}" ${error?.errors[0]?.message || "is an invalid input"}`,
           )
           return
