@@ -106,6 +106,12 @@ export default function FeedItemContentWithVariations({
   const { agentStatus } = useAgentStatus()
   const [createdAt, setCreatedAt] = useState(action.createdAt ? new Date(action.createdAt) : new Date())
 
+  // Helper function to safely get Twitter username from credentials
+  const getTwitterUsername = (): string | null => {
+    const credentialsData = agentData.credentials?.data as TwitterCredentials | undefined
+    return credentialsData?.username || null
+  }
+
   // Get the current variations from action data
   const actionData = action.data as any
   const currentVariations = actionData.variations || []
@@ -891,17 +897,17 @@ export default function FeedItemContentWithVariations({
       {action.type === "post" ? (
         // Post layout
         <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
-          {(agentData.credentials?.data as TwitterCredentials)?.username ? (
+          {getTwitterUsername() ? (
             <a
-              href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}`}
+              href={`https://x.com/${getTwitterUsername()}`}
               target="_blank"
               className="group/arrow flex w-fit items-center gap-2 text-sm"
             >
               <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold overflow-hidden">
-                {(agentData.credentials?.data as any).profileImageUrl ? (
+                {(agentData.credentials?.data as any)?.profileImageUrl ? (
                   <img
                     src={(agentData.credentials?.data as any).profileImageUrl}
-                    alt={`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+                    alt={`@${getTwitterUsername()}`}
                     className="h-8 w-8 rounded-full object-cover"
                     onError={(e) => {
                       const target = e.currentTarget as HTMLImageElement
@@ -913,13 +919,13 @@ export default function FeedItemContentWithVariations({
                 ) : null}
                 <div 
                   className="hidden h-8 w-8 items-center justify-center"
-                  style={{ display: (agentData.credentials?.data as any).profileImageUrl ? 'none' : 'flex' }}
+                  style={{ display: (agentData.credentials?.data as any)?.profileImageUrl ? 'none' : 'flex' }}
                 >
-                  {(agentData.credentials?.data as TwitterCredentials).username.charAt(0)}
+                  {getTwitterUsername()?.charAt(0)}
                 </div>
               </div>
               <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-                {`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+                {`@${getTwitterUsername()}`}
                 <HoverArrow overrideGroupName />
               </span>
             </a>
@@ -1087,11 +1093,12 @@ export default function FeedItemContentWithVariations({
             </div>
             {action.data.client === "twitter" &&
             "posted" in action.data &&
-            (action.data as TwitterAction).posted?.tweetId ? (
+            (action.data as TwitterAction).posted?.tweetId &&
+            getTwitterUsername() ? (
               <a
                 href={
                   (action.data as TwitterAction).posted?.url ||
-                  `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${(action.data as TwitterAction).posted?.tweetId}`
+                  `https://x.com/${getTwitterUsername()}/status/${(action.data as TwitterAction).posted?.tweetId}`
                 }
                 target="_blank"
                 className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
@@ -1105,17 +1112,17 @@ export default function FeedItemContentWithVariations({
       ) : (action.data as any)?.type === "quote" ? (
         // QUOTE layout - Shows your commentary first with quoted tweet embedded inside (like Twitter/X)
         <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
-          {agentData.credentials && (
+          {agentData.credentials && getTwitterUsername() && (
             <a
-              href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}`}
+              href={`https://x.com/${getTwitterUsername()}`}
               target="_blank"
               className="group/arrow flex w-fit items-center gap-2 text-sm"
             >
               <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold overflow-hidden">
-                {(agentData.credentials?.data as any).profileImageUrl ? (
+                {(agentData.credentials?.data as any)?.profileImageUrl ? (
                   <img
                     src={(agentData.credentials?.data as any).profileImageUrl}
-                    alt={`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+                    alt={`@${getTwitterUsername()}`}
                     className="h-8 w-8 rounded-full object-cover"
                     onError={(e) => {
                       const target = e.currentTarget as HTMLImageElement
@@ -1127,15 +1134,15 @@ export default function FeedItemContentWithVariations({
                 ) : null}
                 <div 
                   className="hidden h-8 w-8 items-center justify-center"
-                  style={{ display: (agentData.credentials?.data as any).profileImageUrl ? 'none' : 'flex' }}
+                  style={{ display: (agentData.credentials?.data as any)?.profileImageUrl ? 'none' : 'flex' }}
                 >
-                  {(agentData.credentials?.data as TwitterCredentials).username?.charAt(0) || (
+                  {getTwitterUsername()?.charAt(0) || (
                     <UserIcon className="size-4" />
                   )}
                 </div>
               </div>
               <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-                {`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+                {`@${getTwitterUsername()}`}
                 <HoverArrow overrideGroupName />
               </span>
             </a>
@@ -1360,11 +1367,12 @@ export default function FeedItemContentWithVariations({
             </div>
             {action.data.client === "twitter" &&
             "posted" in action.data &&
-            (action.data as TwitterAction).posted?.tweetId ? (
+            (action.data as TwitterAction).posted?.tweetId &&
+            getTwitterUsername() ? (
               <a
                 href={
                   (action.data as TwitterAction).posted?.url ||
-                  `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${(action.data as TwitterAction).posted?.tweetId}`
+                  `https://x.com/${getTwitterUsername()}/status/${(action.data as TwitterAction).posted?.tweetId}`
                 }
                 target="_blank"
                 className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
@@ -1499,17 +1507,17 @@ export default function FeedItemContentWithVariations({
           {/* Your response card with thread styling - indented to show hierarchy */}
           <div className="pl-6">
             <div className="bg-background-secondary flex flex-col gap-4 rounded-md border-l-2 border-l-border p-3">
-            {agentData.credentials && (
+            {agentData.credentials && getTwitterUsername() && (
               <a
-                href={`https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}`}
+                href={`https://x.com/${getTwitterUsername()}`}
                 target="_blank"
                 className="group/arrow flex w-fit items-center gap-2 text-sm"
               >
                 <div className="bg-muted text-muted-foreground group-hover/arrow:text-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold overflow-hidden">
-                  {(agentData.credentials?.data as any).profileImageUrl ? (
+                  {(agentData.credentials?.data as any)?.profileImageUrl ? (
                     <img
                       src={(agentData.credentials?.data as any).profileImageUrl}
-                      alt={`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+                      alt={`@${getTwitterUsername()}`}
                       className="h-8 w-8 rounded-full object-cover"
                       onError={(e) => {
                         const target = e.currentTarget as HTMLImageElement
@@ -1521,15 +1529,15 @@ export default function FeedItemContentWithVariations({
                   ) : null}
                   <div 
                     className="hidden h-8 w-8 items-center justify-center"
-                    style={{ display: (agentData.credentials?.data as any).profileImageUrl ? 'none' : 'flex' }}
+                    style={{ display: (agentData.credentials?.data as any)?.profileImageUrl ? 'none' : 'flex' }}
                   >
-                    {(agentData.credentials?.data as TwitterCredentials).username?.charAt(0) || (
+                    {getTwitterUsername()?.charAt(0) || (
                       <UserIcon className="size-4" />
                     )}
                   </div>
                 </div>
                 <span className="text-muted-foreground group-hover/arrow:text-foreground flex items-center gap-1">
-                  {`@${(agentData.credentials?.data as TwitterCredentials).username}`}
+                  {`@${getTwitterUsername()}`}
                   <HoverArrow overrideGroupName />
                 </span>
               </a>
@@ -1662,11 +1670,12 @@ export default function FeedItemContentWithVariations({
               </div>
               {action.data.client === "twitter" &&
               "posted" in action.data &&
-              (action.data as TwitterAction).posted?.tweetId ? (
+              (action.data as TwitterAction).posted?.tweetId &&
+              getTwitterUsername() ? (
                 <a
                   href={
                     (action.data as TwitterAction).posted?.url ||
-                    `https://x.com/${(agentData.credentials?.data as TwitterCredentials).username}/status/${(action.data as TwitterAction).posted?.tweetId}`
+                    `https://x.com/${getTwitterUsername()}/status/${(action.data as TwitterAction).posted?.tweetId}`
                   }
                   target="_blank"
                   className="text-muted-foreground hover:text-foreground group/arrow ml-auto flex items-center gap-1 text-xs"
