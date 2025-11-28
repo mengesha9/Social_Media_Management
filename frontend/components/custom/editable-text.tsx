@@ -33,12 +33,17 @@ export function EditableText({
   }, [value])
 
   useEffect(() => {
-    if (isEditing && textareaRef.current) {
-      textareaRef.current.focus()
-      textareaRef.current.select()
-      // Auto-resize textarea to fit content
-      textareaRef.current.style.height = "auto"
-      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`
+    if (isEditing) {
+      const timeoutId = setTimeout(() => {
+        if (textareaRef.current) {
+          textareaRef.current.focus()
+          textareaRef.current.select()
+          textareaRef.current.style.height = "auto"
+          textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`
+        }
+      }, 100)
+      
+      return () => clearTimeout(timeoutId)
     }
   }, [isEditing])
 
