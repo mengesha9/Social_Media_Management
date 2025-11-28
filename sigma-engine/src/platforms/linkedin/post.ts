@@ -26,6 +26,7 @@ import {
   KnowledgeGroundingMode,
   KnowledgeGroundingConfig,
 } from "@squib/db"
+import { actionClassificationService } from "../../services/ActionClassificationService"
 import { draftLinkedInPost, sendLinkedInTextPost, sendLinkedInPostWithImages } from "./utils"
 import { MemoryAdapter } from "../../memory/MemoryAdapter"
 import { ContextManager } from "../../memory/context"
@@ -409,7 +410,15 @@ export class LinkedInPostClient {
               imageData: imageData && imageData.length > 0 ? imageData : [],
             },
           })
-          .returning({ id: actionsTable.id })
+          .returning()
+
+        await actionClassificationService.classifyAndStore({
+          actionId: autoActionResult[0].id,
+          agentId: autoActionResult[0].agentId,
+          client: autoActionResult[0].client,
+          type: autoActionResult[0].type,
+          data: autoActionResult[0].data,
+        })
         await this.updateMetrics()
 
         // Increment the post rate limit counter
@@ -475,7 +484,15 @@ export class LinkedInPostClient {
               imageData: imageData && imageData.length > 0 ? imageData : [],
             },
           })
-          .returning({ id: actionsTable.id })
+          .returning()
+
+        await actionClassificationService.classifyAndStore({
+          actionId: pendingActionResult[0].id,
+          agentId: pendingActionResult[0].agentId,
+          client: pendingActionResult[0].client,
+          type: pendingActionResult[0].type,
+          data: pendingActionResult[0].data,
+        })
 
         // Store memory ID mapping for later use in approval/rejection
         if (memoryId) {
@@ -737,6 +754,68 @@ export class LinkedInPostClient {
           actionId: actionId,
           post: existingContent,
           variations: newVariations,
+        }
+      }
+
+      // Handle single post regeneration (regenerate button without variations)
+      if (actionId && !generateVariations) {
+        logger.info(`Regenerating content for LinkedIn post action ${actionId}`)
+        
+        const existingAction = await db.query.actionsTable.findFirst({
+          where: eq(actionsTable.id, actionId),
+        })
+
+        if (!existingAction) {
+          throw new Error(`Action not found: ${actionId}`)
+        }
+
+        if (existingAction.type !== "post") {
+          throw new Error(`Action ${actionId} is not a post`)
+        }
+
+        const actionData = existingAction.data as any
+        
+        // Generate new post content (empty context triggers AI generation)
+        const userContent: UserContentInput = {
+          type: "string",
+          content: "",
+        }
+
+        logger.debug("Regenerating post content without variations")
+        const { post, thought, imageData } = await this.handleCreatePost(
+          userContent,
+          false, // Don't analyze images for regeneration
+          false, // No variations
+        )
+
+        // Update the action's content with the new post
+        const postContent: LinkedInPostContent =
+          imageData && imageData.length > 0
+            ? {
+                type: "image",
+                url: imageData.map((img) => img.url),
+                text: post,
+              }
+            : {
+                type: "text",
+                text: post,
+              }
+
+        await db
+          .update(actionsTable)
+          .set({
+            data: {
+              ...actionData,
+              content: postContent,
+            },
+          })
+          .where(eq(actionsTable.id, actionId))
+
+        logger.info(`✅ Successfully regenerated content for LinkedIn post ${actionId}`)
+
+        return {
+          post: post,
+          content: post,
         }
       }
 

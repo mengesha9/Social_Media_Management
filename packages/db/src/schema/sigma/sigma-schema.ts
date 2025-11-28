@@ -232,6 +232,47 @@ export type AgentSettings = TwitterAgentSettings | LinkedinAgentSettings | Reddi
 
 export type AgentCredentials = TwitterCredentials | TwitterCredentialsOAuth | LinkedInCredentials | RedditCredentialsOAuth
 
+export type CadenceDayPreference = {
+  day: string
+  weight: number
+}
+
+export type CadenceHourBlockPreference = {
+  startHour: number
+  endHour: number
+  weight: number
+}
+
+export type CadenceTypeDistribution = {
+  original: number
+  reply: number
+  comment: number
+  repost: number
+  engagement: number
+}
+
+export type CadenceSnapshot = {
+  version: number
+  timeframeWeeks: number
+  timezone: string
+  dataWindow: {
+    start: string
+    end: string
+  }
+  sampleSize: number
+  avgPostsPerWeek: number
+  avgRepliesPerWeek: number
+  avgEngagementsPerWeek: number
+  preferredDays: CadenceDayPreference[]
+  preferredHourBlocks: CadenceHourBlockPreference[]
+  typeDistribution: CadenceTypeDistribution
+  platformMix: Record<string, number>
+  quietHours?: { start: string; end: string } | null
+  confidenceScore: number
+  mode: "authentic" | "engagement_max"
+  source: "memories" | "fallback"
+}
+
 // Memory system types - Simplified for efficiency
 export type MemoryAction =
   | "post"
@@ -439,6 +480,31 @@ export const memoriesRelations = relations(memoriesTable, ({ one }) => ({
     references: [agentsTable.id],
   }),
 }))
+
+export const cadenceSnapshotsTable = agentSchema.table(
+  "cadence_snapshots",
+  {
+    id: uuid("id").primaryKey().defaultRandom().notNull(),
+    agentId: uuid("agent_id")
+      .references(() => agentsTable.id, {
+        onDelete: "cascade",
+      })
+      .notNull(),
+    platform: agentClientEnum("platform").notNull(),
+    snapshot: jsonb("snapshot").$type<CadenceSnapshot>().notNull(),
+    dataWindowStart: timestamp("data_window_start").notNull(),
+    dataWindowEnd: timestamp("data_window_end").notNull(),
+    sampleSize: integer("sample_size").notNull().default(0),
+    confidenceScore: real("confidence_score").notNull().default(0),
+    source: text("source").notNull().default("memories"),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [
+    unique("cadence_snapshots_agent_platform_idx").on(table.agentId, table.platform),
+    index("cadence_snapshots_platform_idx").on(table.platform),
+  ],
+)
 
 export const cacheTable = agentSchema.table(
   "cache",

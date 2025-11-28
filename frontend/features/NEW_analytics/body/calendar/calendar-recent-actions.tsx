@@ -14,8 +14,6 @@ import {
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
-import { AGENT_ACTION_APPROVE_URL, AGENT_ACTION_REJECT_URL } from "@/constants/api"
-import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
 import { toast } from "@/utils/toast"
 import {
   actionsTable,
@@ -30,6 +28,8 @@ import { CalendarIcon, XIcon, ZapOffIcon, RefreshCwIcon } from "lucide-react"
 import { useState, useEffect, useCallback } from "react"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import CalendarAICreatePost from "./calendar-ai-create-post"
+import CalendarAutoScheduler from "./calendar-auto-scheduler"
+import { scheduleCalendarEntry, rejectCalendarEntry } from "@/fetches/calendar"
 
 export default function CalendarRecentActions() {
   const {
@@ -42,7 +42,8 @@ export default function CalendarRecentActions() {
     refreshAgentData,
   } = useAgentAnalytics()
 
-  // Initialize pending actions on mount
+  // Initialize pending actions on mount and when agent changes
+  // The ref guard in fetchPendingActions prevents duplicate simultaneous calls
   useEffect(() => {
     fetchPendingActions(0, false)
   }, [fetchPendingActions])
@@ -96,6 +97,10 @@ export default function CalendarRecentActions() {
   return (
     <div className="flex h-full flex-col gap-4 overflow-y-auto">
       <div className="flex-shrink-0">
+        <CalendarAutoScheduler />
+      </div>
+
+      <div className="flex-shrink-0">
         <CalendarAICreatePost />
       </div>
 
@@ -141,14 +146,26 @@ export default function CalendarRecentActions() {
             </div>
           ) : (
             <div className="flex flex-col">
-              {calendarData.pendingActions.map((action) => (
-                <ActionItem
-                  key={action.id}
-                  action={action}
-                  agentId={agentData.id}
-                  onStatusUpdate={updateActionStatus}
-                />
-              ))}
+              {calendarData.pendingActions
+                .filter((action) => {
+                  // CRITICAL: Final defensive filter - only show agent-generated pending actions
+                  // Exclude:
+                  // 1. Any action that is NOT pending status (scheduled, approved, etc.)
+                  // 2. Any pending action with postAt set (auto-scheduled)
+                  // This is the final safety net to ensure "Actions to Schedule" only shows
+                  // actions that truly need manual scheduling
+                  if (action.status !== "pending") return false
+                  if (action.postAt) return false
+                  return true
+                })
+                .map((action) => (
+                  <ActionItem
+                    key={action.id}
+                    action={action}
+                    agentId={agentData.id}
+                    onStatusUpdate={updateActionStatus}
+                  />
+                ))}
 
               {/* Load more button */}
               {calendarData.hasMorePending && (
@@ -307,16 +324,7 @@ function ActionItem({
     setIsScheduleOpen(false)
 
     try {
-      const res = await fetchWithAuthClient(AGENT_ACTION_APPROVE_URL(action.id), {
-        method: "POST",
-        body: JSON.stringify({
-          time: postDate.toISOString(),
-        }),
-      })
-      if (!res.ok) {
-        throw new Error("Failed to schedule action")
-      }
-
+      await scheduleCalendarEntry(action.id, postDate)
       // Update parent component
       onStatusUpdate(action.id, "scheduled", postDate)
 
@@ -346,16 +354,7 @@ function ActionItem({
     setIsRejectOpen(false)
 
     try {
-      const res = await fetchWithAuthClient(AGENT_ACTION_REJECT_URL(action.id), {
-        method: "POST",
-        body: JSON.stringify({
-          rejectionReason: "Rejected from calendar",
-        }),
-      })
-      if (!res.ok) {
-        throw new Error("Failed to reject action")
-      }
-
+      await rejectCalendarEntry(action.id, "Rejected from calendar")
       // Update parent component
       onStatusUpdate(action.id, "rejected")
 

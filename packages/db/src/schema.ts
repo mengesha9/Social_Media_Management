@@ -3,6 +3,7 @@ export * from "./schema/sigma/sigma-schema"
 // again organized by alphabetical order and how the folders show up for me
 export * from "./schema/actions/action-relations"
 export * from "./schema/actions/action-schema"
+export * from "./schema/actions/action-classification-schema"
 
 export * from "./schema/dumps/linkedin-dump-schema"
 

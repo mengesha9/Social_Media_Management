@@ -41,6 +41,7 @@ import { ANTHROPIC_KEY } from "../../index"
 import { CONFIG } from "../../config"
 import { TwitterFetchClient } from "./fetch"
 import { NotificationService } from "../../services/notification-service"
+import { actionClassificationService } from "../../services/ActionClassificationService"
 import { buildEnhancedReplyGenerationPromptV3 } from "./replyGenerationPromptV3"
 import {
   buildRelevanceProfileFromAgent,
@@ -2291,7 +2292,15 @@ Return your response in this exact JSON format:
                     status: "approved",
                     data: finalActionData,
                   })
-                  .returning({ id: actionsTable.id })
+                  .returning()
+
+                await actionClassificationService.classifyAndStore({
+                  actionId: autoActionResult[0].id,
+                  agentId: autoActionResult[0].agentId,
+                  client: autoActionResult[0].client,
+                  type: autoActionResult[0].type,
+                  data: autoActionResult[0].data,
+                })
 
                 await this.updateMetrics(action.type)
 
@@ -2321,6 +2330,14 @@ Return your response in this exact JSON format:
                     data: pendingActionData,
                   })
                   .returning()
+
+                await actionClassificationService.classifyAndStore({
+                  actionId: pendingActionResult[0].id,
+                  agentId: pendingActionResult[0].agentId,
+                  client: pendingActionResult[0].client,
+                  type: pendingActionResult[0].type,
+                  data: pendingActionResult[0].data,
+                })
 
                 // Store memory ID mapping for later use in approval/rejection
                 if (action.memoryId) {
@@ -2420,7 +2437,15 @@ Return your response in this exact JSON format:
                   status: "approved",
                   data: bestFinalActionData,
                 })
-                .returning({ id: actionsTable.id })
+                .returning()
+
+              await actionClassificationService.classifyAndStore({
+                actionId: autoActionResult[0].id,
+                agentId: autoActionResult[0].agentId,
+                client: autoActionResult[0].client,
+                type: autoActionResult[0].type,
+                data: autoActionResult[0].data,
+              })
 
               await this.updateMetrics(bestAction.type)
 
@@ -2449,6 +2474,14 @@ Return your response in this exact JSON format:
                   data: bestPendingActionData,
                 })
                 .returning()
+
+              await actionClassificationService.classifyAndStore({
+                actionId: pendingActionResult[0].id,
+                agentId: pendingActionResult[0].agentId,
+                client: pendingActionResult[0].client,
+                type: pendingActionResult[0].type,
+                data: pendingActionResult[0].data,
+              })
 
               if (bestAction.memoryId) {
                 await this.runtime.setCache(

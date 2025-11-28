@@ -40,6 +40,7 @@ import {
   sendLinkedInReshare,
 } from "./utils"
 import { buildEnhancedReplyGenerationPromptV3 } from "./replyGenerationPromptV3"
+import { actionClassificationService } from "../../services/ActionClassificationService"
 
 type ActionType = "like" | "reply" | "repost"
 
@@ -1561,7 +1562,15 @@ ${relevantMemories.memories.map((m) => `- ${m.content}`).join("\n")}
           status: "pending",
           data: actionData,
         })
-        .returning({ id: actionsTable.id })
+        .returning()
+
+      await actionClassificationService.classifyAndStore({
+        actionId: pendingActionResult[0].id,
+        agentId: pendingActionResult[0].agentId,
+        client: pendingActionResult[0].client,
+        type: pendingActionResult[0].type,
+        data: pendingActionResult[0].data,
+      })
 
       // Store memory ID mapping for later use in approval/rejection
       if (action.memoryId) {

@@ -39,6 +39,7 @@ import { FullTwitterAgent } from "../../types/agent"
 import { buildEnhancedPostGenerationPromptV3 } from "./postGenerationPromptV3"
 import { KnowledgeBaseAdapter, KnowledgeSnippet } from "../../knowledge/KnowledgeBaseAdapter"
 import { stripKnowledgeMarkers } from "../../utils/knowledge"
+import { actionClassificationService } from "../../services/ActionClassificationService"
 
 type UserContentInput = {
   type: "string" | "image" | "url" | "document"
@@ -330,7 +331,15 @@ export class TwitterPostClient {
               imageData: imageData,
             },
           })
-          .returning({ id: actionsTable.id })
+          .returning()
+
+        await actionClassificationService.classifyAndStore({
+          actionId: autoActionResult[0].id,
+          agentId: autoActionResult[0].agentId,
+          client: autoActionResult[0].client,
+          type: autoActionResult[0].type,
+          data: autoActionResult[0].data,
+        })
 
         await this.updateMetrics(imageData && imageData.length > 0)
 
@@ -381,6 +390,14 @@ export class TwitterPostClient {
             },
           })
           .returning()
+
+        await actionClassificationService.classifyAndStore({
+          actionId: pendingActionResult[0].id,
+          agentId: pendingActionResult[0].agentId,
+          client: pendingActionResult[0].client,
+          type: pendingActionResult[0].type,
+          data: pendingActionResult[0].data,
+        })
 
         // Store memory ID mapping for later use in approval/rejection
         if (memoryId) {
@@ -1902,17 +1919,22 @@ Create variations that give the user meaningful options to choose from.`
     this.ensureAuthenticated()
 
     try {
-      const userContent: UserContentInput =
-        imageIds.length > 0
-          ? {
-              type: "image",
-              content: context,
-              imageIds: imageIds,
-            }
-          : {
-              type: "string",
-              content: context,
-            }
+      // If context is empty/undefined and actionId is provided (auto-scheduling), pass undefined
+      // to trigger auto-generation in handleCreatePost
+      const hasContext = context && context.trim().length > 0
+      const userContent: UserContentInput | undefined =
+        !hasContext && actionId
+          ? undefined // Auto-generation mode for auto-scheduling
+          : imageIds.length > 0
+            ? {
+                type: "image",
+                content: context || "",
+                imageIds: imageIds,
+              }
+            : {
+                type: "string",
+                content: context || "",
+              }
 
       logger.info("🎨 Manual post creation:", {
         hasContext: !!context,
@@ -1966,6 +1988,64 @@ Create variations that give the user meaningful options to choose from.`
       }
       logger.info("generateVariations: ", generateVariations, "actionId: ", actionId)
 
+      // Handle single post generation for placeholder actions (actionId without variations)
+      if (actionId && !generateVariations) {
+        logger.info(`Generating content for placeholder Twitter post action ${actionId}`)
+        
+        const existingAction = await db.query.actionsTable.findFirst({
+          where: eq(actionsTable.id, actionId),
+        })
+        
+        if (!existingAction) {
+          throw new Error(`Action not found: ${actionId}`)
+        }
+        
+        // Check action type and client from the action table, not from data
+        if (existingAction.client !== "twitter") {
+          throw new Error("Action is not a Twitter action")
+        }
+        if (existingAction.type !== "post") {
+          throw new Error("Action is not a post")
+        }
+        
+        const existingActionData = existingAction.data as Action
+        
+        // Update the action with generated content, removing placeholder flag
+        // Remove placeholder-specific fields and ensure proper data structure
+        const { placeholder, actionType, slotType, note, ...restActionData } = existingActionData as any
+        const updatedData = {
+          client: existingAction.client, // Ensure client is set
+          type: existingAction.type, // Add type from action table (not from data)
+          content: postContent,
+          variations: [
+            {
+              content: post,
+              thought: thought,
+              style: "original",
+              objectives: ["Auto-generated content for placeholder"],
+              isOriginal: true,
+              knowledgeCitations,
+            }
+          ],
+          selectedIndex: 0,
+          imageData: imageData,
+        }
+        
+        await db
+          .update(actionsTable)
+          .set({
+            data: updatedData as any,
+          })
+          .where(eq(actionsTable.id, actionId))
+        
+        logger.info(`✅ Successfully generated content for placeholder Twitter post ${actionId}`)
+        
+        return {
+          actionId: actionId,
+          post: post,
+        }
+      }
+
       if (actionId && generateVariations) {
         logger.info("Updating existing action with variations and using bypass")
         const existingAction = await db.query.actionsTable.findFirst({
@@ -1974,14 +2054,16 @@ Create variations that give the user meaningful options to choose from.`
         if (!existingAction) {
           throw new Error("Action not found")
         }
-        const existingActionData = existingAction.data as Action
-
-        if (existingActionData.client !== "twitter") {
+        
+        // Check action type and client from the action table, not from data
+        if (existingAction.client !== "twitter") {
           throw new Error("Action is not a Twitter action")
         }
-        if (existingActionData.type !== "post") {
+        if (existingAction.type !== "post") {
           throw new Error("Action is not a post")
         }
+        
+        const existingActionData = existingAction.data as Action
 
       
 
@@ -2179,7 +2261,15 @@ Create variations that give the user meaningful options to choose from.`
               imageData: imageData,
             },
           })
-          .returning({ id: actionsTable.id })
+          .returning()
+
+        await actionClassificationService.classifyAndStore({
+          actionId: actionResult[0].id,
+          agentId: actionResult[0].agentId,
+          client: actionResult[0].client,
+          type: actionResult[0].type,
+          data: actionResult[0].data,
+        })
 
         await this.updateMetrics(imageData && imageData.length > 0)
         if (memoryId) {
@@ -2237,7 +2327,15 @@ Create variations that give the user meaningful options to choose from.`
               imageData: imageData,
             },
           })
-          .returning({ id: actionsTable.id })
+          .returning()
+
+        await actionClassificationService.classifyAndStore({
+          actionId: actionResult[0].id,
+          agentId: actionResult[0].agentId,
+          client: actionResult[0].client,
+          type: actionResult[0].type,
+          data: actionResult[0].data,
+        })
         
         // Track tone analytics for generated variants
         if (variations && variations.length > 0 && variations.some((v: any) => v.tone?.label)) {

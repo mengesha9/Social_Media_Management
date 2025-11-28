@@ -10,6 +10,7 @@ import { discoverContent } from "./content-discovery"
 import { SubredditRequirementsService } from "./subreddit-requirements"
 import { getSupabase } from "../../utils/getSupabase"
 import { buildEnhancedPostGenerationPromptV3 } from "./postGenerationPromptV3"
+import { actionClassificationService } from "../../services/ActionClassificationService"
 
 export class RedditPostClient {
   private agentData: FullRedditAgent
@@ -1836,7 +1837,15 @@ Respond with JSON only.`
           postType: decision.postType,
         },
         createdAt: new Date(),
-      }).returning({ id: actionsTable.id })
+      }).returning()
+
+      await actionClassificationService.classifyAndStore({
+        actionId: inserted[0].id,
+        agentId: inserted[0].agentId,
+        client: inserted[0].client,
+        type: inserted[0].type,
+        data: inserted[0].data,
+      })
 
       const actionId = inserted[0]?.id
       if (this.runtime && actionId) {

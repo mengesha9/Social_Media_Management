@@ -1,5 +1,6 @@
 import {
   actionsTable,
+  actionClassificationsTable,
   agentLogsTable,
   agentSettingsTable,
   agentsTable,
@@ -43,6 +44,7 @@ export type AgentInfo<T extends AgentInfoParams = {}> = BaseAgentInfo &
   (T extends { withDocuments: true } ? { documents: InferSelectModel<typeof documentUploadsTable>[] } : {})
 
 export type ActionInfo = InferSelectModel<typeof actionsTable> & {
+  classification?: InferSelectModel<typeof actionClassificationsTable> | null
   isNew?: boolean
   flaggedByUser?: {
     id: string

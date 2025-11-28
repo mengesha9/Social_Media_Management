@@ -2,6 +2,7 @@ import express from "express"
 import cors from "cors"
 import { config } from "dotenv"
 import actionsRouter from "./actions/actions-router"
+import calendarRouter from "./actions/calendar-router"
 import characterRouter from "./character/character-router"
 import analyticsRouter from "./analytics/analytics-router"
 import stripeRouter from "./stripe/stripe-router"
@@ -16,6 +17,8 @@ import communityRouter from "./community/community-router"
 import imageRouter from "./images/images-router"
 import reviewRouter from "./review/review-router"
 import growthRouter from "./growth/growth-router"
+import { startCadenceRefreshJob } from "./analytics/cadence-refresh-job"
+import { startClassificationBackfillJob } from "./actions/classification-backfill"
 import os from "os"
 import logger from "@squib/logger"
 import { setLLMObserver } from "@squib/llm"
@@ -154,6 +157,7 @@ app.use((req, res, next) => {
 // Routes
 app.use("/character", characterRouter)
 app.use("/actions", actionsRouter)
+app.use("/calendar", calendarRouter)
 app.use("/analytics", analyticsRouter)
 app.use("/stripe", stripeRouter)
 app.use("/crm", crmRouter)
@@ -178,6 +182,9 @@ app.use((err: any, req: express.Request, res: express.Response, next: express.Ne
 // Start the server
 app.listen(port, "0.0.0.0", () => {
   logger.info(`Server is running on port ${port}`)
+
+  startCadenceRefreshJob()
+  startClassificationBackfillJob()
 
   try {
     if (process.env.PROMPTLAYER_API_KEY) {

@@ -43,3 +43,21 @@ export const GENERATE_REPLY_VARIATIONS_URL = `${GO_API_URL}/sigma/generate-reply
 export const GENERATE_QUOTE_VARIATIONS_URL = `${GO_API_URL}/sigma/generate-quote-variations`
 
 export const REWRITE_TEXT_URL = `${GO_API_URL}/sigma/rewrite-text`
+
+export const AGENT_CADENCE_URL = (agentId: string) => `/api/cadence/${agentId}`
+export const AGENT_CADENCE_RECOMPUTE_URL = (agentId: string) => `/api/cadence/${agentId}/recompute`
+
+export const CALENDAR_ENTRIES_URL = `/api/calendar/entries`
+export const CALENDAR_ENTRY_URL = (entryId: string) => `/api/calendar/entries/${entryId}`
+export const CALENDAR_ENTRY_APPROVE_URL = (entryId: string) =>
+  `/api/calendar/entries/${entryId}/approve`
+export const CALENDAR_ENTRY_REJECT_URL = (entryId: string) =>
+  `/api/calendar/entries/${entryId}/reject`
+export const CALENDAR_ENTRY_SCHEDULE_URL = (entryId: string) =>
+  `/api/calendar/entries/${entryId}/schedule`
+export const CALENDAR_ENTRY_GENERATE_URL = (entryId: string) =>
+  `/api/calendar/entries/${entryId}/generate`
+export const CALENDAR_CLEAR_URL = `/api/calendar/clear`
+export const CALENDAR_EXPORT_CSV_URL = `/api/calendar/export/csv`
+export const CALENDAR_EXPORT_PDF_URL = `/api/calendar/export/pdf`
+export const CALENDAR_AUTO_SCHEDULE_URL = `/api/calendar/auto-schedule`

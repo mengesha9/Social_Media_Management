@@ -26,6 +26,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { scheduleCalendarEntry, updateCalendarEntry } from "@/fetches/calendar"
 
 interface CalendarEventDialogProps {
   isOpen: boolean
@@ -41,7 +42,7 @@ export default function CalendarEventDialog({
   agentId,
 }: CalendarEventDialogProps) {
   const router = useRouter()
-  const { actions, setActions } = useAgentAnalytics()
+  const { actions, setActions, updateActionStatus } = useAgentAnalytics()
   const [content, setContent] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [showRecentActions, setShowRecentActions] = useState(true)
@@ -105,19 +106,20 @@ export default function CalendarEventDialog({
     setIsLoading(true)
     
     try {
-      let res: Response
+      let res: Response | null = null
       
       if (selectedAction && showRecentActions) {
-        // Schedule existing action using approve endpoint
-        const { AGENT_ACTION_APPROVE_URL } = await import("@/constants/api")
-        res = await fetchWithAuthClient(AGENT_ACTION_APPROVE_URL(selectedAction.id), {
-          method: "POST",
-          body: JSON.stringify({
-            time: scheduledDate.toISOString(),
-          }),
-        })
-        
+        await scheduleCalendarEntry(selectedAction.id, scheduledDate)
+        setPendingActionId(selectedAction.id)
         trackContentInteraction("approved", "post", agentId)
+        updateActionStatus(selectedAction.id, "scheduled", scheduledDate)
+        
+        // Optimistically update analytics actions list
+        setActions((prev) =>
+          prev.map((a) =>
+            a.id === selectedAction.id ? { ...a, status: "scheduled" as const, postAt: scheduledDate } : a,
+          ),
+        )
       } else {
         // Create a new one-off post action
         res = await fetchWithAuthClient("/api/actions/create-one-off", {
@@ -131,31 +133,14 @@ export default function CalendarEventDialog({
         
         trackContentInteraction("approved", "post", agentId)
       }
-      
-      if (!res.ok) {
-        throw new Error("Failed to schedule post")
-      }
-      
-      const newAction = await res.json() // Get the created action from the response
-      
-      // Store the action ID for potential cancellation
-      if (selectedAction && showRecentActions) {
-        setPendingActionId(selectedAction.id)
-      } else {
+      let newAction: any = null
+      if (!selectedAction || !showRecentActions) {
+        if (!res?.ok) {
+          throw new Error("Failed to schedule post")
+        }
+        newAction = await res.json()
+
         setPendingActionId((newAction.data || newAction).id)
-      }
-      
-      // Optimistically add the new action to the local state
-      if (selectedAction && showRecentActions) {
-        // Update existing action to scheduled status
-        setActions((prev) => 
-          prev.map((a) => 
-            a.id === selectedAction.id 
-              ? { ...a, status: "scheduled" as const, postAt: scheduledDate }
-              : a
-          )
-        )
-      } else {
         // Add new action to the list
         setActions((prev) => [newAction.data || newAction, ...prev])
       }
@@ -187,25 +172,8 @@ export default function CalendarEventDialog({
     
     setIsCancelling(true)
     try {
-      const { AGENT_ACTION_CANCEL_URL } = await import("@/constants/api")
-      const res = await fetchWithAuthClient(AGENT_ACTION_CANCEL_URL(pendingActionId), {
-        method: "POST",
-      })
-      
-      if (!res.ok) {
-        const errorText = await res.text()
-        
-        // Handle specific error cases with user-friendly messages
-        if (res.status === 404) {
-          throw new Error("This action no longer exists")
-        } else if (res.status === 400) {
-          throw new Error(errorText || "This action cannot be cancelled")
-        } else if (res.status === 410) {
-          throw new Error("This action was scheduled in the past and may have already posted")
-        } else {
-          throw new Error("Failed to cancel action")
-        }
-      }
+      await updateCalendarEntry(pendingActionId, { status: "pending", postAt: null })
+      updateActionStatus(pendingActionId, "pending")
       
       // Update the action to pending status (don't remove it!)
       setActions((prev) => 

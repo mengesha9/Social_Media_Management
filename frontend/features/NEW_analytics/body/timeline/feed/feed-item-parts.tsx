@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
 import { AGENT_ACTION_CANCEL_URL } from "@/constants/api"
 import { useAgentAnalytics } from "@/features/NEW_analytics/analytics-provider"
 import { fetchWithAuthClient } from "@/lib/fetches/fetchWithAuthClient"
@@ -205,6 +206,17 @@ export const FeedItemHeader = ({
     return () => clearInterval(interval)
   }, [action.createdAt])
 
+  // Validate date - if invalid, use current date as fallback
+  const validDate = createdAt && !isNaN(new Date(createdAt).getTime()) 
+    ? new Date(createdAt) 
+    : new Date()
+
+  // Check if action is scheduled (has postAt) to show scheduling indicator
+  // This helps differentiate between:
+  // - Agent-generated pending (postAt=null) - not scheduled
+  // - Auto-scheduled pending (postAt=set) - scheduled, awaiting approval
+  // - Manually scheduled (status="scheduled", postAt=set) - scheduled and approved
+  const isScheduled = Boolean(action.postAt)
   const formattedDistance = createdAt
     ? formatDistanceToNow(createdAt, { addSuffix: true }).replace("about ", "")
     : "just now"
@@ -221,16 +233,22 @@ export const FeedItemHeader = ({
             className="text-muted-foreground pointer-events-none transition-opacity delay-100 duration-200 select-none group-hover/time:opacity-0 group-hover/time:delay-0"
             suppressHydrationWarning
           >
-            {formattedDistance}
+            {formatDistanceToNow(validDate, { addSuffix: true }).replace("about ", "")}
           </p>
           <span className="text-muted-foreground absolute bottom-0 left-0 opacity-0 transition-opacity duration-200 group-hover/time:opacity-100 group-hover/time:delay-100">
-            {formattedTime}
+            {format(validDate, "h:mm a").toLowerCase()}
           </span>
         </div>
       </div>
       <div className="flex items-center gap-1 text-sm">
         <p className="font-medium">{`${agentName}${action.status === "rejected" ? "'s" : ""}`}</p>
         <span className="text-muted-foreground">{getActionMessage(action)}</span>
+        {/* Show scheduled indicator for pending actions with postAt (auto-scheduled) */}
+        {action.status === "pending" && isScheduled && (
+          <Badge variant="outline" className="ml-1 text-xs">
+            Scheduled
+          </Badge>
+        )}
       </div>
     </div>
   )

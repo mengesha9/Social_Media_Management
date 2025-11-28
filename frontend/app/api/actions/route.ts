@@ -1,6 +1,7 @@
 import { getUserInfo } from "@/fetches/user/getUserInfo"
 import {
   actionsTable,
+  actionClassificationsTable,
   db,
   and,
   eq,
@@ -8,6 +9,8 @@ import {
   gte,
   lte,
   desc,
+  asc,
+  isNull,
   count,
   type SQL,
   actionTypeEnum,
@@ -15,6 +18,7 @@ import {
   usersTable,
   KnowledgeCitation,
 } from "@squib/db"
+import { sql } from "drizzle-orm"
 import logger from "@squib/logger"
 import { NextRequest, NextResponse } from "next/server"
 import { createAdminClient } from "@/lib/supabase/admin"
@@ -77,6 +81,9 @@ export async function GET(request: NextRequest) {
     const approvalState = searchParams.get("approvalState")
     const startDate = searchParams.get("startDate")
     const endDate = searchParams.get("endDate")
+    const classificationIntent = searchParams.get("classificationIntent")
+    const classificationPostType = searchParams.get("classificationPostType")
+    const classificationTheme = searchParams.get("classificationTheme")
     const totalCountParam = searchParams.get("totalCount")
     const countWithFiltersParam = searchParams.get("countWithFilters")
     const approvalCountParam = searchParams.get("approvalCount")
@@ -143,6 +150,18 @@ export async function GET(request: NextRequest) {
       whereConditions.push(lte(actionsTable.createdAt, endDateObj))
     }
 
+    if (classificationIntent) {
+      whereConditions.push(eq(actionClassificationsTable.intent, classificationIntent))
+    }
+
+    if (classificationPostType) {
+      whereConditions.push(eq(actionClassificationsTable.postType, classificationPostType))
+    }
+
+    if (classificationTheme) {
+      whereConditions.push(eq(actionClassificationsTable.contentTheme, classificationTheme))
+    }
+
     const counts = await getCounts(
       agentId,
       [
@@ -186,13 +205,25 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const actions = await db
-      .select()
+    const actionRows = await db
+      .select({
+        action: actionsTable,
+        classification: actionClassificationsTable,
+      })
       .from(actionsTable)
+      .leftJoin(
+        actionClassificationsTable,
+        eq(actionClassificationsTable.actionId, actionsTable.id),
+      )
       .where(and(...whereConditions))
       .orderBy(desc(actionsTable.createdAt))
       .limit(limit ? parseInt(limit) : 100)
       .offset(offset ? parseInt(offset) : 0)
+
+    const actions = actionRows.map((row) => ({
+      ...row.action,
+      classification: row.classification ?? undefined,
+    }))
 
     const flaggedUserIds = Array.from(
       new Set(actions.map((action) => action.flaggedBy).filter((id): id is string => Boolean(id))),
@@ -228,14 +259,16 @@ export async function GET(request: NextRequest) {
         actions.map(async (action) => {
           const actionData = action.data as any
           
-          // Validate and fix LinkedIn action data structure
-          if (action.client === "linkedin" && actionData) {
-            // Ensure LinkedIn actions have required fields
+          // Validate and fix action data structure for LinkedIn and Twitter
+          // Ensure data.type is set from action table (important for placeholder-generated actions)
+          if ((action.client === "linkedin" || action.client === "twitter") && actionData) {
+            // Ensure actions have required type field (recover from action table if missing)
             if (!actionData.type && action.type) {
-              logger.warn("LinkedIn action missing data.type, recovering from action.type", {
+              logger.warn(`${action.client} action missing data.type, recovering from action.type`, {
                 actionId: action.id,
                 actionType: action.type,
                 agentId: action.agentId,
+                client: action.client,
                 dataKeys: Object.keys(actionData || {})
               })
               actionData.type = action.type
@@ -243,51 +276,54 @@ export async function GET(request: NextRequest) {
             
             // Ensure client field is present
             if (!actionData.client) {
-              actionData.client = "linkedin"
+              actionData.client = action.client
             }
             
-            // Ensure content structure is valid
-            if (!actionData.content || typeof actionData.content !== 'object') {
-              const textContent = 
-                typeof actionData === 'string' ? actionData :
-                actionData?.text || 
-                actionData?.content?.text || 
-                "[Content unavailable]"
-                
-              actionData.content = {
-                type: "text",
-                text: textContent
+            // LinkedIn-specific content structure validation
+            if (action.client === "linkedin") {
+              // Ensure content structure is valid
+              if (!actionData.content || typeof actionData.content !== 'object') {
+                const textContent = 
+                  typeof actionData === 'string' ? actionData :
+                  actionData?.text || 
+                  actionData?.content?.text || 
+                  "[Content unavailable]"
+                  
+                actionData.content = {
+                  type: "text",
+                  text: textContent
+                }
               }
-            }
-            
-            // Ensure variations array exists
-            if (!Array.isArray(actionData.variations)) {
-              actionData.variations = []
-            }
-
-            // Normalize knowledge citations on content and variations for consistent frontend rendering
-            if (actionData.content && typeof actionData.content === "object") {
-              const normalizedContentCitations = normalizeKnowledgeCitations(
-                (actionData.content as any).knowledgeCitations,
-              )
-              actionData.content.knowledgeCitations =
-                normalizedContentCitations.length > 0 ? normalizedContentCitations : undefined
-            }
-
-            actionData.variations = actionData.variations.map((variation: any) => {
-              const normalizedVariationCitations = normalizeKnowledgeCitations(variation?.knowledgeCitations)
-              return {
-                ...variation,
-                knowledgeCitations:
-                  normalizedVariationCitations.length > 0 ? normalizedVariationCitations : undefined,
+              
+              // Ensure variations array exists
+              if (!Array.isArray(actionData.variations)) {
+                actionData.variations = []
               }
-            })
 
-            const normalizedRootCitations = normalizeKnowledgeCitations((actionData as any).knowledgeCitations)
-            if (normalizedRootCitations.length > 0) {
-              actionData.knowledgeCitations = normalizedRootCitations
-            } else if ("knowledgeCitations" in actionData) {
-              delete (actionData as any).knowledgeCitations
+              // Normalize knowledge citations on content and variations for consistent frontend rendering
+              if (actionData.content && typeof actionData.content === "object") {
+                const normalizedContentCitations = normalizeKnowledgeCitations(
+                  (actionData.content as any).knowledgeCitations,
+                )
+                actionData.content.knowledgeCitations =
+                  normalizedContentCitations.length > 0 ? normalizedContentCitations : undefined
+              }
+
+              actionData.variations = actionData.variations.map((variation: any) => {
+                const normalizedVariationCitations = normalizeKnowledgeCitations(variation?.knowledgeCitations)
+                return {
+                  ...variation,
+                  knowledgeCitations:
+                    normalizedVariationCitations.length > 0 ? normalizedVariationCitations : undefined,
+                }
+              })
+
+              const normalizedRootCitations = normalizeKnowledgeCitations((actionData as any).knowledgeCitations)
+              if (normalizedRootCitations.length > 0) {
+                actionData.knowledgeCitations = normalizedRootCitations
+              } else if ("knowledgeCitations" in actionData) {
+                delete (actionData as any).knowledgeCitations
+              }
             }
           }
           
@@ -344,9 +380,83 @@ export async function GET(request: NextRequest) {
       flaggedByUser: action.flaggedBy ? flaggedUsersMap[action.flaggedBy] ?? null : null,
     }))
 
+    // Filter out placeholders and actions without content for the actions tab
+    // This ensures only actions with actual content are shown in the actions tab
+    // Calendar tab should still show placeholders (handled separately)
+    const actionsWithContent = actionsWithSignedUrls.filter((action) => {
+      const actionData = action.data as any
+      
+      // Exclude placeholder actions
+      if (actionData && typeof actionData === "object" && Boolean(actionData.placeholder)) {
+        return false
+      }
+      
+      // Exclude actions without content
+      if (!actionData || typeof actionData !== "object") {
+        return false
+      }
+      
+      // Check if action has content based on type
+      const hasContent = (() => {
+        // For posts, replies, quotes - check content field
+        if (action.type === "post" || action.type === "reply" || action.type === "quote") {
+          // For Reddit posts specifically - check title or content
+          if (action.type === "post" && action.client === "reddit") {
+            if (actionData.title && typeof actionData.title === "string" && actionData.title.trim().length > 0) {
+              return true
+            }
+            if (actionData.content && typeof actionData.content === "string" && actionData.content.trim().length > 0) {
+              return true
+            }
+            return false
+          }
+          
+          // For other posts, replies, quotes - check content field
+          if (typeof actionData.content === "string" && actionData.content.trim().length > 0) {
+            return true
+          }
+          if (actionData.content && typeof actionData.content === "object" && actionData.content.text) {
+            return typeof actionData.content.text === "string" && actionData.content.text.trim().length > 0
+          }
+          // Check variations as fallback
+          if (Array.isArray(actionData.variations) && actionData.variations.length > 0) {
+            const firstVariation = actionData.variations[0]
+            if (firstVariation && typeof firstVariation === "object" && firstVariation.content) {
+              const varContent = typeof firstVariation.content === "string" 
+                ? firstVariation.content 
+                : firstVariation.content?.text
+              return typeof varContent === "string" && varContent.trim().length > 0
+            }
+          }
+          return false
+        }
+        
+        // For comments - check content or text
+        if (action.type === "comment") {
+          if (typeof actionData.content === "string" && actionData.content.trim().length > 0) {
+            return true
+          }
+          if (typeof actionData.text === "string" && actionData.text.trim().length > 0) {
+            return true
+          }
+          return false
+        }
+        
+        // For likes, reposts, etc. - they have target content, so consider them as having content
+        if (action.type === "like" || action.type === "repost" || action.type === "upvote" || action.type === "downvote") {
+          return true
+        }
+        
+        // Default: if we can't determine, include it (safer to show than hide)
+        return true
+      })()
+      
+      return hasContent
+    })
+
     return NextResponse.json({
       data: {
-        actions: actionsWithSignedUrls,
+        actions: actionsWithContent,
         ...counts,
       },
       error: null,
@@ -397,6 +507,10 @@ const getCounts = async (
     const [totalCount] = await db
       .select({ count: count() })
       .from(actionsTable)
+      .leftJoin(
+        actionClassificationsTable,
+        eq(actionClassificationsTable.actionId, actionsTable.id),
+      )
       .where(eq(actionsTable.agentId, agentId))
     counts.totalCount = totalCount.count || 0
   }
@@ -462,9 +576,13 @@ const getCounts = async (
         const [filterCount] = await db
           .select({ count: count() })
           .from(actionsTable)
+          .leftJoin(
+            actionClassificationsTable,
+            eq(actionClassificationsTable.actionId, actionsTable.id),
+          )
           .where(and(...whereConditions))
         return { countWithFilters: filterCount.count || 0 }
-      })()
+      })(),
     )
   }
 

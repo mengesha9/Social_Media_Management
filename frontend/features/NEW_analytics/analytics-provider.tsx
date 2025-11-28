@@ -29,6 +29,7 @@ import { createClient } from "@/lib/supabase/client"
 import { toast } from "@/utils/toast"
 import { ActionInfo, AgentErrorInfo, AgentInfo } from "@/types/agent"
 import { AgentStatus } from "@/context/agent-status/agent-status-provider"
+import { fetchCalendarEntries } from "@/fetches/calendar"
 
 export type ImageUpload = InferSelectModel<typeof imageUploadsTable> & {
   signedUrl?: string
@@ -159,7 +160,10 @@ const agentAnalyticsContext = createContext({
   setReviewPage: (page: number) => {},
   // Calendar-specific data and functions
   calendarData: {} as CalendarData,
-  fetchScheduledActions: async () => {},
+  setCalendarData: (
+    updater: CalendarData | ((prev: CalendarData) => CalendarData),
+  ) => {},
+  fetchScheduledActions: async (silent?: boolean, filters?: { platform?: string; types?: string[]; statuses?: string[] }) => {},
   fetchPendingActions: async (page?: number, append?: boolean) =>
     Promise.resolve({ actions: [] as ActionInfo[], hasNextPage: false, totalCount: 0 }),
   loadMorePendingActions: async () => {},
@@ -325,6 +329,8 @@ export default function AnalyticsProvider({
     pendingPage: 0,
   })
   const calendarFetchAbortRef = useRef<AbortController | null>(null)
+  // Track if fetchPendingActions is in progress to prevent duplicate calls and multiple error toasts
+  const isFetchingPendingRef = useRef(false)
 
   const loadReviewLinks = useCallback(
     async (options?: { silent?: boolean }) => {
@@ -1049,127 +1055,127 @@ export default function AnalyticsProvider({
   }, [errorFilters])
 
   // Calendar-specific functions
-  const fetchScheduledActions = useCallback(async () => {
+  const fetchScheduledActions = useCallback(async (
+    silent: boolean = false,
+    filters?: { platform?: string; types?: string[]; statuses?: string[] }
+  ) => {
+    if (!agentData.id) {
+      return
+    }
+
     if (calendarFetchAbortRef.current) {
       calendarFetchAbortRef.current.abort()
     }
-    calendarFetchAbortRef.current = new AbortController()
+    const controller = new AbortController()
+    calendarFetchAbortRef.current = controller
 
     try {
-      setCalendarData((prev) => ({ ...prev, isCalendarLoading: true }))
-
-      const params = new URLSearchParams({
-        agentId: agentData.id,
-        limit: "1000",
-        offset: "0",
-        actionType: "post,reply,like,repost,quote,comment,upvote,downvote",
-        approvalState: "scheduled",
-      })
-
-      const response = await fetch(`/api/actions?${params}`, {
-        method: "GET",
-        signal: calendarFetchAbortRef.current.signal,
-      })
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch scheduled actions: ${response.statusText}`)
+      // Only show loading state if not silent
+      if (!silent) {
+        setCalendarData((prev) => ({ ...prev, isCalendarLoading: true }))
       }
 
-      const { data, error } = await response.json()
+      const startDate = new Date()
+      startDate.setDate(startDate.getDate() - 7)
+      const endDate = new Date()
+      endDate.setDate(endDate.getDate() + 56)
 
-      if (error || !data) {
-        throw new Error("API returned error or no data")
-      }
+      // Use filters if provided, otherwise use defaults
+      const statuses = filters?.statuses ?? ["pending", "scheduled", "approved"]
+      const platform = filters?.platform ?? agentData.client ?? undefined
+      const types = filters?.types
 
-      const transformedActions = data.actions.map((action: ActionInfo) => ({
-        ...action,
-        postAt: action.postAt
-          ? typeof action.postAt === "string"
-            ? new Date(action.postAt)
-            : action.postAt
-          : null,
-        createdAt:
-          typeof action.createdAt === "string" ? new Date(action.createdAt) : action.createdAt,
-        updatedAt:
-          typeof action.updatedAt === "string" ? new Date(action.updatedAt) : action.updatedAt,
-        flaggedAt: action.flaggedAt
-          ? typeof action.flaggedAt === "string"
-            ? new Date(action.flaggedAt)
-            : action.flaggedAt
-          : null,
-        flaggedByUser: action.flaggedByUser ?? null,
-      }))
+      // Fetch actions with postAt timestamps - these can be "pending" (auto-scheduled awaiting approval),
+      // "scheduled" (approved), or "approved". All should appear in the calendar view.
+      const { actions } = await fetchCalendarEntries(
+        {
+          agentId: agentData.id,
+          statuses, // Include pending (auto-scheduled), scheduled (approved), and approved actions by default
+          startDate,
+          endDate,
+          platform,
+          types,
+          limit: 500,
+        },
+        { signal: controller.signal },
+      )
 
       setCalendarData((prev) => ({
         ...prev,
-        scheduledActions: transformedActions,
+        scheduledActions: actions,
         isCalendarLoading: false,
       }))
     } catch (error: any) {
-      if (typeof window !== 'undefined' && error instanceof DOMException && error.name === "AbortError") {
+      if (controller.signal.aborted) {
         return
       }
-      // Also check for abort error without DOMException (for SSR)
-      if (error?.name === "AbortError") {
-        return
-      }
+      // Set loading to false first
       setCalendarData((prev) => ({ ...prev, isCalendarLoading: false }))
-      toast({
-        title: "Failed to load scheduled actions",
-        description: "Please refresh the page and try again",
-        variant: "destructive",
-      })
+      
+      // Delay error toast to ensure loading state is updated in UI first
+      // This prevents showing error while loading indicators are still visible
+      setTimeout(() => {
+        toast({
+          title: "Failed to load scheduled actions",
+          description: "Please refresh the page and try again",
+          variant: "destructive",
+        })
+      }, 100)
     }
-  }, [agentData.id])
+  }, [agentData.client, agentData.id])
 
   const fetchPendingActions = useCallback(
     async (page: number = 0, append: boolean = false) => {
+      if (!agentData.id) {
+        return {
+          actions: [],
+          hasNextPage: false,
+          totalCount: 0,
+        }
+      }
+
+      // Prevent multiple simultaneous calls
+      if (isFetchingPendingRef.current) {
+        return {
+          actions: [],
+          hasNextPage: false,
+          totalCount: 0,
+        }
+      }
+
+      isFetchingPendingRef.current = true
+
       try {
-        const response = await fetch(
-          `/api/actions?${new URLSearchParams({
-            agentId: agentData.id,
-            limit: "20",
-            offset: (page * 20).toString(),
-            actionType: "post,reply,like,repost,quote,comment,upvote,downvote",
-            approvalState: "pending",
-            countWithFilters: "true",
-            pendingCount: "true",
-          })}`,
-          {
-            method: "GET",
-          },
-        )
+        setCalendarData((prev) => ({ ...prev, isCalendarLoading: true }))
 
-        if (!response.ok) {
-          throw new Error(`Failed to fetch pending actions: ${response.statusText}`)
-        }
+        const { actions, totalCount = 0 } = await fetchCalendarEntries({
+          agentId: agentData.id,
+          statuses: ["pending"],
+          limit: 20,
+          offset: page * 20,
+          includeCount: true,
+        })
 
-        const { data, error } = await response.json()
+        // CRITICAL: Defensive filter to exclude auto-scheduled and scheduled actions
+        // Only show agent-generated pending POST actions (status="pending", postAt=null, type="post")
+        // Exclude:
+        // - Auto-scheduled pending: status="pending", postAt=set
+        // - Manually scheduled: status="scheduled", postAt=set
+        // - Any action with status !== "pending"
+        // - Engagement actions (reply, comment, like, repost, etc.) - only posts should appear in "Actions to Schedule"
+        const filteredActions = actions.filter((action) => {
+          // Must be pending status (exclude scheduled, approved, rejected, etc.)
+          if (action.status !== "pending") return false
+          // Must NOT have postAt set (agent-generated, not auto-scheduled)
+          // Auto-scheduled actions have postAt set even though status is pending
+          if (action.postAt) return false
+          // Only show posts in "Actions to Schedule" tab - engagement actions are not shown here
+          if (action.type !== "post") return false
+          return true
+        })
 
-        if (error || !data) {
-          throw new Error("API returned error or no data")
-        }
-
-        const transformedActions = data.actions.map((action: ActionInfo) => ({
-          ...action,
-          postAt: action.postAt
-            ? typeof action.postAt === "string"
-              ? new Date(action.postAt)
-              : action.postAt
-            : null,
-          createdAt:
-            typeof action.createdAt === "string" ? new Date(action.createdAt) : action.createdAt,
-          updatedAt:
-            typeof action.updatedAt === "string" ? new Date(action.updatedAt) : action.updatedAt,
-          flaggedAt: action.flaggedAt
-            ? typeof action.flaggedAt === "string"
-              ? new Date(action.flaggedAt)
-              : action.flaggedAt
-            : null,
-          flaggedByUser: action.flaggedByUser ?? null,
-        }))
-
-        const totalCount = data.countWithFilters || 0
+        // Backend already filters by isNull(postAt) when fetching pending without date range
+        // So totalCount should be accurate, but we use filteredActions for safety
         const pageCount = Math.ceil(totalCount / 20)
 
         setCalendarData((prev) => ({
@@ -1177,27 +1183,41 @@ export default function AnalyticsProvider({
           pendingActions: append
             ? [
                 ...prev.pendingActions.filter(
-                  (a) => !transformedActions.some((ta: ActionInfo) => ta.id === a.id),
+                  (a) => !filteredActions.some((nextAction: ActionInfo) => nextAction.id === a.id),
                 ),
-                ...transformedActions,
+                ...filteredActions,
               ]
-            : transformedActions,
+            : filteredActions,
+          // Backend already filters by postAt IS NULL, so totalCount is accurate
+          // But we store filteredActions to ensure no auto-scheduled actions slip through
           totalPendingCount: totalCount,
           hasMorePending: page + 1 < pageCount,
           pendingPage: page,
+          isCalendarLoading: false,
         }))
 
+        isFetchingPendingRef.current = false
+
         return {
-          actions: transformedActions,
+          actions,
           hasNextPage: page + 1 < pageCount,
           totalCount,
         }
       } catch (error) {
-        toast({
-          title: "Failed to load pending actions",
-          description: "Please refresh the page and try again",
-          variant: "destructive",
-        })
+        // Set loading to false first
+        setCalendarData((prev) => ({ ...prev, isCalendarLoading: false }))
+        isFetchingPendingRef.current = false
+
+        // Delay error toast to ensure loading state is updated in UI first
+        // This prevents showing error while loading indicators are still visible
+        setTimeout(() => {
+          toast({
+            title: "Failed to load pending actions",
+            description: "Please refresh the page and try again",
+            variant: "destructive",
+          })
+        }, 100)
+
         throw error
       }
     },
@@ -1272,11 +1292,21 @@ export default function AnalyticsProvider({
 
           const updatedAction = { ...actionToMove, status: newStatus, postAt: null }
 
+          // Only add to pendingActions if it meets the filter criteria
+          // Must be pending status, have no postAt (agent-generated, not auto-scheduled), and be a post type
+          // Engagement actions (reply, comment, like, etc.) should not appear in "Actions to Schedule"
+          const shouldAddToPending = updatedAction.status === "pending" && !updatedAction.postAt && updatedAction.type === "post"
+
           return {
             ...prev,
             scheduledActions: prev.scheduledActions.filter((a) => a.id !== actionId),
-            pendingActions: [updatedAction, ...prev.pendingActions],
-            totalPendingCount: prev.totalPendingCount + 1,
+            // Only add if it meets the "Actions to Schedule" criteria
+            pendingActions: shouldAddToPending 
+              ? [updatedAction, ...prev.pendingActions.filter(a => a.id !== actionId)]
+              : prev.pendingActions.filter(a => a.id !== actionId),
+            totalPendingCount: shouldAddToPending 
+              ? prev.totalPendingCount + 1 
+              : Math.max(0, prev.totalPendingCount - 1),
           }
         })
       } else if (newStatus === "rejected" || newStatus === "flagged") {
@@ -1351,6 +1381,7 @@ export default function AnalyticsProvider({
         },
         // Calendar-specific data and functions
         calendarData,
+        setCalendarData,
         fetchScheduledActions,
         fetchPendingActions,
         loadMorePendingActions,

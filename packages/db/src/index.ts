@@ -144,6 +144,7 @@ export const {
   agentLocksTable,
   agentCoordinationTable,
   agentUserLogsTable,
+  cadenceSnapshotsTable,
   webhookEventsTable,
   imageUploadsTable,
   documentUploadsTable,
@@ -226,6 +227,11 @@ export const {
   toneAnalyticsTable,
 } = schema
 
+// Direct export of actionClassificationsTable to ensure it's available
+export { actionClassificationsTable } from "./schema/actions/action-classification-schema"
+
+export type AgentClient = (typeof agentClientEnum.enumValues)[number]
+
 export type { BusinessFile, ProgressData } from "./schema/onboarding/onboarding-schema"
 
 export type {
@@ -258,7 +264,15 @@ export type {
   BehaviorEnum,
   KnowledgeGroundingConfig,
   KnowledgeGroundingMode,
+  CadenceSnapshot,
+  CadenceDayPreference,
+  CadenceHourBlockPreference,
+  CadenceTypeDistribution,
 } from "./schema/sigma/sigma-schema"
+
+export type { ActionClassification } from "./schema/actions/action-classification-schema"
+export { classifyAction } from "./utils/action-classifier"
+export type { ActionClassificationResult } from "./utils/action-classifier"
 
 export type * from "./schema/actions/action-types"
 export type * from "./schema/sigma/sigma-types"

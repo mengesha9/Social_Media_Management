@@ -8,6 +8,7 @@ import { RedditEngagementContext, RedditEngagementDecision } from "./types"
 import callLLM from "@squib/llm"
 import { z } from "zod"
 import { buildEnhancedReplyGenerationPromptV3 } from "./replyGenerationPromptV3"
+import { actionClassificationService } from "sigma-engine/src/services/ActionClassificationService"
 
 interface RateLimitInfo {
   count: number
@@ -773,7 +774,7 @@ Decide quickly:
             // Auto mode - execute immediately
             await this.postComment(post.name, decision.responseContent)
             // Store the action in database for tracking
-          await db.insert(actionsTable).values({
+          const commentActionResult = await db.insert(actionsTable).values({
               agentId: this.agentData.id,
               client: 'reddit' as const,
               type: 'comment',
@@ -786,7 +787,16 @@ Decide quickly:
               content: decision.responseContent,
               },
               createdAt: new Date(),
-            })
+            }).returning()
+
+          await actionClassificationService.classifyAndStore({
+            actionId: commentActionResult[0].id,
+            agentId: commentActionResult[0].agentId,
+            client: commentActionResult[0].client,
+            type: commentActionResult[0].type,
+            data: commentActionResult[0].data,
+          })
+
             this.incrementRateLimit('comment')
             logger.info("Posted comment on Reddit", {
               agentId: this.agentData.id,
@@ -836,7 +846,7 @@ Decide quickly:
           // Auto mode - execute immediately
           await this.vote(post.name, 1)
           // Store the action in database for tracking
-          await db.insert(actionsTable).values({
+          const upvoteActionResult = await db.insert(actionsTable).values({
             agentId: this.agentData.id,
             client: 'reddit' as const,
             type: 'upvote',
@@ -849,7 +859,16 @@ Decide quickly:
               targetType: 'post' as const,
             },
             createdAt: new Date(),
+          }).returning()
+
+          await actionClassificationService.classifyAndStore({
+            actionId: upvoteActionResult[0].id,
+            agentId: upvoteActionResult[0].agentId,
+            client: upvoteActionResult[0].client,
+            type: upvoteActionResult[0].type,
+            data: upvoteActionResult[0].data,
           })
+
           this.incrementRateLimit('upvote')
           logger.info("Upvoted post on Reddit", {
             agentId: this.agentData.id,
@@ -881,7 +900,7 @@ Decide quickly:
           
           await this.vote(post.name, -1)
           // Store the action in database for tracking
-          await db.insert(actionsTable).values({
+          const downvoteActionResult = await db.insert(actionsTable).values({
             agentId: this.agentData.id,
             client: 'reddit' as const,
             type: 'downvote',
@@ -894,7 +913,16 @@ Decide quickly:
               targetType: 'post' as const,
             },
             createdAt: new Date(),
+          }).returning()
+
+          await actionClassificationService.classifyAndStore({
+            actionId: downvoteActionResult[0].id,
+            agentId: downvoteActionResult[0].agentId,
+            client: downvoteActionResult[0].client,
+            type: downvoteActionResult[0].type,
+            data: downvoteActionResult[0].data,
           })
+
           this.incrementRateLimit('downvote')
           logger.info("Downvoted post on Reddit", {
             agentId: this.agentData.id,
@@ -1023,7 +1051,16 @@ Decide quickly:
           },
         },
         createdAt: new Date(),
-      }).returning({ id: actionsTable.id })
+      }).returning()
+
+      await actionClassificationService.classifyAndStore({
+        actionId: inserted[0].id,
+        agentId: inserted[0].agentId,
+        client: inserted[0].client,
+        type: inserted[0].type,
+        data: inserted[0].data,
+      })
+
       const actionId = inserted[0]?.id
 
       // Create a memory entry for approval context and cache mapping for feedback processing
