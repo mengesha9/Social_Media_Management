@@ -40,14 +40,24 @@ export class TimezoneAwareScheduler {
         // Use distributed lock to prevent multiple schedulers processing same timezone
         const lockKey = `weekly-reminder-${timezone}-${now.toISOString().split('T')[0]}`
         
-        const result = await DistributedLock.withLock(lockKey, async () => {
-          return await this.processWeeklyRemindersForTimezone(timezone)
-        }, 3600) // 1 hour lock
+        const result = await DistributedLock.withLock(
+          lockKey,
+          async () => {
+            return await this.processWeeklyRemindersForTimezone(timezone)
+          },
+          3600,
+          2,
+          1000
+        )
         
         if (result) {
           totalProcessed += result.processed
           totalSent += result.sent
           totalErrors += result.errors
+        } else {
+          logger.warn(
+            `[TimezoneAwareScheduler] Skipped processing timezone ${timezone} due to lock acquisition failure`
+          )
         }
       }
       

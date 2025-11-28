@@ -31,7 +31,12 @@ retentionRouter.post("/scheduled-check", async (req, res) => {
     const timestamp = new Date().toISOString().split('T')[0] // Daily lock
     
     // 1. Process regular retention emails (no agent after 5 days, draft incomplete after 3 days)
-    const retentionLock = await DistributedLock.acquire(`retention-emails-${timestamp}`, 3600)
+    const retentionLock = await DistributedLock.acquire(`retention-emails-${timestamp}`, {
+      ttlSeconds: 3600,
+      autoRelease: false,
+      maxRetries: 2,
+      retryDelayMs: 1000,
+    })
     if (retentionLock.acquired) {
       try {
         const retentionResult = await checkAndSendRetentionEmails(false) // Normal mode, not forced
@@ -51,7 +56,12 @@ retentionRouter.post("/scheduled-check", async (req, res) => {
     }
     
     // 2. Process post approval reminders
-    const approvalLock = await DistributedLock.acquire(`post-approval-${timestamp}`, 3600)
+    const approvalLock = await DistributedLock.acquire(`post-approval-${timestamp}`, {
+      ttlSeconds: 3600,
+      autoRelease: false,
+      maxRetries: 2,
+      retryDelayMs: 1000,
+    })
     if (approvalLock.acquired) {
       try {
         const postApprovalResult = await checkAndSendPostApprovalReminders()
