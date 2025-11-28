@@ -53,7 +53,30 @@ export async function POST(req: NextRequest) {
     })
 
     if (!response.ok) {
-      const error = await response.json()
+      const contentType = response.headers.get("content-type")
+      let error
+      
+      if (contentType && contentType.includes("application/json")) {
+        try {
+          error = await response.json()
+        } catch {
+          error = { error: "Failed to start brand audit" }
+        }
+      } else {
+        const text = await response.text()
+        console.error("Non-JSON response from brand audit API:", {
+          status: response.status,
+          statusText: response.statusText,
+          url: response.url,
+          preview: text.substring(0, 200),
+        })
+        error = { 
+          error: response.status === 404 
+            ? "Brand audit service not found. Please check server configuration." 
+            : "Failed to start brand audit. Please try again later." 
+        }
+      }
+      
       return NextResponse.json(
         { success: false, error: error.error || "Failed to start brand audit" },
         { status: response.status }

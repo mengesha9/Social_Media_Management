@@ -55,6 +55,15 @@ export class ApifyLinkedInScraper {
       // Wait for the actor to finish
       await this.client.run(run.id).waitForFinish()
 
+      const runInfo = await this.client.run(run.id).get()
+      if (runInfo && (runInfo.status === "FAILED" || runInfo.status === "ABORTED")) {
+        const errorMessage = (runInfo as any).statusData?.errorMessage || 
+                            (runInfo as any).errorMessage || 
+                            "Unknown error from Apify actor"
+        logger.error(`Apify LinkedIn scraper failed: ${errorMessage}`)
+        throw new Error(`LinkedIn scraping failed: ${errorMessage}`)
+      }
+
       // Get the results
       const { items } = await this.client.dataset(run.defaultDatasetId).listItems()
 
@@ -65,6 +74,30 @@ export class ApifyLinkedInScraper {
       const profileData = items[0] as any
       
       logger.info("Apify LinkedIn profile data structure:", JSON.stringify(Object.keys(profileData)))
+      
+      if (profileData.error) {
+        const errorMessage = typeof profileData.error === 'string' 
+          ? profileData.error 
+          : (profileData.error.message || profileData.error.toString() || "Unknown error from Apify")
+        logger.error(`Apify LinkedIn scraper returned error: ${errorMessage}`, {
+          errorObject: profileData.error,
+          fullResponse: JSON.stringify(profileData).substring(0, 500)
+        })
+        throw new Error(`LinkedIn scraping failed: ${errorMessage}`)
+      }
+
+      const keys = Object.keys(profileData)
+      if (keys.length === 1 && keys[0] === "error") {
+        const errorMessage = typeof profileData.error === 'string' 
+          ? profileData.error 
+          : (profileData.error?.message || JSON.stringify(profileData.error) || "Unknown error from Apify")
+        logger.error(`Apify LinkedIn scraper returned only error object: ${errorMessage}`)
+        throw new Error(`LinkedIn scraping failed: ${errorMessage}`)
+      }
+
+      if (!profileData.name && !profileData.fullName && (!profileData.firstName || !profileData.lastName)) {
+        logger.warn("Apify LinkedIn profile data missing name fields:", JSON.stringify(profileData))
+      }
       
       // Transform Apify data to our format
       const transformedProfile: ApifyLinkedInProfile = {

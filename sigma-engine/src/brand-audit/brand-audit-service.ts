@@ -136,11 +136,18 @@ export class BrandAuditService {
         await this.scrapeLinkedInProfile(audit)
       }
     } catch (error) {
-      logger.error(`Error processing audit ${auditId}:`, error)
-      await db.update(brandAuditsTable).set({
-        status: "failed",
-        error: error instanceof Error ? error.message : "Unknown error",
-      }).where(eq(brandAuditsTable.id, auditId))
+      const errorMessage = error instanceof Error ? error.message : "Unknown error"
+      logger.error(`Error processing audit ${auditId}:`, errorMessage)
+      
+      try {
+        await db.update(brandAuditsTable).set({
+          status: "failed",
+          error: errorMessage,
+        }).where(eq(brandAuditsTable.id, auditId))
+        logger.info(`Updated audit ${auditId} status to 'failed' with error: ${errorMessage}`)
+      } catch (dbError) {
+        logger.error(`Failed to update audit ${auditId} status to failed:`, dbError)
+      }
     }
   }
 
@@ -152,15 +159,24 @@ export class BrandAuditService {
       // Extract username from URL
       const username = this.extractTwitterUsername(audit.profileUrl)
       if (!username) {
-        throw new Error("Invalid Twitter URL")
+        throw new Error(`Invalid Twitter URL: ${audit.profileUrl}. Please provide a valid Twitter/X profile URL (e.g., https://x.com/username or https://twitter.com/username)`)
       }
+
+      logger.info(`Starting Twitter scrape for brand audit ${audit.id}, username: @${username}`)
 
       // Initialize and scrape
       await this.twitterClient.initialize()
-      const scrapedData = await this.twitterClient.scrapeTwitterAccount(username, 100, true)
+      
+      const scrapedData = await this.scrapeTwitterForAudit(username)
+
+      if (!scrapedData.tweets || scrapedData.tweets.length === 0) {
+        throw new Error(`No tweets found for @${username}. The account may be private, suspended, or have no posts.`)
+      }
 
       // Store scraped data (limit to 50 tweets for analysis)
       const tweetsForAnalysis = scrapedData.tweets.slice(0, 50)
+      
+      logger.info(`Scraped ${scrapedData.tweets.length} tweets for @${username}, using ${tweetsForAnalysis.length} for analysis`)
       
       await db.update(brandAuditsTable).set({
         profileData: {
@@ -179,7 +195,29 @@ export class BrandAuditService {
       }
       await this.analyzeProfile(audit.id, "twitter", limitedScrapedData)
     } catch (error) {
-      logger.error(`Failed to scrape Twitter profile for audit ${audit.id}:`, error)
+      const errorMessage = error instanceof Error ? error.message : "Unknown error occurred while scraping Twitter profile"
+      logger.error(`Failed to scrape Twitter profile for audit ${audit.id}:`, errorMessage)
+      throw error
+    }
+  }
+
+  private async scrapeTwitterForAudit(username: string): Promise<ScrapeResult> {
+    if (!this.twitterClient) {
+      throw new Error("Twitter client not initialized")
+    }
+
+    try {
+      const scrapedData = await this.twitterClient.scrapeTwitterAccount(username, 100, true)
+      return scrapedData
+    } catch (error) {
+      if (error instanceof Error) {
+        if (error.message.includes("not found")) {
+          throw new Error(`Twitter account @${username} not found. Please verify the username is correct and the account exists.`)
+        }
+        if (error.message.includes("Not enough posts")) {
+          throw new Error(`Account @${username} has fewer than 25 posts. Brand audits require at least some content to analyze. Please try an account with more posts.`)
+        }
+      }
       throw error
     }
   }
@@ -193,27 +231,35 @@ export class BrandAuditService {
         throw new Error("LinkedIn scraper not initialized. Please check APIFY_API_TOKEN environment variable.")
       }
 
+      logger.info(`Starting LinkedIn scrape for brand audit ${audit.id}, URL: ${audit.profileUrl}`)
+
       // Scrape the LinkedIn profile using Apify
       const scrapedData = await this.linkedInScraper.scrapeProfile(audit.profileUrl)
 
-      // Transform and store the scraped data
-      const profileData = {
-        name: scrapedData.name,
-        position: scrapedData.headline,
-        about: scrapedData.about,
-        followers: scrapedData.followersCount,
-        location: scrapedData.location,
-        connections: scrapedData.connectionsCount,
+      if (!scrapedData.posts || scrapedData.posts.length === 0) {
+        logger.warn(`No posts found for LinkedIn profile: ${audit.profileUrl}`)
       }
 
-      const posts = scrapedData.posts.map(post => ({
-        text: post.text,
-        likes: post.likesCount,
-        comments: post.commentsCount,
-        shares: post.sharesCount,
-        created: post.postedAt,
-        url: post.postUrl,
+      // Transform and store the scraped data
+      const profileData = {
+        name: scrapedData.name || "Unknown",
+        position: scrapedData.headline || "",
+        about: scrapedData.about || "",
+        followers: scrapedData.followersCount || 0,
+        location: scrapedData.location || "",
+        connections: scrapedData.connectionsCount || 0,
+      }
+
+      const posts = (scrapedData.posts || []).map(post => ({
+        text: post.text || "",
+        likes: post.likesCount || 0,
+        comments: post.commentsCount || 0,
+        shares: post.sharesCount || 0,
+        created: post.postedAt || new Date().toISOString(),
+        url: post.postUrl || "",
       }))
+
+      logger.info(`Scraped LinkedIn profile: ${profileData.name}, ${posts.length} posts`)
 
       // Store scraped data
       await db.update(brandAuditsTable).set({
@@ -225,7 +271,19 @@ export class BrandAuditService {
       // Analyze the data
       await this.analyzeProfile(audit.id, "linkedin", { ...profileData, posts } as any)
     } catch (error) {
-      logger.error(`Failed to scrape LinkedIn profile for audit ${audit.id}:`, error)
+      const errorMessage = error instanceof Error ? error.message : "Unknown error occurred while scraping LinkedIn profile"
+      logger.error(`Failed to scrape LinkedIn profile for audit ${audit.id}:`, errorMessage)
+      
+      if (errorMessage.includes("not found") || errorMessage.includes("404")) {
+        throw new Error(`LinkedIn profile not found. Please verify the URL is correct and the profile is public.`)
+      }
+      if (errorMessage.includes("private") || errorMessage.includes("access")) {
+        throw new Error(`Unable to access LinkedIn profile. The profile may be private or require authentication.`)
+      }
+      if (errorMessage.includes("APIFY_API_TOKEN")) {
+        throw new Error(`LinkedIn scraping service is not configured. Please contact support.`)
+      }
+      
       throw error
     }
   }
@@ -517,15 +575,28 @@ IMPORTANT:
    * Extract Twitter username from URL
    */
   private extractTwitterUsername(url: string): string | null {
+    if (!url || typeof url !== 'string') {
+      return null
+    }
+
+    const cleanUrl = url.trim().split('?')[0].replace(/\/$/, '')
+
     const patterns = [
-      /(?:https?:\/\/)?(?:www\.)?(?:twitter\.com|x\.com)\/(@?[\w]+)/i,
-      /^@?([\w]+)$/i,
+      // https://x.com/username or https://twitter.com/username
+      /(?:https?:\/\/)?(?:www\.)?(?:twitter\.com|x\.com)\/([a-zA-Z0-9_]+)/i,
+      // @username format
+      /^@?([a-zA-Z0-9_]+)$/i,
+      // x.com/username/status/... (extract username from status URL)
+      /(?:https?:\/\/)?(?:www\.)?(?:twitter\.com|x\.com)\/([a-zA-Z0-9_]+)\//i,
     ]
 
     for (const pattern of patterns) {
-      const match = url.match(pattern)
-      if (match) {
-        return match[1].replace("@", "")
+      const match = cleanUrl.match(pattern)
+      if (match && match[1]) {
+        const username = match[1].replace("@", "").toLowerCase()
+        if (username.length > 0 && username.length <= 15 && /^[a-z0-9_]+$/.test(username)) {
+          return username
+        }
       }
     }
 

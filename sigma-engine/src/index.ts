@@ -33,6 +33,7 @@ import oauthRouter from "./routes/oauth-routes"
 import redditRouter from "./routes/reddit-routes"
 import { getConcurrentAgentLimit, isAgentLimited } from "./services/flowglad"
 import { RewriteService, RewriteServiceError } from "./services/RewriteService"
+import { BrandAuditService } from "./brand-audit/brand-audit-service"
 
 /**
  * TODO:
@@ -101,6 +102,9 @@ const agentManager = new AgentManager()
 // Export for platform clients
 export { agentManager }
 const directClients: Map<string, DirectClient> = new Map()
+
+// Initialize brand audit service
+const brandAuditService = new BrandAuditService()
 
 // Export API keys for services
 export const ANTHROPIC_KEY = process.env.SIGMA_ANTHROPIC_KEY || ""
@@ -2375,6 +2379,113 @@ app.use("/reddit", redditRouter)
 
 // Reports routes - DISABLED
 // app.use("/reports", reportsRouter)
+
+// Brand Audit routes
+app.post("/brand-audit/start", async (req, res) => {
+  try {
+    const { platform, profileUrl, email } = req.body
+
+    if (!platform || !profileUrl) {
+      return res.status(400).json({
+        success: false,
+        error: "Platform and profileUrl are required",
+      })
+    }
+
+    if (platform !== "linkedin" && platform !== "twitter") {
+      return res.status(400).json({
+        success: false,
+        error: "Platform must be either 'linkedin' or 'twitter'",
+      })
+    }
+
+    const auditId = await brandAuditService.startAudit(platform, profileUrl, email)
+
+    res.json({
+      success: true,
+      auditId,
+    })
+  } catch (error) {
+    logger.error("Error starting brand audit:", error)
+    res.status(500).json({
+      success: false,
+      error: "Failed to start brand audit",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+app.get("/brand-audit/status/:id", async (req, res) => {
+  try {
+    const { id } = req.params
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        error: "Audit ID is required",
+      })
+    }
+
+    const audit = await brandAuditService.getAuditStatus(id)
+
+    if (!audit) {
+      return res.status(404).json({
+        success: false,
+        error: "Audit not found",
+      })
+    }
+
+    const response: any = {
+      id: audit.id,
+      platform: audit.platform,
+      profileUrl: audit.profileUrl,
+      status: audit.status,
+    }
+
+    if (audit.status === "failed" && audit.error) {
+      response.error = audit.error
+    }
+
+    if (audit.status === "completed" && audit.analysisResults) {
+      response.analysisResults = audit.analysisResults
+    }
+
+    res.json(response)
+  } catch (error) {
+    logger.error("Error getting brand audit status:", error)
+    res.status(500).json({
+      success: false,
+      error: "Failed to get audit status",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
+
+app.post("/brand-audit/track-cta/:id", async (req, res) => {
+  try {
+    const { id } = req.params
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        error: "Audit ID is required",
+      })
+    }
+
+    await brandAuditService.trackCTAClick(id)
+
+    res.json({
+      success: true,
+    })
+  } catch (error) {
+    logger.error("Error tracking CTA click:", error)
+    res.status(500).json({
+      success: false,
+      error: "Failed to track CTA click",
+      message: error instanceof Error ? error.message : "Unknown error",
+    })
+  }
+})
 
 // Error handling middleware
 app.use(
