@@ -33,6 +33,7 @@ import oauthRouter from "./routes/oauth-routes"
 import redditRouter from "./routes/reddit-routes"
 import { getConcurrentAgentLimit, isAgentLimited } from "./services/flowglad"
 import { RewriteService, RewriteServiceError } from "./services/RewriteService"
+import { countVisibleCharacters } from "./utils/text"
 import { BrandAuditService } from "./brand-audit/brand-audit-service"
 
 /**
@@ -2292,13 +2293,16 @@ app.post("/rewrite-text", async (req, res) => {
       })
     }
 
-    // Length validation
+    // Length validation - count only visible characters (excluding spaces, tabs, line breaks)
     const MAX_TEXT_LENGTH = 3000
-    if (fullText.length > MAX_TEXT_LENGTH || selectedText.length > MAX_TEXT_LENGTH) {
+    const fullTextVisibleChars = countVisibleCharacters(fullText)
+    const selectedTextVisibleChars = countVisibleCharacters(selectedText)
+    
+    if (fullTextVisibleChars > MAX_TEXT_LENGTH || selectedTextVisibleChars > MAX_TEXT_LENGTH) {
       return res.status(400).json({
         success: false,
         error: "Text too long",
-        message: `Text exceeds maximum length of ${MAX_TEXT_LENGTH} characters`,
+        message: `Text exceeds maximum length of ${MAX_TEXT_LENGTH} visible characters (spaces and line breaks are not counted)`
       })
     }
 

@@ -25,6 +25,7 @@ import { addLinkedInPost } from "@/mutations/linkedin/addLinkedInPost"
 import { getLinkedInAuthors } from "@/fetches/linkedin/getLinkedInAuthors"
 import { createLinkedinPostSchema, type CreateLinkedinPostInput } from "@/lib/validations/linkedin"
 import { toast } from "sonner"
+import { countVisibleCharacters } from "@/utils/text"
 
 interface Author {
   id: string
@@ -286,20 +287,37 @@ export function PostForm({ onSuccess, onCreateAuthor }: PostFormProps) {
             <FormField
               control={form.control}
               name="content"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Post Content</FormLabel>
-                  <FormControl>
-                    <Textarea
-                      placeholder="Enter the LinkedIn post content..."
-                      className="min-h-[200px]"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormDescription>{field.value.length}/3000 characters</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
+              render={({ field }) => {
+                const visibleCharCount = countVisibleCharacters(field.value)
+                const maxChars = 3000
+                const percentage = (visibleCharCount / maxChars) * 100
+                const isNearLimit = percentage >= 90
+                const isOverLimit = visibleCharCount > maxChars
+                
+                return (
+                  <FormItem>
+                    <FormLabel>Post Content</FormLabel>
+                    <FormControl>
+                      <Textarea
+                        placeholder="Enter the LinkedIn post content..."
+                        className="min-h-[200px]"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription 
+                      className={cn(
+                        isOverLimit && "text-destructive",
+                        isNearLimit && !isOverLimit && "text-yellow-600"
+                      )}
+                    >
+                      {visibleCharCount.toLocaleString()} / {maxChars.toLocaleString()} characters used
+                      {isNearLimit && !isOverLimit && " • Approaching limit"}
+                      {isOverLimit && " • Exceeds limit"}
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )
+              }}
             />
 
             <Button type="submit" disabled={isSubmitting} className="w-full">

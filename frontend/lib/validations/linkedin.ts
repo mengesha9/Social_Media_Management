@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { countVisibleCharacters } from "@/utils/text"
 
 export const linkedinAuthorExperienceSchema = z.object({
   company: z.string().min(1, "Company name is required"),
@@ -32,7 +33,18 @@ export const createLinkedinAuthorSchema = z.object({
 })
 
 export const createLinkedinPostSchema = z.object({
-  content: z.string().min(1, "Post content is required").max(3000, "Content is too long"),
+  content: z
+    .string()
+    .min(1, "Post content is required")
+    .refine(
+      (val) => {
+        const visibleCharCount = countVisibleCharacters(val)
+        return visibleCharCount <= 3000
+      },
+      {
+        message: "Content exceeds maximum length of 3,000 visible characters (spaces and line breaks are not counted)",
+      }
+    ),
   authorId: z.string().uuid("Please select a valid author"),
   postedAt: z.date({
     message: "Posted date is required",

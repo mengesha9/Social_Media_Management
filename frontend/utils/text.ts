@@ -28,3 +28,17 @@ export function processTextContent(text: string | undefined | null): string {
   // Collapse redundant whitespace introduced by marker removal while preserving newlines
   return withoutMarkers.replace(/[ \t]{2,}/g, " ").replace(/\s+\n/g, "\n").replace(/\n\s+/g, "\n")
 }
+
+/**
+ * Count only visible characters in text (letters, numbers, punctuation)
+ * Excludes spaces, tabs, line breaks, and other whitespace characters
+ * This matches backend validation logic to prevent frontend/backend mismatches
+ */
+export function countVisibleCharacters(text: string | undefined | null): number {
+  if (!text || typeof text !== 'string') {
+    return 0
+  }
+  
+  // Remove all whitespace characters (spaces, tabs, newlines, etc.)
+  return text.replace(/\s/g, '').length
+}
