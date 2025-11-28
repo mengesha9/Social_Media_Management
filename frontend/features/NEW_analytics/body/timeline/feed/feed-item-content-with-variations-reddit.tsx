@@ -535,9 +535,9 @@ export default function FeedItemContentWithVariationsReddit({
           )}
         </div>
       ) : (action.type as string) === "comment" ? (
-        // Comment layout - shows original post first, then comment
+        // Comment layout - shows what we're replying to (post or comment), then our comment
         <div className="flex flex-col gap-2">
-          {/* Original post being commented on */}
+          {/* What we're replying to - could be a post or a comment */}
           <div className="bg-background-secondary flex flex-col gap-4 rounded-md border p-3">
             <div className="flex items-center gap-2">
               <div className="bg-muted text-muted-foreground flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold">
@@ -545,8 +545,27 @@ export default function FeedItemContentWithVariationsReddit({
               </div>
               <span className="text-sm">r/{subreddit}</span>
             </div>
-            
-            {postTitle && (
+
+            {/* If parentPost.selftext exists, we're replying to a comment, show the comment text */}
+            {redditData.parentPost?.selftext ? (
+              <div className="flex flex-col gap-1">
+                <span className="text-muted-foreground text-xs">
+                  Replying to comment by u/{redditData.parentPost.author || 'unknown'}
+                </span>
+                <p className="text-sm whitespace-pre-wrap">{redditData.parentPost.selftext}</p>
+                {postUrl && (
+                  <a
+                    href={postUrl}
+                    target="_blank"
+                    className="text-muted-foreground hover:text-foreground group/arrow flex items-center gap-1 text-xs"
+                  >
+                    View comment thread
+                    <HoverArrow overrideGroupName />
+                  </a>
+                )}
+              </div>
+            ) : postTitle ? (
+              /* Otherwise we're replying to a post, show the post title */
               <div className="flex flex-col gap-1">
                 <h4 className="font-medium text-sm">{postTitle}</h4>
                 {postUrl && (
@@ -560,7 +579,7 @@ export default function FeedItemContentWithVariationsReddit({
                   </a>
                 )}
               </div>
-            )}
+            ) : null}
           </div>
 
           {/* "And commented" text */}

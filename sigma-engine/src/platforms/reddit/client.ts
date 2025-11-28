@@ -537,13 +537,14 @@ export class RedditClient extends PlatformClient {
     }
 
     try {
-      await this.executeApprovedAction(action)
-      
-      // Update action status to approved/executed
+      const updatedActionData = await this.executeApprovedAction(action)
+
+      // Update action status to approved/executed with updated data (includes posted field)
       await db
         .update(actionsTable)
-        .set({ 
+        .set({
           status: "approved",
+          data: updatedActionData,
           updatedAt: new Date()
         })
         .where(eq(actionsTable.id, action.id))
@@ -648,8 +649,9 @@ export class RedditClient extends PlatformClient {
 
   /**
    * Execute a single approved action
+   * Returns updated action data with posted field for posts
    */
-  private async executeApprovedAction(action: InferSelectModel<typeof actionsTable>): Promise<void> {
+  private async executeApprovedAction(action: InferSelectModel<typeof actionsTable>): Promise<RedditActionData> {
     const actionData = action.data as RedditActionData
 
     logger.info("Executing approved Reddit action", {
@@ -663,24 +665,37 @@ export class RedditClient extends PlatformClient {
       case 'comment':
         const commentData = actionData as RedditCommentData
         // Try multiple fields to find the parent fullname
-        const parentFullname = commentData.parentId?.startsWith('t') 
+        const parentFullname = commentData.parentId?.startsWith('t')
           ? commentData.parentId  // Already a fullname
           : (commentData.parentPost?.id ? `t3_${commentData.parentPost.id}` : `t3_${commentData.parentId}`)
-        
+
         const commentText = commentData.content || ''
-        
+
         logger.info("Executing Reddit comment", {
           agentId: this.agentData.id,
           parentFullname,
           textLength: commentText.length,
         })
-        
-        await this.interactionClient.postComment(parentFullname, commentText)
+
+        const commentResult = await this.interactionClient.postComment(parentFullname, commentText)
+
+        // Extract comment ID from result for auto-reply monitoring
+        const commentDataRoot = commentResult?.json?.data?.things?.[0]?.data || {}
+        const createdCommentId = commentDataRoot?.id
+
+        if (createdCommentId) {
+          return {
+            ...actionData,
+            posted: {
+              id: createdCommentId,
+            }
+          } as RedditActionData
+        }
         break
 
       case 'post':
         const postData = actionData as RedditPostData
-        
+
         logger.info("Executing Reddit post", {
           agentId: this.agentData.id,
           subreddit: postData.subreddit,
@@ -688,7 +703,7 @@ export class RedditClient extends PlatformClient {
           hasContent: !!postData.content,
           hasUrl: !!postData.url,
         })
-        
+
         // Choose content: honor selected variation if present; otherwise use content text/string
         let chosenContent: string | undefined
         const selectedIndex = (postData as any).selectedIndex ?? 0
@@ -722,17 +737,32 @@ export class RedditClient extends PlatformClient {
         const createdPostName: string | undefined = postDataRoot?.name || postDataRoot?.id
         const createdPostUrl: string | undefined = postDataRoot?.url || postResult?.url
 
+        // Extract just the post ID without the t3_ prefix for auto-reply monitoring
+        const createdPostId = createdPostName?.startsWith('t3_')
+          ? createdPostName.substring(3)
+          : createdPostName
+
         logger.info("Reddit post created successfully", {
           agentId: this.agentData.id,
           subreddit: postData.subreddit,
           title: postData.title,
-          postId: createdPostName,
+          postId: createdPostId,
+          postName: createdPostName,
           url: createdPostUrl,
         })
 
         // Increment post counter after successful approval
         this.postClient.incrementPostCounter()
-        break
+
+        // Return updated action data with posted field
+        return {
+          ...actionData,
+          posted: {
+            id: createdPostId,
+            name: createdPostName,
+            url: createdPostUrl,
+          }
+        } as RedditActionData
 
       case 'upvote':
         const upvoteData = actionData as RedditUpvoteData
@@ -742,13 +772,13 @@ export class RedditClient extends PlatformClient {
             : (upvoteData.targetType === 'comment'
                 ? (upvoteData.targetComment?.id ? `t1_${upvoteData.targetComment.id}` : `t1_${upvoteData.targetId}`)
                 : (upvoteData.targetPost?.id ? `t3_${upvoteData.targetPost.id}` : `t3_${upvoteData.targetId}`)))
-        
+
         logger.info("Executing Reddit upvote", {
           agentId: this.agentData.id,
           targetFullname: upvoteFullname,
           direction: 1,
         })
-        
+
         await this.interactionClient.vote(upvoteFullname, 1)
         break
 
@@ -760,18 +790,21 @@ export class RedditClient extends PlatformClient {
             : (downvoteData.targetType === 'comment'
                 ? (downvoteData.targetComment?.id ? `t1_${downvoteData.targetComment.id}` : `t1_${downvoteData.targetId}`)
                 : (downvoteData.targetPost?.id ? `t3_${downvoteData.targetPost.id}` : `t3_${downvoteData.targetId}`)))
-        
+
         logger.info("Executing Reddit downvote", {
           agentId: this.agentData.id,
           targetFullname: downvoteFullname,
           direction: -1,
         })
-        
+
         await this.interactionClient.vote(downvoteFullname, -1)
         break
 
       default:
         throw new Error(`Unsupported Reddit action type: ${action.type}`)
     }
+
+    // Return unchanged action data for non-post/comment actions
+    return actionData
   }
 }

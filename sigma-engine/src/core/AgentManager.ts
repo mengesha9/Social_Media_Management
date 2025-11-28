@@ -8,6 +8,7 @@ import { TemporalLearningService } from "../memory/TemporalLearningService"
 import { CreationClient } from "../creation/client"
 import { DatabaseScheduler } from "../scheduling/DatabaseScheduler"
 import { TimelinePoolManager } from "../utils/TimelinePoolManager"
+import { AutoReplyOrchestrator } from "../services/AutoReplyOrchestrator"
 import { getConcurrentAgentLimit } from "../services/flowglad"
 
 export interface AgentStatus {
@@ -72,6 +73,11 @@ export class AgentManager {
     setInterval(() => {
       this.healthCheckAllAgents()
     }, CONFIG.manager.healthCheckInterval)
+
+    // Auto-reply processing interval (every 5 minutes)
+    setInterval(async () => {
+      await this.processAutoReplies()
+    }, 5 * 60 * 1000) // 5 minutes
   }
 
   async restartAgent(agentId: string): Promise<StartAgentResult> {
@@ -661,6 +667,31 @@ export class AgentManager {
       }
     } catch (error) {
       logger.error("Error during initial health check:", error)
+    }
+  }
+
+  /**
+   * Process auto-replies for all running agents
+   * Runs automatically every 5 minutes
+   */
+  async processAutoReplies() {
+    try {
+      logger.info("Processing auto-replies for all running agents")
+
+      const orchestrator = new AutoReplyOrchestrator()
+
+      for (const [agentId, runtime] of this.agents.entries()) {
+        try {
+          logger.info(`Processing auto-replies for agent ${agentId}`)
+          await orchestrator.processAutoReplies(agentId, runtime)
+        } catch (error) {
+          logger.error(`Error processing auto-replies for agent ${agentId}:`, error)
+        }
+      }
+
+      logger.info("Completed auto-reply processing for all agents")
+    } catch (error) {
+      logger.error("Error in auto-reply processing:", error)
     }
   }
 

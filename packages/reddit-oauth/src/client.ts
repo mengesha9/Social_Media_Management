@@ -276,6 +276,66 @@ export class RedditOAuthClient {
     })
   }
 
+  async getPostComments(subreddit: string, postId: string, limit: number = 100): Promise<any[]> {
+    try {
+      // Reddit API endpoint: /r/{subreddit}/comments/{postId}
+      const response = await this.get(`/r/${subreddit}/comments/${postId}`, {
+        limit: limit.toString(),
+        depth: '10',
+        showmore: 'false',
+        raw_json: '1'
+      })
+
+      // Reddit returns [post_listing, comments_listing]
+      // We only need the comments (second element)
+      if (Array.isArray(response) && response.length > 1) {
+        const commentsListing = response[1]
+        const topLevelComments = commentsListing?.data?.children || []
+
+        // Recursively extract all comments including nested replies
+        const allComments: any[] = []
+
+        const extractComments = (children: any[]) => {
+          for (const child of children) {
+            if (child.kind === 't1') { // t1 is comment type
+              const data = child.data
+              allComments.push({
+                id: data.id,
+                name: data.name,
+                body: data.body,
+                author: data.author,
+                score: data.score,
+                created: data.created,
+                createdUtc: data.created_utc,
+                subreddit: data.subreddit,
+                parentId: data.parent_id,
+                linkId: data.link_id,
+                permalink: data.permalink
+              })
+
+              // Recursively extract nested replies
+              if (data.replies && typeof data.replies === 'object' && data.replies.data?.children) {
+                extractComments(data.replies.data.children)
+              }
+            }
+          }
+        }
+
+        extractComments(topLevelComments)
+        return allComments
+      }
+
+      return []
+    } catch (error) {
+      logger.error('Failed to fetch Reddit comments', {
+        subreddit,
+        postId,
+        error: error instanceof Error ? error.message : String(error)
+      })
+      return []
+    }
+  }
+
   async vote(fullname: string, direction: 1 | 0 | -1) {
     return this.post('/api/vote', {
       id: fullname,

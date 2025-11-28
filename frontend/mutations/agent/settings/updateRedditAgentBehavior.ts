@@ -47,19 +47,24 @@ export default async function updateRedditAgentBehavior(
       upvoteBehavior: input.upvoteBehavior ?? currentSettings.upvoteBehavior,
       maxUpvotesPerDay: input.maxUpvotesPerDay ?? currentSettings.maxUpvotesPerDay,
       maxUpvotesPerWeek: input.maxUpvotesPerWeek ?? currentSettings.maxUpvotesPerWeek,
-      
+
       // Discovery settings
       targetSubreddits: (input as any).targetSubreddits ?? currentSettings.targetSubreddits,
       preferredSort: (input as any).preferredSort ?? currentSettings.preferredSort,
       avoidNSFW: (input as any).avoidNSFW ?? currentSettings.avoidNSFW,
       engagementLevel: (input as any).engagementLevel ?? currentSettings.engagementLevel,
       minKarmaToEngage: (input as any).minKarmaToEngage ?? currentSettings.minKarmaToEngage,
-      
+
       // Community settings
       communityUpvoteEnabled: input.communityUpvoteEnabled ?? currentSettings.communityUpvoteEnabled,
       communityEngagementRate: input.communityEngagementRate ?? currentSettings.communityEngagementRate,
       communityDelayMinMinutes: input.communityDelayMinMinutes ?? currentSettings.communityDelayMinMinutes,
       communityDelayMaxMinutes: input.communityDelayMaxMinutes ?? currentSettings.communityDelayMaxMinutes,
+
+      // Auto-reply frequency settings
+      replyRate: input.replyRate ?? currentSettings.replyRate,
+      minConfidence: input.minConfidence ?? currentSettings.minConfidence,
+      dailyReplyCap: input.dailyReplyCap ?? currentSettings.dailyReplyCap,
     }
 
     await db

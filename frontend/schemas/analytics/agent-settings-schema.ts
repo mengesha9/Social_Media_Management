@@ -38,6 +38,11 @@ export const twitterAgentBehaviorSchema = z.object({
   communityEngagementRate: z.number().min(0.1).max(0.5).default(0.3).optional(),
   communityDelayMinMinutes: z.number().min(1).max(30).default(1).optional(),
   communityDelayMaxMinutes: z.number().min(2).max(60).default(10).optional(),
+
+  // Auto-reply frequency settings
+  replyRate: z.number().min(0).max(1).default(1).optional(),
+  minConfidence: z.number().min(0).max(1).default(0.6).optional(),
+  dailyReplyCap: z.number().min(1).max(200).default(50).optional(),
 })
 
 const linkedinPostBehaviorEnum = z.enum(["auto", "approval", "disabled", "draft"])
@@ -64,6 +69,11 @@ export const linkedinAgentBehaviorSchema = z.object({
   communityEngagementRate: z.number().min(0.1).max(0.5).default(0.3).optional(),
   communityDelayMinMinutes: z.number().min(2).max(30).default(2).optional(),
   communityDelayMaxMinutes: z.number().min(5).max(60).default(15).optional(),
+
+  // Auto-reply frequency settings
+  replyRate: z.number().min(0).max(1).default(1).optional(),
+  minConfidence: z.number().min(0).max(1).default(0.6).optional(),
+  dailyReplyCap: z.number().min(1).max(200).default(50).optional(),
 })
 
 export const redditAgentBehaviorSchema = z.object({
@@ -84,4 +94,9 @@ export const redditAgentBehaviorSchema = z.object({
   communityEngagementRate: z.number().min(0.1).max(0.5).default(0.3).optional(),
   communityDelayMinMinutes: z.number().min(1).max(30).default(2).optional(),
   communityDelayMaxMinutes: z.number().min(2).max(60).default(15).optional(),
+
+  // Auto-reply frequency settings
+  replyRate: z.number().min(0).max(1).default(1).optional(),
+  minConfidence: z.number().min(0).max(1).default(0.6).optional(),
+  dailyReplyCap: z.number().min(1).max(200).default(50).optional(),
 })

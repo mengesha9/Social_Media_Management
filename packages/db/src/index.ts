@@ -200,6 +200,11 @@ export const {
   // Community Engagement
   communityPostsTable,
   communityEngagementsTable,
+
+  // Auto-Reply Engagement
+  incomingRepliesTable,
+  userEngagementPreferencesTable,
+
   // Review Links
   reviewLinksTable,
   reviewLinkActionsTable,

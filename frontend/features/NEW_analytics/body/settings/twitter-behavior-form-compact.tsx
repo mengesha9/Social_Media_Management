@@ -31,6 +31,7 @@ import {
   XSquareIcon,
   Users,
   RulerIcon,
+  MessageCircleReply,
 } from "lucide-react"
 import { Slider } from "@/components/ui/slider"
 import { Button } from "@/components/ui/button"
@@ -137,6 +138,9 @@ export const TwitterAgentBehaviorFormCompact = () => {
       communityEngagementRate: (settings as any).communityEngagementRate || 0.3,
       communityDelayMinMinutes: (settings as any).communityDelayMinMinutes || 1,
       communityDelayMaxMinutes: (settings as any).communityDelayMaxMinutes || 10,
+      replyRate: (settings as any).replyRate || 1.0,
+      minConfidence: (settings as any).minConfidence || 0.6,
+      dailyReplyCap: (settings as any).dailyReplyCap || 50,
       knowledgeGroundingAutoEnabled: autoGrounding.enabled,
       knowledgeGroundingAutoMode: autoGrounding.mode,
     },
@@ -240,6 +244,12 @@ export const TwitterAgentBehaviorFormCompact = () => {
         step: 2,
         unit: "words"
       }}
+          />
+
+          {/* Auto-Reply Frequency Settings */}
+          <CompactAutoReplyFrequencyItem
+            form={form}
+            disabled={isRestrictedPlan}
           />
 
           <CompactSettingsItem
@@ -556,6 +566,142 @@ interface CompactCommunityEngagementItemProps {
   disabled: boolean
   isFullAccess: boolean
   onSubmit: (values: z.infer<typeof twitterAgentBehaviorSchema>) => Promise<void>
+}
+
+interface CompactAutoReplyFrequencyItemProps {
+  form: UseFormReturn<z.infer<typeof twitterAgentBehaviorSchema>>
+  disabled: boolean
+}
+
+const CompactAutoReplyFrequencyItem = ({
+  form,
+  disabled,
+}: CompactAutoReplyFrequencyItemProps) => {
+  const replyBehavior = form.watch("replyBehavior")
+  const isReplyEnabled = replyBehavior !== "disabled"
+
+  return (
+    <AccordionItem value="auto-reply-frequency" className="border rounded-lg">
+      <AccordionTrigger
+        className={`px-3 py-2.5 text-sm ${disabled ? 'opacity-50 cursor-not-allowed' : 'hover:bg-muted/50'}`}
+        disabled={disabled}
+      >
+        <div className="flex items-center gap-2">
+          <MessageCircleReply className="size-3.5" />
+          <span className="font-medium">Auto-reply frequency</span>
+        </div>
+      </AccordionTrigger>
+      <AccordionContent className="px-3 pb-4">
+        <div className="space-y-4">
+          {!isReplyEnabled && (
+            <div className="rounded-md bg-muted/50 border p-2 text-xs text-muted-foreground">
+              Enable Replies above to configure auto-reply frequency
+            </div>
+          )}
+
+          {isReplyEnabled && (
+            <>
+              {/* Reply Rate Slider */}
+              <FormField
+                control={form.control}
+                name="replyRate"
+                render={({ field }) => (
+                  <FormItem>
+                    <div className="flex items-center justify-between mb-1">
+                      <FormLabel className="text-xs">Reply rate</FormLabel>
+                      <span className="text-xs text-muted-foreground">
+                        {Math.round((field.value || 1.0) * 100)}%
+                      </span>
+                    </div>
+                    <FormControl>
+                      <Slider
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={[(field.value || 1.0) * 100]}
+                        onValueChange={(value) => field.onChange(value[0] / 100)}
+                        disabled={disabled}
+                        className="h-1"
+                      />
+                    </FormControl>
+                    <FormDescription className="text-[10px]">
+                      Percentage of qualifying replies the agent will respond to
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Min Confidence Slider */}
+              <FormField
+                control={form.control}
+                name="minConfidence"
+                render={({ field }) => (
+                  <FormItem>
+                    <div className="flex items-center justify-between mb-1">
+                      <FormLabel className="text-xs">Min confidence</FormLabel>
+                      <span className="text-xs text-muted-foreground">
+                        {Math.round((field.value || 0.6) * 100)}%
+                      </span>
+                    </div>
+                    <FormControl>
+                      <Slider
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={[(field.value || 0.6) * 100]}
+                        onValueChange={(value) => field.onChange(value[0] / 100)}
+                        disabled={disabled}
+                        className="h-1"
+                      />
+                    </FormControl>
+                    <FormDescription className="text-[10px]">
+                      Minimum topic similarity threshold for auto-reply (higher = more relevant)
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Daily Reply Cap Input */}
+              <FormField
+                control={form.control}
+                name="dailyReplyCap"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className="text-xs">Daily reply cap</FormLabel>
+                    <FormControl>
+                      <Input
+                        type="number"
+                        value={field.value || 50}
+                        onChange={(e) => field.onChange(parseInt(e.target.value) || 50)}
+                        min={1}
+                        max={200}
+                        disabled={disabled}
+                        className="h-8 text-xs"
+                      />
+                    </FormControl>
+                    <FormDescription className="text-[10px]">
+                      Maximum number of auto-replies per day (agent-wide)
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Info Box */}
+              <div className="rounded-md bg-blue-500/10 border border-blue-500/20 p-2 text-xs text-muted-foreground">
+                <p className="text-[10px] leading-relaxed">
+                  The system monitors replies to your agent's posts and automatically responds based on topic relevance,
+                  spam detection, and these frequency controls.
+                </p>
+              </div>
+            </>
+          )}
+        </div>
+      </AccordionContent>
+    </AccordionItem>
+  )
 }
 
 const CompactCommunityEngagementItem = ({

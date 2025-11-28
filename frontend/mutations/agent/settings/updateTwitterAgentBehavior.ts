@@ -62,6 +62,10 @@ export default async function updateTwitterAgentBehavior(
       communityEngagementRate: validatedBehavior.data.communityEngagementRate,
       communityDelayMinMinutes: validatedBehavior.data.communityDelayMinMinutes,
       communityDelayMaxMinutes: validatedBehavior.data.communityDelayMaxMinutes,
+      // Auto-reply frequency settings
+      replyRate: validatedBehavior.data.replyRate,
+      minConfidence: validatedBehavior.data.minConfidence,
+      dailyReplyCap: validatedBehavior.data.dailyReplyCap,
       knowledgeGrounding: {
         auto: {
           enabled: validatedBehavior.data.knowledgeGroundingAutoEnabled,

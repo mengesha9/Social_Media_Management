@@ -144,6 +144,11 @@ export type TwitterAgentSettings = {
   communityDelayMinMinutes?: number // Min delay before liking
   communityDelayMaxMinutes?: number // Max delay before liking
 
+  // Auto-reply frequency settings
+  replyRate?: number // 0.0 to 1.0 (0% to 100%), default 1.0
+  minConfidence?: number // 0.0 to 1.0, minimum topic similarity score, default 0.6
+  dailyReplyCap?: number // Maximum replies per day (agent-wide), default 50
+
   knowledgeGrounding?: {
     auto?: KnowledgeGroundingConfig
     manual?: KnowledgeGroundingConfig
@@ -178,6 +183,11 @@ export type LinkedinAgentSettings = {
   communityDelayMinMinutes?: number // Min delay before liking
   communityDelayMaxMinutes?: number // Max delay before liking
 
+  // Auto-reply frequency settings
+  replyRate?: number // 0.0 to 1.0 (0% to 100%), default 1.0
+  minConfidence?: number // 0.0 to 1.0, minimum topic similarity score, default 0.6
+  dailyReplyCap?: number // Maximum replies per day (agent-wide), default 50
+
   knowledgeGrounding?: {
     auto?: KnowledgeGroundingConfig
     manual?: KnowledgeGroundingConfig
@@ -205,12 +215,17 @@ export type RedditAgentSettings = {
   engagementLevel: "low" | "medium" | "high"
   sortBy?: "hot" | "new" | "rising" | "top"
   preferredSort?: "hot" | "new" | "rising" | "top" | "controversial"
-  
+
   // Community engagement settings (Pro feature)
   communityUpvoteEnabled?: boolean
   communityEngagementRate?: number // 0.1 to 0.5 (10% to 50%)
   communityDelayMinMinutes?: number // Min delay before upvoting
   communityDelayMaxMinutes?: number // Max delay before upvoting
+
+  // Auto-reply frequency settings
+  replyRate?: number // 0.0 to 1.0 (0% to 100%), default 1.0
+  minConfidence?: number // 0.0 to 1.0, minimum topic similarity score, default 0.6
+  dailyReplyCap?: number // Maximum replies per day (agent-wide), default 50
 }
 
 export type AgentSettings = TwitterAgentSettings | LinkedinAgentSettings | RedditAgentSettings
