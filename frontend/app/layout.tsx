@@ -121,6 +121,30 @@ const themeInitScript = `
   })();
 `
 
+const webpackChunkFixScript = `
+  (function() {
+    try {
+      var chunkGlobalName = 'webpackChunk_N_E';
+      var globalObj = typeof self !== 'undefined' ? self : typeof window !== 'undefined' ? window : typeof global !== 'undefined' ? global : {};
+      
+      if (globalObj[chunkGlobalName]) {
+        var existing = globalObj[chunkGlobalName];
+        if (Array.isArray(existing)) {
+          try {
+            var originalPush = existing.push;
+            existing.push = originalPush;
+          } catch (e) {
+            globalObj[chunkGlobalName] = Array.from(existing);
+          }
+        }
+      } else {
+        globalObj[chunkGlobalName] = [];
+      }
+    } catch (e) {
+    }
+  })();
+`
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -180,6 +204,8 @@ export default async function RootLayout({
       <head>
         {/* This is to add dark mode */}
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {/* Fix for webpack chunk loading error on older browsers */}
+        <script dangerouslySetInnerHTML={{ __html: webpackChunkFixScript }} />
         <Script id="google-tag-manager" strategy="beforeInteractive">
           {`(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
           new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
