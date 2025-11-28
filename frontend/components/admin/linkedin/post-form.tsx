@@ -43,6 +43,7 @@ export function PostForm({ onSuccess, onCreateAuthor }: PostFormProps) {
   const [authors, setAuthors] = useState<Author[]>([])
   const [authorSearch, setAuthorSearch] = useState("")
   const [loadingAuthors, setLoadingAuthors] = useState(true)
+  const [datePickerOpen, setDatePickerOpen] = useState(false)
   const [isAuthorDropdownOpen, setIsAuthorDropdownOpen] = useState(false)
   const dropdownRef = useRef<HTMLDivElement>(null)
 
@@ -236,11 +237,12 @@ export function PostForm({ onSuccess, onCreateAuthor }: PostFormProps) {
               render={({ field }) => (
                 <FormItem className="flex flex-col">
                   <FormLabel>Posted Date</FormLabel>
-                  <Popover>
+                  <Popover open={datePickerOpen} onOpenChange={setDatePickerOpen}>
                     <PopoverTrigger asChild>
                       <FormControl>
                         <Button
-                          variant={"outline"}
+                          type="button"
+                          variant="outline"
                           className={cn(
                             "w-full pl-3 text-left font-normal",
                             !field.value && "text-muted-foreground"
@@ -251,11 +253,18 @@ export function PostForm({ onSuccess, onCreateAuthor }: PostFormProps) {
                         </Button>
                       </FormControl>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
+                    <PopoverContent 
+                      className="w-auto p-0 animate-none" 
+                      align="start"
+                      sideOffset={4}
+                    >
                       <Calendar
                         mode="single"
                         selected={field.value}
-                        onSelect={field.onChange}
+                        onSelect={(date) => {
+                          field.onChange(date || new Date())
+                          setDatePickerOpen(false)
+                        }}
                         disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
                         initialFocus
                       />
