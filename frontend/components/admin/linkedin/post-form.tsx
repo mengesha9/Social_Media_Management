@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Button } from "@/components/ui/button"
@@ -15,17 +15,10 @@ import {
   FormMessage,
   FormDescription,
 } from "@/components/ui/form"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Calendar } from "@/components/ui/calendar"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { CalendarIcon, Search, Plus } from "lucide-react"
+import { CalendarIcon, Search, Plus, ChevronDown, Check } from "lucide-react"
 import { format } from "date-fns"
 import { cn } from "@/utils/ui/utils"
 import { addLinkedInPost } from "@/mutations/linkedin/addLinkedInPost"
@@ -49,6 +42,8 @@ export function PostForm({ onSuccess, onCreateAuthor }: PostFormProps) {
   const [authors, setAuthors] = useState<Author[]>([])
   const [authorSearch, setAuthorSearch] = useState("")
   const [loadingAuthors, setLoadingAuthors] = useState(true)
+  const [isAuthorDropdownOpen, setIsAuthorDropdownOpen] = useState(false)
+  const dropdownRef = useRef<HTMLDivElement>(null)
 
   const form = useForm<CreateLinkedinPostInput>({
     resolver: zodResolver(createLinkedinPostSchema as any),
@@ -90,13 +85,23 @@ export function PostForm({ onSuccess, onCreateAuthor }: PostFormProps) {
     return () => clearTimeout(timeout)
   }, [authorSearch])
 
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsAuthorDropdownOpen(false)
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside)
+    return () => document.removeEventListener("mousedown", handleClickOutside)
+  }, [])
+
   const onSubmit = async (data: CreateLinkedinPostInput) => {
     setIsSubmitting(true)
     try {
       const result = await addLinkedInPost(data)
       if (result.error) {
         toast.error(result.error)
-        // If author no longer exists, refetch the author list
         if (result.error.includes("no longer exists")) {
           await fetchAuthors()
         }
@@ -105,6 +110,7 @@ export function PostForm({ onSuccess, onCreateAuthor }: PostFormProps) {
         form.reset({
           content: "",
           authorId: "",
+          postId: "",
           postedAt: new Date(),
         })
         onSuccess?.()
@@ -119,6 +125,8 @@ export function PostForm({ onSuccess, onCreateAuthor }: PostFormProps) {
   const filteredAuthors = authors.filter((author) =>
     author.name.toLowerCase().includes(authorSearch.toLowerCase()),
   )
+
+  const selectedAuthor = authors.find((a) => a.id === form.watch("authorId"))
 
   return (
     <Card>
@@ -135,47 +143,75 @@ export function PostForm({ onSuccess, onCreateAuthor }: PostFormProps) {
                 <FormItem>
                   <FormLabel>Author</FormLabel>
                   <div className="flex gap-2">
-                    <div className="flex-1">
-                      <Select onValueChange={field.onChange} value={field.value}>
-                        <FormControl>
-                          <SelectTrigger className="w-full">
-                            <SelectValue placeholder="Select an author" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
+                    <div className="flex-1 relative" ref={dropdownRef}>
+                      <FormControl>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          role="combobox"
+                          onClick={() => setIsAuthorDropdownOpen(!isAuthorDropdownOpen)}
+                          className="w-full justify-between"
+                        >
+                          <div className="truncate max-w-[300px] lg:max-w-[200px] xl:max-w-[300px]">
+                            {selectedAuthor ? selectedAuthor.name : "Select an author"}
+                          </div>
+                          <ChevronDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </FormControl>
+
+                      {isAuthorDropdownOpen && (
+                        <div className="absolute z-50 mt-1 w-full rounded-md border bg-popover text-popover-foreground shadow-md outline-none animate-in fade-in-80">
                           <div className="p-2">
-                            <div className="relative">
-                              <Search className="text-muted-foreground absolute top-1/2 left-2 h-4 w-4 -translate-y-1/2" />
+                            <div className="relative mb-2">
+                              <Search className="absolute left-2 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                               <Input
                                 placeholder="Search authors..."
                                 value={authorSearch}
                                 onChange={(e) => setAuthorSearch(e.target.value)}
                                 className="h-8 pl-8"
+                                onClick={(e) => e.stopPropagation()}
                               />
                             </div>
-                          </div>
-                          {loadingAuthors ? (
-                            <SelectItem value="loader_item" disabled>
-                              Loading authors...
-                            </SelectItem>
-                          ) : filteredAuthors.length === 0 ? (
-                            <SelectItem value="no_authors_item" disabled>
-                              {authorSearch ? "No authors found" : "No authors available"}
-                            </SelectItem>
-                          ) : (
-                            filteredAuthors.map((author) => (
-                              <SelectItem key={author.id} value={author.id}>
-                                <div>
-                                  <div className="font-medium">{author.name}</div>
-                                  <div className="text-muted-foreground text-xs">
-                                    {author.title}
-                                  </div>
+
+                            <div className="max-h-[300px] overflow-y-auto">
+                              {loadingAuthors ? (
+                                <div className="py-6 text-center text-sm text-muted-foreground">
+                                  Loading authors...
                                 </div>
-                              </SelectItem>
-                            ))
-                          )}
-                        </SelectContent>
-                      </Select>
+                              ) : filteredAuthors.length === 0 ? (
+                                <div className="py-6 text-center text-sm text-muted-foreground">
+                                  {authorSearch ? "No authors found" : "No authors available"}
+                                </div>
+                              ) : (
+                                filteredAuthors.map((author) => (
+                                  <div
+                                    key={author.id}
+                                    onClick={() => {
+                                      field.onChange(author.id)
+                                      setIsAuthorDropdownOpen(false)
+                                      setAuthorSearch("")
+                                    }}
+                                    className={cn(
+                                      "relative flex cursor-pointer select-none items-center rounded-sm px-2 py-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground",
+                                      field.value === author.id && "bg-accent"
+                                    )}
+                                  >
+                                    <div className="flex flex-1 flex-col gap-1">
+                                      <div className="font-medium">{author.name}</div>
+                                      <div className="text-xs text-muted-foreground">
+                                        {author.title}
+                                      </div>
+                                    </div>
+                                    {field.value === author.id && (
+                                      <Check className="ml-2 h-4 w-4 shrink-0" />
+                                    )}
+                                  </div>
+                                ))
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                     <Button
                       type="button"
@@ -206,7 +242,7 @@ export function PostForm({ onSuccess, onCreateAuthor }: PostFormProps) {
                           variant={"outline"}
                           className={cn(
                             "w-full pl-3 text-left font-normal",
-                            !field.value && "text-muted-foreground",
+                            !field.value && "text-muted-foreground"
                           )}
                         >
                           {field.value ? format(field.value, "PPP") : <span>Pick a date</span>}
