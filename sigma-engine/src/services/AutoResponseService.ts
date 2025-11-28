@@ -38,9 +38,9 @@ export class AutoResponseService {
 
       // 3. Get parent action context
       const parentAction = incomingReply.parentActionId
-        ? await db.query.actionsTable.findFirst({
+        ? (await db.query.actionsTable.findFirst({
             where: eq(actionsTable.id, incomingReply.parentActionId),
-          })
+          })) ?? null
         : null
 
       // 4. Build conversation context

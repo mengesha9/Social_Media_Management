@@ -249,7 +249,7 @@ export const TwitterAgentBehaviorFormCompact = () => {
           {/* Auto-Reply Frequency Settings */}
           <CompactAutoReplyFrequencyItem
             form={form}
-            disabled={isRestrictedPlan}
+            disabled={isAgentLimited}
           />
 
           <CompactSettingsItem

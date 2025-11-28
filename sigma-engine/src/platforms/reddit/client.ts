@@ -544,7 +544,7 @@ export class RedditClient extends PlatformClient {
         .update(actionsTable)
         .set({
           status: "approved",
-          data: updatedActionData,
+          data: updatedActionData as any,
           updatedAt: new Date()
         })
         .where(eq(actionsTable.id, action.id))
@@ -685,11 +685,11 @@ export class RedditClient extends PlatformClient {
 
         if (createdCommentId) {
           return {
-            ...actionData,
+            ...commentData,
             posted: {
               id: createdCommentId,
             }
-          } as RedditActionData
+          } as any
         }
         break
 
@@ -756,13 +756,13 @@ export class RedditClient extends PlatformClient {
 
         // Return updated action data with posted field
         return {
-          ...actionData,
+          ...postData,
           posted: {
             id: createdPostId,
             name: createdPostName,
             url: createdPostUrl,
           }
-        } as RedditActionData
+        } as any
 
       case 'upvote':
         const upvoteData = actionData as RedditUpvoteData

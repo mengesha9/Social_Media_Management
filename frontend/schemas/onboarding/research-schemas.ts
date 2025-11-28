@@ -196,9 +196,7 @@ export const researchLocalStorageSchema = z.object({
 })
 
 export const researchBasicInformationSchema = z.object({
-  personalOrBrand: z.enum(["personal", "brand", ""]).refine((val) => val !== "", {
-    message: "This field is required",
-  }),
+  personalOrBrand: z.enum(["personal", "brand"]),
   name: z.string().min(1, "Name is required").max(100, "Name must be less than 100 characters"),
   shortDescription: z
     .string()
