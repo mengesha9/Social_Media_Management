@@ -61,7 +61,7 @@ export const GoalsSettings = () => {
   }, [agentData.id])
 
   const form = useForm<z.infer<typeof researchGoalsSchema>>({
-    resolver: zodResolver(researchGoalsSchema),
+    resolver: zodResolver(researchGoalsSchema as any),
     defaultValues: {
       overallGoals: [],
       audienceTarget: "",

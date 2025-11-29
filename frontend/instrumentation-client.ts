@@ -12,7 +12,54 @@ Sentry.init({
   dsn: "https://7a1d9e4336983469478fa2278a490253@o4509509540577280.ingest.us.sentry.io/4509509546737664",
   environment: SENTRY_ENVIRONMENT,
 
+  // Ignore errors from browser extensions (e.g., Taobao/AliExpress scraping extensions)
+  ignoreErrors: [
+    "Cannot access 'Ws' before initialization",
+    "Cannot access 'js' before initialization",
+    "chrome?.runtime?.getURL is not a function",
+  ],
 
+  // Ignore stack frames from browser extension scripts
+  denyUrls: [
+    /inject-script\.js/,
+    /chrome-extension:\/\//,
+    /moz-extension:\/\//,
+    /safari-extension:\/\//,
+    /app:\/\/\/assets\/js\//, // Extension content scripts using app:// protocol
+  ],
+
+  // Additional filtering via beforeSend for more robust detection
+  beforeSend(event) {
+    // Check if error is from a browser extension
+    const isExtensionError =
+      // Check error messages
+      event.exception?.values?.some((ex) =>
+        [
+          "Cannot access 'Ws' before initialization",
+          "Cannot access 'js' before initialization",
+          "chrome?.runtime?.getURL is not a function",
+        ].some((msg) => ex.value?.includes(msg))
+      ) ||
+      // Check stack frames for extension markers
+      event.exception?.values?.some((ex) =>
+        ex.stacktrace?.frames?.some((frame) =>
+          [
+            "inject-script.js",
+            "chrome-extension://",
+            "moz-extension://",
+            "safari-extension://",
+            "app:///assets/js/",
+          ].some((marker) => frame.filename?.includes(marker))
+        )
+      );
+
+    // Drop extension errors completely
+    if (isExtensionError) {
+      return null;
+    }
+
+    return event;
+  },
 
   // Define how likely traces are sampled. Adjust this value in production, or use tracesSampler for greater control.
   tracesSampleRate: 1,

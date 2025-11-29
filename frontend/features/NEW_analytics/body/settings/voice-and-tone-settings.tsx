@@ -62,7 +62,7 @@ export const VoiceAndToneSettings = () => {
   }, [agentData.id])
 
   const form = useForm<z.infer<typeof schema>>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(schema as any),
     defaultValues: {
       phrases: [],
       humorScale: 50,

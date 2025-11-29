@@ -60,7 +60,7 @@ export const ReferencesSettings = () => {
   }, [agentData.id])
 
   const form = useForm<z.infer<typeof researchReferencesSchema>>({
-    resolver: zodResolver(researchReferencesSchema),
+    resolver: zodResolver(researchReferencesSchema as any),
     defaultValues: {
       mainTwitterAccount: "",
       otherTwitterAccounts: [],

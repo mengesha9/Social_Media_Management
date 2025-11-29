@@ -68,7 +68,7 @@ export const BasicInformationSettings = () => {
   }, [agentData.id])
 
   const form = useForm<z.infer<typeof researchBasicInformationSchema>>({
-    resolver: zodResolver(researchBasicInformationSchema),
+    resolver: zodResolver(researchBasicInformationSchema as any),
     defaultValues: {
       personalOrBrand: "personal",
       name: "",
