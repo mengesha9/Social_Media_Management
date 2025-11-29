@@ -17,6 +17,8 @@ Sentry.init({
     "Cannot access 'Ws' before initialization",
     "Cannot access 'js' before initialization",
     "chrome?.runtime?.getURL is not a function",
+    // Filter out third-party script errors (e.g., analytics/tracking scripts)
+    /Object Not Found Matching Id:\d+, MethodName:update, ParamCount:\d+/,
   ],
 
   // Ignore stack frames from browser extension scripts
@@ -53,8 +55,21 @@ Sentry.init({
         )
       );
 
-    // Drop extension errors completely
-    if (isExtensionError) {
+    // Check for third-party script errors (e.g., analytics/tracking scripts)
+    // This pattern matches errors like "Object Not Found Matching Id:3, MethodName:update, ParamCount:4"
+    const isThirdPartyError = event.exception?.values?.some((ex) => {
+      const errorValue = ex.value || "";
+      // Check if it's a string and matches the pattern
+      if (typeof errorValue === "string") {
+        return /Object Not Found Matching Id:\d+, MethodName:update, ParamCount:\d+/.test(
+          errorValue
+        );
+      }
+      return false;
+    });
+
+    // Drop extension errors and third-party script errors completely
+    if (isExtensionError || isThirdPartyError) {
       return null;
     }
 
