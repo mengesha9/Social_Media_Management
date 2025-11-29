@@ -1046,11 +1046,25 @@
       "breakpoints": true
     },
     {
-     "idx": 142,
-     "version": "7",
-     "when": 1763254241224,
-     "tag": "20251116005041_auto_reply_system",
-     "breakpoints": true
-    }  
+      "idx": 142,
+      "version": "7",
+      "when": 1763254241224,
+      "tag": "20251116005041_auto_reply_system",
+      "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1764399912483,
+      "tag": "20251129070512_smart_doorman",
+      "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1764399927840,
+      "tag": "20251129070527_narrow_bloodstorm",
+      "breakpoints": true
+    }
   ]
 }

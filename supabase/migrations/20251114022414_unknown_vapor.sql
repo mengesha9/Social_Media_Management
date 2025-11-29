@@ -1,2 +1,0 @@
-ALTER TABLE "flowglad_checkouts" ADD COLUMN "nonce" uuid DEFAULT gen_random_uuid() NOT NULL;--> statement-breakpoint
-ALTER TABLE "flowglad_checkouts" ADD CONSTRAINT "flowglad_checkouts_nonce_unique" UNIQUE("nonce");
