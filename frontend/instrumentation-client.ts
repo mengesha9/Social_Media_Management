@@ -12,20 +12,34 @@ Sentry.init({
   dsn: "https://7a1d9e4336983469478fa2278a490253@o4509509540577280.ingest.us.sentry.io/4509509546737664",
   environment: SENTRY_ENVIRONMENT,
 
-  // Ignore errors from browser extensions (e.g., Taobao/AliExpress scraping extensions)
+  // Ignore errors from browser extensions, PostHog injected scripts, and common noise
   ignoreErrors: [
+    // Browser extension errors
     "Cannot access 'Ws' before initialization",
     "Cannot access 'js' before initialization",
     "chrome?.runtime?.getURL is not a function",
+    // PostHog and timeout errors
+    "WrappedError: Timeout",
+    "Timeout",
+    "Non-Error promise rejection captured",
+    "ResizeObserver loop limit exceeded",
+    "ResizeObserver loop completed with undelivered notifications",
     // Filter out third-party script errors (e.g., analytics/tracking scripts)
     /Object Not Found Matching Id:\d+, MethodName:update, ParamCount:\d+/,
   ],
 
-  // Ignore stack frames from browser extension scripts
+  // Deny errors from injected scripts and browser extensions
   denyUrls: [
+    // PostHog injected scripts (handles both app:// protocol and regular paths)
+    /injected-scripts\/host-network-events\.js/,
+    /injected-scripts\/.*/,
+    /app:\/\/\/injected-scripts/,
+    // Browser extension scripts
     /inject-script\.js/,
-    /chrome-extension:\/\//,
-    /moz-extension:\/\//,
+    /extensions\//,
+    /^chrome:\/\//,
+    /^chrome-extension:\/\//,
+    /^moz-extension:\/\//,
     /safari-extension:\/\//,
     /app:\/\/\/assets\/js\//, // Extension content scripts using app:// protocol
   ],
