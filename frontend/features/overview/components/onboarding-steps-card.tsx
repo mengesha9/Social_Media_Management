@@ -227,7 +227,24 @@ export function OnboardingStepsCard({
                               Start
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-80 p-4">
+                          <PopoverContent 
+                            className="w-80 p-4"
+                            onOpenAutoFocus={(e) => {
+                              try {
+                                const target = e.currentTarget as HTMLElement | null
+                                if (!target) {
+                                  e.preventDefault()
+                                  return
+                                }
+                                const firstFocusable = target.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
+                                if (!firstFocusable) {
+                                  e.preventDefault()
+                                }
+                              } catch (error) {
+                                e.preventDefault()
+                              }
+                            }}
+                          >
                             <div className="space-y-3">
                               <h4 className="text-sm font-medium">Choose your platform</h4>
                               <div className="grid grid-cols-3 gap-3">

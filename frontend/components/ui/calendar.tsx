@@ -179,7 +179,15 @@ function CalendarDayButton({
 
   const ref = React.useRef<HTMLButtonElement>(null)
   React.useEffect(() => {
-    if (modifiers.focused) ref.current?.focus()
+    if (modifiers.focused && ref.current) {
+      if (ref.current.isConnected && document.contains(ref.current)) {
+        requestAnimationFrame(() => {
+          if (ref.current && ref.current.isConnected && document.contains(ref.current)) {
+            ref.current.focus()
+          }
+        })
+      }
+    }
   }, [modifiers.focused])
 
   return (

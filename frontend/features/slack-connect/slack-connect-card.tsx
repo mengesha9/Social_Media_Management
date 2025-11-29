@@ -58,7 +58,26 @@ export default function SlackConnectCard({ userId }: SlackConnectCardProps) {
             <X className="h-4 w-4" />
           </Button>
         </PopoverTrigger>
-        <PopoverContent align="end" sideOffset={8} className="w-48 p-2">
+        <PopoverContent 
+          align="end" 
+          sideOffset={8} 
+          className="w-48 p-2"
+          onOpenAutoFocus={(e) => {
+            try {
+              const target = e.currentTarget as HTMLElement | null
+              if (!target) {
+                e.preventDefault()
+                return
+              }
+              const firstFocusable = target.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
+              if (!firstFocusable) {
+                e.preventDefault()
+              }
+            } catch (error) {
+              e.preventDefault()
+            }
+          }}
+        >
           <div className="flex flex-col gap-1">
             <Button
               variant="ghost"

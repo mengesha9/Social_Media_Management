@@ -23,14 +23,18 @@ export function useKeyboardNavigation(
     if (index >= 0 && index < actions.length) {
       const action = actions[index]
       const element = itemRefs.current.get(action.id)
-      if (element) {
-        element.focus()
-        setFocusedIndex(index)
-        // Scroll into view with some offset
-        element.scrollIntoView({
-          behavior: "smooth",
-          block: "center"
-        })
+      // Ensure element exists and is still connected to the DOM
+      if (element && element.isConnected && document.contains(element)) {
+        try {
+          element.focus()
+          setFocusedIndex(index)
+          element.scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+          })
+        } catch (error) {
+          console.debug("Failed to focus element:", error)
+        }
       }
     }
   }, [actions])

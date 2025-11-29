@@ -108,7 +108,27 @@ function MobileEventItem({ event, onEventUpdate }: { event: CalendarEvent; onEve
           </span>
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-48 p-2" align="start">
+      <PopoverContent 
+        className="w-48 p-2" 
+        align="start"
+        onOpenAutoFocus={(e) => {
+          try {
+            const target = e.currentTarget as HTMLElement | null
+            if (!target) {
+              e.preventDefault()
+              return
+            }
+            // Allow default focus behavior if safe
+            const firstFocusable = target.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
+            if (!firstFocusable) {
+              e.preventDefault()
+            }
+          } catch (error) {
+            // Prevent focus if any error occurs
+            e.preventDefault()
+          }
+        }}
+      >
         <div className="space-y-2">
           <div className="text-sm font-medium">{event.title}</div>
           <div className="text-xs text-muted-foreground">
@@ -213,7 +233,29 @@ function CalendarEventItem({ event, onEventUpdate, index = 0 }: { event: Calenda
           </span>
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-48 p-2" align="start">
+      <PopoverContent 
+        className="w-48 p-2" 
+        align="start"
+        onOpenAutoFocus={(e) => {
+          // Prevent auto-focus if element might not exist yet
+          // This prevents "Cannot read properties of null (reading 'focus')" errors
+          try {
+            const target = e.currentTarget as HTMLElement | null
+            if (!target) {
+              e.preventDefault()
+              return
+            }
+            // Allow default focus behavior if safe
+            const firstFocusable = target.querySelector('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
+            if (!firstFocusable) {
+              e.preventDefault()
+            }
+          } catch (error) {
+            // Prevent focus if any error occurs
+            e.preventDefault()
+          }
+        }}
+      >
         <div className="space-y-2">
           <div className="text-sm font-medium">{event.title}</div>
           <div className="text-xs text-muted-foreground">
