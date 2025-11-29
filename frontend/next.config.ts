@@ -9,7 +9,15 @@ if (process.env.NODE_ENV !== "production") {
 const nextConfig: NextConfig = {
   env: {},
   transpilePackages: ["@squib/logger"],
-  serverComponentsExternalPackages: ["@squib/llm", "promptlayer"],
+  serverComponentsExternalPackages: [
+    "@squib/llm", 
+    "promptlayer",
+    "pdf-parse",
+    "officeparser",
+    "pdfjs-dist",
+    "@napi-rs/canvas",
+    "canvas",
+  ],
   webpack: (config, { isServer }) => {
     if (isServer) {
       // Ignore optional dependencies from promptlayer that we don't use
@@ -21,6 +29,22 @@ const nextConfig: NextConfig = {
         '@anthropic-ai/bedrock-sdk': 'commonjs @anthropic-ai/bedrock-sdk',
         '@mistralai/mistralai': 'commonjs @mistralai/mistralai',
       })
+      
+      const pdfCanvasExternals = {
+        'pdfjs-dist': 'commonjs pdfjs-dist',
+        '@napi-rs/canvas': 'commonjs @napi-rs/canvas',
+        'canvas': 'commonjs canvas',
+      }
+      config.externals.push(pdfCanvasExternals)
+      
+      config.externals.push(
+        function ({ request }: { request: string }, callback: (err?: Error | null, result?: string) => void) {
+          if (request && (request.includes('pdfjs-dist') || request.includes('pdfjs-dist/legacy'))) {
+            return callback(null, 'commonjs ' + request)
+          }
+          callback()
+        }
+      )
     }
     return config
   },
