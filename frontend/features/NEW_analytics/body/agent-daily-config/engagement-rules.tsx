@@ -19,7 +19,7 @@ import { useDailyConfig } from "./daily-config-provider"
 
 export default function EngagementRules() {
   const { agentData, refreshAgentData } = useAgentAnalytics()
-  const { localTopics, expiresAt } = useDailyConfig()
+  const { localTopics } = useDailyConfig()
   const [guidelines, setGuidelines] = useState<Record<string, string>>({})
   const [isLoading, setIsLoading] = useState(false)
   const [openValue, setOpenValue] = useState<string[]>([])
@@ -32,18 +32,16 @@ export default function EngagementRules() {
 
   // Use local topics instead of fetching from agentData
   // This allows instant reactivity when topics are added/removed
+  // Filter out expired topics
   const activeDailyTopics = React.useMemo(() => {
-    // Check if topics have expired
-    if (!expiresAt) {
-      return localTopics
-    }
     const now = new Date()
-    const expiryDate = new Date(expiresAt)
-    if (now > expiryDate) {
-      return []
-    }
     return localTopics
-  }, [localTopics, expiresAt])
+      .filter((topicItem) => {
+        const expiryDate = new Date(topicItem.expiresAt)
+        return now <= expiryDate
+      })
+      .map((topicItem) => topicItem.topic)
+  }, [localTopics])
 
   // Load existing engagement rules
   useEffect(() => {

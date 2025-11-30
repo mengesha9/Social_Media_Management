@@ -45,7 +45,11 @@ export const charactersTable = pgTable("characters", {
     .notNull()
     .default({ min: 24, max: 280 }),
   dailyTopics: jsonb("daily_topics")
-    .$type<{ topics: string[]; setAt: string; expiresAt: string } | null>()
+    .$type<
+      | { topics: Array<{ topic: string; expiresAt: string }>; setAt: string }
+      | { topics: string[]; setAt: string; expiresAt: string }
+      | null
+    >()
     .default(null),
   dailyEngagementRules: jsonb("daily_engagement_rules")
     .$type<Array<{ topic: string; guideline: string }>>()

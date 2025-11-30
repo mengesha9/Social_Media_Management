@@ -37,6 +37,7 @@ import { CONFIG } from "sigma-engine/src/config"
 import { SigmaRuntime } from "../../core/SigmaRuntime"
 import { getSupabase } from "../../utils/getSupabase"
 import { buildEnhancedPostGenerationPromptV3 } from "./postGenerationPromptV3"
+import { getActiveDailyTopics } from "../../utils/dailyTopics"
 import {
   KnowledgeBaseAdapter,
   KnowledgeSnippet,
@@ -1276,21 +1277,7 @@ export class LinkedInPostClient {
       }
 
       // Check for daily topics (these override normal topic selection)
-      let dailyTopics: string[] | null = null
-      if (character.dailyTopics) {
-        const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
-        if (dailyTopicsData && dailyTopicsData.topics && dailyTopicsData.topics.length > 0) {
-          // Check if topics are still valid (not expired)
-          const now = new Date()
-          const expiryDate = new Date(dailyTopicsData.expiresAt)
-          if (now <= expiryDate) {
-            dailyTopics = dailyTopicsData.topics
-            logger.info(`Using ${dailyTopics.length} daily topics for LinkedIn post generation`)
-          } else {
-            logger.info("Daily topics have expired, using normal topic selection")
-          }
-        }
-      }
+      const dailyTopics = getActiveDailyTopics(character.dailyTopics as any)
 
       // Extract daily engagement rules from character
       let dailyEngagementRules: Array<{ topic: string; guideline: string }> | null = null

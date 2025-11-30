@@ -41,6 +41,7 @@ import {
 } from "./utils"
 import { buildEnhancedReplyGenerationPromptV3 } from "./replyGenerationPromptV3"
 import { actionClassificationService } from "../../services/ActionClassificationService"
+import { getActiveDailyTopics } from "../../utils/dailyTopics"
 
 type ActionType = "like" | "reply" | "repost"
 
@@ -1159,18 +1160,7 @@ IMPORTANT: LinkedIn is professional - higher standards than Twitter. Only engage
     )
 
     // Check for daily topics
-    let dailyTopics: string[] | null = null
-    if (character.dailyTopics) {
-      const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
-      if (dailyTopicsData && dailyTopicsData.topics && dailyTopicsData.topics.length > 0) {
-        const now = new Date()
-        const expiryDate = new Date(dailyTopicsData.expiresAt)
-        if (now <= expiryDate) {
-          dailyTopics = dailyTopicsData.topics
-          logger.info(`Using ${dailyTopics.length} daily topics for LinkedIn interaction`)
-        }
-      }
-    }
+    const dailyTopics = getActiveDailyTopics(character.dailyTopics as any)
 
     // Extract daily engagement rules from character
     let dailyEngagementRules: Array<{ topic: string; guideline: string }> | null = null

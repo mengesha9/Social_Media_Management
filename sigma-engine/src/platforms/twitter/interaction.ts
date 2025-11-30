@@ -48,6 +48,7 @@ import {
   evaluateCandidateRelevance,
   PersonaRelevanceProfile,
 } from "../../engagement/relevanceGate"
+import { getActiveDailyTopics } from "../../utils/dailyTopics"
 
 type ActionType = "like" | "reply" | "repost" | "quote"
 
@@ -799,16 +800,13 @@ export class TwitterInteractionClient {
                 const tweetData = batch.find((b) => b.memory === memory)?.tweet
                 if (tweetData && tweetData.id) {
                   // Check if daily topics are active to log this information
-                  const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
-                  const hasDailyTopics = dailyTopicsData &&
-                    dailyTopicsData.topics &&
-                    dailyTopicsData.topics.length > 0 &&
-                    new Date() <= new Date(dailyTopicsData.expiresAt)
+                  const activeDailyTopics = getActiveDailyTopics(character.dailyTopics as any)
+                  const hasDailyTopics = activeDailyTopics !== null && activeDailyTopics.length > 0
 
                   logger.info(`🎯 ACTION QUEUED ${hasDailyTopics ? '[WITH DAILY TOPICS]' : '[NO DAILY TOPICS]'}: ${bestAction.type.toUpperCase()} (score: ${bestAction.score})`)
                   logger.info(`   📝 Tweet: @${tweetData.username}: "${tweetData.text?.substring(0, 80)}..."`)
-                  if (hasDailyTopics && dailyTopicsData) {
-                    logger.info(`   🎲 Daily Topics Active: [${dailyTopicsData.topics.join(", ")}]`)
+                  if (hasDailyTopics && activeDailyTopics) {
+                    logger.info(`   🎲 Daily Topics Active: [${activeDailyTopics.join(", ")}]`)
                   }
                   logger.info(`   💭 AI Reasoning: ${bestAction.reasoning}`)
                   let finalContent = bestAction.content
@@ -1146,25 +1144,11 @@ export class TwitterInteractionClient {
       }
 
       // Check for daily topics (these override normal topic selection)
-      let dailyTopics: string[] | null = null
-      logger.info(`🔍 DEBUG: Checking character.dailyTopics for interaction scoring: ${JSON.stringify(character.dailyTopics)}`)
-      if (character.dailyTopics) {
-        const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
-        logger.info(`🔍 DEBUG: dailyTopicsData: ${JSON.stringify(dailyTopicsData)}`)
-        if (dailyTopicsData && dailyTopicsData.topics && dailyTopicsData.topics.length > 0) {
-          // Check if topics are still valid (not expired)
-          const now = new Date()
-          const expiryDate = new Date(dailyTopicsData.expiresAt)
-          logger.info(`🔍 DEBUG: Current time: ${now.toISOString()}, Expiry time: ${expiryDate.toISOString()}, Is active: ${now <= expiryDate}`)
-          if (now <= expiryDate) {
-            dailyTopics = dailyTopicsData.topics
-            logger.info(`✅ Using ${dailyTopics.length} daily topics for interaction scoring: ${dailyTopics.join(", ")}`)
-          } else {
-            logger.info("⚠️ Daily topics have expired, using normal topic selection")
-          }
-        }
+      const dailyTopics = getActiveDailyTopics(character.dailyTopics as any)
+      if (dailyTopics) {
+        logger.info(`✅ Using ${dailyTopics.length} daily topics for interaction scoring: ${dailyTopics.join(", ")}`)
       } else {
-        logger.info("❌ No daily topics found in character data")
+        logger.info("⚠️ No active daily topics found, using normal topic selection")
       }
 
       // Build enhanced context using structured memory context
@@ -3641,23 +3625,11 @@ Return your response in this exact JSON format:
     }
 
     // Check for daily topics (these override normal topic selection)
-    let dailyTopics: string[] | null = null
-    logger.info(`🔍 [BATCH] Checking character.dailyTopics: ${JSON.stringify(character.dailyTopics)}`)
-    if (character.dailyTopics) {
-      const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
-      if (dailyTopicsData && dailyTopicsData.topics && dailyTopicsData.topics.length > 0) {
-        // Check if topics are still valid (not expired)
-        const now = new Date()
-        const expiryDate = new Date(dailyTopicsData.expiresAt)
-        if (now <= expiryDate) {
-          dailyTopics = dailyTopicsData.topics
-          logger.info(`✅ [BATCH] Using ${dailyTopics.length} daily topics for interaction scoring: ${dailyTopics.join(", ")}`)
-        } else {
-          logger.info("⚠️ [BATCH] Daily topics have expired, using normal topic selection")
-        }
-      }
+    const dailyTopics = getActiveDailyTopics(character.dailyTopics as any)
+    if (dailyTopics) {
+      logger.info(`✅ [BATCH] Using ${dailyTopics.length} daily topics for interaction scoring: ${dailyTopics.join(", ")}`)
     } else {
-      logger.info("❌ [BATCH] No daily topics found in character data")
+      logger.info("⚠️ [BATCH] No active daily topics found, using normal topic selection")
     }
 
     // Build character context

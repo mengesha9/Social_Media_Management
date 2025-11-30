@@ -9,6 +9,7 @@ import callLLM from "@squib/llm"
 import { z } from "zod"
 import { buildEnhancedReplyGenerationPromptV3 } from "./replyGenerationPromptV3"
 import { actionClassificationService } from "sigma-engine/src/services/ActionClassificationService"
+import { getActiveDailyTopics } from "../../utils/dailyTopics"
 
 interface RateLimitInfo {
   count: number
@@ -548,21 +549,7 @@ export class RedditInteractionClient {
     }
 
     // Check for daily topics (these override normal topic selection for engagement prioritization)
-    let dailyTopics: string[] | null = null
-    if (character.dailyTopics) {
-      const dailyTopicsData = character.dailyTopics as { topics: string[]; setAt: string; expiresAt: string } | null
-      if (dailyTopicsData && dailyTopicsData.topics && dailyTopicsData.topics.length > 0) {
-        // Check if topics are still valid (not expired)
-        const now = new Date()
-        const expiryDate = new Date(dailyTopicsData.expiresAt)
-        if (now <= expiryDate) {
-          dailyTopics = dailyTopicsData.topics
-          logger.info(`Using ${dailyTopics.length} daily topics for Reddit interaction analysis`)
-        } else {
-          logger.info("Daily topics have expired for Reddit interactions, using normal topic selection")
-        }
-      }
-    }
+    const dailyTopics = getActiveDailyTopics(character.dailyTopics as any)
 
     // Extract daily engagement rules from character
     let dailyEngagementRules: Array<{ topic: string; guideline: string }> | null = null

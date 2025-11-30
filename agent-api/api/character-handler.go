@@ -263,18 +263,9 @@ func (h *CharacterHandler) SetDailyTopics(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	var requestBody struct {
-		Topics    []string `json:"topics"`
-		ExpiresAt string   `json:"expiresAt"`
-	}
+	fmt.Printf("[SetDailyTopics] Received request body: %s\n", string(body))
 
-	err = json.Unmarshal(body, &requestBody)
-	if err != nil {
-		http.Error(w, "Invalid request body", http.StatusBadRequest)
-		return
-	}
-
-	err = h.characterService.SetDailyTopics(user.ID, agentId, requestBody.Topics, requestBody.ExpiresAt)
+	err = h.characterService.SetDailyTopics(user.ID, agentId, body)
 	if err != nil {
 		fmt.Println("Failed to set daily topics: ", err)
 		http.Error(w, "Failed to set daily topics", http.StatusInternalServerError)

@@ -246,16 +246,22 @@ func (s *CharacterService) SubmitOverallFeedback(userId string, feedback string,
 	return nil
 }
 
-func (s *CharacterService) SetDailyTopics(userId string, agentId string, topics []string, expiresAt string) error {
-	body, err := json.Marshal(map[string]interface{}{
-		"userId":    userId,
-		"agentId":   agentId,
-		"topics":    topics,
-		"expiresAt": expiresAt,
-	})
-
+func (s *CharacterService) SetDailyTopics(userId string, agentId string, requestBody []byte) error {
+	var requestData map[string]interface{}
+	err := json.Unmarshal(requestBody, &requestData)
 	if err != nil {
-		return err
+		fmt.Printf("[CharacterService] Failed to unmarshal request body: %v\n", err)
+		fmt.Printf("[CharacterService] Request body: %s\n", string(requestBody))
+		return fmt.Errorf("failed to parse request body: %v", err)
+	}
+
+	requestData["userId"] = userId
+	requestData["agentId"] = agentId
+
+	body, err := json.Marshal(requestData)
+	if err != nil {
+		fmt.Printf("[CharacterService] Failed to marshal request data: %v\n", err)
+		return fmt.Errorf("failed to marshal request data: %v", err)
 	}
 
 	req, err := http.NewRequest("POST", s.expressApiUrl+"/character/set-daily-topics", bytes.NewBuffer(body))
