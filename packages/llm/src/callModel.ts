@@ -88,11 +88,12 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
 
   // Try original provider first, then fallbacks
   const providersToTry = [originalProvider, ...fallbackProviders]
+  const providerErrors: Array<{ provider: string; error: any }> = []
 
   for (const provider of providersToTry) {
     try {
       if (provider !== originalProvider) {
-        logger.info(`[callModel] Falling back from ${originalProvider} to ${provider}`)
+        logger.info(`[callModel] Falling back from ${originalProvider} to ${provider} (attempt ${providersToTry.indexOf(provider) + 1}/${providersToTry.length})`)
       }
 
       // Update provider for this attempt
@@ -300,13 +301,16 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
           return null
       }
     } catch (error) {
+      providerErrors.push({ provider, error })
+
       // Check if this is a model not found error (404)
       if (isModelNotFoundError(error)) {
-        logger.error(`[callModel] Model not found (404) with ${options.provider}: ${modelMap[options.provider as keyof typeof modelMap]?.[options.modelSize]}`)
+        const modelName = modelMap[options.provider as keyof typeof modelMap]?.[options.modelSize]
+        logger.warn(`[callModel] Model not found (404) with ${provider} (model: ${modelName})`)
 
         // If this was the last provider in our list, throw the error
         if (provider === providersToTry[providersToTry.length - 1]) {
-          logger.error("[callModel] All providers failed - model not found")
+          logger.error(`[callModel] All providers failed - model not found. Original: ${originalProvider}, Tried: ${providersToTry.join(", ")}`)
           throw error
         }
 
@@ -317,11 +321,16 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
 
       // Check if this is an API overload error
       if (isAPIOverloadError(error)) {
-        logger.error(`[callModel] API overload error with ${options.provider}:`)
+        const statusCode = (error as any)?.status || (error as any)?.response?.status || "unknown"
+        logger.warn(`[callModel] API overload/rate limit with ${provider} (status: ${statusCode}) - attempting fallback`)
 
         // If this was the last provider in our list, throw the error
         if (provider === providersToTry[providersToTry.length - 1]) {
-          logger.error("[callModel] All providers failed due to API overload")
+          logger.error(`[callModel] All providers failed due to API overload. Original: ${originalProvider}, Tried: ${providersToTry.join(", ")}`, {
+            originalProvider,
+            attemptedProviders: providersToTry,
+            errors: providerErrors.map(e => ({ provider: e.provider, status: (e.error as any)?.status }))
+          })
           throw error
         }
 
@@ -330,12 +339,18 @@ export async function callModel(prompt: string, optionsParams: OptionsParams) {
       }
 
       // For other errors, throw immediately
-      logger.error(`[callModel] Error calling model with ${options.provider}:`, error)
+      const errorMessage = error instanceof Error ? error.message : String(error)
+      logger.error(`[callModel] Error calling model with ${provider} (original: ${originalProvider}):`, {
+        provider,
+        originalProvider,
+        error: errorMessage,
+        errorType: error instanceof Error ? error.constructor.name : typeof error
+      })
       throw error
     }
   }
 
   // If we've exhausted all providers without success
-  logger.error("[callModel] All providers failed")
+  logger.error(`[callModel] All providers failed without throwing. Original: ${originalProvider}, Tried: ${providersToTry.join(", ")}`)
   return null
 }
