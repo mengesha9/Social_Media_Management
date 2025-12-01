@@ -9,8 +9,9 @@ if (process.env.NODE_ENV !== "production") {
 const nextConfig: NextConfig = {
   env: {},
   transpilePackages: ["@squib/logger"],
+
   serverComponentsExternalPackages: [
-    "@squib/llm", 
+    "@squib/llm",
     "promptlayer",
     "pdf-parse",
     "officeparser",
@@ -18,38 +19,42 @@ const nextConfig: NextConfig = {
     "@napi-rs/canvas",
     "canvas",
   ],
-  webpack: (config, { isServer }) => {
-    if (isServer) {
-      // Ignore optional dependencies from promptlayer that we don't use
-      config.externals = config.externals || []
-      config.externals.push({
-        '@google/genai': 'commonjs @google/genai',
-        '@anthropic-ai/vertex-sdk': 'commonjs @anthropic-ai/vertex-sdk',
-        '@aws-sdk/client-bedrock-runtime': 'commonjs @aws-sdk/client-bedrock-runtime',
-        '@anthropic-ai/bedrock-sdk': 'commonjs @anthropic-ai/bedrock-sdk',
-        '@mistralai/mistralai': 'commonjs @mistralai/mistralai',
-      })
-      
-      const pdfCanvasExternals = {
-        'pdfjs-dist': 'commonjs pdfjs-dist',
-        '@napi-rs/canvas': 'commonjs @napi-rs/canvas',
-        'canvas': 'commonjs canvas',
-      }
-      config.externals.push(pdfCanvasExternals)
-      
-      config.externals.push(
-        function ({ request }: { request: string }, callback: (err?: Error | null, result?: string) => void) {
-          if (request && (request.includes('pdfjs-dist') || request.includes('pdfjs-dist/legacy'))) {
-            return callback(null, 'commonjs ' + request)
-          }
-          callback()
-        }
-      )
-    }
-    return config
-  },
+
+  // ? we don't use webpack
+  // webpack: (config, { isServer }) => {
+  //   if (isServer) {
+  //     // Ignore optional dependencies from promptlayer that we don't use
+  //     config.externals = config.externals || []
+  //     config.externals.push({
+  //       "@google/genai": "commonjs @google/genai",
+  //       "@anthropic-ai/vertex-sdk": "commonjs @anthropic-ai/vertex-sdk",
+  //       "@aws-sdk/client-bedrock-runtime": "commonjs @aws-sdk/client-bedrock-runtime",
+  //       "@anthropic-ai/bedrock-sdk": "commonjs @anthropic-ai/bedrock-sdk",
+  //       "@mistralai/mistralai": "commonjs @mistralai/mistralai",
+  //     })
+
+  //     const pdfCanvasExternals = {
+  //       "pdfjs-dist": "commonjs pdfjs-dist",
+  //       "@napi-rs/canvas": "commonjs @napi-rs/canvas",
+  //       canvas: "commonjs canvas",
+  //     }
+  //     config.externals.push(pdfCanvasExternals)
+
+  //     config.externals.push(function (
+  //       { request }: { request: string },
+  //       callback: (err?: Error | null, result?: string) => void,
+  //     ) {
+  //       if (request && (request.includes("pdfjs-dist") || request.includes("pdfjs-dist/legacy"))) {
+  //         return callback(null, "commonjs " + request)
+  //       }
+  //       callback()
+  //     })
+  //   }
+  //   return config
+  // },
+
   images: {
-    formats: ['image/avif', 'image/webp'],
+    formats: ["image/avif", "image/webp"],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     minimumCacheTTL: 60,
@@ -66,23 +71,19 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // ? this is normally only to try to force a package to be tree shaken
   experimental: {
-    optimizePackageImports: [
-      '@heroicons/react',
-      'lucide-react',
-      '@radix-ui/react-accordion',
-      '@radix-ui/react-dialog',
-      '@radix-ui/react-dropdown-menu',
-      '@radix-ui/react-select',
-      '@radix-ui/react-tabs',
-      'framer-motion',
-      'motion'
-    ],
+    optimizePackageImports: ["@heroicons/react", "framer-motion", "motion"],
   },
   compiler: {
-    removeConsole: process.env.NODE_ENV === 'production',
+    removeConsole: process.env.NODE_ENV === "production",
   },
+
   async rewrites() {
+    if (process.env.NODE_ENV === "development") {
+      // ? disabled this in dev since we disable posthog in dev
+      return []
+    }
     return [
       {
         source: "/ingest/static/:path*",
@@ -96,7 +97,7 @@ const nextConfig: NextConfig = {
   },
 }
 
-export default withSentryConfig(nextConfig, {
+const sentryConfig = withSentryConfig(nextConfig, {
   org: "squiblabs",
   project: "javascript-nextjs",
 
@@ -139,3 +140,7 @@ export default withSentryConfig(nextConfig, {
   // Other settings
   automaticVercelMonitors: false,
 })
+
+const finalConfig = process.env.NODE_ENV === "development" ? nextConfig : sentryConfig
+
+export default finalConfig

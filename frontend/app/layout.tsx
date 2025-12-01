@@ -13,7 +13,9 @@ import { createClient } from "@/lib/supabase/server"
 import { TRPCProvider } from "@/lib/trpc/react"
 
 // Force dynamic rendering for root layout to avoid static generation issues with auth providers
-export const dynamic = "force-dynamic"
+// export const dynamic = "force-dynamic"
+// ! I WILL COME BACK HERE TO MAKE SURE THIS WORKS
+// TODO: Above
 
 export const metadata: Metadata = {
   title: "Persona by Squib",
