@@ -730,6 +730,21 @@ export class TwitterOAuthClient {
 
     if (!response.ok) {
       console.error("📱 Timeline fetch failed:", data)
+      
+      if (response.status === 429) {
+        const resetHeader = response.headers.get("x-rate-limit-reset")
+        const resetEpochSeconds = resetHeader ? Number(resetHeader) : undefined
+        const resetAt =
+          resetEpochSeconds && !Number.isNaN(resetEpochSeconds)
+            ? resetEpochSeconds * 1000
+            : undefined
+
+        throw new TwitterRateLimitError(
+          `Get home timeline failed: ${response.status} - ${data.detail || data.error || JSON.stringify(data)}`,
+          resetAt,
+        )
+      }
+
       throw new Error(
         `Get home timeline failed: ${response.status} - ${data.detail || data.error || JSON.stringify(data)}`,
       )

@@ -12,6 +12,7 @@ import {
 } from "./fetch-types"
 import { AgentProxyConfig } from "../../utils/getAgentProxy"
 import { TimelinePoolManager } from "../../utils/TimelinePoolManager"
+import { TwitterRateLimitError } from "@squib/twitter-oauth"
 
 
 
@@ -188,13 +189,35 @@ export class TwitterFetchClient {
 
   private async handleFetchError(error: Error): Promise<void> {
     this.retryCount++
-    logger.error(`Fetch error (attempt ${this.retryCount}):`, error)
-
-    // Check if this is a rate limit error - use longer cooldown
-    const isRateLimitError = error.message.includes('Rate limit exceeded') || error.message.includes('Too Many Requests')
+    
+    const errorMessage = error.message.toLowerCase()
+    const isTwitterRateLimitError = error instanceof TwitterRateLimitError
+    const isRateLimitError = 
+      isTwitterRateLimitError ||
+      errorMessage.includes('rate limit exceeded') ||
+      errorMessage.includes('too many requests') ||
+      errorMessage.includes('429') ||
+      errorMessage.includes('usage cap exceeded') ||
+      errorMessage.includes('monthly product cap') ||
+      errorMessage.includes('quota exceeded')
+    
     const cooldownPeriod = isRateLimitError ? 15 * 60 * 1000 : CONFIG.twitter.fetchRetryDelay // 15 minutes for rate limits, normal for others
 
-    // Log rate limit error to user
+    if (isRateLimitError) {
+      const resetInfo = isTwitterRateLimitError && error.resetAt 
+        ? ` (resets at ${new Date(error.resetAt).toISOString()})`
+        : ''
+      logger.warn(
+        `Timeline fetch rate limited (attempt ${this.retryCount})${resetInfo}:`,
+        error
+      )
+    } else {
+      logger.error(
+        `Timeline fetch error (attempt ${this.retryCount}):`,
+        error
+      )
+    }
+
     if (isRateLimitError && this.retryCount === 1) {
       try {
         await db.insert(agentUserLogsTable).values({
@@ -228,9 +251,15 @@ export class TwitterFetchClient {
       // Store the custom cooldown period
       this.customCooldownPeriod = cooldownPeriod
     } else {
-      logger.error(
-        `Maximum fetch retries (${CONFIG.twitter.maxFetchRetries}) exceeded, will try again on next interval`,
-      )
+      if (isRateLimitError) {
+        logger.warn(
+          `Maximum fetch retries (${CONFIG.twitter.maxFetchRetries}) exceeded for rate limit, will try again on next interval`,
+        )
+      } else {
+        logger.error(
+          `Maximum fetch retries (${CONFIG.twitter.maxFetchRetries}) exceeded, will try again on next interval`,
+        )
+      }
       this.lastFetchError = new Date()
       this.isInRetryMode = false
       this.retryCount = 0
@@ -285,11 +314,17 @@ export class TwitterFetchClient {
           logger.info(`📄 Tweet ${index + 1}: @${tweet.username} - "${tweet.text?.substring(0, 100)}${tweet.text && tweet.text.length > 100 ? '...' : ''}" [${tweet.likes} likes, ${tweet.retweets} retweets, ${tweet.replies} replies]`)
         })
       } catch (error) {
-        // Check for rate limit error (429)
-        if ((error as Error).message.includes('Too Many Requests')) {
-          throw new Error(`Rate limit exceeded - will retry in 15 minutes: ${(error as Error).message}`)
+        if (error instanceof TwitterRateLimitError) {
+          throw error
         }
-        throw new Error(`home timeline API error: ${(error as Error).message}`)
+        const errorMessage = (error as Error).message
+        if (errorMessage.includes('Too Many Requests') || 
+            errorMessage.includes('429') ||
+            errorMessage.includes('Usage cap exceeded') ||
+            errorMessage.includes('Monthly product cap')) {
+          throw new Error(`Rate limit exceeded - will retry in 15 minutes: ${errorMessage}`)
+        }
+        throw new Error(`home timeline API error: ${errorMessage}`)
       }
     } else {
       throw new Error("OAuth credentials required for timeline fetching. Cookie-based authentication is deprecated.")
@@ -328,11 +363,17 @@ export class TwitterFetchClient {
           logger.info(`📄 Tweet ${index + 1}: @${tweet.username} - "${tweet.text?.substring(0, 100)}${tweet.text && tweet.text.length > 100 ? '...' : ''}" [${tweet.likes} likes, ${tweet.retweets} retweets, ${tweet.replies} replies]`)
         })
       } catch (error) {
-        // Check for rate limit error (429)
-        if ((error as Error).message.includes('Too Many Requests')) {
-          throw new Error(`Rate limit exceeded - will retry in 15 minutes: ${(error as Error).message}`)
+        if (error instanceof TwitterRateLimitError) {
+          throw error
         }
-        throw new Error(`following timeline API error: ${(error as Error).message}`)
+        const errorMessage = (error as Error).message
+        if (errorMessage.includes('Too Many Requests') || 
+            errorMessage.includes('429') ||
+            errorMessage.includes('Usage cap exceeded') ||
+            errorMessage.includes('Monthly product cap')) {
+          throw new Error(`Rate limit exceeded - will retry in 15 minutes: ${errorMessage}`)
+        }
+        throw new Error(`following timeline API error: ${errorMessage}`)
       }
     } else {
       throw new Error("OAuth credentials required for timeline fetching. Cookie-based authentication is deprecated.")
