@@ -25,7 +25,7 @@ import { cn } from "@/utils/ui/utils"
 import DailyTopics from "../../agent-daily-config/daily-topics"
 import EngagementRules from "../../agent-daily-config/engagement-rules"
 import { DailyConfigProvider } from "../../agent-daily-config/daily-config-provider"
-import ActionTypeFilterTabs from "../filters/action-type-filter-tabs"
+import FilterDropdown from "../filters/filter-dropdown"
 
 export default function AgentTimelineFeed() {
   const { actions, isLoading, user, agentData } = useAgentAnalytics()
@@ -40,9 +40,6 @@ export default function AgentTimelineFeed() {
       <div className="max-lg:hidden">
         <ActionOverview />
       </div>
-      <div className="border-b pb-4 -mx-2 sm:-mx-4 px-2 sm:px-4">
-        <ActionTypeFilterTabs />
-      </div>
       <DailyConfigProvider>
         <div className="space-y-4">
           <DailyTopics />
@@ -50,6 +47,9 @@ export default function AgentTimelineFeed() {
         </div>
       </DailyConfigProvider>
       <CreateOneOffPost />
+      <div className="md:hidden">
+        <FilterDropdown />
+      </div>
       {isLoading ? (
         <div className="flex w-full flex-col items-center justify-center gap-4 py-12">
           <AnimatedLogoOutline className="h-20 w-20" strokeWidth="8px" />

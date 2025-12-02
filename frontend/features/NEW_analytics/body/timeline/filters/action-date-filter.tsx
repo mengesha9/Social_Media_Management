@@ -97,6 +97,24 @@ export default function ActionDateFilter({
 
   return (
     <>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="flex flex-col min-w-0">
+          <span className="text-sm font-medium">Before...</span>
+          <DatePicker
+            isEnd={true}
+            value={filters.endDate}
+            setValue={(date) => setFilters({ ...filters, endDate: date })}
+          />
+        </div>
+        <div className="flex flex-col min-w-0">
+          <span className="text-sm font-medium">After...</span>
+          <DatePicker
+            isEnd={false}
+            value={filters.startDate}
+            setValue={(date) => setFilters({ ...filters, startDate: date })}
+          />
+        </div>
+      </div>
       <div className="flex flex-col gap-1">
         <span className="text-sm font-medium">From...</span>
         <div className="flex flex-wrap gap-2">
@@ -149,24 +167,6 @@ export default function ActionDateFilter({
           />
         </div>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-        <div className="flex flex-col min-w-0">
-          <span className="text-sm font-medium">After...</span>
-          <DatePicker
-            isEnd={false}
-            value={filters.startDate}
-            setValue={(date) => setFilters({ ...filters, startDate: date })}
-          />
-        </div>
-        <div className="flex flex-col min-w-0">
-          <span className="text-sm font-medium">Before...</span>
-          <DatePicker
-            isEnd={true}
-            value={filters.endDate}
-            setValue={(date) => setFilters({ ...filters, endDate: date })}
-          />
-        </div>
-      </div>
     </>
   )
 }
@@ -183,20 +183,25 @@ const DatePresetToggle = ({
   return (
     <div
       className={cn(
-        "flex items-center gap-1 rounded-sm border px-1.5 py-1 text-sm transition-colors duration-75 select-none cursor-pointer",
+        "flex items-center gap-2 rounded-sm border px-1.5 py-1 text-sm transition-colors duration-75 select-none cursor-pointer",
+        "bg-[var(--muted)]",
         isActive
-          ? "border-[var(--primary-button-bg)]/50 text-foreground bg-[var(--primary-button-bg)]/10"
-          : "hover:bg-muted bg-background-secondary hover:text-foreground text-muted-foreground"
+          ? "text-foreground border-[var(--primary-button-bg)]/50"
+          : "border-border hover:bg-accent text-muted-foreground hover:text-foreground"
       )}
       onClick={onClick}
     >
-      <div className="flex size-4 items-center justify-center rounded border">
-        <div
-          className={cn(
-            "bg-[var(--primary-button-bg)] size-3 rounded border transition-all duration-100",
-            isActive ? "scale-100" : "scale-0"
-          )}
-        />
+      <div className={cn(
+        "flex size-4 items-center justify-center rounded border transition-all duration-100",
+        isActive ? "border-[var(--primary-button-bg)]/50" : "border-border"
+      )}>
+        {isActive && (
+          <div
+            className={cn(
+              "bg-[var(--primary-button-bg)] size-2.5 transition-all duration-100"
+            )}
+          />
+        )}
       </div>
       {label}
     </div>

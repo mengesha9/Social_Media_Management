@@ -291,8 +291,21 @@ export default function AnalyticsProvider({
     approvalRate: undefined,
     pendingCount: undefined,
   })
+  const getPlatformActionTypes = (client: string): ("post" | "reply" | "like" | "repost" | "quote" | "comment" | "upvote" | "downvote")[] => {
+    switch (client) {
+      case "twitter":
+        return ["post", "reply", "like", "repost", "quote"]
+      case "linkedin":
+        return ["post", "reply", "comment", "like", "repost", "quote"]
+      case "reddit":
+        return ["post", "comment", "upvote", "downvote"]
+      default:
+        return ["post", "reply", "like", "repost", "quote", "comment", "upvote", "downvote"]
+    }
+  }
+
   const [filters, setFilters] = useState<AgentActionFilters>({
-    actionType: ["post", "reply", "like", "repost", "quote", "comment", "upvote", "downvote"],
+    actionType: getPlatformActionTypes(agentInfo.client),
     approvalState: ["approved", "scheduled", "pending"],
     startDate: undefined,
     endDate: undefined,
@@ -815,9 +828,20 @@ export default function AnalyticsProvider({
         url.searchParams.set("offset", (page * limit).toString())
         if (filters.actionType.length > 0) {
           url.searchParams.set("actionType", filters.actionType.join(","))
+        } else {
+          const allPlatformTypes = agentInfo.client === "twitter" 
+            ? ["post", "reply", "like", "repost", "quote"]
+            : agentInfo.client === "linkedin"
+            ? ["post", "reply", "comment", "like", "repost", "quote"]
+            : agentInfo.client === "reddit"
+            ? ["post", "comment", "upvote", "downvote"]
+            : ["post", "reply", "like", "repost", "quote", "comment", "upvote", "downvote"]
+          url.searchParams.set("actionType", allPlatformTypes.join(","))
         }
         if (filters.approvalState.length > 0) {
           url.searchParams.set("approvalState", filters.approvalState.join(","))
+        } else {
+          url.searchParams.set("approvalState", ["approved", "scheduled", "pending"].join(","))
         }
         if (filters.startDate) {
           url.searchParams.set("startDate", filters.startDate.toISOString())
@@ -917,9 +941,20 @@ export default function AnalyticsProvider({
           url.searchParams.set("offset", (p * limit).toString())
           if (filters.actionType.length > 0) {
             url.searchParams.set("actionType", filters.actionType.join(","))
+          } else {
+            const allPlatformTypes = agentInfo.client === "twitter" 
+              ? ["post", "reply", "like", "repost", "quote"]
+              : agentInfo.client === "linkedin"
+              ? ["post", "reply", "comment", "like", "repost", "quote"]
+              : agentInfo.client === "reddit"
+              ? ["post", "comment", "upvote", "downvote"]
+              : ["post", "reply", "like", "repost", "quote", "comment", "upvote", "downvote"]
+            url.searchParams.set("actionType", allPlatformTypes.join(","))
           }
           if (filters.approvalState.length > 0) {
             url.searchParams.set("approvalState", filters.approvalState.join(","))
+          } else {
+            url.searchParams.set("approvalState", ["approved", "scheduled", "pending"].join(","))
           }
           if (filters.startDate) {
             url.searchParams.set("startDate", filters.startDate.toISOString())
@@ -1334,6 +1369,28 @@ export default function AnalyticsProvider({
       refreshCalendarData()
     }
   }, [agentData.id, activeTab, refreshCalendarData])
+
+  useEffect(() => {
+    if (agentData.client) {
+      const platformTypes = getPlatformActionTypes(agentData.client)
+      setFilters((prev) => {
+        const hasInvalidTypes = prev.actionType.some(
+          (type) => !platformTypes.includes(type)
+        )
+        if (hasInvalidTypes) {
+          const validTypes = prev.actionType.filter((type) =>
+            platformTypes.includes(type)
+          )
+          return {
+            ...prev,
+            actionType:
+              validTypes.length > 0 ? validTypes : platformTypes,
+          }
+        }
+        return prev
+      })
+    }
+  }, [agentData.client])
 
   return (
     <agentAnalyticsContext.Provider

@@ -189,83 +189,79 @@ export default function ActionTypeFilterTabs() {
           isExpanded ? "max-h-[1000px] opacity-100" : "max-h-0 opacity-0"
         )}
       >
-        <div className="flex flex-col lg:flex-row gap-6 pt-2">
-          <div className="flex-1 flex flex-col gap-4">
-            <div className="flex flex-col gap-2">
-              <div className="text-sm font-medium text-muted-foreground">Action Type</div>
-              <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-6 pt-2">
+          <div className="flex flex-col gap-2">
+            <div className="text-sm font-medium text-muted-foreground">Action Type</div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => handleActionTypeClick("all")}
+                className={cn(
+                  "px-3 py-1.5 text-sm font-medium rounded-md transition-all duration-200",
+                  "border",
+                  isAllActionTypesSelected
+                    ? "bg-[var(--primary-button-bg)] text-primary-foreground border-[var(--primary-button-bg)]"
+                    : "bg-background text-foreground border-border hover:bg-muted"
+                )}
+              >
+                All
+              </button>
+              {platformActionTypes.map((type) => (
                 <button
-                  onClick={() => handleActionTypeClick("all")}
+                  key={type.value}
+                  onClick={() => handleActionTypeClick(type.value)}
                   className={cn(
                     "px-3 py-1.5 text-sm font-medium rounded-md transition-all duration-200",
                     "border",
-                    isAllActionTypesSelected
+                    isActionTypeSelected(type.value)
                       ? "bg-[var(--primary-button-bg)] text-primary-foreground border-[var(--primary-button-bg)]"
                       : "bg-background text-foreground border-border hover:bg-muted"
                   )}
                 >
-                  All
+                  {type.label}
                 </button>
-                {platformActionTypes.map((type) => (
-                  <button
-                    key={type.value}
-                    onClick={() => handleActionTypeClick(type.value)}
-                    className={cn(
-                      "px-3 py-1.5 text-sm font-medium rounded-md transition-all duration-200",
-                      "border",
-                      isActionTypeSelected(type.value)
-                        ? "bg-[var(--primary-button-bg)] text-primary-foreground border-[var(--primary-button-bg)]"
-                        : "bg-background text-foreground border-border hover:bg-muted"
-                    )}
-                  >
-                    {type.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2">
-              <div className="text-sm font-medium text-muted-foreground">Status</div>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => handleStatusClick("all")}
-                  className={cn(
-                    "px-3 py-1.5 text-sm font-medium rounded-md transition-all duration-200",
-                    "border",
-                    isAllStatusSelected
-                      ? "bg-[var(--primary-button-bg)] text-primary-foreground border-[var(--primary-button-bg)]"
-                      : "bg-background text-foreground border-border hover:bg-muted"
-                  )}
-                >
-                  All
-                </button>
-                {STATUS_OPTIONS.map((status) => (
-                  <button
-                    key={status.value}
-                    onClick={() => handleStatusClick(status.value)}
-                    className={cn(
-                      "px-3 py-1.5 text-sm font-medium rounded-md transition-all duration-200",
-                      "border",
-                      isStatusSelected(status.value)
-                        ? "bg-[var(--primary-button-bg)] text-primary-foreground border-[var(--primary-button-bg)]"
-                        : "bg-background text-foreground border-border hover:bg-muted"
-                    )}
-                  >
-                    {status.label}
-                  </button>
-                ))}
-              </div>
+              ))}
             </div>
           </div>
 
-          <div className="w-full lg:w-auto lg:min-w-[280px] lg:max-w-[320px] flex-shrink-0">
-            <div className="flex flex-col gap-2">
-              <div className="text-sm font-medium text-muted-foreground">Date Range</div>
-              <ActionDateFilter
-                filters={filters}
-                setFilters={(filters) => setFilters(filters as AgentActionFilters)}
-              />
+          <div className="flex flex-col gap-2">
+            <div className="text-sm font-medium text-muted-foreground">Status</div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => handleStatusClick("all")}
+                className={cn(
+                  "px-3 py-1.5 text-sm font-medium rounded-md transition-all duration-200",
+                  "border",
+                  isAllStatusSelected
+                    ? "bg-[var(--primary-button-bg)] text-primary-foreground border-[var(--primary-button-bg)]"
+                    : "bg-background text-foreground border-border hover:bg-muted"
+                )}
+              >
+                All
+              </button>
+              {STATUS_OPTIONS.map((status) => (
+                <button
+                  key={status.value}
+                  onClick={() => handleStatusClick(status.value)}
+                  className={cn(
+                    "px-3 py-1.5 text-sm font-medium rounded-md transition-all duration-200",
+                    "border",
+                    isStatusSelected(status.value)
+                      ? "bg-[var(--primary-button-bg)] text-primary-foreground border-[var(--primary-button-bg)]"
+                      : "bg-background text-foreground border-border hover:bg-muted"
+                  )}
+                >
+                  {status.label}
+                </button>
+              ))}
             </div>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            <div className="text-sm font-medium text-muted-foreground">Date Range</div>
+            <ActionDateFilter
+              filters={filters}
+              setFilters={(filters) => setFilters(filters as AgentActionFilters)}
+            />
           </div>
         </div>
       </div>

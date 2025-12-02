@@ -38,6 +38,7 @@ import { Separator } from "@/components/ui/separator"
 import AgentAnalytics from "./analytics/agent-analytics"
 import AgentLeads from "./leads/agent-leads"
 import AgentFeedback from "./feedback/agent-feedback"
+import FilterDropdown from "./timeline/filters/filter-dropdown"
 
 export default function AnalyticsTabSelector() {
   const { activeTab, setActiveTab, agentData } = useAgentAnalytics()
@@ -150,6 +151,9 @@ export default function AnalyticsTabSelector() {
             Settings
           </span>
         </Tabs.Trigger>
+        <div className="ml-auto">
+          <FilterDropdown />
+        </div>
       </Tabs.List>
       <MobileTabSelector />
       <Tabs.Content value="actions">
